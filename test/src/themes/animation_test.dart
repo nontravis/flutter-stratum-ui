@@ -229,6 +229,67 @@ void main() {
     });
   });
 
+  group('StratumAnimation presence and swap', () {
+    final cases = <(String, String, ShowTransition, SwapTransition)>[
+      ('fade', 'crossFade', ShowTransition.fade, SwapTransition.crossFade),
+      ('size', 'fadeThrough', ShowTransition.size, SwapTransition.fadeThrough),
+      (
+        'sizeAndFade',
+        'sharedAxisHorizontal',
+        ShowTransition.sizeAndFade,
+        SwapTransition.sharedAxisHorizontal,
+      ),
+      (
+        'slide',
+        'sharedAxisVertical',
+        ShowTransition.slide,
+        SwapTransition.sharedAxisVertical,
+      ),
+      (
+        'scale',
+        'sharedAxisScaled',
+        ShowTransition.scale,
+        SwapTransition.sharedAxisScaled,
+      ),
+      ('scale', 'scale', ShowTransition.scale, SwapTransition.scale),
+    ];
+    for (final (presence, swap, show, swapped) in cases) {
+      test('fromConfig maps presence $presence and swap '
+          '$swap', () {
+        final animation = StratumAnimation.fromConfig(
+          _config().copyWith(presence: presence, swap: swap),
+        );
+
+        expect(animation.presence, show);
+        expect(animation.swap, swapped);
+      });
+    }
+
+    test('fromConfig throws on a name no enum holds', () {
+      expect(
+        () => StratumAnimation.fromConfig(_config().copyWith(presence: 'x')),
+        throwsArgumentError,
+      );
+      expect(
+        () => StratumAnimation.fromConfig(_config().copyWith(swap: 'x')),
+        throwsArgumentError,
+      );
+    });
+
+    test("packageDefault holds the default yaml's presence "
+        'and swap', () {
+      final config = _defaultConfig().animation;
+
+      expect(config.presence, 'sizeAndFade');
+      expect(config.swap, 'crossFade');
+      expect(
+        StratumAnimation.packageDefault.presence,
+        ShowTransition.sizeAndFade,
+      );
+      expect(StratumAnimation.packageDefault.swap, SwapTransition.crossFade);
+    });
+  });
+
   group('StratumAnimation.packageDefault', () {
     test('equals fromConfig of the package default yaml', () {
       expect(

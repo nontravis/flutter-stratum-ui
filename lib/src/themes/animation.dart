@@ -49,13 +49,19 @@ class const StratumAnimation({
   /// `animation.transition` (FO-05 US-05 FR-04): `platform` for every
   /// window size in the package default.
   final StratumThemeTransitions transition = StratumThemeTransitions.platform,
+
+  /// The transition of content that appears and leaves, `animation.presence`.
+  final ShowTransition presence = ShowTransition.sizeAndFade,
+
+  /// The transition of swapped content, `animation.swap`.
+  final SwapTransition swap = SwapTransition.crossFade,
 }) extends StratumMotionLevels with _$StratumAnimation {
   /// Each level: forward the level's duration, reverse that duration times
   /// `reverseRatio` rounded to whole microseconds, both on the `standard`
   /// curve. [appear]: the same durations, forward on `enter`, reverse on
   /// `exit`. Throws an [ArgumentError] when [config] lacks a level, a
   /// curve role, or a window size's transition, or names an unknown default
-  /// level or transition type.
+  /// level, transition type, or content transition.
   factory fromConfig(StratumAnimationConfig config) {
     Curve curve(String role) =>
         (config.curves[role] ??
@@ -68,6 +74,10 @@ class const StratumAnimation({
     final standard = curve('standard');
     final enter = curve('enter');
     final exit = curve('exit');
+    T named<T extends Enum>(String name, List<T> values, String what) =>
+        values.asNameMap()[name] ??
+        (throw ArgumentError.value(name, what, 'not a $what'));
+
     ScreenTransitionType transition(WindowSize size) {
       final name =
           config.transitions[size.yamlName] ??
@@ -134,6 +144,12 @@ class const StratumAnimation({
         desktop: transition(WindowSize.desktop),
         bigDesktop: transition(WindowSize.bigDesktop),
       ),
+      presence: named(
+        config.presence,
+        ShowTransition.values,
+        'show transition',
+      ),
+      swap: named(config.swap, SwapTransition.values, 'swap transition'),
     );
   }
 
@@ -217,6 +233,8 @@ class const StratumAnimation({
     ),
     defaultLevel: StratumMotionLevel.fast,
     transition: StratumThemeTransitions.platform,
+    presence: ShowTransition.sizeAndFade,
+    swap: SwapTransition.crossFade,
   );
 
   /// `StratumTheme.of(context).animation`: the yaml values, unchanged

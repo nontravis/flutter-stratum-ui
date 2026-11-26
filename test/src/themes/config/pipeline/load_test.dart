@@ -103,16 +103,16 @@ void main() {
       ),
       (
         'a newer minor',
-        r'$schema: stratum-theme/v2.1.0',
+        r'$schema: stratum-theme/v2.2.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v2.1; this app reads up to v2.0',
+        'theme needs stratum-theme v2.2; this app reads up to v2.1',
         10,
       ),
       (
         'another major',
         r'$schema: stratum-theme/v3.0.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v3.0; this app reads up to v2.0',
+        'theme needs stratum-theme v3.0; this app reads up to v2.1',
         10,
       ),
     ];

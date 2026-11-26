@@ -39,7 +39,10 @@ List<(String, String)> _edges(String entry) {
       edges.add((file, uri));
       final String target;
       if (uri.startsWith('package:flutter_stratum_ui/')) {
-        target = p.join('lib', uri.substring('package:flutter_stratum_ui/'.length));
+        target = p.join(
+          'lib',
+          uri.substring('package:flutter_stratum_ui/'.length),
+        );
       } else if (uri.contains(':')) {
         continue;
       } else {

@@ -5,7 +5,7 @@ void main() {
   group('StratumSchemaVersion.tryParse', () {
     test('reads stratum-theme/v<major>.<minor>.<patch>', () {
       expect(
-        StratumSchemaVersion.tryParse('stratum-theme/v2.0.0'),
+        StratumSchemaVersion.tryParse('stratum-theme/v2.1.0'),
         StratumSchemaVersion.current,
       );
       expect(
@@ -31,12 +31,20 @@ void main() {
       expect(const StratumSchemaVersion(1, 5, 0).isSupported, isFalse);
       expect(const StratumSchemaVersion(1, 5, 9).isSupported, isFalse);
       expect(const StratumSchemaVersion(2, 0, 7).isSupported, isTrue);
-      expect(const StratumSchemaVersion(2, 1, 0).isSupported, isFalse);
+      expect(StratumSchemaVersion.current.isSupported, isTrue);
+      expect(const StratumSchemaVersion(2, 2, 0).isSupported, isFalse);
       expect(const StratumSchemaVersion(3, 0, 0).isSupported, isFalse);
     });
   });
 
-  test('fo01/us01/fr01: the current version is stratum-theme/v2.0.0', () {
-    expect('${StratumSchemaVersion.current}', 'stratum-theme/v2.0.0');
+  test('the current version is stratum-theme/v2.1.0', () {
+    expect('${StratumSchemaVersion.current}', 'stratum-theme/v2.1.0');
+  });
+
+  test('a v2.2.0 file is unsupported', () {
+    expect(
+      StratumSchemaVersion.tryParse('stratum-theme/v2.2.0')!.isSupported,
+      isFalse,
+    );
   });
 }

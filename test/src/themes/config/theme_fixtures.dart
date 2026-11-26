@@ -8,10 +8,16 @@ const schemaLine = r'$schema: stratum-theme/v2.0.0';
 /// [body] is line 2 of the file.
 String layer(String body) => '$schemaLine\n$body';
 
+/// The `$schema` line of a file that takes the `v2.1` keys.
+const schemaLineV21 = r'$schema: stratum-theme/v2.1.0';
+
+/// A layer file like [layer], with the `v2.1` `$schema` line.
+String layerV21(String body) => '$schemaLineV21\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
-$schema: stratum-theme/v2.0.0
+$schema: stratum-theme/v2.1.0
 name: base
 assets:
   splash-screen:
@@ -99,6 +105,8 @@ animation:
     standard: easeInOutSine
     enter: easeOut
     exit: easeIn
+  presence: sizeAndFade
+  swap: crossFade
 opacity:
   disabled: 0.5
   scrim: 0.5

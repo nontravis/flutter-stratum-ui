@@ -99,20 +99,20 @@ $StratumAnimationCopyWith<StratumAnimation> get copyWith => _$StratumAnimationCo
 @override
 bool operator ==(Object other) {
   final _this = this as StratumAnimation;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumAnimation&&(identical(other.micro, _this.micro) || other.micro == _this.micro)&&(identical(other.veryFast, _this.veryFast) || other.veryFast == _this.veryFast)&&(identical(other.fast, _this.fast) || other.fast == _this.fast)&&(identical(other.normal, _this.normal) || other.normal == _this.normal)&&(identical(other.slow, _this.slow) || other.slow == _this.slow)&&(identical(other.verySlow, _this.verySlow) || other.verySlow == _this.verySlow)&&(identical(other.appear, _this.appear) || other.appear == _this.appear)&&(identical(other.defaultLevel, _this.defaultLevel) || other.defaultLevel == _this.defaultLevel)&&(identical(other.transition, _this.transition) || other.transition == _this.transition));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumAnimation&&(identical(other.micro, _this.micro) || other.micro == _this.micro)&&(identical(other.veryFast, _this.veryFast) || other.veryFast == _this.veryFast)&&(identical(other.fast, _this.fast) || other.fast == _this.fast)&&(identical(other.normal, _this.normal) || other.normal == _this.normal)&&(identical(other.slow, _this.slow) || other.slow == _this.slow)&&(identical(other.verySlow, _this.verySlow) || other.verySlow == _this.verySlow)&&(identical(other.appear, _this.appear) || other.appear == _this.appear)&&(identical(other.defaultLevel, _this.defaultLevel) || other.defaultLevel == _this.defaultLevel)&&(identical(other.transition, _this.transition) || other.transition == _this.transition)&&(identical(other.presence, _this.presence) || other.presence == _this.presence)&&(identical(other.swap, _this.swap) || other.swap == _this.swap));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumAnimation;
-  return Object.hash(runtimeType,_this.micro,_this.veryFast,_this.fast,_this.normal,_this.slow,_this.verySlow,_this.appear,_this.defaultLevel,_this.transition);
+  return Object.hash(runtimeType,_this.micro,_this.veryFast,_this.fast,_this.normal,_this.slow,_this.verySlow,_this.appear,_this.defaultLevel,_this.transition,_this.presence,_this.swap);
 }
 
 @override
 String toString() {
   final _this = this as StratumAnimation;
-  return 'StratumAnimation(micro: ${_this.micro}, veryFast: ${_this.veryFast}, fast: ${_this.fast}, normal: ${_this.normal}, slow: ${_this.slow}, verySlow: ${_this.verySlow}, appear: ${_this.appear}, defaultLevel: ${_this.defaultLevel}, transition: ${_this.transition})';
+  return 'StratumAnimation(micro: ${_this.micro}, veryFast: ${_this.veryFast}, fast: ${_this.fast}, normal: ${_this.normal}, slow: ${_this.slow}, verySlow: ${_this.verySlow}, appear: ${_this.appear}, defaultLevel: ${_this.defaultLevel}, transition: ${_this.transition}, presence: ${_this.presence}, swap: ${_this.swap})';
 }
 
 
@@ -123,7 +123,7 @@ abstract mixin class $StratumAnimationCopyWith<$Res> implements $StratumMotionLe
   factory $StratumAnimationCopyWith(StratumAnimation value, $Res Function(StratumAnimation) _then) = _$StratumAnimationCopyWithImpl;
 @useResult
 $Res call({
- AnimationStyle micro, AnimationStyle veryFast, AnimationStyle fast, AnimationStyle normal, AnimationStyle slow, AnimationStyle verySlow, StratumMotionLevels appear, StratumMotionLevel defaultLevel, StratumThemeTransitions transition
+ AnimationStyle micro, AnimationStyle veryFast, AnimationStyle fast, AnimationStyle normal, AnimationStyle slow, AnimationStyle verySlow, StratumMotionLevels appear, StratumMotionLevel defaultLevel, StratumThemeTransitions transition, ShowTransition presence, SwapTransition swap
 });
 
 
@@ -140,7 +140,7 @@ class _$StratumAnimationCopyWithImpl<$Res>
 
 /// Create a copy of StratumAnimation
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? micro = null,Object? veryFast = null,Object? fast = null,Object? normal = null,Object? slow = null,Object? verySlow = null,Object? appear = null,Object? defaultLevel = null,Object? transition = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? micro = null,Object? veryFast = null,Object? fast = null,Object? normal = null,Object? slow = null,Object? verySlow = null,Object? appear = null,Object? defaultLevel = null,Object? transition = null,Object? presence = null,Object? swap = null,}) {
   return _then(StratumAnimation(
 micro: null == micro ? _self.micro : micro // ignore: cast_nullable_to_non_nullable
 as AnimationStyle,veryFast: null == veryFast ? _self.veryFast : veryFast // ignore: cast_nullable_to_non_nullable
@@ -151,7 +151,9 @@ as AnimationStyle,verySlow: null == verySlow ? _self.verySlow : verySlow // igno
 as AnimationStyle,appear: null == appear ? _self.appear : appear // ignore: cast_nullable_to_non_nullable
 as StratumMotionLevels,defaultLevel: null == defaultLevel ? _self.defaultLevel : defaultLevel // ignore: cast_nullable_to_non_nullable
 as StratumMotionLevel,transition: null == transition ? _self.transition : transition // ignore: cast_nullable_to_non_nullable
-as StratumThemeTransitions,
+as StratumThemeTransitions,presence: null == presence ? _self.presence : presence // ignore: cast_nullable_to_non_nullable
+as ShowTransition,swap: null == swap ? _self.swap : swap // ignore: cast_nullable_to_non_nullable
+as SwapTransition,
   ));
 }
 /// Create a copy of StratumAnimation

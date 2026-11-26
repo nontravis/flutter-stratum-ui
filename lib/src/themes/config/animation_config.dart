@@ -32,6 +32,12 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
       'big-desktop': 'platform',
     })
     Map<String, String> transitions,
+
+    /// `animation.presence`: a name of `ShowTransition`.
+    @Default('sizeAndFade') String presence,
+
+    /// `animation.swap`: a name of `SwapTransition`.
+    @Default('crossFade') String swap,
   }) = _StratumAnimationConfig;
 }
 

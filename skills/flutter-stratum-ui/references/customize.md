@@ -9,7 +9,7 @@
   losing focus if focused. A screen reader marks it disabled on its own node. Turning `disabled` off keeps the
   component's state. A `StratumInkWell` press already down when it turns disabled is cancelled and runs no action; a
   scroll already holding the finger goes on, and a `GestureDetector` you write inside it finishes its gesture
-  underway.
+  underway. Turning `disabled` on or off fades the dimming on the theme's default animation style.
 - **Your own disabled look** — a component overrides `@protected bool get dimsWhenDisabled => false` to draw its
   own; the cursor, input, focus, and screen-reader rules still hold. A widget extending neither base gets none of
   this.

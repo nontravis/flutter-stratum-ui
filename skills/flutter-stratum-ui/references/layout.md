@@ -3,7 +3,7 @@
 Sections: Box layouts; `ContainerLayout`; `FlexLayout`; `ColumnLayout`; `StackLayout`; `IndexedStackLayout`;
 `WrapLayout`; Scroll views; `ListViewLayout`; `PageViewLayout`; `ReorderableListViewLayout`; `NestedScrollViewLayout`;
 Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `StratumInkWell`;
-Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Modal layout; `showModalLayout`; `ModalLayout`;
+Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showModalLayout`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
 Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
@@ -358,16 +358,33 @@ beside `style`, which draws the box.
 ## Show and hide
 
 - **`Show`** — `Show(visible: v, child: c)` shows `c` while `v` is true and hides it while false, by
-  `transition`: `ShowTransition.sizeAndFade` (the default), `.fade`, `.size`, or `.slide`, over the theme's
-  default motion level (125 ms to show and 80 ms to hide in the package default) on its `standard` curve; `duration`,
-  `reverseDuration`, and `curve` each replace one of them. A slide moves the content by its own size from
-  `slideDirection`: `ShowSlideDirection.end` (the default), `.start`, `.top`, or `.bottom`, with start and end
-  mirrored under right-to-left text, and fades as it moves. Hidden content takes no space in a row or a column and is
-  unmounted after its hide motion, so it builds fresh when shown again; `maintainState: true` keeps it mounted
-  instead, with its state, its tickers stopped, and no size. From the frame it turns hidden, leaving or hidden content
-  takes no tap, focus, or screen-reader attention; focus inside it moves to the show, which Tab never stops on. Under
-  reduced motion nothing moves or resizes: `fade`, `sizeAndFade`, and `slide` keep their fade, and `size` shows and
-  hides at once.
+  `transition`: `ShowTransition.fade`, `.size`, `.sizeAndFade`, `.slide`, or `.scale`; with no `transition` it takes
+  the theme's `animation.presence`, `sizeAndFade` in the package default, and a `transition` you name replaces that
+  pick alone. It runs over the theme's default motion level (125 ms to show and 80 ms to hide in the package default)
+  on its `standard` curve; `duration`, `reverseDuration`, and `curve` each replace one of them. A slide moves the
+  content by its own size from `slideDirection`: `ShowSlideDirection.end` (the default), `.start`, `.top`, or
+  `.bottom`, with start and end mirrored under right-to-left text, and fades as it moves. A scale grows from 0.8 to
+  full size about the content's center as it fades in, and shrinks back to 0.8 as it fades out. Hidden content takes
+  no space in a row or a column and is unmounted after its hide motion, so it builds fresh when shown again;
+  `maintainState: true` keeps it mounted instead, with its state, its tickers stopped, and no size. From the frame it
+  turns hidden, leaving or hidden content takes no tap, focus, or screen-reader attention; focus inside it moves to
+  the show, which Tab never stops on. Under
+  reduced motion nothing moves, resizes, or scales: `fade`, `sizeAndFade`, `slide`, and `scale` keep their fade, and
+  `size` shows and hides at once.
+
+## Swap
+
+- **`Swap`** — `Swap(child: c)` swaps `c` for the next child, and resizes its box to the new child's size, when `c`
+  changes key or type; a rebuild that keeps both moves nothing, so key a changing count or text by its value to swap
+  it. `transition` is `SwapTransition.crossFade`, `.fadeThrough`, `.sharedAxisHorizontal`, `.sharedAxisVertical`,
+  `.sharedAxisScaled`, or `.scale`; with none it takes the theme's `animation.swap`, `crossFade` in the package
+  default, and a `transition` you name replaces that pick alone. It runs over the theme's default motion level (125 ms
+  in the package default) on its `standard` curve; `duration` and `curve` each replace one of them. The three shared
+  axes slide the new child in from the end edge, mirrored under right-to-left text; `reverse: true` runs them
+  backward, and the other transitions ignore it. Nothing paints behind the children. `style` paints the box as a box
+  layout does, with its padding fixed while the size moves; its `alignment` anchors the box and both children, top
+  start by default. A new child that arrives mid-swap enters with no jump while every leaving child leaves from where
+  it is. Under reduced motion every transition cross-fades in place and the box takes the new size at once.
 
 ## Modal layout
 

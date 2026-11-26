@@ -68,7 +68,7 @@ void main() {
 
   test('the package exports Show and StratumWebZoom', () {
     expect(const Show(visible: true, child: SizedBox()), isA<StatefulWidget>());
-    expect(ShowTransition.values, hasLength(4));
+    expect(ShowTransition.values, hasLength(5));
     expect(ShowSlideDirection.values, hasLength(4));
     expect(const StratumWebZoom(child: SizedBox()), isA<StatelessWidget>());
   });

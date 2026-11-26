@@ -41,8 +41,8 @@ List<Type> _chain(WidgetTester tester) {
 void main() {
   group('StratumDisabled semantics', () {
     testWidgets(
-      'fo08/us07/fr03, fo08/us07/s5: a disabled component that declares '
-      'semantics reads as disabled on one node',
+      'screen reader: a disabled component that declares semantics reads as '
+      'disabled on one node',
       (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
@@ -266,36 +266,33 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo08/us07/fr03, base s03 INV-15: a semantics-only change '
-      'under a disabled component is right after one pump',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final label = ValueNotifier<String?>(null);
-        addTearDown(label.dispose);
-        await tester.pumpWidget(
-          _host(
-            StratumDisabled(
-              disabled: true,
-              child: ValueListenableBuilder<String?>(
-                valueListenable: label,
-                builder: (_, value, _) => Semantics(label: value, child: _box),
-              ),
+    testWidgets('a semantics-only change under a disabled component is right '
+        'after one pump', (tester) async {
+      final handle = tester.ensureSemantics();
+      final label = ValueNotifier<String?>(null);
+      addTearDown(label.dispose);
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: ValueListenableBuilder<String?>(
+              valueListenable: label,
+              builder: (_, value, _) => Semantics(label: value, child: _box),
             ),
           ),
-        );
+        ),
+      );
 
-        for (final value in ['Save', null, 'Send']) {
-          label.value = value;
-          await tester.pump();
+      for (final value in ['Save', null, 'Send']) {
+        label.value = value;
+        await tester.pump();
 
-          final node = tester.getSemantics(find.byType(StratumDisabled));
-          expect(node, isSemantics(hasEnabledState: true, isEnabled: false));
-          expect(node.label, value ?? '');
-        }
-        handle.dispose();
-      },
-    );
+        final node = tester.getSemantics(find.byType(StratumDisabled));
+        expect(node, isSemantics(hasEnabledState: true, isEnabled: false));
+        expect(node.label, value ?? '');
+      }
+      handle.dispose();
+    });
   });
 
   group('StratumDisabled structure', () {
@@ -374,11 +371,11 @@ void main() {
 
   group('StratumDisabled look and input', () {
     double opacityOf(WidgetTester tester) => tester
-        .widget<Opacity>(
+        .widget<AnimatedOpacity>(
           find
               .descendant(
                 of: find.byType(StratumDisabled),
-                matching: find.byType(Opacity),
+                matching: find.byType(AnimatedOpacity),
               )
               .first,
         )
@@ -400,21 +397,13 @@ void main() {
     MouseCursor? cursor(WidgetTester tester) =>
         tester.binding.mouseTracker.debugDeviceActiveCursor(1);
 
-    testWidgets(
-      'fo08/us07/fr01, fo08/us07/s1: a disabled component paints at the '
-      "default theme's 0.5",
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(const StratumDisabled(disabled: true, child: _box)),
-        );
+    testWidgets('theme look: a disabled component paints at its theme '
+        'dimming, 0.5 by default and 0.3 under another theme', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const StratumDisabled(disabled: true, child: _box)),
+      );
+      expect(opacityOf(tester), 0.5);
 
-        expect(opacityOf(tester), 0.5);
-      },
-    );
-
-    testWidgets('fo08/us07/fr01/e02, fo08/us07/s8: a theme dimming of 0.3', (
-      tester,
-    ) async {
       final theme = fakeTheme.copyWith(
         opacity: StratumOpacityTokens.fromMap(const {
           'disabled': 0.3,
@@ -427,7 +416,6 @@ void main() {
           const StratumDisabled(disabled: true, child: _box),
         ),
       );
-
       expect(opacityOf(tester), 0.3);
     });
 
@@ -484,7 +472,7 @@ void main() {
           MouseRegion,
           IgnorePointer,
           ExcludeFocus,
-          Opacity,
+          AnimatedOpacity,
         ]),
       );
     });
@@ -551,6 +539,40 @@ void main() {
       },
     );
 
+    testWidgets('color-only meaning: under high contrast a disabled component '
+        'shows the forbidden cursor and reads as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          highContrast: StratumHighContrastMode.on,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: StratumDisabled(
+                disabled: true,
+                child: Semantics(button: true, label: 'Save', child: _box),
+              ),
+            ),
+          ),
+        ),
+      );
+      await hover(tester);
+
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+      expect(
+        tester.getSemantics(find.byType(StratumDisabled)),
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets('an enabled component keeps its own cursor and hover', (
       tester,
     ) async {
@@ -615,8 +637,8 @@ void main() {
 
     for (final dims in [true, false]) {
       testWidgets(
-        'fo08/us07/fr02/e01, fo08/us07/s11, fo08/us07/fr02/e05: a tap, a long '
-        'press, or a drag runs nothing (dims $dims)',
+        'pointer and drag: a tap, a long press, or a drag runs nothing '
+        '(dims $dims)',
         (tester) async {
           var calls = 0;
           await tester.pumpWidget(
@@ -784,8 +806,8 @@ void main() {
     );
 
     for (final dims in [true, false]) {
-      testWidgets('fo08/us07/fr02/e03, fo08/us07/s3, fo08/us07/fr02/e05: Tab passes over a '
-          'disabled component (dims $dims)', (tester) async {
+      testWidgets('keyboard and focus: Tab passes over a disabled component '
+          '(dims $dims)', (tester) async {
         final first = FocusNode(debugLabel: 'first');
         final inner = FocusNode(debugLabel: 'inner');
         final third = FocusNode(debugLabel: 'third');
@@ -807,9 +829,8 @@ void main() {
     }
 
     testWidgets(
-      'fo08/us07/fr02/e04, fo08/us07/s4: a focused component that turns '
-      'disabled loses focus; fo08/us07/fr02/e06: enabled, it is a Tab stop '
-      'again',
+      'keyboard and focus: a focused component that turns disabled loses '
+      'focus, and enabled again it is a Tab stop',
       (tester) async {
         final first = FocusNode(debugLabel: 'first');
         final inner = FocusNode(debugLabel: 'inner');

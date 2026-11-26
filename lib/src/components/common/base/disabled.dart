@@ -1,5 +1,8 @@
+import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
+    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show ItemRootPassSemantics;
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,14 +60,20 @@ class StratumDisabled extends StatelessWidget {
   /// a `Semantics` subclass), which while it reports is a container node
   /// with `enabled` false and otherwise adds no node and no flag (US-07
   /// FR-03 E01, E02), then the cursor, pointer, disabled scope, focus, and
-  /// opacity layers. It reads the theme only while it dims, so a widget on
-  /// either base with no theme above it builds while enabled.
+  /// opacity layers. The opacity fades on the theme's default animation
+  /// level, never on a first build. It reads the opacity value only while it
+  /// dims, so a widget on either base with no theme above it builds while
+  /// enabled.
   @override
   Widget build(BuildContext context) {
     final reports = disabled && contributesSemantics;
     final opacity = disabled && dims
         ? StratumThemeApplication.of(context).opacity.disabled
         : 1.0;
+    final style =
+        (StratumThemeApplication.maybeOf(context)?.animation ??
+                StratumAnimation.packageDefault)
+            .defaultStyle;
     return ItemRootPassSemantics(
       container: reports,
       enabled: reports ? !disabled : null,
@@ -84,8 +93,10 @@ class StratumDisabled extends StatelessWidget {
             disabled: disabled || StratumDisabledScope.of(context),
             child: ExcludeFocus(
               excluding: disabled,
-              child: Opacity(
+              child: AnimatedOpacity(
                 opacity: opacity,
+                duration: durationOf(style),
+                curve: curveOf(style),
                 alwaysIncludeSemantics: true,
                 child: child,
               ),

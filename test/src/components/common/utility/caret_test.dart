@@ -568,8 +568,10 @@ void main() {
     testWidgets('R1, fo08/us01/fr01: disabled dims the caret through the '
         "base's wrapper", (tester) async {
       double opacity() => tester
-          .widget<Opacity>(
-            find.ancestor(of: _glyph, matching: find.byType(Opacity)).first,
+          .widget<AnimatedOpacity>(
+            find
+                .ancestor(of: _glyph, matching: find.byType(AnimatedOpacity))
+                .first,
           )
           .opacity;
 

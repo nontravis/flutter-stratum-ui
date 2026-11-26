@@ -6,23 +6,6 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, reverseDurationOf;
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// How a [Show] moves between shown and hidden (FO-06-01 US-06 FR-01).
-enum ShowTransition {
-  /// Takes its full size at once and fades; hides by fading, then takes no
-  /// space.
-  fade,
-
-  /// Changes its size, with no fade.
-  size,
-
-  /// Changes its size and fades together; the default.
-  sizeAndFade,
-
-  /// Slides by its own full size from [Show.slideDirection] while it
-  /// fades (FR-02).
-  slide,
-}
-
 /// The edge a [ShowTransition.slide] comes from and leaves toward;
 /// [start] and [end] follow the text direction (FO-06-01 US-06 FR-02).
 enum ShowSlideDirection { top, bottom, start, end }
@@ -34,8 +17,9 @@ enum ShowSlideDirection { top, bottom, start, end }
 /// One [AnimationController] drives every transition, forward over the
 /// show duration and back over the hide duration, so a flip of [visible]
 /// mid-motion continues from where the motion is; a [transition] changed
-/// mid-motion carries the size, the fade, and the slide from where they
-/// are to the new transition's track by the motion's end. A size change anchors
+/// mid-motion carries the size, the fade, the slide, and the scale from
+/// where they are to the new transition's track by the motion's end. A
+/// scale grows from 0.8 about the content's center. A size change anchors
 /// at the top start corner. Hidden content has no size on either axis and
 /// is unmounted after its hide motion, so it builds fresh when shown again,
 /// unless [maintainState] keeps it. From the frame [visible] turns false,
@@ -48,7 +32,7 @@ class Show extends StatefulWidget {
     super.key,
     required this.visible,
     required this.child,
-    this.transition = ShowTransition.sizeAndFade,
+    this.transition,
     this.slideDirection = ShowSlideDirection.end,
     this.duration,
     this.reverseDuration,
@@ -62,8 +46,9 @@ class Show extends StatefulWidget {
   /// The content.
   final Widget child;
 
-  /// How the content moves; [ShowTransition.sizeAndFade] by default.
-  final ShowTransition transition;
+  /// How the content moves; null takes the theme's `animation.presence`,
+  /// [ShowTransition.sizeAndFade] in the package default.
+  final ShowTransition? transition;
 
   /// Used by [ShowTransition.slide] alone (FR-02 E04).
   final ShowSlideDirection slideDirection;
@@ -111,9 +96,17 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   /// by [_aim].
   final _slideLine = Tween<Offset>(begin: Offset.zero, end: Offset.zero);
 
+  /// The scale's line over [_value], set by [_aim].
+  final _scaleLine = Tween<double>(begin: 1, end: 1);
+
   late final Animation<double> _sizeFactor = _value.drive(_sizeLine);
   late final Animation<double> _opacity = _value.drive(_opacityLine);
   late final Animation<Offset> _slide = _value.drive(_slideLine);
+  late final Animation<double> _scale = _value.drive(_scaleLine);
+
+  /// The transition in force: [Show.transition], else the theme's pick,
+  /// resolved in [_applyMotion].
+  late ShowTransition _transition;
 
   /// Whether the app or the platform asks for less motion; read with the
   /// theme in [_applyMotion].
@@ -172,8 +165,9 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Takes the show and hide durations and the curve from the theme's
-  /// `defaultStyle`, unless this instance sets them (INV-43).
+  /// Takes the transition from the theme's `presence`, and the show and
+  /// hide durations and the curve from its `defaultStyle`, unless this
+  /// instance sets them.
   ///
   /// A level that sets none of them, such as [AnimationStyle.noAnimation],
   /// takes zero, its own forward duration, and `easeInOutSine` (themes s03
@@ -181,10 +175,11 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   void _applyMotion() {
     final now = _look;
     _reduced = context.reducesMotion;
-    final style =
-        (StratumThemeApplication.maybeOf(context)?.animation ??
-                StratumAnimation.packageDefault)
-            .defaultStyle;
+    final animation =
+        StratumThemeApplication.maybeOf(context)?.animation ??
+        StratumAnimation.packageDefault;
+    final style = animation.defaultStyle;
+    _transition = widget.transition ?? animation.presence;
     _controller
       ..duration = widget.duration ?? durationOf(style)
       ..reverseDuration = widget.reverseDuration ?? reverseDurationOf(style);
@@ -196,7 +191,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   /// Runs the show or the hide from where the motion is now.
   void _move() {
     final now = _look;
-    if (_reduced && widget.transition == ShowTransition.size) {
+    if (_reduced && _transition == ShowTransition.size) {
       // `size` shows and hides at once under reduced motion (INV-44).
       _controller.value = widget.visible ? 1 : 0;
     } else if (widget.visible) {
@@ -216,34 +211,40 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   }
 
   /// What the content shows now.
-  _Look get _look =>
-      (size: _sizeFactor.value, opacity: _opacity.value, slide: _slide.value);
+  _Look get _look => (
+    size: _sizeFactor.value,
+    opacity: _opacity.value,
+    slide: _slide.value,
+    scale: _scale.value,
+  );
 
-  /// What [Show.transition] shows at the curved motion value [t].
+  /// What the transition in force shows at the curved motion value [t].
   ///
   /// The size changes under `size` and `sizeAndFade`, the opacity under
-  /// all but `size`, and the content slides under `slide` alone (FR-02
-  /// E04); under reduced motion neither the size nor the slide moves
-  /// (INV-44).
+  /// all but `size`, the content slides under `slide` alone, and scales
+  /// from [_scaleFrom] under `scale` alone; under reduced motion none of
+  /// the size, the slide, and the scale moves.
   _Look _track(double t) {
-    final transition = widget.transition;
+    final transition = _transition;
     final resizes =
         !_reduced &&
         (transition == ShowTransition.size ||
             transition == ShowTransition.sizeAndFade);
     final slides = !_reduced && transition == ShowTransition.slide;
+    final scales = !_reduced && transition == ShowTransition.scale;
     return (
       size: resizes ? t : 1.0,
       opacity: transition == ShowTransition.size ? 1.0 : t,
       slide: slides ? _edgeOffset * (1 - t) : Offset.zero,
+      scale: scales ? _scaleFrom + (1 - _scaleFrom) * t : 1.0,
     );
   }
 
   /// Sets each channel's line: at rest the track itself; mid-motion the
   /// line from [now], what the content showed before the change, to the
   /// track's value at the motion's end, so no change jumps (INV-50).
-  /// While [_reduced], the size and the slide skip the line and go
-  /// straight to the reduced track; only the opacity still refits
+  /// While [_reduced], the size, the slide, and the scale skip the line and
+  /// go straight to the reduced track; only the opacity still refits
   /// (INV-44).
   ///
   /// Every track is linear in the motion value, so a line through the
@@ -276,6 +277,9 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
         slide: _reduced
             ? track.slide
             : target.slide + (now.slide - target.slide) * k,
+        scale: _reduced
+            ? track.scale
+            : target.scale + (now.scale - target.scale) * k,
       );
     }
 
@@ -294,6 +298,9 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
     _slideLine
       ..begin = hidden.slide
       ..end = shown.slide;
+    _scaleLine
+      ..begin = hidden.scale
+      ..end = shown.scale;
   }
 
   @override
@@ -333,14 +340,21 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
     slide: _slide,
     child: FadeTransition(
       opacity: _opacity,
-      child: SlideTransition(position: _slide, child: widget.child),
+      child: ScaleTransition(
+        scale: _scale,
+        alignment: Alignment.center,
+        child: SlideTransition(position: _slide, child: widget.child),
+      ),
     ),
   );
 }
 
-/// The size factor, the opacity, and the slide offset content shows at one
-/// point of a motion.
-typedef _Look = ({double size, double opacity, Offset slide});
+/// The size factor, the opacity, the slide offset, and the scale content
+/// shows at one point of a motion.
+typedef _Look = ({double size, double opacity, Offset slide, double scale});
+
+/// The scale a [ShowTransition.scale] content hides at.
+const _scaleFrom = 0.8;
 
 /// Sizes itself to its child's size times [factor] and places the child at
 /// the top start corner (FO-06-01 INV-45; PD6, PD7).

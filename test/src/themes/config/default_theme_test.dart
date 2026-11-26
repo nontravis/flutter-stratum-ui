@@ -270,6 +270,8 @@ void main() {
           'desktop': 'platform',
           'big-desktop': 'platform',
         },
+        presence: 'sizeAndFade',
+        swap: 'crossFade',
       ),
     );
   });

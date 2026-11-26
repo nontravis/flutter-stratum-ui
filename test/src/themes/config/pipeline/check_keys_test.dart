@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
 import '../theme_fixtures.dart';
 
@@ -27,6 +28,53 @@ List<String> _problems(String body) => problems(_check([layer(body)]).$2);
 }
 
 void main() {
+  group('checkThemeKeys the v2.1 animation keys', () {
+    for (final key in ['presence', 'swap']) {
+      test('a v2.0 layer that sets animation.$key is refused as an unknown '
+          'key', () {
+        final (checked, errors) = _check([
+          layer('animation:\n  $key: crossFade'),
+        ]);
+
+        expect(problems(errors), [
+          'layer1 animation.$key: unknown key "$key" [unknown_key]',
+        ]);
+        expect(checked.files.last.tree['animation'], isNot(contains(key)));
+      });
+
+      test('a v2.1 layer that sets animation.$key '
+          'passes', () {
+        final (checked, errors) = _check([
+          layerV21('animation:\n  $key: crossFade'),
+        ]);
+
+        expect(problems(errors), isEmpty);
+        expect(
+          checked.files.last.tree['animation'],
+          containsPair(key, 'crossFade'),
+        );
+      });
+    }
+
+    test('a layer with no schema line takes neither key', () {
+      final all = sources(['name: bare\nanimation:\n  presence: crossFade']);
+      final errors = errorsFor(all);
+      final roots = [
+        for (final source in all) loadYaml(source.yaml) as YamlMap,
+      ];
+
+      checkThemeKeys(roots, errors);
+
+      expect(problems(errors), [
+        'layer1 animation.presence: unknown key "presence" [unknown_key]',
+      ]);
+    });
+
+    test('a v2.0 layer without the keys passes', () {
+      expect(_problems('animation:\n  reverseDuration: 50%'), isEmpty);
+    });
+  });
+
   group('checkThemeKeys unknown keys', () {
     final cases = <(String, String, String, String)>[
       ('fo01/us01/s3', 'at the root', 'spcae:\n  md: 12', 'spcae'),

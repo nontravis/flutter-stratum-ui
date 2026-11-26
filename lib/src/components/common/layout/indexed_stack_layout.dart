@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// focus, and appears in semantics. Hidden children's tickers stop through
 /// [TickerMode], so their animations stop ticking and tick again when the
 /// child shows; time still passes while they are hidden. A switch has no
-/// animation; wrap the content in [AnimatedSwitcher] for a cross-fade.
+/// animation; show the views through [Swap] for an animated switch.
 ///
 /// When [index] changes while focus sits inside the outgoing child, focus
 /// moves after the frame to the first node of the incoming child in Tab

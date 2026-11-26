@@ -74,7 +74,7 @@ void main() {
 
     test('one stage-1 error and nothing else: the parse stops there, so the '
         'bad color is not reported', () {
-      final newer = _ocean.replaceFirst('v2.0.0', 'v2.1.0');
+      final newer = _ocean.replaceFirst('v2.0.0', 'v2.2.0');
 
       expect(
         () => StratumThemeConfig.parse(
@@ -86,8 +86,8 @@ void main() {
             (exception) => '$exception',
             'toString',
             'StratumThemeFormatException: 1 problem(s) in theme.yaml\n'
-                r'  ocean:1:10 $schema: theme needs stratum-theme v2.1; '
-                'this app reads up to v2.0 [unsupported_schema]',
+                r'  ocean:1:10 $schema: theme needs stratum-theme v2.2; '
+                'this app reads up to v2.1 [unsupported_schema]',
           ),
         ),
       );
@@ -176,6 +176,30 @@ animation:
         ),
       );
     });
+  });
+
+  group('StratumThemeConfig.parse the example remote themes', () {
+    for (final name in ['ocean', 'sunset']) {
+      test('$name parses as a layer over the default theme '
+          'with no error', () {
+        final base = StratumThemeSource(
+          id: 'stratum-default',
+          folder: 'packages/flutter_stratum_ui/assets/themes/default',
+          yaml: File('assets/themes/default/theme.yaml').readAsStringSync(),
+        );
+        final layer = StratumThemeSource(
+          id: name,
+          folder: 'themes/$name',
+          yaml: File('example/assets/remote_themes/$name/theme.yaml')
+              .readAsStringSync(),
+        );
+
+        expect(
+          () => StratumThemeConfig.parse(base: base, layers: [layer]),
+          returnsNormally,
+        );
+      }, testOn: 'vm');
+    }
   });
 
   group('StratumThemeConfig.parse layers', () {

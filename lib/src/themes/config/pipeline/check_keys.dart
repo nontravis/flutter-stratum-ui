@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
+import 'package:flutter_stratum_ui/src/themes/config/schema_version.dart';
 import 'package:yaml/yaml.dart';
 
 /// One file's plain tree after stage 2, and the origin of each of its
@@ -122,20 +123,39 @@ CheckedThemes checkThemeKeys(List<YamlMap> roots, ThemeErrors errors) {
     files: [
       ThemeTree(baseTree, baseOrigins),
       for (var index = 1; index < roots.length; index++)
-        _LayerCheck(schema, errors, index).run(roots[index]),
+        _LayerCheck(
+          schema,
+          errors,
+          index,
+          takesV21Keys: _takesV21Keys(roots[index]),
+        ).run(roots[index]),
     ],
   );
 }
 
+/// Whether the layer's `$schema` minor is above 0; an unreadable version
+/// takes no `v2.1` key.
+bool _takesV21Keys(YamlMap root) {
+  final schema = root[r'$schema'];
+  final version = schema is String
+      ? StratumSchemaVersion.tryParse(schema)
+      : null;
+  return version != null && version.minor > 0;
+}
+
 final class _LayerCheck {
-  new(this._schema, this._errors, this._source);
+  new(this._schema, this._errors, this._source, {required this.takesV21Keys});
 
   static const _refused = Object();
+
+  /// The keys only a `v2.1` file takes; a `v2.0` layer's are `unknown_key`.
+  static const _sinceV21 = {'animation.presence', 'animation.swap'};
 
   final ThemeSchema _schema;
   final ThemeErrors _errors;
   final int _source;
   final _origins = <String, ThemeOrigin>{};
+  final bool takesV21Keys;
 
   ThemeTree run(YamlMap root) {
     _origins[''] = (source: _source, key: null, value: positionOf(root));
@@ -153,7 +173,8 @@ final class _LayerCheck {
       final name = '${key.value}';
       if (path.isEmpty && name == r'$schema') continue;
       final childPath = [...path, name];
-      if (!allowed.containsKey(name)) {
+      if (!allowed.containsKey(name) ||
+          (!takesV21Keys && _sinceV21.contains(childPath.join('.')))) {
         _errors.add(
           StratumThemeErrorCode.unknownKey,
           childPath.join('.'),

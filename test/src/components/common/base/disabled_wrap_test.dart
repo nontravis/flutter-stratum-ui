@@ -161,11 +161,33 @@ StratumDisabled _wrapOf(WidgetTester tester, Finder component) =>
       find.descendant(of: component, matching: find.byType(StratumDisabled)),
     );
 
-double _opacityOf(WidgetTester tester, Finder component) => tester
-    .widget<Opacity>(
-      find.descendant(of: component, matching: find.byType(Opacity)).first,
+AnimatedOpacity _fadeOf(WidgetTester tester, Finder component) =>
+    tester.widget<AnimatedOpacity>(
+      find.descendant(of: component, matching: find.byType(AnimatedOpacity)),
+    );
+
+double _opacityOf(WidgetTester tester, Finder component) =>
+    _fadeOf(tester, component).opacity;
+
+/// The opacity the component paints in this frame, mid-fade included.
+double _paintedOpacityOf(WidgetTester tester, Finder component) => tester
+    .widget<FadeTransition>(
+      find.descendant(
+        of: find.descendant(
+          of: component,
+          matching: find.byType(AnimatedOpacity),
+        ),
+        matching: find.byType(FadeTransition),
+      ),
     )
-    .opacity;
+    .opacity
+    .value;
+
+const _fadeDuration = Duration(milliseconds: 200);
+const _midFade = Duration(milliseconds: 100);
+
+Widget _fadingHost(Widget child) =>
+    themedHost(child, theme: motionTheme(fast: _fadeDuration));
 
 void main() {
   group('the bases wrap every component', () {
@@ -447,6 +469,128 @@ void main() {
       expect(
         _wrapOf(tester, find.byType(_Section)).contributesSemantics,
         isTrue,
+      );
+    });
+  });
+
+  group('the dimming fades', () {
+    testWidgets('a toggle fades the dimming both ways, between its two ends', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_fadingHost(const _Button()));
+      await tester.pumpWidget(_fadingHost(const _Button(disabled: true)));
+      await tester.pump(_midFade);
+
+      final dimming = _paintedOpacityOf(tester, find.byType(_Button));
+      expect(dimming, lessThan(1.0));
+      expect(dimming, greaterThan(0.5));
+      await tester.pumpAndSettle();
+      expect(_paintedOpacityOf(tester, find.byType(_Button)), 0.5);
+
+      await tester.pumpWidget(_fadingHost(const _Button()));
+      await tester.pump(_midFade);
+
+      final restoring = _paintedOpacityOf(tester, find.byType(_Button));
+      expect(restoring, greaterThan(0.5));
+      expect(restoring, lessThan(1.0));
+      await tester.pumpAndSettle();
+      expect(_paintedOpacityOf(tester, find.byType(_Button)), 1.0);
+    });
+
+    testWidgets('the fade runs on the theme default level duration and curve', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          const _Button(disabled: true),
+          theme: motionTheme(
+            fast: const Duration(milliseconds: 321),
+            standard: const StratumNamedCurve('easeOut'),
+          ),
+        ),
+      );
+
+      final fade = _fadeOf(tester, find.byType(_Button));
+      expect(fade.duration, const Duration(milliseconds: 321));
+      expect(fade.curve, Curves.easeOut);
+    });
+
+    testWidgets('a first build paints at its end opacity in frame one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_fadingHost(const _Button(disabled: true)));
+
+      expect(_paintedOpacityOf(tester, find.byType(_Button)), 0.5);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('reduced motion: the fade still runs', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(_fadingHost(const _Button()));
+      await tester.pumpWidget(_fadingHost(const _Button(disabled: true)));
+      await tester.pump(_midFade);
+
+      final dimming = _paintedOpacityOf(tester, find.byType(_Button));
+      expect(dimming, lessThan(1.0));
+      expect(dimming, greaterThan(0.5));
+    });
+
+    testWidgets('reduced motion: an app that disables animations still fades', (
+      tester,
+    ) async {
+      Widget host({required bool disabled}) => MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _fadingHost(_Button(disabled: disabled)),
+      );
+      await tester.pumpWidget(host(disabled: false));
+      await tester.pumpWidget(host(disabled: true));
+      await tester.pump(_midFade);
+
+      final dimming = _paintedOpacityOf(tester, find.byType(_Button));
+      expect(dimming, lessThan(1.0));
+      expect(dimming, greaterThan(0.5));
+    });
+
+    testWidgets('a component that dims itself starts no fade on a toggle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_fadingHost(const _OwnLook()));
+      await tester.pumpWidget(_fadingHost(const _OwnLook(disabled: true)));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_paintedOpacityOf(tester, find.byType(_OwnLook)), 1.0);
+    });
+
+    testWidgets('a toggle mid-fade keeps the component state', (tester) async {
+      await tester.pumpWidget(_fadingHost(const _Section()));
+      await tester.tap(find.byType(_Section));
+      await tester.pump();
+      final state = tester.state(find.byType(_Section));
+
+      await tester.pumpWidget(_fadingHost(const _Section(disabled: true)));
+      await tester.pump(_midFade);
+
+      expect(tester.state(find.byType(_Section)), same(state));
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('with no theme above, an enabled build fades on the package '
+        'default duration', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: _Button(),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        _fadeOf(tester, find.byType(_Button)).duration,
+        StratumAnimation.packageDefault.defaultStyle.duration,
       );
     });
   });

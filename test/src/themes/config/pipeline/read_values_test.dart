@@ -1054,6 +1054,65 @@ typography:
       });
     }
 
+    final contentTransitionCases = <(String, String, String)>[
+      (
+        'an unknown animation.presence',
+        'animation:\n  presence: spin',
+        'layer1 animation.presence: expected one of the show transitions, '
+            'such as fade or sizeAndFade, got "spin" [expected_transition]',
+      ),
+      (
+        'an animation.presence in the wrong case',
+        'animation:\n  presence: SizeAndFade',
+        'layer1 animation.presence: expected one of the show transitions, '
+            'such as fade or sizeAndFade, got "SizeAndFade" '
+            '[expected_transition]',
+      ),
+      (
+        'an unknown animation.swap',
+        'animation:\n  swap: wipe',
+        'layer1 animation.swap: expected one of the swap transitions, such '
+            'as crossFade or fadeThrough, got "wipe" [expected_transition]',
+      ),
+      (
+        'a number as animation.swap',
+        'animation:\n  swap: 3',
+        'layer1 animation.swap: expected one of the swap transitions, such '
+            'as crossFade or fadeThrough, got 3 [expected_transition]',
+      ),
+    ];
+    for (final (name, body, expected) in contentTransitionCases) {
+      test('reports $name', () {
+        expect(problems(_read([layerV21(body)]).$2), [expected]);
+      });
+    }
+
+    test('a v2.1 layer reaches animation.presence and '
+        'animation.swap', () {
+      final (config, errors) = _read([
+        layerV21('animation:\n  presence: slide\n  swap: sharedAxisScaled'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.animation.presence, 'slide');
+      expect(config.animation.swap, 'sharedAxisScaled');
+    });
+
+    test('a merged tree with neither key reads the default '
+        'names', () {
+      final (config, errors) = _read(
+        const [],
+        base: baseYaml.replaceFirst(
+          '  presence: sizeAndFade\n  swap: crossFade\n',
+          '',
+        ),
+      );
+
+      expect(problems(errors), isEmpty);
+      expect(config.animation.presence, 'sizeAndFade');
+      expect(config.animation.swap, 'crossFade');
+    });
+
     test('a token alias to an animation value is alias_not_token', () {
       const expected =
           'layer1 space.md: "{animation.duration.fast}" is outside the token '

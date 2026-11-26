@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transition_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
@@ -468,7 +469,44 @@ final class _Read {
       reverseRatio: node == null ? 0 : _reverseRatio(node['reverseDuration']),
       curves: frozenMap(_curves(curve)),
       transitions: frozenMap(_transitions(transition)),
+      presence: _contentTransition(
+        node,
+        'presence',
+        ShowTransition.values,
+        ShowTransition.sizeAndFade,
+        'show transitions, such as fade or sizeAndFade',
+      ),
+      swap: _contentTransition(
+        node,
+        'swap',
+        SwapTransition.values,
+        SwapTransition.crossFade,
+        'swap transitions, such as crossFade or fadeThrough',
+      ),
     );
+  }
+
+  /// `animation.<key>` as a name of [values], reported as
+  /// `expected_transition` otherwise. A key the
+  /// merged tree lacks reads [fallback], the config's `@Default` name.
+  String _contentTransition(
+    Map<String, Object?>? node,
+    String key,
+    List<Enum> values,
+    Enum fallback,
+    String expected,
+  ) {
+    final value = node?[key];
+    if (value == null) return fallback.name;
+    if (value is String && values.any((entry) => entry.name == value)) {
+      return value;
+    }
+    _reader.report(
+      StratumThemeErrorCode.expectedTransition,
+      'animation.$key',
+      'expected one of the $expected, got ${ThemeReader.show(value)}',
+    );
+    return fallback.name;
   }
 
   Map<String, Duration> _durations(
