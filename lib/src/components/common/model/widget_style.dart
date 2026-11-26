@@ -132,7 +132,7 @@ class WidgetStyle with _$WidgetStyle {
   }
 
   /// Returns this value for [size] with every override at or below [size]
-  /// layered on, smallest first (INV-11).
+  /// layered on, smallest first.
   ///
   /// A value with no override returns itself. Each override's null fields
   /// keep the value layered from smaller window sizes, per [merge].
@@ -157,8 +157,7 @@ class WidgetStyle with _$WidgetStyle {
   /// When either side carries [windowOverrides], the result's own fields are
   /// the two styles' own fields merged, and its override at each window size
   /// either side sets is `resolve(s).merge(other.resolve(s))`, a full
-  /// snapshot, so resolving after a merge equals merging after a resolve
-  /// (INV-12).
+  /// snapshot, so resolving after a merge equals merging after a resolve.
   WidgetStyle merge(WidgetStyle? other) {
     if (other == null) return this;
     Map<WindowSize, WidgetStyle>? mergedOverrides;

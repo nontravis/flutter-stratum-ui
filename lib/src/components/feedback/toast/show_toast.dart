@@ -6,8 +6,7 @@ extension StratumToastContextExtension on BuildContext {
   /// Shows one notice on the nearest `StratumToastHost` above this
   /// context: [message], an optional action, a [kind] that defaults to
   /// `info`, a [placement] that defaults by window size, and a per-call
-  /// [customStyle] that wins the notice's style order (US-01 FR-01,
-  /// FR-06).
+  /// [customStyle] that wins the notice's style order.
   ///
   /// The host shows and announces [message] as is, above every route;
   /// never pass a secret or personal data. The default placement is read
@@ -34,7 +33,7 @@ extension StratumToastContextExtension on BuildContext {
 
   /// Closes every notice of the nearest `StratumToastHost` at once, float
   /// and solid, and empties its solid queue; does nothing while none shows
-  /// or waits (owner ruling R28; US-01 FR-04 E11 to E14).
+  /// or waits.
   ///
   /// Call it on logout and on account switch, so a notice from the ended
   /// session never reaches the next one, as

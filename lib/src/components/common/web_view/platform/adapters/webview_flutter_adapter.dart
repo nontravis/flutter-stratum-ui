@@ -18,8 +18,8 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 final class WebviewFlutterAdapter implements PlatformStratumWebView {
   new(this._listener) : _senderChannel = NativeSenderChannel.current {
     // _controller's field initializer has already run by now, so its
-    // platform is ready to name here (the fact behind B2, instead of
-    // inferring it from whether a hello happens to carry a reply proxy).
+    // platform is ready to name here, instead of inferring it from whether
+    // a hello happens to carry a reply proxy.
     _session = NativeBridgeSession(
       allowedOrigins: () => _listener.allowedOrigins,
       platform: defaultTargetPlatform,
@@ -125,15 +125,15 @@ final class WebviewFlutterAdapter implements PlatformStratumWebView {
 
   /// Runs the dispatch script on the page shown; on Android, when that page
   /// refuses, the token check then runs through the reply proxy of the
-  /// proving `hello`, so only that document can receive it (US-03 FR-02
-  /// E13). A first script with no answer ends the send.
+  /// proving `hello`, so only that document can receive it.
+  /// A first script with no answer ends the send.
   ///
   /// The reply-proxy run is bound to the load the first script was built
   /// for, by the counter [NativeBridgeSession.currentLoad] reads right
   /// after [NativeBridgeSession.scriptForMessage] returns: a later
   /// `loadHtml` that proves while the first script is still pending does
-  /// not receive this send (B1). A named send never runs the token check
-  /// through the reply proxy (US-03 FR-02 E17).
+  /// not receive this send. A named send never runs the token check
+  /// through the reply proxy.
   @override
   Future<void> postMessage(String data, {Uri? targetOrigin}) async {
     await _ready;
@@ -161,7 +161,7 @@ final class WebviewFlutterAdapter implements PlatformStratumWebView {
   /// Runs the token-and-id dispatch script that
   /// [NativeBridgeSession.scriptForReply] builds for [document], on the
   /// page shown, or, on Android, through the reply proxy of that document's
-  /// `hello` (US-03 FR-05 E08, E09).
+  /// `hello`.
   @override
   Future<void> replyToDocument(
     PlatformHtmlDocumentSender document,

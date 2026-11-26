@@ -1,4 +1,4 @@
-"""Unit tests for the immersive-confirmation dismissal: the tap call shape (M3-T19)."""
+"""Unit tests for the immersive-confirmation dismissal: the tap call shape."""
 
 from __future__ import annotations
 

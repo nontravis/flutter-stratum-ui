@@ -6,7 +6,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/focus_group.freezed.dart';
 
 /// Makes the focusable children of a `ColumnLayout`, `RowLayout`, or
-/// `WrapLayout` one roving Tab stop (K3).
+/// `WrapLayout` one roving Tab stop.
 ///
 /// * Tab enters the group once and lands on the item that last held focus,
 ///   or on the first item; Tab and Shift+Tab then leave it (WCAG 2.1.2).

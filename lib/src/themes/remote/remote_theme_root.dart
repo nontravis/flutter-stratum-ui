@@ -7,12 +7,11 @@ bool isIgnoredEntry(String name) =>
     name == '.DS_Store' ||
     name.endsWith('/.DS_Store');
 
-/// The theme root of a zip with the entry [names] (FO-04 US-01 FR-02 E03,
-/// E05): `''` when the zip root holds `theme.yaml`; else `'<folder>/'`
-/// when the zip holds exactly one top folder, ignored entries and loose
-/// top files aside, and that folder holds `theme.yaml`. Throws
-/// `RemoteThemeFailure` `missingThemeFile` whose message names the cause,
-/// the zip's folder names escaped.
+/// The theme root of a zip with the entry [names]: `''` when the zip root holds
+/// `theme.yaml`; else `'<folder>/'` when the zip holds exactly one top folder,
+/// ignored entries and loose top files aside, and that folder holds
+/// `theme.yaml`. Throws `RemoteThemeFailure` `missingThemeFile` whose message
+/// names the cause, the zip's folder names escaped.
 String findThemeRoot(Iterable<String> names) {
   final files = [
     for (final name in names)

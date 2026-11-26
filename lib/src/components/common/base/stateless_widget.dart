@@ -13,8 +13,7 @@ import 'package:material_ui/material_ui.dart';
 /// `resolve*` methods. `build` returns one box widget at its root, never a
 /// `ParentDataWidget` (`Expanded`, `Flexible`, `Positioned`); the base's
 /// element asserts this in debug builds. A sliver root is not caught by this
-/// assertion; it fails Flutter's own box-child assertion instead (US-07
-/// FR-01 E07).
+/// assertion; it fails Flutter's own box-child assertion instead.
 abstract class StratumStatelessWidget extends StatelessWidget
     with StratumWidgetProps {
   const new({
@@ -49,8 +48,8 @@ abstract class StratumStatelessWidget extends StatelessWidget
   /// Whether the base dims this component while [disabled] is true;
   /// override with `false` when the component draws its own disabled
   /// look. The forbidden cursor, refused input, focus, and screen-reader
-  /// rules hold either way (FO-08 US-07 FR-04). A change to its name or
-  /// type is a breaking change to a protected hook (NFR-M04).
+  /// rules hold either way. A change to its name or type is a breaking
+  /// change to a protected hook.
   @protected
   bool get dimsWhenDisabled => true;
 
@@ -58,13 +57,13 @@ abstract class StratumStatelessWidget extends StatelessWidget
   /// base reads it at build time. Override with `false` for a decorative
   /// component, such as a caret: while [disabled] is true it then gets no
   /// disabled semantics node, and the dimming, cursor, pointer, and focus
-  /// rules still hold (FO-08 US-07 FR-03 E01). A change to its name or
-  /// type is a breaking change to a protected hook (NFR-M04).
+  /// rules still hold. A change to its name or type is a breaking change
+  /// to a protected hook.
   @protected
   bool get contributesSemantics => true;
 
   /// An element that wraps what [build] returns in the disabled wrapper,
-  /// so no component changes its own `build` (base s03 INV-12).
+  /// so no component changes its own `build`.
   @override
   StatelessElement createElement() => _StratumStatelessElement(this);
 }

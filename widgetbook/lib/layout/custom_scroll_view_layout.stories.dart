@@ -63,7 +63,7 @@ final componentMeta = ComponentMeta(
 );
 
 /// The slivers a slivers preset builds: `SliverToBoxAdapter`s of named
-/// slots (fo11/us06/fr01); `None` keeps the children mode.
+/// slots; `None` keeps the children mode.
 final _sliversBuilders = <Preset<List<Widget>?>>[
   const Preset.none(),
   const Preset('Header and slots', _slotSlivers),

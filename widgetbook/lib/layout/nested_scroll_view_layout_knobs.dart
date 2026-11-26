@@ -4,7 +4,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `NestedScrollViewLayout` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01).
+/// of its stories.
 class NestedScrollViewLayoutKnobs {
   const NestedScrollViewLayoutKnobs({
     required this.style,

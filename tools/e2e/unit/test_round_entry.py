@@ -1,4 +1,4 @@
-"""Unit tests for the integration entry planning and generation (design section 9 and 15); no Flutter, no device."""
+"""Unit tests for the integration entry planning and generation; no Flutter, no device."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ KEYBOARD_MOBILE = "common/keyboard_visibility_scope_mobile_test.dart"
 def _android_targets() -> list[Target]:
     return [
         Target(name="pixel_8", platform="android", build_mode="profile",
-               repeat=MappingProxyType({WEB_VIEW: ("co01_02/us03/s1",)})),
+               repeat=MappingProxyType({WEB_VIEW: ("a page on the allowlist and the app trade",)})),
         Target(name="pixel_2", platform="android", build_mode="debug",
                plain_name=MappingProxyType({WEB_VIEW: "group B, native only"})),
         Target(name="small_phone", platform="android", build_mode="profile"),
@@ -121,7 +121,7 @@ def test_android_full_makes_three_entries() -> None:
     (pixel_8_entry,) = plans["pixel_8"]
     assert pixel_8_entry.build_mode == "profile"
     assert WEB_VIEW in pixel_8_entry.files
-    assert pixel_8_entry.wrapped == {WEB_VIEW: ("co01_02/us03/s1",)}
+    assert pixel_8_entry.wrapped == {WEB_VIEW: ("a page on the allowlist and the app trade",)}
     assert pixel_8_entry.repeat == 10
 
     assert plans["small_phone"][0] is plans["tablet"][0]
@@ -173,7 +173,7 @@ def test_repeat_flag_sets_the_wrap_count(tmp_path: Path) -> None:
 
 def test_linux_sequence_runs_alone_in_order() -> None:
     linux = Target(name="linux", platform="linux")
-    sequence = RunSequence(name="fo10_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
+    sequence = RunSequence(name="page_layout_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
     files = platform_files(FIXTURE, "linux")
 
     plans = plan_runs("linux", [linux], files, [sequence], 10)
@@ -206,7 +206,7 @@ def test_a_marked_file_the_platform_does_not_run_is_an_error() -> None:
 
 
 def test_a_repeat_file_the_platform_does_not_run_is_an_error() -> None:
-    target = Target(name="pixel_8", platform="android", repeat=MappingProxyType({RESTART_1: ("us01",)}))
+    target = Target(name="pixel_8", platform="android", repeat=MappingProxyType({RESTART_1: ("the first case",)}))
 
     with pytest.raises(ValueError, match=RESTART_1):
         plan_runs("android", [target], platform_files(FIXTURE, "android"), [], 10)
@@ -216,7 +216,7 @@ def test_a_repeat_file_also_run_alone_is_an_error() -> None:
     plain = Target(name="pixel_2", platform="android",
                    plain_name=MappingProxyType({WEB_VIEW: "group B"}), repeat=MappingProxyType({WEB_VIEW: ("a",)}))
     linux = Target(name="linux", platform="linux", repeat=MappingProxyType({RESTART_1: ("a",)}))
-    sequence = RunSequence(name="fo10_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
+    sequence = RunSequence(name="page_layout_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
 
     with pytest.raises(ValueError, match=WEB_VIEW):
         plan_runs("android", [plain], platform_files(FIXTURE, "android"), [], 10)
@@ -232,9 +232,9 @@ def test_a_repeat_below_one_is_an_error(repeat: int) -> None:
 
 def test_entries_that_wrap_different_blocks_get_different_keys_and_paths() -> None:
     first = Target(name="a", platform="android", build_mode="profile",
-                   repeat=MappingProxyType({WEB_VIEW: ("co01_02/us03/s1",)}))
+                   repeat=MappingProxyType({WEB_VIEW: ("a page on the allowlist and the app trade",)}))
     second = Target(name="b", platform="android", build_mode="profile",
-                    repeat=MappingProxyType({WEB_VIEW: ("co01_02/us03/s3",)}))
+                    repeat=MappingProxyType({WEB_VIEW: ("a native-only case",)}))
     files = platform_files(FIXTURE, "android")
 
     plans = plan_runs("android", [first, second], files, [], 10)
@@ -312,7 +312,7 @@ def test_entry_records_results_for_drive() -> None:
 
 def test_each_test_puts_the_round_map_back_when_a_test_replaces_report_data() -> None:
     """A test may assign `binding.reportData = {...}`; the next `tearDown` must restore the round's map in whatever
-    map is then held, or the driver's response loses every file's result (M7-T35)."""
+    map is then held, or the driver's response loses every file's result."""
     (plan,) = plan_runs("android", [Target(name="p", platform="android")], [SMOKE], [], 1)["p"]
 
     source = entry_source(plan)
@@ -406,7 +406,7 @@ def test_write_run_file_puts_the_entry_beside_the_files_it_imports(tmp_path: Pat
 
 
 def test_a_sequence_has_no_entry_file(tmp_path: Path) -> None:
-    sequence = RunSequence(name="fo10_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
+    sequence = RunSequence(name="page_layout_cold_restart", target="linux", files=(RESTART_1, RESTART_2))
     _, alone = plan_runs("linux", [Target(name="linux", platform="linux")],
                          platform_files(FIXTURE, "linux"), [sequence], 1)["linux"]
 

@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dar
 
 final _remoteId = RegExp(r'^[a-z0-9_-]+$');
 
-/// Checks the remote id rule (FO-04 US-01 FR-01): only `a-z`, `0-9`, `-`,
+/// Checks the remote id rule: only `a-z`, `0-9`, `-`,
 /// and `_`, so never `/`, the font family separator, and never `@`, the
 /// install generation separator; never `default`, the merge base of every
 /// theme. Throws `RemoteThemeFailure` `invalidId` naming the id.

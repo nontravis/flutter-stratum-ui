@@ -1,6 +1,6 @@
-"""System-bar e2e (FO-03 US-14): the probe checks, driven live; Android, and iOS for the painted fill.
+"""System-bar e2e: the probe checks, driven live; Android, and iOS for the painted fill.
 
-Two checks run on macOS and the web (design section 11): a page with a rotation lock shows in
+Two checks run on macOS and the web: a page with a rotation lock shows in
 the window with no error, which the desktop and web targets of `system_style_device_test.dart`
 named, and, on the web only, the browser tab title follows the page label, which the file left
 to the eye (`system_style_device_test.dart:18-20`).
@@ -151,8 +151,6 @@ def _hold_bars(driver: Any, app_id: str, *, hidden: bool, what: str) -> None:
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s3")
-@pytest.mark.req("fo03/us14/fr02/e01")
 def test_status_bar_icons_turn_light_under_a_dark_header(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -171,8 +169,6 @@ def test_status_bar_icons_turn_light_under_a_dark_header(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s5")
-@pytest.mark.req("fo03/us14/fr02/e03")
 def test_status_bar_icons_turn_dark_over_the_page_background(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -189,8 +185,6 @@ def test_status_bar_icons_turn_dark_over_the_page_background(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s16")
-@pytest.mark.req("fo03/us14/fr02/e07")
 def test_a_dark_bar_color_turns_the_status_bar_icons_light(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -205,8 +199,6 @@ def test_a_dark_bar_color_turns_the_status_bar_icons_light(
 
 @pytest.mark.android
 @pytest.mark.ios
-@pytest.mark.req("fo03/us14/s16")
-@pytest.mark.req("fo03/us14/fr01/e06")
 def test_the_painted_bar_color_is_the_topmost_fill(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -226,8 +218,6 @@ def test_the_painted_bar_color_is_the_topmost_fill(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s7")
-@pytest.mark.req("fo03/us14/fr03/e05")
 def test_the_video_page_hides_both_bars(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -239,8 +229,6 @@ def test_the_video_page_hides_both_bars(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s8")
-@pytest.mark.req("fo03/us14/fr03/e02")
 def test_a_page_with_no_style_over_it_shows_the_bars_again(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -259,9 +247,6 @@ def test_a_page_with_no_style_over_it_shows_the_bars_again(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s9")
-@pytest.mark.req("fo03/us14/fr03/e03")
-@pytest.mark.req("fo03/us14/fr03/e05")
 def test_back_to_the_video_page_hides_the_bars_again(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -278,10 +263,6 @@ def test_back_to_the_video_page_hides_the_bars_again(
 
 
 @pytest.mark.android
-@pytest.mark.req("fo03/us14/s12")
-@pytest.mark.req("fo03/us14/s13")
-@pytest.mark.req("fo03/us14/s14")
-@pytest.mark.req("fo03/us14/fr04")
 def test_the_app_switcher_labels_the_page(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -323,8 +304,6 @@ def _window_size(driver: Any, platform: str) -> tuple[int, int] | None:
 
 @pytest.mark.macos
 @pytest.mark.web
-@pytest.mark.req("fo03/us14/s12")
-@pytest.mark.req("fo03/us14/fr03/e05")
 def test_a_page_that_locks_the_rotation_shows_in_the_window_with_no_error(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -349,9 +328,6 @@ def test_a_page_that_locks_the_rotation_shows_in_the_window_with_no_error(
 
 
 @pytest.mark.web
-@pytest.mark.req("fo03/us14/s13")
-@pytest.mark.req("fo03/us14/s14")
-@pytest.mark.req("fo03/us14/fr04")
 def test_tab_title_follows_the_page_label(driver: Any, platform: str, app_id: str) -> None:
     """The tab title reads the page label after the push and the app label after back (dart:18-20)."""
     _open(driver, platform, app_id)

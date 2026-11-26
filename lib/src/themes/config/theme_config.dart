@@ -19,7 +19,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/theme_config.freezed.dart';
 
 /// The typed data of a theme: the package default with every app layer
-/// merged over it, aliases resolved (spec section 8).
+/// merged over it, aliases resolved.
 @valueModel
 abstract class StratumThemeConfig with _$StratumThemeConfig {
   const factory({
@@ -38,41 +38,40 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     required StratumColorSets color,
     required StratumTypography typography,
 
-    /// The merged `animation` group (spec section 8.1).
+    /// The merged `animation` group.
     required StratumAnimationConfig animation,
 
     /// The merged `opacity` group: `disabled`, the opacity of a disabled
-    /// component (FO-08 US-07), and `scrim`, a modal layout's background
-    /// scrim (FO-06-04 US-03), each from 0 to 1; 0.5 in the package default.
+    /// component, and `scrim`, a modal layout's background
+    /// scrim, each from 0 to 1; 0.5 in the package default.
     required Map<String, double> opacity,
 
     /// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
-    /// pixels of 0 or more (config s03 INV-12); 0.5, 1, 1.5 in the
+    /// pixels of 0 or more; 0.5, 1, 1.5 in the
     /// package default.
     required Map<String, double> border,
 
     /// The merged `shadow` group: `"1"` to `"6"`, each a list of layers in
-    /// the Figma effect order (config s03 INV-13); an empty list is no
+    /// the Figma effect order; an empty list is no
     /// shadow.
     required Map<String, List<StratumShadowLayer>> shadow,
 
     /// The merged `blur` group: `"1"` to `"6"`, each a Figma background blur
-    /// radius of 0 or more (config s03 INV-14).
+    /// radius of 0 or more.
     required Map<String, double> blur,
 
-    /// The merged `system` group (config s03 INV-16): `light`,
+    /// The merged `system` group: `light`,
     /// `dark`, `highContrastLight`, and `highContrastDark`, each the look
     /// of the system bars, a high-contrast set laid over its base set.
     required Map<String, SystemStyle> system,
 
-    /// The merged `focus` group (config s03 INV-19): `light`, `dark`,
+    /// The merged `focus` group: `light`, `dark`,
     /// `highContrastLight`, and `highContrastDark`, each the focus ring's
     /// level 0, a high-contrast set laid over its base set; a set the parse
     /// could not read whole has no entry.
     required Map<String, StratumFocusTokens> focus,
 
-    /// The widget size each window size reads, from `component.default-size`
-    /// (config s03 INV-20).
+    /// The widget size each window size reads, from `component.default-size`.
     required StratumByWindowSize<WidgetSize> defaultWidgetSize,
 
     /// The merged `component` ladders by `<component>.<property>`, such as
@@ -85,7 +84,7 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     required Map<String, Object?> extensions,
   }) = _StratumThemeConfig;
 
-  /// Runs the five stages of spec section 7 on [base], the package default
+  /// Runs the five stages on [base], the package default
   /// theme, and [layers] in merge order: the app's own `default` when it
   /// has one, then the app theme. An empty [layers] parses [base] alone.
   ///

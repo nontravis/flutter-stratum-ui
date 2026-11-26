@@ -1,5 +1,5 @@
 """Bring a round target up and down: its lane, the memory gate, the boot, the TalkBack AVD check, and the low-level
-options; plus the real backends of a round (design sections 6.3, 6.4, and 6.8)."""
+options; plus the real backends of a round."""
 
 from __future__ import annotations
 

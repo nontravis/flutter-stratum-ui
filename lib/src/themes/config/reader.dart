@@ -19,8 +19,7 @@ ThemePosition positionOf(YamlNode node) =>
 /// [key] below [path]; a [path] of `''` is the root.
 String childPath(String path, String key) => path.isEmpty ? key : '$path.$key';
 
-/// Whether [value] is an alias: a whole string `{<path>}` (spec section
-/// 7.3).
+/// Whether [value] is an alias: a whole string `{<path>}`.
 bool isAlias(Object? value) => value is String && _alias.hasMatch(value);
 
 final _alias = RegExp(r'^\{[^{}]+\}$');
@@ -92,7 +91,7 @@ Map<K, V> frozenMap<K, V>(Map<K, V> map) =>
 
 typedef _Entry = ({int source, int order, StratumThemeFormatError error});
 
-/// The errors of one parse, sorted in the order of spec section 7.4.
+/// The errors of one parse, sorted by file, then by line and column.
 final class ThemeErrors {
   new(this.sources);
 
@@ -155,8 +154,8 @@ final class ThemeReader {
 
   static final _hex = RegExp(r'^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$');
 
-  /// The largest magnitude of a theme length, in logical pixels (config s03
-  /// INV-15). Every `space`, `radius`, and `layouts` number, the `N`
+  /// The largest magnitude of a theme length, in logical pixels.
+  /// Every `space`, `radius`, and `layouts` number, the `N`
   /// of a `layouts` `"N%"`, every `border` width and `blur` radius, a
   /// shadow layer's `x`, `y`, `blur`, and `spread`, and every `typography`
   /// length, the `N` of its `"N%"` included, keep within it, so no package
@@ -245,7 +244,7 @@ final class ThemeReader {
   }
 
   /// [value] read by [StratumDimension.parse] and held to [maxLength]
-  /// (config s03 INV-15). Reports `required` for null when [required]
+  /// Reports `required` for null when [required]
   /// is set; reports `expected_dimension`, in this order, for a value that
   /// does not parse, for a percent when [percent] is not set, and for a
   /// value that does not [fitsLength].
@@ -327,8 +326,8 @@ final class ThemeReader {
     }
   }
 
-  /// [value] as an error message shows it, escaped by FO-04's rule: a string
-  /// in double quotes.
+  /// [value] as an error message shows it, escaped by the zip text rule: a
+  /// string in double quotes.
   static String show(Object? value) =>
       value is String ? '"${escapeZipText(value)}"' : escapeZipText('$value');
 

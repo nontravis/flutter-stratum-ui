@@ -1,4 +1,4 @@
-"""Unit tests for the system-bar probe port (M3-T17).
+"""Unit tests for the system-bar probe port.
 
 The goldens in ``fixtures/system_bars/verdicts.txt`` are the ``PROBE PASS|FAIL``
 lines that ``example/integration_test/system_style_device_test.probes.py`` printed

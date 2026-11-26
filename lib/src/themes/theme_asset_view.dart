@@ -4,16 +4,15 @@ import 'package:lottie/lottie.dart' show Lottie;
 
 enum _Slot { splashScreen, loading }
 
-/// Shows an asset slot of the active theme by its kind (spec D4, section
-/// 11): an image, an SVG, or a Lottie animation.
+/// Shows an asset slot of the active theme by its kind: an image, an SVG, or
+/// a Lottie animation.
 ///
 /// Reads `StratumTheme.of(context).assets`, so a theme switch shows the new
 /// theme's asset. A slot a theme installed from a zip sets reads its file
 /// from that zip through the controller's overlay bundle; every other slot
-/// reads from [DefaultAssetBundle] (FO-03 US-07 FR-02 E04). Under reduced
-/// motion a Lottie asset holds a still frame, and an animated GIF or WebP
-/// pauses on its first frame too, by the same `context.reducesMotion` rule
-/// (FO-03 US-07 FR-02 E05).
+/// reads from [DefaultAssetBundle]. Under reduced motion a Lottie asset
+/// holds a still frame, and an animated GIF or WebP pauses on its first
+/// frame too, by the same `context.reducesMotion` rule.
 class StratumThemeAssetView extends StatelessWidget {
   /// The `loading` slot.
   const new loading({
@@ -57,7 +56,7 @@ class StratumThemeAssetView extends StatelessWidget {
         // Flutter's Image already pauses an animated GIF or WebP when
         // MediaQueryData.disableAnimations is true; TickerMode.of(context)
         // folds in the platform's reduce-motion flag too, the half
-        // context.reducesMotion adds (FO-03 US-07 FR-02 E05).
+        // context.reducesMotion adds.
         enabled: !context.reducesMotion,
         child: Image.asset(
           asset.path,

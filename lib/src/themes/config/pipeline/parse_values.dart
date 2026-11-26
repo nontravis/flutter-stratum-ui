@@ -7,11 +7,10 @@ import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 
-/// Runs the five stages of spec section 7 on [base], the package default
-/// theme, and [layers] in merge order, in Dart with no Flutter (FO-01 s01
-/// Theme config pipeline): load and check `$schema`, check keys, merge,
-/// resolve aliases, read plain values. [googleFontExists] answers whether
-/// a Google Fonts family exists (plan D-j).
+/// Runs the five stages on [base], the package default
+/// theme, and [layers] in merge order, in Dart with no Flutter: load and
+/// check `$schema`, check keys, merge, resolve aliases, read plain values.
+/// [googleFontExists] answers whether a Google Fonts family exists.
 ///
 /// Synchronous; reads no file. Throws one `StratumThemeFormatException`
 /// that lists every problem.

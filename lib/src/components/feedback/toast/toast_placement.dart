@@ -5,7 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 
 /// The default placement of a call that passes none: a float notice in
 /// the bottom center corner on mobile and tablet, bottom start on
-/// desktop and bigDesktop (US-01 FR-01 E04).
+/// desktop and bigDesktop.
 StratumToastPlacement defaultToastPlacement(WindowSize window) =>
     _defaultPlacement.resolve(window);
 

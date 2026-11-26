@@ -1,6 +1,6 @@
 """The round's output: one round dir with `summary.md`, `summary.json`, the per-item logs, and the retry ledger.
 
-Design section 10 owns the grid and its classes; C9 owns the retry rule. A cell is keyed by target name, because
+A cell is keyed by target name, because
 `Target` is not hashable.
 """
 
@@ -30,7 +30,7 @@ _MAX_SEGMENT = 120
 _HASH_LENGTH = 12
 _BLOCK_AT = 2
 
-# `build`: the app was not built, or no test of the file started; it claims no blame (design section 10).
+# `build`: the app was not built, or no test of the file started; it claims no blame.
 # An e2e item pytest expected to fail: `xfail` when it failed (counted neither way, read as no cell), `xpass` when it
 # passed anyway (read as a pass).
 CellClass = Literal["pass", "fail", "env", "build", "xfail", "xpass"]
@@ -123,7 +123,6 @@ def cell_text(cell: Cell | None) -> str:
 @dataclass
 class _Row:
     kind: ItemKind
-    stories: tuple[str, ...]
     cells: dict[str, Cell]
 
 
@@ -175,16 +174,14 @@ class Recorder:
         self._require_target(target)
         self._builds.append(_Build(target, tuple(argv), seconds, reused, ok))
 
-    def add(self, target: str, test: str, kind: ItemKind, stories: Sequence[str], cell: Cell) -> None:
+    def add(self, target: str, test: str, kind: ItemKind, cell: Cell) -> None:
         """Record one test's result on one target; a second call for the same cell replaces it."""
         self._require_target(target)
         row = self._rows.get(test)
         if row is None:
-            row = self._rows[test] = _Row(kind, tuple(stories), {})
+            row = self._rows[test] = _Row(kind, {})
         elif row.kind != kind:
             raise ValueError(f"{test}: kind {kind} contradicts the recorded kind {row.kind}")
-        elif row.stories != tuple(stories):
-            raise ValueError(f"{test}: stories {list(stories)} contradict the recorded stories {list(row.stories)}")
         row.cells[target] = cell
 
     def write(self, round_dir: RoundDir, mode: str, repeat: int, wall_seconds: float) -> None:
@@ -200,7 +197,7 @@ class Recorder:
 
     def _markdown(self) -> str:
         names = list(self._targets)
-        header = ["test", *names, "stories"]
+        header = ["test", *names]
         lines = [_md_row(header), _md_row(["---"] * len(header))]
         reused = [t.name for t in self._targets.values() if t.reused]
         if reused:
@@ -208,7 +205,7 @@ class Recorder:
         reasons: list[str] = []
         for test, row in self._rows.items():
             texts = [cell_text(row.cells.get(name)) for name in names]
-            lines.append(_md_row([test, *texts, ", ".join(row.stories)]))
+            lines.append(_md_row([test, *texts]))
             for name in names:
                 cell = row.cells.get(name)
                 if cell is not None and cell.cls != "pass":
@@ -251,7 +248,6 @@ class Recorder:
                 {
                     "test": test,
                     "kind": row.kind,
-                    "stories": list(row.stories),
                     "cells": {
                         name: {
                             "class": row.cells[name].cls,
@@ -288,7 +284,7 @@ def _reason_line(test: str, target: str, cell: Cell) -> str:
 
 
 class RetryLedger:
-    """Counts `env` results per target and key: the first retries, the second blocks the target (C9)."""
+    """Counts `env` results per target and key: the first retries, the second blocks the target."""
 
     def __init__(self) -> None:
         self._env_counts: dict[tuple[str, str], int] = {}

@@ -63,7 +63,7 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
   /// `null` for a cross-origin or disconnected frame.
   ///
   /// A same-origin outgoing page may fire its own `load` after a newer
-  /// entry starts (sec-m3 F1); [_handleLoad] drops a `load` while the frame
+  /// entry starts; [_handleLoad] drops a `load` while the frame
   /// still shows this document, since it belongs to the page being left.
   web.Document? _leavingDocument;
 
@@ -79,11 +79,11 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
   /// context: `srcdoc` reloads, the bootstrap script runs again, and a new
   /// handshake carrying the same nonce replaces the adopted port. The old
   /// port is closed here, before the move, so a reply to the document being
-  /// discarded throws at once instead of resolving into a dead port (US-03
-  /// FR-05 E06). When that restart lands on a completed entry (no load
+  /// discarded throws at once instead of resolving into a dead port.
+  /// When that restart lands on a completed entry (no load
   /// already open), reopen the request-to-load window: otherwise
   /// `currentUrl()` would read the restarted navigation's transient
-  /// `about:blank` instead of the entry's URL (US-04 FR-01 E02).
+  /// `about:blank` instead of the entry's URL.
   @visibleForTesting
   void attachTo(web.HTMLElement host) {
     _closeBridgePort();
@@ -158,8 +158,8 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
     final current = _history.current;
     if (current is! StratumWebViewUrlSource) return null;
     // From the controller's load until the frame's `load` for that entry,
-    // the frame may still show the document it is leaving (US-04 FR-01
-    // E02): report the requested URL.
+    // the frame may still show the document it is leaving:
+    // report the requested URL.
     if (_pageStartOpen) return current.url;
     try {
       final href = _iframe.contentWindow?.location.href;
@@ -173,10 +173,9 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
 
   /// With [targetOrigin], the view throws when the app's own HTML is shown
   /// (it has no origin to compare) or when the current entry's origin is
-  /// not [targetOrigin] (US-03 FR-02 E16, E17). The post still carries the
+  /// not [targetOrigin]. The post still carries the
   /// current entry's own origin as the browser's `targetOrigin`, which
-  /// drops the message when the frame changed origin after this check
-  /// (US-03 FR-02 E17).
+  /// drops the message when the frame changed origin after this check.
   @override
   Future<void> postMessage(String data, {Uri? targetOrigin}) async {
     final current = _history.current;
@@ -213,8 +212,7 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
   }
 
   /// After a link away inside the frame the port stays adopted and the
-  /// browser gives no signal, so the reply resolves and is dropped (FR-05
-  /// E07).
+  /// browser gives no signal, so the reply resolves and is dropped.
   @override
   Future<void> replyToDocument(
     PlatformHtmlDocumentSender document,
@@ -313,13 +311,13 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
   void _handleMessage(web.MessageEvent event) {
     if (_disposed) return;
     // A script on the app's own origin can dispatch a synthetic `message`
-    // event with a forged `origin` and `source` (sec-m3 F3): drop any event
-    // the browser did not author, before the handshake branch sees it too.
+    // event with a forged `origin` and `source`: drop any event the
+    // browser did not author, before the handshake branch sees it too.
     // This closes only that synthetic path. A same-origin script that
     // reads the nonce off `frameElement.srcdoc` can still win a real
     // handshake by navigating this frame to a page of its own, which posts
-    // it for real; the web row of `## Platform limits` in
-    // ARCHITECTURE.md covers that co-tenancy case, not this guard.
+    // it for real; that co-tenancy case is a known limit of the web
+    // platform, not something this guard covers.
     if (!event.isTrusted) return;
     final frameWindow = _iframe.contentWindow;
     if (frameWindow == null) return;
@@ -329,8 +327,7 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
       return;
     }
     // The origin names the page that sent the message, whatever entry the
-    // view shows now: an outgoing page may still speak before it unloads
-    // (US-03 FR-01 E05).
+    // view shows now: an outgoing page may still speak before it unloads.
     final data = event.data;
     if (data == null || !data.isA<JSString>()) return;
     final text = (data as JSString).toDart;
@@ -384,7 +381,7 @@ final class WebPlatformStratumWebView implements PlatformStratumWebView {
 }
 
 /// One document of the app's own HTML, bound to the [port] its handshake's
-/// adopted channel carries (US-03 FR-05 E06).
+/// adopted channel carries.
 final class _WebHtmlDocumentSender extends PlatformHtmlDocumentSender {
   new(this.port);
 

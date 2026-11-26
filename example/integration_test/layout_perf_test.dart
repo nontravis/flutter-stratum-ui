@@ -8,7 +8,7 @@ import 'perf/perf_scene.dart';
 import 'perf/perf_scenes.dart';
 import 'perf/perf_trace.dart';
 
-/// The first run this invocation traces (spec section 9.4).
+/// The first run this invocation traces.
 const _from = int.fromEnvironment('PERF_FROM', defaultValue: 1);
 
 /// How many runs this invocation traces.
@@ -21,7 +21,7 @@ const _scenes = String.fromEnvironment('PERF_SCENES');
 const _full = bool.fromEnvironment('PERF_FULL');
 
 /// Traces runs of ABBA blocks of the frozen baseline and the current
-/// layouts in one app, after an untraced warm-up (spec section 9.4).
+/// layouts in one app, after an untraced warm-up.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;

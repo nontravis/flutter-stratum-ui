@@ -72,7 +72,7 @@ final componentMeta = ComponentMeta(
 final _controllers = <Preset<ScrollController>>[const Preset.none()];
 
 /// The item builders this page offers: the default slot builder that names
-/// and keys each item by its index (fo11/us06/fr01).
+/// and keys each item by its index.
 final _itemBuilders = <RequiredPreset<Widget Function(BuildContext, int)>>[
   RequiredPreset(
     'Slot builder',

@@ -3,13 +3,13 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The default [StratumWidgetSettingStore], over `shared_preferences`'s
-/// `SharedPreferencesAsync` (US-06 FR-01).
+/// `SharedPreferencesAsync`.
 ///
 /// `shared_preferences` backs onto six platform stores: Android
 /// `SharedPreferences`, iOS and macOS `NSUserDefaults`, Linux and Windows a
 /// JSON settings file, and the web `window.localStorage`. A full web
 /// storage quota refuses a write there; this store neither catches nor
-/// reports that (PD12 is the controller's job).
+/// reports that; the controller does.
 final class StratumSharedPreferencesSettingStore
     implements StratumWidgetSettingStore {
   new();

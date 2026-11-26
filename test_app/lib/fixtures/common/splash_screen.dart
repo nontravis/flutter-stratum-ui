@@ -11,7 +11,7 @@ const splashScreenFixtureCycle = Duration(seconds: 7);
 const splashScreenFixtureHold = Duration(seconds: 4);
 
 /// Fixture for the loading frames a `StratumSplashScreen` announces to screen
-/// readers (FO-03 US-12 FR-08).
+/// readers.
 ///
 /// One `StratumSplashScreen<void>` at a time, keyed by a generation the
 /// fixture bumps every [splashScreenFixtureCycle], so the splash starts again

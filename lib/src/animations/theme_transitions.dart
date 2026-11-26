@@ -4,9 +4,9 @@ import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 part 'generated/theme_transitions.freezed.dart';
 
 /// The page transition type a theme names for each window size: the
-/// `animation.transition` group of its `theme.yaml` (FO-01 US-01 FR-01),
-/// which `StratumPageTransitionsBuilder` reads (FO-05 US-05 FR-04). Every
-/// window size holds a type; there is no cascade.
+/// `animation.transition` group of its `theme.yaml`, which
+/// `StratumPageTransitionsBuilder` reads. Every window size holds a type;
+/// there is no cascade.
 @valueModel
 abstract class StratumThemeTransitions with _$StratumThemeTransitions {
   const factory({

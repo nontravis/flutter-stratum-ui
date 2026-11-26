@@ -1,4 +1,4 @@
-"""Poll-until helpers for the e2e tests (design section 8: poll with a timeout, never sleep())."""
+"""Poll-until helpers for the e2e tests: poll with a timeout, never sleep()."""
 
 from __future__ import annotations
 

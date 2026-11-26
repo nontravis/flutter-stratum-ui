@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumThemeSet {
 
- StratumThemeData get light;/// Null shows [light] in dark mode (FO-03 US-04 FR-01).
+ StratumThemeData get light;/// Null shows [light] in dark mode.
  StratumThemeData? get dark;/// Null shows [light] when high contrast is on.
  StratumThemeData? get highContrastLight;/// Null shows the dark pick when high contrast is on.
  StratumThemeData? get highContrastDark;
@@ -138,7 +138,7 @@ class _StratumThemeSet extends StratumThemeSet {
   
 
 @override final  StratumThemeData light;
-/// Null shows [light] in dark mode (FO-03 US-04 FR-01).
+/// Null shows [light] in dark mode.
 @override final  StratumThemeData? dark;
 /// Null shows [light] when high contrast is on.
 @override final  StratumThemeData? highContrastLight;

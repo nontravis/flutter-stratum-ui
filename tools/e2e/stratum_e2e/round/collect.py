@@ -1,5 +1,5 @@
 """Collection helpers of the device round: the integration runs it plans, which (target, item) pairs it keeps, their
-order, and the plan lines `--collect-only` shows (design sections 6 and 7)."""
+order, and the plan lines `--collect-only` shows."""
 
 from __future__ import annotations
 

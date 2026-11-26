@@ -258,9 +258,10 @@ void main() {
 
     // The two Bridge tab cases follow the device's bridge at run time, since a
     // name cannot; neither name opens with the repeat prefix of group B's
-    // block, `co01_02/us03/s1`.
-    testWidgets('co01_02/us03/s2, co01_02/us03/s1: the Bridge tab sends to the '
-        'page and shows no error', (tester) async {
+    // block, `a page on the allowlist and the app trade`.
+    testWidgets('the Bridge tab sends to the page and shows no error', (
+      tester,
+    ) async {
       if (skipWithoutBridge()) return;
       await _pumpFixture(tester, urlAddress: fixtureUrl());
       await tester.tap(find.text('Bridge'));
@@ -536,7 +537,7 @@ void main() {
       expect(recorder.errors.last.url, target);
     });
 
-    testWidgets('co01_02/us03/s1, co01_02/us03/s2: a page on the allowlist and the app trade '
+    testWidgets('a page on the allowlist and the app trade '
         'messages both ways', (tester) async {
       if (skipWithoutBridge()) return;
       final controller = StratumWebViewController();

@@ -1,4 +1,4 @@
-"""Static file server for a Flutter web build (design section 8)."""
+"""Static file server for a Flutter web build."""
 
 from __future__ import annotations
 

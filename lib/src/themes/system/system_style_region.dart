@@ -1,15 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 
-/// One Stratum layer of the system bar style in the layer tree (FO-03
-/// US-14; themes s03 INV-38 to INV-40). Each subtype sits in an
-/// `AnnotatedRegion<SystemUiOverlayStyle>`, so the resolver finds every
-/// Stratum layer and a Material `AppBar`'s own annotation at a bar's point
-/// in one `findAllAnnotations` call, in paint order, and every Stratum
-/// layer painted anywhere by one walk of the layer tree. Its overlay
-/// fields stay null; the resolver turns Flutter's own write of the overlay
-/// style off for its view (themes s03 INV-41). Internal: not
-/// exported.
+/// One Stratum layer of the system bar style in the layer tree. Each subtype
+/// sits in an `AnnotatedRegion<SystemUiOverlayStyle>`, so the resolver finds
+/// every Stratum layer and a Material `AppBar`'s own annotation at a bar's
+/// point in one `findAllAnnotations` call, in paint order, and every Stratum
+/// layer painted anywhere by one walk of the layer tree. Its overlay fields
+/// stay null; the resolver turns Flutter's own write of the overlay style off
+/// for its view. Internal: not exported.
 sealed class SystemStyleRegion extends SystemUiOverlayStyle {
   const new();
 }
@@ -17,7 +15,7 @@ sealed class SystemStyleRegion extends SystemUiOverlayStyle {
 /// The base layer each `StratumThemeApplication` places around its child:
 /// the theme data's `systemStyle` with the app-wide style merged over it,
 /// and the theme's page background, which automatic icons read where no
-/// fill is declared (FO-03 US-14 FR-01, FR-02). Unsized on the outermost
+/// fill is declared. Unsized on the outermost
 /// application of a view, sized to the child on a nested one; every base
 /// merges under every `SystemStyleScope`.
 final class SystemStyleBaseRegion extends SystemStyleRegion {
@@ -40,7 +38,7 @@ final class SystemStyleBaseRegion extends SystemStyleRegion {
 }
 
 /// One half of a `SystemStyleScope`: its look, sized to its child, or its
-/// behavior, unsized (themes s03 INV-39).
+/// behavior, unsized.
 final class SystemStyleLayerRegion extends SystemStyleRegion {
   const new(this.style);
 
@@ -55,8 +53,7 @@ final class SystemStyleLayerRegion extends SystemStyleRegion {
   int get hashCode => Object.hash(SystemStyleLayerRegion, style);
 }
 
-/// The fill a `SystemBarFill` declares, sized to its child (FO-03 US-14
-/// FR-05).
+/// The fill a `SystemBarFill` declares, sized to its child.
 final class SystemBarFillRegion extends SystemStyleRegion {
   const new(this.color);
 

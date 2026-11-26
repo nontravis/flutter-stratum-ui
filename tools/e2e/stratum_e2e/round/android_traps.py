@@ -18,7 +18,7 @@ BOOT_SETTINGS: tuple[tuple[str, str], ...] = (
     ("immersive_mode_confirmations", "confirmed"),
 )
 
-# A 0 at boot makes the boot's first stylus tap show the full keyboard (RCA 2026-10-27, test-foundation design section 8).
+# A 0 at boot makes the boot's first stylus tap show the full keyboard.
 _KEY_OWNER_AVD: Mapping[str, str] = MappingProxyType({"stylus_handwriting_enabled": STYLUS_AVD})
 
 _CURRENT_ID = "mCurId="

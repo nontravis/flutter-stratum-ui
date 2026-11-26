@@ -1,4 +1,4 @@
-"""Android dumpsys captures for the system-bar checks (M3-T19).
+"""Android dumpsys captures for the system-bar checks.
 
 The same three facts the probe contract read from files
 (``<name>.window.txt``, ``<name>.activities.txt``, ``device.txt``'s

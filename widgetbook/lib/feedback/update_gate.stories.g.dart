@@ -23,7 +23,7 @@ final StratumUpdateGateComponent =
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''Puts the app's own update and maintenance screens in place of the app,
 or the app's own update dialog over it, by the answers of the app's
-[UpdateChecker] (CO-05-09).
+[UpdateChecker].
 
 Place it in `MaterialApp.builder`, below `StratumThemeApplication`,
 around the navigator, so it covers every route. It draws nothing:

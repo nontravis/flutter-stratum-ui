@@ -1,4 +1,4 @@
-"""Unit tests for the adb dump captures (M3-T19): the argv shape, and no `grep -q`."""
+"""Unit tests for the adb dump captures: the argv shape, and no `grep -q`."""
 
 from __future__ import annotations
 

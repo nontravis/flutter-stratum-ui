@@ -1,9 +1,9 @@
-"""Dismiss Android's first-entry immersive confirmation (M3-T19).
+"""Dismiss Android's first-entry immersive confirmation.
 
 The first time an app enters immersive mode, Android shows a "Viewing full screen" card
 that takes focus without taking the app's bar control away. While it is up, every dump
 describes that window, and on an emulator it can stall system_server long enough to raise
-an ANR over the app (tmp/device-round/device-results.md:3625).
+an ANR over the app.
 """
 
 from __future__ import annotations

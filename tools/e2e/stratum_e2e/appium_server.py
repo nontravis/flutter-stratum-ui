@@ -1,4 +1,4 @@
-"""Appium server lifecycle for the e2e suite (design section 18 item 3)."""
+"""Appium server lifecycle for the e2e suite."""
 
 from __future__ import annotations
 

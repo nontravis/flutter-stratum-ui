@@ -7,18 +7,17 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_setting_store.dart';
 
 /// Loads and holds the current user's widget settings, swappable store
-/// included (US-02 FR-01, FR-03; US-03; US-05; US-06).
+/// included.
 ///
 /// Starts over the device box (no signed-in user) with no values loaded.
 /// [preload] or [load] must run before any reader calls [box]; a read
 /// before that fails a debug assert. Every store call runs in call order
-/// on one queue, so a reset after a write removes it (PD12); a failed
-/// write or removal keeps the session's value and reports once through
+/// on one queue, so a reset after a write removes it; a failed write or
+/// removal keeps the session's value and reports once through
 /// [FlutterError.reportError], and a failed read at load yields an empty
-/// box and one report (PD12). A write of a value equal to the cached one
-/// neither notifies nor calls the store (PD13). A disposed controller
-/// notifies nothing, whatever call reaches it, and a pending [switchUser]
-/// swaps nothing either (US-04 FR-01, FR-02).
+/// box and one report. A write of a value equal to the cached one neither
+/// notifies nor calls the store. A disposed controller notifies nothing,
+/// whatever call reaches it, and a pending [switchUser] swaps nothing either.
 final class StratumWidgetSettingsController extends ChangeNotifier {
   new({StratumWidgetSettingStore? store})
     : _store = store ?? StratumSharedPreferencesSettingStore();
@@ -61,10 +60,10 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
   ///
   /// Memoizes the first call, so a second call made before the first ends
   /// awaits that same read instead of starting its own, which would
-  /// otherwise land after and revert a write made in between (US-03
-  /// FR-01). A read the store refuses yields an empty cache and one
-  /// report, so the app starts with every default (PD12). A controller
-  /// disposed while the read is pending caches nothing from it.
+  /// otherwise land after and revert a write made in between. A read the
+  /// store refuses yields an empty cache and one report, so the app starts
+  /// with every default. A controller disposed while the read is pending
+  /// caches nothing from it.
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
@@ -110,12 +109,11 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
 
   /// Stores [value] under [logicalKey], null removing it.
   ///
-  /// A no-op when [value] equals the cached value (PD13). Updates the
-  /// cache and notifies before the store call, unless disposed; the store
-  /// call runs on the queue and never throws (PD12). Caches a list by an
-  /// unmodifiable copy, so a caller's later mutation of its own list never
-  /// reaches the cache (US-02 FR-03). Asserts [isLoaded]; a release build
-  /// is a no-op before load.
+  /// A no-op when [value] equals the cached value. Updates the cache and
+  /// notifies before the store call, unless disposed; the store call runs
+  /// on the queue and never throws. Caches a list by an unmodifiable copy,
+  /// so a caller's later mutation of its own list never reaches the cache.
+  /// Asserts [isLoaded]; a release build is a no-op before load.
   @internal
   Future<void> write(String logicalKey, Object? value) async {
     assert(isLoaded, _notLoadedMessage);
@@ -152,7 +150,7 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
   /// Resets every value of the current slot.
   Future<void> resetAll() => _reset('');
 
-  /// Switches to [userId]'s box, or the device box for null (US-04 FR-01).
+  /// Switches to [userId]'s box, or the device box for null.
   ///
   /// Awaits [load] first. Loads the new box through the store queue while
   /// every reader keeps the shown box, then swaps the cache and [userId]
@@ -160,8 +158,8 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
   /// latest token's load swaps, so of two quick switches the last one
   /// wins and the earlier load is dropped. A switch to the current user
   /// reads nothing and drops a pending switch. A write made before the
-  /// swap goes to the user shown when it was made (s03 INV-7). A
-  /// read the store refuses swaps to an empty box with one report.
+  /// swap goes to the user shown when it was made. A read the store
+  /// refuses swaps to an empty box with one report.
   Future<void> switchUser(String? userId) async {
     await load();
     final token = ++_switchToken;
@@ -188,7 +186,7 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
     _notifyChanged(null);
   }
 
-  /// Clears every stored setting of [userId] (US-04 FR-02).
+  /// Clears every stored setting of [userId].
   ///
   /// Removes every storage key a store read finds under that user's
   /// prefix, leaving the device box and every other user's keys in place.
@@ -214,8 +212,8 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
 
   /// Drops the cached keys under [logicalPrefix], notifies with exactly
   /// those, then queues removal of every storage key under the prefix the
-  /// cache or a store read holds (s03 INV-8); unless disposed, which
-  /// drops and notifies nothing but still queues the removal.
+  /// cache or a store read holds; unless disposed, which drops and
+  /// notifies nothing but still queues the removal.
   Future<void> _reset(String logicalPrefix) async {
     assert(isLoaded, _notLoadedMessage);
     if (!isLoaded) return;
@@ -245,7 +243,7 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
 
   /// Sets [changedKeys] to [keys] and notifies once; the one gate every
   /// mutating call routes its notify through, so a disposed controller
-  /// notifies nothing (PD12, s03 INV-7).
+  /// notifies nothing.
   void _notifyChanged(Set<String>? keys) {
     if (_isDisposed) return;
     _changedKeys = keys;
@@ -253,7 +251,7 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
   }
 
   /// Whether [a] and [b], the cached and the written value, are equal; a
-  /// list compares by [listEquals] (PD13).
+  /// list compares by [listEquals].
   bool _sameValue(Object? a, Object? b) {
     if (a is List<String> && b is List<String>) return listEquals(a, b);
     return a == b;
@@ -261,12 +259,12 @@ final class StratumWidgetSettingsController extends ChangeNotifier {
 
   /// The value the cache keeps for [value]: an unmodifiable copy for a
   /// list, so neither a caller's nor the store's own list instance is
-  /// ever the cache's (US-02 FR-03).
+  /// ever the cache's.
   Object _cacheable(Object value) =>
       value is List<String> ? List<String>.unmodifiable(value) : value;
 
   /// Chains [action] after every earlier call on the store, in call order,
-  /// so a reset after a write removes it (PD12); never leaves the queue
+  /// so a reset after a write removes it; never leaves the queue
   /// rejected, whatever [action] throws.
   Future<T> _queue<T>(Future<T> Function() action) {
     final completer = Completer<T>();

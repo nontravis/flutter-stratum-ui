@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 
 /// Parses a theme off the main isolate, since a main-isolate parse pushed
-/// a switch frame past 8.3 ms (NFR-P01; design S3). A test swaps [run] for
+/// a switch frame past 8.3 ms. A test swaps [run] for
 /// the synchronous parse, because `fakeAsync` cannot wait on an isolate.
 ///
 /// Internal: kept out of `lib/src/themes/themes.dart`.
@@ -16,7 +16,7 @@ abstract final class ThemeParse {
   _run = _offMain;
 
   /// Runs stages 1 to 5 of `base` under `layers` as `parseThemeValues`
-  /// does; the caller converts the result (design S2).
+  /// does; the caller converts the result.
   static Future<PlainThemeConfig> Function(
     StratumThemeSource base,
     List<StratumThemeSource> layers,

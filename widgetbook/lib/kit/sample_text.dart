@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// A text a story shows in a component, in both toolbar languages
-/// (fo11/us04/fr05).
+/// A text a story shows in a component, in both toolbar languages.
 final class SampleText {
   const SampleText({required this.th, required this.en});
 
@@ -19,7 +18,7 @@ final class SampleText {
 /// The sample texts every story draws from.
 ///
 /// Read each with `of(context)` so the
-/// toolbar language switches them all (s03 INV-11).
+/// toolbar language switches them all.
 abstract final class SampleTexts {
   static const label = SampleText(th: 'ป้ายกำกับ', en: 'Label');
   static const title = SampleText(th: 'หัวข้อ', en: 'Title');

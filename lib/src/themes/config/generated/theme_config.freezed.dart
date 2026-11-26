@@ -19,27 +19,26 @@ mixin _$StratumThemeConfig {
 /// slot has no entry.
  Map<String, StratumThemeAsset> get assets; Map<String, StratumByWindowSize<StratumDimension>> get space; Map<String, StratumByWindowSize<StratumDimension>> get radius; Map<String, StratumByWindowSize<StratumDimension>> get layouts;/// Every shade by its path under `palette`: `brand.500`,
 /// `app.<ramp>.<shade>`. 88 entries for the package default.
- Map<String, Color> get palette; StratumColorSets get color; StratumTypography get typography;/// The merged `animation` group (spec section 8.1).
+ Map<String, Color> get palette; StratumColorSets get color; StratumTypography get typography;/// The merged `animation` group.
  StratumAnimationConfig get animation;/// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component (FO-08 US-07), and `scrim`, a modal layout's background
-/// scrim (FO-06-04 US-03), each from 0 to 1; 0.5 in the package default.
+/// component, and `scrim`, a modal layout's background
+/// scrim, each from 0 to 1; 0.5 in the package default.
  Map<String, double> get opacity;/// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
-/// pixels of 0 or more (config s03 INV-12); 0.5, 1, 1.5 in the
+/// pixels of 0 or more; 0.5, 1, 1.5 in the
 /// package default.
  Map<String, double> get border;/// The merged `shadow` group: `"1"` to `"6"`, each a list of layers in
-/// the Figma effect order (config s03 INV-13); an empty list is no
+/// the Figma effect order; an empty list is no
 /// shadow.
  Map<String, List<StratumShadowLayer>> get shadow;/// The merged `blur` group: `"1"` to `"6"`, each a Figma background blur
-/// radius of 0 or more (config s03 INV-14).
- Map<String, double> get blur;/// The merged `system` group (config s03 INV-16): `light`,
+/// radius of 0 or more.
+ Map<String, double> get blur;/// The merged `system` group: `light`,
 /// `dark`, `highContrastLight`, and `highContrastDark`, each the look
 /// of the system bars, a high-contrast set laid over its base set.
- Map<String, SystemStyle> get system;/// The merged `focus` group (config s03 INV-19): `light`, `dark`,
+ Map<String, SystemStyle> get system;/// The merged `focus` group: `light`, `dark`,
 /// `highContrastLight`, and `highContrastDark`, each the focus ring's
 /// level 0, a high-contrast set laid over its base set; a set the parse
 /// could not read whole has no entry.
- Map<String, StratumFocusTokens> get focus;/// The widget size each window size reads, from `component.default-size`
-/// (config s03 INV-20).
+ Map<String, StratumFocusTokens> get focus;/// The widget size each window size reads, from `component.default-size`.
  StratumByWindowSize<WidgetSize> get defaultWidgetSize;/// The merged `component` ladders by `<component>.<property>`, such as
 /// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.
  Map<String, Map<WidgetSize, double>> get ladders;/// The merged `extensions` group as plain Dart values: maps with string
@@ -206,15 +205,15 @@ class _StratumThemeConfig implements StratumThemeConfig {
 
 @override final  StratumColorSets color;
 @override final  StratumTypography typography;
-/// The merged `animation` group (spec section 8.1).
+/// The merged `animation` group.
 @override final  StratumAnimationConfig animation;
 /// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component (FO-08 US-07), and `scrim`, a modal layout's background
-/// scrim (FO-06-04 US-03), each from 0 to 1; 0.5 in the package default.
+/// component, and `scrim`, a modal layout's background
+/// scrim, each from 0 to 1; 0.5 in the package default.
  final  Map<String, double> _opacity;
 /// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component (FO-08 US-07), and `scrim`, a modal layout's background
-/// scrim (FO-06-04 US-03), each from 0 to 1; 0.5 in the package default.
+/// component, and `scrim`, a modal layout's background
+/// scrim, each from 0 to 1; 0.5 in the package default.
 @override Map<String, double> get opacity {
   if (_opacity is EqualUnmodifiableMapView) return _opacity;
   // ignore: implicit_dynamic_type
@@ -222,11 +221,11 @@ class _StratumThemeConfig implements StratumThemeConfig {
 }
 
 /// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
-/// pixels of 0 or more (config s03 INV-12); 0.5, 1, 1.5 in the
+/// pixels of 0 or more; 0.5, 1, 1.5 in the
 /// package default.
  final  Map<String, double> _border;
 /// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
-/// pixels of 0 or more (config s03 INV-12); 0.5, 1, 1.5 in the
+/// pixels of 0 or more; 0.5, 1, 1.5 in the
 /// package default.
 @override Map<String, double> get border {
   if (_border is EqualUnmodifiableMapView) return _border;
@@ -235,11 +234,11 @@ class _StratumThemeConfig implements StratumThemeConfig {
 }
 
 /// The merged `shadow` group: `"1"` to `"6"`, each a list of layers in
-/// the Figma effect order (config s03 INV-13); an empty list is no
+/// the Figma effect order; an empty list is no
 /// shadow.
  final  Map<String, List<StratumShadowLayer>> _shadow;
 /// The merged `shadow` group: `"1"` to `"6"`, each a list of layers in
-/// the Figma effect order (config s03 INV-13); an empty list is no
+/// the Figma effect order; an empty list is no
 /// shadow.
 @override Map<String, List<StratumShadowLayer>> get shadow {
   if (_shadow is EqualUnmodifiableMapView) return _shadow;
@@ -248,21 +247,21 @@ class _StratumThemeConfig implements StratumThemeConfig {
 }
 
 /// The merged `blur` group: `"1"` to `"6"`, each a Figma background blur
-/// radius of 0 or more (config s03 INV-14).
+/// radius of 0 or more.
  final  Map<String, double> _blur;
 /// The merged `blur` group: `"1"` to `"6"`, each a Figma background blur
-/// radius of 0 or more (config s03 INV-14).
+/// radius of 0 or more.
 @override Map<String, double> get blur {
   if (_blur is EqualUnmodifiableMapView) return _blur;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_blur);
 }
 
-/// The merged `system` group (config s03 INV-16): `light`,
+/// The merged `system` group: `light`,
 /// `dark`, `highContrastLight`, and `highContrastDark`, each the look
 /// of the system bars, a high-contrast set laid over its base set.
  final  Map<String, SystemStyle> _system;
-/// The merged `system` group (config s03 INV-16): `light`,
+/// The merged `system` group: `light`,
 /// `dark`, `highContrastLight`, and `highContrastDark`, each the look
 /// of the system bars, a high-contrast set laid over its base set.
 @override Map<String, SystemStyle> get system {
@@ -271,12 +270,12 @@ class _StratumThemeConfig implements StratumThemeConfig {
   return EqualUnmodifiableMapView(_system);
 }
 
-/// The merged `focus` group (config s03 INV-19): `light`, `dark`,
+/// The merged `focus` group: `light`, `dark`,
 /// `highContrastLight`, and `highContrastDark`, each the focus ring's
 /// level 0, a high-contrast set laid over its base set; a set the parse
 /// could not read whole has no entry.
  final  Map<String, StratumFocusTokens> _focus;
-/// The merged `focus` group (config s03 INV-19): `light`, `dark`,
+/// The merged `focus` group: `light`, `dark`,
 /// `highContrastLight`, and `highContrastDark`, each the focus ring's
 /// level 0, a high-contrast set laid over its base set; a set the parse
 /// could not read whole has no entry.
@@ -286,8 +285,7 @@ class _StratumThemeConfig implements StratumThemeConfig {
   return EqualUnmodifiableMapView(_focus);
 }
 
-/// The widget size each window size reads, from `component.default-size`
-/// (config s03 INV-20).
+/// The widget size each window size reads, from `component.default-size`.
 @override final  StratumByWindowSize<WidgetSize> defaultWidgetSize;
 /// The merged `component` ladders by `<component>.<property>`, such as
 /// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.

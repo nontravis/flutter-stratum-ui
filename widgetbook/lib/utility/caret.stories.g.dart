@@ -52,9 +52,8 @@ expanded or collapsed.
 The base `color` picks the theme's `icon.color.<name>` token through
 [resolveColor], else `icon.default.primary`. The caret takes no
 `state`, `feedbackState`, `loading`, or `windowSize`, since none of
-them changes its look and no caret code reads a window size (FO-08
-US-01 FR-01 E03; R10(1)); its own `customStyle` styles the square box,
-never the glyph.''',
+them changes its look and no caret code reads a window size; its own
+`customStyle` styles the square box, never the glyph.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',

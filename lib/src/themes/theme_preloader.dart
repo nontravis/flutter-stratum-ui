@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Builds the app on a preloaded theme: shows [loading] while
 /// [StratumThemeController.preload] runs, then [builder] with the
-/// controller, or [error] with what preload threw (FO-03 US-01 FR-03).
+/// controller, or [error] with what preload threw.
 ///
 /// The widget form of `StratumThemeController.preload`, for an app that
 /// shows its own loading screen instead of awaiting preload before
@@ -34,7 +34,7 @@ class StratumThemePreloader extends StatefulWidget {
   final Duration googleFontsTimeout;
 
   /// The theme zips the app kept, installed in list order before the start
-  /// theme is picked (FO-04 US-01 FR-04).
+  /// theme is picked.
   final List<StratumRemoteTheme> remoteThemes;
 
   /// Called once for each kept zip that fails to install, so the app

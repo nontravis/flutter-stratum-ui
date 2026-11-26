@@ -1,4 +1,4 @@
-"""Unit tests for what the round captures from a device beside an item's log (design section 10)."""
+"""Unit tests for what the round captures from a device beside an item's log."""
 
 from __future__ import annotations
 

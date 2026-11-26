@@ -5,13 +5,12 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/page_layout_style.freezed.dart';
 
 /// One `WidgetStyle` per slot of a `PageLayout`, plus [outer], the page's
-/// own box, each merged field by field over the theme defaults (FO-06-04 US-01
-/// FR-03; NFR-E02).
+/// own box, each merged field by field over the theme defaults.
 ///
 /// Register one app-wide through `StratumThemeApplication(
 /// componentPartDefaults: (theme) => {PageLayout: PageLayoutStyle(...)})`;
 /// it has value equality, so an equal map from a new builder call rebuilds
-/// no page layout (FO-03 US-06 FR-01).
+/// no page layout.
 @valueModel
 class PageLayoutStyle with _$PageLayoutStyle {
   const new({

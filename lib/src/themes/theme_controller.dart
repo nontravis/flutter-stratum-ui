@@ -29,7 +29,7 @@ class StratumThemeNotFoundException implements Exception {
       '${registeredIds.join(', ')}';
 }
 
-/// The app's registered themes and the active one (FO-03 theme registry).
+/// The app's registered themes and the active one.
 ///
 /// [preload] builds it before the first themed frame; hand it to
 /// `StratumThemeApplication.controlled`. It holds the choice in memory
@@ -64,12 +64,11 @@ class StratumThemeController extends ChangeNotifier {
 
   /// Each registered id with its parse source id and folder: a bundled
   /// theme reads `assets/themes/<id>`, a theme installed from a zip
-  /// `stratum-remote/<id>/<generation>` in [_bundle] (FO-04 design D3).
+  /// `stratum-remote/<id>/<generation>` in [_bundle].
   final Map<String, _Registered> _registry;
 
   /// Every registered theme id: `default` first, then every other id,
-  /// bundled or installed from a zip, in alphabetical order (FO-03 US-01
-  /// FR-02; FO-04 US-01 FR-03).
+  /// bundled or installed from a zip, in alphabetical order.
   List<String> get themeIds => _themeIds;
 
   // Assigned again when an install registers an id, so not final.
@@ -87,7 +86,7 @@ class StratumThemeController extends ChangeNotifier {
   /// The sequence number of the latest `install` call each id registered;
   /// a call registers only above it, so an earlier call that finishes
   /// after a later one registered registers nothing, and a later call that
-  /// fails never blocks an earlier one (main ruling 2026-10-05, N4).
+  /// fails never blocks an earlier one.
   final _installRegistered = <String, int>{};
 
   /// The id the latest `switchTo` call named.
@@ -110,7 +109,7 @@ class StratumThemeController extends ChangeNotifier {
   late StratumThemeSet _themes;
 
   /// Counts switches, so a switch that a later one overtook drops its
-  /// result (FO-03 US-02 FR-01 E05).
+  /// result.
   int _generation = 0;
 
   bool _disposed = false;
@@ -168,7 +167,7 @@ class StratumThemeController extends ChangeNotifier {
   /// Switches to the theme [id]: reads it merged over the package default
   /// and the app's `default`, loads its fonts while the current theme stays
   /// on screen, then makes it active in one step and calls
-  /// `onThemeChanged` with [id] (FO-03 US-02 FR-01, US-03 FR-02).
+  /// `onThemeChanged` with [id].
   ///
   /// Completes after the new theme is active. Throws
   /// [StratumThemeNotFoundException] for an id that names no registered
@@ -176,7 +175,7 @@ class StratumThemeController extends ChangeNotifier {
   /// to parse; either leaves the active theme as it was. A switch to the
   /// active id changes nothing while the active id's latest install is on
   /// screen; else it lands that install as above with no `onThemeChanged`,
-  /// the id being unchanged (FO-04 s03 INV-10). When switches overlap
+  /// the id being unchanged. When switches overlap
   /// the latest wins: an overtaken switch completes with no error and no
   /// callback, and its theme is dropped. Only the active theme stays
   /// parsed, so a switch back reads its file again; its font files stay
@@ -224,8 +223,7 @@ class StratumThemeController extends ChangeNotifier {
 
   /// Lands the active id's registered generation as a same-id switch when
   /// another generation is on screen and no switch is in flight, so an
-  /// install whose swap dropped still reaches the screen (FO-04 s03
-  /// INV-10).
+  /// install whose swap dropped still reaches the screen.
   void _landRegistered() {
     if (_disposed || _switchInFlight != null) return;
     if (_registry[_activeId]!.folder == _activeFolder) return;
@@ -236,7 +234,7 @@ class StratumThemeController extends ChangeNotifier {
     );
   }
 
-  /// Installs a theme zip the app downloaded (FO-04 US-01 FR-01 to FR-03):
+  /// Installs a theme zip the app downloaded:
   /// checks the id, the checksum, and the zip, reads the theme over the
   /// package default and the app's `default`, and registers it under its
   /// id, replacing an earlier install of that id or a bundled theme of that
@@ -298,7 +296,7 @@ class StratumThemeController extends ChangeNotifier {
     }
   }
 
-  /// D2 step 11: serves [install]'s entries and registers its id,
+  /// Serves [install]'s entries and registers its id,
   /// replacing the earlier entry of that id, whose folder drops once
   /// nothing uses it.
   void _registerRemote(RemoteInstall install) {
@@ -325,7 +323,7 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// Drops a remote [folder] from memory once no theme on screen, no
-  /// registry entry, and no load in flight uses it (FO-04 design R10 OQ4).
+  /// registry entry, and no load in flight uses it.
   void _release(String folder) {
     if (!folder.startsWith('${RemoteThemeBundle.root}/')) return;
     if (folder == _activeFolder || _pins.containsKey(folder)) return;
@@ -342,8 +340,7 @@ class StratumThemeController extends ChangeNotifier {
 
   /// Discovers the app's bundled themes, reads the start theme merged over
   /// the package default and the app's own `default`, loads its fonts, and
-  /// returns the controller with that theme active (FO-03 US-01 FR-02,
-  /// FR-03; US-03 FR-01; US-05).
+  /// returns the controller with that theme active.
   ///
   /// The start theme is [initialThemeId], else `default`. An id that names
   /// no registered theme starts on `default`, logs a debug warning naming
@@ -352,8 +349,8 @@ class StratumThemeController extends ChangeNotifier {
   /// `StratumThemeFormatException`. Google fonts get [googleFontsTimeout]
   /// to load, here and at every switch. [bundle] defaults to [rootBundle].
   /// Each zip of [remoteThemes] installs in list order after the bundled
-  /// themes register and before the start theme is picked (FO-04 US-01
-  /// FR-04); of two with one id the later wins. A zip that fails is
+  /// themes register and before the start theme is picked; of two with one
+  /// id the later wins. A zip that fails is
   /// skipped with a debug log, registers nothing, and never throws. With
   /// [onRemoteThemeError], only it gets the id and the error; with none,
   /// the failure instead goes to [FlutterError.reportError], the id
@@ -452,8 +449,7 @@ class StratumThemeController extends ChangeNotifier {
 
   /// The package's embedded default theme read alone, with neither the
   /// app's `default` nor a start theme over it: the theme of the splash
-  /// screen's frames after a theme-phase failure (FO-03 US-12 FR-07 E01;
-  /// FO-03 `DOMAIN.md` INV-29). [bundle] defaults to
+  /// screen's frames after a theme-phase failure. [bundle] defaults to
   /// [rootBundle]. Registers no font file and waits for no Google font.
   @internal
   static Future<StratumThemeSet> packageDefaultThemes({
@@ -516,7 +512,7 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// Registers each file of every `theme` font once, under the font's
-  /// family, which already names its source theme (FO-03 US-05 FR-01). A
+  /// family, which already names its source theme. A
   /// file another load is still registering is waited for, not loaded
   /// again.
   Future<void> _registerFontFiles(StratumTypography typography) {
@@ -542,11 +538,11 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// Reads [paths] and registers the files that read under [family]; a
-  /// file the bundle lacks logs and leaves its text in the fallback fonts
-  /// (FO-03 US-05 FR-01 E04). A registration that fails also logs, leaves
+  /// file the bundle lacks logs and leaves its text in the fallback fonts.
+  /// A registration that fails also logs, leaves
   /// the text in its fallback fonts, and drops [paths] from
   /// `ThemeFontLoader.registrations`, so the next theme that needs one of
-  /// them registers it again (owner ruling R8).
+  /// them registers it again.
   Future<void> _register(String family, List<String> paths) async {
     final files = <ByteData>[];
     for (final path in paths) {
@@ -577,7 +573,7 @@ class StratumThemeController extends ChangeNotifier {
   /// Starts every Google font of [typography] in each weight of its weight
   /// set (`GoogleFontWeights.of`, the rule the resolver draws by too), in
   /// normal style, then waits for them up to the time limit; a timeout or a
-  /// failure goes on with the fallback fonts (FO-03 US-05 FR-02).
+  /// failure goes on with the fallback fonts.
   Future<void> _waitForGoogleFonts(StratumTypography typography) async {
     final weights = GoogleFontWeights.of(typography);
     if (weights.isEmpty) return;
@@ -590,7 +586,7 @@ class StratumThemeController extends ChangeNotifier {
       await GoogleFontsLookup.pending().timeout(_googleFontsTimeout);
     } on Object {
       // Past the time limit, or a font failed: the theme shows with that
-      // text in its fallback fonts (FO-03 US-05 FR-02 E02, E04).
+      // text in its fallback fonts.
     }
   }
 

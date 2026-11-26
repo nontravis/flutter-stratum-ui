@@ -1,4 +1,4 @@
-"""Unit tests for naming a failed app build (design section 10): every failed build reads `build`, which claims no
+"""Unit tests for naming a failed app build: every failed build reads `build`, which claims no
 blame, so the only choice left is the line a reader sees first."""
 
 from __future__ import annotations

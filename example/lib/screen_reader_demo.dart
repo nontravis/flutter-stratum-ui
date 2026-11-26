@@ -13,10 +13,10 @@ Future<void> main() async {
   runApp(const ScreenReaderDemoApp());
 }
 
-/// How long the page-busy check holds, below (F-01 US-13).
+/// How long the page-busy check holds, below.
 const pageLoadingHold = Duration(seconds: 5);
 
-/// How long the splash check holds, below (F-01 US-13).
+/// How long the splash check holds, below.
 const splashReplayHold = Duration(seconds: 5);
 
 /// Check 1's one disabled row, last, so the steps on "Item 1" and "Item 3"
@@ -182,7 +182,7 @@ Widget _gateView(UpdateGateState gate, _DemoChecks checks) => switch (gate) {
 /// back all leave this body, but only Later calls [_DemoChecks.endGate]
 /// itself; [dispose] ends the gate for the other two paths, so
 /// [_DemoChecks.gateStatus] never stays available into a splash replay,
-/// which would reopen this dialog unasked (FR-01 E06).
+/// which would reopen this dialog unasked.
 class _OptionalDialogBody extends StatefulWidget {
   const _OptionalDialogBody({required this.checks, required this.dismiss});
 
@@ -229,7 +229,7 @@ class _OptionalDialogBodyState extends State<_OptionalDialogBody> {
   );
 }
 
-/// The US-13 screen reader checks page, as its own app.
+/// The screen reader checks page, as its own app.
 class ScreenReaderDemoApp extends StatefulWidget {
   /// Builds the checks page under its own splash and [MaterialApp].
   const ScreenReaderDemoApp({super.key});
@@ -331,8 +331,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
               'tap; moving "Item 3" down: "Moved to position 4 of 6"; the '
               'move-up key on the first row: "Already at the start of the '
               'list"; activating "Item 2" adds "Item 2 tapped" to the log '
-              '(Stratum UI FO-06-02 US-01 FR-02 E11; FO-06-03 US-05 FR-03 '
-              'E03; FR-06, Scenarios 16 and 17).',
+              '(Stratum UI reorderable list).',
             ),
             ReorderableListViewLayout.builder(
               shrinkWrap: true,
@@ -366,8 +365,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
               'Expected speech: the built-in dialog or sheet label; the '
               'page behind stays silent; the scrim reads the built-in '
               'dismiss label, none on Windows and Linux; closing returns '
-              'focus to the opener (Stratum UI FO-06-04 US-03 FR-02; FR-06 '
-              'E04).',
+              'focus to the opener (Stratum UI modal layout).',
             ),
             OutlinedButton(
               onPressed: () async {
@@ -393,7 +391,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             const Text(
               'Expected speech: the built-in drawer label; the scrim reads '
               'dismiss; the page behind stays silent (Stratum UI '
-              'FO-06-04 US-02 FR-05).',
+              'page drawer).',
             ),
             Builder(
               builder: (context) => IconButton(
@@ -410,7 +408,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             const Text(
               'Expected speech: the built-in divider label, "slider", '
               '"30%"; the increase and decrease actions read the new '
-              'percent (Stratum UI FO-06-04 US-04 FR-04 E01; Scenario 4).',
+              'percent (Stratum UI split layout divider).',
             ),
             SizedBox(
               height: 120,
@@ -429,7 +427,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             ),
             const Text(
               'Expected speech: busy, with the built-in loading label '
-              '(Stratum UI FO-06-04 US-01 Scenario 7).',
+              '(Stratum UI page layout busy state).',
             ),
             OutlinedButton(
               onPressed: checks.loadPage,
@@ -444,8 +442,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             const Text(
               'Expected speech: the required full screen opens as its own '
               'screen and is announced; the optional dialog is read alone, '
-              'and "Later" closes it (Stratum UI CO-05-09 US-01 FR-02 E06; '
-              'US-02 FR-01 E07).',
+              'and "Later" closes it (Stratum UI update gate).',
             ),
             OutlinedButton(
               onPressed: () => checks.showGate(UpdateStatus.required),
@@ -461,7 +458,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             ),
             const Text(
               'Expected speech: the loading splash announces "Loading" '
-              '(Stratum UI FO-03 US-12 FR-08).',
+              '(Stratum UI splash screen).',
             ),
             OutlinedButton(
               onPressed: checks.replaySplash,

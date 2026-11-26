@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 /// Fixture for what a `KeyboardVisibilityScope` reads next to the raw bottom
-/// view inset (FO-07 US-04 FR-02 E04, E07).
+/// view inset.
 ///
 /// Button `Close keyboard` drops the field focus, then text `keyboard: open`
 /// or `keyboard: closed` (id `keyboard_visibility_scope.state`) from

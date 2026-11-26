@@ -10,7 +10,7 @@ import 'stratum_theme_addon.dart';
 import 'text_scale_addon.dart';
 import 'window_size_addon.dart';
 
-/// The toolbar, first addon outermost (fo11/us02/fr01 to fr03; D7).
+/// The toolbar, first addon outermost.
 ///
 /// [RtlAddon] sits inside [LocaleAddon] so its direction wins over the one
 /// `Localizations` inserts; the theme addon sits inside [WindowSizeAddon] so

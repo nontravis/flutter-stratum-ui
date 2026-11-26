@@ -22,7 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_cut.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// The content of a [WrapLayout] in overflow mode (FO-06-01 INV-36 to INV-38):
+/// The content of a [WrapLayout] in overflow mode:
 /// [Wrap]'s run rules, cut by [maxRuns] and [maxChildren] at the
 /// limit that hides more, and the overflow child of [overflowBuilder],
 /// built during layout from the exact hidden count.
@@ -67,14 +67,14 @@ class WrapOverflowFrame extends StatefulWidget {
   /// layout; null hides them with no indicator.
   ///
   /// Called for every candidate count `cutWrap` measures, on a fresh
-  /// probe each time (owner ruling R8), then once more for the final
+  /// probe each time, then once more for the final
   /// count, on the child the frame shows; a [Key] in the built widget is
   /// local to each call, but a [GlobalKey] reports a duplicate-key error,
   /// since the probe and the shown child would both claim it at once. A
   /// GlobalKey a descendant's [State] creates for itself, as `Material`
   /// does, is its own per State and reports nothing. A [FocusNode] the
   /// app owns reports the same way, since the probe and the shown child
-  /// would both attach it (owner ruling R9); one a descendant's [State]
+  /// would both attach it; one a descendant's [State]
   /// creates is its own too.
   final Widget Function(BuildContext context, int hiddenCount)? overflowBuilder;
   final List<Widget> children;
@@ -86,8 +86,8 @@ class WrapOverflowFrame extends StatefulWidget {
 class _WrapOverflowFrameState extends State<WrapOverflowFrame>
     with SingleTickerProviderStateMixin {
   /// Takes focus when no node can after a collapse hides the focused child
-  /// (FO-06-01 US-05 FR-03 E06) or an expand removes the focused overflow child
-  /// (owner ruling R5); skipped by Tab, so the next Tab moves on from the
+  /// or an expand removes the focused overflow child;
+  /// skipped by Tab, so the next Tab moves on from the
   /// wrap's place.
   final _wrapNode = FocusNode(debugLabel: 'WrapLayout', skipTraversal: true);
 
@@ -170,7 +170,7 @@ class _WrapOverflow extends RenderObjectWidget {
 /// would make this `==` to [_probeSlot] too.
 final _overflowSlot = Object();
 
-/// The slot of the probe child (owner ruling R8): measures a candidate
+/// The slot of the probe child: measures a candidate
 /// hidden count for `cutWrap`'s trial loop, on a subtree the frame never
 /// paints, hit tests, or exposes to semantics.
 final _probeSlot = Object();
@@ -220,7 +220,7 @@ class _WrapOverflowElement extends RenderObjectElement {
 
   /// The slots [applyCut] flipped from hidden to shown in this layout, so
   /// an expand finds the first child it shows by slot, whatever index a
-  /// children change in the same update gave it (owner ruling R5);
+  /// children change in the same update gave it;
   /// [handOffFocus] reads and clears them.
   final _newlyShown = <Element>{};
 
@@ -341,9 +341,8 @@ class _WrapOverflowElement extends RenderObjectElement {
   }
 
   /// Only the shown children and the overflow child are onstage, as
-  /// [IndexedStack] keeps its hidden children offstage; the probe (owner
-  /// ruling R8) is never onstage, so `find.text` of the overflow label
-  /// finds exactly one widget.
+  /// [IndexedStack] keeps its hidden children offstage; the probe is never
+  /// onstage, so `find.text` of the overflow label finds exactly one widget.
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     _children.take(_shown ?? _children.length).forEach(visitor);
@@ -366,7 +365,7 @@ class _WrapOverflowElement extends RenderObjectElement {
   /// Reports, debug-only, a [GlobalKey] this build took over from the
   /// still-mounted probe: the live slot inflates the widget the probe
   /// holds, so Flutter's retake moves a keyed element out of the probe
-  /// (owner ruling R8's GlobalKey caveat). Flutter tracks that move, but
+  /// (the probe's GlobalKey caveat). Flutter tracks that move, but
   /// `finalizeTree` unmounts the probe [dropProbe] deactivated before its
   /// own duplicate check, which skips a defunct former parent, so this is
   /// the only report. A key a descendant's [State]
@@ -418,8 +417,8 @@ class _WrapOverflowElement extends RenderObjectElement {
                 'by a GlobalKey ($key).',
               ),
               ErrorDescription(
-                'The probe that measures each candidate count (owner '
-                'ruling R8) and the overflow child it shows both '
+                'The probe that measures each candidate count and the '
+                'overflow child it shows both '
                 "inflate the builder's output, so the overflow child "
                 "took the key's element over from the probe.",
               ),
@@ -438,7 +437,7 @@ class _WrapOverflowElement extends RenderObjectElement {
   }
 
   /// Builds [WrapOverflowFrame.overflowBuilder]'s widget for [hiddenCount]
-  /// on a fresh probe slot (owner ruling R8) and remembers it in
+  /// on a fresh probe slot and remembers it in
   /// [_probeWidget] so [buildOverflow] can reuse it without asking the
   /// builder again. `cutWrap`'s trial loop calls this once per candidate
   /// count, inside the render object's layout; a builder that throws
@@ -471,12 +470,12 @@ class _WrapOverflowElement extends RenderObjectElement {
     });
   }
 
-  /// Drops the probe (owner ruling R8): called once per layout, after
-  /// [buildOverflow], so no probe content survives between layouts (N1)
-  /// or when `cutWrap` builds no overflow child at all (N2).
+  /// Drops the probe: called once per layout, after
+  /// [buildOverflow], so no probe content survives between layouts
+  /// or when `cutWrap` builds no overflow child at all.
   ///
   /// Reports first, debug-only, a [FocusNode] the probe and the live
-  /// overflow child both hand to a [Focus] (owner ruling R9): one the app
+  /// overflow child both hand to a [Focus]: one the app
   /// owns, since a node a [State] in the builder's output creates differs
   /// per State. Each [Focus] attaches the node as it mounts, so a probe
   /// built after the live child takes it, and dropping the probe takes it
@@ -497,12 +496,11 @@ class _WrapOverflowElement extends RenderObjectElement {
                 'carries a FocusNode the app owns ($node).',
               ),
               ErrorDescription(
-                'The probe that measures each candidate count (owner '
-                'ruling R8) and the overflow child it shows both inflate '
+                'The probe that measures each candidate count and the '
+                'overflow child it shows both inflate '
                 "the builder's output, so each attaches the node as it "
                 'mounts, and dropping a probe built after the overflow '
-                'child takes the node out of the focus tree (owner ruling '
-                'R9).',
+                'child takes the node out of the focus tree.',
               ),
               ErrorHint(
                 'Let a State inside the overflow child create its own '
@@ -554,12 +552,12 @@ class _WrapOverflowElement extends RenderObjectElement {
 
   /// Shows the first [shown] children and hides the rest, inside the
   /// render object's layout, so a child the cut hides stops ticking and
-  /// leaves focus in the frame of the cut (FO-06-01 INV-39), which
+  /// leaves focus in the frame of the cut, which
   /// [handOffFocus] then hands on. The one place a built child's flag
   /// flips.
   ///
   /// Returns the index of the first child it hid that was shown, so
-  /// measured shown before this cut (FO-06-01 US-05 FR-01 E08); null when
+  /// measured shown before this cut; null when
   /// it hid none.
   int? applyCut(int shown) {
     _shown = shown;
@@ -581,15 +579,14 @@ class _WrapOverflowElement extends RenderObjectElement {
     return hid;
   }
 
-  /// Hands focus on after the frame when this layout dropped it
-  /// (FO-06-01 INV-39); the render object calls it once per layout, after
+  /// Hands focus on after the frame when this layout dropped it;
+  /// the render object calls it once per layout, after
   /// its last cut.
   ///
   /// When an update dropped the overflow child's focus, an expand that
-  /// showed hidden children hands it to the first of them (owner ruling
-  /// R5); any other drop, a collapse or a rebuild that replaces the "+N"
-  /// child, or a removal that shows no hidden child, follows FR-03 E01's
-  /// chain in [_handOff].
+  /// showed hidden children hands it to the first of them; any other drop, a
+  /// collapse or a rebuild that replaces the "+N" child, or a removal that
+  /// shows no hidden child, follows the chain in [_handOff].
   ///
   /// Otherwise it reads where primary focus sits, not which slots flipped:
   /// a slot this cut hid still holds primary focus here, since the focus
@@ -617,7 +614,7 @@ class _WrapOverflowElement extends RenderObjectElement {
   }
 
   /// Focuses the first Tab stop of the overflow child, else of the last
-  /// shown child, else the wrap's own node (FO-06-01 US-05 FR-03 E01, E06), as
+  /// shown child, else the wrap's own node, as
   /// `IndexedStackLayout` hands focus after a switch.
   void _handOff() {
     if (!mounted) return;
@@ -630,9 +627,9 @@ class _WrapOverflowElement extends RenderObjectElement {
   }
 
   /// Focuses the first Tab stop of the child in [slot], the first child an
-  /// expand showed, else the wrap's own node (owner ruling R5), as
-  /// FO-06-01 US-03 FR-02 hands focus to the incoming child, after the frame
-  /// whose expand dropped the focus of the overflow child.
+  /// expand showed, else the wrap's own node, handing focus to the incoming
+  /// child after the frame whose expand dropped the focus of the overflow
+  /// child.
   void _handOffToShown(Element slot) {
     if (!mounted) return;
     final target = slot.mounted ? firstTabStopIn(_nodeOf(slot)) : null;
@@ -726,10 +723,10 @@ class _WrapSlotState extends State<_WrapSlot> {
 }
 
 /// [child] with its tickers stopped and out of focus, an enclosing
-/// [SelectionArea], and Hero flights while [hidden] (FO-06-01 US-05 FR-03
-/// E09); the one wrapper of a [_WrapSlot] and of the probe (owner ruling
-/// R8), so both leave them the same way. Only flags flip, so the child
-/// keeps the same element tree, and its State, whether hidden or shown.
+/// [SelectionArea], and Hero flights while [hidden]; the one wrapper of a
+/// [_WrapSlot] and of the probe, so both leave them the same way. Only flags
+/// flip, so the child keeps the same element tree, and its State, whether
+/// hidden or shown.
 Widget _hideable(Widget child, {required bool hidden}) => TickerMode(
   enabled: !hidden,
   child: ExcludeFocus(
@@ -785,8 +782,7 @@ class _WrapOverflowParentData extends ContainerBoxParentData<RenderBox> {
 typedef _Measured = ({List<RenderBox> boxes, List<Size> sizes});
 
 /// What the probe measured of a "+N" child: its size and its baselines,
-/// for the intrinsic sizes and the dry layout and baseline (FO-06-01 US-05
-/// FR-02 E07).
+/// for the intrinsic sizes and the dry layout and baseline.
 typedef _ProbeMeasure = ({Size size, double? alphabetic, double? ideographic});
 
 extension on _ProbeMeasure {
@@ -840,9 +836,9 @@ class _RenderWrapOverflow extends RenderBox
   /// Whether the last [configure] changed `maxRuns` or `maxChildren`.
   bool _limitsChanged = false;
 
-  /// How many children an unsettled cut left shown (FO-06-01 US-05 FR-01
-  /// E08): a child that showing or hiding resizes, and that does not fit
-  /// shown, stays hidden though it fits hidden. Caps every cut under the child
+  /// How many children an unsettled cut left shown: a child that showing or
+  /// hiding resizes, and that does not fit shown, stays hidden though it fits
+  /// hidden. Caps every cut under the child
   /// constraints [_settledConstraints] until the children change in
   /// number, order, key, or type, or the limits or the gaps change
   /// ([configure]); null caps none.
@@ -887,8 +883,7 @@ class _RenderWrapOverflow extends RenderBox
     _textDirection = widget.textDirection;
     _duration = widget.duration;
     _curve = widget.curve;
-    // Reduced motion that turns on mid-move ends the move in this layout
-    // (NFR-U03).
+    // Reduced motion that turns on mid-move ends the move in this layout.
     if (_duration == Duration.zero) _controller.stop();
     markNeedsLayout();
   }
@@ -914,7 +909,7 @@ class _RenderWrapOverflow extends RenderBox
     if (value != null) adoptChild(value);
   }
 
-  /// The probe (owner ruling R8): measures a candidate hidden count, laid
+  /// The probe: measures a candidate hidden count, laid
   /// out but never painted, hit tested, or exposed to semantics.
   RenderBox? _probe;
   RenderBox? get probe => _probe;
@@ -938,7 +933,7 @@ class _RenderWrapOverflow extends RenderBox
   bool _childrenChanging = false;
 
   /// The "+N" size and baselines the probe measured in the last layout,
-  /// by hidden count and child constraints (FO-06-01 US-05 FR-02 E07): the
+  /// by hidden count and child constraints: the
   /// intrinsic sizes, the dry layout, and the dry baseline read them
   /// ([_dryRuns], [_unboundedOverflow]), since they cannot build the
   /// overflow child; only the last layout's, so it holds one constraints'
@@ -1122,9 +1117,9 @@ class _RenderWrapOverflow extends RenderBox
   }
 
   /// Only the shown children and the overflow child reach semantics, as
-  /// [IndexedStack] reports only its shown child; the probe (owner ruling
-  /// R8) never does, since it holds an interim count no assistive
-  /// technology should announce.
+  /// [IndexedStack] reports only its shown child; the probe never does,
+  /// since it holds an interim count no assistive technology should
+  /// announce.
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
       _shownBoxes.forEach(visitor);
@@ -1255,8 +1250,7 @@ class _RenderWrapOverflow extends RenderBox
       measured = now;
       cut = _cutMeasuring(measured.sizes, childConstraints, cap);
       // A child the first cut hid while it measured shown does not fit
-      // shown, though it may fit hidden: it stays hidden (FO-06-01 US-05
-      // FR-01 E08).
+      // shown, though it may fit hidden: it stays hidden.
       final keptHidden = hid != null && cut.shown > hid;
       if (keptHidden) {
         cut = _cutMeasuring(measured.sizes, childConstraints, hid);
@@ -1327,11 +1321,10 @@ class _RenderWrapOverflow extends RenderBox
     return hid;
   }
 
-  /// Caps every later cut under [childConstraints] at [shown] (FO-06-01 US-05
-  /// FR-01 E08), so a child that showing or hiding resizes stays where
-  /// this cut left it, and the layout flips nothing and schedules no
-  /// frame; reports the misuse, debug-only, once until the children, the
-  /// limits, or the gaps change.
+  /// Caps every later cut under [childConstraints] at [shown], so a child
+  /// that showing or hiding resizes stays where this cut left it, and the
+  /// layout flips nothing and schedules no frame; reports the misuse,
+  /// debug-only, once until the children, the limits, or the gaps change.
   void _settle(int shown, BoxConstraints childConstraints) {
     if (_settledShown == null) _debugReportUnsettledCut();
     _settledShown = shown;
@@ -1388,7 +1381,7 @@ class _RenderWrapOverflow extends RenderBox
     }(), 'debug-only: reports a cut a flip changed twice');
   }
 
-  /// Measures a candidate hidden count on the probe (owner ruling R8) and
+  /// Measures a candidate hidden count on the probe and
   /// lays it out there; its main-axis extent. The live overflow child
   /// builds once, after `cutWrap` settles on a count, from the exact
   /// widget the probe's last call built.
@@ -1441,7 +1434,7 @@ class _RenderWrapOverflow extends RenderBox
     });
   }
 
-  /// The size to show for the laid-out [target] (FO-06-01 INV-40): a
+  /// The size to show for the laid-out [target]: a
   /// `maxRuns` or `maxChildren` change starts a move from the size shown
   /// now to [target] over the theme's default level on its `standard`
   /// curve; under reduced motion, or on any other change, the frame shows
@@ -1505,14 +1498,13 @@ class _RenderWrapOverflow extends RenderBox
   ///
   /// The runs are placed in the target [box]; while the frame shows
   /// another size, [shown], they shift by part of `shown - box` on each
-  /// axis, so no run jumps when a move starts (FO-06-01 US-05 FR-04, FR-01
-  /// E07), and by nothing once it ends:
+  /// axis, so no run jumps when a move starts, and by nothing once it ends:
   ///
   /// * Along a run, [WrapOverflowFrame.alignment] spreads the free space
   ///   the run has in the shown size, its free space in [box] plus
-  ///   `shown - box`, so the `space*` alignments keep their gaps too
-  ///   (FO-06-01 US-05 FR-04 E06): a run keeps its own items, so it keeps
-  ///   the place its alignment gives it in the shown size. A run wider than
+  ///   `shown - box`, so the `space*` alignments keep their gaps too: a run
+  ///   keeps its own items, so it keeps the place its alignment gives it in
+  ///   the shown size. A run wider than
   ///   the shown size shifts by the [_leadingShare] of that negative free
   ///   space for the alignment it takes with no free space
   ///   ([_withNoFreeSpace]), so its start edge holds for the start and
@@ -1604,7 +1596,7 @@ class _RenderWrapOverflow extends RenderBox
   }
 
   /// The runs of the cut over the children's dry [sizes] under
-  /// [childConstraints] (FO-06-01 US-05 FR-02 E07), with the [overflow] the
+  /// [childConstraints], with the [overflow] the
   /// probe measured for each count the cut tries under those constraints in
   /// the last layout ([_overflowSizes]); when it measured none for a count,
   /// the runs leave the overflow child out, since an intrinsic size query
@@ -1637,8 +1629,7 @@ class _RenderWrapOverflow extends RenderBox
 
   /// `RenderWrap.computeDryBaseline` (`rendering/wrap.dart:617-648`): the
   /// dry layout's baseline over the runs of [_dryRuns], the overflow
-  /// child's from the baselines the probe measured (FR-02 E07, D3: the
-  /// query never throws).
+  /// child's from the baselines the probe measured; the query never throws.
   @override
   double? computeDryBaseline(
     covariant BoxConstraints constraints,
@@ -1686,8 +1677,8 @@ class _RenderWrapOverflow extends RenderBox
 
   /// The main-axis extent of the "+N" child when [shown] children show:
   /// the one a layout under an unbounded main axis measured, as the
-  /// main-axis intrinsics measure the children unbounded (FO-06-01 US-05 FR-02
-  /// E07); null when no child hides or no layout measured that count.
+  /// main-axis intrinsics measure the children unbounded; null when no child
+  /// hides or no layout measured that count.
   double? _unboundedOverflow(int shown) {
     final count = childCount - shown;
     if (count <= 0 || _frame.overflowBuilder == null) return null;
@@ -1784,8 +1775,8 @@ class _RenderWrapOverflow extends RenderBox
     return false;
   }
 
-  /// The clip of the content: the animating size while it moves (FO-06-01 US-05
-  /// FR-04), with [Clip.hardEdge] when [WrapOverflowFrame.clipBehavior] is
+  /// The clip of the content: the animating size while it moves, with
+  /// [Clip.hardEdge] when [WrapOverflowFrame.clipBehavior] is
   /// none; else [WrapOverflowFrame.clipBehavior] when the content
   /// overflows, as [Wrap] clips; null paints with no clip.
   Clip? get _clip {
@@ -1851,7 +1842,7 @@ class _RenderWrapOverflow extends RenderBox
 /// The alignment [alignment] places a run with no free space by: the
 /// `space*` alignments place it from the start, as [_distribute] does
 /// for a free space of 0, so a run wider than the size shown holds its
-/// start edge (FO-06-01 US-05 FR-04 E06).
+/// start edge.
 WrapAlignment _withNoFreeSpace(WrapAlignment alignment) => switch (alignment) {
   WrapAlignment.spaceBetween ||
   WrapAlignment.spaceAround ||

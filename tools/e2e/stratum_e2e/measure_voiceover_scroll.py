@@ -1,8 +1,8 @@
-"""Measure open item O3: does VoiceOver scroll on past the last visible element? (design section 8)
+"""Measure whether VoiceOver scrolls on past the last visible element.
 
 A measurement, not a test: it proves no requirement. It walks forward through a native
 list longer than the screen (Settings, `com.apple.Preferences`). When VoiceOver scrolls
-there, the spike's stop on the Flutter screen belongs to Flutter's iOS bridge; when it
+there, the stop on the Flutter screen belongs to Flutter's iOS bridge; when it
 stops there too, it belongs to the simulator's VoiceOver.
 
 Run from tools/e2e/ on a booted iOS 27.1 simulator:

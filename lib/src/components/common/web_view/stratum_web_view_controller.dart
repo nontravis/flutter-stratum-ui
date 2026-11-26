@@ -35,8 +35,7 @@ final class StratumWebViewController {
   bool _disposed = false;
 
   /// Sender of each message this controller delivered, keyed by the message
-  /// object, so a message app code built that is equal by `==` never matches
-  /// (US-03 FR-05 E01).
+  /// object, so a message app code built that is equal by `==` never matches.
   final Expando<PlatformMessageSender> _senders =
       Expando<PlatformMessageSender>('StratumWebViewMessage sender');
 

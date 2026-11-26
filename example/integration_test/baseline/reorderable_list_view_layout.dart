@@ -1,6 +1,7 @@
 // Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/layout/reorderable_list_view_layout.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
+// Doc citations in comments are dropped; code is unchanged.
 // The import and calls of reducesMotion are patched to the extension form;
 // everything else stays verbatim from 7a50510.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
@@ -282,11 +283,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   final _itemNodes = <_FrameIndex, FocusNode>{};
 
   /// The widget [BaselineReorderableListViewLayout.itemBuilder] last built for each
-  /// built item, by index: the look a removed item keeps (E03).
+  /// built item, by index: the look a removed item keeps.
   final _itemLooks = <_FrameIndex, Widget>{};
 
   /// The theme's motion, read in [build]: the drag proxy mounts outside
-  /// the themed subtree (spec section 9), so [_proxy] cannot read it from
+  /// the themed subtree, so [_proxy] cannot read it from
   /// its own context, and `insertItem` and `removeItem` run outside a
   /// build.
   StratumAnimation _motion = StratumAnimation.packageDefault;
@@ -300,7 +301,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// call order: they map an index of the app's current data to the index
   /// the item had at that build, and back. An insert has no `from`, a
   /// remove no `to`, and a move both, in one entry, so both converters
-  /// follow the moved item; a move the list reported is `reported` (R6).
+  /// follow the moved item; a move the list reported is `reported`.
   final _pending = <({_DataIndex? from, _DataIndex? to, bool reported})>[];
 
   /// The inserts since the last build, each at its index in the current
@@ -314,29 +315,28 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   final _exits = <_Exit>[];
 
   /// Where a removed item that held primary focus left, as an index of the
-  /// current data, until the frame after the call hands focus on (E04).
+  /// current data, until the frame after the call hands focus on.
   _DataIndex? _handoffGap;
 
   /// The key of the focused item a move's post-frame follow waits for; the
-  /// build that settles the move records its slot in [_followAt] (FR-05
-  /// E04).
+  /// build that settles the move records its slot in [_followAt].
   Key? _followKey;
 
   /// Where a focused moved item left, as an index of the current data, until
-  /// the frame after the move follows the item (FR-05 E04). Each call in the
-  /// move's own turn shifts it, as it shifts [_handoffGap].
+  /// the frame after the move follows the item. Each call in the move's own
+  /// turn shifts it, as it shifts [_handoffGap].
   _DataIndex? _followGap;
 
   /// The slot the settling build gives [_followKey], re-derived by key, as
-  /// [_returnAt] is for a returned item (FR-05 E04).
+  /// [_returnAt] is for a returned item.
   _FrameIndex? _followAt;
 
   /// The key of the removed item [_handoffGap] marks: an insert of the
-  /// same key in that turn keeps focus with the item (E16 to E18).
+  /// same key in that turn keeps focus with the item.
   Key? _handoffKey;
 
   /// Where an insert of this turn brought [_handoffKey] back, as an index
-  /// of the current data, read by the build that settles the insert (E17).
+  /// of the current data, read by the build that settles the insert.
   _FrameIndex? _returnAt;
 
   /// The index the drag in progress started at, from `onReorderStart` to
@@ -408,7 +408,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   // The controller follows this State in and out of the tree, so a list
   // that a parent rebuilds in place detaches before its successor
-  // attaches (D8's two-lists assert).
+  // attaches (the two-lists assert).
   @override
   void activate() {
     super.activate();
@@ -481,7 +481,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         final primary = FocusManager.instance.primaryFocus;
         // The key came back in this turn into a slot the frame built, with
         // its State: focus stays with the item, or, gone, goes to the
-        // item's first node, and the list shows it (E16, E18).
+        // item's first node, and the list shows it.
         if (key != null &&
             node != null &&
             node.context != null &&
@@ -498,7 +498,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         final kept = primary == null || (node?.hasFocus ?? false);
         if (!kept) return;
         // The key came back into a slot the frame did not build, so its
-        // State is gone: reach the slot (E17).
+        // State is gone: reach the slot.
         if (key != null && returnAt != null) {
           _startReach(returnAt, key, gap);
           return;
@@ -517,7 +517,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// [BaselineStratumReorderableItemsController.moveItem]: the app moved the item
-  /// at [from] of its data to [to] in this turn (FR-05). Booked in
+  /// at [from] of its data to [to] in this turn. Booked in
   /// [_pending] as one move entry, which both converters follow, and as an
   /// insert at [to] in [_pendingInserts], so the item's global key carries
   /// its State into the new slot when the frame builds it.
@@ -547,7 +547,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _pending.add((from: from, to: null, reported: false));
     _dataCount -= 1;
     // The old slot closes as the item grows in; at once under reduced
-    // motion or a fixed extent, where the item only fades in (E02).
+    // motion or a fixed extent, where the item only fades in.
     if (key != null &&
         size != null &&
         !_fixedExtent &&
@@ -572,7 +572,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       _followKey = key;
       _followGap = from < to ? from : from + 1;
       // A focused item whose new slot is not built jumps there first, so
-      // the frame that moves it builds the slot and keeps its State (E04).
+      // the frame that moves it builds the slot and keeps its State.
       // Asked after the booking, which starts the boxes that slot counts.
       final origin = _jumpForMove(to, node);
       WidgetsBinding.instance.addPostFrameCallback(
@@ -583,7 +583,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// A motion at the theme's `normal` level: forward over its duration,
-  /// reverse over its reverse duration, on its curves (D2).
+  /// reverse over its reverse duration, on its curves.
   _ItemMotion _newMotion({required double value}) {
     final normal = _motion.normal;
     final duration = normal.duration ?? Duration.zero;
@@ -592,7 +592,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       value: value,
       duration: duration,
       reverseDuration: normal.reverseDuration ?? duration,
-      // Reduced motion keeps the fade's full duration (E01); the platform
+      // Reduced motion keeps the fade's full duration; the platform
       // flag would otherwise run it at 5% speed.
       animationBehavior: AnimationBehavior.preserve,
     );
@@ -630,7 +630,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Starts the slot a moved item left at [gap]: an empty box of the
   /// item's [size] that closes over the `normal` level's forward duration,
-  /// in step with the item growing into its new slot (FR-05).
+  /// in step with the item growing into its new slot.
   _Exit _startClosingGap(_DataIndex gap, Key key, Size size) {
     final motion = _newMotion(value: 0);
     final exit =
@@ -706,8 +706,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// inserted one does: the frame drew it elsewhere, not at this place of
   /// the data. A call on it then starts no second exit, closing gap, or
   /// follow, since the move's own closing gap and follow hold its old slot
-  /// and its focus (FR-05 E04), and the focus handoff passes over it. A
-  /// move the list reported has neither, so [inPlace] follows it (R6).
+  /// and its focus, and the focus handoff passes over it. A move the list
+  /// reported has neither, so [inPlace] follows it.
   _FrameIndex? _builtIndexOf(_DataIndex index, {bool inPlace = false}) {
     var i = index.value;
     for (final call in _pending.reversed) {
@@ -828,7 +828,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Settles the calls since the last build against the app's new data:
   /// reads each inserted item's key and each new exit's host. An item
-  /// count the calls do not explain ends every animation at once (E12).
+  /// count the calls do not explain ends every animation at once.
   void _resolvePending(BuildContext context) {
     final layout = _layout;
     final count = layout.itemCount;
@@ -913,7 +913,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Ends at once each removed item past the last item of the data: a
-  /// fixed extent gives it no room and no item to fade over (E11).
+  /// fixed extent gives it no room and no item to fade over.
   void _dropEndExits() {
     _exits.removeWhere((exit) {
       final gap = exit.gap;
@@ -952,8 +952,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// The reorder keys of item [index], from the node of its [_ReorderKeys].
   /// They act at once, also between a call and its frame, and report
-  /// indices of the app's data (FR-02 E07); a move ends a drag or a
-  /// settling drop first (FR-02 E08).
+  /// indices of the app's data; a move ends a drag or a settling drop first.
   KeyEventResult _handleKey(_FrameIndex index, FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
@@ -982,16 +981,16 @@ class _ReorderableBodyState extends State<_ReorderableBody>
           : _MoveIntent.previous;
     }
     final from = _dataIndexOf(index);
-    // An item the app removed in this turn does not move (R2), even when
-    // fewer than two items are left (R8), nor does a move past either end;
+    // An item the app removed in this turn does not move, even when
+    // fewer than two items are left, nor does a move past either end;
     // both are handled, so the browser never sees the key. Any other key
-    // in a list of fewer than two items is not handled (E02).
+    // in a list of fewer than two items is not handled.
     if (from == null) return KeyEventResult.handled;
     if (_dataCount < 2) return KeyEventResult.ignored;
     final target = _targetOf(from, intent);
     if (target == null) return KeyEventResult.handled;
-    // A drag, or a drop still settling, ends first, as a call ends it
-    // (INV-28): the move changes the data under it.
+    // A drag, or a drop still settling, ends first, as a call ends it:
+    // the move changes the data under it.
     _cancelDrag();
     if (intent == _MoveIntent.start || intent == _MoveIntent.end) {
       _jumpTowards(item, position, toStart: intent == _MoveIntent.start);
@@ -1009,7 +1008,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// The index of the app's data that [intent] moves the item at [from]
   /// to: the one target path of the reorder keys and of a screen reader's
-  /// move actions (FR-02, FR-03 E07); null for a move past either end.
+  /// move actions; null for a move past either end.
   _DataIndex? _targetOf(_DataIndex from, _MoveIntent intent) {
     const start = _DataIndex(0);
     final last = _dataEnd - 1;
@@ -1025,7 +1024,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// The intent of a screen reader's move action, decoded from the frame
   /// indices the SDK reports: the start and the end first, so a move to the
-  /// first or last slot reads as one even from the slot next to it (R4).
+  /// first or last slot reads as one even from the slot next to it.
   _MoveIntent _intentOf(_FrameIndex from, _FrameIndex to) {
     if (to == const _FrameIndex(0)) return _MoveIntent.start;
     if (to == _FrameIndex((_listCount ?? 0) - 1)) return _MoveIntent.end;
@@ -1036,17 +1035,17 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// apart by drag state: the drag proxy holds the dropped item
   /// ([_liftedKey]) until after the SDK reports the drop, so a report of
   /// that item is the drop. A drop converts its frame indices, since a
-  /// call during a drag ends it first (INV-28); a screen-reader move
-  /// is decoded into its intent and takes the reorder keys' target (R4),
-  /// so it acts at once, also between a call and its frame (FR-03 E07),
-  /// and ends a drag or a settling drop first, as a call does (FR-03 E08).
+  /// call during a drag ends it first; a screen-reader move is decoded into its
+  /// intent and takes the reorder keys' target, so it acts at once, also
+  /// between a call and its frame, and ends a drag or a settling drop first, as
+  /// a call does.
   /// A move to the first or last slot jumps there first when that slot is
   /// not built, so the moved item keeps its State.
   void _handleReorderItem(int fromIndex, int toIndex) {
     final index = _FrameIndex(fromIndex);
     final drop = _liftedKey != null && _lookAt(index)?.key == _liftedKey;
     final from = _dataIndexOf(index);
-    // An item the app removed in this turn does not move (R2).
+    // An item the app removed in this turn does not move.
     if (from == null) return;
     final to = _FrameIndex(toIndex);
     final target = drop
@@ -1073,7 +1072,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Books a move the list reports through `onReorderItem`, from [from] to
   /// [to] of the current data, in [_pending] as one move entry, as
-  /// [_moveItem] books its own (R6): the inserts, leaving items, and gaps of
+  /// [_moveItem] books its own: the inserts, leaving items, and gaps of
   /// this turn follow the moved item, so a grow-in plays on its own item.
   /// Bookkeeping only: the entry starts no grow-in and no closing gap. It
   /// holds because the app moves the item in its data before the list's
@@ -1114,7 +1113,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Starts a drag, and ends it at once when it starts between a call, or a
-  /// move the list reported (R6), and the frame that settles it: that frame
+  /// move the list reported, and the frame that settles it: that frame
   /// would build a leaving copy, or the dragged item at another index,
   /// whose keys the drag proxy holds.
   void _handleReorderStart(int index) {
@@ -1138,7 +1137,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Cancels a drag in progress before an insert, remove, or move, a key
   /// move or a screen-reader move among them, or one that starts before
-  /// their frame (E06): the dragged item returns to its slot,
+  /// their frame: the dragged item returns to its slot,
   /// `onReorderEnd` fires with the index the drag started at, and
   /// `onReorderItem` does not fire. A dropped item still settling ends the
   /// same way, with no second `onReorderEnd`.
@@ -1158,7 +1157,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Reports the end of the drag that the SDK cancels, with no
   /// `onReorderEnd`, in the build that changes its item count: once, after
-  /// that frame, with the index the drag started at (E06).
+  /// that frame, with the index the drag started at.
   void _reportCountEnd() {
     final index = _dragIndex;
     if (index == null) return;
@@ -1211,11 +1210,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// Reveals the item at [moved]'s index after a move, by the edge of each
   /// viewport around it ([revealInViewports]). The index is one of the
   /// current data, converted when read, so a call made after the move, or
-  /// one the app defers to run earlier in the post-frame batch (FR-04
-  /// E15), cannot shift it (D7). After a key move, when focus has left the
-  /// list, it moves to that item's first node in Tab order. An item still
-  /// growing in before it pushes it past the edge it was revealed at, so it
-  /// is revealed again as each such grow-in ends (R10).
+  /// one the app defers to run earlier in the post-frame batch, cannot shift
+  /// it. After a key move, when focus has left the list, it moves to that
+  /// item's first node in Tab order. An item still growing in before it pushes
+  /// it past the edge it was revealed at, so it is revealed again as each such
+  /// grow-in ends.
   void _afterMove(_MoveTarget moved, {required bool byKey}) {
     _moveTargets.remove(moved);
     final index = moved.index;
@@ -1233,8 +1232,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Reveals the moved item whose key node is [node] again in the frame
-  /// [motion], the grow-in of an item before it, completes (R10): after a
-  /// key move only while the item keeps focus, as E16's second reveal.
+  /// [motion], the grow-in of an item before it, completes: after a
+  /// key move only while the item keeps focus, as a second reveal.
   /// Disposing [motion] before it completes drops the listener with it.
   void _revealAfterGrowIn(
     FocusNode node,
@@ -1256,12 +1255,12 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Hands focus from a removed item to the first node of the item now at
-  /// [gap], else of the item before it, else to the list's own Tab stop
-  /// (E04). [gap] is an index of the current data, converted when read, so
+  /// [gap], else of the item before it, else to the list's own Tab stop.
+  /// [gap] is an index of the current data, converted when read, so
   /// a call that runs earlier in the post-frame batch cannot land focus one
   /// item off; an item at the gap that the frame has not built, inserted
-  /// after the frame, is skipped (R3). Each target is revealed in every
-  /// viewport around it, as INV-21 reveals every focus move.
+  /// after the frame, is skipped. Each target is revealed in every
+  /// viewport around it, as every focus move is revealed.
   void _handOffFocus(_DataIndex gap) {
     if (!mounted) return;
     final next = _builtNear(gap, 1);
@@ -1280,7 +1279,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// The index in the last frame of the item nearest [index] of the
   /// current data, from [index] on in the direction of [step], that the
   /// frame drew at that place: an item inserted since the frame, or moved
-  /// there since, is skipped (R3). Null past either end of the data.
+  /// there since, is skipped. Null past either end of the data.
   _FrameIndex? _builtNear(_DataIndex index, int step) {
     for (var i = index; i >= const _DataIndex(0) && i < _dataEnd; i += step) {
       final built = _builtIndexOf(i, inPlace: true);
@@ -1291,7 +1290,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Reveals the item whose key node is [node] by [revealInViewports],
   /// now and again in the frame its grow-in motion under [key] completes:
-  /// the item grows past the viewport's edge as it enters (E16).
+  /// the item grows past the viewport's edge as it enters.
   void _revealReturned(FocusNode node, Key key) {
     revealInViewports(node);
     final motion = _incoming[key];
@@ -1315,10 +1314,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// How many frames the reach into a returned item's unbuilt slot jumps
-  /// before it gives up (E17).
+  /// before it gives up.
   static const _reachFrames = 4;
 
-  /// The reach in progress; a newer reach replaces it (E17).
+  /// The reach in progress; a newer reach replaces it.
   Object? _reachToken;
 
   /// The gap of the reach in progress, as an index of the current data:
@@ -1328,7 +1327,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// The gap of each reach given up away from where it started, as an
   /// index of the current data, until the frame after the list jumps back
   /// hands focus on from it: each call moves them, as it moves
-  /// [_handoffGap] (D7).
+  /// [_handoffGap].
   final _givenUpGaps = <_HeldGap>[];
 
   /// Starts [_reach] in a microtask after this frame's post-frame
@@ -1336,7 +1335,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// microtask, queued earlier in the frame, so the reach starts from the
   /// focus Flutter settled on, and only a later move ends it.
   /// [origin], when given, is the offset a failed reach returns to, in place
-  /// of the one before its own first jump (R5 for moves).
+  /// of the one before its own first jump.
   void _startReach(
     _FrameIndex index,
     Key key,
@@ -1359,7 +1358,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Reaches slot [index], where the item [key] came back after a frame
-  /// that did not build it (E17): jumps toward it by [_estimateTowards]
+  /// that did not build it: jumps toward it by [_estimateTowards]
   /// until a frame builds it, then focuses the item's first node and
   /// reveals it. A node other than [settled] that takes focus, and is not
   /// a scope, ends the reach and keeps that focus. A slot that holds
@@ -1409,15 +1408,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       ..scheduleFrame();
   }
 
-  /// Gives up a reach that did not reach its slot (R5): the list returns
+  /// Gives up a reach that did not reach its slot: the list returns
   /// to [origin], the offset it held before the reach's first jump, so the
   /// gap's neighbors are built again, and after that frame it hands focus
-  /// on from the gap (E04), so focus is never lost. Until then the gap
+  /// on from the gap, so focus is never lost. Until then the gap
   /// waits in [_givenUpGaps], where a call made during the jump back or
-  /// earlier in the next post-frame batch moves it (D7). The offset
+  /// earlier in the next post-frame batch moves it. The offset
   /// returns on the list's live [ScrollPosition]: the Scrollable may have
   /// replaced and disposed [origin]'s position while the reach ran, a
-  /// physics or controller swap, and R5 saves the offset, never the
+  /// physics or controller swap, and the reach saves the offset, never the
   /// position object, so no position the Scrollable no longer holds takes
   /// a call.
   void _giveUpReach(({ScrollPosition position, double pixels})? origin) {
@@ -1496,12 +1495,12 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Jumps in a move's call turn toward the slot the focused item whose key
   /// node is [node] enters at [to] of the current data, when the last frame
-  /// did not build that slot number ([_enteredSlot], INV-35).
+  /// did not build that slot number ([_enteredSlot]).
   /// Exactly to the start or end for an edge slot, as a key move to either
-  /// end does, else by [_estimateTowards] at slot [to] (FR-05 E04). The
+  /// end does, else by [_estimateTowards] at slot [to]. The
   /// item's key comes from its built slot, so the list never calls
   /// `itemBuilder` here. Returns the offset before the jump, where a failed
-  /// reach returns (R5); null with no jump.
+  /// reach returns; null with no jump.
   ({ScrollPosition position, double pixels})? _jumpForMove(
     _DataIndex to,
     FocusNode node,
@@ -1528,7 +1527,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       _itemNodes.keys.any((index) => index.slot == slot);
 
   /// The slot the item at [to] of the current data enters in the next
-  /// frame, for a move either way (INV-35). The next frame anchors
+  /// frame, for a move either way. The next frame anchors
   /// its layout at the first slot the last frame built, so the count
   /// starts there: that slot plus the boxes the next frame draws at full
   /// extent from it through [to]. Those are the items before [to], save
@@ -1566,16 +1565,16 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     return entered;
   }
 
-  /// After the frame that moved the focused item [key] (FR-05 E04): with
+  /// After the frame that moved the focused item [key]: with
   /// its State kept, it keeps focus and is revealed twice; with its State
   /// gone after a missed estimate, the list reaches the item's slot, read
   /// by key from the settling build ([_followAt]), for another call in the
   /// move's own turn may have shifted the data under the move's own
   /// indices. With no settled slot for the key, a later call took the item
-  /// or a count change reset the frame (E12), the follow runs the give-up
+  /// or a count change reset the frame, the follow runs the give-up
   /// path: it returns to [origin], the offset before the call-turn jump,
   /// else the one before the reach's own first jump, and hands focus on
-  /// from the gap the frame left, the slot the item left (R5). The follow
+  /// from the gap the frame left, the slot the item left. The follow
   /// fields belong to the newest move: a follow whose key they no longer
   /// name waits for that move's own callback and does nothing here.
   void _followMoved(
@@ -1664,7 +1663,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
             child: _wrapItem(item, index: index, exiting: false),
           );
     // With no motion around it, an item builds as it did before
-    // itemsController existed (D7): no lookup, no list.
+    // itemsController existed: no lookup, no list.
     if (_exits.isEmpty && _incoming.isEmpty) return body;
     assert(
       !_exits.any((exit) => exit.keepsState && exit.subKey == key),
@@ -1726,7 +1725,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// `removeItem` builder makes, inside the remove transition.
   Widget _exitChild(BuildContext context, _Exit exit) {
     // The slot a moved item left: no look, no State, and no caller
-    // transition; it shrinks by what the moved item grows (FR-05 E03).
+    // transition; it shrinks by what the moved item grows.
     if (exit.closing) {
       final size = exit.size!;
       return KeyedSubtree(
@@ -1749,7 +1748,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     );
     final size = exit.size;
     // A slot's fixed extent need not be the item's own (itemExtentBuilder):
-    // it keeps its size, clipped to the slot it fades over (E03, E11).
+    // it keeps its size, clipped to the slot it fades over.
     if (_fixedExtent && size != null) {
       item = UnconstrainedBox(
         alignment: _startEdge,
@@ -1760,7 +1759,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     return KeyedSubtree(
       key: ObjectKey(exit),
       // A leaving item takes no pointer, drag, focus, reorder key, or
-      // screen-reader node (E05), nor does a caller transition around it.
+      // screen-reader node, nor does a caller transition around it.
       child: IgnorePointer(
         child: ExcludeFocus(
           child: ExcludeSemantics(
@@ -1775,9 +1774,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   ///
   /// Built in, the item grows or shrinks along the main axis and fades as
   /// [animation] runs; under reduced motion or a fixed extent the size
-  /// jumps and the fade keeps its full duration (E01, E11). A caller
+  /// jumps and the fade keeps its full duration. A caller
   /// `itemTransitionBuilder` replaces all of it and gets [animation]
-  /// unchanged (E02).
+  /// unchanged.
   Widget _transition(
     BuildContext context,
     Animation<double> animation,
@@ -1795,7 +1794,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Whether the list lays every slot out at one extent, so no item can
-  /// grow or shrink (E11).
+  /// grow or shrink.
   bool get _fixedExtent =>
       _layout.itemExtent != null ||
       _layout.itemExtentBuilder != null ||
@@ -1803,7 +1802,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Whether a removed item takes no room while it leaves: under a fixed
   /// extent, and under reduced motion unless a caller transition owns
-  /// that choice (E01, E02, E11).
+  /// that choice.
   bool _exitsTakeNoExtent(BuildContext context) =>
       _fixedExtent ||
       (_layout.itemTransitionBuilder == null && context.reducesMotion);
@@ -1868,7 +1867,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// One slot whose [item] fills it and whose removed items take no room,
-  /// each painted after the item, over it or past its far edge (E01, E11).
+  /// each painted after the item, over it or past its far edge.
   Widget _overlayFrame(Key key, Widget item, List<Widget> exits) {
     return StackLayout(
       key: key,
@@ -1885,7 +1884,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         StratumThemeApplication.maybeOf(context)?.animation ??
         StratumAnimation.packageDefault;
     _resolvePending(context);
-    // A fixed extent leaves no room for a removed last item (E11).
+    // A fixed extent leaves no room for a removed last item.
     final hostless =
         layout.itemCount == 0 && _exits.isNotEmpty && !_fixedExtent;
     final listCount = hostless ? 1 : layout.itemCount;
@@ -2065,7 +2064,7 @@ class _ReorderKeysState extends State<_ReorderKeys> {
 /// [fast] comes from the caller, not this widget's own context: the drag
 /// proxy mounts into the nearest [Overlay], a sibling of the themed
 /// subtree rather than a descendant, so a lookup from here never finds the
-/// [StratumThemeApplication] above the list (spec section 9).
+/// [StratumThemeApplication] above the list.
 class _LiftedItem extends StatefulWidget {
   const new({required this.style, required this.fast, required this.child});
 
@@ -2089,7 +2088,7 @@ class _LiftedItemState extends State<_LiftedItem> {
   }
 
   /// [_LiftedItem.style], with [_LiftedItem.fast] when it sets no timing:
-  /// the interaction default of the layouts (spec section 9).
+  /// the interaction default of the layouts.
   WidgetStyle get _liftStyle {
     final style = widget.style;
     if (style.animationStyle != null) return style;
@@ -2194,7 +2193,7 @@ class _Exit {
   Size? size;
 
   /// Whether the exit started after the last build, so the next frame
-  /// draws a box the last one did not (INV-35).
+  /// draws a box the last one did not.
   bool fresh = true;
 }
 
@@ -2243,7 +2242,7 @@ extension type const _FrameIndex(int value) {
 }
 
 /// What a reorder key or a screen reader's move action asks for: the four
-/// moves of FR-02 and FR-03 E03.
+/// moves.
 enum _MoveIntent { start, previous, next, end }
 
 /// The index of the app's data a key move, a screen-reader move, or a drop

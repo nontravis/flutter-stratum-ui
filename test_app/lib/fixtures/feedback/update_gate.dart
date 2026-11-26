@@ -62,8 +62,7 @@ class _FixtureChecker implements UpdateChecker {
   }
 }
 
-/// Update-gate fixture: one page the gate can take over (CO-05-09 US-01,
-/// US-02).
+/// Update-gate fixture: one page the gate can take over.
 ///
 /// A `StratumUpdateGate`, keyed by a generation each button bumps so the
 /// gate asks again on the fresh mount, around a `Navigator` whose one page

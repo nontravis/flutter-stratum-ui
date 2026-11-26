@@ -2,8 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// Gives the story its own navigator, innermost and off the toolbar, so a
-/// route or overlay entry it opens builds under every toolbar setting
-/// (fo11/us02/fr01).
+/// route or overlay entry it opens builds under every toolbar setting.
 ///
 /// - A route pushed with `rootNavigator: true` still lands on Widgetbook's
 ///   own app navigator, the outermost one above every story.

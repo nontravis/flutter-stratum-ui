@@ -115,7 +115,7 @@ final class InflateFailure implements Exception {
 }
 
 /// The Huffman blocks the deflate streams of one zip may start, shared by
-/// every [inflateRaw] call of one read (design Z5, RZ13): 16, plus one per
+/// every [inflateRaw] call of one read: 16, plus one per
 /// stream, plus one per 512 bytes the streams have written, counted
 /// across the zip, so neither many streams nor many blocks in one stream
 /// cost more than the zip's entries and output pay for.
@@ -131,7 +131,7 @@ final class HuffmanBlockBudget {
 }
 
 /// Inflates [input], one raw deflate stream (RFC 1951), and returns its
-/// output (FO-04 US-01 FR-02 E07, E10; design Z5, RZ11).
+/// output.
 ///
 /// Refuses, with [InflateFailure], every stream zlib refuses: a stored
 /// block whose NLEN is not the complement of its LEN, a LEN of 0
@@ -143,7 +143,7 @@ final class HuffmanBlockBudget {
 /// before the final block; and a byte after the final block. Beyond zlib,
 /// refuses a Huffman block, dynamic or fixed, past [budget], the zip's
 /// [_freeHuffmanBlocks] plus one per stream plus one per
-/// [_outputPerHuffmanBlock] bytes of output (design Z5, RZ13). Decodes
+/// [_outputPerHuffmanBlock] bytes of output. Decodes
 /// through zlib's two-level tables, so each Huffman table costs at most a
 /// fixed number of entries and each symbol one or two lookups: the zip's
 /// streams cost time in proportion to their entries and output, plus a
@@ -188,10 +188,10 @@ const int _link = 1 << 24;
 const int _undefined = 1 << 25 | 1 << 16;
 
 /// The Huffman blocks, dynamic or fixed, a zip's streams may start beyond
-/// one per stream before their output pays for more (design Z5, RZ13).
+/// one per stream before their output pays for more.
 const int _freeHuffmanBlocks = 16;
 
-/// The output bytes that pay for one more Huffman block (design Z5, RZ13):
+/// The output bytes that pay for one more Huffman block:
 /// the zip tools measured write one per 21,845 bytes or more, and a zlib
 /// stream flushed every 4 KiB one per 3,855, so 512 leaves that stream 8
 /// times the room it needs.
@@ -452,9 +452,9 @@ final class _Inflater {
   /// Counts one more Huffman block, dynamic or fixed, before its header is
   /// read, refusing it once the zip's streams have started
   /// [_freeHuffmanBlocks], plus one per stream, plus one per
-  /// [_outputPerHuffmanBlock] bytes of their output so far (design Z5,
-  /// RZ13), so streams that build tables and write little are refused
-  /// before their cost outgrows the zip's entries and output.
+  /// [_outputPerHuffmanBlock] bytes of their output so far, so streams that
+  /// build tables and write little are refused before their cost outgrows the
+  /// zip's entries and output.
   void _startHuffmanBlock() {
     final budget = _budget;
     if (budget._blocks >=

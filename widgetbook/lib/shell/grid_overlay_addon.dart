@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// The toolbar's grid setting: when on, a layout grid paints over the story
-/// and lets taps through (fo11/us02/fr03).
+/// and lets taps through.
 ///
 /// Replaces Widgetbook's `GridAddon`, which is always on and paints the grid
 /// under the story. The paper's color, interval, and subdivisions copy it.

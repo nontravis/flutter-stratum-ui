@@ -7,12 +7,12 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The edge a [ShowTransition.slide] comes from and leaves toward;
-/// [start] and [end] follow the text direction (FO-06-01 US-06 FR-02).
+/// [start] and [end] follow the text direction.
 enum ShowSlideDirection { top, bottom, start, end }
 
 /// Shows [child] while [visible] is true and hides it while false, by
 /// [transition], over the theme's default motion level on its `standard`
-/// curve both ways (FO-06-01 US-06).
+/// curve both ways.
 ///
 /// One [AnimationController] drives every transition, forward over the
 /// show duration and back over the hide duration, so a flip of [visible]
@@ -50,7 +50,7 @@ class Show extends StatefulWidget {
   /// [ShowTransition.sizeAndFade] in the package default.
   final ShowTransition? transition;
 
-  /// Used by [ShowTransition.slide] alone (FR-02 E04).
+  /// Used by [ShowTransition.slide] alone.
   final ShowSlideDirection slideDirection;
 
   /// The show duration; null takes the forward duration of the theme's
@@ -77,10 +77,10 @@ class Show extends StatefulWidget {
 
 class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   /// 0 hidden, 1 shown; forward over the show duration, reverse over the
-  /// hide duration (FO-06-01 INV-43).
+  /// hide duration.
   late final AnimationController _controller;
 
-  /// The curve both ways (PD9).
+  /// The curve both ways.
   final _curve = CurveTween(curve: Curves.easeInOutSine);
 
   /// The controller through [_curve]; every channel reads it.
@@ -113,11 +113,11 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   var _reduced = false;
 
   /// The edge [Show.slideDirection] names, resolved through the
-  /// text direction in [_applyMotion] (INV-42).
+  /// text direction in [_applyMotion].
   Offset _edgeOffset = Offset.zero;
 
-  /// Takes focus when focus sat inside content that hides; Tab skips it
-  /// (FO-06-01 INV-46, the rule of `IndexedStackLayout`).
+  /// Takes focus when focus sat inside content that hides; Tab skips it,
+  /// the rule of `IndexedStackLayout`.
   final _showNode = FocusNode(debugLabel: 'Show', skipTraversal: true);
 
   /// Marks the content's subtree only.
@@ -148,7 +148,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
     _applyMotion();
     if (widget.visible == oldWidget.visible) return;
     // The build below excludes the content from focus, so check now
-    // whether focus sits inside it (INV-46).
+    // whether focus sits inside it.
     if (!widget.visible && _contentNode.hasFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showNode.requestFocus();
@@ -170,8 +170,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   /// instance sets them.
   ///
   /// A level that sets none of them, such as [AnimationStyle.noAnimation],
-  /// takes zero, its own forward duration, and `easeInOutSine` (themes s03
-  /// INV-15).
+  /// takes zero, its own forward duration, and `easeInOutSine`.
   void _applyMotion() {
     final now = _look;
     _reduced = context.reducesMotion;
@@ -192,7 +191,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   void _move() {
     final now = _look;
     if (_reduced && _transition == ShowTransition.size) {
-      // `size` shows and hides at once under reduced motion (INV-44).
+      // `size` shows and hides at once under reduced motion.
       _controller.value = widget.visible ? 1 : 0;
     } else if (widget.visible) {
       _controller.forward();
@@ -202,9 +201,8 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
     _aim(now);
   }
 
-  /// Re-aims at the real track once the motion settles (FO-06-01 US-06 FR-01
-  /// E07), then rebuilds once the hide motion ends, so the content leaves
-  /// the tree.
+  /// Re-aims at the real track once the motion settles, then rebuilds once
+  /// the hide motion ends, so the content leaves the tree.
   void _onStatus(AnimationStatus status) {
     if (!status.isAnimating) _aim(_look);
     if (status.isDismissed) setState(() {});
@@ -242,10 +240,9 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
 
   /// Sets each channel's line: at rest the track itself; mid-motion the
   /// line from [now], what the content showed before the change, to the
-  /// track's value at the motion's end, so no change jumps (INV-50).
+  /// track's value at the motion's end, so no change jumps.
   /// While [_reduced], the size, the slide, and the scale skip the line and
-  /// go straight to the reduced track; only the opacity still refits
-  /// (INV-44).
+  /// go straight to the reduced track; only the opacity still refits.
   ///
   /// Every track is linear in the motion value, so a line through the
   /// value now and the track's end reaches the track at the end. A
@@ -320,7 +317,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
               ignoring: hidden,
               // Dismissed: the content leaves the tree, or with
               // maintainState stays offstage under TickerMode(enabled:
-              // false) (INV-46, PD8).
+              // false).
               child: Visibility(
                 visible: !_controller.isDismissed,
                 maintainState: widget.maintainState,
@@ -334,7 +331,7 @@ class _ShowState extends State<Show> with SingleTickerProviderStateMixin {
   }
 
   /// The size change on both axes, anchored at the top start corner, with
-  /// the fade and the slide inside it (FO-06-01 INV-45; PD6, PD7).
+  /// the fade and the slide inside it.
   Widget _motion() => _SizeFactorBox(
     factor: _sizeFactor,
     slide: _slide,
@@ -357,7 +354,7 @@ typedef _Look = ({double size, double opacity, Offset slide, double scale});
 const _scaleFrom = 0.8;
 
 /// Sizes itself to its child's size times [factor] and places the child at
-/// the top start corner (FO-06-01 INV-45; PD6, PD7).
+/// the top start corner.
 ///
 /// The child lays out under the incoming constraints unchanged, so a shown
 /// child stretches as it would with no show around it. It clips to its own
@@ -390,7 +387,7 @@ class _SizeFactorBox extends SingleChildRenderObjectWidget {
       ..slide = slide
       ..textDirection = Directionality.of(context)
       // The setters above return early when [factor] or [slide] keep the
-      // same Animation object, as a rewrite at rest does (INV-50);
+      // same Animation object, as a rewrite at rest does;
       // re-check both so a value change with no new object still marks
       // layout or paint.
       .._onFactor()
@@ -531,7 +528,7 @@ class _RenderSizeFactorBox extends RenderAligningShiftedBox {
       _clipped ? Offset.zero & size : null;
 }
 
-/// The offset, in the child's own size, of [direction]'s edge (INV-42);
+/// The offset, in the child's own size, of [direction]'s edge;
 /// `start` and `end` resolve through [text].
 Offset _edge(ShowSlideDirection direction, TextDirection text) {
   final rtl = text == TextDirection.rtl;

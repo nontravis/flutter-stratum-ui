@@ -1,25 +1,25 @@
-"""The notice's keyboard shortcut moves focus to its button and Esc brings it back (CO-05.07 US-01).
+"""The notice's keyboard shortcut moves focus to its button and Esc brings it back.
 
-Drives the `feedback/toast_shortcut` fixture (US-01 FR-05 E06 and E13, FR-04 E06; design O1).
+Drives the `feedback/toast_shortcut` fixture.
 The fixture holds the text field `Note`, a line `Echo: <text>` that shows the field's text as
 the framework holds it, the button `Show notice`, and the notice `Note saved` with its action
 `Undo`. A user types `abc` into the field, shows the notice, and presses Option+T: focus moves
 to `Undo` and the field still reads `abc`, with no "†". Esc closes the notice and focus returns
 to the field, its text intact. The same steps repeat with F8, the Mac's second key. test_app
 turns semantics on, which Flutter web reports as a screen reader, so this action notice has no
-close timer here (FR-04); widget tests prove the 8 s close.
+close timer here; widget tests prove the 8 s close.
 
-FR-05 E06 reads: "Tab on the last control of a page that keeps focus at its edge, on the web in
+The Tab check reads: "Tab on the last control of a page that keeps focus at its edge, on the web in
 an app with its own page stack -> focus leaves for the browser, never into the notice; the
 shortcut moves focus into it." The leg proves the second half and the "never into the notice"
 clause of the first: Tab from `Show notice` with the notice open never puts focus inside the
 notice. Chrome then hands focus to the browser; headless Firefox keeps it on `Show notice`, so
 the leg asserts "outside the notice" for both and does not require the document to lose focus.
 
-The keys come from inside the browser, not from a physical keyboard (O4), so the leg does
+The keys come from inside the browser, not from a physical keyboard, so the leg does
 not prove that a person's key press yields the same key. On chromium Option+T goes through
-CDP as a real Mac key event with text "†" (O7), so an unblocked field reads `abc†` and the
-text check can fail. On firefox Playwright sends no text with Alt (O7): the leg proves the
+CDP as a real Mac key event with text "†", so an unblocked field reads `abc†` and the
+text check can fail. On firefox Playwright sends no text with Alt: the leg proves the
 focus move and the Esc return, not that no "†" is typed.
 
 The shortcut fires through the framework's key path, not its text connection, so a "†" the
@@ -28,7 +28,7 @@ therefore proves the framework reads typed text (a positive control): a probe ch
 reach the `Echo` line and Backspace must take it away. The no-"†" check reads both that line
 and the browser's input.
 
-The hint check (FR-05 E13) covers the Mac order only: it expects `Press Option+T to reach it`,
+The hint check covers the Mac order only: it expects `Press Option+T to reach it`,
 which Flutter web shows where it detects macOS; on Linux the hint reads F8 and the leg fails.
 It reads only what the engine's announcement element (`flt-announcement-*`) carries.
 """
@@ -134,7 +134,7 @@ def _focus_outside_notice(page: Any) -> bool:
 
 
 def _tab_from_last_control_skips_the_notice(page: Any) -> None:
-    """FR-05 E06: with the notice open, Tab from the last control never puts focus inside the notice.
+    """With the notice open, Tab from the last control never puts focus inside the notice.
 
     Chrome hands focus to the browser (the document loses focus); Firefox keeps it on `Show notice`.
     Either way focus stays out of the notice, and the press is counted so a lost Tab cannot pass.
@@ -163,9 +163,6 @@ def _tab_from_last_control_skips_the_notice(page: Any) -> None:
 
 
 @pytest.mark.web
-@pytest.mark.req("co05_07/us01/fr05/e06")
-@pytest.mark.req("co05_07/us01/fr04/e06")
-@pytest.mark.req("co05_07/us01/fr05/e13")
 def test_option_t_then_f8_reach_the_notice_and_esc_returns_to_the_field(
     driver: Any, platform: str, app_id: str
 ) -> None:

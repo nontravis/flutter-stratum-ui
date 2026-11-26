@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 
 part 'generated/animation.freezed.dart';
 
-/// The six duration levels of `animation.duration` (spec G5).
+/// The six duration levels of `animation.duration`.
 enum StratumMotionLevel { micro, veryFast, fast, normal, slow, verySlow }
 
 /// One animation style per [StratumMotionLevel].
@@ -27,8 +27,8 @@ class const StratumMotionLevels({
   };
 }
 
-/// A theme's motion: the `animation` group of its `theme.yaml` (spec
-/// section 7.8). Reduced motion changes none of these values (C1): each
+/// A theme's motion: the `animation` group of its `theme.yaml`. Reduced
+/// motion changes none of these values: each
 /// animating widget applies its own reduced-motion rule.
 @valueModel
 class const StratumAnimation({
@@ -46,7 +46,7 @@ class const StratumAnimation({
   required final StratumMotionLevel defaultLevel,
 
   /// The page transition type the theme names for each window size,
-  /// `animation.transition` (FO-05 US-05 FR-04): `platform` for every
+  /// `animation.transition`: `platform` for every
   /// window size in the package default.
   final StratumThemeTransitions transition = StratumThemeTransitions.platform,
 
@@ -154,7 +154,7 @@ class const StratumAnimation({
   }
 
   /// The package default yaml's `animation` group as constants, for a
-  /// widget with no theme above it (spec G20). A test keeps it equal to
+  /// widget with no theme above it. A test keeps it equal to
   /// the yaml.
   static const packageDefault = StratumAnimation(
     micro: AnimationStyle(
@@ -238,7 +238,7 @@ class const StratumAnimation({
   );
 
   /// `StratumTheme.of(context).animation`: the yaml values, unchanged
-  /// under reduced motion too (spec C1). Throws the [FlutterError] of
+  /// under reduced motion too. Throws the [FlutterError] of
   /// [StratumThemeApplication.of] when no application is above [context].
   static StratumAnimation of(BuildContext context) =>
       StratumTheme.of(context).animation;

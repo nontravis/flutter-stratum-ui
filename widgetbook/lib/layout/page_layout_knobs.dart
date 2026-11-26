@@ -4,7 +4,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `PageLayout` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01); each slot param is a [SlotPreset].
+/// stories; each slot param is a [SlotPreset].
 class PageLayoutKnobs {
   const PageLayoutKnobs({
     this.header = SlotPreset.slot,

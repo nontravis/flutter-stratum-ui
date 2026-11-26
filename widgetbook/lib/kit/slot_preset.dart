@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 import 'sample_text.dart';
 
-/// What a slot knob puts in a `Widget` param (s03 INV-8).
+/// What a slot knob puts in a `Widget` param.
 enum SlotPreset { none, icon, text, slot }
 
 /// Builds the widget [preset] names for a slot called [name].

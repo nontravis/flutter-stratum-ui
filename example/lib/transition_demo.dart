@@ -1,5 +1,5 @@
-// A page for checking page transitions inside a router's shell by hand
-// (F-01 US-10), on any device or browser:
+// A page for checking page transitions inside a router's shell by hand, on
+// any device or browser:
 //
 //   flutter run -d <device> -t lib/transition_demo.dart
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -29,24 +29,24 @@ Future<StratumThemeSet> loadTransitionDemoTheme() async {
   );
 }
 
-/// Check 1, its step and the result to expect (US-10 FR-01 E04).
+/// Check 1, its step and the result to expect.
 const checkInside =
     '1. Open a page inside the shell: tap "Open inside". The page enters '
     "with the picked transition, or the theme's for this window size, and "
     'the tab bar stays where it is.';
 
-/// Check 2, its step and the result to expect (US-10 FR-01 E04).
+/// Check 2, its step and the result to expect.
 const checkFullScreen =
     '2. Open the full-screen page: tap "Open full screen" here or on the '
     'page inside the shell. It enters above the shell and covers it, the '
     'tab bar included.';
 
-/// Check 3, its step and the result to expect (US-10 FR-01 E04).
+/// Check 3, its step and the result to expect.
 const checkBack =
     '3. Go back: tap "Back" on the page you opened. It leaves with its '
     'transition, and the page under it shows again.';
 
-/// The page transition demo (F-01 US-10 FR-01): a go_router [ShellRoute]
+/// The page transition demo: a go_router [ShellRoute]
 /// whose shell holds a tab bar outside the shell's own navigator, a
 /// picker of the theme's transition and the nineteen
 /// [ScreenTransitionType]s, and three numbered checks.
@@ -137,8 +137,8 @@ class _TransitionDemoAppState extends State<TransitionDemoApp> {
 }
 
 /// The page inside the shell: a plain [MaterialPage], which takes the
-/// theme's transition for the window size (US-10 FR-01 E01), or, with a
-/// `type` query, a [StratumTransitionPage] of that type (E02).
+/// theme's transition for the window size, or, with a `type` query, a
+/// [StratumTransitionPage] of that type.
 Page<void> _inside(GoRouterState state, Widget child) {
   final type = ScreenTransitionType.values
       .asNameMap()[state.uri.queryParameters['type']];
@@ -153,7 +153,7 @@ Page<void> _inside(GoRouterState state, Widget child) {
 
 /// The shell around the shell navigator [child]. Its tab bar sits outside
 /// that navigator, so a page inside the shell moves while the tab bar
-/// stays where it is (US-10 FR-01 E03).
+/// stays where it is.
 class _Shell extends StatelessWidget {
   const _Shell({required this.path, required this.child});
 
@@ -253,7 +253,7 @@ class _OpenedPage extends StatelessWidget {
   final String title;
 
   /// Whether the page offers "Open full screen", as the page inside the
-  /// shell does (US-10 Scenario 3).
+  /// shell does.
   final bool fullScreen;
 
   @override

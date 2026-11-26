@@ -4,13 +4,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view
 import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view_navigation_decision.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view_source.dart';
 
-/// Who sent one message a platform delivered (US-03 FR-05); only the
+/// Who sent one message a platform delivered; only the
 /// library reads it, and `StratumWebViewMessage` carries no sender field.
 sealed class PlatformMessageSender {
   const new();
 }
 
-/// A URL page, bound by its [origin] only (US-03 FR-05 E04).
+/// A URL page, bound by its [origin] only.
 final class PlatformUrlPageSender extends PlatformMessageSender {
   const new(this.origin);
 
@@ -19,7 +19,7 @@ final class PlatformUrlPageSender extends PlatformMessageSender {
 }
 
 /// One document of the app's own HTML; each platform extends this with
-/// the handle only it reads (US-03 FR-05 E06, E08).
+/// the handle only it reads.
 abstract base class PlatformHtmlDocumentSender extends PlatformMessageSender {
   const new();
 }
@@ -78,15 +78,14 @@ abstract interface class PlatformStratumWebView {
 
   /// Sends [data] to the page as a `message` event. With [targetOrigin], an
   /// origin already on the allowlist, only a page shown at delivery with
-  /// that origin receives it; the app's HTML never does (US-03 FR-02 E14 to
-  /// E18).
+  /// that origin receives it; the app's HTML never does.
   ///
   /// Throws a [StateError] when the current page may not receive messages.
   Future<void> postMessage(String data, {Uri? targetOrigin});
 
   /// Sends [data] as a `message` event to [document], the document of the
   /// app's HTML that sent a message this view delivered, and to no other
-  /// document (US-03 FR-05).
+  /// document.
   ///
   /// Throws a [StateError] when that document is gone, or when the page
   /// refuses.

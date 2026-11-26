@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
 
-/// The overlay asset bundle of FO-04 (design D3): serves the entries of
+/// The overlay asset bundle of a remote theme: serves the entries of
 /// each installed theme zip from memory under
 /// `stratum-remote/<id>/<generation>/<path>`, and hands every other key to
-/// [parent], the app bundle, so FO-03's theme read, font registration, and
+/// [parent], the app bundle, so the theme read, font registration, and
 /// asset views run on a remote theme unchanged. Internal: not exported.
 class RemoteThemeBundle extends AssetBundle {
   new(this.parent);
@@ -21,7 +21,7 @@ class RemoteThemeBundle extends AssetBundle {
 
   /// Decodes a zip entry as strict UTF-8: the one text decode of install
   /// step 9 and of every later read, so a theme that installed always
-  /// reads again (FO-04 s03 INV-4).
+  /// reads again.
   ///
   /// Throws [FormatException] whose `offset` is the byte where decoding
   /// stops.

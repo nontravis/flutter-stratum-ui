@@ -1,7 +1,6 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
-/// Drawer fixture for the open drawer and its scrim that a `PageLayout` shows
-/// (FO-06-04 US-02 FR-05).
+/// Drawer fixture for the open drawer and its scrim that a `PageLayout` shows.
 ///
 /// A page whose `left` is a drawer on every window size: text `Drawer link A`
 /// (id `page_drawer.link_a`) and text `Drawer link B`. The body holds text

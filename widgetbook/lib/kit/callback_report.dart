@@ -1,8 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// Shows the last callback a story reported under its [child]
-/// (fo11/us04/fr03).
+/// Shows the last callback a story reported under its [child].
 class CallbackReport extends StatefulWidget {
   const CallbackReport({super.key, required this.child});
 
@@ -49,7 +48,7 @@ class _CallbackReportState extends State<CallbackReport> {
 /// The `setup:` of every story that reports a callback.
 ///
 /// The report sits outside Widgetbook's `KeyedSubtree`, so a knob change
-/// still resets the story's state and keeps the report line (s03 INV-9).
+/// still resets the story's state and keeps the report line.
 Widget reportingSetup(
   BuildContext context,
   Widget child,

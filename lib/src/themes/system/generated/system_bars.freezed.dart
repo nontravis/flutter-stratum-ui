@@ -17,14 +17,13 @@ mixin _$SystemBars {
 
 /// The status bar fields, and the navigation bar fields when the
 /// navigation bar's point was read; every bar color in it is
-/// transparent, since the root paints the bar colors itself (themes s03
-/// INV-45).
+/// transparent, since the root paints the bar colors itself.
  SystemUiOverlayStyle get overlay;/// Null when no layer sets one this frame; the resolver falls back to
 /// `edgeToEdge` only once some layer has set it during its life, and
-/// before that leaves the platform's own bar mode untouched (R11).
+/// before that leaves the platform's own bar mode untouched.
  SystemBarMode? get barMode;/// Null when no layer sets one this frame; the resolver falls back to
 /// no lock only once some layer has set it during its life, and before
-/// that leaves the platform's own rotation lock untouched (R11).
+/// that leaves the platform's own rotation lock untouched.
  List<DeviceOrientation>? get orientations;/// Null when no layer sets one.
  String? get appSwitcherLabel;/// The merged `appSwitcherColor`.
  Color? get appSwitcherColor;/// The merged `statusBarColor`, which the root paints under the status
@@ -113,20 +112,19 @@ class _SystemBars implements SystemBars {
 
 /// The status bar fields, and the navigation bar fields when the
 /// navigation bar's point was read; every bar color in it is
-/// transparent, since the root paints the bar colors itself (themes s03
-/// INV-45).
+/// transparent, since the root paints the bar colors itself.
 @override final  SystemUiOverlayStyle overlay;
 /// Null when no layer sets one this frame; the resolver falls back to
 /// `edgeToEdge` only once some layer has set it during its life, and
-/// before that leaves the platform's own bar mode untouched (R11).
+/// before that leaves the platform's own bar mode untouched.
 @override final  SystemBarMode? barMode;
 /// Null when no layer sets one this frame; the resolver falls back to
 /// no lock only once some layer has set it during its life, and before
-/// that leaves the platform's own rotation lock untouched (R11).
+/// that leaves the platform's own rotation lock untouched.
  final  List<DeviceOrientation>? _orientations;
 /// Null when no layer sets one this frame; the resolver falls back to
 /// no lock only once some layer has set it during its life, and before
-/// that leaves the platform's own rotation lock untouched (R11).
+/// that leaves the platform's own rotation lock untouched.
 @override List<DeviceOrientation>? get orientations {
   final value = _orientations;
   if (value == null) return null;

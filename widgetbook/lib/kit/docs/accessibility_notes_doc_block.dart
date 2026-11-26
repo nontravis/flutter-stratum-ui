@@ -3,8 +3,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/toolbar_locale.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// Lists the component's accessibility notes under a heading
-/// (fo11/us03/fr01).
+/// Lists the component's accessibility notes under a heading.
 class AccessibilityNotesDocBlock extends DocBlock {
   const AccessibilityNotesDocBlock(this.notes, {super.key});
 

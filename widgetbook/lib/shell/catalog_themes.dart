@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 typedef CatalogTheme = ({String id, ThemeMode mode, StratumThemeSet themes});
 
 /// The toolbar's theme list: each theme of [setsById] as `'<id> · Light'`
-/// then `'<id> · Dark'`, in the order [setsById] iterates (fo11/us02/fr01).
+/// then `'<id> · Dark'`, in the order [setsById] iterates.
 Map<String, CatalogTheme> catalogThemes(Map<String, StratumThemeSet> setsById) {
   return {
     for (final MapEntry(:key, :value) in setsById.entries) ...{
@@ -14,8 +14,7 @@ Map<String, CatalogTheme> catalogThemes(Map<String, StratumThemeSet> setsById) {
   };
 }
 
-/// Loads every bundled theme of the app, `default` first, keyed by id
-/// (fo11/us02/fr01).
+/// Loads every bundled theme of the app, `default` first, keyed by id.
 ///
 /// Reads [bundle], or the root bundle when null.
 Future<Map<String, StratumThemeSet>> loadCatalogThemes({

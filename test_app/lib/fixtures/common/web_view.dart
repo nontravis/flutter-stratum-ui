@@ -27,8 +27,8 @@ const _bridgeHtml = r'''
 </html>
 ''';
 
-/// Web view fixture with three tabs, the page the integration legs of
-/// CO-01-02 US-01 to US-04 (`Device legs`) walk.
+/// Web view fixture with three tabs, the page the web view
+/// integration legs walk.
 ///
 /// Tabs `URL`, `HTML`, and `Bridge` (their labels are the finders; none
 /// carries an id, since a semantics identifier would split a tab's label,

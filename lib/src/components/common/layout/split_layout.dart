@@ -17,7 +17,7 @@ import 'package:multi_split_view/multi_split_view.dart'
 const double _tolerance = 1e-6;
 
 /// The settings namespace and the value name a split remembers its
-/// fractions under (PD11).
+/// fractions under.
 const String _settingNamespace = 'stratum.split_layout';
 const String _fractionsName = 'fractions';
 
@@ -87,12 +87,12 @@ typedef SplitDividerBuilder = Widget Function(
 /// stays as chosen. A list whose length differs from the panes' applies to
 /// none. A kept value is data, not misuse: an entry that is not a finite
 /// number of at least 0, such as NaN or infinity read back from storage,
-/// reads as null in every build (FO-06-04 US-04 FR-02 E06).
+/// reads as null in every build.
 ///
 /// It notifies only when a resize settles: a drag's end, one arrow-key, Home,
 /// or End step, a slider action, or a set from code that changes [fractions];
 /// never per drag frame and never when a narrower window clamps only the drawn
-/// sizes (FO-06-04 US-04 FR-02). A [SplitLayout] given none makes its own, as a
+/// sizes. A [SplitLayout] given none makes its own, as a
 /// [ScrollController], and disposes only that one.
 class SplitLayoutController extends ChangeNotifier {
   /// Starts with [fractions], such as ones the app kept, to restore them.
@@ -112,7 +112,7 @@ class SplitLayoutController extends ChangeNotifier {
   }
 
   /// Sets [fractions] as the setter does, without a notify, so a split can
-  /// seed it inside the build phase (PD7).
+  /// seed it inside the build phase.
   @internal
   void restore(List<double?>? fractions) => _fractions = _held(fractions);
 
@@ -123,7 +123,7 @@ class SplitLayoutController extends ChangeNotifier {
 }
 
 /// Lays out its [panes] side by side along [axis], with a divider the
-/// EndUser drags between each two neighbors (FO-06-04 US-04).
+/// EndUser drags between each two neighbors.
 ///
 /// A null pane does not show, and the shown panes fill the split. Under
 /// [TextDirection.rtl] a horizontal split mirrors, so the first pane sits
@@ -134,7 +134,7 @@ class SplitLayoutController extends ChangeNotifier {
 /// resize cursor on hover, and takes a drag along the axis, while a tap, a
 /// scroll, or a drag across the axis that starts there still reaches the
 /// pane under it; the divider is a Tab stop after every Tab stop of the
-/// pane before it, shows the FO-06 focus ring, steps 16 px by the arrow
+/// pane before it, shows the focus ring, steps 16 px by the arrow
 /// keys along the axis by screen direction, 64 px with Shift held, and
 /// goes to the start pane's minimum and maximum by Home and End; and it
 /// reads as a slider valued by the start pane's share of the split, with
@@ -144,8 +144,7 @@ class SplitLayoutController extends ChangeNotifier {
 ///
 /// The split needs a bounded extent along [axis]. It builds on
 /// `MultiSplitView` of `multi_split_view` for its layout and its pane
-/// limits, and draws its own translucent hit layer over the seams
-/// (FO-06-04 INV-75).
+/// limits, and draws its own translucent hit layer over the seams.
 class SplitLayout extends StatefulWidget {
   const new({
     super.key,
@@ -173,7 +172,7 @@ class SplitLayout extends StatefulWidget {
   final SplitLayoutController? controller;
 
   /// The screen-reader label of every divider; null reads Stratum's
-  /// built-in divider label in the locale's language (FO-09).
+  /// built-in divider label in the locale's language.
   final String? dividerLabel;
 
   /// Paints each divider over its seam; null paints nothing.
@@ -182,11 +181,11 @@ class SplitLayout extends StatefulWidget {
   /// This split's own style: its `focus` field restyles the focus ring of
   /// every divider of this split, level 3, over the app-wide
   /// `SplitLayoutStyle` under `SplitLayout` in `componentPartDefaults`,
-  /// level 2 (FO-06-04 US-04 FR-05); every field of it takes effect (NFR-E02).
+  /// level 2; every field of it takes effect.
   final SplitLayoutStyle? customStyle;
 
   /// The settings key the split remembers its fractions under, in the
-  /// `StratumWidgetSettings` above; null remembers nothing (FO-10 US-01).
+  /// `StratumWidgetSettings` above; null remembers nothing.
   ///
   /// - A stored list wins over [controller]'s, and each settled move saves.
   /// - The restore at the first build notifies no listener of [controller]:
@@ -197,10 +196,10 @@ class SplitLayout extends StatefulWidget {
 
   /// Whether each divider speaks for the pane after it, the WAI-ARIA window
   /// splitter's primary pane, as `PageLayout`'s `right` divider does for its
-  /// side pane (FO-06-04 US-02 FR-06): End then takes that pane to its maximum
+  /// side pane: End then takes that pane to its maximum
   /// and Home to its minimum, and the slider reads its share and widens it by
   /// increase. False keeps all of this on the pane before the divider. The
-  /// arrow keys move by screen direction either way (FO-06-04 INV-75). Kept
+  /// arrow keys move by screen direction either way. Kept
   /// inside the package.
   @internal
   final bool endPrimary;
@@ -244,7 +243,7 @@ class _SplitLayoutState extends State<SplitLayout> {
   /// Each pane's own traversal policy when none sits above the split.
   final _readingOrder = ReadingOrderTraversalPolicy();
 
-  /// Remembers the fractions under [SplitLayout.setting] (PD7).
+  /// Remembers the fractions under [SplitLayout.setting].
   late final _binding = WidgetSettingBinding(
     namespace: _settingNamespace,
     names: const [_fractionsName],
@@ -252,11 +251,11 @@ class _SplitLayoutState extends State<SplitLayout> {
   );
 
   /// The controller's fractions when the split first met it, before any
-  /// restore; null for the split's own controller (PD18).
+  /// restore; null for the split's own controller.
   List<double?>? _appDefault;
 
   /// The controller's fractions as the split last saw them; a settled
-  /// change saves only a list that differs (PD7).
+  /// change saves only a list that differs.
   List<double?>? _seen;
 
   SplitLayoutController get _controller =>
@@ -377,7 +376,7 @@ class _SplitLayoutState extends State<SplitLayout> {
   }
 
   /// Moves the listener from [oldWidget]'s controller to the current one
-  /// and keeps the new one's fractions as the app default (PD18).
+  /// and keeps the new one's fractions as the app default.
   void _swapController(SplitLayout oldWidget) {
     final old = oldWidget.controller ?? _ownController;
     old?.removeListener(_onChosen);
@@ -414,7 +413,7 @@ class _SplitLayoutState extends State<SplitLayout> {
   }
 
   /// Moves the panes to a store change's fractions through the controller,
-  /// which notifies, else back to the app default (PD18).
+  /// which notifies, else back to the app default.
   void _onStored(Map<String, Object?> stored) {
     _controller.fractions =
         _decodeFractions(stored[_fractionsName], widget.panes.length) ??
@@ -732,7 +731,7 @@ class _SplitLayoutState extends State<SplitLayout> {
 }
 
 /// [stored] as a [count]-pane fraction list: one text per pane, each `''`
-/// read as null and each other parsed; anything else reads as none (PD3).
+/// read as null and each other parsed; anything else reads as none.
 List<double?>? _decodeFractions(Object? stored, int count) {
   if (stored is! List || stored.length != count) return null;
   final fractions = <double?>[];
@@ -744,7 +743,7 @@ List<double?>? _decodeFractions(Object? stored, int count) {
 }
 
 /// [fractions] as the store keeps them: one text per entry, `''` for a
-/// null one, else the number's round-tripping text (PD3).
+/// null one, else the number's round-tripping text.
 List<String>? _encodeFractions(List<double?>? fractions) => fractions == null
     ? null
     : [for (final entry in fractions) entry?.toString() ?? ''];
@@ -966,7 +965,7 @@ class _Seam extends StatefulWidget {
 
   final SplitDividerBuilder? builder;
 
-  /// The divider ring's levels 2 and 3, laid together (PD4).
+  /// The divider ring's levels 2 and 3, laid together.
   final StratumFocusBorderStyle? ringStyle;
 
   final MouseCursor cursor;

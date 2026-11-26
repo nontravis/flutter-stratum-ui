@@ -6,15 +6,14 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Lets the EndUser pinch to zoom a web app between [minScale] and
 /// [maxScale], pan it, and see it clipped to this widget's bounds; on
-/// Android, iOS, macOS, Windows, and Linux it builds [child] alone
-/// (CO-01-04 US-01).
+/// Android, iOS, macOS, Windows, and Linux it builds [child] alone.
 ///
 /// - In debug builds on every platform the constructor asserts that
 ///   [minScale] is above 0 and [maxScale] is at least [minScale].
 /// - New limits that leave the zoom outside them ease it to the nearest
 ///   limit about the viewport's center, at once under reduced motion; the
 ///   center stays fixed only as far as the app's bounds allow, as a pinch
-///   does (R16).
+///   does.
 /// - It extends no component base, as [StratumSlot] does.
 class StratumWebZoom extends StatelessWidget {
   const new({
@@ -49,8 +48,7 @@ class StratumWebZoom extends StatelessWidget {
 }
 
 /// The web branch: one pinch zoom under a guard that keeps a mouse wheel
-/// scroll from changing the transform (US-01 FR-03; web_zoom s01 "Wheel
-/// guard").
+/// scroll from changing the transform.
 class _WebZoomViewer extends StatefulWidget {
   const new({
     required this.minScale,
@@ -70,7 +68,7 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
     with SingleTickerProviderStateMixin {
   final _controller = _HeldTransformationController();
 
-  /// Eases the scale into new limits (web_zoom s03 INV-7).
+  /// Eases the scale into new limits.
   late final _ease = AnimationController(vsync: this)..addListener(_onEase);
 
   /// The theme's `standard` curve, set in [_easeIntoLimits].
@@ -112,24 +110,22 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
   );
 
   /// Yields to a real gesture so it is never fought by the ease; a mouse
-  /// wheel also fires this while the guard holds, so it is left alone
-  /// (US-01 FR-01 E05).
+  /// wheel also fires this while the guard holds, so it is left alone.
   void _onInteractionStart(ScaleStartDetails details) {
     if (!_controller.held) _ease.stop();
   }
 
   /// Eases back into the limits once a real gesture ends; a mouse wheel
   /// notch also fires this while the guard holds, so it is left alone, and
-  /// a notch mid-ease never restarts the ease from curve 0 (US-01 FR-01
-  /// E05).
+  /// a notch mid-ease never restarts the ease from curve 0.
   void _onInteractionEnd(ScaleEndDetails details) {
     if (_controller.held || _ease.isAnimating) return;
     _easeIntoLimits();
   }
 
   /// Takes a scale outside the limits to the nearest one, over the theme's
-  /// default motion level, or at once under reduced motion (US-01 FR-01
-  /// E05). `InteractiveViewer` never re-clamps on new limits.
+  /// default motion level, or at once under reduced motion.
+  /// `InteractiveViewer` never re-clamps on new limits.
   void _easeIntoLimits() {
     _ease.stop();
     final scale = _controller.value.getMaxScaleOnAxis();
@@ -184,7 +180,7 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
 
   /// The nearest point to [value] that keeps the app's content from
   /// crossing the viewport's edge on this axis, as `InteractiveViewer`'s own
-  /// pinch does with its default zero boundary margin (R16).
+  /// pinch does with its default zero boundary margin.
   double _clampToBounds(double value, double extent, double scale) {
     final bound = extent * (1 - scale);
     return bound <= 0

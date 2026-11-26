@@ -3,8 +3,8 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `ColumnLayout` and `RowLayout` constructor param (the two
-/// take the same ones), the `argsType` of their stories (fo11/us04/fr01);
-/// `children` counts the slot placeholders.
+/// take the same ones), the `argsType` of their stories; `children` counts the
+/// slot placeholders.
 class FlexAxisKnobs {
   const FlexAxisKnobs({
     required this.style,

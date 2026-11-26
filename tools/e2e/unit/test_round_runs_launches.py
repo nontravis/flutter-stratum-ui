@@ -15,7 +15,7 @@ from stratum_e2e.round.integration_run import FileResult, Launch, RunOutcome
 
 LINUX = Target(name="linux", platform="linux", apt=(), e2e=False)
 FILES = ("common/restart_1_linux_test.dart", "common/restart_2_linux_test.dart")
-PASS = FileResult("pass", 1, 1, "", ())
+PASS = FileResult("pass", 1, 1, "")
 
 
 class Recorder:

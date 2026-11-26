@@ -2,9 +2,8 @@ import 'package:widgetbook/widgetbook.dart';
 
 import 'catalog_section.dart';
 
-/// Sorts [components] into the fixed section order (s03 INV-1), stable within
-/// a section by name, so the tree lists every page under its one section
-/// (fo11/us01/fr02; s03 INV-2).
+/// Sorts [components] into the fixed section order, stable within a
+/// section by name, so the tree lists every page under its one section.
 ///
 /// Throws an [ArgumentError] naming a component whose path's first segment is
 /// no section label, so a page cannot sit outside the ten sections; one whose
@@ -20,7 +19,7 @@ List<Component> orderBySection(List<Component> components) {
     if (!seen.add(component.fullPath)) {
       throw ArgumentError(
         'Two pages share "${component.fullPath}": the tree keeps only the '
-        'first (s03 INV-2).',
+        'first.',
       );
     }
     final storyNames = <String>{};
@@ -28,7 +27,7 @@ List<Component> orderBySection(List<Component> components) {
       if (!storyNames.add(story.name)) {
         throw ArgumentError(
           'Page "${component.name}" has two stories named "${story.name}": '
-          'the tree keeps only the first (s03 INV-2).',
+          'the tree keeps only the first.',
         );
       }
     }
@@ -46,7 +45,7 @@ int _sectionIndex(Component component) {
   if (index == null) {
     throw ArgumentError(
       'Component "${component.name}" sits outside the ten sections: '
-      '"$firstSegment" is no section label (s03 INV-2).',
+      '"$firstSegment" is no section label.',
     );
   }
   return index;

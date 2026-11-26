@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// A [MaterialPageRoute] that shows its page with no animation and zero
 /// push and pop durations, whatever the theme's page transitions builder
-/// supplies (FO-05 US-05 FR-02; style s03 INV-15).
+/// supplies.
 class NoPageTransition extends MaterialPageRoute<dynamic> {
   new({
     required super.builder,
@@ -11,11 +11,11 @@ class NoPageTransition extends MaterialPageRoute<dynamic> {
     super.fullscreenDialog,
   });
 
-  /// Zero, whatever the theme names (US-05 FR-02 E02).
+  /// Zero, whatever the theme names.
   @override
   Duration get transitionDuration => Duration.zero;
 
-  /// Zero, whatever the theme names (US-05 FR-02 E02).
+  /// Zero, whatever the theme names.
   @override
   Duration get reverseTransitionDuration => Duration.zero;
 

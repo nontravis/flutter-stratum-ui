@@ -1,4 +1,4 @@
-"""Read the OS accessibility tree from an Appium page source (design section 6, level 1)."""
+"""Read the OS accessibility tree from an Appium page source (level 1)."""
 
 from __future__ import annotations
 

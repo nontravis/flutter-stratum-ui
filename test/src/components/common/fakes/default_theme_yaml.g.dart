@@ -708,7 +708,7 @@ animation:
     slow: 300
     verySlow: 400
   reverseDuration: 64%       # reverse = forward x 64%: fast 125 ms gives 80 ms
-  transition:                # a page transition type for each window size (FO-05 US-05 FR-04)
+  transition:                # a page transition type for each window size
     watch: platform          # platform: Flutter's own page motion for the platform
     mobile: platform
     tablet: platform
@@ -722,8 +722,8 @@ animation:
   swap: crossFade            # the Swap widget's transition when an instance names none
 
 opacity:
-  disabled: 0.5              # a disabled component's opacity, from 0 to 1 (FO-08 US-07)
-  scrim: 0.5                 # a modal layout's background scrim, from 0 to 1 (FO-06-04 US-03)
+  disabled: 0.5              # a disabled component's opacity, from 0 to 1
+  scrim: 0.5                 # a modal layout's background scrim, from 0 to 1
 
 border:                      # border widths in logical pixels, the Figma Border collection
   sm: 0.5
@@ -758,7 +758,7 @@ blur:                        # Figma blur/<n>: a background blur radius; sigma i
   "5": 40
   "6": 80
 
-system:                      # the look of the status bar and the navigation bar (FO-03 US-14)
+system:                      # the look of the status bar and the navigation bar
   light:
     statusBarIcons: auto     # auto, light, or dark; auto picks against the fill under the bar
     statusBarColor: "#00000000"            # transparent: the page paints edge to edge
@@ -780,7 +780,7 @@ system:                      # the look of the status bar and the navigation bar
   highContrastLight: {}      # partial overlays on light and dark, as in color
   highContrastDark: {}
 
-focus:                       # the focus ring's level 0 (FO-06-02 US-01 FR-03), the Figma FocusBorder look
+focus:                       # the focus ring's level 0, the Figma FocusBorder look
   light:
     outside:                 # every interaction the user does not type into
       color: "{color.light.border.subtle.blue}"
@@ -804,7 +804,7 @@ focus:                       # the focus ring's level 0 (FO-06-02 US-01 FR-03), 
   highContrastLight: {}      # partial overlays on light and dark, as in color
   highContrastDark: {}
 
-component:                   # the theme's widget sizes (FO-01 US-06)
+component:                   # the theme's widget sizes
   default-size: medium
   caret:
     side: { tiny: 10, extra-small: 12, small: 14, medium: 16, large: 20, extra-large: 24, huge: 32 }

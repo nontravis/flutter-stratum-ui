@@ -1,9 +1,9 @@
 """Runs one integration plan on its booted target and splits the run's per-test report into one result per file.
 
-Design section 9 owns the run table and the split pass rule: a file's result comes from the run's per-test report
+The run table and the split pass rule: a file's result comes from the run's per-test report
 (`flutter test --file-reporter json`, or the `integration_response_data.json` a `flutter drive` driver writes), never
-from the exit code alone. C6 owns when a run classes `env` instead (`scripts/lib/run.sh:31-44`, `lane.md:64`). Every
-command goes through a `Runner`, so a unit test swaps in `unit/round_fakes.py::FakeRunner`.
+from the exit code alone. `classify_env` decides when a run classes `env` instead. Every command goes through a
+`Runner`, so a unit test swaps in `unit/round_fakes.py::FakeRunner`.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ BUILD_PHASE_SIGNS = (
     "Unable to find executable to run",
 )
 
-# A log line holding one of these never ran a test, so the run is `env`, never `fail` (`scripts/lib/run.sh:31`).
+# A log line holding one of these never ran a test, so the run is `env`, never `fail`.
 # `DT_WATCHER:` is left out: the round's own timeout replaces the bash watcher that wrote it.
 ENV_SIGNS = (
     "Unable to start the app on the device",
@@ -81,8 +81,6 @@ _PROBE_TIMEOUT_S = 30.0
 _CHROMEDRIVER_GONE_S = 5.0
 _POLL_S = 0.2
 _COUNT = re.compile(r"\+(\d+)(?: ~(\d+))?(?: -(\d+))?:")
-_TAG = r"(?:[a-z][a-z0-9_]*/)?us\d+/(?:fr\d+(?:/e\d+)?|s\d+)"
-_TAG_LIST = re.compile(rf"(?<!\S)({_TAG}(?:, {_TAG})*)(?=:|\s\()")
 _REPEAT_TEST = re.compile(r"(?:^|\s)REPEAT run \d+ ")
 _FIRST_NUMBER = re.compile(r"\d+")
 
@@ -94,7 +92,7 @@ class FileResult:
     """One integration file's result on one target.
 
     `passed` of `runs` reads `n/N`: a wrapped file's passing iterations of `plan.repeat`, else 1/1 on a pass and 0/1
-    otherwise. `reason` says why the file did not pass. `tags` are the story ids of the tests that ran. `log` names the
+    otherwise. `reason` says why the file did not pass. `log` names the
     file in the run's item dir that holds the result's output: the Linux build step's log for a build it failed.
     """
 
@@ -102,7 +100,6 @@ class FileResult:
     passed: int
     runs: int
     reason: str
-    tags: tuple[str, ...]
     log: str = LOG_NAME
 
 
@@ -196,7 +193,7 @@ def run_argv(
     linux: LinuxRun | None = None,
     report_name: str = REPORT_NAME,
 ) -> list[str]:
-    """The command of design section 9's run table that runs `run_files` for `plan` on `target`.
+    """The command of the run table that runs `run_files` for `plan` on `target`.
 
     `run_files` are relative to the app folder: the plan's entry file, or a sequence's own files in order (a sequence
     has no entry). `driver_port` is the chromedriver port of a web run; `linux` is the image of a Linux run.
@@ -265,16 +262,6 @@ def classify_env(log: str, exit_code: int, timed_out: bool) -> str | None:
         if not any(sum(int(count or 0) for count in line) > 0 for line in _COUNT.findall(log)):
             return f"{_NO_TESTS_FOUND} before any test started"
     return None
-
-
-def story_tags(test_name: str) -> tuple[str, ...]:
-    """The story ids a Dart test name leads with (TRACE-TEST shape), in order and without repeats.
-
-    A tag list starts a name or follows a space and ends at `:` or ` (`, so a group's tags and its test's tags both
-    count, and a tag mentioned in prose does not.
-    """
-    found = [tag for tags in _TAG_LIST.findall(test_name) for tag in tags.split(", ")]
-    return tuple(dict.fromkeys(found))
 
 
 def repeat_count(log: str, prefix: str) -> int:
@@ -469,7 +456,7 @@ def _run_linux_sequence(
         if stopped_by is not None:
             earlier, failed = stopped_by
             reason = f"not run: {earlier} did not pass ({failed.cls})"
-            files[file] = FileResult(failed.cls, 0, 1, reason, (), failed.log)
+            files[file] = FileResult(failed.cls, 0, 1, reason, failed.log)
             continue
         log_name = SEQUENCE_LOG.format(number)
         report_name = SEQUENCE_REPORT.format(number)
@@ -591,7 +578,7 @@ def _every_file(
     plan: RunPlan, cls: Literal["env", "build", "fail"], reason: str, log: str = LOG_NAME
 ) -> dict[str, FileResult]:
     return {
-        file: FileResult(cls, 0, plan.repeat if file in plan.wrapped else 1, reason, (), log) for file in plan.files
+        file: FileResult(cls, 0, plan.repeat if file in plan.wrapped else 1, reason, log) for file in plan.files
     }
 
 
@@ -602,9 +589,8 @@ def _judge(plan: RunPlan, file: str, rows: Sequence[_Row] | None, log: str) -> F
     started reads `build`, named by the first error line of `log`."""
     prefixes = plan.wrapped.get(file, ())
     if rows is None:
-        return FileResult("build", 0, plan.repeat if prefixes else 1, first_error_line(log) or _NOT_STARTED, ())
+        return FileResult("build", 0, plan.repeat if prefixes else 1, first_error_line(log) or _NOT_STARTED)
     ran = [row for row in rows if row.status != "skip"]
-    tags = tuple(dict.fromkeys(tag for row in ran for tag in story_tags(row.name)))
     iterations = [row for row in ran if prefixes and _REPEAT_TEST.search(row.name)]
     own = [row for row in ran if row not in iterations]
     reasons: list[str] = []
@@ -612,14 +598,14 @@ def _judge(plan: RunPlan, file: str, rows: Sequence[_Row] | None, log: str) -> F
         reasons.append("all skipped")
     reasons += _failed([row for row in own if row.status == "fail"])
     if not prefixes:
-        return FileResult("fail" if reasons else "pass", 0 if reasons else 1, 1, "; ".join(reasons), tags)
+        return FileResult("fail" if reasons else "pass", 0 if reasons else 1, 1, "; ".join(reasons))
     live = [prefix for prefix in prefixes if not _block_skipped(rows, prefix)]
     count = min((repeat_count(log, prefix) for prefix in live), default=0)
     if live and count != plan.repeat:
         reasons.append(f"{count}/{plan.repeat}")
     else:
         reasons += _failed([row for row in iterations if row.status == "fail"])
-    return FileResult("fail" if reasons else "pass", count, plan.repeat, "; ".join(reasons), tags)
+    return FileResult("fail" if reasons else "pass", count, plan.repeat, "; ".join(reasons))
 
 
 def _block_skipped(rows: Sequence[_Row], prefix: str) -> bool:

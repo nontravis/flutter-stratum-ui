@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `StratumSlot` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01).
+/// stories.
 class SlotKnobs {
   const SlotKnobs({
     this.height,

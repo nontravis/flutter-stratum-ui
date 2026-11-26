@@ -3,10 +3,10 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `CustomScrollViewLayout` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01); `children` counts the slot
-/// placeholders the one lazy list builds. The constructor takes exactly one
-/// of `slivers` and `children`, so the Playground passes the slivers while
-/// their preset is set and the children count otherwise.
+/// of its stories; `children` counts the slot placeholders the one lazy list
+/// builds. The constructor takes exactly one of `slivers` and `children`, so
+/// the Playground passes the slivers while their preset is set and the
+/// children count otherwise.
 class CustomScrollViewLayoutKnobs {
   const CustomScrollViewLayoutKnobs({
     required this.style,

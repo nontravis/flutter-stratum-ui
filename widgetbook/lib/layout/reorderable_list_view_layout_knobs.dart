@@ -6,8 +6,8 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `ReorderableListViewLayout.builder` constructor param, the
-/// `argsType` of its stories (fo11/us04/fr01); `itemCount` counts the slot
-/// placeholders the item builder builds.
+/// `argsType` of its stories; `itemCount` counts the slot placeholders the item
+/// builder builds.
 class ReorderableListViewLayoutKnobs {
   const ReorderableListViewLayoutKnobs({
     required this.style,

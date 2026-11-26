@@ -1,4 +1,4 @@
-# Python dependencies for the e2e pytest project (design section 16, pinned versions).
+# Python dependencies for the e2e pytest project (pinned versions).
 # Installed only into tools/e2e/.venv by tools/e2e/setup.sh; never global.
 Appium-Python-Client==6.0.8
 pytest==9.1.1

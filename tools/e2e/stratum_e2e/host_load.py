@@ -1,9 +1,8 @@
-"""One snapshot of the Mac's load, so a failure under a slow host reads as one (owner ruling 2026-10-26).
+"""One snapshot of the Mac's load, so a failure under a slow host reads as one.
 
-The snapshot records only; the round never waits, skips, retries, or stretches a timeout because of it
-(the RCA of the M10 gate reorder failures, `rca-m10-gate-reorder.detail.md`). Every probe is bounded by a
-timeout; a probe that fails or times out writes its error text and never raises, so a snapshot can never
-fail a test.
+The snapshot records only; the round never waits, skips, retries, or stretches a timeout because of it.
+Every probe is bounded by a timeout; a probe that fails or times out writes its error text and never raises,
+so a snapshot can never fail a test.
 """
 
 from __future__ import annotations
@@ -19,10 +18,10 @@ from stratum_e2e.round.runner import Completed, Runner
 BASELINE_NAME: Final = "host_load.baseline.txt"
 SNAPSHOT_NAME: Final = "host_load.txt"
 
-# The unified-log window that covers an App Nap edge around a failure; the RCA's command.
+# The unified-log window that covers an App Nap edge around a failure; the command the failure analysis used.
 _LOG_WINDOW: Final = "15m"
 _LOG_PREDICATE: Final = 'process == "runningboardd"'
-# App Nap and darwin-role lines, the two runningboardd writes the RCA read back.
+# App Nap and darwin-role lines, the two runningboardd writes that analysis read back.
 _LOG_GREP: Final = "AppNap|Set darwin role"
 _PROBE_TIMEOUT_S: Final = 10.0
 # `log show` over 15 min is the slow probe, so it gets its own bound.

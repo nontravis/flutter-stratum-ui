@@ -1,4 +1,4 @@
-"""Kernel touch through the emulator console `adb emu event mouse` (design section 8)."""
+"""Kernel touch through the emulator console `adb emu event mouse`."""
 
 from __future__ import annotations
 

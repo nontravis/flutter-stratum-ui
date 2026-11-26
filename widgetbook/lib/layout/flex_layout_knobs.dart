@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `FlexLayout` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01); `children` counts the slot placeholders.
+/// stories; `children` counts the slot placeholders.
 class FlexLayoutKnobs {
   const FlexLayoutKnobs({
     required this.style,

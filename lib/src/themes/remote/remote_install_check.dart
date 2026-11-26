@@ -29,12 +29,12 @@ String remoteFolderOf(String id, int generation) =>
 String remoteSourceIdOf(String id, int generation) => '$id@$generation';
 
 /// Decodes a zip entry as strict UTF-8: the one text decode of install step
-/// 9 and of every later read, so a theme that installed always reads again
-/// (FO-04 s03 INV-4). Throws [FormatException] whose `offset` is the
-/// byte where decoding stops.
+/// 9 and of every later read, so a theme that installed always reads again.
+/// Throws [FormatException] whose `offset` is the byte where decoding
+/// stops.
 String decodeRemoteText(Uint8List bytes) => utf8.decode(bytes);
 
-/// A theme zip that passed install steps 1 to 10 (FO-04 s01 Install check).
+/// A theme zip that passed install steps 1 to 10.
 final class RemoteInstallCheck {
   const new({
     required this.id,
@@ -63,8 +63,7 @@ final class RemoteInstallCheck {
 
   /// The zip path of every entry the install never reads: each entry under
   /// `__MACOSX/`, each `.DS_Store`, and each loose file at the zip top
-  /// beside a theme root folder (FO-04 s03 CLI warning), in central
-  /// directory order.
+  /// beside a theme root folder, in central directory order.
   final List<String> unreadEntries;
 
   /// The overlay folder, `stratum-remote/<id>/<generation>`.
@@ -74,7 +73,7 @@ final class RemoteInstallCheck {
   String get sourceId => remoteSourceIdOf(id, generation);
 }
 
-/// Runs install steps 1 to 10 of FO-04 on [theme] (s01 Install check), in
+/// Runs install steps 1 to 10 on [theme], in
 /// Flutter-free Dart (the guard in
 /// `test/src/themes/flutter_free_imports_test.dart` proves it), for the
 /// installer and the `stratum_theme` CLI alike: the id rule, the checksum
@@ -169,8 +168,8 @@ List<String> _namedFiles(String folder, PlainThemeConfig values) => [
 const _lineFeed = 0x0A;
 
 /// Step 9: [bytes] decoded as strict UTF-8; a byte that is not valid UTF-8
-/// throws FO-01's report with one `yaml_syntax` problem at the byte where
-/// decoding stops (FO-04 s05).
+/// throws the theme format report with one `yaml_syntax` problem at the
+/// byte where decoding stops.
 String _decodeThemeFile(Uint8List bytes, String sourceId) {
   try {
     return decodeRemoteText(bytes);

@@ -13,7 +13,7 @@ part 'generated/by_window_size.freezed.dart';
 /// size, so `.all(8)` equals a map that names all five sizes with 8.
 ///
 /// No `copyWith`: it holds no public field to copy, and its `==`
-/// compares the value per window size (design Q8; plan D-k).
+/// compares the value per window size.
 @immutable
 @Freezed(
   copyWith: false,
@@ -37,8 +37,8 @@ class StratumByWindowSize<T> with _$StratumByWindowSize<T> {
   final Map<WindowSize, T>? _values;
 
   /// [size]'s own entry; else the entry of the nearest smaller window size
-  /// that has one; else the entry of the smallest window size that has one
-  /// (OQ11). `{mobile: 16, desktop: 32}` gives 16 on watch and tablet.
+  /// that has one; else the entry of the smallest window size that has one.
+  /// `{mobile: 16, desktop: 32}` gives 16 on watch and tablet.
   T valueFor(WindowSize size) {
     final values = _values;
     if (values == null) return _all as T;
@@ -50,17 +50,17 @@ class StratumByWindowSize<T> with _$StratumByWindowSize<T> {
   }
 
   /// The value for the current window: [window] is called only when the
-  /// value varies, so a uniform value reads no `WindowSizeScope` (spec G11).
+  /// value varies, so a uniform value reads no `WindowSizeScope`.
   T valueForWindow(WindowSize Function() window) =>
       valueFor(isUniform ? WindowSize.values.first : window());
 
   /// Whether [size] is one `theme.yaml` names: always true for `.all`, a
   /// scalar that sets every window size; for a map, whether it declares
-  /// [size] (FO-02 US-04 FR-02, the shared window-size fill).
+  /// [size].
   bool names(WindowSize size) => _values?.containsKey(size) ?? true;
 
   /// True when every window size gives the same value: such a token reads
-  /// no `WindowSizeScope` (spec G11).
+  /// no `WindowSizeScope`.
   bool get isUniform {
     if (_values == null) return true;
     final first = valueFor(WindowSize.values.first);

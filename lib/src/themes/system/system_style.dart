@@ -4,7 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/system_style.freezed.dart';
 
-/// The icon color of a system bar (FO-03 US-14 FR-01, FR-02).
+/// The icon color of a system bar.
 enum SystemBarIcons {
   /// Light or dark, whichever holds the higher contrast against the fill
   /// under the bar; every bundled theme sets it.
@@ -19,7 +19,7 @@ enum SystemBarIcons {
   dark,
 }
 
-/// Which system bars show (FO-03 US-14 FR-03).
+/// Which system bars show.
 enum SystemBarMode {
   /// Both bars show over the app's content; the value an unset bar mode
   /// falls back to once some layer has set one (before that, the platform's
@@ -45,7 +45,7 @@ enum SystemBarMode {
 
 /// The style of the status bar, the navigation bar, and the app switcher
 /// entry, merged field by field like `WidgetStyle`: a null field takes the
-/// value of the layer below (FO-03 US-14 FR-01).
+/// value of the layer below.
 ///
 /// The theme file's `system` set gives the look fields, from
 /// [statusBarIcons] to [appSwitcherColor]; [barMode], [orientations], and

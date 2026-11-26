@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 import '../baseline/baseline.dart';
 
-/// The layouts one side of the comparison draws with (spec section 9.2).
+/// The layouts one side of the comparison draws with.
 ///
 /// Scenes reach layouts only through a kit, so moving to a new layout API
 /// changes the kits and leaves the scenes as they are.
@@ -89,10 +89,10 @@ class CurrentKit implements PerfKit {
   }
 }
 
-/// The layouts of the frozen baseline (spec section 9.3).
+/// The layouts of the frozen baseline.
 ///
 /// The baseline is the pre-batch commit `7a50510`; the comparison covers
-/// the perf batch, InkWell `280d77c`, BoxLayout R4 `8a0d26d`, and the
+/// the perf batch, InkWell `280d77c`, BoxLayout `8a0d26d`, and the
 /// item-root fixes up to this HEAD. A tappable row is a `BaselineRowLayout`
 /// on `BaselineFlexLayout`, whose tap surface is `BaselineStratumInkWell`
 /// with the live `StratumFocusBorder` ring, and the shared `Interaction`.

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-/// Frame budget at 120 Hz, in milliseconds (spec section 9.5).
+/// Frame budget at 120 Hz, in milliseconds.
 const budget = 8.3;
 
 /// Largest accepted rise of the average build time, in percent.
@@ -13,7 +13,7 @@ const maxAverageRise = 5.0;
 const maxPeriodDrift = 0.1;
 
 /// Smallest share of the frames a traced window holds at its display
-/// period; a trace with fewer lost frames (spec section 9.5).
+/// period; a trace with fewer lost frames.
 const minFrameShare = 0.9;
 
 /// Length of every traced window, in milliseconds: `traceWindow` in
@@ -35,7 +35,7 @@ const catalog = [
   'S7',
 ];
 
-/// Most runs one comparison holds: 24 blocks per scene (spec section 9.5).
+/// Most runs one comparison holds: 24 blocks per scene.
 const maxRuns = 24;
 
 /// Most runs one `--trace-full` call holds: 16 traces, all the binding
@@ -66,7 +66,7 @@ const _usage =
     '       dart run tools/perf_abba.dart run --runs <n> [--from <first>]\n'
     '       dart run tools/perf_abba.dart run --trace-full <scene> --runs <n>';
 
-/// The verdict of a scene or a comparison (spec section 9.5).
+/// The verdict of a scene or a comparison.
 enum Verdict { pass, fail, inconclusive, invalid }
 
 /// The metrics read from one trace's summary. The display period is the
@@ -92,7 +92,7 @@ typedef Trace = ({
 });
 
 /// The four traces of one block, in the order baseline, current, current,
-/// baseline (spec section 9.4): one per scene and run, and three per run
+/// baseline: one per scene and run, and three per run
 /// for S2-plain.
 typedef Block = ({
   TraceMetrics base1,
@@ -104,8 +104,7 @@ typedef Block = ({
 /// A 95% interval for the median block change, in percent.
 typedef ConfidenceInterval = ({double lower, double upper});
 
-/// Runs and judges the in-process ABBA benchmark (spec sections 9.4 and
-/// 9.5).
+/// Runs and judges the in-process ABBA benchmark.
 ///
 /// Usage, from `example/`:
 /// - `dart run tools/perf_abba.dart run --runs 12` builds the profile app
@@ -158,7 +157,7 @@ String? runRangeError({required int from, required int runs}) {
 
 /// Why new runs on [current] cannot join the runs stored with [stored]
 /// (run folder to code state), or null when every stored run folder
-/// recorded [current] (spec section 9.4).
+/// recorded [current].
 String? codeStateError(Map<String, String> stored, String current) {
   final others = [
     for (final MapEntry(key: folder, value: state) in stored.entries)
@@ -170,7 +169,7 @@ String? codeStateError(Map<String, String> stored, String current) {
 }
 
 /// Why `run --trace-full [scene] --runs [runs]` cannot run, or null when
-/// it can (spec section 9.4).
+/// it can.
 String? traceFullError({required String scene, required int runs}) {
   if (!catalog.contains(scene)) {
     return 'no scene $scene; the scenes are ${catalog.join(', ')}';
@@ -227,7 +226,7 @@ List<String> clashingRuns(
   ];
 }
 
-/// The code under test, as `code.txt` records it (spec section 9.4):
+/// The code under test, as `code.txt` records it:
 /// `git rev-parse HEAD` and a hash of `git diff HEAD -- lib example`, both
 /// run from the repository root.
 Future<String> codeState() async {
@@ -243,7 +242,7 @@ Future<String> codeState() async {
   return '${(head.stdout as String).trim()} $hash';
 }
 
-/// The scenes a call measures (spec section 9.5): each scene that
+/// The scenes a call measures: each scene that
 /// [verdicts] leaves INCONCLUSIVE, plus S2-plain, which the null gate
 /// judges over every run, in catalog order. With no stored run every scene
 /// is INCONCLUSIVE, so a first call measures the whole catalog.
@@ -255,7 +254,7 @@ List<String> escalationScenes(Map<String, Verdict> verdicts) {
 }
 
 /// The scenes of a `run --from [from]` call against [stored] traces, or a
-/// refusal with its reason (spec section 9.5). `from` 1 to 12 measures the
+/// refusal with its reason. `from` 1 to 12 measures the
 /// whole catalog, the first comparison's runs. Above 12, refuses while the
 /// stored S2-plain interval exists and excludes 0 (an INVALID comparison is
 /// not escalated; a missing interval still allows runs), refuses when no
@@ -324,10 +323,10 @@ Map<String, dynamic>? summaryOf(String line) {
 
 /// Writes each summary line of [lines], the stdout of `flutter drive`, to
 /// `r<run>/<scene>.<side>.<pair>.summary.json` under [root] as it arrives,
-/// and on each run line records [load] and [code] in that run's folder
-/// (spec section 9.4). Hands every other line to [echo], stdout by
-/// default. Returns one problem per line that does not parse as a complete
-/// summary; that line is skipped.
+/// and on each run line records [load] and [code] in that run's folder.
+/// Hands every other line to [echo], stdout by default. Returns one
+/// problem per line that does not parse as a complete summary; that line is
+/// skipped.
 Future<List<String>> recordDrive(
   Stream<String> lines, {
   required Directory root,
@@ -419,14 +418,14 @@ Future<int> _run({required int from, required int runs}) async {
     }
   }
   // The call's scenes: the whole catalog through run 12, or an escalation
-  // chosen from the stored runs above it (spec section 9.5).
+  // chosen from the stored runs above it.
   final call = callScenes(from: from, stored: stored?.traces ?? const []);
   if (call.error != null) {
     stderr.writeln(call.error);
     return 64;
   }
   final scenes = call.scenes;
-  // One build and one invocation for the whole call (spec section 9.4).
+  // One build and one invocation for the whole call.
   if (!await _build(buildArgs(from: from, runs: runs, scenes: scenes))) {
     return 1;
   }
@@ -533,24 +532,24 @@ Trace? traceOf(String run, String fileName, TraceMetrics metrics) {
 }
 
 /// Whether [metrics] holds fewer than [minFrameShare] of the frames its
-/// traced window holds at its display period (spec section 9.5).
+/// traced window holds at its display period.
 bool lostFrames(TraceMetrics metrics) {
   return metrics.frames < minFrameShare * traceWindowMs / metrics.period;
 }
 
 /// Whether [metrics] covers less than the traced window minus two frames at
 /// its display period, which happens when the timeline recorder's buffer
-/// drops the first frames (spec section 9.4).
+/// drops the first frames.
 bool shortTrace(TraceMetrics metrics) {
   return metrics.span < traceWindowMs - 2 * metrics.period;
 }
 
-/// Runs (`r<run>`) left out of the analysis, each with its reason (spec
-/// section 9.5): a trace whose display period differs by more than
-/// [maxPeriodDrift] from the run's median period or from the comparison's,
-/// which also catches a run whose windows all opened on another display; a
-/// trace that lost frames, named by side, because frames lost on the
-/// current side only can signal a regression; or a short trace.
+/// Runs (`r<run>`) left out of the analysis, each with its reason: a trace
+/// whose display period differs by more than [maxPeriodDrift] from the run's
+/// median period or from the comparison's, which also catches a run whose
+/// windows all opened on another display; a trace that lost frames,
+/// named by side, because frames lost on the current side only can signal a
+/// regression; or a short trace.
 Map<String, String> invalidRuns(List<Trace> traces) {
   if (traces.isEmpty) return {};
   final overall = median([for (final t in traces) t.metrics.period]);
@@ -617,7 +616,7 @@ Map<String, List<Block>> blockTraces(List<Trace> traces) {
 
 /// The block's change in average build time, in percent: both current
 /// traces against both baseline traces, which cancels an effect of the
-/// slot position (spec section 9.5).
+/// slot position.
 double blockChange(Block block) {
   final base = block.base1.average + block.base2.average;
   final cand = block.cand1.average + block.cand2.average;
@@ -661,8 +660,7 @@ List<TraceMetrics> _baseOf(Block b) => [b.base1, b.base2];
 
 List<TraceMetrics> _candOf(Block b) => [b.cand1, b.cand2];
 
-/// Whether the current side keeps the p99 budget for build and for raster
-/// (spec section 9.5).
+/// Whether the current side keeps the p99 budget for build and for raster.
 bool withinBudget(List<Block> blocks) {
   bool keeps(double Function(TraceMetrics metrics) metric) {
     double mean(List<TraceMetrics> side) =>
@@ -683,7 +681,7 @@ bool nullGatePasses(ConfidenceInterval? ci) {
   return ci != null && ci.lower <= 0 && ci.upper >= 0;
 }
 
-/// The verdict of one scene other than S2-plain (spec section 9.5).
+/// The verdict of one scene other than S2-plain.
 ///
 /// [ci] is null when the scene has fewer than 6 blocks.
 Verdict sceneVerdict({
@@ -718,7 +716,7 @@ int exitCodeOf(Verdict verdict) {
   };
 }
 
-/// The exit code of a `run` call (spec section 9.5): 1 whenever
+/// The exit code of a `run` call: 1 whenever
 /// `flutter drive` exited non-zero, a cut call that never reached a
 /// complete comparison; otherwise [verdict]'s exit code.
 int callExit({required int driveExit, required Verdict verdict}) {
@@ -804,8 +802,8 @@ judge(
   for (final scene in {...scenes, ...blocks.keys}.toList()..sort()) {
     final sceneBlocks = blocks[scene] ?? const <Block>[];
     if (sceneBlocks.isEmpty) {
-      // An expected scene without valid blocks stays in the report: spec
-      // section 9.5 makes fewer than 6 blocks INCONCLUSIVE.
+      // An expected scene without valid blocks stays in the report:
+      // fewer than 6 blocks make it INCONCLUSIVE.
       if (scene != nullScene) verdicts[scene] = Verdict.inconclusive;
       final name = scene == nullScene ? '$scene (null)' : scene;
       final verdict = scene == nullScene ? 'null INVALID' : 'INCONCLUSIVE';

@@ -1,4 +1,4 @@
-"""Pytest plugin of the e2e suite: the CLI options and the session's Appium server fixture (design section 18).
+"""Pytest plugin of the e2e suite: the CLI options and the session's Appium server fixture.
 
 Loaded by `-p` from `pytest.ini`. The platform skip hook lives in `stratum_e2e.device_fixtures`, scoped to the
 round-scope test folders, so `unit/` runs under any `--platform`.
@@ -52,7 +52,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         default=False,
         help=(
-            "Run the level2_host legs, which start VoiceOver on this Mac (owner command only, ruling O1). "
+            "Run the level2_host legs, which start VoiceOver on this Mac (owner command only). "
             "Without it they skip, whatever -m selects."
         ),
     )

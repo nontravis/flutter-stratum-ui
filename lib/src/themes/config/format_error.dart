@@ -9,7 +9,6 @@ enum StratumThemeErrorCode {
   // Stage 1
   yamlSyntax,
   unsupportedSchema,
-  // FO-01
   required,
   expectedMap,
   expectedString,
@@ -28,7 +27,7 @@ enum StratumThemeErrorCode {
   expectedBarIcons,
   expectedBoolean,
   expectedWidgetSize,
-  // FO-02 typography
+  // Typography
   emptyFonts,
   unknownFontKey,
   invalidTag,
@@ -85,7 +84,7 @@ class StratumThemeFormatError with _$StratumThemeFormatError {
   /// 1-based; null exactly when [line] is null.
   final int? column;
 
-  /// `<path>: <message>`, the path escaped by FO-04's rule (FO-01 S-06).
+  /// `<path>: <message>`, the path escaped by the zip text rule.
   @override
   String toString() => '${escapeZipText(path)}: $message';
 }

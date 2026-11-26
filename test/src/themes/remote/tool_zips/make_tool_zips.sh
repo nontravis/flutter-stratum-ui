@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Zips one theme folder with each real zip tool the remote theme install
-# must accept (FO-04 US-01 FR-02 E02, E13; design RZ3) and writes the
-# zips, base64, into tool_zips.g.dart beside this script, so a test reads
-# them on the VM and on Chrome alike.
+# must accept and writes the zips, base64, into tool_zips.g.dart
+# beside this script, so a test reads them on the VM and on Chrome alike.
 #
 # Usage: test/src/themes/remote/tool_zips/make_tool_zips.sh
 # Needs: macOS (ditto, xattr, sw_vers), Info-ZIP zip and unzip, Java 16 or

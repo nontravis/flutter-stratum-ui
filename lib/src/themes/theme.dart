@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// The active theme data at a context (spec section 7.4).
+/// The active theme data at a context.
 ///
 /// Read it inside `build` only: each read registers its dependencies on
 /// the context that created the view. A `space`, `radius`, or `layouts`
@@ -41,11 +41,11 @@ class StratumTheme {
       StratumSpaceTokens((name) => _resolve(data.space, 'space', name));
 
   /// Logical pixels for the current window size; write
-  /// `BorderRadius.circular(theme.radius.lg)` (spec G12).
+  /// `BorderRadius.circular(theme.radius.lg)`.
   StratumRadiusTokens get radius =>
       StratumRadiusTokens((name) => _resolve(data.radius, 'radius', name));
 
-  /// Logical pixels; a percent of the window width (spec section 8.3).
+  /// Logical pixels; a percent of the window width.
   StratumLayoutTokens get layouts =>
       StratumLayoutTokens((name) => _resolve(data.layouts, 'layouts', name));
 
@@ -53,7 +53,7 @@ class StratumTheme {
   /// `theme.component.caret.side(size)`; a window size never changes them.
   StratumComponentTokens get component => data.component;
 
-  /// `data.animation`, unchanged under reduced motion too (spec C1).
+  /// `data.animation`, unchanged under reduced motion too.
   StratumAnimation get animation => data.animation;
 
   StratumAssetTokens get assets => data.assets;
@@ -87,8 +87,7 @@ class StratumTheme {
   /// `data.systemStyle`: the theme's look of the system bars.
   SystemStyle get systemStyle => data.systemStyle;
 
-  /// `data.focus`: the focus ring's theme look, its level 0 (FO-06-02 US-01
-  /// FR-03).
+  /// `data.focus`: the focus ring's theme look, its level 0.
   StratumFocusTokens get focus => data.focus;
 
   InteractiveInkFeatureFactory get splashFactory => data.splashFactory;

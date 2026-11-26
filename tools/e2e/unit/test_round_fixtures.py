@@ -1,4 +1,4 @@
-"""Unit tests for the round fixtures and hooks: lane, boot, build, items, round dir (design section 6 steps 3-9).
+"""Unit tests for the round fixtures and hooks: lane, boot, build, items, round dir.
 
 Each test builds a repo-shaped sandbox under pytester and runs a round in a sub-process. The sandbox plugin `round_fake` overrides
 `round_backends` with fakes that append one line per call to `events.log`, steered by `scenario.json`; no test boots
@@ -290,22 +290,22 @@ def run_plan(plan, target, record, booter, app_dir, item_dir, runner, per_file_t
         _linux_build_failures[0] -= 1
         reason = "CMake Error: The source does not match the source used to generate cache."
         (item_dir / "linux_build.log").write_text(reason + "\n", encoding="utf-8")
-        files = {file: FileResult("build", 0, 1, reason, (), "linux_build.log") for file in plan.files}
+        files = {file: FileResult("build", 0, 1, reason, "linux_build.log") for file in plan.files}
         return RunOutcome((), 0.0, files, ("flutter", "build", "linux"), 4.0, build_failed=True)
     build_argv = ("flutter", "build", "linux") if build_first else ()
     argv = ("flutter", "test", plan.key)
     if _plan_env.get(target.name, 0):
         _plan_env[target.name] -= 1
-        return RunOutcome(argv, 3.0, {file: FileResult("env", 0, 1, "adb offline", ()) for file in plan.files})
+        return RunOutcome(argv, 3.0, {file: FileResult("env", 0, 1, "adb offline") for file in plan.files})
     if _plan_build.get(target.name, 0):
         _plan_build[target.name] -= 1
-        files = {file: FileResult("build", 0, 1, BROKEN_LINE, ()) for file in plan.files}
+        files = {file: FileResult("build", 0, 1, BROKEN_LINE) for file in plan.files}
         return RunOutcome(argv, 3.0, files, build_argv, 4.0 if build_argv else 0.0, exit_status=1)
     files = {}
     for file in plan.files:
         cls = SCENARIO.get("outcomes", {}).get(file, "pass")
         reason = "" if cls == "pass" else f"{file} broke"
-        files[file] = FileResult(cls, 1 if cls == "pass" else 0, 1, reason, (f"tag/{Path(file).stem}",))
+        files[file] = FileResult(cls, 1 if cls == "pass" else 0, 1, reason)
     status = 0 if all(result.cls == "pass" for result in files.values()) else 1
     return RunOutcome(argv, 1.5, files, build_argv, 4.0 if build_argv else 0.0, exit_status=status)
 
@@ -862,8 +862,8 @@ def test_integration_items_split_per_file(pytester: pytest.Pytester, monkeypatch
     assert (passing["class"], passing["passed"], passing["runs"]) == ("pass", 1, 1)
     assert (cells[FILE_B]["mac"]["class"], cells[FILE_B]["mac"]["reason"]) == ("fail", f"{FILE_B} broke")
     markdown = (_round_dirs(pytester)[-1] / "summary.md").read_text()
-    assert f"| {FILE_A} | 1/1 | tag/a_test |" in markdown
-    assert f"| {FILE_B} | fail | tag/b_test |" in markdown
+    assert f"| {FILE_A} | 1/1 |" in markdown
+    assert f"| {FILE_B} | fail |" in markdown
 
 
 def test_target_with_no_selected_item_never_boots(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1276,7 +1276,6 @@ def test_integration_run_is_recorded_as_a_build_entry(
 
 DRIVER_TESTS = """\
 @pytest.mark.macos
-@pytest.mark.req("fo01/us01/s1")
 def test_mac_driver_a(driver):
     event("item mac driver_a")
 
@@ -1303,7 +1302,7 @@ def test_appium_session_failure_is_env_and_retried_once(
     cells = _cells(_summary(pytester))
     assert cells["test_e2e.py::test_mac_driver_a"]["mac"]["class"] == "pass"
     row = next(row for row in _summary(pytester)["rows"] if row["test"] == "test_e2e.py::test_mac_driver_a")
-    assert row["stories"] == ["fo01/us01/s1"]
+    assert "stories" not in row
 
 
 def test_second_appium_failure_on_a_module_blocks_the_target(

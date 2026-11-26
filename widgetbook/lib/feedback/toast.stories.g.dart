@@ -23,13 +23,13 @@ final StratumToastHostComponent =
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''Places one notice host above the app's navigator, in
 `MaterialApp.builder`, and shows every notice of every
-`context.showToast` call under it (US-01 FR-01).
+`context.showToast` call under it.
 
 One solid notice shows at a time, each further one queued in call
 order; float notices stack up to 3 per corner, a fourth closing that
-corner's oldest (US-01 FR-03). A solid notice spans the full screen
-width, its fill under the status bar or home indicator and its content
-padded by that inset (US-01 FR-02).
+corner's oldest. A solid notice spans the full screen width, its fill
+under the status bar or home indicator and its content padded by that
+inset.
 
 Mount ONE root host per process: `toastification` keeps one wrapper
 `GlobalKey` and one manager per alignment for the whole process, so a

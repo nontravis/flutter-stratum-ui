@@ -1,5 +1,5 @@
 name: stratum_ui_widgetbook
-description: FO-11 component catalog app for the flutter_stratum_ui design system.
+description: Stratum UI component catalog app for the flutter_stratum_ui design system.
 publish_to: 'none'
 
 version: 1.0.0+1

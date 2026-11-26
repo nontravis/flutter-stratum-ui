@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 /// Notice fixture for the keyboard shortcut that moves focus into a notice
-/// and for Esc returning it (CO-05.07 US-01 FR-05 and FR-04).
+/// and for Esc returning it.
 ///
 /// Text field `Note`, a line `Echo: <text>` that shows the field's text as the
 /// framework holds it, and button `Show notice`; the button shows the notice

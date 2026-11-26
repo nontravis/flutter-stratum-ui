@@ -5,9 +5,9 @@
 //
 // Adapted from packages/flutter/lib/src/widgets/reorderable_list.dart of
 // Flutter 3.47.7, lines 759-1229, 1231-1392, and 1496-1729: the reorder
-// layer of SliverReorderableList, addressed by item key instead of index
-// (R44), with a raster of the lifted item as its drag proxy (R49), and with
-// each leaving item or closing gap in a sliver child of its own (R47).
+// layer of SliverReorderableList, addressed by item key instead of index,
+// with a raster of the lifted item as its drag proxy, and with
+// each leaving item or closing gap in a sliver child of its own.
 part of '../reorderable_list_view_layout.dart';
 
 /// The list's reorder sliver. It stays a [SliverReorderableList], so that
@@ -71,7 +71,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   /// Where the scroll sat when the last edge auto-scroll step was asked
   /// for, and whether the app's hold sprang that step back: once it did,
   /// the edge scroll stops stepping until the lifted item leaves the edge
-  /// and comes back (FR-01 E11).
+  /// and comes back.
   double? _autoScrollStepFrom;
   bool _autoScrollGaveWay = false;
 
@@ -101,7 +101,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   bool get _reverse => axisDirectionIsReversed(_scrollable.axisDirection);
 
   /// The theme's `normal` level duration: the drag's reflow and the drop's
-  /// settle run over it, the motion of every other move of the list (D7).
+  /// settle run over it, the motion of every other move of the list.
   Duration get _settleDuration =>
       _body._motion.normal.duration ?? Duration.zero;
 
@@ -111,7 +111,7 @@ class _ReorderSliverState extends SliverReorderableListState {
 
   // Every reorder controller ticks on this State: each item's reflow and
   // the drop's settle. Under reduced motion each reads a long elapsed time
-  // and ends on its first tick (R38, INV-59).
+  // and ends on its first tick.
   @override
   Ticker createTicker(TickerCallback onTick) {
     return super.createTicker(
@@ -172,7 +172,7 @@ class _ReorderSliverState extends SliverReorderableListState {
     );
     // A long press inside the item's own focused text field is the
     // field's, never a drag start; a handle's own listener still starts
-    // one (D10 I01xT15, FR-01 E12). Only the item-wide long-press
+    // one. Only the item-wide long-press
     // listener offers this recognizer type.
     if (recognizer is DelayedMultiDragGestureRecognizer &&
         _pointerInFocusedField(index, event.position)) {
@@ -184,8 +184,8 @@ class _ReorderSliverState extends SliverReorderableListState {
     // what is on screen carry their own setState (cancelReorder,
     // _completeDropForStart's _dropCompleted).
     if (isSettlingDrop) {
-      // A drag that starts while a drop settles completes it at once
-      // (R52), so the drop's move reports and the new drag lifts.
+      // A drag that starts while a drop settles completes it at once,
+      // so the drop's move reports and the new drag lifts.
       _completeDropForStart();
     } else if (_lift != null) {
       cancelReorder();
@@ -216,7 +216,7 @@ class _ReorderSliverState extends SliverReorderableListState {
     _recognizerPointer = null;
   }
 
-  // Every reset reaches the body's one drag exit (FR-04 E06): the SDK's
+  // Every reset reaches the body's one drag exit: the SDK's
   // own count-change cancel, a second pointer, and the body's own cancel.
   @override
   void cancelReorder() {
@@ -233,8 +233,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   }
 
   /// Whether [position] lies inside the focused [EditableText] of the
-  /// item at [index]: its own long press runs there, never a drag's
-  /// (D10 I01xT15).
+  /// item at [index]: its own long press runs there, never a drag's.
   bool _pointerInFocusedField(int index, Offset position) {
     if (!primaryFocusInEditableText()) return false;
     final focusContext = FocusManager.instance.primaryFocus!.context!;
@@ -304,15 +303,15 @@ class _ReorderSliverState extends SliverReorderableListState {
     _dragIndex = item.index;
     item.dragging = true;
     widget.onReorderStart?.call(item.index);
-    // The lift is a move of the item (D12): the body ends what runs
+    // The lift is a move of the item: the body ends what runs
     // beside it, and the item's own grow-in, before the drag proxy takes
     // its raster ([_Lift.new]). That raster reads the snapshot boundary
-    // below the grow-in ([_SnapshotBoundary], D5), the item as the last
+    // below the grow-in ([_SnapshotBoundary]), the item as the last
     // frame already painted it, so this needs no flush of its own: a
     // flush run inside the grab's own pointer callback laid out and
     // painted whatever the tree held pending at that instant, never the
     // frame the EndUser touched, and could retire this item from the
-    // built range before its own lift read it (R45). The next frame lays
+    // built range before its own lift read it. The next frame lays
     // the grow-in's now-dirty size out as any other build does.
     _body._liftedTook(item.key);
     item.rebuild();
@@ -358,7 +357,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   /// Starts the edge auto-scroll when the lifted item sits past an edge,
   /// yielding to the app's hold: a step whose scroll the position did not
   /// hold (it sprang back) stops the auto-scroller, which stays stopped
-  /// until the lifted item leaves the edge and comes back (FR-01 E11).
+  /// until the lifted item leaves the edge and comes back.
   void _startAutoScrollIfNecessary() {
     final lift = _lift;
     if (lift == null) return;
@@ -378,10 +377,10 @@ class _ReorderSliverState extends SliverReorderableListState {
       _autoScrollGaveWay = false;
     }
     // A step already runs: _dragUpdate calls this on every pointer move,
-    // several of which can land inside one step's own animateTo (FR-01
-    // E11); only a new step's own start stamps where it began, so the
-    // spring-back check below compares against that step's true start,
-    // never a value this mid-step call would overwrite it with.
+    // several of which can land inside one step's own animateTo; only a new
+    // step's own start stamps where it began, so the spring-back check below
+    // compares against that step's true start, never a value this mid-step
+    // call would overwrite it with.
     if (!(_autoScroller?.scrolling ?? false)) {
       _autoScrollStepFrom = _scrollable.position.pixels;
     }
@@ -448,25 +447,24 @@ class _ReorderSliverState extends SliverReorderableListState {
   var _reportingDrop = false;
 
   /// Whether this call to [_handleReorderItem] reports the drag's own
-  /// drop, never a screen-reader move action (R4, INV-28): the
+  /// drop, never a screen-reader move action: the
   /// body reads this, never the last build's look, which a drop whose
-  /// lifted item the build left out still reads as a screen-reader move
-  /// (FR-04 E20), and a screen-reader move on the lifted item's own slot
+  /// lifted item the build left out still reads as a screen-reader move,
+  /// and a screen-reader move on the lifted item's own slot
   /// still reads as a drop (the mirror case).
   bool get isReportingDrop => _reportingDrop;
 
   /// Whether a dropped item still settles: its drag ended and the proxy's
-  /// settle runs, so the drag's reset has not (R52).
+  /// settle runs, so the drag's reset has not.
   bool get isSettlingDrop => _lift != null && _finalDropPosition != null;
 
   /// How many calls the body held once the drag start this State is arming
   /// completed its own settling drop, the drop's move among them, null when
   /// none did: that start skips the "between a move reported and its frame"
-  /// cancel for the drop's own booking and nothing later added (R52, FR-04
-  /// E06).
+  /// cancel for the drop's own booking and nothing later added.
   int? _completedDropForStart;
 
-  /// Completes the settling drop at once (R52): the same path its settle's
+  /// Completes the settling drop at once: the same path its settle's
   /// end runs — one `onReorderItem` with the drop's indices, the item in
   /// its new slot, no second `onReorderEnd`.
   void completeSettlingDrop() {
@@ -475,7 +473,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   }
 
   /// [completeSettlingDrop] for the drag this State is arming, marking the
-  /// booking it leaves for that drag's own start (R52): the mark counts the
+  /// booking it leaves for that drag's own start: the mark counts the
   /// drop's own move, so it reads after the drop booked it.
   void _completeDropForStart() {
     _dropCompleted();
@@ -484,8 +482,8 @@ class _ReorderSliverState extends SliverReorderableListState {
 
   /// Whether the drag being started completes the settling drop its own
   /// start booked ([_completeDropForStart]), with no call added since, so
-  /// its start skips the "between a move reported and its frame" cancel
-  /// (FR-04 E06); takes the mark, so one start consumes it.
+  /// its start skips the "between a move reported and its frame" cancel;
+  /// takes the mark, so one start consumes it.
   bool completesOwnDrop() {
     final at = _completedDropForStart;
     if (at == null || at != _body._pending.length) {
@@ -539,7 +537,7 @@ class _ReorderSliverState extends SliverReorderableListState {
     if (_lift == null) return;
     _dragUpdateItems();
     // The step the scroller just ran did not hold: the app's hold sprang
-    // it back, so the edge scroll stops stepping (FR-01 E11).
+    // it back, so the edge scroll stops stepping.
     final from = _autoScrollStepFrom;
     final pixels = _scrollable.position.pixels;
     if (from != null && (pixels - from).abs() < 1.0) {
@@ -629,7 +627,7 @@ class _ReorderSliverState extends SliverReorderableListState {
 
   /// The lifted item's rect as the edge auto-scroll reads it, cut to the
   /// list's size on any axis the item is longer on, since the SDK's
-  /// auto-scroller asserts its target fits (R49): an item that covers the
+  /// auto-scroller asserts its target fits: an item that covers the
   /// list scrolls nothing, one whose edge shows scrolls as a shorter item.
   Rect get _dragTargetRect {
     final lift = _lift!;
@@ -666,9 +664,9 @@ class _ReorderSliverState extends SliverReorderableListState {
   /// a leaving item or closing gap, under the reorder item that moves it
   /// for the drag's gap and hides it while it is lifted, and under a frame
   /// keyed by the item's own key, so the sliver moves the item's element
-  /// in place to its new slot (INV-35). One widget shape serves every
+  /// in place to its new slot. One widget shape serves every
   /// state, so an item's subtree never changes parent from its insert to
-  /// the end of its exit (R47).
+  /// the end of its exit.
   Widget _itemBuilder(BuildContext context, int slot) {
     final body = _body;
     final plan = body._plan;
@@ -687,7 +685,7 @@ class _ReorderSliverState extends SliverReorderableListState {
       key = exit.exit.frameKey;
     }
     // Under a fixed extent a leaving item keeps its own size, clipped to
-    // the slot it fades over (E03, E11).
+    // the slot it fades over.
     final size = exit?.exit.size;
     final hangExtent = size != null && body._fixedExtent
         ? _sizeExtent(size, _scrollDirection)
@@ -726,7 +724,7 @@ class _ReorderSliverState extends SliverReorderableListState {
 
   /// The extent the plan gives [slot] under a fixed extent of
   /// [itemExtent], [itemExtentBuilder], or the measured prototype: none for
-  /// a leaving item, which fades over the item that takes its place (E11),
+  /// a leaving item, which fades over the item that takes its place,
   /// and none past the last slot.
   double? _slotExtent(
     int slot,
@@ -756,7 +754,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   }
 
   Widget _wrapWithSemantics(Widget child, int index, {required bool exiting}) {
-    // A leaving item has no screen-reader node (E05); it keeps the item
+    // A leaving item has no screen-reader node; it keeps the item
     // node's widget, so its element stays across the leave.
     if (exiting) {
       return ReorderItemRoot.itemNode(container: false, child: child);
@@ -774,7 +772,7 @@ class _ReorderSliverState extends SliverReorderableListState {
     // The labels name the screen direction, as the reorder keys read it:
     // the slot before an item lies toward the start of the list's axis
     // direction, which `reverse` flips and the text direction sets on a
-    // horizontal axis (FR-03 E03). The Scrollable's scope does not notify
+    // horizontal axis. The Scrollable's scope does not notify
     // on its axis direction, so the text direction is read for a rebuild.
     Directionality.maybeOf(context);
     final (
@@ -836,13 +834,13 @@ class _ReorderSliverState extends SliverReorderableListState {
       findChildIndexCallback: _body._findIndex,
       // The reorder item holds the item's own boundary, which it rasters
       // for the drag proxy; the slot frame gives each data item its
-      // semantic index and a leaving item none (INV-58).
+      // semantic index and a leaving item none.
       addRepaintBoundaries: false,
       addSemanticIndexes: false,
     );
     // Under a fixed extent a leaving item takes a slot of no extent, so
     // every fixed kind lays out through the plan's extents. The prototype
-    // takes no Tab stop and no screen-reader node (INV-58).
+    // takes no Tab stop and no screen-reader node.
     final hangs = _body._plan.hangs;
     if (_body._fixedExtent) {
       final prototype = widget.prototypeItem;
@@ -948,7 +946,7 @@ class _ReorderItemState extends State<_ReorderItem> {
       snapshotBoundary?.snapshot(pixelRatio);
 
   /// The boundary below the item's grow-in transition
-  /// ([_SnapshotBoundary], D5), as the last frame laid it out and
+  /// ([_SnapshotBoundary]), as the last frame laid it out and
   /// painted it.
   _RenderSnapshotBoundary? get snapshotBoundary {
     final boundary = context.findRenderObject();
@@ -1062,7 +1060,7 @@ class _ReorderItemState extends State<_ReorderItem> {
 
 /// Hides a lifted item where it lay: paints nothing while [hidden], and
 /// keeps the item's semantics. Unlike an `Opacity`, it never composites,
-/// so an item at rest keeps its one layer (D15).
+/// so an item at rest keeps its one layer.
 class _LiftHide extends SingleChildRenderObjectWidget {
   const new({required this.hidden, super.child});
 
@@ -1165,11 +1163,11 @@ class _Lift extends Drag {
   late Offset dragPosition;
   late Offset dragOffset;
 
-  /// The raster's size: the item below its caller transition (R48).
+  /// The raster's size: the item below its caller transition.
   late Size itemSize;
 
   /// Where the raster sits inside the slot the item fills, which a caller
-  /// transition may pad (R48), as the slot's last layout left it
+  /// transition may pad, as the slot's last layout left it
   /// ([measureSlot]).
   Offset slotInset = Offset.zero;
   late BoxConstraints itemLayoutConstraints;
@@ -1183,8 +1181,8 @@ class _Lift extends Drag {
 
   /// Reads [slotExtent] and [slotInset] from [item]'s slot as its last
   /// layout left it. The slot is read again at each use, never frozen at
-  /// the lift: a lift during the item's grow-in ends it with no flush (R45,
-  /// D5), so only the frame after lays the slot out at full size. A slot
+  /// the lift: a lift during the item's grow-in ends it with no flush, so
+  /// only the frame after lays the slot out at full size. A slot
   /// with no layout keeps the measure it has.
   void measureSlot(_ReorderItemState item) {
     final slot = item.context.findRenderObject();
@@ -1245,7 +1243,7 @@ class _Lift extends Drag {
     onCancel?.call(this);
   }
 
-  /// The pointer at [offset], kept inside [boundary] (R57): the whole item
+  /// The pointer at [offset], kept inside [boundary]: the whole item
   /// stays inside on an axis it fits, same as [DragBoundaryDelegate] would
   /// (its `nearestPositionWithinBoundary` throws past that fit, SDK
   /// drag_boundary.dart:40-50); only the pointer's own point stays inside
@@ -1311,7 +1309,7 @@ Offset _overlayOrigin(BuildContext context) {
 /// with none. Read directly, not through the opaque [DragBoundaryDelegate]
 /// `forRectMaybeOf` hands back, since that delegate only throws when a
 /// rect is larger than its boundary instead of saying how large the
-/// boundary is (R57, SDK drag_boundary.dart:40-50).
+/// boundary is (SDK drag_boundary.dart:40-50).
 Rect? _dragBoundaryRect(BuildContext context) {
   final element = context
       .getElementForInheritedWidgetOfExactType<DragBoundary>();
@@ -1407,7 +1405,7 @@ double _targetStart(
 }
 
 /// The pointer's position on one axis once it keeps the lift inside a
-/// boundary running [boundaryStart] to [boundaryEnd] (R57): clamped by the
+/// boundary running [boundaryStart] to [boundaryEnd]: clamped by the
 /// whole item, [length] long and held [dragOffsetComponent] from [pointer],
 /// when the item fits the boundary on this axis; clamped by itself, so the
 /// item may stick out on both sides, when it does not.

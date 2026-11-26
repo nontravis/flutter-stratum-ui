@@ -129,7 +129,7 @@ abstract final class TypographyResolver {
       : font.qualifiedFamily;
 
   /// The weight [font] draws [weight] in. A Google font draws only in its
-  /// weight set (`GoogleFontWeights.of`, FO-02 typography s03 INV-13):
+  /// weight set (`GoogleFontWeights.of`):
   /// a weight outside a non-empty set snaps to the nearest one, the heavier
   /// on a tie, with one debug warning per family and requested weight per
   /// run. An app or theme font keeps [weight]: the engine picks its face
@@ -176,7 +176,7 @@ abstract final class TypographyResolver {
   /// [recipe]'s custom size when it is a finite number above 0, else null.
   /// The recipe asserts it in a debug build; a release build skips the
   /// assert, so an invalid one reads as unset here and the text takes the
-  /// recipe's named size (FO-02 US-01 FR-01 E07).
+  /// recipe's named size.
   static double? _customSize(StratumTextStyle recipe) {
     final custom = recipe.customSize;
     return custom != null && isDrawableSize(custom) ? custom : null;
@@ -298,7 +298,7 @@ abstract final class TypographyResolver {
   }
 
   /// The color of [role] in [colors]: the seven `text.default` roles by
-  /// name, and the three brand roles on `text.color.brand` (spec G28).
+  /// name, and the three brand roles on `text.color.brand`.
   static Color _color(StratumColorTokens colors, FontColor role) =>
       switch (role) {
         FontColor.brandPrimary ||

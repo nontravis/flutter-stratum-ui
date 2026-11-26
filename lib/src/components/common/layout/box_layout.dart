@@ -158,7 +158,7 @@ abstract class BoxLayout extends StatelessWidget {
   /// The style resolved for the nearest window size scope's size when it
   /// carries `.at()` overrides, then the theme's `fast` level when an
   /// interaction is set and the style has no animation of its own; the
-  /// package default's `fast` level with no theme above (spec section 9).
+  /// package default's `fast` level with no theme above.
   ///
   /// A style with no override reads no window size, so it builds with no
   /// [WindowSizeScope] above and never throws its error.
@@ -272,7 +272,7 @@ abstract class BoxLayout extends StatelessWidget {
 ///
 /// With [Scroll.fillViewport], content shorter than a finite
 /// viewport stretches to it through a [LayoutBuilder]; in a parent that is
-/// unbounded along [axis] the content keeps its own size (D17).
+/// unbounded along [axis] the content keeps its own size.
 class _BoxScrollView extends StatelessWidget {
   const new({
     required this.scroll,

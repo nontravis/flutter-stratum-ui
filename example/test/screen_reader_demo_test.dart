@@ -40,17 +40,13 @@ Future<void> _pumpDemo(WidgetTester tester) async {
 /// The seven checks' opening words and sourced "Expected speech:" text, in
 /// page order.
 const _checks = [
-  (
-    '1. Reorder.',
-    'Stratum UI FO-06-02 US-01 FR-02 E11; FO-06-03 US-05 FR-03 E03; FR-06, '
-        'Scenarios 16 and 17',
-  ),
-  ('2. Modal.', 'Stratum UI FO-06-04 US-03 FR-02; FR-06 E04'),
-  ('3. Drawer.', 'Stratum UI FO-06-04 US-02 FR-05'),
-  ('4. Divider.', 'Stratum UI FO-06-04 US-04 FR-04 E01; Scenario 4'),
-  ('5. Page busy.', 'Stratum UI FO-06-04 US-01 Scenario 7'),
-  ('6. Update gate.', 'Stratum UI CO-05-09 US-01 FR-02 E06; US-02 FR-01 E07'),
-  ('7. Splash.', 'Stratum UI FO-03 US-12 FR-08'),
+  ('1. Reorder.', 'Stratum UI reorderable list'),
+  ('2. Modal.', 'Stratum UI modal layout'),
+  ('3. Drawer.', 'Stratum UI page drawer'),
+  ('4. Divider.', 'Stratum UI split layout divider'),
+  ('5. Page busy.', 'Stratum UI page layout busy state'),
+  ('6. Update gate.', 'Stratum UI update gate'),
+  ('7. Splash.', 'Stratum UI splash screen'),
 ];
 
 /// Returns the labels of the custom semantics actions on the semantics
@@ -153,9 +149,16 @@ void main() {
       final imports = File('lib/screen_reader_demo.dart')
           .readAsLinesSync()
           .where((line) => line.startsWith('import '));
-      expect(imports, contains("import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';"));
       expect(
-        imports.where((line) => line.contains('package:flutter_stratum_ui/src/')),
+        imports,
+        contains(
+          "import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';",
+        ),
+      );
+      expect(
+        imports.where(
+          (line) => line.contains('package:flutter_stratum_ui/src/'),
+        ),
         isEmpty,
       );
     },

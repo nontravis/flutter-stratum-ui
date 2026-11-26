@@ -20,18 +20,18 @@ VMServiceFlutterDriver: Isolate found with number: 5978159972705315
 VMServiceFlutterDriver: Isolate 5978159972705315 is runnable.
 VMServiceFlutterDriver: Isolate is paused at start.
 VMServiceFlutterDriver: Attempting to resume isolate
-I/flutter ( 4198): 00:00 +0: us14/s3, us14/fr02/e01: a dark header turns the status bar icons light
+I/flutter ( 4198): 00:00 +0: a dark header turns the status bar icons light
 VMServiceFlutterDriver: Connected to Flutter application.
 I/flutter ( 4198): PROBE:dark_header
 W/WindowOnBackDispatcher( 4198): OnBackInvokedCallback is not enabled for the application.
 W/WindowOnBackDispatcher( 4198): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
 D/EGL_emulation( 4198): app_time_stats: avg=386.37ms min=39.51ms max=1000.85ms count=3
 I/flutter ( 4198): PROBE:white_page
-I/flutter ( 4198): 00:02 +1: us14/s16, us14/fr01/e06, us14/fr02/e07: the app status bar color shows under the bar, with icons against it
+I/flutter ( 4198): 00:02 +1: the app status bar color shows under the bar, with icons against it
 D/EGL_emulation( 4198): app_time_stats: avg=202.06ms min=109.47ms max=544.43ms count=5
 I/flutter ( 4198): PROBE:dark_statusbar
 D/ProfileInstaller( 4198): Installing profile for dev.stratum.stratum_ui_example
-I/flutter ( 4198): 00:02 +2: us14/s7, us14/s8, us14/s9, us14/s12, us14/s13, us14/s14: the video page sets its bars, rotation, and label, and back restores them, with no error
+I/flutter ( 4198): 00:02 +2: the video page sets its bars, rotation, and label, and back restores them, with no error
 D/EGL_emulation( 4198): app_time_stats: avg=298.00ms min=7.62ms max=1007.70ms count=6
 VMServiceFlutterDriver: request_data message is taking a long time to complete...
 I/flutter ( 4198): PROBE:video_bars_hidden

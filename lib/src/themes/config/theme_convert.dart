@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
-// The convert of design S2: turns the plain values of stages 1 to 5 into
+// The convert: turns the plain values of stages 1 to 5 into
 // the public theme types. It cannot fail, because the stages passed every
 // value it reads: each weight is 100 to 900 in steps of 100, and each
 // window size name is one of `windowSizeNames`. Internal: not exported.
@@ -87,7 +87,7 @@ Map<String, StratumByWindowSize<StratumDimension>> _tokens(
 });
 
 /// [plain], one `system` set as stage 5 reads it, as the [SystemStyle] of
-/// its eight look fields (config s03 INV-16).
+/// its eight look fields.
 SystemStyle convertSystemLook(Map<String, Object> plain) => SystemStyle(
   statusBarIcons: _icons(plain['statusBarIcons']),
   statusBarColor: _color(plain['statusBarColor']),
@@ -100,7 +100,7 @@ SystemStyle convertSystemLook(Map<String, Object> plain) => SystemStyle(
 );
 
 /// [plain], one `focus` set as stage 5 reads it, as the
-/// [StratumFocusTokens] of its six values (config s03 INV-19); null
+/// [StratumFocusTokens] of its six values; null
 /// when a value failed, so the set is not whole and the parse throws.
 StratumFocusTokens? convertFocusLook(Map<String, Object> plain) {
   if (!focusKeys.every(plain.containsKey)) return null;
@@ -123,8 +123,8 @@ Map<String, Color> _colors(Map<String, int> argb) => frozenMap({
   for (final MapEntry(:key, :value) in argb.entries) key: Color(value),
 });
 
-/// The `BoxShadow` of one shadow [layer] (themes s03
-/// `StratumShadowTokens`): its offset and spread as written, its blur by
+/// The `BoxShadow` of one shadow [layer]
+/// (`StratumShadowTokens`): its offset and spread as written, its blur by
 /// [shadowBlurRadius], and its color fixed by the layer or, for a
 /// [StratumSetLayerColor], taken from [setColors], one color set's colors
 /// by their path inside the set. Throws an [ArgumentError] naming a set
@@ -149,7 +149,7 @@ BoxShadow convertShadowLayer(
 );
 
 /// The `blurRadius` that paints a Figma shadow blur [blur] at the Figma
-/// and CSS strength, sigma `blur / 2` (themes s03 `StratumShadowTokens`).
+/// and CSS strength, sigma `blur / 2` (`StratumShadowTokens`).
 /// Flutter paints a radius above 0 at sigma `0.57735 * radius + 0.5`
 /// (`Shadow.convertRadiusToSigma`), so a blur above 1 takes
 /// `(blur / 2 - 0.5) / 0.57735`; a blur above 0 up to 1 takes the
@@ -162,8 +162,8 @@ double shadowBlurRadius(double blur) {
   return (blur / 2 - 0.5) / 0.57735;
 }
 
-/// The background blur of a Figma blur [radius] (themes s03
-/// `StratumBlurTokens`): sigma `radius / 2` on both axes, since a Figma
+/// The background blur of a Figma blur [radius]
+/// (`StratumBlurTokens`): sigma `radius / 2` on both axes, since a Figma
 /// radius is twice the CSS and Flutter standard deviation.
 ImageBlurFilter convertBlur(double radius) =>
     ImageBlurFilter(sigmaX: radius / 2, sigmaY: radius / 2);

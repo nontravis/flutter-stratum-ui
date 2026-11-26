@@ -4,8 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_region.dart';
 
 /// Sets the system bar style of the screen, or the part of it, that
-/// [child] paints, over the app-wide style, on any screen and any router
-/// (FO-03 US-14 FR-01, FR-03, FR-04).
+/// [child] paints, over the app-wide style, on any screen and any router.
 ///
 /// Its look fields apply at a bar whose point [child] covers; its bar
 /// mode, rotation lock, and app switcher label apply while [child] paints,

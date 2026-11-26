@@ -1,10 +1,10 @@
 """What one device round keeps between its fixtures and hooks: the stash keys, a brought-up target, the backends a
-unit test swaps for fakes, and the round state (design sections 6 and 10)."""
+unit test swaps for fakes, and the round state."""
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -70,7 +70,6 @@ class Backends:
 @dataclass(frozen=True)
 class _Result:
     kind: ItemKind
-    stories: tuple[str, ...]
     cell: Cell
 
 
@@ -104,7 +103,7 @@ class RoundState:
         self.flutter_version: str | None = None
         # target -> boot settings that failed in its finished bring-ups (the last item's re-run brings one up twice).
         self.past_setting_failures: dict[str, list[str]] = {}
-        # test -> target -> result; written to the recorder at session end, when every target's stories are known.
+        # test -> target -> result; written to the recorder at session end.
         self.results: dict[str, dict[str, _Result]] = {}
 
     @property
@@ -127,18 +126,17 @@ class RoundState:
             return ""
         return path.relative_to(self.round_dir.path).as_posix()
 
-    def record(self, target: str, test: str, kind: ItemKind, stories: Sequence[str], cell: Cell) -> None:
+    def record(self, target: str, test: str, kind: ItemKind, cell: Cell) -> None:
         """Keep one test's result on one target; a re-run replaces it."""
-        self.results.setdefault(test, {})[target] = _Result(kind, tuple(stories), cell)
+        self.results.setdefault(test, {})[target] = _Result(kind, cell)
 
     def write(self) -> None:
-        """Hand every result to the recorder, each row naming the stories of every target, then write the round dir."""
+        """Hand every result to the recorder, then write the round dir."""
         if self.round_dir is None:
             return
         for test, by_target in self.results.items():
-            stories = tuple(dict.fromkeys(story for result in by_target.values() for story in result.stories))
             for target, result in by_target.items():
-                self.recorder.add(target, test, result.kind, stories, result.cell)
+                self.recorder.add(target, test, result.kind, result.cell)
         self.recorder.write(self.round_dir, self.plan.mode, self.plan.repeat, time.monotonic() - self.started)
 
 

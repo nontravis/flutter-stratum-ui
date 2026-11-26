@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// The logical size the catalog gives each window size class; each size falls
-/// inside its own class by `WindowSize.fromSize` (fo11/us02/fr01).
+/// inside its own class by `WindowSize.fromSize`.
 const Map<WindowSize, Size> catalogWindowSizes = {
   WindowSize.watch: Size(240, 240),
   WindowSize.mobile: Size(390, 844),
@@ -12,7 +12,7 @@ const Map<WindowSize, Size> catalogWindowSizes = {
 };
 
 /// The toolbar's window size setting: one viewport per [WindowSize], named
-/// after it, frameless, starting on `mobile` (fo11/us02/fr01).
+/// after it, frameless, starting on `mobile`.
 class WindowSizeAddon extends ViewportAddon {
   WindowSizeAddon()
     : super([

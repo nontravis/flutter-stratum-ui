@@ -21,15 +21,14 @@ const String bridgeChannelName = 'StratumBridge';
 const int _maxCandidates = 16;
 
 /// The longest a native `postMessage` waits for each dispatch script's
-/// answer; no answer in time counts as a refused send (US-03 FR-02 E12,
-/// E13).
+/// answer; no answer in time counts as a refused send.
 const Duration dispatchScriptTimeout = Duration(seconds: 5);
 
 /// Returns the dispatch script's answer from [evaluation], on the page shown
 /// or through a reply proxy, or `null` when none comes within
 /// [dispatchScriptTimeout] or the platform reports an error, such as
 /// `FRAME_DESTROYED`; [NativeBridgeSession.confirmDelivery] turns `null`
-/// into the unallowed-page [StateError] (US-03 FR-02 E12, E13).
+/// into the unallowed-page [StateError].
 ///
 /// The wait ends, not the script, so a page busy past the timeout may still
 /// receive the message. Any other error propagates.
@@ -53,7 +52,7 @@ Future<Object?> dispatchScriptAnswer(Future<Object> evaluation) async {
 const int _secretLength = 32;
 
 /// Resource error codes that report a navigation a newer one replaced, per
-/// platform (`DOMAIN.md` INV-10): `NSURLErrorCancelled` on WebKit,
+/// platform: `NSURLErrorCancelled` on WebKit,
 /// and the index of `WebErrorStatusOperationCanceled`, which
 /// `webview_all_windows` reports with type `unknown`, on WebView2. Linux
 /// emits no cancelled load, and Android has no cancel code.
@@ -69,7 +68,7 @@ final RegExp _documentIdShape = RegExp(r'^[0-9a-f]{32}$');
 
 /// Android's handle on the `JavaScriptReplyProxy` of the document that sent
 /// a bridge message: the id the package's Kotlin code gives that proxy. A
-/// script run through it runs only in that document (US-03 FR-04 E15).
+/// script run through it runs only in that document.
 extension type const BridgeReplyProxy(int id);
 
 /// The sender a platform names for one bridge message: Android through its
@@ -97,8 +96,7 @@ typedef AcceptedMessage = ({
   PlatformMessageSender sender,
 });
 
-/// A document of the app's own HTML, named by the native bootstrap's
-/// envelope (US-03 FR-05 E09).
+/// A document of the app's own HTML, named by the native bootstrap's envelope.
 final class NativeHtmlDocumentSender extends PlatformHtmlDocumentSender {
   const new({required this.load, required this.documentId});
 
@@ -143,7 +141,7 @@ final class NativeBridgeSession {
   /// one's load is `_loads + 1`.
   int _loads = 0;
 
-  /// The native HTML proof (US-03 FR-04, `DOMAIN.md` `## Lifecycle`).
+  /// The native HTML proof.
   /// Only [willLoadHtml], [willLoadUrl], [willDispose], and a `hello` or
   /// `bye` envelope move it, never a page start.
   _Proof _proof = const _NoNonce();
@@ -154,8 +152,7 @@ final class NativeBridgeSession {
   bool _bridgeUnsupported = false;
 
   /// Call when the platform view lacks a feature the bridge needs: every
-  /// page message drops, and every send throws (US-03 FR-01 E11, FR-02
-  /// E11).
+  /// page message drops, and every send throws.
   void markBridgeUnsupported() => _bridgeUnsupported = true;
 
   /// Whether a main-frame page start has had neither a page finish nor a
@@ -282,8 +279,7 @@ final class NativeBridgeSession {
   ///
   /// With no sender, only a tagged `bye` counts: it revokes the proof as a
   /// sender-bearing one does, because a revoke opens nothing. Every other
-  /// sender-less message drops (US-03 FR-04 E14, US-05 FR-01 E04, US-06
-  /// FR-01 E04).
+  /// sender-less message drops.
   AcceptedMessage? acceptMessage(String data, {BridgeMessageSender? sender}) {
     if (_bridgeUnsupported) return null;
     final isTagged = data.startsWith(nativeBridgeEnvelopeTag);
@@ -310,17 +306,17 @@ final class NativeBridgeSession {
   /// else, fail closed.
   ///
   /// - `hello` with a well-formed document id proves the nonce for that id
-  ///   and records the [replyProxy] that came with it (FR-04 E15). On a
-  ///   platform that [_bindsSendsToDocument], a `hello` with no reply proxy
-  ///   proves nothing instead, so a send still throws unproven rather than
-  ///   trusting the page shown with the token (B2).
-  /// - `bye` revokes only a proof whose id it carries (FR-04 E10).
+  ///   and records the [replyProxy] that came with it. On a platform that
+  ///   [_bindsSendsToDocument], a `hello` with no reply proxy proves
+  ///   nothing instead, so a send still throws unproven rather than
+  ///   trusting the page shown with the token.
+  /// - `bye` revokes only a proof whose id it carries.
   /// - `message` passes only while proven; through the reply proxy that
   ///   proved it when the proof holds one, so a `message` another document
-  ///   posted drops whatever id it names (FR-04 E15), and otherwise only on
-  ///   a platform that does not [_bindsSendsToDocument], since a proof
-  ///   there always holds a proxy; and only while its own document id is 32
-  ///   lowercase hex characters (FR-04 E05).
+  ///   posted drops whatever id it names, and otherwise only on a platform
+  ///   that does not [_bindsSendsToDocument], since a proof there always
+  ///   holds a proxy; and only while its own document id is 32 lowercase
+  ///   hex characters.
   ///
   /// With [senderless], only `bye` applies: `hello` and `message` drop.
   AcceptedMessage? _receiveEnvelope(
@@ -389,20 +385,19 @@ final class NativeBridgeSession {
   /// [_bindsSendsToDocument] (iOS, macOS, Windows, Linux); once revoked,
   /// with no current nonce, or on a platform that does, only allowed
   /// origins pass, and there [replyProxyScriptForMessage] then reaches the
-  /// proving document (US-03 FR-02 E13).
+  /// proving document.
   ///
   /// Throws a [StateError] when the platform view lacks a feature the
-  /// bridge needs (US-03 FR-02 E11), and while the current HTML load has
-  /// not proven its nonce, whatever page shows (US-03 FR-02 E04).
+  /// bridge needs, and while the current HTML load has not proven its
+  /// nonce, whatever page shows.
   ///
   /// With [targetOrigin], the page's own `location.origin` is compared
   /// against that one origin instead of the whole allowlist, and the
-  /// script never carries the token, so the app's HTML never passes it
-  /// (US-03 FR-02 E16, E17). [targetOrigin] is re-checked against
-  /// [_allowedOrigins] here, right before the script is built, the way the
-  /// web re-checks at post time: a caller awaits a platform round trip
-  /// between its own allowlist check and this call, and the allowlist can
-  /// change in that window (US-03 FR-02 E15, NFR-Sec02).
+  /// script never carries the token, so the app's HTML never passes it.
+  /// [targetOrigin] is re-checked against [_allowedOrigins] here, right
+  /// before the script is built, the way the web re-checks at post time: a
+  /// caller awaits a platform round trip between its own allowlist check
+  /// and this call, and the allowlist can change in that window.
   String scriptForMessage(String data, {Uri? targetOrigin}) {
     if (_bridgeUnsupported) {
       throw StateError(
@@ -441,7 +436,7 @@ final class NativeBridgeSession {
   /// Read it right after [scriptForMessage] returns and pass it to
   /// [replyProxyScriptForMessage], so a reply-proxy run binds to the load
   /// the send began under, not to whichever load is current once the first
-  /// script answers (B1).
+  /// script answers.
   int? get currentLoad {
     final proof = _proof;
     return proof is _Load ? proof.load : null;
@@ -455,12 +450,11 @@ final class NativeBridgeSession {
   /// same load as [load], has one (Android): the platform runs that
   /// script only in the document that sent the `hello`, so neither its
   /// `bye` nor a page start decides delivery, and no other document ever
-  /// gets the token (US-03 FR-02 E13, FR-04 E15). [load] is
-  /// [currentLoad] read when [scriptForMessage] built the first
-  /// script; a later `loadHtml` that proves while that script is pending
-  /// gets nothing, even though it is proven once this runs (B1). Ask after
-  /// the first script answers, so a `bye` that arrived meanwhile stops the
-  /// run.
+  /// gets the token. [load] is [currentLoad] read when [scriptForMessage]
+  /// built the first script; a later `loadHtml` that proves while that
+  /// script is pending gets nothing, even though it is proven once this
+  /// runs. Ask after the first script answers, so a `bye` that arrived
+  /// meanwhile stops the run.
   ({BridgeReplyProxy replyProxy, String script})? replyProxyScriptForMessage(
     String data, {
     required int? load,
@@ -485,11 +479,11 @@ final class NativeBridgeSession {
   ///
   /// The reply reaches only the document whose message named it, while that
   /// document holds the proof; on Android only through its `hello`'s reply
-  /// proxy (US-03 FR-05 E08, E09; R2).
+  /// proxy.
   ///
   /// Throws a [StateError] when the platform view lacks a feature the
-  /// bridge needs (US-03 FR-02 E11), and the gone-document [StateError]
-  /// unless [document] is the one the current proof was proven by.
+  /// bridge needs, and the gone-document [StateError] unless [document] is
+  /// the one the current proof was proven by.
   ({String script, BridgeReplyProxy? replyProxy}) scriptForReply(
     String data,
     PlatformHtmlDocumentSender document,
@@ -521,7 +515,7 @@ final class NativeBridgeSession {
   /// Turns the dispatch script's [result] into the send's outcome: `true`
   /// means the page received the message; anything else throws a
   /// [StateError] that names no origin, because the page reports only a
-  /// boolean (US-03 FR-02 E03).
+  /// boolean.
   void confirmDelivery(Object? result) {
     if (result == true) return;
     throw StateError('The current page is not an allowed message destination.');
@@ -529,7 +523,7 @@ final class NativeBridgeSession {
 
   /// Maps a platform resource error, or returns `null` for a sub-frame error
   /// or a cancelled navigation, one that a newer navigation replaced while
-  /// in flight (US-01 FR-02 E04).
+  /// in flight.
   StratumWebViewError? networkError({
     required int code,
     required String description,
@@ -586,7 +580,7 @@ final class NativeBridgeSession {
   }
 }
 
-/// Where the native HTML proof stands (`DOMAIN.md` `## Lifecycle`).
+/// Where the native HTML proof stands.
 sealed class _Proof {
   const new();
 }

@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// How a [ModalLayout] sits on the screen (FO-06-04 US-03 FR-03), the Figma
+/// How a [ModalLayout] sits on the screen, the Figma
 /// `type` values `BOTTOM_SHEET`, `FLOATING`, and `MODAL`.
 enum ModalLayoutType {
   /// Rises from the bottom edge across the window, with a drag handle.
@@ -18,7 +18,7 @@ enum ModalLayoutType {
   modal,
 }
 
-/// The content width of a [ModalLayout] (FO-06-04 US-03 FR-03), the Figma
+/// The content width of a [ModalLayout], the Figma
 /// `size` values `MEDIUM`, `LARGE`, `EXTRA_LARGE`, and `FILL_WIDTH`.
 ///
 /// Below [WindowSize.tablet] a sheet takes the full window width and
@@ -39,7 +39,7 @@ enum ModalLayoutSize {
 
 /// The [ModalLayoutType] shown for [type] in a [window]: [type] when set,
 /// else a bottom sheet below [WindowSize.tablet] and a modal at tablet and
-/// above (FO-06-04 US-03 FR-03; FO-06-04 INV-71).
+/// above.
 ///
 /// Internal: `layout.dart` hides it; `showModalLayout` imports this file.
 ModalLayoutType resolveModalLayoutType(
@@ -55,7 +55,7 @@ const Responsive<ModalLayoutType> _defaultModalType = Responsive(
 );
 
 /// The content width of a modal layout of [type] and [size] in a window
-/// [windowWidth] wide (FO-06-04 US-03 FR-03; FO-06-04 INV-71).
+/// [windowWidth] wide.
 ///
 /// Below [WindowSize.tablet] a bottom sheet takes [windowWidth] and a
 /// floating sheet [windowWidth] less its 8 px edge margin on each side,
@@ -93,12 +93,11 @@ double modalContentWidth({
 /// size: true below tablet, false from tablet up.
 const Responsive<bool> _sheetSpansWindow = Responsive(true, tablet: false);
 
-/// The floating sheet's edge margin (FO-06-04 US-03 FR-04).
+/// The floating sheet's edge margin.
 const double _floatingMargin = 8;
 
 /// The corners of a modal layout of [type], concentric with the [screen]
-/// corners where it sits on or near them (FO-06-04 US-03 FR-04;
-/// FO-06-04 INV-70).
+/// corners where it sits on or near them.
 ///
 /// A bottom sheet's top corners take [sheetTop], or at [fullHeight] the
 /// screen radius, else [sheetTop]; its bottom corners take the screen
@@ -135,9 +134,8 @@ BorderRadius modalCorners({
   };
 }
 
-/// The state a modal route hands the [ModalLayout] it shows
-/// (FO-06-04 US-03 FR-02 to FR-06): a [ModalLayout] reads each value where its
-/// own field is null.
+/// The state a modal route hands the [ModalLayout] it shows: a [ModalLayout]
+/// reads each value where its own field is null.
 ///
 /// Internal: `layout.dart` hides it; `showModalLayout` publishes it.
 class ModalLayoutScope extends InheritedWidget {
@@ -158,11 +156,10 @@ class ModalLayoutScope extends InheritedWidget {
   final VoidCallback onDismiss;
 
   /// Whether a scrim draws behind the route; without one the surface also
-  /// draws its outline (NFR-U08).
+  /// draws its outline.
   final bool showBackground;
 
-  /// Whether the sheet is dragged to full height (FO-06-04 US-03 FR-04 E03,
-  /// FR-05 E02).
+  /// Whether the sheet is dragged to full height.
   final bool fullHeight;
 
   /// The nearest scope above [context], else null for an inline modal
@@ -178,7 +175,7 @@ class ModalLayoutScope extends InheritedWidget {
       fullHeight != oldWidget.fullHeight;
 }
 
-/// The slot widget of a sheet or a modal (FO-06-04 US-03 FR-01): an optional
+/// The slot widget of a sheet or a modal: an optional
 /// [top], an optional [tab], and a required [body], in that order, on a surface
 /// drawn from theme tokens.
 ///
@@ -187,20 +184,20 @@ class ModalLayoutScope extends InheritedWidget {
 /// in a page, where it draws no scrim and no route, or show it through
 /// `showModalLayout`, whose route state it reads where its own fields are
 /// null. Inline with no [onClose], nothing closes: no close button shows and
-/// the handle is decoration that screen readers and Tab skip
-/// (FO-06-04 US-03 FR-01 E06). With a bounded height the [body] takes the
+/// the handle is decoration that screen readers and Tab skip.
+/// With a bounded height the [body] takes the
 /// height left under the other slots and, unless [scrollBody] is false, scrolls
 /// inside it.
 ///
 /// Each part's style layers the theme defaults, then the app-wide
 /// [ModalLayoutStyle] the application registers for [ModalLayout], then
-/// [borderRadius], then [customStyle] (FO-08 US-06 FR-01).
+/// [borderRadius], then [customStyle].
 ///
 /// Tab visits [top], [tab], and [body], then the handle and the close
-/// button, whatever their place on screen (NFR-U02).
+/// button, whatever their place on screen.
 ///
 /// The surface declares the solid color it paints wherever it covers a
-/// system bar's point (FO-06-04 US-03 FR-06 E08).
+/// system bar's point.
 class ModalLayout extends StatelessWidget {
   const new({
     super.key,
@@ -228,11 +225,10 @@ class ModalLayout extends StatelessWidget {
   final Widget body;
 
   /// The type shown; null takes the route's, else a bottom sheet below
-  /// [WindowSize.tablet] and a modal at tablet and above
-  /// (FO-06-04 US-03 FR-03).
+  /// [WindowSize.tablet] and a modal at tablet and above.
   final ModalLayoutType? type;
 
-  /// The content width (FO-06-04 US-03 FR-03).
+  /// The content width.
   final ModalLayoutSize size;
 
   /// Whether the close button shows, when it has an action: [onClose] or
@@ -241,33 +237,32 @@ class ModalLayout extends StatelessWidget {
 
   /// Called by the close button and the handle. Null dismisses the route
   /// that shows this layout; inline, with no route, it shows no close
-  /// button and leaves the handle as decoration (FO-06-04 US-03 FR-01 E06).
+  /// button and leaves the handle as decoration.
   final VoidCallback? onClose;
 
-  /// The surface's corners, winning over the concentric-corner rule of
-  /// FO-06-04 US-03 FR-04; [customStyle]'s surface radius wins over it.
+  /// The surface's corners, winning over the concentric-corner rule;
+  /// [customStyle]'s surface radius wins over it.
   final BorderRadiusGeometry? borderRadius;
 
   /// Whether the content keeps clear of the system insets: the home
   /// indicator for a sheet, and the status bar once [fullHeight]; every
-  /// inset for a modal. Null is true for a sheet and false for a modal
-  /// (FO-06-04 US-03 FR-05).
+  /// inset for a modal. Null is true for a sheet and false for a modal.
   final bool? safeArea;
 
   /// Whether a bottom sheet is dragged to full height, so its top corners
-  /// take the screen radius (FO-06-04 US-03 FR-04 E03). Null takes the route's,
+  /// take the screen radius. Null takes the route's,
   /// else false.
   final bool? fullHeight;
 
   /// Whether a scroll view wraps [body], so a body taller than the height
   /// left scrolls, as at large text. Pass false for a body that scrolls
-  /// itself, such as a list view: it then gets that height unwrapped
-  /// (FO-06-04 US-03 FR-01 E05). The wrapper takes the route's primary scroll
+  /// itself, such as a list view: it then gets that height unwrapped.
+  /// The wrapper takes the route's primary scroll
   /// controller under `showModalLayout`, and never inline, where it would
   /// take the host page's.
   final bool scrollBody;
 
-  /// The per-instance part styles, the highest layer (NFR-E02).
+  /// The per-instance part styles, the highest layer.
   final ModalLayoutStyle? customStyle;
 
   /// The handle pill's size, from the Figma bottom sheet.
@@ -363,10 +358,9 @@ class ModalLayout extends StatelessWidget {
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       // Always wraps, so a style animation crossing the solid/non-solid
-      // line resets no State (performance review Minor); the surface
+      // line resets no State; the surface
       // declares the solid color it paints wherever it covers a bar's
-      // point, else fully transparent, which blends as nothing
-      // (system_bars.dart:269; FO-06-04 US-03 FR-06 E08).
+      // point, else fully transparent, which blends as nothing.
       child: SystemBarFill(color: solidFillColor(surface), child: surfaceBox()),
     );
   }
@@ -391,7 +385,7 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
-  /// The theme layer of every part (NFR-E01).
+  /// The theme layer of every part.
   ModalLayoutStyle _themeStyle(
     BuildContext context,
     StratumTheme theme,
@@ -448,7 +442,7 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
-  /// The system insets the content keeps clear of (FO-06-04 US-03 FR-05).
+  /// The system insets the content keeps clear of.
   EdgeInsets _insets(EdgeInsets system, ModalLayoutType type, bool fullHeight) {
     final isModal = type == ModalLayoutType.modal;
     if (!(safeArea ?? !isModal)) return EdgeInsets.zero;

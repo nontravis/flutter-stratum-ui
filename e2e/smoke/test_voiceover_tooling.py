@@ -1,4 +1,4 @@
-"""Tooling guard: what an Appium tap does while VoiceOver is on (design section 8, iOS limits).
+"""Tooling guard: what an Appium tap does while VoiceOver is on (iOS limits).
 
 Proves no requirement. It pins a measured driver behaviour, so a driver or OS change
 that flips it fails loudly and the iOS level 2 recipe gets re-read.

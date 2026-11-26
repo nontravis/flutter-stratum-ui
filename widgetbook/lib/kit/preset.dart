@@ -10,7 +10,7 @@ base class Preset<T> {
   const Preset(this.name, this.build);
 
   /// The preset `None`, which builds no value: the name every optional knob
-  /// uses, so a link's `None` reads the same on every page (s03 INV-10).
+  /// uses, so a link's `None` reads the same on every page.
   const Preset.none() : name = noneName, build = _buildNone;
 
   /// The name of the preset that builds no value.
@@ -41,7 +41,7 @@ final class RequiredPreset<T extends Object> extends Preset<T> {
 }
 
 /// A knob that picks one [Preset] from a dropdown; the query value is the
-/// preset's name (s03 INV-10).
+/// preset's name.
 class PresetArg<T> extends PresetArgBase<Preset<T>> {
   PresetArg(super.value, {super.name, required super.values});
 }

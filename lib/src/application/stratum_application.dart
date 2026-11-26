@@ -2,16 +2,16 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Wraps the app in Stratum's layers, outer to inner: the theme runtime
-/// (US-01 FR-03, or [controller]), then, inside
+/// (or [controller]), then, inside
 /// [StratumAppConfig.builder], `StratumThemeApplication`, [updateGate],
 /// the notice host, and [webZoom], around the app widget [appBuilder]
-/// returns (themes s03 INV-34).
+/// returns.
 ///
 /// - Mount ONE per process with [notices] true, since toastification under
-///   the notice host is process-wide (CO-05-07); every other view's
+///   the notice host is process-wide; every other view's
 ///   wrapper passes `notices: false`.
 /// - With no [controller], the loading frame also holds for the widget
-///   settings load (PD8); with one, no settings controller preloads, and
+///   settings load; with one, no settings controller preloads, and
 ///   a settings controller this app uses must already be loaded.
 /// - A rebuild that flips [controller] from null to non-null, or that
 ///   adds or removes [updateGate], [webZoom], or [notices], keeps the app
@@ -47,7 +47,7 @@ class StratumApplication extends StatefulWidget {
   });
 
   /// The app's own theme controller, never disposed by the wrapper; with
-  /// none, the theme runtime preloads its own (US-01 FR-03, US-02 FR-01).
+  /// none, the theme runtime preloads its own.
   ///
   /// With one, every preload input is ignored: [initialThemeId],
   /// [onThemeChanged], [googleFontsTimeout], [remoteThemes],
@@ -70,7 +70,7 @@ class StratumApplication extends StatefulWidget {
   /// input, read once at the first build.
   final Duration googleFontsTimeout;
 
-  /// The theme zips the app kept (FO-04 US-01 FR-04); a preload input,
+  /// The theme zips the app kept; a preload input,
   /// read once at the first build.
   final List<StratumRemoteTheme> remoteThemes;
 
@@ -84,12 +84,12 @@ class StratumApplication extends StatefulWidget {
   ///
   /// - The failure reaches only this frame, so log it here; with none, it
   ///   goes to [FlutterError.reportError] and the no-splash background
-  ///   stays (FR-01 E07).
+  ///   stays.
   /// - Builds above the app widget, with no `Directionality` or theme.
   final Widget Function(BuildContext context, Object error)? error;
 
   /// The frames until the start theme is active, in place of the
-  /// no-splash background (FR-01 E04); a preload input. Builds above the
+  /// no-splash background; a preload input. Builds above the
   /// app widget, with no `Directionality` or theme.
   final WidgetBuilder? loadingBuilder;
 
@@ -100,53 +100,52 @@ class StratumApplication extends StatefulWidget {
   /// theme application.
   final StratumHighContrastMode highContrast;
 
-  /// The app-wide component defaults (L2), forwarded to the theme
+  /// The app-wide component defaults, forwarded to the theme
   /// application.
   final StratumComponentDefaultsBuilder? componentDefaults;
 
   /// The app-wide parts style per multi-part component type, forwarded
-  /// to the theme application (FO-03 US-06 FR-01).
+  /// to the theme application.
   final StratumComponentPartDefaultsBuilder? componentPartDefaults;
 
-  /// The app-wide system bar style, forwarded to the theme application
-  /// (FO-03 US-14 FR-01).
+  /// The app-wide system bar style, forwarded to the theme application.
   final SystemStyle? systemStyle;
 
-  /// Wraps the app widget in the EndUser's web pinch zoom (CO-01-04);
-  /// absent leaves the layer out.
+  /// Wraps the app widget in the EndUser's web pinch zoom; absent leaves the
+  /// layer out.
   final Widget Function(Widget child)? webZoom;
 
   /// Whether the notice host sits in the layers; false leaves it out
-  /// whatever [noticeHost] holds (FR-01 E05, E06).
+  /// whatever [noticeHost] holds.
   final bool notices;
 
   /// Replaces the plain `StratumToastHost(child:)` the layers build when
-  /// [notices] is true (CO-05-07; R31).
+  /// [notices] is true.
   final StratumToastHost Function(Widget child)? noticeHost;
 
-  /// Wraps the inner layers in the update gate (CO-05-09); absent leaves
+  /// Wraps the inner layers in the update gate; absent leaves
   /// the layer out.
   final Widget Function(Widget child)? updateGate;
 
   /// The widget settings this app loads beside the start theme, under its
-  /// own loading frame (PD8): with [controller], the one passed, else the
+  /// own loading frame: with [controller], the one passed, else the
   /// scope above, asserted loaded; with none, the one passed, else the
-  /// scope above, else one of its own (PD9), read once at the first
+  /// scope above, else one of its own, read once at the first
   /// build.
   final StratumWidgetSettingsController? widgetSettings;
 
   /// Builds the app's own Material, iOS-style, or plain app widget from
-  /// the config FR-02 hands it.
+  /// the [StratumAppConfig] it is handed.
   final StratumAppBuilder appBuilder;
 
-  /// The no-splash background under a light [themeMode] (FR-01 E04,
-  /// E07): the default theme's `background.default.normal` in its light
+  /// The no-splash background under a light [themeMode]: the default
+  /// theme's `background.default.normal` in its light
   /// set (`assets/themes/default/theme.yaml:193`, alias
   /// `transparent.white.100`).
   @visibleForTesting
   static const Color noSplashLightBackground = Color(0xFFFFFFFF);
 
-  /// The no-splash background under a dark [themeMode] (FR-01 E04, E07):
+  /// The no-splash background under a dark [themeMode]:
   /// the default theme's `background.default.normal` in its dark
   /// set (`assets/themes/default/theme.yaml:416`, alias
   /// `palette.gray.900`).
@@ -157,7 +156,7 @@ class StratumApplication extends StatefulWidget {
   State<StratumApplication> createState() => _StratumApplicationState();
 
   /// The no-splash background, picked by [themeMode]; platform brightness
-  /// only for `system` (R32).
+  /// only for `system`.
   Widget _background(BuildContext context) {
     final dark = switch (themeMode) {
       ThemeMode.dark => true,
@@ -171,7 +170,7 @@ class StratumApplication extends StatefulWidget {
   }
 
   /// The frame for a start theme that failed with no [error] frame: the
-  /// no-splash background, with [failure] reported once (FR-01 E07).
+  /// no-splash background, with [failure] reported once.
   Widget _failedStart(BuildContext context, Object failure) =>
       _ReportedStartFailure(failure: failure, child: _background(context));
 
@@ -187,7 +186,7 @@ class _StratumApplicationState extends State<StratumApplication> {
   final GlobalKey _appKey = GlobalKey();
 
   /// Whether [didChangeDependencies] already resolved the widget settings
-  /// controller (PD8, PD9): resolved once, whatever `widget.controller`
+  /// controller: resolved once, whatever `widget.controller`
   /// does afterwards.
   bool _settingsStarted = false;
 
@@ -195,20 +194,19 @@ class _StratumApplicationState extends State<StratumApplication> {
   StratumWidgetSettingsController? _settingsController;
 
   /// Whether this app disposes [_settingsController] with itself: true
-  /// only for one it made over the default store (PD9).
+  /// only for one it made over the default store.
   bool _ownsSettings = false;
 
   /// Whether [_assemble] places a [StratumWidgetSettings] scope around its
   /// result: true for a controller this app made or was passed directly,
-  /// false for one it found through the scope above (PD9).
+  /// false for one it found through the scope above.
   bool _placesSettingsScope = false;
 
   /// Whether [_settingsController] is ready to read: true at once for an
-  /// app-held theme controller (PD8: that path preloads nothing), else
+  /// app-held theme controller (that path preloads nothing), else
   /// once its `load()` ends. Sticky for this State's whole life, so a
   /// later `widget.controller` flip, either way, never re-gates the first
-  /// app frame on it and never hangs on a load that path never starts
-  /// (fix round 1).
+  /// app frame on it and never hangs on a load that path never starts.
   bool _settingsReady = false;
 
   @override
@@ -274,8 +272,8 @@ class _StratumApplicationState extends State<StratumApplication> {
 
   /// [_assemble] once [_settingsReady] is true, else [_loadingFrame]: the
   /// held first frame covers both the theme preload (above, inside
-  /// [StratumThemePreloader]) and the settings load (PD8), and stays
-  /// correct across a `widget.controller` flip either way (fix round 1).
+  /// [StratumThemePreloader]) and the settings load, and stays
+  /// correct across a `widget.controller` flip either way.
   Widget _assembleIfSettingsReady(
     BuildContext context,
     StratumThemeController controller,
@@ -287,9 +285,9 @@ class _StratumApplicationState extends State<StratumApplication> {
 
   /// Builds the config for [controller]'s active theme, again when the
   /// theme, the window size class, the text scale, or the platform locale
-  /// changes (FR-02 E03; themes s03 INV-35); under a
+  /// changes; under a
   /// [StratumWidgetSettings] scope only for a controller this app placed
-  /// itself (PD8, PD9).
+  /// itself.
   Widget _assemble(BuildContext context, StratumThemeController controller) {
     final windowSized = WindowSizeScope(
       child: _PlatformLocaleBuilder(
@@ -341,7 +339,7 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// The layers inside the app widget's builder, outer to inner:
   /// `StratumThemeApplication`, [StratumApplication.updateGate], the
   /// notice host, [StratumApplication.webZoom], then the navigator
-  /// `stratum.builder` is given (themes s03 INV-34).
+  /// `stratum.builder` is given.
   TransitionBuilder _inner(StratumThemeController controller) {
     return (context, child) {
       var w = child ?? const SizedBox.shrink();

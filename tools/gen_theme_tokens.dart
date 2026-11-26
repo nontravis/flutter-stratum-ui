@@ -31,11 +31,11 @@ const _reserved = {
 final _digits = RegExp(r'^\d+$');
 final _digitsThenLetters = RegExp(r'^(\d+)([a-z]+)$');
 
-/// The Dart name of one yaml key [segment] at [path] (spec section 6.2).
+/// The Dart name of one yaml key [segment] at [path].
 ///
 /// [digitPrefix] is `c` inside a palette ramp and `p` inside a
 /// `transparent` group. Elsewhere a key made only of digits gives
-/// `level<N>` (`shadow."2"` gives `level2`; themes s01 "Token generator"),
+/// `level<N>` (`shadow."2"` gives `level2`),
 /// a first part of digits then lower-case letters swaps them (`5xl` gives
 /// `xl5`), and any other digit-led key stops the generator.
 String dartName(String segment, {required String path, String? digitPrefix}) {
@@ -65,7 +65,7 @@ String dartName(String segment, {required String path, String? digitPrefix}) {
 String _pascal(String name) => '${name[0].toUpperCase()}${name.substring(1)}';
 
 /// The Dart names of [keys] at [path], in order; stops on two keys that
-/// give one name (spec section 6.2 rule 8).
+/// give one name.
 Map<String, String> _names(
   Iterable<String> keys,
   String path, {
@@ -91,7 +91,7 @@ Map<String, Object?> _map(Object? node, String path) {
 }
 
 /// The source of `lib/src/themes/tokens/theme_tokens.g.dart` for the
-/// package default [yaml] (spec section 6): reads keys only, never values.
+/// package default [yaml]: reads keys only, never values.
 String generateThemeTokens(String yaml) {
   final root = _map(loadYaml(yaml), '(root)');
   final out = StringBuffer()
@@ -189,7 +189,7 @@ void _colorClass(
   final dartPath = [for (final (_, name) in path) name];
   final className = _colorClassName(dartPath);
   final inTransparent = path.length == 1 && path.single.$1 == 'transparent';
-  // A `<group>.color` class (spec FO-03 s03 INV-33): the one depth
+  // A `<group>.color` class: the one depth
   // whose classes hold the colors named after the palette.
   final answersColorEnum = path.length == 2 && path.last.$1 == 'color';
   final names = _names(
@@ -247,7 +247,7 @@ void _colorClass(
   }
 }
 
-/// The `byName` listing of the root color class (FO-03 US-10 FR-07): one
+/// The `byName` listing of the root color class: one
 /// entry per typed color getter under [node], keyed by the token path the
 /// theme file writes under `color`, in getter order.
 void _colorListing(StringBuffer out, Map<String, Object?> node) {
@@ -292,8 +292,8 @@ Iterable<(String, String)> _colorEntries(
   }
 }
 
-/// The `operator []` of a `<group>.color` class (spec FO-03 s03
-/// INV-33): one case per [ColorEnum] value, in enum order, whose
+/// The `operator []` of a `<group>.color` class: one case per
+/// [ColorEnum] value, in enum order, whose
 /// name is the Dart name of a color of [node]; null for every other name.
 /// A semantic key such as `negative` is no [ColorEnum] name, so it never
 /// matches.
@@ -541,8 +541,7 @@ void _assets(StringBuffer out, Iterable<String> slots) {
   out.writeln('}');
 }
 
-/// The `opacity` group as `StratumOpacityTokens`, one `double` per key
-/// (themes s01 "Token generator"; config s03 INV-11).
+/// The `opacity` group as `StratumOpacityTokens`, one `double` per key.
 void _opacityClass(StringBuffer out, Iterable<String> keys) {
   final names = _names(keys, 'opacity');
   out
@@ -565,8 +564,7 @@ void _opacityClass(StringBuffer out, Iterable<String> keys) {
 
 /// A class of one [type] field per key of the yaml group [group], built by
 /// `fromMap` from the theme data's map, which throws an `ArgumentError`
-/// naming a key the map lacks (themes s01 "Token generator"; config s03
-/// INV-12 to INV-14). A key made only of digits is named `level<N>`.
+/// naming a key the map lacks. A key made only of digits is named `level<N>`.
 void _tokenClass(
   StringBuffer out, {
   required String group,

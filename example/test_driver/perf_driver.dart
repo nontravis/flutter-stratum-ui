@@ -15,7 +15,7 @@ const fullRoot = 'build/perf/full';
 /// Writes each full timeline the app kept as `<key>.timeline.json` under
 /// [fullRoot]. Only `run --trace-full` keeps timelines; every other
 /// invocation's report data is empty, because the app sends its summaries
-/// over stdout (spec section 9.4).
+/// over stdout.
 Future<void> main() {
   return integrationDriver(
     timeout: driverTimeout,

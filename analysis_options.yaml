@@ -24,7 +24,6 @@ analyzer:
     - "**/*.freezed.dart"
     - "**/*.gen.dart"
     - "**/generated/**"
-    - "docs/**"
     - ".dart_tool/**"
     - ".worktrees/**"
     - ".claude/worktrees/**"

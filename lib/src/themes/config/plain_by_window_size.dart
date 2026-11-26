@@ -1,7 +1,6 @@
 /// The window size names a `theme.yaml` per-window-size value may hold, in
 /// `WindowSize` order. A test pins them to `WindowSize.values`, so stage 5
-/// checks the names without `WindowSize`, whose `fromSize` needs `dart:ui`
-/// (FO-04 s01 Install check; plan D-i).
+/// checks the names without `WindowSize`, whose `fromSize` needs `dart:ui`.
 const windowSizeNames = <String>[
   'watch',
   'mobile',
@@ -13,8 +12,8 @@ const windowSizeNames = <String>[
 /// The index, in [windowSizeNames] order, of the entry a per-window-size
 /// value reads at the window size of [index]: [index] itself when [has]
 /// holds for it; else the nearest smaller index [has] holds for; else the
-/// smallest one; null when [has] holds for none (OQ11).
-/// `StratumByWindowSize.valueFor` and FO-02's shared size function both
+/// smallest one; null when [has] holds for none.
+/// `StratumByWindowSize.valueFor` and the shared size function both
 /// read through it, so the app and the Flutter-free parse fill a window
 /// size alike.
 int? windowSizeEntryIndex(int index, bool Function(int index) has) {

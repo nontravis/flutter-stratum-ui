@@ -5,7 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/config/schema_version.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:yaml/yaml.dart';
 
-/// Stage 1 (spec section 7): loads every one of [sources] and checks its
+/// Stage 1: loads every one of [sources] and checks its
 /// `$schema`.
 ///
 /// Returns the root map of each file, in order. Every problem goes to

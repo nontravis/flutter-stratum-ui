@@ -4,8 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/stratum_toast_action.freezed.dart';
 
-/// One button on a notice: a tap runs [onPressed] and closes the notice
-/// (US-01 FR-01, FR-04).
+/// One button on a notice: a tap runs [onPressed] and closes the notice.
 @valueModel
 class StratumToastAction with _$StratumToastAction {
   const new({required this.label, required this.onPressed});

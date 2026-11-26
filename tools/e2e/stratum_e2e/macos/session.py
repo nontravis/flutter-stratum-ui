@@ -1,4 +1,4 @@
-"""macOS Mac2 session capabilities (design section 8)."""
+"""macOS Mac2 session capabilities."""
 
 from __future__ import annotations
 

@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
 import 'package:meta/meta.dart';
 
-/// The [StratumWidgetSettingsController] a preloading wrapper uses (PD9):
+/// The [StratumWidgetSettingsController] a preloading wrapper uses:
 /// [passed], else the scope above [context], else a fresh one over the
 /// default store. The second value is true only for that fresh one,
 /// which the caller then disposes with itself.

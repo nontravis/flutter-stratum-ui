@@ -181,10 +181,10 @@ Future<void> Function(WidgetTester tester) _scroll({double distance = 4000}) {
   return (tester) => scrollFor(tester, traceWindow, distance: distance);
 }
 
-/// The scenes of spec section 9.1, in run order, plus `S6-intrinsic` for
-/// the crossAxisIntrinsic ABBA follow-up and `S7`, a reorder list at rest,
-/// for the identity sliver's ABBA (R51): the S2-plain null control first,
-/// so each run measures its own noise before the scenes it judges.
+/// The scenes in run order, plus `S6-intrinsic` for the crossAxisIntrinsic ABBA
+/// follow-up and `S7`, a reorder list at rest, for the identity sliver's ABBA:
+/// the S2-plain null control first, so each run measures its own noise before
+/// the scenes it judges.
 /// `tools/perf_abba.dart` lists the same keys in its `catalog`.
 final perfScenes = <PerfScene>[
   PerfScene(
@@ -194,8 +194,7 @@ final perfScenes = <PerfScene>[
     check: (tester, _) async {
       // Equal row heights give equal list extents, so S2-plain scrolls the
       // same rows as S2-box. The current kit draws S2-box on both sides, so
-      // the null control's two sides do identical work before every trace
-      // (spec section 9.4).
+      // the null control's two sides do identical work before every trace.
       final plainExtent = _position(tester).maxScrollExtent;
       await tester.pumpWidget(
         perfHost(_list((index) => _boxRow(const CurrentKit(), index))),

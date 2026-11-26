@@ -27,7 +27,7 @@ enum StratumCaretDirection {
 }
 
 /// The glyph of a [StratumCaret], the Figma `🕶️ style` property, which
-/// the caret's `style` parameter takes (choice (i)).
+/// the caret's `style` parameter takes.
 enum StratumCaretGlyph {
   /// A round-capped chevron line, 1.0 px wide at every size.
   light,
@@ -71,9 +71,8 @@ enum StratumCaretGlyph {
 /// The base `color` picks the theme's `icon.color.<name>` token through
 /// [resolveColor], else `icon.default.primary`. The caret takes no
 /// `state`, `feedbackState`, `loading`, or `windowSize`, since none of
-/// them changes its look and no caret code reads a window size (FO-08
-/// US-01 FR-01 E03; R10(1)); its own `customStyle` styles the square box,
-/// never the glyph.
+/// them changes its look and no caret code reads a window size; its own
+/// `customStyle` styles the square box, never the glyph.
 class StratumCaret extends StratumStatefulWidget {
   const new({
     super.key,
@@ -110,12 +109,11 @@ class StratumCaret extends StratumStatefulWidget {
   final Color? customColor;
 
   /// The caret's own box style, which styles its square box, never the
-  /// glyph (CO-01-03 US-01 FR-04); a type of its own, since the box shows
-  /// only the fields it holds (FO-08 US-02 FR-01 E04).
+  /// glyph; a type of its own, since the box shows only the fields it holds.
   final StratumCaretStyle? customStyle;
 
   /// False: the caret is decorative and stays out of the semantics tree,
-  /// so a disabled caret gets no disabled node (R11, D8).
+  /// so a disabled caret gets no disabled node.
   @override
   bool get contributesSemantics => false;
 
@@ -141,11 +139,10 @@ class _StratumCaretState extends State<StratumCaret> {
 
   /// Bumped on a false-to-true turn of reduced motion, used as
   /// `TweenAnimationBuilder`'s key: only that edge needs a fresh state
-  /// that starts at the target angle with no animation (spec INV-9).
-  /// Turning reduced motion back off keeps the live state, whose
-  /// `AnimatedWidgetBaseState` already restarts cleanly toward a new
-  /// target, so a direction change in that same frame turns instead of
-  /// jumping.
+  /// that starts at the target angle with no animation. Turning reduced
+  /// motion back off keeps the live state, whose `AnimatedWidgetBaseState`
+  /// already restarts cleanly toward a new target, so a direction change
+  /// in that same frame turns instead of jumping.
   int _reduceKey = 0;
 
   /// Moves the turn value to [direction] under [textDirection]; true when
@@ -154,10 +151,9 @@ class _StratumCaretState extends State<StratumCaret> {
   /// Runs in `build`, which sees a new `direction` and a new
   /// [Directionality] of one frame together. A new direction turns the
   /// shorter way, and a half turn the way opposite to the last half turn,
-  /// the first one clockwise (spec `DOMAIN.md` INV-7 and INV-8).
-  /// With the direction unchanged, a text-direction flip moves a `start`
-  /// or `end` glyph at once (INV-10), and any other rebuild changes
-  /// nothing.
+  /// the first one clockwise. With the direction unchanged, a
+  /// text-direction flip moves a `start` or `end` glyph at once, and any
+  /// other rebuild changes nothing.
   bool _follow(StratumCaretDirection direction, TextDirection textDirection) {
     final previous = _direction;
     _direction = direction;
@@ -195,15 +191,14 @@ class _StratumCaretState extends State<StratumCaret> {
         widget.customSize ??
         theme.component.caret.side(widget.resolveDefaultSize(context));
     final color = _color(context);
-    // The caret reads no entry of the componentDefaults styles map (choice
-    // (j)); one registered under StratumCaret is a mistake.
+    // The caret reads no entry of the componentDefaults styles map; one
+    // registered under StratumCaret is a mistake.
     assert(
       debugCheckNoComponentStyle(context, StratumCaret, StratumCaretStyle),
       'unreachable: debugCheckNoComponentStyle either returns true or throws',
     );
     // Its side x side default, then the app-wide box style under
-    // StratumCaret in componentPartDefaults, then its own, field by field
-    // (PD9; caret s03 INV-14).
+    // StratumCaret in componentPartDefaults, then its own, field by field.
     final appWide = StratumComponentDefaults.partsOf<StratumCaretStyle>(
       context,
       StratumCaret,
@@ -212,7 +207,7 @@ class _StratumCaretState extends State<StratumCaret> {
         .merge(appWide?.toWidgetStyle())
         .merge(widget.customStyle?.toWidgetStyle());
     // A width or height grows the box past `side`, never below it; the
-    // glyph keeps `side` and sits centered (US-01 FR-04 E06, R7(3)).
+    // glyph keeps `side` and sits centered.
     final width = math.max(side, style.width ?? side);
     final height = math.max(side, style.height ?? side);
     final box = style.copyWith(width: width, height: height);
@@ -220,13 +215,11 @@ class _StratumCaretState extends State<StratumCaret> {
     // ambient text direction so a directional margin (start/end) deflates
     // the right side under RTL.
     final margin = (style.margin ?? EdgeInsets.zero).resolve(textDirection);
-    // A decorative glyph: the owning component announces expanded or
-    // collapsed (US-02 FR-05).
+    // A decorative glyph: the owning component announces expanded or collapsed.
     return ExcludeSemantics(
       // Declares the box's natural total size (the glyph plus its
       // margin), so a looser ambient parent neither shrinks nor grows it;
-      // a tighter one still shrinks it by clamping this down (US-01
-      // FR-02 E03).
+      // a tighter one still shrinks it by clamping this down.
       child: SizedBox(
         width: width + margin.horizontal,
         height: height + margin.vertical,
@@ -241,17 +234,16 @@ class _StratumCaretState extends State<StratumCaret> {
             // Keyed by `_reduceKey`, which only a false-to-true turn of
             // reduced motion bumps. Remounting under a new key builds a
             // fresh `TweenAnimationBuilder` state, which starts at its
-            // tween's end value with no animation (spec INV-9);
-            // turning reduced motion back off leaves the key unchanged,
-            // so the live state survives and a direction change in that
-            // same frame turns instead of jumping.
+            // tween's end value with no animation; turning reduced motion
+            // back off leaves the key unchanged, so the live state survives
+            // and a direction change in that same frame turns instead of
+            // jumping.
             key: ValueKey(_reduceKey),
             tween: Tween<double>(end: _quarterTurns * math.pi / 2),
             // The theme's fast level on its standard curve; a level built
-            // with no duration or curve takes none and easeInOutSine
-            // (themes s03 INV-15). Reduced motion and a
-            // text-direction flip show the new angle at once (US-02
-            // FR-03, FR-04).
+            // with no duration or curve takes none and easeInOutSine.
+            // Reduced motion and a text-direction flip show the new angle
+            // at once.
             duration: jump || reduce
                 ? Duration.zero
                 : motion.duration ?? Duration.zero,
@@ -264,16 +256,15 @@ class _StratumCaretState extends State<StratumCaret> {
             // an intrinsic query directly, with no need to ask anything
             // below it (including this `CustomPaint` with a child), so
             // the caret lays out inside an `IntrinsicWidth` or
-            // `IntrinsicHeight` ancestor (US-01 FR-02).
+            // `IntrinsicHeight` ancestor.
             child: ContainerLayout(style: box),
             builder: (context, angle, child) => CustomPaint(
               // Foreground: painted after the box's own decoration, so a
               // `customStyle` background never hides the glyph. The
               // box's padding is applied deeper inside that decoration
-              // and never reaches this canvas (spec INV-14);
-              // `margin` is read above instead, because it grows this
-              // canvas past `side` and the painter must deflate it back
-              // out (US-01 FR-02 E03).
+              // and never reaches this canvas; `margin` is read above
+              // instead, because it grows this canvas past `side` and the
+              // painter must deflate it back out.
               foregroundPainter: CaretPainter(
                 style: widget.style,
                 color: color,
@@ -290,7 +281,7 @@ class _StratumCaretState extends State<StratumCaret> {
   }
 
   /// `customColor`, else the base's named color in the icon group, else
-  /// `icon.default.primary` (US-01 FR-03).
+  /// `icon.default.primary`.
   Color _color(BuildContext context) =>
       widget.customColor ??
       widget.resolveColor(
@@ -301,7 +292,7 @@ class _StratumCaretState extends State<StratumCaret> {
 }
 
 /// Quarter turns clockwise from pointing down that point [direction]
-/// under [textDirection] (spec `DOMAIN.md` INV-7).
+/// under [textDirection].
 int _quarterTurnsOf(
   StratumCaretDirection direction,
   TextDirection textDirection,
@@ -335,23 +326,21 @@ class CaretPainter extends CustomPainter {
   final double angle;
 
   /// Deflates the canvas before the glyph is measured and centered, so a
-  /// `customStyle` margin leaves the glyph inside it instead of under it
-  /// (US-01 FR-02 E03); resolved with the ambient text direction.
+  /// `customStyle` margin leaves the glyph inside it instead of under it;
+  /// resolved with the ambient text direction.
   final EdgeInsets margin;
 
   /// The glyph's own side in logical pixels: the glyph never grows past
-  /// it in a larger box (US-01 FR-04 E06) and scales down to a tighter
-  /// canvas (US-01 FR-02 E06).
+  /// it in a larger box and scales down to a tighter canvas.
   final double side;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = margin.deflateRect(Offset.zero & size);
     // The Figma glyph in its 16 px frame, centered on the origin and
-    // pointing down: a 10 x 5 chevron centerline or an 11 x 6 triangle
-    // (R8). The points scale with the laid-out canvas, which a tighter
-    // ancestor can shrink below the requested side (US-01 FR-02 E03); the
-    // line width never scales (R1).
+    // pointing down: a 10 x 5 chevron centerline or an 11 x 6 triangle.
+    // The points scale with the laid-out canvas, which a tighter ancestor
+    // can shrink below the requested side; the line width never scales.
     final unit = math.min(side, rect.shortestSide) / 16;
     final paint = Paint()..color = color;
     final path = Path();
@@ -368,7 +357,7 @@ class CaretPainter extends CustomPainter {
           ..lineTo(0, 2.5 * unit)
           ..lineTo(5 * unit, -2.5 * unit);
         // Round caps and joins give the Figma outline boxes: 11 x 6 at
-        // 1.0 px and 11.5 x 6.5 at 1.5 px (R8).
+        // 1.0 px and 11.5 x 6.5 at 1.5 px.
         paint
           ..style = PaintingStyle.stroke
           ..strokeWidth = style == StratumCaretGlyph.light ? 1.0 : 1.5

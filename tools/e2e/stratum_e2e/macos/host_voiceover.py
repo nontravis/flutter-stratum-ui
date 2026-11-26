@@ -1,4 +1,4 @@
-"""Host VoiceOver on this Mac through AppleScript (design sections 6 and 8, ruling O1).
+"""Host VoiceOver on this Mac through AppleScript (owner command only).
 
 The helper uses VoiceOver's AppleScript dictionary (`sdef /System/Library/CoreServices/VoiceOver.app`):
 the `quit` command stops it, `move` with the `right` direction moves the VO cursor to the next
@@ -127,7 +127,7 @@ class HostVoiceOver:
         """Open VoiceOver's actions menu on the VO cursor's item and return its entries, spoken.
 
         The menu opens with `perform command "actions"`. Every entry, the first included, is
-        taken with the quiet-read discipline (N2): two phrase reads MENU_QUIET_SECONDS apart
+        taken with the quiet-read discipline: two phrase reads MENU_QUIET_SECONDS apart
         must agree before it is recorded and before the next move, so a hint that lands late is
         neither recorded as an entry nor skips one. The walk ends when a move down speaks no
         new phrase (a menu that stops at its last entry) or settles on an entry it already

@@ -1,9 +1,9 @@
-"""The dedicated e2e AVDs: create them, set them up, check them (ruling Q3 and its 2026-10-27 amendment).
+"""The dedicated e2e AVDs: create them, set them up, check them.
 
 Run from tools/e2e/: `.venv/bin/python -m stratum_e2e.e2e_avd create [--avd NAME] | talkback --serial S |
 diagnosis --serial S | check --serial S`. `create` builds the TalkBack AVD unless `--avd` names the stylus AVD.
 `talkback` and `diagnosis` run only on the TalkBack AVD and `check` on either; every device command refuses any
-other AVD (design section 8). The stylus AVD needs no setup step after `create`: its `check` reads static facts.
+other AVD. The stylus AVD needs no setup step after `create`: its `check` reads static facts.
 """
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ def talkback(serial: str) -> int:
 
 
 def diagnosis(serial: str) -> int:
-    """Switch TalkBack's Diagnosis mode on through Appium (spike-android Q3b steps 1-2).
+    """Switch TalkBack's Diagnosis mode on through Appium.
 
     Leaves an already-on switch untouched, so a second run changes nothing.
     """

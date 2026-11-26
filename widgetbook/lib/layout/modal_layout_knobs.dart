@@ -4,7 +4,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `ModalLayout` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01); each slot param is a [SlotPreset].
+/// stories; each slot param is a [SlotPreset].
 class ModalLayoutKnobs {
   const ModalLayoutKnobs({
     this.top = SlotPreset.slot,

@@ -1,5 +1,5 @@
 /// The built-in alias targets `transparent.black.<step>` and
-/// `transparent.white.<step>` (spec section 7.3): the 32 steps per color of
+/// `transparent.white.<step>`: the 32 steps per color of
 /// the `transparent/black` and `transparent/white` variables in the Base
 /// Colors collection of Figma file `wjRe9eL7863nMRfFats8jZ`, byte for byte,
 /// as `#RRGGBBAA`. No formula computes them; a theme cannot override them.

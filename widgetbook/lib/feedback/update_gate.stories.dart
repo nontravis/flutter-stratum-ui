@@ -16,7 +16,7 @@ part 'update_gate.stories.g.dart';
 /// exists only here (RL from main: never in the package).
 typedef UpdateGateBuilder = Widget Function(BuildContext, UpdateGateState);
 
-/// The slot names the gate's stand-in screens carry (US-03 FR-03).
+/// The slot names the gate's stand-in screens carry.
 const _forceUpdateScreen = 'force update screen';
 const _maintenanceScreen = 'maintenance screen';
 const _updateDialog = 'update dialog';
@@ -67,14 +67,14 @@ final class _StaticChecker implements UpdateChecker {
   Future<UpdateStatus> check() async => status;
 }
 
-/// One checker preset per [UpdateStatus] value (fo11/us04/fr01).
+/// One checker preset per [UpdateStatus] value.
 final _checkers = <RequiredPreset<UpdateChecker>>[
   for (final status in UpdateStatus.values)
     RequiredPreset(status.name, (context) => _StaticChecker(status)),
 ];
 
-/// The app's own screens, stood in as slots (US-03 FR-03; s01 "Slot
-/// stand-ins"): the content a caller passes in, so a slot stands in.
+/// The app's own screens, stood in as slots: the content a caller passes in, so
+/// a slot stands in.
 Widget _slotScreens(BuildContext context, UpdateGateState gate) =>
     switch (gate) {
       UpdateGateRequired() => const StratumSlot(name: _forceUpdateScreen),
