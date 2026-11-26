@@ -3,8 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `PageViewLayout.builder` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01); `itemCount` counts the slot pages the
-/// item builder builds.
+/// of its stories; `itemCount` counts the slot pages the item builder builds.
 class PageViewLayoutKnobs {
   const PageViewLayoutKnobs({
     required this.style,

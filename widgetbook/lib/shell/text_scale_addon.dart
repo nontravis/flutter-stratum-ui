@@ -1,7 +1,7 @@
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// The toolbar's text scale setting, with a link's factor held to the
-/// slider's range (fo11/us02/fr01).
+/// slider's range.
 ///
 /// Widgetbook's own addon decodes any number from a link, so a negative or
 /// not-a-number factor fails `TextScaler.linear`'s assert, and a huge one

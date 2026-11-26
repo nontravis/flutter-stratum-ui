@@ -3,8 +3,8 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `GridViewLayout.builder` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01); `itemCount` counts the slot
-/// placeholders the item builder builds.
+/// of its stories; `itemCount` counts the slot placeholders the item builder
+/// builds.
 class GridViewLayoutKnobs {
   const GridViewLayoutKnobs({
     required this.style,

@@ -62,7 +62,7 @@ context.showToast(
   ],
 );
 
-/// A look the app supplies, stood in as a slot (US-03 FR-03).
+/// A look the app supplies, stood in as a slot.
 Widget _slotLook(BuildContext context, StratumToastNotice notice) =>
     const StratumSlot(name: _lookSlot);
 
@@ -265,7 +265,7 @@ StratumToastNotice _noticeOf(
 );
 
 /// Every [FeedbackState] with and without an action, each a static
-/// [StratumToastPlainLook] under its label (US-01 FR-06 E07).
+/// [StratumToastPlainLook] under its label.
 Widget _variantsGrid() => CallbackReport(
   child: Builder(
     builder: (context) => ColumnLayout(

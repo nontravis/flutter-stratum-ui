@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 import '../kit/style_presets.dart';
 
-/// A label beside its field, in a row of two slot placeholders (fo11/us06/fr02).
+/// A label beside its field, in a row of two slot placeholders.
 class FormRowRecipe extends StatelessWidget {
   const FormRowRecipe({super.key});
 
@@ -16,8 +16,7 @@ class FormRowRecipe extends StatelessWidget {
   );
 }
 
-/// A media, title, and body above a row of actions, in a Card styled box
-/// (fo11/us06/fr02).
+/// A media, title, and body above a row of actions, in a Card styled box.
 class CardRecipe extends StatelessWidget {
   const CardRecipe({super.key});
 
@@ -44,8 +43,7 @@ class CardRecipe extends StatelessWidget {
   );
 }
 
-/// A leading slot, a title over a subtitle, and a trailing slot in one row
-/// (fo11/us06/fr02).
+/// A leading slot, a title over a subtitle, and a trailing slot in one row.
 class ListItemRecipe extends StatelessWidget {
   const ListItemRecipe({super.key});
 
@@ -67,7 +65,7 @@ class ListItemRecipe extends StatelessWidget {
   );
 }
 
-/// A leading slot, a title, and an actions slot in one row (fo11/us06/fr02).
+/// A leading slot, a title, and an actions slot in one row.
 class ToolbarRecipe extends StatelessWidget {
   const ToolbarRecipe({super.key});
 
@@ -83,8 +81,7 @@ class ToolbarRecipe extends StatelessWidget {
   );
 }
 
-/// A page with a header, a drawer on its start side, and a body
-/// (fo11/us06/fr02).
+/// A page with a header, a drawer on its start side, and a body.
 ///
 /// Needs bounded constraints, as every [PageLayout] does.
 class PageWithDrawerRecipe extends StatelessWidget {

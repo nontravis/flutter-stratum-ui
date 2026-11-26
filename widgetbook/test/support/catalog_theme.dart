@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 /// Reads the package's embedded default `theme.yaml` from disk and returns
-/// its four theme data, so catalog pages render the shipped default theme
-/// (fo11/us01/fr01).
+/// its four theme data, so catalog pages render the shipped default theme.
 ///
 /// Uses `dart:io`, so it runs on the VM only; Chrome-run tests never
 /// import this file.

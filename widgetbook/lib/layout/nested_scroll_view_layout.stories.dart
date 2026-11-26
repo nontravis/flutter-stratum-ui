@@ -66,7 +66,7 @@ final componentMeta = ComponentMeta(
 );
 
 /// The header sliver builders this page offers: the default one that builds
-/// a `SliverToBoxAdapter` of a named slot (fo11/us06/fr01).
+/// a `SliverToBoxAdapter` of a named slot.
 final _headerBuilders = <RequiredPreset<NestedScrollViewHeaderSliversBuilder>>[
   RequiredPreset(
     'Slot builder',

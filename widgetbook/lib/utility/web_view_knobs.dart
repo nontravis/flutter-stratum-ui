@@ -3,10 +3,10 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `StratumWebView` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01).
+/// stories.
 ///
 /// The callback fields are on/off switches; on reports the call under the
-/// view (s03 INV-9).
+/// view.
 class WebViewKnobs {
   const WebViewKnobs({
     required this.source,

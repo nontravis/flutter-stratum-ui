@@ -22,7 +22,7 @@ final SplitLayoutComponent = Component<SplitLayout, StoryArgs<SplitLayout>>(
   docsBuilder: componentMeta.docsBuilder,
   docComment:
       r'''Lays out its [panes] side by side along [axis], with a divider the
-EndUser drags between each two neighbors (FO-06-04 US-04).
+EndUser drags between each two neighbors.
 
 A null pane does not show, and the shown panes fill the split. Under
 [TextDirection.rtl] a horizontal split mirrors, so the first pane sits
@@ -33,7 +33,7 @@ target size ([TapTargetSize.minimumFor]) centered on the seam, shows a
 resize cursor on hover, and takes a drag along the axis, while a tap, a
 scroll, or a drag across the axis that starts there still reaches the
 pane under it; the divider is a Tab stop after every Tab stop of the
-pane before it, shows the FO-06 focus ring, steps 16 px by the arrow
+pane before it, shows the focus ring, steps 16 px by the arrow
 keys along the axis by screen direction, 64 px with Shift held, and
 goes to the start pane's minimum and maximum by Home and End; and it
 reads as a slider valued by the start pane's share of the split, with
@@ -43,8 +43,7 @@ divider takes a drag or focus or adds a slider node, while
 
 The split needs a bounded extent along [axis]. It builds on
 `MultiSplitView` of `multi_split_view` for its layout and its pane
-limits, and draws its own translucent hit layer over the seams
-(FO-06-04 INV-75).''',
+limits, and draws its own translucent hit layer over the seams.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $RecipeFormRow..$generatedName = 'RecipeFormRow',

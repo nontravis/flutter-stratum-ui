@@ -95,9 +95,8 @@ final _shadows = <Preset<List<BoxShadow>>>[
   Preset('shadow.6', (context) => context.theme.shadow.level6),
 ];
 
-/// The one story of the page, the one place with a knob per style field (s03
-/// INV-10). A Foundation page is no component page, so it carries no story
-/// set.
+/// The one story of the page, the one place with a knob per style field. A
+/// Foundation page is no component page, so it carries no story set.
 final $Playground = _Story(
   args: _knobs(),
   // The default setup rebuilds the sample on every knob change; keeping the

@@ -24,15 +24,14 @@ final StratumWebZoomComponent =
       docComment:
           r'''Lets the EndUser pinch to zoom a web app between [minScale] and
 [maxScale], pan it, and see it clipped to this widget's bounds; on
-Android, iOS, macOS, Windows, and Linux it builds [child] alone
-(CO-01-04 US-01).
+Android, iOS, macOS, Windows, and Linux it builds [child] alone.
 
 - In debug builds on every platform the constructor asserts that
   [minScale] is above 0 and [maxScale] is at least [minScale].
 - New limits that leave the zoom outside them ease it to the nearest
   limit about the viewport's center, at once under reduced motion; the
   center stays fixed only as far as the app's bounds allow, as a pinch
-  does (R16).
+  does.
 - It extends no component base, as [StratumSlot] does.''',
       stories: [
         $Playground..$generatedName = 'Playground',

@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per `SplitLayout` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01); `panes` counts the slot placeholders.
+/// stories; `panes` counts the slot placeholders.
 class SplitLayoutKnobs {
   const SplitLayoutKnobs({
     this.panes = 2,

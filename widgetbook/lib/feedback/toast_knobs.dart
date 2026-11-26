@@ -4,7 +4,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `StratumToastHost` constructor param, then one per
-/// `showToast` param, the `argsType` of its stories (fo11/us04/fr01).
+/// `showToast` param, the `argsType` of its stories.
 class ToastKnobs {
   const ToastKnobs({
     this.child = SlotPreset.slot,

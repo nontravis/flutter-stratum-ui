@@ -4,8 +4,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../shell/catalog_section.dart';
 import '../shell/window_size_addon.dart';
 
-/// The story names every component page uses, in display order
-/// (fo11/us03/fr02; s03 INV-4).
+/// The story names every component page uses, in display order.
 abstract final class StoryNames {
   static const playground = 'Playground';
   static const variants = 'Variants';
@@ -31,13 +30,12 @@ abstract final class StoryNames {
 const double _responsiveFrameWidth = 320;
 
 /// The state frames [accessibilityFrames] accepts, besides the three it
-/// always shows (s03 INV-5).
+/// always shows.
 const _stateFrameLabels = {'Loading', 'Error', 'Empty'};
 
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants (the five recipes on a `Layout` page),
-/// Responsive, Accessibility, then one or more `Example: ` stories
-/// (s03 INV-4).
+/// Responsive, Accessibility, then one or more `Example: ` stories.
 List<String> storySetProblems(Component component) {
   final names = [for (final story in component.stories) story.name];
   final fixed = [
@@ -118,7 +116,7 @@ const Size _accessibilityStageSize = Size(390, 480);
 
 /// The accessibility frames of a component page: `200% text`,
 /// `Right to left`, `Disabled` when [disabled] is set, then one frame per
-/// [states] key (`Loading`, `Error`, or `Empty`) (s03 INV-5).
+/// [states] key (`Loading`, `Error`, or `Empty`).
 ///
 /// Each frame's stage is bounded to [_accessibilityStageSize] and publishes
 /// that size as its `MediaQuery.size`, so a frame's overlays size and place
@@ -126,8 +124,7 @@ const Size _accessibilityStageSize = Size(390, 480);
 ///
 /// Throws an [ArgumentError] for a [states] key outside that set.
 ///
-/// Pass [disabled] only when the widget takes the shared `disabled` prop
-/// (RL10).
+/// Pass [disabled] only when the widget takes the shared `disabled` prop.
 Widget accessibilityFrames({
   required WidgetBuilder build,
   WidgetBuilder? disabled,

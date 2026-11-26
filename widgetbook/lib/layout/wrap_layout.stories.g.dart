@@ -28,7 +28,7 @@ come from the base class.
 width, wraps into runs, and scrolls vertically.
 
 [maxRuns], [maxChildren], and [overflowBuilder] cut the wrap and count
-what they hide (FO-06-01 US-05). With all three null the wrap builds
+what they hide. With all three null the wrap builds
 Flutter's [Wrap], unchanged; otherwise it lays out by [Wrap]'s run rules
 and cuts its children. A limit or [overflowBuilder] cannot go with
 `scroll`.''',

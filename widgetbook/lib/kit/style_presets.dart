@@ -3,8 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'preset.dart';
 
 /// The styles a layout `style` knob and a `WidgetStyle` `customStyle` knob
-/// offer, built from theme tokens so no layout page writes a raw style field
-/// (s03 INV-10).
+/// offer, built from theme tokens so no layout page writes a raw style field.
 final List<Preset<WidgetStyle>> widgetStylePresets = [
   const Preset.none(),
   Preset(

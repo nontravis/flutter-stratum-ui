@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import '../kit/preset.dart';
 
 /// One field per field of `WidgetStyle`, in its order, the `argsType` of the
-/// WidgetStyle playground (fo11/us05/fr02).
+/// WidgetStyle playground.
 ///
 /// A field whose style value is no scalar takes the nearest knob: a number for
 /// the box edges, border, radius, and blur (0 = none), a [Preset] for a

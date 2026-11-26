@@ -4,7 +4,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/toolbar_locale.dart';
 import 'package:url_launcher/link.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// Links the component's Figma page, or says it has none (fo11/us03/fr01).
+/// Links the component's Figma page, or says it has none.
 class FigmaLinkDocBlock extends DocBlock {
   const FigmaLinkDocBlock(this.figma, {super.key});
 

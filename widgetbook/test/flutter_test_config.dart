@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dar
 
 /// Runs every catalog test with a Google Fonts family lookup that answers
 /// the bare family name and starts no fetch, so no test reaches the
-/// network (fo10/us06/fr01, mirrored from the package's own test config).
+/// network; mirrored from the package's own test config.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   GoogleFontsLookup.family = (name, {required weight, required style}) => name;
   ThemeParse.run = (base, layers) async => parseThemeValues(

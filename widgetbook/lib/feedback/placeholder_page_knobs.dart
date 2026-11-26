@@ -2,7 +2,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `StratumPlaceholderPage` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01).
+/// of its stories.
 class PlaceholderPageKnobs {
   const PlaceholderPageKnobs({
     required this.title,

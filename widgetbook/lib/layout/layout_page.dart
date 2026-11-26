@@ -178,8 +178,7 @@ ScrollPhysics? _neverPhysics(BuildContext context) =>
     const NeverScrollableScrollPhysics();
 
 /// The `itemBuilder` knob of a scroll layout: the default slot builder that
-/// names each item by its index, then one that counts from zero
-/// (fo11/us06/fr01).
+/// names each item by its index, then one that counts from zero.
 final List<RequiredPreset<Widget? Function(BuildContext, int)>>
 slotItemBuilders = [
   RequiredPreset(
@@ -253,7 +252,7 @@ final List<Preset<ScrollFocusStyle>> scrollFocusStylePresets = [
 ];
 
 /// The scroll-view knob pairs that Flutter and the layouts assert on, each
-/// resolved once for every page (fo11/us04/fr01; us06/fr01).
+/// resolved once for every page.
 ///
 /// A Playground never builds an asserting pair: `primary` drops beside an
 /// explicit controller, the item-extent knobs keep one by priority

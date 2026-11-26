@@ -26,9 +26,9 @@ typography, and shadow, each row with its name and a sample drawn with its
 value.
 
 Reads the theme data and mode that the catalog toolbar sets, in `build`,
-and holds no token value of its own, so a toolbar change redraws every row
-(fo11/us05/fr01; s03 INV-12). The color group lists the names of the
-generated color listing `StratumColorTokens.byName`.''',
+and holds no token value of its own, so a toolbar change redraws every row.
+The color group lists the names of the generated color listing
+`StratumColorTokens.byName`.''',
   stories: [$Tokens..$generatedName = 'Tokens'],
 );
 typedef TokensPageScenario = Scenario<TokensPage, TokensPageArgs>;

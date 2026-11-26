@@ -4,8 +4,8 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `ListViewLayout.builder` constructor param, the `argsType`
-/// of its stories (fo11/us04/fr01); `itemCount` counts the slot
-/// placeholders the item builder builds.
+/// of its stories; `itemCount` counts the slot placeholders the item builder
+/// builds.
 class ListViewLayoutKnobs {
   const ListViewLayoutKnobs({
     required this.style,

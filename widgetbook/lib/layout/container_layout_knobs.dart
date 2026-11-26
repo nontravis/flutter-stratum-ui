@@ -4,7 +4,7 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `ContainerLayout` constructor param, the `argsType` of its
-/// stories (fo11/us04/fr01).
+/// stories.
 class ContainerLayoutKnobs {
   const ContainerLayoutKnobs({
     required this.style,

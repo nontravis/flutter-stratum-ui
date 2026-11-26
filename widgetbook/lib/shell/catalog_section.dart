@@ -1,5 +1,5 @@
 /// One top-level section of the catalog tree, in the fixed display order
-/// Foundation to Overlay (fo11/us01/fr02; s03 INV-1).
+/// Foundation to Overlay.
 enum CatalogSection {
   foundation('Foundation'),
   layout('Layout'),
@@ -15,7 +15,7 @@ enum CatalogSection {
   const CatalogSection(this.label);
 
   /// The section's tree-folder name, equal to the first path segment every
-  /// page under it carries (s03 INV-2).
+  /// page under it carries.
   final String label;
 
   /// The section whose [label] equals [segment], or null when the segment is

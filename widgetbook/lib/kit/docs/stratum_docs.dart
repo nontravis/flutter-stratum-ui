@@ -4,7 +4,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// Returns the docs node of a component page in the order of s03 INV-3.
+/// Returns the docs node of a component page, its blocks in a fixed order.
 ///
 /// Pass the page's Playground args as [args].
 DocsBuilderFunction stratumDocs(

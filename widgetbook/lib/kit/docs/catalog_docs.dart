@@ -1,4 +1,4 @@
-/// The hand-written docs of one component page (fo11/us03/fr01).
+/// The hand-written docs of one component page.
 final class CatalogDocs {
   const CatalogDocs({
     required this.figma,

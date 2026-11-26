@@ -74,7 +74,7 @@ the list reported through [onReorderItem], and the next frame ends the
 same way at once. A reorder key or a screen reader's move during a drag
 ends it the same way before it moves; while a dropped item settles, it
 completes the drop at once — one [onReorderItem], the item in its new
-slot, no second [onReorderEnd] — then moves (R52).''',
+slot, no second [onReorderEnd] — then moves.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $RecipeFormRow..$generatedName = 'RecipeFormRow',

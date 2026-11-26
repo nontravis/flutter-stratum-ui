@@ -8,7 +8,7 @@ import 'package:stratum_ui_widgetbook/shell/catalog_tree.dart';
 import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// One stub page per named section, each with one stub story (s03 INV-2).
+/// One stub page per named section, each with one stub story.
 Component _stub(String name, CatalogSection section) => Component(
   name: name,
   path: section.label,
@@ -152,7 +152,7 @@ void main() {
         name: 'Primary',
         // The Toast story builds a StratumSlot, a Utility widget, inside the
         // Feedback section: nesting across categories must not add a second
-        // tree entry (s03 INV-2).
+        // tree entry.
         builder: (_, _) =>
             const SizedBox(child: StratumSlot(name: 'nested slot')),
       );
@@ -176,7 +176,7 @@ void main() {
       expect(find.byType(StratumSlot), findsOneWidget);
       expect(find.text('Toast'), findsOneWidget);
       expect(find.text('Slot'), findsOneWidget);
-      // INV-1 order: Utility (third section) sits above Feedback (seventh).
+      // Section order: Utility (third section) sits above Feedback (seventh).
       final utility = tester.getTopLeft(find.text('Utility')).dy;
       final slotDy = tester.getTopLeft(find.text('Slot')).dy;
       final feedback = tester.getTopLeft(find.text('Feedback')).dy;
