@@ -379,12 +379,15 @@ beside `style`, which draws the box.
   it. `transition` is `SwapTransition.crossFade`, `.fadeThrough`, `.sharedAxisHorizontal`, `.sharedAxisVertical`,
   `.sharedAxisScaled`, or `.scale`; with none it takes the theme's `animation.swap`, `crossFade` in the package
   default, and a `transition` you name replaces that pick alone. It runs over the theme's default motion level (125 ms
-  in the package default) on its `standard` curve; `duration` and `curve` each replace one of them. The three shared
-  axes slide the new child in from the end edge, mirrored under right-to-left text; `reverse: true` runs them
+  in the package default) on its `standard` curve; `duration` and `curve` each replace one of them.
+  `sharedAxisHorizontal` slides the new child in from the end edge, mirrored under right-to-left text;
+  `sharedAxisVertical` slides it up from below; `sharedAxisScaled` scales it in. `reverse: true` runs those three
   backward, and the other transitions ignore it. Nothing paints behind the children. `style` paints the box as a box
   layout does, with its padding fixed while the size moves; its `alignment` anchors the box and both children, top
-  start by default. A new child that arrives mid-swap enters with no jump while every leaving child leaves from where
-  it is. Under reduced motion every transition cross-fades in place and the box takes the new size at once.
+  start by default, and the box still hugs the child. A new child that arrives mid-swap enters with no jump while every
+  leaving child, the one that was entering included, only leaves from where it is. A change of transition, duration,
+  curve, text direction, or `reverse` made mid-swap waits for the swap to end. Under reduced motion every transition cross-fades
+  in place and the box takes the new size at once, clipping the leaving child to it.
 
 ## Modal layout
 

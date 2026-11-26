@@ -578,6 +578,29 @@ void main() {
       expect(find.text('open'), findsOneWidget);
     });
 
+    testWidgets('a toggle back mid-fade turns the fade from where it is, '
+        'with no jump', (tester) async {
+      await tester.pumpWidget(_fadingHost(const _Button()));
+      await tester.pumpWidget(_fadingHost(const _Button(disabled: true)));
+      await tester.pump(_midFade);
+      var opacity = _paintedOpacityOf(tester, find.byType(_Button));
+      expect(opacity, inExclusiveRange(0.5, 1.0));
+
+      await tester.pumpWidget(_fadingHost(const _Button()));
+      expect(
+        _paintedOpacityOf(tester, find.byType(_Button)),
+        closeTo(opacity, 0.01),
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final now = _paintedOpacityOf(tester, find.byType(_Button));
+        expect(now, greaterThanOrEqualTo(opacity), reason: 'frame $i');
+        opacity = now;
+      }
+      await tester.pumpAndSettle();
+      expect(_paintedOpacityOf(tester, find.byType(_Button)), 1.0);
+    });
+
     testWidgets('with no theme above, an enabled build fades on the package '
         'default duration', (tester) async {
       await tester.pumpWidget(

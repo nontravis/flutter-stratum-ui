@@ -34,6 +34,13 @@ Duration reverseDurationOf(AnimationStyle style) =>
 /// [AnimationStyle] that sets none.
 Curve curveOf(AnimationStyle style) => style.curve ?? Curves.easeInOutSine;
 
+/// Holds a curved value inside 0 to 1, the only range the transitions of
+/// the `animations` package and of Flutter take into their own curves:
+/// chain it after a curve that overshoots, such as [Curves.easeOutBack].
+const Animatable<double> unitRange = Animatable.fromCallback(_toUnit);
+
+double _toUnit(double value) => clampDouble(value, 0, 1);
+
 /// The Flutter builder [type] delegates to on [platform]: for
 /// [ScreenTransitionType.platform] the builder of
 /// `const PageTransitionsTheme()`, or Flutter's zoom where that map names
@@ -303,19 +310,21 @@ Widget buildScreenTransition<T>(
       return child;
     case ScreenTransitionType.fadeThrough:
       if (reduced) return FadeTransition(opacity: curved, child: child);
+      final unit = _unitTweenOf(resolved);
       return FadeThroughPageTransitionsBuilder(
         fillColor: Theme.of(context).canvasColor,
       ).buildTransitions<T>(
         route,
         context,
-        curved,
-        secondaryAnimation.drive(tween),
+        animation.drive(unit),
+        secondaryAnimation.drive(unit),
         child,
       );
     case ScreenTransitionType.sharedAxisHorizontal ||
         ScreenTransitionType.sharedAxisVertical ||
         ScreenTransitionType.sharedAxisScaled:
       if (reduced) return FadeTransition(opacity: curved, child: child);
+      final unit = _unitTweenOf(resolved);
       return SharedAxisPageTransitionsBuilder(
         transitionType: switch (type) {
           ScreenTransitionType.sharedAxisVertical =>
@@ -328,8 +337,8 @@ Widget buildScreenTransition<T>(
       ).buildTransitions<T>(
         route,
         context,
-        curved,
-        secondaryAnimation.drive(tween),
+        animation.drive(unit),
+        secondaryAnimation.drive(unit),
         child,
       );
   }
@@ -453,16 +462,15 @@ DelegatedTransitionBuilder _outgoingHalf(
   );
 };
 
-/// [animation] on the caller's [curve], else unchanged: with no caller
-/// curve, or while a pop [gesture] drives the Flutter builder's own linear
-/// tracking (cupertino/route.dart:238-240).
+/// [animation] on the caller's [curve], held inside 0 to 1, else
+/// unchanged: with no caller curve, or while a pop [gesture] drives the
+/// Flutter builder's own linear tracking (cupertino/route.dart:238-240).
 Animation<double> _onCallerCurve(
   Animation<double> animation,
   Curve? curve, {
   required bool gesture,
-}) => curve == null || gesture
-    ? animation
-    : animation.drive(_curveTweenOf(curve));
+}) =>
+    curve == null || gesture ? animation : animation.drive(_unitTweenOf(curve));
 
 /// A joined slide for a route with no current page: this route's page
 /// comes in by [incoming] on [animation] and leaves by [outgoing] on
@@ -500,3 +508,10 @@ final _curveTweens = Expando<CurveTween>('curveTweens');
 /// [curve]'s [CurveTween], built on its first use.
 CurveTween _curveTweenOf(Curve curve) =>
     _curveTweens[curve] ??= CurveTween(curve: curve);
+
+/// The one [unitRange] tween of each curve, kept as [_curveTweens] is.
+final _unitTweens = Expando<Animatable<double>>('unitTweens');
+
+/// [curve]'s tween held inside 0 to 1, built on its first use.
+Animatable<double> _unitTweenOf(Curve curve) =>
+    _unitTweens[curve] ??= unitRange.chain(_curveTweenOf(curve));

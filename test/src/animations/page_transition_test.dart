@@ -715,6 +715,35 @@ void main() {
     );
   });
 
+  for (final type in [
+    ScreenTransitionType.fadeThrough,
+    ScreenTransitionType.sharedAxisHorizontal,
+    ScreenTransitionType.sharedAxisVertical,
+    ScreenTransitionType.sharedAxisScaled,
+    ScreenTransitionType.platform,
+    ScreenTransitionType.cupertino,
+  ]) {
+    testWidgets('an overshooting caller curve: $type pushes and pops with no '
+        'error on any frame', (tester) async {
+      final route = await _push(
+        tester,
+        type: type,
+        curve: Curves.easeOutBack,
+        opaque: true,
+        child: const SizedBox(key: ValueKey('page')),
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(tester.takeException(), isNull, reason: 'push frame $i');
+      }
+      route.navigator!.pop();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(tester.takeException(), isNull, reason: 'pop frame $i');
+      }
+    });
+  }
+
   testWidgets('fo05/us05/fr03/e01: a caller curve drives the Flutter motion of '
       'cupertino too', (tester) async {
     await _push(

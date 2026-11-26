@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:animations/animations.dart' show SharedAxisTransition;
-import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/rendering.dart' show ClipRectLayer, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -547,6 +547,37 @@ void main() {
       expect(_opacity(tester, _c), 0);
       await tester.pumpAndSettle();
     });
+
+    for (final transition in [SwapTransition.crossFade, SwapTransition.scale]) {
+      for (final reverse in [false, true]) {
+        testWidgets('${transition.name}, reverse $reverse: a child that was '
+            'entering only leaves, from where it is, once a newer child '
+            'arrives', (tester) async {
+          Widget swap(Key key) => _host(
+            Swap(transition: transition, reverse: reverse, child: _box(key)),
+          );
+          await _swap(tester, swap(_a), swap(_b));
+          await tester.pump(const Duration(milliseconds: 50));
+          var opacity = _opacity(tester, _b);
+          var width = _paintedWidth(tester, _b);
+
+          await tester.pumpWidget(swap(_c));
+          expect(_opacity(tester, _b), closeTo(opacity, 0.02));
+          for (var i = 0; i < 13; i++) {
+            await tester.pump(const Duration(milliseconds: 10));
+            if (find.byKey(_b).evaluate().isEmpty) break;
+            final nowOpacity = _opacity(tester, _b);
+            final nowWidth = _paintedWidth(tester, _b);
+            expect(nowOpacity, lessThanOrEqualTo(opacity), reason: 'frame $i');
+            expect(nowWidth, lessThanOrEqualTo(width + 1e-6));
+            opacity = nowOpacity;
+            width = nowWidth;
+          }
+          await tester.pumpAndSettle();
+          expect(find.byKey(_b), findsNothing);
+        });
+      }
+    }
   });
 
   group('Swap duration and curve', () {
@@ -585,6 +616,147 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byKey(_a), findsNothing);
     });
+
+    for (final transition in [
+      SwapTransition.fadeThrough,
+      SwapTransition.sharedAxisHorizontal,
+      SwapTransition.sharedAxisVertical,
+      SwapTransition.sharedAxisScaled,
+    ]) {
+      testWidgets('an overshooting curve: ${transition.name} builds every '
+          'frame of the swap with no error', (tester) async {
+        Widget swap(Key key) => _host(
+          Swap(
+            transition: transition,
+            curve: Curves.easeOutBack,
+            child: _box(key),
+          ),
+        );
+        await _swap(tester, swap(_a), swap(_b));
+        for (var i = 0; i < 13; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          expect(tester.takeException(), isNull, reason: 'frame $i');
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(_a), findsNothing);
+        expect(find.byKey(_b), findsOneWidget);
+      });
+    }
+
+    testWidgets('reverse with an asymmetric curve keeps both children in '
+        'step with the box', (tester) async {
+      Widget swap(Key key, double width) => _host(
+        Swap(
+          curve: Curves.easeOut,
+          reverse: true,
+          child: _box(key, width: width),
+        ),
+      );
+      await _swap(tester, swap(_a, 100), swap(_b, 60));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+        final progress = (100 - _size(tester).width) / 40;
+        expect(_opacity(tester, _b), closeTo(progress, 0.02), reason: '$i');
+        expect(_opacity(tester, _a), closeTo(1 - progress, 0.02));
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('reverse turned on by a child that arrives mid-swap keeps the '
+        'new child in step with the box', (tester) async {
+      Widget swap(Key key, double width, {bool reverse = false}) => _host(
+        Swap(
+          curve: Curves.easeOut,
+          reverse: reverse,
+          child: _box(key, width: width),
+        ),
+      );
+      await _swap(tester, swap(_a, 60), swap(_b, 100));
+      await tester.pump(const Duration(milliseconds: 30));
+
+      await tester.pumpWidget(swap(_c, 20, reverse: true));
+      final from = _size(tester).width;
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 25));
+        final progress = (from - _size(tester).width) / (from - 20);
+        expect(_opacity(tester, _c), closeTo(progress, 0.02), reason: '$i');
+      }
+      await tester.pumpAndSettle();
+    });
+
+    // Reduced motion turned on in the same build applies at once, and the
+    // reverse flag with it, so the swap of the third child runs backward.
+    for (final reduced in [false, true]) {
+      testWidgets('reverse turned on by a child that arrives mid-swap, '
+          'reduced motion turned on $reduced: the child that was entering '
+          'only leaves, from where it is', (tester) async {
+        Widget swap(Key key, {bool reverse = false, bool reduced = false}) =>
+            _host(
+              Swap(reverse: reverse, child: _box(key)),
+              reduced: reduced,
+            );
+        await _swap(tester, swap(_a), swap(_b));
+        await tester.pump(const Duration(milliseconds: 50));
+        var opacity = _opacity(tester, _b);
+
+        await tester.pumpWidget(swap(_c, reverse: true, reduced: reduced));
+        expect(_opacity(tester, _b), closeTo(opacity, 0.02));
+        for (var i = 0; i < 13; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          if (find.byKey(_b).evaluate().isEmpty) break;
+          final now = _opacity(tester, _b);
+          expect(now, lessThanOrEqualTo(opacity), reason: 'frame $i');
+          opacity = now;
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(_b), findsNothing);
+      });
+    }
+
+    testWidgets('a transition or curve change mid-swap moves no child, and '
+        'the next swap takes it', (tester) async {
+      Widget swap(
+        Key key, {
+        SwapTransition transition = SwapTransition.crossFade,
+        Curve? curve,
+      }) => _host(
+        Swap(
+          transition: transition,
+          curve: curve,
+          child: _box(key, width: key == _a ? 100 : 60),
+        ),
+      );
+      List<double> now() => [
+        _opacity(tester, _a),
+        _opacity(tester, _b),
+        _at(tester, _a).dx,
+        _at(tester, _b).dx,
+        _size(tester).width,
+      ];
+      await _swap(tester, swap(_a), swap(_b));
+      await tester.pump(const Duration(milliseconds: 25));
+      final before = now();
+
+      await tester.pumpWidget(
+        swap(
+          _b,
+          transition: SwapTransition.sharedAxisHorizontal,
+          curve: Curves.linear,
+        ),
+      );
+      final after = now();
+      for (var i = 0; i < before.length; i++) {
+        expect(after[i], closeTo(before[i], 0.01), reason: 'value $i');
+      }
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        swap(_c, transition: SwapTransition.sharedAxisHorizontal),
+      );
+      await tester.pump(_half);
+      expect(find.byType(SharedAxisTransition), findsWidgets);
+      await tester.pumpAndSettle();
+    });
   });
 
   group('Swap under reduced motion', () {
@@ -609,6 +781,28 @@ void main() {
       await tester.pump(_half);
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byKey(_a), findsNothing);
+    });
+
+    testWidgets('the larger leaving child paints only inside the new box', (
+      tester,
+    ) async {
+      Widget swap(Key key, double width) => _host(
+        Swap(
+          child: _box(key, width: width, height: width / 5),
+        ),
+        reduced: true,
+      );
+      await _swap(tester, swap(_a, 100), swap(_b, 60));
+      await tester.pump(const Duration(milliseconds: 30));
+
+      expect(find.byKey(_a), findsOneWidget);
+      final clips = [
+        for (final layer in tester.layers.whereType<ClipRectLayer>())
+          layer.clipRect?.size,
+      ];
+      expect(clips, contains(const Size(60, 12)));
+      await tester.pumpAndSettle();
+      expect(tester.layers.whereType<ClipRectLayer>(), isEmpty);
     });
   });
 
@@ -661,6 +855,75 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(tester.getCenter(find.byKey(_b)), center);
+    });
+
+    testWidgets('an aligned style with no size hugs the child and resizes '
+        'through the swap', (tester) async {
+      const style = WidgetStyle(
+        alignment: Alignment.center,
+        backgroundColor: Color(0xFFEEEEEE),
+      );
+      await _swap(
+        tester,
+        _host(Swap(style: style, child: _box(_a))),
+        _host(Swap(style: style, child: _box(_b, width: 60, height: 20))),
+      );
+      expect(_size(tester), const Size(100, 40));
+      await tester.pump(_half);
+      expect(_size(tester).width, inExclusiveRange(60, 100));
+      expect(_size(tester).height, inExclusiveRange(20, 40));
+      final center = tester.getCenter(find.byType(Swap));
+      expect(tester.getCenter(find.byKey(_b)), center);
+
+      await tester.pumpAndSettle();
+      expect(_size(tester), const Size(60, 20));
+    });
+
+    testWidgets('an alignment set only in a window-size override anchors '
+        'both children at that size', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1300, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final style = const WidgetStyle(
+        width: 200,
+        height: 100,
+      ).at(desktop: const WidgetStyle(alignment: Alignment.center));
+      Widget swap(Widget child) => WindowSizeScope(
+        child: _host(Swap(style: style, child: child)),
+      );
+      await _swap(
+        tester,
+        swap(_box(_a)),
+        swap(_box(_b, width: 60, height: 20)),
+      );
+      final center = tester.getCenter(find.byType(Swap));
+      await tester.pump(_half);
+      expect(tester.getCenter(find.byKey(_a)), center);
+      expect(tester.getCenter(find.byKey(_b)), center);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(find.byKey(_b)), center);
+    });
+
+    testWidgets('parent constraints that narrow mid-swap clamp the box at '
+        'once, and ones that widen let it ease on', (tester) async {
+      Widget swap(Key key, double maxWidth) => _host(
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Swap(child: _box(key, width: key == _a ? 60 : 100)),
+        ),
+      );
+      await _swap(tester, swap(_a, 400), swap(_b, 400));
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(_size(tester).width, inExclusiveRange(60, 100));
+
+      await tester.pumpWidget(swap(_b, 50));
+      expect(_size(tester).width, 50);
+      await tester.pumpWidget(swap(_b, 400));
+      expect(_size(tester).width, lessThan(100));
+      await tester.pumpAndSettle();
+      expect(_size(tester).width, 100);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -1176,6 +1439,26 @@ void main() {
       await tester.pump();
       expect(_entryNodes(tester), hasLength(1));
       expect(nodes.map(_isDisposed), [true, false]);
+    });
+
+    testWidgets('a swap removed mid-swap, with focus in its outgoing child, '
+        'disposes every entry node with no error', (tester) async {
+      final out = _node('out');
+      Widget host(Widget child) => _host(Swap(child: child));
+      await tester.pumpWidget(
+        host(Focus(key: _a, focusNode: out, child: _box(_c))),
+      );
+      await tester.pumpAndSettle();
+      out.requestFocus();
+      await tester.pump();
+      await tester.pumpWidget(host(_box(_b)));
+      final nodes = _entryNodes(tester);
+      expect(nodes, hasLength(2));
+
+      await tester.pumpWidget(_host(const SizedBox()));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(nodes.map(_isDisposed), everyElement(isTrue));
     });
   });
 }

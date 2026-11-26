@@ -16,7 +16,7 @@ import 'package:flutter/rendering.dart'
         RenderAligningShiftedBox,
         RenderBoxContainerDefaultsMixin;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
-    show curveOf, durationOf;
+    show curveOf, durationOf, unitRange;
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart'
     show firstTabStopIn;
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -26,11 +26,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// A child of a new key or type starts a swap; a rebuild that keeps both
 /// moves nothing. The motion runs over the theme's default level on its
-/// `standard` curve and paints no color behind the children. Under reduced
-/// motion every transition cross-fades in place and the box takes the new
-/// size at once. [style] paints the box as a box layout paints its own;
-/// its `alignment` anchors the box and both children, top start by
-/// default.
+/// `standard` curve and paints no color behind the children; a change of
+/// transition, duration, curve, text direction, or [reverse] made while a
+/// swap runs waits for it to end. Under reduced motion every transition
+/// cross-fades in place and the box takes the new size at once. [style]
+/// paints the box as a box layout paints its own; its `alignment` anchors
+/// the box and both children, top start by default.
 class Swap extends StatefulWidget {
   const new({
     super.key,
@@ -71,11 +72,23 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
   /// 0 at the start of a swap, 1 once the box has its new size.
   late final AnimationController _resize;
 
-  /// The curve of the swap, both for the size and for the children.
+  /// The curve of the box size.
   final _curveTween = CurveTween(curve: Curves.easeInOutSine);
 
   /// The size's progress through the curve.
   late final Animation<double> _progress = _resize.drive(_curveTween);
+
+  /// The curve of the children: the box's, mirrored under [_reverse],
+  /// where the switcher runs their controllers backward, so the children
+  /// keep in step with the box.
+  final _childTween = CurveTween(curve: Curves.easeInOutSine);
+
+  /// [_childTween] held inside 0 to 1 for the package's transitions.
+  late final Animatable<double> _unitChildTween = unitRange.chain(_childTween);
+
+  /// Each entry's presence, by its primary controller, so it outlives a
+  /// change of wrapper.
+  final _presences = Expando<_Presence>('presences');
 
   /// Takes focus when focus sat inside content that leaves; Tab skips it.
   final _swapNode = FocusNode(debugLabel: 'Swap', skipTraversal: true);
@@ -101,6 +114,12 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
 
   var _reduced = false;
   bool? _rtl;
+
+  /// [Swap.reverse] as the swap in force runs it.
+  var _reverse = false;
+
+  /// The style's alignment, resolved for the window size at the last build.
+  AlignmentGeometry _alignment = AlignmentDirectional.topStart;
 
   /// How many swaps have started; the size layer takes its start size at
   /// each.
@@ -129,7 +148,9 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
     if (_entryNodes.values.any((node) => node.hasFocus)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _handOff());
     }
-    if (!_reduced) _resize.forward(from: 0);
+    // It runs under reduced motion too: the box then takes the new size at
+    // once but clips until the leaving child is gone.
+    _resize.forward(from: 0);
   }
 
   @override
@@ -144,12 +165,18 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
 
   /// Takes the transition from the theme's `swap`, and the duration and the
   /// curve from its `defaultStyle`, unless this instance sets them.
+  ///
+  /// While a swap runs, a change waits for the first build after it ends,
+  /// which a new child's swap always starts with, so no child jumps; a
+  /// change of reduced motion applies at once.
   void _applyMotion() {
+    final reduced = context.reducesMotion;
+    if (_resize.isAnimating && reduced == _reduced) return;
+    _reduced = reduced;
     final animation =
         StratumThemeApplication.maybeOf(context)?.animation ??
         StratumAnimation.packageDefault;
     final style = animation.defaultStyle;
-    _reduced = context.reducesMotion;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final transition = _reduced
         ? SwapTransition.crossFade
@@ -161,13 +188,12 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
       _rtl = rtl;
     }
     _duration = widget.duration ?? durationOf(style);
-    _curveTween.curve = widget.curve ?? curveOf(style);
+    final curve = widget.curve ?? curveOf(style);
+    _curveTween.curve = curve;
+    _reverse = widget.reverse;
+    _childTween.curve = _reverse ? curve.flipped : curve;
     _resize.duration = _duration;
-    if (_reduced) _resize.value = 1;
   }
-
-  AlignmentGeometry get _alignment =>
-      widget.style?.alignment ?? AlignmentDirectional.topStart;
 
   /// Wraps an entry in [transition], whose axis [rtl] text mirrors.
   ///
@@ -181,10 +207,18 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
     Animation<double> secondary,
   ) {
     final child = KeyedSubtree(key: GlobalObjectKey(primary), child: content);
-    final entering = primary.drive(_curveTween);
-    final leaving = secondary.drive(_curveTween);
+    final presence = _presences[primary] ??= _Presence(
+      first: primary,
+      next: secondary,
+      curve: _childTween,
+    );
+    final entering = primary.drive(_unitChildTween);
+    final leaving = secondary.drive(_unitChildTween);
     return switch (transition) {
-      SwapTransition.crossFade => _fade(entering, leaving, child),
+      SwapTransition.crossFade => FadeTransition(
+        opacity: presence,
+        child: child,
+      ),
       SwapTransition.fadeThrough => FadeThroughTransition(
         animation: entering,
         secondaryAnimation: leaving,
@@ -212,36 +246,12 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
         leaving,
         child,
       ),
-      SwapTransition.scale => _scale(entering, leaving, child),
+      SwapTransition.scale => FadeTransition(
+        opacity: presence,
+        child: ScaleTransition(scale: presence.drive(_scaleIn), child: child),
+      ),
     };
   }
-
-  /// Fades in by [entering] and out by [leaving]; the two multiply, so an
-  /// entry that turns from entering to leaving fades on from its opacity.
-  Widget _fade(
-    Animation<double> entering,
-    Animation<double> leaving,
-    Widget child,
-  ) => FadeTransition(
-    opacity: entering,
-    child: FadeTransition(opacity: ReverseAnimation(leaving), child: child),
-  );
-
-  Widget _scale(
-    Animation<double> entering,
-    Animation<double> leaving,
-    Widget child,
-  ) => _fade(
-    entering,
-    leaving,
-    ScaleTransition(
-      scale: entering.drive(Tween(begin: _scaleFrom, end: 1.0)),
-      child: ScaleTransition(
-        scale: leaving.drive(Tween(begin: 1.0, end: _scaleFrom)),
-        child: child,
-      ),
-    ),
-  );
 
   /// The shared axis of [type]. [SharedAxisTransition] reads no text
   /// direction, so right-to-left text flips the slide and flips the child
@@ -323,29 +333,80 @@ class _SwapState extends State<Swap> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    focusNode: _swapNode,
-    includeSemantics: false,
-    child: ContainerLayout(
-      style: widget.style,
-      child: _SwapSize(
-        progress: _progress,
-        swaps: _swaps,
-        alignment: _alignment,
-        child: PageTransitionSwitcher(
-          duration: _duration,
-          reverse: widget.reverse,
-          transitionBuilder: _builder,
-          layoutBuilder: _layout,
-          child: widget.child,
+  Widget build(BuildContext context) {
+    final style = widget.style?.resolvedIn(context);
+    _alignment = style?.alignment ?? AlignmentDirectional.topStart;
+    return Focus(
+      focusNode: _swapNode,
+      includeSemantics: false,
+      // The swap places the box and both children at the alignment itself;
+      // the box layout would align by filling its parent.
+      child: ContainerLayout(
+        style: style?.copyWith(alignment: null),
+        child: _SwapSize(
+          progress: _progress,
+          swap: _resize,
+          atOnce: _reduced,
+          swaps: _swaps,
+          alignment: _alignment,
+          child: PageTransitionSwitcher(
+            duration: _duration,
+            reverse: _reverse,
+            transitionBuilder: _builder,
+            layoutBuilder: _layout,
+            child: widget.child,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The scale a [SwapTransition.scale] child enters from and leaves to.
-const _scaleFrom = 0.8;
+/// The scale a [SwapTransition.scale] child grows from as it shows, from
+/// 0.8 to full size.
+final _scaleIn = Tween<double>(begin: 0.8, end: 1);
+
+/// How much of an entry shows, from 0 to 1: its entering progress times
+/// what is left of its leaving, both on [curve].
+///
+/// From the moment the entry starts leaving, by its secondary controller
+/// running forward or, under `reverse`, its primary running backward, its
+/// entering progress holds where it is, so it only fades from there.
+class _Presence extends CompoundAnimation<double> {
+  new({required super.first, required super.next, required this.curve}) {
+    first.addStatusListener(_onStatus);
+    next.addStatusListener(_onStatus);
+  }
+
+  final Animatable<double> curve;
+
+  /// The factor that stopped when the entry started leaving, the one its
+  /// leaving controller does not drive; null before.
+  double? _held;
+
+  /// Whether the secondary controller drives the leaving; else the primary
+  /// does.
+  var _leavesBySecondary = true;
+
+  double get _entered => curve.transform(first.value);
+
+  double get _unleft => 1 - curve.transform(next.value);
+
+  void _onStatus(AnimationStatus _) {
+    if (_held != null) return;
+    final bySecondary = next.status == AnimationStatus.forward;
+    if (!bySecondary && first.status != AnimationStatus.reverse) return;
+    _held = bySecondary ? _entered : _unleft;
+    _leavesBySecondary = bySecondary;
+  }
+
+  @override
+  double get value {
+    final held = _held;
+    if (held == null) return _entered * _unleft;
+    return held * (_leavesBySecondary ? _unleft : _entered);
+  }
+}
 
 /// The key of the newest entry: the largest of the switcher's own
 /// `ValueKey`s, whose value is an `int` that grows by one per swap. Under
@@ -521,18 +582,26 @@ class _RenderSwapStack extends RenderBox
 /// Sizes itself from the size it had at the last swap to its child's size,
 /// by [progress], and places the child at [alignment].
 ///
-/// With [progress] at 1 it takes its child's size in the same frame. While
-/// [progress] is below 1 it clips to its own box, so a child that slides
-/// or overhangs the shrinking box does not paint outside it.
+/// With [progress] at 1, or [atOnce], it takes its child's size in the same
+/// frame. While [swap] is below 1 it clips to its own box, so a child that
+/// slides or overhangs the box does not paint outside it.
 class _SwapSize extends SingleChildRenderObjectWidget {
   const new({
     required this.progress,
+    required this.swap,
+    required this.atOnce,
     required this.swaps,
     required this.alignment,
     required super.child,
   });
 
   final Animation<double> progress;
+
+  /// The swap's own controller, 0 at its start and 1 once it ends.
+  final Animation<double> swap;
+
+  /// Whether the box takes its child's size at once, under reduced motion.
+  final bool atOnce;
 
   /// A count that changes at each swap; the box then takes its start size.
   final int swaps;
@@ -542,6 +611,8 @@ class _SwapSize extends SingleChildRenderObjectWidget {
   @override
   _RenderSwapSize createRenderObject(BuildContext context) => _RenderSwapSize(
     progress: progress,
+    swap: swap,
+    atOnce: atOnce,
     swaps: swaps,
     alignment: alignment,
     textDirection: Directionality.of(context),
@@ -551,6 +622,8 @@ class _SwapSize extends SingleChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, _RenderSwapSize renderObject) {
     renderObject
       ..progress = progress
+      ..swap = swap
+      ..atOnce = atOnce
       ..swaps = swaps
       ..alignment = alignment
       ..textDirection = Directionality.of(context);
@@ -560,11 +633,30 @@ class _SwapSize extends SingleChildRenderObjectWidget {
 class _RenderSwapSize extends RenderAligningShiftedBox {
   new({
     required Animation<double> progress,
+    required Animation<double> swap,
+    required bool atOnce,
     required int swaps,
     required super.alignment,
     required super.textDirection,
   }) : _progress = progress,
+       _swap = swap,
+       _atOnce = atOnce,
        _swaps = swaps;
+
+  /// Read in paint alone; [progress] ticks with it.
+  Animation<double> _swap;
+  set swap(Animation<double> value) {
+    if (value == _swap) return;
+    _swap = value;
+    markNeedsPaint();
+  }
+
+  bool _atOnce;
+  set atOnce(bool value) {
+    if (value == _atOnce) return;
+    _atOnce = value;
+    markNeedsLayout();
+  }
 
   Animation<double> _progress;
   set progress(Animation<double> value) {
@@ -597,14 +689,14 @@ class _RenderSwapSize extends RenderAligningShiftedBox {
   /// Whether the last paint clipped.
   var _clipped = false;
 
-  /// A frame of the swap relays out only while the size moves; with equal
-  /// sizes it repaints, which keeps the clip.
+  /// A frame of the swap relays out only while the size moves; else it
+  /// repaints, which keeps the clip or drops it at the end.
   void _onProgress() {
-    if (_progress.value == _laidOutProgress) return;
-    if (_from == null || _from == _target) {
-      markNeedsPaint();
-    } else {
+    final sizeMoves = !_atOnce && _from != null && _from != _target;
+    if (sizeMoves && _progress.value != _laidOutProgress) {
       markNeedsLayout();
+    } else {
+      markNeedsPaint();
     }
   }
 
@@ -628,7 +720,8 @@ class _RenderSwapSize extends RenderAligningShiftedBox {
 
   Size _eased(Size to) {
     final from = _from;
-    return from == null ? to : Size.lerp(from, to, _progress.value) ?? to;
+    if (from == null || _atOnce) return to;
+    return Size.lerp(from, to, _progress.value) ?? to;
   }
 
   @override
@@ -656,7 +749,7 @@ class _RenderSwapSize extends RenderAligningShiftedBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    _clipped = child != null && _progress.value < 1;
+    _clipped = child != null && _swap.value < 1;
     if (!_clipped) {
       _clipLayer.layer = null;
       super.paint(context, offset);
