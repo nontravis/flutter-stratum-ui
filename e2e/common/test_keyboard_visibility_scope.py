@@ -1,22 +1,20 @@
-"""Keyboard visibility: the scope follows the OS keyboard report, inset or none (FO-07 US-04 FR-02).
+"""Keyboard visibility: the scope follows the OS keyboard report, inset or none.
 
-Drives the `common/keyboard_visibility_scope` fixture. E04 (the stylus toolbar): on the dedicated stylus AVD an
+Drives the `common/keyboard_visibility_scope` fixture. The stylus toolbar test: on the dedicated stylus AVD an
 `adb shell input stylus tap` inside `SecureSetting(stylus_handwriting_enabled, 1)`, entered before the app's cold
-start, shows Gboard's floating toolbar,
-so the IME window shows (`dumpsys input_method` `mInputShown=true`) while the fixture reads `keyboard: open` and
-`inset: 0`, both holding for the scope bound after that; "Close keyboard" gives `keyboard: closed`. Gboard's stylus
-mode is sticky: once one stylus tap has entered it, a finger tap or an unset flag still shows the toolbar, so the
-measured tap proves the scope holds `keyboard: open` at `inset: 0` while the IME shows, not that the flag or the
-stylus tap caused the toolbar; the preparation tap below enters stylus mode first. A fresh Gboard answers its first stylus tap with a first-run
-sheet that hides the fixture from Appium, so E04 first stylus-taps once and presses BACK (owner ruling 2026-10-27),
-then measures the next tap. E07 runs with
-TalkBack off for its whole body, so `_tap_field`'s one console tap focuses the field instead
-of only moving accessibility focus (rca-t49-e04). E07: with a hardware keyboard attached (the
-registered uhid keyboard), each `show_ime_with_hard_keyboard` value gives one state — the
-on-screen keyboard shown (an inset above 0, the scope open within the OS-event bound) or
-hidden throughout (inset 0, the scope closed) — judged by the inset, never by the setting
-(owner ruling 2026-10-18, DR18). The tests hold the settings only inside `SecureSetting` and
-`TalkBackOff` blocks on a dedicated AVD (ruling Q3).
+start, shows Gboard's floating toolbar, so the IME window shows (`dumpsys input_method` `mInputShown=true`)
+while the fixture reads `keyboard: open` and `inset: 0`, both holding for the scope bound after that;
+"Close keyboard" gives `keyboard: closed`. Gboard's stylus mode is sticky: once one stylus tap has entered it,
+a finger tap or an unset flag still shows the toolbar, so the measured tap proves the scope holds
+`keyboard: open` at `inset: 0` while the IME shows, not that the flag or the stylus tap caused the toolbar; the
+preparation tap below enters stylus mode first. A fresh Gboard answers its first stylus tap with a first-run
+sheet that hides the fixture from Appium, so that test first stylus-taps once and presses BACK, then measures
+the next tap. The hardware keyboard test runs with TalkBack off for its whole body, so `_tap_field`'s one
+console tap focuses the field instead of only moving accessibility focus. With a hardware keyboard attached
+(the registered uhid keyboard), each `show_ime_with_hard_keyboard` value gives one state: the on-screen
+keyboard shown (an inset above 0, the scope open within the OS-event bound) or hidden throughout (inset 0,
+the scope closed), judged by the inset, never by the setting. The tests hold the settings only inside
+`SecureSetting` and `TalkBackOff` blocks on a dedicated AVD.
 """
 
 from __future__ import annotations
@@ -165,7 +163,7 @@ def _close_then_closed(driver: Any) -> None:
 def _open_within_scope_bound(
     driver: Any, samples: list[tuple[float, str, str]], first_inset_at: float, value: str
 ) -> None:
-    """Assert the scope reads open within SCOPE_AFTER_INSET_S of [first_inset_at] (s03 INV-10).
+    """Assert the scope reads open within SCOPE_AFTER_INSET_S of [first_inset_at].
 
     [samples] carries absolute monotonic stamps. When its last sample still sits inside the
     bound, extend the read; the extension is appended, so the failure text names every sample.
@@ -182,17 +180,16 @@ def _open_within_scope_bound(
 
 @pytest.mark.android
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo07/us04/fr02/e07")
 def test_scope_follows_the_on_screen_keyboard_in_both_hardware_keyboard_states(
     driver: Any, platform: str, app_id: str, keyboard: UhidKeyboard
 ) -> None:
-    """E07: each setting value's state is judged by the inset, never by the setting."""
+    """Each setting value's state is judged by the inset, never by the setting."""
     serial = str(driver.capabilities["udid"])
     with TalkBackOff(serial):
-        _run_e07(driver, platform, app_id, serial)
+        _run_hardware_keyboard_case(driver, platform, app_id, serial)
 
 
-def _run_e07(driver: Any, platform: str, app_id: str, serial: str) -> None:
+def _run_hardware_keyboard_case(driver: Any, platform: str, app_id: str, serial: str) -> None:
     _open(driver, platform, app_id)
     # `read_secure` answers `null` for an unset key; the unset state behaves as 0.
     read = read_secure(serial, SHOW_IME_KEY)
@@ -207,11 +204,11 @@ def _run_e07(driver: Any, platform: str, app_id: str, serial: str) -> None:
                 (at for at, _, inset in samples if inset != INSET_ZERO), None
             )
             if first_inset_at is not None:
-                print(f"E07 branch: value={value} on-screen keyboard shown (inset above 0)")
+                print(f"hardware keyboard branch: value={value} on-screen keyboard shown (inset above 0)")
                 _open_within_scope_bound(driver, samples, first_inset_at, value)
                 _close_then_closed(driver)
             else:
-                print(f"E07 branch: value={value} on-screen keyboard hidden (inset 0 throughout)")
+                print(f"hardware keyboard branch: value={value} on-screen keyboard hidden (inset 0 throughout)")
                 assert all(state == STATE_CLOSED for _, state, _ in samples), (
                     f"value={value}: the inset stayed {INSET_ZERO!r} the whole {SETTLE_S}s "
                     f"but a sample read open: {samples}"
@@ -220,11 +217,10 @@ def _run_e07(driver: Any, platform: str, app_id: str, serial: str) -> None:
 
 @pytest.mark.android
 @pytest.mark.stylus_avd
-@pytest.mark.req("fo07/us04/fr02/e04")
 def test_scope_reads_open_while_the_stylus_toolbar_claims_no_inset(
     driver: Any, platform: str, app_id: str
 ) -> None:
-    """E04: the IME window shows, and the scope reads open at inset 0 for the whole scope bound."""
+    """The IME window shows, and the scope reads open at inset 0 for the whole scope bound."""
     serial = str(driver.capabilities["udid"])
     with SecureSetting(serial, STYLUS_KEY, "1"):
         # The flag must read 1 before the cold start: an app started while it read 0 (the round's boot setting)

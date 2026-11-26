@@ -1,5 +1,5 @@
 """Per-item helpers of the device round: the e2e retry rule, the device log and screenshot, and each item's summary
-cell and log (design section 10, C9)."""
+cell and log."""
 
 from __future__ import annotations
 
@@ -67,19 +67,18 @@ def record_item(
         log = state.relative(run_dir / log_name) if run_dir is not None else ""
         if result is not None:
             cell = Cell(result.cls, result.passed, result.runs, result.reason, log)
-            state.record(target.name, test, "integration", result.tags, cell)
+            state.record(target.name, test, "integration", cell)
             return
         cell_or_none = _cell(runs[-1], log)
         if cell_or_none is not None:
-            state.record(target.name, test, "integration", (), cell_or_none)
+            state.record(target.name, test, "integration", cell_or_none)
         return
     item_log = state.round_dir.item_dir(target.name, test) / _ITEM_LOG
     _write_item_log(item_log, runs)
     cell_or_none = _cell(runs[-1], state.relative(item_log))
     if cell_or_none is not None:
         kind: ItemKind = "perf" if item.get_closest_marker("perf") is not None else "e2e"
-        stories = [str(marker.args[0]) for marker in item.iter_markers("req") if marker.args]
-        state.record(target.name, test, kind, stories, cell_or_none)
+        state.record(target.name, test, kind, cell_or_none)
 
 
 def _cell(reports: Sequence[pytest.TestReport], log: str) -> Cell | None:

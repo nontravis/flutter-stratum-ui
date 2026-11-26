@@ -1,4 +1,4 @@
-"""iOS XCUITest session capabilities and simulator app install (design section 8)."""
+"""iOS XCUITest session capabilities and simulator app install."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 from stratum_e2e.paths import E2E_ROOT
 
 IOS_PLATFORM_VERSION = "27.1"
-WDA_TIMEOUT_MS = 600_000  # a cold WebDriverAgent build takes about 2 minutes (spike-ios)
+WDA_TIMEOUT_MS = 600_000  # a cold WebDriverAgent build takes about 2 minutes
 WDA_DERIVED_DATA = E2E_ROOT / ".wda-derived"
 
 

@@ -1,4 +1,4 @@
-"""Name a failed app build (design section 10). Every failed build reads `build`, a class that claims no blame, so
+"""Name a failed app build. Every failed build reads `build`, a class that claims no blame, so
 the only choice made here is the line a reader sees first."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """The e2e app's package resolve and build, once per round, and each integration plan's run with its one `env`
-retry (design sections 6.5 and 6.6, C9)."""
+retry."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def run_with_retry(
 ) -> dict[str, FileResult]:
     """Run `plan` until its files hold no `env`, each `env` run recorded in the retry ledger until it blocks the
     target. A run whose every file reads `build` runs once more, plainly and with no ledger record; that second
-    result sticks (design section 10)."""
+    result sticks."""
     name = round_target.target.name
     rebuilt = False
     while not state.ledger.blocked(name):
@@ -96,7 +96,7 @@ def run_with_retry(
 def _run_once(
     state: RoundState, backends: Backends, round_target: RoundTarget, plan: RunPlan
 ) -> dict[str, FileResult]:
-    """Run `plan` once; a launched run is recorded as a build entry (pre-flight F7) and keeps its device log.
+    """Run `plan` once; a launched run is recorded as a build entry and keeps its device log.
 
     A Linux target builds its app in its own step before its first run of the round, and again after a build or a
     launch that failed: the container wipes its native build dir after any failed exit, so the next native build must
@@ -142,7 +142,7 @@ def _built_nothing(files: dict[str, FileResult]) -> bool:
 
 
 def _flutter_version(state: RoundState, runner: Runner) -> str:
-    """The host's Flutter version, read once per round (pre-flight F16)."""
+    """The host's Flutter version, read once per round."""
     if state.flutter_version is None:
         state.flutter_version = flutter_version(runner)
     return state.flutter_version

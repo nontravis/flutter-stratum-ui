@@ -1,4 +1,4 @@
-"""Read a Playwright ARIA snapshot as nodes (design section 6, level 1 on web)."""
+"""Read a Playwright ARIA snapshot as nodes (level 1 on web)."""
 
 from __future__ import annotations
 

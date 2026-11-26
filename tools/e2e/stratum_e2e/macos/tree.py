@@ -1,4 +1,4 @@
-"""Read the OS accessibility tree from a Mac2 page source (design section 6, level 1)."""
+"""Read the OS accessibility tree from a Mac2 page source (level 1)."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # e2e toolchain setup for the stratum_ui e2e suite.
-# Plan task M2-T7; design section 4 (own environment) and section 16 (pinned versions).
+# Own environment, pinned versions.
 #
 # Everything lands inside tools/e2e/.venv (Python) and tools/e2e/.tools (Node, Appium, drivers,
 # Playwright's Firefox) —

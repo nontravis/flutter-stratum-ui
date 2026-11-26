@@ -1,4 +1,4 @@
-"""Unit tests for the one marker-to-AVD map of the dedicated e2e AVDs (ruling Q3 amendment, 2026-10-27)."""
+"""Unit tests for the one marker-to-AVD map of the dedicated e2e AVDs."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Unit tests for the integration run commands and the per-file reader (design section 9); no Flutter, no device."""
+"""Unit tests for the integration run commands and the per-file reader; no Flutter, no device."""
 
 from __future__ import annotations
 
@@ -33,7 +33,6 @@ from stratum_e2e.round.integration_run import (
     run_argv,
     run_plan,
     run_timeout_s,
-    story_tags,
 )
 from stratum_e2e.round.runner import Completed
 from stratum_e2e.round.runs import _built_nothing
@@ -47,7 +46,7 @@ SMOKE = "smoke/semantics_id_test.dart"
 WEB_VIEW = "common/web_view_test.dart"
 RESTART_1 = "common/page_layout_restart_1_linux_test.dart"
 RESTART_2 = "common/page_layout_restart_2_linux_test.dart"
-REPEAT_PREFIX = "co01_02/us03/s1"
+REPEAT_PREFIX = "a page on the allowlist and the app trade"
 ENTRY_FILE = Path(f"integration_test/{ENTRY_PREFIX}x_test.dart")
 ITEM = Path("/round/item")
 
@@ -206,7 +205,7 @@ def repeat_log(passes: int, total: int) -> str:
     return "".join(f"I/flutter ( 4198): REPEAT {REPEAT_PREFIX} {run}/{total} ok\n" for run in range(1, passes + 1))
 
 
-# run_argv: design section 9's run table, one assertion per row.
+# run_argv: the run table, one assertion per row.
 
 
 def test_run_argv_per_platform() -> None:
@@ -280,7 +279,7 @@ def test_run_argv_refuses_what_no_row_covers() -> None:
         run_argv(plan_of("windows", [KEYBOARD]), windows, [ENTRY_FILE], "windows", ITEM, None)
 
 
-# The split pass rule (design section 9, pre-flight F13).
+# The split pass rule.
 
 
 @pytest.mark.parametrize("target", [PIXEL_8, CHROME], ids=lambda target: target.name)
@@ -308,16 +307,16 @@ def test_check_runnable_takes_a_wrapped_block_it_can_wrap() -> None:
 
 
 def test_check_runnable_refuses_a_wrapped_prefix_naming_no_block() -> None:
-    plan = plan_of("android", [WEB_VIEW], build_mode="profile", wrapped={WEB_VIEW: ("co99/us99/s9",)}, repeat=10)
-    with pytest.raises(ValueError, match=f"pixel_8.*{WEB_VIEW}.*co99/us99/s9"):
+    plan = plan_of("android", [WEB_VIEW], build_mode="profile", wrapped={WEB_VIEW: ("no test starts with this",)}, repeat=10)
+    with pytest.raises(ValueError, match=f"pixel_8.*{WEB_VIEW}.*no test starts with this"):
         check_runnable(plan, PIXEL_8, INTEGRATION_FIXTURE)
 
 
 def test_check_runnable_refuses_a_malformed_wrapped_block(tmp_path: Path) -> None:
     broken = tmp_path / "common" / "broken_test.dart"
     broken.parent.mkdir(parents=True)
-    broken.write_text("void main() {\n  testWidgets('co01/us01/s1: opens', (tester) async {\n", encoding="utf-8")
-    plan = plan_of("macos", ["common/broken_test.dart"], wrapped={"common/broken_test.dart": ("co01/us01/s1",)})
+    broken.write_text("void main() {\n  testWidgets('opens', (tester) async {\n", encoding="utf-8")
+    plan = plan_of("macos", ["common/broken_test.dart"], wrapped={"common/broken_test.dart": ("opens",)})
     with pytest.raises(ValueError, match="unbalanced braces"):
         check_runnable(plan, MAC, tmp_path)
 
@@ -326,16 +325,16 @@ def test_file_passes_when_every_declared_test_passed_whatever_the_exit(tmp_path:
     app = app_with_tests(tmp_path)
     item = tmp_path / "item"
     item.mkdir()
-    report = suite_report({"/x/.round/entry.dart": [(f"{KEYBOARD} fo07/us04/s1: opens", "success"),
-                                                     (f"{SMOKE} co01_02/us03/s1: keeps ids", "success")]})
+    report = suite_report({"/x/.round/entry.dart": [(f"{KEYBOARD} opens", "success"),
+                                                     (f"{SMOKE} keeps ids", "success")]})
     runner = RecordingRunner([(("flutter", "test"), done(1))], {item / "report.json": report})
 
     outcome = run_plan(plan_of("macos", [KEYBOARD, SMOKE]), MAC, record_of(MAC, "mac"), FakeBooter(), app, item,
                        runner, 60.0, tmp_path / "ports")
 
     assert outcome.files == {
-        KEYBOARD: FileResult("pass", 1, 1, "", ("fo07/us04/s1",)),
-        SMOKE: FileResult("pass", 1, 1, "", ("co01_02/us03/s1",)),
+        KEYBOARD: FileResult("pass", 1, 1, ""),
+        SMOKE: FileResult("pass", 1, 1, ""),
     }
 
 
@@ -343,8 +342,7 @@ def test_failed_test_fails_its_file_only() -> None:
     files = read_test_report(report_lines(), plan_of("android", [KEYBOARD, SMOKE], build_mode="debug"))
 
     assert files[KEYBOARD] == FileResult(
-        "fail", 0, 1, "failed: fo07/us04/fr02/e01: the scope reads hidden once the keyboard closes",
-        ("fo07/us04/s1", "fo07/us04/fr01", "fo07/us04/fr02/e01"),
+        "fail", 0, 1, "failed: the scope reads hidden once the keyboard closes"
     )
     assert files[SMOKE].cls == "pass"
 
@@ -354,17 +352,17 @@ def test_a_file_none_of_whose_tests_started_reads_build_named_by_the_first_error
     files = read_test_report(report_lines(), plan_of("android", [KEYBOARD, SMOKE, WEB_VIEW], build_mode="debug"),
                              log=log)
 
-    assert files[WEB_VIEW] == FileResult("build", 0, 1, "lib/main.dart:5:3: Error: Method not found: 'runAp'.", ())
+    assert files[WEB_VIEW] == FileResult("build", 0, 1, "lib/main.dart:5:3: Error: Method not found: 'runAp'.")
     assert files[KEYBOARD].cls == "fail"
-    assert read_test_report([], plan_of("macos", [SMOKE]))[SMOKE] == FileResult("build", 0, 1, "no test started", ())
+    assert read_test_report([], plan_of("macos", [SMOKE]))[SMOKE] == FileResult("build", 0, 1, "no test started")
 
 
 def test_skipped_tests_neither_pass_nor_fail_the_file() -> None:
     files = read_test_report(report_lines(), plan_of("android", [KEYBOARD, SMOKE], build_mode="debug"))
-    assert files[SMOKE] == FileResult("pass", 1, 1, "", ("co01_02/us03/s1",))  # the skipped s2 proves nothing here
+    assert files[SMOKE] == FileResult("pass", 1, 1, "")  # the skipped s2 proves nothing here
 
     skipped = suite_report({"/e.dart": [(f"{SMOKE} a", "skip"), (f"{SMOKE} b", "skip")]}).splitlines()
-    assert read_test_report(skipped, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("fail", 0, 1, "all skipped", ())
+    assert read_test_report(skipped, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("fail", 0, 1, "all skipped")
 
 
 def test_hidden_setup_and_loading_tests_never_count_but_a_failed_one_does() -> None:
@@ -372,7 +370,7 @@ def test_hidden_setup_and_loading_tests_never_count_but_a_failed_one_does() -> N
                                        (f"{SMOKE} a", "success")]}).splitlines()
     failed = suite_report({"/e.dart": [(f"{SMOKE} (setUpAll)", "error"), (f"{SMOKE} a", "success")]}).splitlines()
 
-    assert read_test_report(hidden, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("pass", 1, 1, "", ())
+    assert read_test_report(hidden, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("pass", 1, 1, "")
     assert read_test_report(failed, plan_of("macos", [SMOKE]))[SMOKE].reason == "failed: (setUpAll)"
 
 
@@ -383,27 +381,27 @@ def test_a_test_that_started_and_never_finished_fails() -> None:
         '{"type": "testDone", "testID": 1, "res',
     ]
 
-    assert read_test_report(lines, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("fail", 0, 1, "failed: a", ())
+    assert read_test_report(lines, plan_of("macos", [SMOKE]))[SMOKE] == FileResult("fail", 0, 1, "failed: a")
 
 
 def test_a_sequence_maps_tests_by_suite_path() -> None:
     lines = suite_report({
-        f"/work/test_app/integration_test/{RESTART_1}": [("fo10/us01/s2: launch 1 stores", "success")],
-        f"/work/test_app/integration_test/{RESTART_2}": [("fo10/us01/s2: launch 2 restarts", "failure")],
+        f"/work/test_app/integration_test/{RESTART_1}": [("launch 1 stores", "success")],
+        f"/work/test_app/integration_test/{RESTART_2}": [("launch 2 restarts", "failure")],
     }).splitlines()
 
     files = read_test_report(lines, plan_of("linux", [RESTART_1, RESTART_2], kind="sequence"))
 
-    assert files[RESTART_1] == FileResult("pass", 1, 1, "", ("fo10/us01/s2",))
-    assert files[RESTART_2].reason == "failed: fo10/us01/s2: launch 2 restarts"
+    assert files[RESTART_1] == FileResult("pass", 1, 1, "")
+    assert files[RESTART_2].reason == "failed: launch 2 restarts"
 
 
 def test_drive_response_splits_per_file() -> None:
     files = read_drive_response(drive_sample("fail"), plan_of("web", [KEYBOARD, SMOKE]))
 
     assert files[KEYBOARD].cls == "fail"
-    assert files[KEYBOARD].reason == "failed: fo07/us04/fr02/e01: the scope reads hidden once the keyboard closes"
-    assert files[SMOKE] == FileResult("pass", 1, 1, "", ("co01_02/us03/s1",))
+    assert files[KEYBOARD].reason == "failed: the scope reads hidden once the keyboard closes"
+    assert files[SMOKE] == FileResult("pass", 1, 1, "")
     passing = read_drive_response(drive_sample("pass"), plan_of("web", [KEYBOARD, SMOKE]))
     assert {file: result.cls for file, result in passing.items()} == {KEYBOARD: "pass", SMOKE: "pass"}
 
@@ -413,12 +411,12 @@ def test_drive_response_without_a_file_reads_build() -> None:
 
     files = read_drive_response(None, plan)
 
-    assert files == {file: FileResult("build", 0, 1, "no test started", ()) for file in plan.files}
+    assert files == {file: FileResult("build", 0, 1, "no test started") for file in plan.files}
 
 
 @pytest.mark.parametrize("data", [{}, {"rasterWidth": 220.0}, {"stratum_round": "garbled"}])
 def test_drive_response_without_the_round_map_names_the_missing_key(data: dict[str, object]) -> None:
-    """The run reached the driver, so the app built and ran: a harness fault, `fail`, never `build` (M7-T35)."""
+    """The run reached the driver, so the app built and ran: a harness fault, `fail`, never `build`."""
     plan = plan_of("web", [KEYBOARD, SMOKE])
 
     files = read_drive_response(data, plan, log="00:01 +1: All tests passed!\nunrelated error line\n")
@@ -441,23 +439,22 @@ def test_a_skip_row_credits_no_tag_and_a_file_of_only_skips_fails_all_skipped() 
     plan = plan_of("android", [WEB_VIEW, SMOKE], build_mode="profile")
     response = {
         "stratum_round": {
-            WEB_VIEW: {"co01_02/us03/s2: ran": "pass", "co01_02/us03/fr01/e11: gated": "skip"},
-            SMOKE: {"co01_02/us03/s1: gated": "skip"},
+            WEB_VIEW: {"ran": "pass", "gated": "skip"},
+            SMOKE: {"gated": "skip"},
         }
     }
 
     files = read_drive_response(response, plan)
 
-    assert files[WEB_VIEW] == FileResult("pass", 1, 1, "", ("co01_02/us03/s2",))
+    assert files[WEB_VIEW] == FileResult("pass", 1, 1, "")
     assert files[SMOKE].cls == "fail"
     assert files[SMOKE].reason == "all skipped"
-    assert files[SMOKE].tags == ()
 
 
 def test_a_wrapped_block_whose_iterations_all_skip_is_skipped_not_a_short_count() -> None:
     plan = plan_of("android", [WEB_VIEW], build_mode="profile", wrapped={WEB_VIEW: (REPEAT_PREFIX,)}, repeat=3)
-    own = "co01_02/us03/s2: a standalone case"
-    skipped = {f"REPEAT run {run} {REPEAT_PREFIX}, co01_02/us03/s2: a page": "skip" for run in range(3)}
+    own = "a standalone case"
+    skipped = {f"REPEAT run {run} {REPEAT_PREFIX} messages both ways": "skip" for run in range(3)}
 
     only = read_drive_response({"stratum_round": {WEB_VIEW: skipped}}, plan)
     beside = read_drive_response({"stratum_round": {WEB_VIEW: {**skipped, own: "pass"}}}, plan)
@@ -469,7 +466,7 @@ def test_a_wrapped_block_whose_iterations_all_skip_is_skipped_not_a_short_count(
 
 def test_a_wrapped_block_with_a_skip_and_a_pass_still_needs_the_full_count() -> None:
     plan = plan_of("android", [WEB_VIEW], build_mode="profile", wrapped={WEB_VIEW: (REPEAT_PREFIX,)}, repeat=3)
-    rows = {f"REPEAT run {run} {REPEAT_PREFIX}, co01_02/us03/s2: a page": ("skip" if run == 0 else "pass")
+    rows = {f"REPEAT run {run} {REPEAT_PREFIX} messages both ways": ("skip" if run == 0 else "pass")
             for run in range(3)}
 
     files = read_drive_response({"stratum_round": {WEB_VIEW: rows}}, plan,
@@ -514,9 +511,9 @@ def test_a_missing_round_map_on_a_wrapped_plan_counts_the_repeat_runs() -> None:
     assert (files[WEB_VIEW].passed, files[WEB_VIEW].runs) == (0, 10)
 
 
-def test_replay_of_the_t35_pixel_8_run_reads_every_file_pass() -> None:
+def test_replay_of_a_pixel_8_profile_run_reads_every_file_pass() -> None:
     """The recorded `flutter drive --profile` output of the six files that read `build` in the first full round,
-    with the response a fixed entry writes: the test-side data kept beside the round's map (M7-T35)."""
+    with the response a fixed entry writes: the test-side data kept beside the round's map."""
     log = (REPORTS / "pixel_8-profile-drive-six-files.log").read_text(encoding="utf-8")
     six = [KEYBOARD, "common/reorderable_list_view_layout_test.dart", "common/screen_radius_scope_test.dart",
            "common/split_layout_setting_test.dart", WEB_VIEW, SMOKE]
@@ -535,7 +532,7 @@ def test_replay_of_the_t35_pixel_8_run_reads_every_file_pass() -> None:
     assert not _built_nothing(files)
 
 
-# classify_env (C6, scripts/lib/run.sh:31-44).
+# classify_env.
 
 
 def test_no_tests_found_with_exit_79_is_env() -> None:
@@ -573,7 +570,7 @@ def test_env_signs_class_env() -> None:
     )
     assert classify_env("adb: device offline\n", 1, False) == "device offline"
     assert not any("DT_WATCHER" in sign for sign in ENV_SIGNS)
-    watcher = (REPORTS / "pixel_2-dr19-timeout.log").read_text(encoding="utf-8")
+    watcher = (REPORTS / "pixel_2-run-timeout.log").read_text(encoding="utf-8")
     assert classify_env(watcher, 124, False) is None
 
 
@@ -604,11 +601,11 @@ def test_drive_log_prefix_is_stripped_once(tmp_path: Path) -> None:
 def test_repeat_block_reads_n_of_N(tmp_path: Path) -> None:  # noqa: N802 - n/N is the summary's own notation
     plan = plan_of("android", [WEB_VIEW, SMOKE], build_mode="profile", wrapped={WEB_VIEW: (REPEAT_PREFIX,)},
                    repeat=10)
-    tests = {f"REPEAT run {run} {REPEAT_PREFIX}, co01_02/us03/s2: a page": "pass" for run in range(10)}
-    response = json.dumps({"stratum_round": {WEB_VIEW: tests, SMOKE: {"co01_02/us03/s1: ids": "pass"}}})
+    tests = {f"REPEAT run {run} {REPEAT_PREFIX} messages both ways": "pass" for run in range(10)}
+    response = json.dumps({"stratum_round": {WEB_VIEW: tests, SMOKE: {"ids": "pass"}}})
 
-    for passes, expected in ((9, FileResult("fail", 9, 10, "9/10", ("co01_02/us03/s1", "co01_02/us03/s2"))),
-                             (10, FileResult("pass", 10, 10, "", ("co01_02/us03/s1", "co01_02/us03/s2")))):
+    for passes, expected in ((9, FileResult("fail", 9, 10, "9/10")),
+                             (10, FileResult("pass", 10, 10, ""))):
         app = app_with_tests(tmp_path / str(passes))
         item = tmp_path / str(passes) / "item"
         item.mkdir(parents=True)
@@ -619,7 +616,7 @@ def test_repeat_block_reads_n_of_N(tmp_path: Path) -> None:  # noqa: N802 - n/N 
                            60.0, tmp_path / "ports")
 
         assert outcome.files[WEB_VIEW] == expected
-        assert outcome.files[SMOKE] == FileResult("pass", 1, 1, "", ("co01_02/us03/s1",))
+        assert outcome.files[SMOKE] == FileResult("pass", 1, 1, "")
 
 
 def test_repeat_count_counts_each_passing_iteration_once() -> None:
@@ -627,16 +624,6 @@ def test_repeat_count_counts_each_passing_iteration_once() -> None:
 
     assert repeat_count(log, "p") == 2
     assert repeat_count("REPEAT a.b 1/2 ok\n", "a?b") == 0
-
-
-def test_story_tags_from_dart_names() -> None:
-    assert story_tags("co01_02/us03/s1, co01_02/us03/s2: a page ...") == ("co01_02/us03/s1", "co01_02/us03/s2")
-    assert story_tags("group A, the demo tabs us08/s1, us08/fr01/e06: the URL tab") == ("us08/s1", "us08/fr01/e06")
-    assert story_tags("fo07/us04/fr02/e07 (ios, attended): a human connects") == ("fo07/us04/fr02/e07",)
-    assert story_tags("us08/s7: group B, native only us08/s13: the app") == ("us08/s7", "us08/s13")
-    assert story_tags(f"REPEAT run 3 {REPEAT_PREFIX}: a page") == (REPEAT_PREFIX,)
-    assert story_tags("smoke fixture keeps its semantics identifiers on device") == ()
-    assert story_tags("the page from us03/s1 stays") == ()
 
 
 def test_wasm_needs_chrome_119(tmp_path: Path) -> None:
@@ -756,7 +743,7 @@ def test_a_web_run_that_fails_to_compile_reads_build(tmp_path: Path, monkeypatch
     assert outcome.files[SMOKE] == FileResult("build", 0, 1, (
         "org-dartlang-app:///dt_round_web_none-920e14c3_test.dart:6:8: Error: Error when reading "
         "'org-dartlang-app:///smoke/semantics_id_test.dart': File not found"
-    ), ())
+    ))
 
 
 @pytest.mark.parametrize(
@@ -798,7 +785,7 @@ def test_a_mac_run_whose_build_left_no_executable_reads_build(tmp_path: Path) ->
     outcome = run_plan(plan_of("macos", [KEYBOARD]), MAC, record_of(MAC, "mac"), FakeBooter(), app,
                        tmp_path / "item", runner, 60.0, tmp_path / "ports")
 
-    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, "Unable to find executable to run", ())
+    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, "Unable to find executable to run")
 
 
 def test_a_drive_run_whose_app_never_started_after_its_build_is_env(tmp_path: Path) -> None:
@@ -811,7 +798,7 @@ def test_a_drive_run_whose_app_never_started_after_its_build_is_env(tmp_path: Pa
     outcome = run_plan(plan_of("android", [KEYBOARD], build_mode="profile"), PIXEL_8, record_of(PIXEL_8, "emulator-5556"),
                        FakeBooter(), app, tmp_path / "item", runner, 60.0, tmp_path / "ports")
 
-    assert outcome.files[KEYBOARD] == FileResult("env", 0, 1, "Application failed to start. Will not run test.", ())
+    assert outcome.files[KEYBOARD] == FileResult("env", 0, 1, "Application failed to start. Will not run test.")
 
 
 def test_a_drive_launch_that_worked_on_its_second_attempt_is_no_env() -> None:
@@ -840,7 +827,7 @@ def test_run_timeout_classes_every_file_env(tmp_path: Path) -> None:
     outcome = run_plan(plan_of("macos", [KEYBOARD, SMOKE]), MAC, record_of(MAC, "mac"), FakeBooter(), app,
                        tmp_path / "item", runner, 60.0, tmp_path / "ports")
 
-    assert outcome.files == {file: FileResult("env", 0, 1, "run timeout", ()) for file in (KEYBOARD, SMOKE)}
+    assert outcome.files == {file: FileResult("env", 0, 1, "run timeout") for file in (KEYBOARD, SMOKE)}
     assert outcome.argv[:2] == ("flutter", "test")
 
 
@@ -877,7 +864,7 @@ def test_a_missing_command_is_env(tmp_path: Path) -> None:
     outcome = run_plan(plan_of("macos", [SMOKE]), MAC, record_of(MAC, "mac"), FakeBooter(), app, tmp_path / "item",
                        runner, 60.0, tmp_path / "ports")
 
-    assert outcome.files[SMOKE] == FileResult("env", 0, 1, "flutter not found", ())
+    assert outcome.files[SMOKE] == FileResult("env", 0, 1, "flutter not found")
 
 
 def test_a_report_left_by_an_earlier_run_is_never_read(tmp_path: Path) -> None:
@@ -929,7 +916,7 @@ class PerLaunchRunner(RecordingRunner):
 
 
 def sequence_report(file: str, name: str, result: str = "success") -> str:
-    return suite_report({f"/work/test_app/integration_test/{file}": [(f"fo10/us01/s2: {name}", result)]})
+    return suite_report({f"/work/test_app/integration_test/{file}": [(name, result)]})
 
 
 def sequence_prepared() -> list[Entry]:
@@ -981,8 +968,8 @@ def test_linux_sequence_runs_one_flutter_test_per_file_sharing_the_home_volume(t
     assert [launch.argv for launch in outcome.launches] == [first, second]
     assert all(launch.ok for launch in outcome.launches)
     assert sum(launch.seconds for launch in outcome.launches) == pytest.approx(outcome.seconds)
-    assert outcome.files[RESTART_1] == FileResult("pass", 1, 1, "", ("fo10/us01/s2",), "flutter.1.log")
-    assert outcome.files[RESTART_2] == FileResult("pass", 1, 1, "", ("fo10/us01/s2",), "flutter.2.log")
+    assert outcome.files[RESTART_1] == FileResult("pass", 1, 1, "", "flutter.1.log")
+    assert outcome.files[RESTART_2] == FileResult("pass", 1, 1, "", "flutter.2.log")
     assert (item / "flutter.1.log").read_text(encoding="utf-8") == "launch 1 output"
     assert (item / "flutter.2.log").read_text(encoding="utf-8") == "launch 2 output"
 
@@ -997,7 +984,7 @@ def test_linux_sequence_judges_each_file_from_its_own_report(tmp_path: Path) -> 
 
     assert outcome.files[RESTART_1].cls == "pass"
     assert outcome.files[RESTART_2].cls == "fail"
-    assert outcome.files[RESTART_2].reason == "failed: fo10/us01/s2: launch 2 restarts"
+    assert outcome.files[RESTART_2].reason == "failed: launch 2 restarts"
     assert outcome.files[RESTART_2].log == "flutter.2.log"
     assert outcome.exit_status == 1
 
@@ -1032,7 +1019,7 @@ def test_linux_sequence_skips_the_files_after_one_that_did_not_pass(
     assert len(launches) == 1 and f"integration_test/{RESTART_1}" in launches[0][-1]
     assert outcome.files[RESTART_1].cls == cls
     assert outcome.files[RESTART_2] == FileResult(
-        cls, 0, 1, f"not run: {RESTART_1} did not pass ({cls})", (), "flutter.1.log"
+        cls, 0, 1, f"not run: {RESTART_1} did not pass ({cls})", "flutter.1.log"
     )
     assert outcome.exit_status == 1
 
@@ -1078,7 +1065,7 @@ def test_linux_build_step_failure_reads_build_and_runs_no_test(tmp_path: Path) -
     outcome = run_plan(plan_of("linux", [KEYBOARD]), LINUX, record_of(LINUX, "linux"), FakeBooter(), app, item,
                        runner, 60.0, tmp_path / "ports", flutter_version="3.47.7", build_first=True)
 
-    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, cmake.strip(), (), integration_run.LINUX_BUILD_LOG)
+    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, cmake.strip(), integration_run.LINUX_BUILD_LOG)
     launches = [call for call in runner.calls if call[:2] == ("docker", "run")]
     assert len(launches) == 1
     assert launches[0][-1].endswith(f"&& {linux_docker.LINUX_BUILD_COMMAND}; " + 'rc=$?; echo "$rc" > build/'
@@ -1120,7 +1107,7 @@ def test_linux_test_file_that_fails_to_load_after_a_green_build_reads_build(tmp_
     outcome = run_plan(plan_of("linux", [KEYBOARD]), LINUX, record_of(LINUX, "linux"), FakeBooter(), app, item,
                        runner, 60.0, tmp_path / "ports", flutter_version="3.47.7", build_first=True)
 
-    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, "Error: Expected ';' after this.", ())
+    assert outcome.files[KEYBOARD] == FileResult("build", 0, 1, "Error: Expected ';' after this.")
     assert (outcome.exit_status, outcome.build_failed) == (1, False)
     build, test = (call for call in runner.calls if call[:2] == ("docker", "run"))
     assert outcome.build_argv == build
@@ -1155,7 +1142,7 @@ def test_linux_timeout_removes_the_container(tmp_path: Path) -> None:
     outcome = run_plan(plan_of("linux", [KEYBOARD]), LINUX, record_of(LINUX, "linux"), FakeBooter(), app,
                        tmp_path / "item", runner, 60.0, tmp_path / "ports")
 
-    assert outcome.files[KEYBOARD] == FileResult("env", 0, 1, "run timeout", ())
+    assert outcome.files[KEYBOARD] == FileResult("env", 0, 1, "run timeout")
     remove = tuple(linux_docker.remove_stale_container_argv("linux"))
     assert runner.calls[-1] == remove
     removals = [run for run in runner.runs if run["argv"] == remove]

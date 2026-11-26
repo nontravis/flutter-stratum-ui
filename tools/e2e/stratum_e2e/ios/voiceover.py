@@ -1,4 +1,4 @@
-"""VoiceOver on the iOS simulator through Appium's `mobile:` commands (design section 8).
+"""VoiceOver on the iOS simulator through Appium's `mobile:` commands.
 
 An utterance reads `<label> <role> <hint>` and stops at 64 characters. A move that
 speaks nothing returns None: WebDriverAgent drops Apple's error, so None hides whether

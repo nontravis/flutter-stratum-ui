@@ -1,4 +1,4 @@
-"""Restart the app under test as a real process restart (design section 5 example 5)."""
+"""Restart the app under test as a real process restart."""
 
 from __future__ import annotations
 

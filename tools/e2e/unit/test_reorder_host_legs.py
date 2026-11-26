@@ -26,10 +26,10 @@ from stratum_e2e.round.errors import RoundEnvError
 def _load_e2e_module(relative: str) -> Any:
     """Import the e2e test file `e2e/<relative>` by path: `e2e/` is no package and sits off the import path."""
     path = TESTS_DIR / relative
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module_spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert module_spec is not None and module_spec.loader is not None
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
     return module
 
 
@@ -66,7 +66,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
 
 
 def _moves(label: str) -> list[str]:
-    """The move entries the fixture offers [label] (fr03:32)."""
+    """The move entries the fixture offers [label]."""
     if label == ITEMS[0]:
         return [reorder.MOVE_DOWN, reorder.MOVE_TO_END]
     if label == ITEMS[-1]:
@@ -128,7 +128,7 @@ def test_walk_reads_every_item_and_its_moves() -> None:
 
 
 def test_walk_reads_a_label_that_arrives_only_once_speech_settles() -> None:
-    # Finding 5: the move's first change is the group's name; the label lands after the reads
+    # the move's first change is the group's name; the label lands after the reads
     # the old walk searched, so only the quiet read before the next move hears it.
     scripted = _plain_stops()
     scripted[2] = ["Items, group", "Items, group", "Item 3, button"]
@@ -141,7 +141,7 @@ def test_walk_reads_a_label_that_arrives_only_once_speech_settles() -> None:
 
 
 def test_walk_reads_a_label_a_hint_overwrites_before_the_next_read() -> None:
-    # Finding 5: the wait's own read heard the label; the hint replaced it before the next read.
+    # the wait's own read heard the label; the hint replaced it before the next read.
     scripted = _plain_stops()
     scripted[2] = ["Item 3, button", "Actions available"]
     voiceover = ScriptedVoiceOver(scripted)
@@ -209,7 +209,7 @@ class FakeRun:
 
 
 def test_a_chrome_that_already_runs_is_refused() -> None:
-    # Finding 4: activation by app name could reach the tester's Chrome instead of the launched one.
+    # activation by app name could reach the tester's Chrome instead of the launched one.
     runner = FakeRun(returncode=0, stdout="812\n")
 
     with pytest.raises(RoundEnvError, match="already runs"):

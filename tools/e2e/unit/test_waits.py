@@ -1,4 +1,4 @@
-"""Unit tests for the shared wait helpers, on a fake clock (M3-T19)."""
+"""Unit tests for the shared wait helpers, on a fake clock."""
 
 from __future__ import annotations
 

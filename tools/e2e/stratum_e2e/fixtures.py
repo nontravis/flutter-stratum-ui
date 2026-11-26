@@ -1,4 +1,4 @@
-"""Open one test_app fixture by route id (design section 8 and 9)."""
+"""Open one test_app fixture by route id."""
 
 from __future__ import annotations
 

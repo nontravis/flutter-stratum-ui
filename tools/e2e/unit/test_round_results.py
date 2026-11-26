@@ -151,21 +151,21 @@ def _write(tmp_path: Path, rec: Recorder, *, mode: str = "full", repeat: int = 1
 
 def test_summary_md_grid(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "smoke/a_test.dart", "integration", ["us01", "us02"], _cell("pass", 1, 1))
-    rec.add("chrome", "smoke/a_test.dart", "integration", ["us01", "us02"], _cell("fail", 0, 1, "boom"))
-    rec.add("mac", "tests/test_b.py::test_b", "e2e", [], _cell("pass", 10, 10))
+    rec.add("mac", "smoke/a_test.dart", "integration", _cell("pass", 1, 1))
+    rec.add("chrome", "smoke/a_test.dart", "integration", _cell("fail", 0, 1, "boom"))
+    rec.add("mac", "tests/test_b.py::test_b", "e2e", _cell("pass", 10, 10))
     lines = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8").splitlines()
-    assert lines[0] == "| test | mac | chrome | stories |"
+    assert lines[0] == "| test | mac | chrome |"
     assert lines[1].startswith("|") and set(lines[1]) <= set("|- ")
-    assert "| smoke/a_test.dart | 1/1 | fail | us01, us02 |" in lines
-    assert "| tests/test_b.py::test_b | 10/10 | — |  |" in lines
+    assert "| smoke/a_test.dart | 1/1 | fail |" in lines
+    assert "| tests/test_b.py::test_b | 10/10 | — |" in lines
 
 
 def test_summary_md_lists_the_reason_of_each_failing_or_env_cell(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell("pass"))
-    rec.add("chrome", "t.dart", "integration", [], _cell("env", 0, 1, "env: target blocked", "chrome/t/flutter.log"))
-    rec.add("mac", "u.dart", "integration", [], _cell("fail", 0, 1, "expected 1 got 2", "mac/u/flutter.log"))
+    rec.add("mac", "t.dart", "integration", _cell("pass"))
+    rec.add("chrome", "t.dart", "integration", _cell("env", 0, 1, "env: target blocked", "chrome/t/flutter.log"))
+    rec.add("mac", "u.dart", "integration", _cell("fail", 0, 1, "expected 1 got 2", "mac/u/flutter.log"))
     text = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8")
     assert "- `t.dart` on `chrome` [env]: env: target blocked (chrome/t/flutter.log)" in text
     assert "- `u.dart` on `mac` [fail]: expected 1 got 2 (mac/u/flutter.log)" in text
@@ -174,12 +174,12 @@ def test_summary_md_lists_the_reason_of_each_failing_or_env_cell(tmp_path: Path)
 
 def test_an_expected_failure_reads_no_cell_and_keeps_its_reason(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.py::gap", "e2e", [], Cell("xfail", 0, 1, "known gap", "mac/gap/pytest.log"))
-    rec.add("mac", "t.py::fixed", "e2e", [], Cell("xpass", 1, 1, "fix landed", "mac/fixed/pytest.log"))
+    rec.add("mac", "t.py::gap", "e2e", Cell("xfail", 0, 1, "known gap", "mac/gap/pytest.log"))
+    rec.add("mac", "t.py::fixed", "e2e", Cell("xpass", 1, 1, "fix landed", "mac/fixed/pytest.log"))
     made = _write(tmp_path, rec)
     lines = (made.path / "summary.md").read_text(encoding="utf-8").splitlines()
-    assert "| t.py::gap | — | — |  |" in lines
-    assert "| t.py::fixed | 1/1 | — |  |" in lines
+    assert "| t.py::gap | — | — |" in lines
+    assert "| t.py::fixed | 1/1 | — |" in lines
     assert "- `t.py::gap` on `mac` [xfail]: known gap (mac/gap/pytest.log)" in lines
     assert "- `t.py::fixed` on `mac` [xpass]: fix landed (mac/fixed/pytest.log)" in lines
     data = json.loads((made.path / "summary.json").read_text(encoding="utf-8"))
@@ -188,23 +188,23 @@ def test_an_expected_failure_reads_no_cell_and_keeps_its_reason(tmp_path: Path) 
 
 def test_summary_md_without_a_failure_has_no_reason_list(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell("pass"))
+    rec.add("mac", "t.dart", "integration", _cell("pass"))
     text = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8")
     assert "- `" not in text
 
 
 def test_summary_md_escapes_a_pipe_in_a_test_name(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.py::test[a|b]", "e2e", [], _cell("pass"))
+    rec.add("mac", "t.py::test[a|b]", "e2e", _cell("pass"))
     text = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8")
-    assert "| t.py::test[a\\|b] | 1/1 | — |  |" in text
+    assert "| t.py::test[a\\|b] | 1/1 | — |" in text
 
 
 def test_summary_json_holds_builds_and_wall_time(tmp_path: Path) -> None:
     rec = _recorder()
     rec.build("mac", ["flutter", "build", "macos", "--debug"], 3.5, reused=False, ok=False)
     rec.build("mac", ["flutter", "build", "macos", "--debug"], 41.5, reused=False)
-    rec.add("mac", "smoke/a_test.dart", "integration", ["us01"], _cell("pass", 1, 1, "", "mac/a/flutter.log"))
+    rec.add("mac", "smoke/a_test.dart", "integration", _cell("pass", 1, 1, "", "mac/a/flutter.log"))
     data = json.loads((_write(tmp_path, rec).path / "summary.json").read_text(encoding="utf-8"))
     assert data["round"] == "20261023T120000Z"
     assert (data["mode"], data["repeat"], data["wall_seconds"]) == ("full", 10, 12.5)
@@ -218,7 +218,6 @@ def test_summary_json_holds_builds_and_wall_time(tmp_path: Path) -> None:
         {
             "test": "smoke/a_test.dart",
             "kind": "integration",
-            "stories": ["us01"],
             "cells": {"mac": {"class": "pass", "passed": 1, "runs": 1, "reason": "", "log": "mac/a/flutter.log"}},
         }
     ]
@@ -287,9 +286,9 @@ def test_targets_keep_round_order_and_a_second_call_updates_in_place(tmp_path: P
 
 def test_rows_keep_first_seen_order_across_targets(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "b.dart", "integration", [], _cell())
-    rec.add("mac", "a.dart", "integration", [], _cell())
-    rec.add("chrome", "b.dart", "integration", [], _cell())
+    rec.add("mac", "b.dart", "integration", _cell())
+    rec.add("mac", "a.dart", "integration", _cell())
+    rec.add("chrome", "b.dart", "integration", _cell())
     data = json.loads((_write(tmp_path, rec).path / "summary.json").read_text(encoding="utf-8"))
     assert [r["test"] for r in data["rows"]] == ["b.dart", "a.dart"]
     assert list(data["rows"][0]["cells"]) == ["mac", "chrome"]
@@ -297,27 +296,20 @@ def test_rows_keep_first_seen_order_across_targets(tmp_path: Path) -> None:
 
 def test_add_for_an_unknown_target_is_refused() -> None:
     with pytest.raises(ValueError, match="pixel_8"):
-        _recorder().add("pixel_8", "t.dart", "integration", [], _cell())
+        _recorder().add("pixel_8", "t.dart", "integration", _cell())
 
 
 def test_add_with_a_different_kind_for_one_test_is_refused() -> None:
     rec = _recorder()
-    rec.add("mac", "t", "integration", [], _cell())
+    rec.add("mac", "t", "integration", _cell())
     with pytest.raises(ValueError, match="kind"):
-        rec.add("chrome", "t", "e2e", [], _cell())
-
-
-def test_add_with_different_stories_for_one_test_is_refused() -> None:
-    rec = _recorder()
-    rec.add("mac", "t", "integration", ["us01"], _cell())
-    with pytest.raises(ValueError, match="stories"):
-        rec.add("chrome", "t", "integration", ["us02"], _cell())
+        rec.add("chrome", "t", "e2e", _cell())
 
 
 def test_a_second_add_for_one_cell_replaces_it_in_place(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t", "integration", [], _cell("env", 0, 1, "lane busy"))
-    rec.add("mac", "t", "integration", [], _cell("pass"))
+    rec.add("mac", "t", "integration", _cell("env", 0, 1, "lane busy"))
+    rec.add("mac", "t", "integration", _cell("pass"))
     data = json.loads((_write(tmp_path, rec).path / "summary.json").read_text(encoding="utf-8"))
     assert [r["cells"]["mac"]["class"] for r in data["rows"]] == ["pass"]
 
@@ -362,22 +354,22 @@ def test_same_key_on_two_targets_is_counted_apart() -> None:
 
 def test_reason_line_shows_the_class_when_the_reason_has_no_env_prefix(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell("env", 0, 1, "install failed", "mac/t/flutter.log"))
+    rec.add("mac", "t.dart", "integration", _cell("env", 0, 1, "install failed", "mac/t/flutter.log"))
     text = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8")
     assert "- `t.dart` on `mac` [env]: install failed (mac/t/flutter.log)" in text
 
 
 def test_reason_line_without_a_reason_or_log_is_just_the_class(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell("fail", 0, 1, "", ""))
+    rec.add("mac", "t.dart", "integration", _cell("fail", 0, 1, "", ""))
     text = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8")
     assert "- `t.dart` on `mac` [fail]\n" in text
 
 
 def test_summary_json_keeps_fail_and_env_classes_apart(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell("fail", 0, 1, "boom"))
-    rec.add("chrome", "t.dart", "integration", [], _cell("env", 0, 1, "install failed"))
+    rec.add("mac", "t.dart", "integration", _cell("fail", 0, 1, "boom"))
+    rec.add("chrome", "t.dart", "integration", _cell("env", 0, 1, "install failed"))
     data = json.loads((_write(tmp_path, rec).path / "summary.json").read_text(encoding="utf-8"))
     cells = data["rows"][0]["cells"]
     assert (cells["mac"]["class"], cells["chrome"]["class"]) == ("fail", "env")
@@ -411,7 +403,7 @@ def test_cell_rejects_incoherent_values(cls: Literal["pass", "fail", "env"], pas
 
 def test_write_leaves_no_temp_file(tmp_path: Path) -> None:
     rec = _recorder()
-    rec.add("mac", "t.dart", "integration", [], _cell())
+    rec.add("mac", "t.dart", "integration", _cell())
     made = _write(tmp_path, rec)
     assert sorted(p.name for p in made.path.iterdir()) == ["summary.json", "summary.md"]
 
@@ -419,9 +411,9 @@ def test_write_leaves_no_temp_file(tmp_path: Path) -> None:
 def test_write_replaces_an_earlier_summary(tmp_path: Path) -> None:
     rec = _recorder()
     made = RoundDir.create(tmp_path, _NOON)
-    rec.add("mac", "t.dart", "integration", [], _cell("env", 0, 1, "x"))
+    rec.add("mac", "t.dart", "integration", _cell("env", 0, 1, "x"))
     rec.write(made, "full", 1, 1.0)
-    rec.add("mac", "t.dart", "integration", [], _cell("pass"))
+    rec.add("mac", "t.dart", "integration", _cell("pass"))
     rec.write(made, "full", 1, 2.0)
     data = json.loads((made.path / "summary.json").read_text(encoding="utf-8"))
     assert data["wall_seconds"] == 2.0
@@ -435,7 +427,7 @@ def test_summary_md_lists_reused_targets_above_the_grid(tmp_path: Path) -> None:
     rec.target("chrome", "web", "chrome", reused=False)
     rec.target("mac", "macos", "macos", reused=True)
     lines = (_write(tmp_path, rec).path / "summary.md").read_text(encoding="utf-8").splitlines()
-    assert lines[:3] == ["Reused: pixel_8, mac", "", "| test | pixel_8 | chrome | mac | stories |"]
+    assert lines[:3] == ["Reused: pixel_8, mac", "", "| test | pixel_8 | chrome | mac |"]
 
 
 def test_summary_md_has_no_reused_line_when_nothing_is_reused(tmp_path: Path) -> None:

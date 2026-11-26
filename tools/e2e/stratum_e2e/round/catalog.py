@@ -60,7 +60,7 @@ class Target:
 
 @dataclass(frozen=True)
 class RunSequence:
-    """Files that run in order in one invocation on one target (`fo10_cold_restart`)."""
+    """Files that run in order in one invocation on one target (`page_layout_cold_restart`)."""
 
     name: str
     target: str

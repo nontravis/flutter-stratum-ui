@@ -1,4 +1,4 @@
-"""Plans and writes the integration entry files of a device round (design sections 9 and 15).
+"""Plans and writes the integration entry files of a device round.
 
 One entry file per distinct (build mode, entry content) on a platform imports every file the platform runs, so the
 platform builds once; a file marked `plain_name` on a target, or named by a sequence on it, runs alone instead. Write a

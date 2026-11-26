@@ -1,4 +1,4 @@
-"""TalkBack on the e2e AVD: session, logcat speech, page-source focus (design section 8)."""
+"""TalkBack on the e2e AVD: session, logcat speech, page-source focus."""
 
 from __future__ import annotations
 

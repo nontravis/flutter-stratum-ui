@@ -1,4 +1,4 @@
-"""Playwright page helpers for a Flutter web build (design section 8)."""
+"""Playwright page helpers for a Flutter web build."""
 
 from __future__ import annotations
 

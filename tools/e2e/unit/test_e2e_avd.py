@@ -35,7 +35,7 @@ FRESH_CONFIG = (
     "hw.keyboard=no\nhw.lcd.density=320\n"
 )
 
-# A trimmed `dumpsys package com.google.android.marvin.talkback` from the spike image.
+# A trimmed `dumpsys package com.google.android.marvin.talkback`.
 DUMPSYS_PACKAGE = (
     "Packages:\n"
     "  Package [com.google.android.marvin.talkback] (1a2b3c):\n"

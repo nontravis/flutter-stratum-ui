@@ -27,7 +27,7 @@ SERIAL = "emulator-5554"
 SERVICES = "enabled_accessibility_services"
 ENABLED = "accessibility_enabled"
 
-# The Diagnosis-mode lines of spike-android Q3b / Q4.
+# The Diagnosis-mode lines.
 ITEM_1_LINE = (
     '10-22 16:39:31.076  9112  9112 V talkback: SpeechControllerImpl: Speaking fragment '
     'text="Item 1", utteranceId=talkback_31, spans=null, event=type:EVENT_TYPE_ACCESSIBILITY '

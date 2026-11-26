@@ -1,4 +1,4 @@
-"""Where the e2e toolchain and its test cases live (`tools/e2e/setup.sh` installs the toolchain; design section 18)."""
+"""Where the e2e toolchain and its test cases live (`tools/e2e/setup.sh` installs the toolchain)."""
 
 from __future__ import annotations
 

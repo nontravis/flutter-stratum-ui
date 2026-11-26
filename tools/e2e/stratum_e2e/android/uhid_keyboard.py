@@ -1,4 +1,4 @@
-"""Kernel-level USB keyboard on an Android guest through `hid` and /dev/uhid (design section 8)."""
+"""Kernel-level USB keyboard on an Android guest through `hid` and /dev/uhid."""
 
 from __future__ import annotations
 

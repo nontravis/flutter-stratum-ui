@@ -1,6 +1,6 @@
 """An open drawer reads alone: its own named screen, its scrim as a dismiss control, no page.
 
-Drives the `common/page_drawer` fixture (FO-06-04 US-02 FR-05; design section 10, US-13 scenario 3).
+Drives the `common/page_drawer` fixture.
 `PageLayout` shows `left` as a drawer on every window. The page behind it holds `Page body`,
 `Open drawer`, and `Open drawer when VoiceOver is on`. The drawer reads `Navigation menu`, holds
 `Drawer link A` and `Drawer link B`, and its scrim reads `Dismiss`. A screen reader reads those and
@@ -14,10 +14,10 @@ drawer still closed), and makes one forward move, which the fixture opens the dr
 VoiceOver is only read: once the drawer is up, the walk back to the first stop and forward to
 the last.
 
-On iOS VoiceOver speaks no drawer name when the drawer opens (owner ruling 2026-10-25: follow the
-iOS convention, as Material's own Drawer does on iOS; an owner listening test found no spoken name
-on PageDrawer and on Material's Drawer alike). The iOS test proves the drawer's name from the page
-source, and the scrim and the hidden page from the walks.
+On iOS VoiceOver speaks no drawer name when the drawer opens (the iOS convention, as
+Material's own Drawer does on iOS; a listening test found no spoken name on PageDrawer and on
+Material's Drawer alike). The iOS test proves the drawer's name from the page source, and the scrim
+and the hidden page from the walks.
 """
 
 from __future__ import annotations
@@ -95,7 +95,6 @@ def _mentions_any(utterance: str, words: set[str]) -> bool:
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_04/us02/fr05")
 def test_talkback_reads_the_drawer_and_its_scrim_and_never_the_page(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -151,7 +150,6 @@ def test_talkback_reads_the_drawer_and_its_scrim_and_never_the_page(
 
 @pytest.mark.ios
 @pytest.mark.level2
-@pytest.mark.req("fo06_04/us02/fr05")
 def test_voiceover_reads_the_drawer_and_its_scrim_and_never_the_page(
     driver: Any, platform: str, app_id: str
 ) -> None:

@@ -1,7 +1,8 @@
-"""Unit tests for the device round catalog and round resolution (design sections 7 and 15)."""
+"""Unit tests for the device round catalog and round resolution."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,16 @@ def _names(catalog: Catalog, target_arg: str | None, mode_arg: str | None,
     plan = resolve_round(catalog, target_arg, mode_arg, repeat_arg)
     assert plan is not None
     return tuple(t.name for t in plan.targets)
+
+
+def test_every_repeat_prefix_opens_one_block(catalog: Catalog) -> None:
+    integration = REPO_ROOT / "test_app" / "integration_test"
+    for target in catalog.targets.values():
+        for relative, prefixes in target.repeat.items():
+            source = (integration / relative).read_text(encoding="utf-8")
+            for prefix in prefixes:
+                openers = re.findall(r"testWidgets\(\s*'" + re.escape(prefix), source)
+                assert len(openers) == 1, (relative, prefix)
 
 
 def test_targets_toml_is_the_e2e_sibling() -> None:
@@ -301,10 +312,10 @@ def test_plain_name_feature_loads_for_an_existing_file(tmp_path: Path) -> None:
 
 
 def test_repeat_feature_loads_prefixes_in_order(tmp_path: Path) -> None:
-    path = _write(tmp_path, extra='[targets.pixel_2.repeat]\n"common/web_view_test.dart" = ["f01/us08/s3", "f01/us08/fr01"]')
+    path = _write(tmp_path, extra='[targets.pixel_2.repeat]\n"common/web_view_test.dart" = ["a page on the allowlist", "a native-only case"]')
     integration = _integration_dir(tmp_path, "common/web_view_test.dart")
     target = load_catalog(path, integration).targets["pixel_2"]
-    assert dict(target.repeat) == {"common/web_view_test.dart": ("f01/us08/s3", "f01/us08/fr01")}
+    assert dict(target.repeat) == {"common/web_view_test.dart": ("a page on the allowlist", "a native-only case")}
 
 
 def test_feature_naming_a_missing_file_fails(tmp_path: Path) -> None:
@@ -327,11 +338,11 @@ def test_features_are_not_checked_without_an_integration_dir(tmp_path: Path) -> 
 
 def test_sequence_parses_files_in_order(tmp_path: Path) -> None:
     first, second = "common/r1_linux_test.dart", "common/r2_linux_test.dart"
-    sequences = f'\n[sequences.fo10_cold_restart]\ntarget = "pixel_2"\nfiles = ["{first}", "{second}"]\n'
+    sequences = f'\n[sequences.page_layout_cold_restart]\ntarget = "pixel_2"\nfiles = ["{first}", "{second}"]\n'
     path = _write(tmp_path, sequences=sequences)
     integration = _integration_dir(tmp_path, first, second)
-    assert load_catalog(path, integration).sequences["fo10_cold_restart"] == RunSequence(
-        "fo10_cold_restart", "pixel_2", (first, second)
+    assert load_catalog(path, integration).sequences["page_layout_cold_restart"] == RunSequence(
+        "page_layout_cold_restart", "pixel_2", (first, second)
     )
 
 

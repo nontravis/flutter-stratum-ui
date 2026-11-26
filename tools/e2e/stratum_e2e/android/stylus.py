@@ -1,4 +1,4 @@
-"""The stylus tap and the `dumpsys input_method` reads the stylus AVD shares (design section 8).
+"""The stylus tap and the `dumpsys input_method` reads the stylus AVD shares.
 
 `adb emu event mouse` is a finger, so the stylus toolbar needs `adb shell input stylus tap`. The reads parse
 `dumpsys input_method`, which needs no Appium session.

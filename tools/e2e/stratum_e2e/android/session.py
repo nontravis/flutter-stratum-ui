@@ -1,4 +1,4 @@
-"""Android UiAutomator2 session capabilities and APK install (design section 8)."""
+"""Android UiAutomator2 session capabilities and APK install."""
 
 from __future__ import annotations
 

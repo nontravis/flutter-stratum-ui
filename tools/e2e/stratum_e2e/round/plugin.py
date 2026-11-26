@@ -1,5 +1,5 @@
 """The pytest side of a device round: options, per-target collection, the per-target fixtures, and the hooks that
-retry, capture, and record items (design sections 6, 7, 10).
+retry, capture, and record items.
 
 A round starts when `--target`, `--mode`, or `--repeat` is given. Without any of them the plugin is inert: it loads no
 catalog, parametrizes nothing, leaves collection to the low-level `--platform` path, and its fixtures read the four

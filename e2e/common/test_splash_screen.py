@@ -1,8 +1,8 @@
-"""The splash announces its loading frames to a screen reader (FO-03 US-12 FR-08).
+"""The splash announces its loading frames to a screen reader.
 
 Both tests drive the `common/splash_screen` fixture, whose splash restarts every 7 s and
 holds its loading frame about 4 s before it draws `Started`. The loading frame sits under
-a live region labelled with the built-in `Loading` and no role (INV-32), so a reader
+a live region labelled with the built-in `Loading` and no role, so a reader
 turned on after launch still catches a later cycle's announcement.
 """
 
@@ -32,7 +32,6 @@ ANNOUNCE_TIMEOUT_S = 20
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo03/us12/fr08")
 def test_talkback_announces_loading_while_the_splash_holds_the_start(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog
 ) -> None:
@@ -60,7 +59,6 @@ def test_talkback_announces_loading_while_the_splash_holds_the_start(
 
 @pytest.mark.ios
 @pytest.mark.level2
-@pytest.mark.req("fo03/us12/fr08")
 def test_voiceover_announces_loading_while_the_splash_holds_the_start(
     driver: Any, platform: str, app_id: str
 ) -> None:

@@ -1,4 +1,4 @@
-"""One item per integration file a round target runs (design section 9).
+"""One item per integration file a round target runs.
 
 The plugin runs each of the target's plans once, before the target's first integration item, and splits each run's
 report per file; this item only reports its file's result. Outside a round nothing parametrizes it, so it skips.

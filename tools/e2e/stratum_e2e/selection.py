@@ -1,4 +1,4 @@
-"""Marker-driven platform selection for e2e tests (design sections 6 and 7)."""
+"""Marker-driven platform selection for e2e tests."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def skip_reason(markers: set[str], platform: str | None, *, host_voiceover: bool
     only in a device round (`runs_e2e`), so a command-line `-m` that replaces
     the default `not perf` never starts the perf build on the legacy path. A
     `level2_host` item starts VoiceOver on this Mac, so it skips unless
-    [host_voiceover] (`--host-voiceover`) opts in, whatever `-m` selects (ruling O1).
+    [host_voiceover] (`--host-voiceover`) opts in, whatever `-m` selects.
     """
     if "perf" in markers:
         return "perf runs only in a device round"
@@ -38,7 +38,7 @@ def skip_reason(markers: set[str], platform: str | None, *, host_voiceover: bool
 
 
 def runs_e2e(target: Target, markers: set[str], *, host_voiceover: bool = False) -> bool:
-    """Return whether the round target [target] runs an e2e item carrying [markers] (design section 7).
+    """Return whether the round target [target] runs an e2e item carrying [markers].
 
     A target runs the items marked for its own platform. A `perf` item runs on the macOS target only. On Android a
     dedicated AVD runs only the items whose markers map to it (`DEDICATED_AVD_BY_MARKER`), and a shared Android

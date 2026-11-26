@@ -1,4 +1,4 @@
-"""Walk keyboard focus with Tab and read where it lands (design section 6, level 1 and 2).
+"""Walk keyboard focus with Tab and read where it lands (level 1 and 2).
 
 Each Tab goes in only after the last move has held, and the focus it lands on must be the
 one the caller expects; landing on any other labeled node fails at once. A Tab is never

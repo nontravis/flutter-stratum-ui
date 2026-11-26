@@ -1,4 +1,4 @@
-"""Secure settings on a dedicated e2e AVD: read one, change one for a block, restore (ruling Q3)."""
+"""Secure settings on a dedicated e2e AVD: read one, change one for a block, restore."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class SecureSetting:
 
     Entering returns the saved value. Refuses every AVD outside `DEDICATED_AVDS` before any
     write; the restore runs on success and on an exception, and deletes the key when it was
-    unset before (ruling Q3: only a dedicated e2e AVD takes settings changes).
+    unset before (only a dedicated e2e AVD takes settings changes).
     """
 
     def __init__(self, serial: str, key: str, value: str) -> None:

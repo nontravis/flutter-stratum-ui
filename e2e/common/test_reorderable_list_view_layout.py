@@ -1,7 +1,7 @@
 """Reorder list: the screen reader takes Alt+Up (TalkBack), offers valid moves, moves and speaks.
 
-Drives the `common/reorderable_list_view_layout` fixture (FO-06-03 US-05; FO-06-02 US-01 FR-02 E11: each
-row, the disabled one too, is one stop that reads its role, state, moves and tap). TalkBack's actions
+Drives the `common/reorderable_list_view_layout` fixture: each
+row, the disabled one too, is one stop that reads its role, state, moves and tap. TalkBack's actions
 for the focused item open through its own keyboard shortcuts on the uhid keyboard, measured
 on the e2e AVD (TalkBack 15): Alt+Space opens the TalkBack menu, Alt+Enter on its `Actions`
 entry opens the item's actions, Alt+Right steps through them and Alt+Enter runs the one in
@@ -89,10 +89,10 @@ HOST_MAX_MOVES = 60
 HOST_SPEECH_TIMEOUT_S = 5
 HOST_SILENT_MOVES = 2
 # How long a phrase must hold still (two reads this far apart agree) before a move fires, so a
-# hint that lands after a stop's label is not read as the move's answer (edge F1).
+# hint that lands after a stop's label is not read as the move's answer.
 HOST_QUIET_S = 0.25
 # A stop counts as an item when `Item <n>` starts the phrase or follows a comma: a first stop
-# into a new group often carries the group's name first (edge F2).
+# into a new group often carries the group's name first.
 _HOST_ITEM_IN_PHRASE = re.compile(r"(?:^|,\s*)(Item \d+)")
 # The process name of the Chrome the web host leg launches for the `chrome` target (Playwright's `chrome` channel).
 _CHROME_PROCESS = "Google Chrome"
@@ -173,14 +173,14 @@ def _host_walk(voiceover: HostVoiceOver) -> tuple[dict[str, str], dict[str, set[
     and every phrase seen.
 
     A stop counts as an item when `Item <n>` starts the phrase or follows a comma (a first stop
-    into a new group often carries the group's name first, edge F2). Each move fires only after
+    into a new group often carries the group's name first). Each move fires only after
     two phrase reads HOST_QUIET_S apart agree, so a hint that lands after a stop's label is not
-    mistaken for the move's answer (edge F1). Each item's actions menu is read at its own stop,
-    so the label and the move list come from the same stop (N1); `stops` and `menus` share keys,
+    mistaken for the move's answer. Each item's actions menu is read at its own stop,
+    so the label and the move list come from the same stop; `stops` and `menus` share keys,
     so a menu read where no item label was spoken fails the walk's own contract. The walk ends
     at the sixth item, after HOST_SILENT_MOVES moves in a row spoke nothing new, or at the move
     bound; a move VoiceOver refuses (past the end of content) counts as silent. Every phrase
-    seen and every refusal, in order, comes back so a failure names the cause (edge F4, F8).
+    seen and every refusal, in order, comes back so a failure names the cause.
     """
     stops: dict[str, str] = {}
     menus: dict[str, set[str]] = {}
@@ -211,7 +211,7 @@ def _host_read_stop(
     """Find a new item at the cursor's stop and read its actions; return the phrase to move from.
 
     A stop's label can be the move's first change, the read after it, or arrive only once speech
-    settles, after a group name or under a hint (finding 5), so [heard] is searched first and
+    settles, after a group name or under a hint, so [heard] is searched first and
     then a quiet read, all before the next move.
     """
     label = _host_new_item(heard, stops, phrases)
@@ -242,8 +242,8 @@ def _host_move(voiceover: HostVoiceOver, previous: str, phrases: list[str]) -> l
     """Move the VO cursor right; return the phrases it spoke, or [] when it spoke nothing new.
 
     The first phrase that differs from [previous] is kept, then one more read, since a hint can
-    replace the label between the two (finding 5). A refused move is logged into [phrases] and
-    returns [] (F8).
+    replace the label between the two. A refused move is logged into [phrases] and
+    returns [].
     """
     try:
         voiceover.move_next()
@@ -272,7 +272,7 @@ def _host_quiet_phrase(voiceover: HostVoiceOver) -> str:
     """Return the phrase once two reads HOST_QUIET_S apart agree, or the newest read at the bound.
 
     VoiceOver speaks a stop's label, then its hint, as separate utterances; a read between the
-    two would hand the walk a phrase that is about to change (edge F1), so only a phrase that
+    two would hand the walk a phrase that is about to change, so only a phrase that
     holds still across two reads is trusted.
     """
     deadline = time.monotonic() + HOST_SPEECH_TIMEOUT_S
@@ -296,10 +296,10 @@ def _assert_host_stops(stops: dict[str, str], phrases: list[str]) -> None:
 def _assert_host_actions(
     menus: dict[str, set[str]], stops: dict[str, str], phrases: list[str]
 ) -> None:
-    """Prove the FR-03 E03 action lists for Item 1, Item 3, and Item 6 from the walk's own menus.
+    """Prove the action lists for Item 1, Item 3, and Item 6 from the walk's own menus.
 
     `_host_walk` read each menu at the stop whose phrase named the item, so the label and the
-    list come from the same stop (N1). fr03:32 states the lists: Item 1 offers only
+    list come from the same stop. The lists are: Item 1 offers only
     `Move down` and `Move to the end`, a middle item all four moves, Item 6 (disabled) only
     `Move up` and `Move to the start`. The failure prints every phrase and both maps, so a
     menu read at a wrong stop or an unread item names its cause.
@@ -321,9 +321,9 @@ def _host_browser(base_url: str, browser: str, runner: Callable[..., Any] = subp
 
     A headless browser has no window host VoiceOver can read, so this leg launches its own visible
     one instead of the suite's `driver` fixture, wraps a launch failure in `RoundEnvError` as the
-    suite's own launch does (finding 5), and activates the browser through the OS (`osascript
+    suite's own launch does, and activates the browser through the OS (`osascript
     activate`), since `bring_to_front` only raises a tab inside the browser while the terminal can
-    still be the frontmost app (edge F5). Playwright exposes no handle on the process it
+    still be the frontmost app. Playwright exposes no handle on the process it
     launches, so activation goes by app name or bundle path; the leg refuses to start beside
     another instance of that app, so the name can only mean the launched one. [runner] runs pgrep
     and osascript.
@@ -371,7 +371,7 @@ def _host_app(browser: str, firefox_executable: str) -> tuple[list[str], str]:
 
 
 def _refuse_a_running_browser(runner: Callable[..., Any], pgrep_args: list[str]) -> None:
-    """Raise `RoundEnvError` when [pgrep_args] finds the browser's app already running on this Mac (finding 4).
+    """Raise `RoundEnvError` when [pgrep_args] finds the browser's app already running on this Mac.
 
     Activation by app name could reach that instance instead of the launched one, and VoiceOver
     would then walk the tester's own tabs.
@@ -464,7 +464,6 @@ def _close_actions(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_03/us05/fr02/e10")
 def test_talkback_takes_alt_up_before_the_app(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -488,7 +487,6 @@ def test_talkback_takes_alt_up_before_the_app(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_talkback_offers_only_valid_moves(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -509,8 +507,6 @@ def test_talkback_offers_only_valid_moves(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_03/us05/fr03/e03")
-@pytest.mark.req("fo06_03/us05/fr06/e01")
 def test_talkback_move_up_moves_item_and_speaks_position(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -536,7 +532,6 @@ def test_talkback_move_up_moves_item_and_speaks_position(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_02/us01/fr02/e11")
 def test_talkback_reads_a_root_row_with_its_role_moves_and_tap_at_one_stop(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -567,7 +562,6 @@ def test_talkback_reads_a_root_row_with_its_role_moves_and_tap_at_one_stop(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("fo06_02/us01/fr02/e11")
 def test_talkback_reads_the_disabled_root_row_with_its_moves_and_no_tap(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -597,7 +591,6 @@ def test_talkback_reads_the_disabled_root_row_with_its_moves_and_no_tap(
 
 @pytest.mark.android
 @pytest.mark.level1
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_os_tree_exposes_items_and_disabled_item_6(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -615,7 +608,6 @@ def test_os_tree_exposes_items_and_disabled_item_6(
 
 @pytest.mark.ios
 @pytest.mark.level1
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_ios_tree_exposes_items_and_disabled_item_6(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -631,8 +623,6 @@ def test_ios_tree_exposes_items_and_disabled_item_6(
 
 @pytest.mark.ios
 @pytest.mark.level2
-@pytest.mark.req("fo06_03/us05/fr03/e03")
-@pytest.mark.req("fo06_02/us01/fr02/e11")
 def test_voiceover_reads_each_item_at_one_stop(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -646,7 +636,6 @@ def test_voiceover_reads_each_item_at_one_stop(
 
 @pytest.mark.macos
 @pytest.mark.level1
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_macos_tree_exposes_the_six_items_as_buttons(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -664,7 +653,6 @@ def test_macos_tree_exposes_the_six_items_as_buttons(
 # (flutter#190353, in 3.48.0-0.1.pre); strict=True fails the run once the fix lands.
 @pytest.mark.macos
 @pytest.mark.level1
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 @pytest.mark.xfail(
     strict=True,
     reason="Flutter desktop < 3.48 maps no disabled state to the AX node (flutter#190353)",
@@ -681,7 +669,6 @@ def test_macos_tree_exposes_item_6_as_disabled(
 
 @pytest.mark.web
 @pytest.mark.level1
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_web_snapshot_exposes_items_and_disabled_item_6(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -696,13 +683,12 @@ def test_web_snapshot_exposes_items_and_disabled_item_6(
 @pytest.mark.macos
 @pytest.mark.level2
 @pytest.mark.level2_host
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_host_voiceover_reads_the_items_and_their_moves_on_macos(
     driver: Any, platform: str, app_id: str
 ) -> None:
-    """The Mac's own VoiceOver reads Item 1 to Item 6 in order, and their actions prove FR-03 E03.
+    """The Mac's own VoiceOver reads Item 1 to Item 6 in order, and their actions prove the action lists.
 
-    Owner command only (`-m level2_host --host-voiceover --platform macos`; ruling O1); without
+    Owner command only (`-m level2_host --host-voiceover --platform macos`); without
     `--host-voiceover` it skips whatever `-m` selects. Focus: the Mac2 session already launched
     the build through `appPath`; `macos: activateApp` then puts its window in front before
     VoiceOver starts, so the VO cursor begins in the Flutter window. Mac2 sends no touch or read
@@ -710,10 +696,10 @@ def test_host_voiceover_reads_the_items_and_their_moves_on_macos(
     outlasts the walk's bounds, so the session survives it. VoiceOver must have "Allow
     VoiceOver to be controlled with AppleScript" on, or `HostVoiceOver` raises naming it.
     Words: a stop counts as an item when `Item <n>` starts the phrase or follows a comma; what
-    follows the label is VoiceOver's own role and state wording and is not pinned. E03's action
+    follows the label is VoiceOver's own role and state wording and is not pinned. The action
     lists come from `actions_menu`: Item 1 offers only `Move down` and `Move to the end`,
-    Item 3 all four moves, Item 6 (disabled) only `Move up` and `Move to the start` (fr03:32,
-    as the TalkBack test `test_talkback_offers_only_valid_moves` states them).
+    Item 3 all four moves, Item 6 (disabled) only `Move up` and `Move to the start`
+    (as the TalkBack test `test_talkback_offers_only_valid_moves` states them).
     """
     _open(driver, platform, app_id)
     driver.execute_script("macos: activateApp", {"bundleId": app_id})
@@ -727,13 +713,12 @@ def test_host_voiceover_reads_the_items_and_their_moves_on_macos(
 @pytest.mark.web
 @pytest.mark.level2
 @pytest.mark.level2_host
-@pytest.mark.req("fo06_03/us05/fr03/e03")
 def test_host_voiceover_reads_the_items_and_their_moves_on_web(
     static_server: StaticServer, browser_name: str
 ) -> None:
-    """The Mac's VoiceOver reads Item 1 to Item 6 in order in a visible browser, and their moves prove E03.
+    """The Mac's VoiceOver reads Item 1 to Item 6 in order in a visible browser, and their moves prove the action lists.
 
-    Owner command only (`-m level2_host --host-voiceover --platform web`; ruling O1); without
+    Owner command only (`-m level2_host --host-voiceover --platform web`); without
     `--host-voiceover` it skips whatever `-m` selects. Browser: the one the target names
     (`--device`), as the level 1 web leg, but visible (`headless=False`), since a headless
     browser has no window for VoiceOver; `_host_browser` refuses to start while another instance
@@ -743,7 +728,7 @@ def test_host_voiceover_reads_the_items_and_their_moves_on_web(
     exists with no placeholder click, and `_host_browser` waits for the six items (held) before
     VoiceOver starts; the browser builds its accessibility tree for VoiceOver once VoiceOver
     runs, which the walk's silence tolerance rides out.
-    Words and E03 action lists: as the macOS leg above.
+    Words and action lists: as the macOS leg above.
     """
     with _host_browser(static_server.url, browser_name), HostVoiceOver() as voiceover:
         stops, menus, phrases = _host_walk(voiceover)

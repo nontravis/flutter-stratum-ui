@@ -159,7 +159,7 @@ def test_boot_settings_leave_the_stylus_key_alone_on_the_stylus_avd() -> None:
 
 
 def test_strip_drive_prefix() -> None:
-    assert strip_drive_prefix("I/flutter ( 4242): REPEAT co01_02/us03/s1 1/10 ok") == "REPEAT co01_02/us03/s1 1/10 ok"
+    assert strip_drive_prefix("I/flutter ( 4242): REPEAT a page on the allowlist and the app trade 1/10 ok") == "REPEAT a page on the allowlist and the app trade 1/10 ok"
 
 
 def test_strip_drive_prefix_works_per_line_and_only_once() -> None:

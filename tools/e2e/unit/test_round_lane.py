@@ -1,4 +1,4 @@
-"""Unit tests for the machine-wide lane locks and the memory-pressure gate (design sections 6 and 15)."""
+"""Unit tests for the machine-wide lane locks and the memory-pressure gate."""
 
 from __future__ import annotations
 

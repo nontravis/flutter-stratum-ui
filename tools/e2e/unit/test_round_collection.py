@@ -1,4 +1,4 @@
-"""Unit tests for the round options and per-target collection, run through pytester (design sections 6 and 7)."""
+"""Unit tests for the round options and per-target collection, run through pytester."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ alone = true
 build_mode = "profile"
 
 [targets.pixel_8.repeat]
-"{WEB_VIEW}" = ["co01_02/us03/s1"]
+"{WEB_VIEW}" = ["a page on the allowlist and the app trade"]
 
 [targets.pixel_2]
 platform = "android"
@@ -91,7 +91,7 @@ wasm = true
 platform = "linux"
 e2e = false
 
-[sequences.fo10_cold_restart]
+[sequences.page_layout_cold_restart]
 target = "linux"
 files = ["{RESTART_1}", "common/page_layout_restart_2_linux_test.dart"]
 
@@ -381,11 +381,11 @@ def test_repeat_prefix_naming_no_block_is_a_usage_error(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _make_tree(pytester, monkeypatch)
-    (suite_dir(pytester) / "targets.toml").write_text(TARGETS_TOML.replace('["co01_02/us03/s1"]', '["co99/us99/s9"]'))
+    (suite_dir(pytester) / "targets.toml").write_text(TARGETS_TOML.replace('["a page on the allowlist and the app trade"]', '["no test starts with this"]'))
     result = _collect(pytester, "--target", "pixel_8", "--repeat", "3")  # a repeat of 1 wraps nothing
     assert result.ret == 4
     error = result.stderr.str()
-    assert "co99/us99/s9" in error
+    assert "no test starts with this" in error
     assert WEB_VIEW in error
 
 

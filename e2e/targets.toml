@@ -1,12 +1,12 @@
-# The device round catalog: apps, targets, modes, run sequences, and lane limits (design section 7).
-# `stratum_e2e.round.catalog` loads it. A comment that holds an owner ruling or a cause stays beside its value.
+# The device round catalog: apps, targets, modes, run sequences, and lane limits.
+# `stratum_e2e.round.catalog` loads it. A comment that holds a cause stays beside its value.
 #
 # Per-file features (a `plain_name` or `repeat` table on a target) key a file under `test_app/integration_test/`.
 # Shape:
 #   [targets.pixel_2.plain_name]
 #   "common/web_view_test.dart" = "group B, native only"
 #   [targets.pixel_8.repeat]
-#   "common/web_view_test.dart" = ["co01_02/us03/s1"]   # block prefixes; a comma separates prefixes inside the block
+#   "common/web_view_test.dart" = ["a page on the allowlist and the app trade"]   # block prefixes; a prefix holds no comma, since a comma separates the prefixes inside the block
 
 [apps.test_app]
 folder = "test_app"
@@ -22,13 +22,13 @@ perf = "dart run tools/perf_abba.dart"                # kind = "perf", macOS onl
 
 [targets.pixel_8]
 platform = "android"
-avd = "Pixel_8_API_37"                                 # android-37.2 Play ps16k, WebView 149 (the web view bridge needs 146+), 16G data; owner ruling 2026-10-19 replaces Pixel_8_API_36 (WebView 133)
+avd = "Pixel_8_API_37"                                 # android-37.2 Play ps16k, WebView 149 (the web view bridge needs 146+), 16G data; replaces Pixel_8_API_36 (WebView 133)
 alone = true
-build_mode = "profile"                                  # owner ruling 2026-10-17 (RC1 option A): AOT timing, flutter drive
-emulator_args = ["-gpu", "host", "-memory", "4096"]     # owner ruling 2026-10-18: API 36 forces software GLES on 2G RAM, never settles under host load
+build_mode = "profile"                                  # AOT timing, flutter drive
+emulator_args = ["-gpu", "host", "-memory", "4096"]     # API 36 forces software GLES on 2G RAM, never settles under host load
 
 [targets.pixel_8.repeat]
-"common/web_view_test.dart" = ["co01_02/us03/s1"]
+"common/web_view_test.dart" = ["a page on the allowlist and the app trade"]
 
 [targets.pixel_2]
 platform = "android"
@@ -43,13 +43,13 @@ build_mode = "debug"                                    # plain_name needs flutt
 platform = "android"
 avd = "Small_Phone_API_33"                             # API 29-34 band (edge-to-edge opt-in), 360dp wide
 alone = true
-build_mode = "profile"                                  # owner ruling 2026-10-17 (RC1 option A): AOT timing, flutter drive
+build_mode = "profile"                                  # AOT timing, flutter drive
 
 [targets.tablet]
 platform = "android"
 avd = "Pixel_Tablet_API_35"                            # API 35 (edge-to-edge enforced, immersive honored), 800/1280dp wide
 alone = true
-build_mode = "profile"                                  # owner ruling 2026-10-17 (RC1 option A): AOT timing, flutter drive
+build_mode = "profile"                                  # AOT timing, flutter drive
 emulator_args = ["-gpu", "host"]                        # API 35 image boots software GLES; System UI misses its startup deadline and its ANR dialog covers the app; measured 2026-10-24 on this AVD: ANR in 1 of 3 default boots (e2e_talkback: 5 of 7, 0 of 8 with host GPU)
 
 [targets.iphone]
@@ -77,7 +77,7 @@ platform = "android"
 avd = "E2E_Stylus_API_36"                              # provision with: python -m stratum_e2e.e2e_avd create --avd E2E_Stylus_API_36
 alone = true
 integration = false                                     # e2e only, no integration build
-emulator_args = ["-gpu", "host"]                        # the stylus recipe was measured with the host GPU (ruling Q3 amendment 2026-10-27)
+emulator_args = ["-gpu", "host"]                        # the stylus recipe was measured with the host GPU
 
 [targets.mac]
 platform = "macos"
@@ -89,7 +89,7 @@ browser = "chrome"
 [targets.chrome_wasm]
 platform = "web"
 browser = "chrome"
-wasm = true                                             # owner ruling 2026-10-17 night: every web round covers CanvasKit and skwasm
+wasm = true                                             # every web round covers CanvasKit and skwasm
 
 [targets.firefox]
 platform = "web"
@@ -107,9 +107,9 @@ catalog_only = true                                     # unverified: never in a
 integration = false
 e2e = false
 
-[sequences.fo10_cold_restart]
+[sequences.page_layout_cold_restart]
 target = "linux"
-files = [                                               # FO-10 US-01 s2: launch 1 stores, launch 2 restarts (owner ruling 2026-10-21)
+files = [                                               # launch 1 stores, launch 2 restarts
   "common/page_layout_restart_1_linux_test.dart",
   "common/page_layout_restart_2_linux_test.dart",
 ]
@@ -120,12 +120,12 @@ repeat = 1
 
 [modes.full]
 targets = ["pixel_8", "pixel_2", "small_phone", "tablet", "iphone", "mac", "chrome", "chrome_wasm", "firefox", "linux", "iphone_e2e", "e2e_talkback", "e2e_stylus"]
-repeat = 10                                             # ruling 2026-10-07; small_phone, tablet 2026-10-16; chrome_wasm 2026-10-17 night; firefox 2026-10-27 (O6)
+repeat = 10
 
 [lane]
-allow_level2 = true                                     # owner ruling 2026-10-18: memory pressure level 2 passes at 30% free
-run_timeout_minutes = 20                                # a hung launch (Android start timeout, DR6 2026-10-16) stalled 41 min at the 60 default; a per-file budget
-boot_settle_timeout_seconds = 300                       # owner ruling 2026-10-25 (was 420): the floor is the API 37 fact of 2026-10-21, Pixel_8_API_37 (API 37 Play) held guest load > 2.0 for ~165 s after boot and once passed the 180 s default
+allow_level2 = true                                     # memory pressure level 2 passes at 30% free
+run_timeout_minutes = 20                                # a hung launch (Android start timeout, 2026-10-16) stalled 41 min at the 60 default; a per-file budget
+boot_settle_timeout_seconds = 300                       # the floor is the API 37 fact: Pixel_8_API_37 (API 37 Play) held guest load > 2.0 for ~165 s after boot and once passed the 180 s default
 heavy_processes = ["perf_abba", "perf_freeze"]
-lane_wait_minutes = 10                                  # owner ruling 2026-10-25 (was 30): how long a busy target's lock is awaited before its items report `env: lane busy`
-boot_timeout_minutes = 5                                # owner ruling 2026-10-25 (code default 10): the boot of one emulator or simulator; with the wait and settle, 40 min worst case per target
+lane_wait_minutes = 10                                  # how long a busy target's lock is awaited before its items report `env: lane busy`
+boot_timeout_minutes = 5                                # the boot of one emulator or simulator; with the wait and settle, 40 min worst case per target

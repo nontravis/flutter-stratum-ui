@@ -1,4 +1,4 @@
-"""Keys a Playwright press cannot send on its own (design O7)."""
+"""Keys a Playwright press cannot send on its own."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def press_option_t(page: Page) -> bool:
 
     Chromium takes the Mac key events through CDP `Input.dispatchKeyEvent`, text included, so
     the page sees what a Mac keyboard sends and returns `True`. Any other engine gets
-    `Alt+KeyT` from Playwright, which sends no text with Alt (O7), and returns `False`: a
+    `Alt+KeyT` from Playwright, which sends no text with Alt, and returns `False`: a
     "†" cannot appear there, so a field that stays unchanged proves nothing about typing.
     """
     if browser_engine(page) == "chromium":

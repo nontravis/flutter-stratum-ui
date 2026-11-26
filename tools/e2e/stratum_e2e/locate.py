@@ -1,4 +1,4 @@
-"""Locate a node by its Flutter semantics identifier (design section 9 bullet 1)."""
+"""Locate a node by its Flutter semantics identifier."""
 
 from __future__ import annotations
 

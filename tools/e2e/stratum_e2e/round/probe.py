@@ -1,7 +1,7 @@
-"""Whether a mobile device a failed e2e item ran on is still there (design section 10, `env` rule).
+"""Whether a mobile device a failed e2e item ran on is still there.
 
 A raw adb or simctl caller that dies mid-item leaves an error the round would class `fail`, though the device, not
-the code under test, is gone: the emulator hung itself (`R3 e2e_talkback`), the simulator shut down, the serial went
+the code under test, is gone: the emulator hung itself, the simulator shut down, the serial went
 `offline`. `lost_device_reason` probes the boot record's device and answers the `env: device lost (<probe result>)`
 reason when it cannot answer as a live device, so every such caller is covered at classing time, not one call site.
 """

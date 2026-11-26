@@ -1,4 +1,4 @@
-"""The focus order VoiceOver walks on the iOS simulator (design section 8, iOS limits).
+"""The focus order VoiceOver walks on the iOS simulator (iOS limits).
 
 VoiceOver opens an app on a first stop whose speech starts with the app's name, then each
 forward move reaches the next stop; the last stop repeats. The order is the first stop

@@ -1,7 +1,6 @@
-"""The update gate's full screen replaces the app and its dialog reads alone (CO-05.09).
+"""The update gate's full screen replaces the app and its dialog reads alone.
 
-Drives the `feedback/update_gate` fixture (US-01 FR-02 E06 and US-02 FR-01 E07; design
-section 10, US-13 scenario 6). The gate page holds `Gate page`, `Offer update`, and
+Drives the `feedback/update_gate` fixture. The gate page holds `Gate page`, `Offer update`, and
 `Require update in 10 s`. `Require update in 10 s` makes the checker answer `required`
 after 10 s, and the gate replaces the whole app with its full screen: `Update required`
 and `Install the new version to go on.`. `Offer update` makes it answer `available`
@@ -15,7 +14,7 @@ is the dialog's own.
 
 On iOS, with VoiceOver on, an Appium touch does not reach the app, so each test
 clicks its button before `VoiceOver(driver)` enters and the fixture's own timer
-(the 10 s require delay) does the rest. The E06 leg keeps every `current()` poll with
+(the 10 s require delay) does the rest. The require leg keeps every `current()` poll with
 its time in the failure text: `mobile: voiceOverCurrentSpeech` holds the last
 utterance only and can skip one, so the list is what the stop condition is judged on.
 """
@@ -88,7 +87,6 @@ def _focused_starts_with_screen(page_source: str) -> bool:
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("co05_09/us01/fr02/e06")
 def test_talkback_announces_the_full_screen_and_focus_moves_into_it(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog
 ) -> None:
@@ -128,7 +126,6 @@ def test_talkback_announces_the_full_screen_and_focus_moves_into_it(
 
 @pytest.mark.ios
 @pytest.mark.level2
-@pytest.mark.req("co05_09/us01/fr02/e06")
 def test_voiceover_announces_the_full_screen_and_focus_moves_into_it(
     driver: Any, platform: str, app_id: str
 ) -> None:
@@ -164,7 +161,6 @@ def test_voiceover_announces_the_full_screen_and_focus_moves_into_it(
 @pytest.mark.android
 @pytest.mark.level2
 @pytest.mark.talkback_avd
-@pytest.mark.req("co05_09/us02/fr01/e07")
 def test_talkback_reads_the_update_dialog_alone(
     driver: Any, platform: str, app_id: str, talkback: TalkBackLog, keyboard: UhidKeyboard
 ) -> None:
@@ -189,7 +185,6 @@ def test_talkback_reads_the_update_dialog_alone(
 
 @pytest.mark.ios
 @pytest.mark.level2
-@pytest.mark.req("co05_09/us02/fr01/e07")
 def test_voiceover_reads_the_update_dialog_alone(
     driver: Any, platform: str, app_id: str
 ) -> None:

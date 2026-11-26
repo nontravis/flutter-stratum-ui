@@ -9,7 +9,7 @@ from types import MappingProxyType
 
 TALKBACK_AVD = "E2E_TalkBack_API_35"
 STYLUS_AVD = "E2E_Stylus_API_36"
-# The one marker-to-AVD map (ruling Q3 amendment, 2026-10-27): selection, the skip hook, and SecureSetting read it.
+# The one marker-to-AVD map: selection, the skip hook, and SecureSetting read it.
 DEDICATED_AVD_BY_MARKER: Mapping[str, str] = MappingProxyType(
     {"talkback_avd": TALKBACK_AVD, "level2": TALKBACK_AVD, "stylus_avd": STYLUS_AVD}
 )
