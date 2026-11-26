@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart' show internal;
 
-/// Redacts [url] to its origin for safe logging (NFR-Sec06).
+/// Redacts [url] to its origin for safe logging.
 ///
 /// Returns `null` for a `null` [url]. With a host, returns the lowercase
 /// `scheme://host[:port]` origin, plus a trailing `/…` when [url] carries

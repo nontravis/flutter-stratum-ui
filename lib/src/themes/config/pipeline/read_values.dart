@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
-/// Stage 5 (spec section 7): reads the resolved tree into a
+/// Stage 5: reads the resolved tree into a
 /// [PlainThemeConfig]. Every problem goes to [errors]; the result holds
 /// the values that read, so the caller throws when [errors] is not empty.
 PlainThemeConfig readThemeValues(
@@ -49,7 +49,7 @@ final class _Read {
   final ThemeReader _reader;
 
   /// Reports nowhere: for a value whose error belongs to another path
-  /// (spec section 7.4).
+  /// (an inherited high-contrast leaf).
   final ThemeReader _quiet;
 
   /// The paths a fully transparent focus color was reported at, so an
@@ -110,9 +110,9 @@ final class _Read {
   }
 
   /// Whether [value] reads as a `space`, `radius`, or `layouts` token: one
-  /// dimension within the length bound (config s03 INV-15), or a
+  /// dimension within the length bound, or a
   /// non-empty map of window sizes to such dimensions; a percent only when
-  /// [percent] is set (spec section 8.3).
+  /// [percent] is set.
   static bool _isTokenDimension(Object? value, {required bool percent}) {
     bool fits(Object? entry) => switch (ThemeReader.parseLength(entry)) {
       null => false,
@@ -172,7 +172,7 @@ final class _Read {
     return StratumThemeAsset(kind: kind, path: '${_folderOf(path)}/$relative');
   }
 
-  /// The `component` group (FO-01 US-06): the default widget size and the
+  /// The `component` group: the default widget size and the
   /// per-component widget-size ladders. A theme without the group reads
   /// `medium` on every window size and no ladder; the package default always
   /// holds it. A `default-size` that failed reads `medium` too, since its
@@ -322,7 +322,7 @@ final class _Read {
         continue;
       }
       if (_theme.failed.contains(entryPath)) continue;
-      // A map at an entry is always wrong (spec section 7.3), whatever
+      // A map at an entry is always wrong, whatever
       // state the chain's target copy is in: `_fits` cannot judge it.
       final entryReader = identical(reader, _quiet)
           ? _quiet
@@ -344,8 +344,8 @@ final class _Read {
 
   /// [reader]'s required dimension of [value] at [path]. Without [percent]
   /// (`space` and `radius`), a percent is reported as `expected_dimension`
-  /// and dropped (spec section 8.3); `ThemeReader.dimension` holds every
-  /// value to the length bound (config s03 INV-15).
+  /// and dropped; `ThemeReader.dimension` holds every
+  /// value to the length bound.
   StratumDimension? _dimension(
     ThemeReader reader,
     Object? value,
@@ -442,7 +442,7 @@ final class _Read {
 
   static final _percent = RegExp(r'^(\d+(?:\.\d+)?)%$');
 
-  /// The `animation` group (spec sections 8.1 and 8.2). Its levels are the
+  /// The `animation` group. Its levels are the
   /// package default's, read from the schema; its values are never
   /// alias-resolved.
   StratumAnimationConfig _animation(Object? value) {
@@ -540,7 +540,7 @@ final class _Read {
     return curves;
   }
 
-  /// `animation.transition` (FO-01 US-01 FR-01 E11): each window size the
+  /// `animation.transition`: each window size the
   /// merged tree holds, the package default's five, naming one of
   /// [transitionTypeNames].
   Map<String, String> _transitions(Map<String, Object?>? node) {
@@ -561,7 +561,7 @@ final class _Read {
     return transitions;
   }
 
-  /// The `opacity` group (FO-01 US-01 FR-01 E12; config s03 INV-11):
+  /// The `opacity` group:
   /// each key the merged tree holds, the package default's
   /// `disabled` and `scrim`, as a number from 0 to 1, the range Flutter's
   /// `Opacity` asserts.
@@ -590,14 +590,12 @@ final class _Read {
 
   static const _layerKeys = {'x', 'y', 'blur', 'spread', 'color'};
 
-  /// The most layers one `shadow` level holds (FO-01 US-01 FR-01 E14;
-  /// config s03 INV-13). Each layer is one more blurred draw for
-  /// every box that paints the level, so the cap bounds the paint cost a
-  /// theme file the app did not write can ask for.
+  /// The most layers one `shadow` level holds. Each layer is one more blurred
+  /// draw for every box that paints the level, so the cap bounds the paint
+  /// cost a theme file the app did not write can ask for.
   static const _maxShadowLayers = 8;
 
-  /// The `border` or `blur` group [group] (FO-01 US-01 FR-01 E05, E13;
-  /// config s03 INV-12, INV-14, and INV-15): each key the merged tree holds,
+  /// The `border` or `blur` group [group]: each key the merged tree holds,
   /// a number from 0 to the length bound; an alias resolved in stage 4
   /// reads its target's value, and one that failed there reports nothing
   /// here.
@@ -614,8 +612,7 @@ final class _Read {
     return numbers;
   }
 
-  /// The `shadow` group (FO-01 US-01 FR-01 E05, E13 to E15; config s03
-  /// INV-13): each level the merged tree holds, its layers in file
+  /// The `shadow` group: each level the merged tree holds, its layers in file
   /// order; `[]` is no shadow. A level of more than [_maxShadowLayers]
   /// reports `expected_shadow` once and stage 5 reads none of its layers;
   /// stage 4 still checks each layer's own color alias, so a bad alias in
@@ -700,9 +697,8 @@ final class _Read {
     );
   }
 
-  /// A layer's `x`, `y`, or `spread` at [path]: a theme length (config s03
-  /// INV-15), which may be negative; `required` for an empty value,
-  /// else `expected_dimension`.
+  /// A layer's `x`, `y`, or `spread` at [path]: a theme length, which may be
+  /// negative; `required` for an empty value, else `expected_dimension`.
   double? _signedLength(String path, Object? value) {
     if (value is num && ThemeReader.isLength(value)) return value.toDouble();
     if (value == null) {
@@ -737,15 +733,15 @@ final class _Read {
   }
 
   /// Whether [value] is a `border` width or a blur radius: a theme length
-  /// (config s03 INV-15) of 0 or more.
+  /// of 0 or more.
   static bool _isEffectNumber(Object? value) =>
       value is num && ThemeReader.isLength(value) && value >= 0;
 
-  /// The color of the layer at [path] (FO-01 US-01 FR-01 E15; US-03 FR-01
-  /// E05, E06): `"{color.<group>.<name>}"`, which stage 4 checked in every
-  /// color set, stays a reference to that path inside the set; any other
-  /// value reads as a color, a palette or transparent alias holding its
-  /// stage-4 target's value. A path whose alias failed in stage 4 reports
+  /// The color of the layer at [path]:
+  /// `"{color.<group>.<name>}"`, which stage 4 checked in every color set,
+  /// stays a reference to that path inside the set; any other value reads as
+  /// a color, a palette or transparent alias holding its stage-4 target's
+  /// value. A path whose alias failed in stage 4 reports
   /// nothing more.
   StratumLayerColor? _layerColor(String path, Object? value) {
     if (_theme.failed.contains(path)) return null;
@@ -762,8 +758,7 @@ final class _Read {
     return argb == null ? null : StratumFixedLayerColor(argb);
   }
 
-  /// The `system` group (FO-01 US-01 FR-01 E17 to E19; config s03
-  /// INV-16): each of the four sets, which stage 3 made full.
+  /// The `system` group: each of the four sets, which stage 3 made full.
   Map<String, Map<String, Object>> _system(Object? value) {
     final node = _reader.map(value, 'system');
     if (node == null) return const {};
@@ -800,7 +795,7 @@ final class _Read {
     return frozenMap(values);
   }
 
-  /// [value] as one of [systemBarIconNames] (FO-01 US-01 FR-01 E18).
+  /// [value] as one of [systemBarIconNames].
   static String? _barIcons(ThemeReader reader, String path, Object? value) {
     if (value is String && systemBarIconNames.contains(value)) return value;
     if (value == null) {
@@ -816,7 +811,7 @@ final class _Read {
     return null;
   }
 
-  /// [value] as a yaml boolean (FO-01 US-01 FR-01 E19).
+  /// [value] as a yaml boolean.
   static bool? _flag(ThemeReader reader, String path, Object? value) {
     if (value is bool) return value;
     if (value == null) {
@@ -831,7 +826,7 @@ final class _Read {
     return null;
   }
 
-  /// The `focus` group (FO-01 US-01 FR-01 E20; config s03 INV-19):
+  /// The `focus` group:
   /// each of the four sets, which stage 3 made full.
   Map<String, Map<String, Object>> _focus(Object? value) {
     final node = _reader.map(value, 'focus');
@@ -844,7 +839,7 @@ final class _Read {
 
   /// The `focus` set [name], each key of [focusKeys] read by its kind: a
   /// color with an alpha above 0, a width above 0 up to the length bound,
-  /// and a gap from 0 to it (config s03 INV-15), since a fully
+  /// and a gap from 0 to it, since a fully
   /// transparent color or a width of 0 hides the ring.
   Map<String, Object> _focusSet(Object? value, String name) {
     final values = <String, Object>{};
@@ -874,10 +869,10 @@ final class _Read {
   }
 
   /// [value] at [path] as a focus color: a color, or an alias that stage 4
-  /// resolved to one, whose alpha is above 0 (FO-01 US-01 FR-01 E20). An
-  /// inherited high-contrast leaf reports nothing at its own path (spec
-  /// section 7.4), so a fully transparent color it inherits reports at the
-  /// color token its retargeted alias names (config s03 INV-19).
+  /// resolved to one, whose alpha is above 0. An
+  /// inherited high-contrast leaf reports nothing at its own path, so a fully
+  /// transparent color it inherits reports at the color token its retargeted
+  /// alias names.
   int? _focusColor(ThemeReader reader, String path, Object? value) {
     final alias = _theme.aliases[path];
     final argb = reader.color(value, path, alias: alias);
@@ -885,11 +880,11 @@ final class _Read {
     if (_theme.inherited.contains(path)) {
       // A copied literal alias (one `_retarget` left unchanged) names the
       // same token the base set's own leaf does, which already reported at
-      // the base set (INV-18); only a retargeted alias, which names a
+      // the base set; only a retargeted alias, which names a
       // token inside the overlay set's own color set, can fail here. A
       // retargeted token the overlay set itself never set is inherited too,
-      // so it holds the base set's own value, whose leaf already reported
-      // (INV-18): skip it rather than report it a second time.
+      // so it holds the base set's own value, whose leaf already reported:
+      // skip it rather than report it a second time.
       final overlay = path.split('.')[1];
       final token = _theme.chains[path]?.first;
       if (token != null &&
@@ -919,7 +914,7 @@ final class _Read {
   }
 
   /// [value] at [path] as a focus width: a number above 0 up to the length
-  /// bound (FO-01 US-01 FR-01 E20), since a width of 0 hides the ring;
+  /// bound, since a width of 0 hides the ring;
   /// `required` for an empty value, else `expected_dimension`.
   static double? _aboveZero(ThemeReader reader, String path, Object? value) {
     if (value is num && ThemeReader.isLength(value) && value > 0) {

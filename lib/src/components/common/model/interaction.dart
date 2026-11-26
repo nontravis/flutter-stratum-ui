@@ -17,7 +17,7 @@ part 'generated/interaction.freezed.dart';
 /// otherwise bare layout; see `BoxLayout`'s tier rule for the full case.
 ///
 /// `==` compares every field; the callbacks, [focusNode], and
-/// [statesController] compare by identity (R1).
+/// [statesController] compare by identity.
 @valueModel
 abstract class Interaction with _$Interaction {
   const factory({
@@ -65,7 +65,7 @@ abstract class Interaction with _$Interaction {
 
     /// The tap surface's own style, which `BoxLayout` hands to
     /// `StratumInkWell.customStyle`: its `focus` field is level 3 of the
-    /// surface's focus ring (FO-06-02 US-01 FR-03).
+    /// surface's focus ring.
     StratumInkWellStyle? customStyle,
   }) = _Interaction;
 }

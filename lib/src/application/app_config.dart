@@ -13,10 +13,10 @@ typedef StratumAppBuilder = Widget Function(
   StratumAppConfig stratum,
 );
 
-/// The values `StratumApplication` hands its [StratumAppBuilder] (FO-03
-/// US-13 FR-02), built again on each `StratumApplication` rebuild and
+/// The values `StratumApplication` hands its [StratumAppBuilder],
+/// built again on each `StratumApplication` rebuild and
 /// when the active theme, the window size class, the text scale, or the
-/// platform locale changes (themes s03 INV-35).
+/// platform locale changes.
 @valueModel
 class StratumAppConfig with _$StratumAppConfig {
   const new({
@@ -26,7 +26,7 @@ class StratumAppConfig with _$StratumAppConfig {
     required this.builder,
   });
 
-  /// The Material theme of the active data's light set (US-08 FR-01).
+  /// The Material theme of the active data's light set.
   final ThemeData theme;
 
   /// The Material theme of the active data's dark set, null with none.
@@ -35,9 +35,9 @@ class StratumAppConfig with _$StratumAppConfig {
   /// The theme mode `StratumApplication.themeMode` passed.
   final ThemeMode themeMode;
 
-  /// Inserts the theme application and the other inner layers of FR-01,
-  /// outer to inner, around its child; an app with a builder of its own
-  /// chains it as `stratum.builder(context, MyWrapper(child: child!))`
-  /// (FR-03).
+  /// Inserts the theme application and the other inner layers of
+  /// `StratumApplication`, outer to inner, around its child; an app with a
+  /// builder of its own chains it as
+  /// `stratum.builder(context, MyWrapper(child: child!))`.
   final TransitionBuilder builder;
 }

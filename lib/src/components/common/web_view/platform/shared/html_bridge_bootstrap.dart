@@ -4,7 +4,7 @@
 /// 32 lowercase hex characters and the kind is `hello` or `bye` (data: the
 /// document id) or `message` (data: the sending document's id, a colon, and
 /// the text). A page message that starts with this tag is judged only by
-/// its nonce (US-03 FR-04, `event_bridge_messages.md` `## Native envelope`).
+/// its nonce.
 const String nativeBridgeEnvelopeTag = 'stratum-bridge-envelope:1:';
 
 /// Name of the window property where the native bootstrap keeps the
@@ -14,12 +14,11 @@ const String nativeBridgeTokenProperty = '__stratumBridgeToken';
 
 /// Name of the window property where the native bootstrap keeps its
 /// document id, non-writable and non-configurable; a reply's dispatch
-/// script compares it (US-03 FR-05 E08).
+/// script compares it.
 const String nativeBridgeDocumentProperty = '__stratumBridgeDocument';
 
 /// The first statement of every bootstrap element: it removes that element,
-/// so no page script finds the bootstrap or a secret in the live DOM
-/// (US-03 FR-03, FR-04 E11, NFR-Sec03).
+/// so no page script finds the bootstrap or a secret in the live DOM.
 const String _selfRemoval =
     '(function(){var e=document.currentScript;if(e)e.remove();})();\n';
 
@@ -60,8 +59,7 @@ String injectBridgeBootstrap(String html, String nonce) {
   return placeBridgeBootstrap(html, source);
 }
 
-/// Builds the bootstrap script injected into HTML that a native adapter
-/// loads (US-03 FR-04).
+/// Builds the bootstrap script injected into HTML that a native adapter loads.
 ///
 /// Its element is gone before any page script runs (the placement function
 /// removes it); the script binds the platform sender and `String` once,
@@ -74,7 +72,7 @@ String injectBridgeBootstrap(String html, String nonce) {
 /// document root, even if it puts the same root back, remembering a root
 /// removal so no later `pageshow` reopens that bridge, and `hello` again on
 /// a trusted `pageshow` that restores a document whose root it never
-/// removed (E03, E10, E11, E14). Every `message` envelope
+/// removed. Every `message` envelope
 /// carries the document id before the text. No envelope carries [token].
 /// Without the platform object the bridge stays closed. It keeps the
 /// document id in [nativeBridgeDocumentProperty] too, for a reply's dispatch
@@ -132,12 +130,12 @@ String injectNativeBridgeBootstrap(
 /// has none. The element's first statement removes the element itself, for
 /// every bootstrap, web and native; the web frame's `srcdoc` attribute in
 /// the app window keeps the render's nonce, so a re-insertion reloads the
-/// document and its handshake (US-03 FR-03 E03).
+/// document and its handshake.
 ///
-/// One placement serves the web and native bootstraps (US-03 FR-03 E04): a
+/// One placement serves the web and native bootstraps: a
 /// script before the doctype would put a top-level native document in
 /// quirks mode. Each comment ends where the HTML tokenizer ends it, so
-/// markup after an early end keeps a later doctype from leading (FR-04 E12).
+/// markup after an early end keeps a later doctype from leading.
 String placeBridgeBootstrap(String html, String source) {
   final script = '<script>$_selfRemoval$source</script>';
   final match = _leadingDoctype.firstMatch(html);

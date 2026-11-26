@@ -1,6 +1,5 @@
 /// The notice host, the notice look builder, the plain look, and the
-/// `showToast` call (CO-05-07 US-01); the placement types live in the common
-/// model.
+/// `showToast` call; the placement types live in the common model.
 ///
 /// The placement helpers (`defaultToastPlacement`, `toastManagerKey`) and
 /// the close-time rule (`toastCloseTime`) stay inside the toast folder;

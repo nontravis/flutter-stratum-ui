@@ -2,11 +2,10 @@ import 'dart:collection';
 
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting_key_codec.dart';
 
-/// The swappable store contract a widget setting controller reads and writes
-/// (US-06).
+/// The swappable store contract a widget setting controller reads and writes.
 ///
-/// Every method takes and returns exact storage keys (PD2), never a logical
-/// key; the controller builds and interprets them.
+/// Every method takes and returns exact storage keys, never a logical key;
+/// the controller builds and interprets them.
 abstract interface class StratumWidgetSettingStore {
   /// Returns every stored entry whose key starts with [prefix].
   Future<Map<String, Object>> read(String prefix);
@@ -14,7 +13,7 @@ abstract interface class StratumWidgetSettingStore {
   /// Stores [value] under [key].
   ///
   /// Throws an [ArgumentError] when [value] is not one of the five storable
-  /// types (PD3).
+  /// types.
   Future<void> write(String key, Object value);
 
   /// Removes only the entries under [keys].
@@ -22,7 +21,7 @@ abstract interface class StratumWidgetSettingStore {
 }
 
 /// The in-memory store a Developer passes in place of the default store, such
-/// as in a widget test (US-06 FR-02).
+/// as in a widget test.
 ///
 /// Starts from a copy of the [values] it is given and keeps them only while
 /// it lives.

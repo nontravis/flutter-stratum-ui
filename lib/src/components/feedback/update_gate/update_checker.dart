@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// The app's update check that [StratumUpdateGate] asks (CO-05-09).
+/// The app's update check that [StratumUpdateGate] asks.
 ///
 /// It reads every input the app needs, such as remote settings, the
 /// package version, or a store version; the package calls no store,

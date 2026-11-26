@@ -1,19 +1,17 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// Builds one default style per component type from the active theme
-/// (spec section 7.9).
+/// Builds one default style per component type from the active theme.
 typedef StratumComponentDefaultsBuilder = Map<Type, WidgetStyle> Function(
   StratumTheme theme,
 );
 
 /// Builds one default parts style per multi-part component type from the
-/// active theme (spec section 7.9; FO-03 US-06 FR-01).
+/// active theme.
 typedef StratumComponentPartDefaultsBuilder = Map<Type, Object> Function(
   StratumTheme theme,
 );
 
-/// The app-wide component defaults (L2) the application publishes. The
-/// customization order belongs to FO-08 US-06 FR-01.
+/// The app-wide component defaults the application publishes.
 class StratumComponentDefaults extends InheritedWidget {
   const new({
     super.key,
@@ -42,7 +40,7 @@ class StratumComponentDefaults extends InheritedWidget {
   /// The app-wide parts style registered for [type]; null when no
   /// application is above [context], or none is registered for [type].
   /// Throws a [FlutterError] naming [S], [type], and the registered
-  /// value's runtime type when it is not an [S] (FO-03 US-06 FR-01 E03).
+  /// value's runtime type when it is not an [S].
   static S? partsOf<S extends Object>(BuildContext context, Type type) {
     final value = context
         .dependOnInheritedWidgetOfExactType<StratumComponentDefaults>()
@@ -66,7 +64,7 @@ class StratumComponentDefaults extends InheritedWidget {
 /// Throws a [FlutterError] when the `componentDefaults` styles map above
 /// [context] holds an entry under [component], a package component whose
 /// `customStyle` is the narrower [styleType] and which reads no entry of
-/// that map (FO-03 US-06 FR-01 E05; base s03 INV-21). Returns true,
+/// that map. Returns true,
 /// so a caller wraps it in an `assert`. It reads the map without a
 /// dependency, so it adds no rebuild.
 ///

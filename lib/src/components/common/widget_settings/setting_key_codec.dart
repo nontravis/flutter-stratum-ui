@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
 
-/// The fixed literal prefix of every storage key (PD2), stable across a
+/// The fixed literal prefix of every storage key, stable across a
 /// minified or obfuscated build.
 const String settingKeyPrefix = 'stratum';
 
@@ -9,7 +9,7 @@ const String settingKeyPrefix = 'stratum';
 /// The logical key omits the user slot; combine it with [userSettingPrefix]
 /// through [storageSettingKey]. Each segment passes through
 /// [Uri.encodeComponent] so a `/` or `%` inside it cannot collide with the
-/// separator (PD2).
+/// separator.
 String logicalSettingKey(String namespace, WidgetSettingKey key, String name) {
   final encodedName = _encodeSegment(name, 'name');
   return switch (key) {
@@ -37,7 +37,7 @@ String userSettingPrefix(String? userId) => userId == null
 String storageSettingKey(String? userId, String logicalKey) =>
     '${userSettingPrefix(userId)}$logicalKey';
 
-/// Whether [value] is one of the five types a setting part stores (PD3).
+/// Whether [value] is one of the five types a setting part stores.
 bool isSettingValue(Object value) => switch (value) {
   bool() || int() || double() || String() => true,
   List<String>() => true,

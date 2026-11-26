@@ -33,7 +33,7 @@ abstract class StratumWebViewError with _$StratumWebViewError {
 
   const new _();
 
-  /// Prints the redacted [url], never the full address (NFR-Sec06).
+  /// Prints the redacted [url], never the full address.
   @override
   String toString() =>
       'StratumWebViewError(${type.name}, $code, $description, '

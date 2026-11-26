@@ -150,7 +150,7 @@ Curve _curveOf(AnimationStyle style) => style.curve ?? Curves.easeInOutSine;
 /// How the keys of a [ScrollFocus] move its view.
 enum ScrollFocusMode {
   /// Arrows scroll 50 px, Page Up and Page Down 0.8 of the viewport, and
-  /// Home and End jump to the first and last item (K4).
+  /// Home and End jump to the first and last item.
   lines,
 
   /// The view is a [PageView]: arrows along the axis go to the page on that
@@ -159,7 +159,7 @@ enum ScrollFocusMode {
   pages,
 }
 
-/// Keyboard scrolling for one scroll view (K4): the focus node, the keys,
+/// Keyboard scrolling for one scroll view: the focus node, the keys,
 /// and the focus ring.
 ///
 /// Sits outside the box's clip, so the ring, which paints outside the box,
@@ -280,8 +280,8 @@ class ScrollFocus extends StatefulWidget {
 
   /// This area's own style: its `focus` field restyles this area's focus
   /// ring, level 3, over the app-wide `ScrollFocusStyle` under `ScrollFocus`
-  /// in `componentPartDefaults`, level 2 (FO-06-03 US-03 FR-03); every field of
-  /// it takes effect (NFR-E02).
+  /// in `componentPartDefaults`, level 2; every field of
+  /// it takes effect.
   final ScrollFocusStyle? customStyle;
   final Widget child;
 
@@ -322,7 +322,7 @@ class ScrollFocus extends StatefulWidget {
 }
 
 class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
-  /// The theme's motion, else the package default's (spec section 9): a
+  /// The theme's motion, else the package default's: a
   /// [ScrollFocusMode.lines] key moves over `fast`, a page slides over
   /// `slow`, each on its level's curve; both jump when the app or the
   /// platform asks for less motion.
@@ -434,7 +434,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // An app-wide restyle of the ring (R8) changes the inherited
+    // An app-wide restyle of the ring changes the inherited
     // StratumComponentDefaults this reads through focusBorderOutsideReach,
     // which can move the window check's reach while the box holds focus.
     if (_node?.hasPrimaryFocus ?? false) _placeRingAfterLayout();
@@ -466,7 +466,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     });
   }
 
-  /// Levels 2 and 3 of this area's ring, laid together (PD4).
+  /// Levels 2 and 3 of this area's ring, laid together.
   StratumFocusBorderStyle? _ringStyle(BuildContext context) => focusStyleOver(
     StratumComponentDefaults.partsOf<ScrollFocusStyle>(
       context,
@@ -477,7 +477,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
 
   /// Whether the box grown by the ring's resolved gap and width, and a
   /// second ring's width when one is set, [focusBorderOutsideReach], lies
-  /// wholly inside the window (FO-06-03 US-03 FR-03 E01).
+  /// wholly inside the window.
   bool _outerRingFits() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return true;
@@ -594,7 +594,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     // 0.8 of the viewport.
     final amount = page ? 0.8 * position.viewportDimension : 50.0;
     final delta = direction == position.axisDirection ? amount : -amount;
-    // A zero duration makes moveTo jump (NFR-U03).
+    // A zero duration makes moveTo jump.
     final line = context.reducesMotion
         ? AnimationStyle.noAnimation
         : _motion.fast;
@@ -840,7 +840,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
 ///
 /// A traversal from a node the view keeps alive off screen, whose rect
 /// reads NaN, first brings that node back into view ([_placeFirst]), so it
-/// starts from the node's own place (R40, INV-21): the policy does so
+/// starts from the node's own place: the policy does so
 /// for a move it runs itself, and [_PlaceFirstActions] for a Tab,
 /// Shift+Tab, or arrow from a node whose nearest group lies inside, such as
 /// a [FocusGroup] in an item.
@@ -906,7 +906,7 @@ class _ScrollContentPolicy extends ReadingOrderTraversalPolicy {
     );
   }
 
-  /// Runs [move] from [origin]'s own place (R40, INV-21): an origin
+  /// Runs [move] from [origin]'s own place: an origin
   /// kept alive off screen reads a NaN rect, so it is brought back first,
   /// by the nearest [ScrollContentBringBack], else by one jump; an origin
   /// the view still cannot place, as when the app holds the scroll, moves
@@ -1059,7 +1059,7 @@ bool movesForward(TraversalDirection direction) =>
 /// Binds Tab, Shift+Tab, and Flutter's arrows inside a content group, so a
 /// move from a node kept alive off screen waits for
 /// [_ScrollContentPolicy._placeFirst] even when a group inside owns the
-/// node's policy (R40, INV-21). An app's own action for these
+/// node's policy. An app's own action for these
 /// intents inside is found first and keeps control.
 class _PlaceFirstActions extends StatefulWidget {
   const new({required this.child});
@@ -1298,7 +1298,7 @@ class ScrollViewBox extends StatelessWidget {
   final bool? showScrollbar;
 
   /// The view's ring style, level 3, beside [style], which draws the box;
-  /// handed to [ScrollFocus] as its `customStyle` (FO-06-03 US-03 FR-03).
+  /// handed to [ScrollFocus] as its `customStyle`.
   final ScrollFocusStyle? scrollFocusStyle;
 
   /// Whether `style.padding` scrolls with the content, handed to [builder];

@@ -29,7 +29,7 @@ extension StratumThemeContextExtension on BuildContext {
       StratumTheme.of(this, themeMode: mode);
 
   /// The theme data of [mode], else of the app's mode, from the nearest
-  /// [StratumThemeApplication] (FO-03 US-10 FR-06).
+  /// [StratumThemeApplication].
   ///
   /// Throws a [FlutterError] that names [StratumThemeApplication] when
   /// none is above this context.

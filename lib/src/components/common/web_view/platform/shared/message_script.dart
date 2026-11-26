@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_stratum_ui/src/components/common/web_view/platform/shared/html_bridge_bootstrap.dart';
 import 'package:flutter_stratum_ui/src/components/common/web_view/platform/shared/origin_policy.dart';
 
-/// Builds the one native dispatch script (`DOMAIN.md` INV-15): a
+/// Builds the one native dispatch script: a
 /// strict-mode IIFE that delivers [data] to the page as a `message` event
 /// and returns `true`, or dispatches nothing and returns `false`.
 ///
@@ -24,7 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/web_view/platform/share
 /// script directly, without an HTML parser.
 ///
 /// With [documentId] the script admits only the document of the current
-/// load whose bootstrap drew that id (US-03 FR-05 E08); both values are 32
+/// load whose bootstrap drew that id; both values are 32
 /// lowercase hex characters, checked before they reach here, so they need
 /// no escaping.
 String buildMessageDispatchScript(

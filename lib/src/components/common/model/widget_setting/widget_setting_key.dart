@@ -4,7 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/widget_setting_key.freezed.dart';
 
 /// Which part of a widget type's settings box a value belongs to: the
-/// type-wide global part, or a named id (W2, US-02 FR-01).
+/// type-wide global part, or a named id.
 @valueModel
 sealed class WidgetSettingKey with _$WidgetSettingKey {
   /// The type-wide part, shared by every instance of the widget type.

@@ -1,9 +1,9 @@
 part of '../reorderable_list_view_layout.dart';
 
-// The frame plan (D2, INV-58): each build of the list lays its data
+// The frame plan: each build of the list lays its data
 // items and each leaving item or closing gap out as sliver children of
 // their own, so an item's subtree lives in one sliver child from its insert
-// to the end of its exit (R47). Every index the list reports or gives
+// to the end of its exit. Every index the list reports or gives
 // semantics stays an index of the app's data; the slot render objects give
 // a data item its data index, a leaving item no screen-reader node, a
 // leaving item that takes no room its place over the item that took its
@@ -11,9 +11,9 @@ part of '../reorderable_list_view_layout.dart';
 // paint, room, or focus.
 
 /// Where a build lays each data item and each leaving item or closing gap
-/// out, as sliver slots (R47): a slot holds a data item or one of [exits],
+/// out, as sliver slots: a slot holds a data item or one of [exits],
 /// and every index the list reports or gives semantics stays an index of
-/// the app's data (INV-29 and INV-58).
+/// the app's data.
 class _FramePlan {
   const new({
     required this.dataCount,
@@ -24,7 +24,7 @@ class _FramePlan {
   /// The plan for [dataCount] items and [exits], in the list's order. A
   /// leaving item that takes room sits at its gap; one that takes none
   /// ([noRoom]) sits just after the item that takes its place and fades
-  /// over it, or, past the last item, hangs past its far edge (E01, E11).
+  /// over it, or, past the last item, hangs past its far edge.
   factory of(
     List<_Exit> exits, {
     required int dataCount,
@@ -153,7 +153,7 @@ class _PlannedExit {
 }
 
 /// The semantics of one slot: a data item's own node at its data index; a
-/// leaving item, [index] null, none (INV-58, E05).
+/// leaving item, [index] null, none.
 class _SlotSemantics extends SingleChildRenderObjectWidget {
   const new({required this.index, required this.exit, super.child});
 
@@ -208,7 +208,7 @@ class _RenderSlotSemantics extends RenderProxyBox {
 
 /// A leaving item that takes no room ([hang]): a slot of no extent whose
 /// child paints from the leading edge of the item before it, [back], or
-/// past that item's far edge, over it (E01, E11). [extent], when given,
+/// past that item's far edge, over it. [extent], when given,
 /// is the child's own main-axis extent, and [clip] clips the child to the
 /// item it fades over. Any other slot lays its child out as it is.
 class _Hang extends SingleChildRenderObjectWidget {
@@ -436,7 +436,7 @@ class _RenderHang extends RenderProxyBox {
 }
 
 /// Paints each leaving item of no extent that hangs back over the item the
-/// trailing edge cuts (D9 item 5): the sliver's own paint skips it, as it
+/// trailing edge cuts: the sliver's own paint skips it, as it
 /// paints a child only when the child's leading edge lies inside the paint
 /// extent. Its hit test and semantics stay off ([_RenderHang]).
 mixin _PaintsHangs on RenderSliverMultiBoxAdaptor {
@@ -478,7 +478,7 @@ mixin _PaintsHangs on RenderSliverMultiBoxAdaptor {
 
 /// The list's sliver under varied extents: a [SliverList] whose element
 /// keeps the item the last frame laid out first where it stands when a
-/// build adds or drops [slotsBefore] slots before it (D9 item 4).
+/// build adds or drops [slotsBefore] slots before it.
 class _SlotList extends SliverList {
   const new({
     required super.delegate,
@@ -521,8 +521,8 @@ class _SlotList extends SliverList {
 /// a zero shift included, and none when that frame did not lay it out: the
 /// SDK's own rebuild puts a slot it builds there at offset 0, and the
 /// sliver then lays its slots out again from the list's start by number,
-/// which moves every laid-out item by the slots the shifts kept still (D9
-/// item 4). With no offset, the sliver lays slot 0 out back from the first
+/// which moves every laid-out item by the slots the shifts kept still. With
+/// no offset, the sliver lays slot 0 out back from the first
 /// slot that has one.
 class _SlotListElement extends SliverMultiBoxAdaptorElement {
   new(_SlotList super.widget) : super(replaceMovedChildren: true);

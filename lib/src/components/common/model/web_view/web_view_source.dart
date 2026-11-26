@@ -27,7 +27,7 @@ sealed class StratumWebViewSource with _$StratumWebViewSource {
 
   /// `StratumWebViewSource.url(...)` with the redacted address, or
   /// `StratumWebViewSource.html(n chars)` with the length, never the
-  /// document itself (NFR-Sec06).
+  /// document itself.
   @override
   String toString() => switch (this) {
     StratumWebViewUrlSource(:final url) =>

@@ -52,7 +52,7 @@ bool tapSurfaceTakesFocus({
 
 /// Whether a box layout builds the tap surface for [interaction]: an
 /// activation callback, `onHover`, `onHighlightChanged`, `onFocusChange`,
-/// or a non-empty `shortcuts` map (FO-06-02 INV-2).
+/// or a non-empty `shortcuts` map.
 ///
 /// The one tap-surface build rule: `BoxLayout` builds a [StratumInkWell]
 /// exactly when it holds, and `ContainerLayout.builder` reads the surface's
@@ -129,7 +129,7 @@ Widget tapSurfaceCallerSemantics({
 );
 
 /// How far [StratumInkWell] pads its layout and hit area toward the
-/// platform's minimum tap target (NFR-U05).
+/// platform's minimum tap target.
 enum TapTargetSize {
   /// Pads to [minimumFor] when [StratumInkWell.child] is smaller.
   platform,
@@ -164,8 +164,8 @@ enum TapTargetSize {
 /// * a semantics node with a button role and a disabled flag;
 /// * the context-menu key and Shift+F10 for [onSecondaryTap], and a custom
 ///   semantics action for it, so keyboard and screen-reader users reach
-///   the secondary tap (K1);
-/// * focus-scoped [shortcuts] (K2); adding or clearing them, or
+///   the secondary tap;
+/// * focus-scoped [shortcuts]; adding or clearing them, or
 ///   [onSecondaryTap], keeps [child]'s State and focus;
 /// * a keep-alive while it has focus, so a lazy list never disposes the
 ///   focused item.
@@ -220,7 +220,7 @@ class StratumInkWell extends StatefulWidget {
   /// when no activation callback is set, and never while the surface is
   /// disabled. Turning disabled under the pointer calls it once with false,
   /// and turning enabled again under it calls it once with true, after the
-  /// frame that applies the change (FO-06-02 US-01 FR-04 E05, E06).
+  /// frame that applies the change.
   final ValueChanged<bool>? onHover;
   final ValueChanged<bool>? onHighlightChanged;
 
@@ -228,7 +228,7 @@ class StratumInkWell extends StatefulWidget {
   /// then report a disabled button unless [semantics] sets `enabled`.
   ///
   /// Inside a disabled component the surface acts as if this were true, and
-  /// a press already down on it is cancelled at the flip (FR-02 E10).
+  /// a press already down on it is cancelled at the flip.
   final bool disabled;
 
   /// Receives the interaction states from [InkWell] and drives the overlay.
@@ -244,8 +244,8 @@ class StratumInkWell extends StatefulWidget {
 
   /// Grows the layout footprint to [TapTargetSize.minimumFor] when
   /// [child] is smaller than the platform minimum; the painted child does
-  /// not grow (NFR-U05). [TapTargetSize.shrinkWrap] opts a dense UI
-  /// out, keeping [child]'s own size.
+  /// not grow. [TapTargetSize.shrinkWrap] opts a dense UI out, keeping
+  /// [child]'s own size.
   final TapTargetSize tapTargetSize;
 
   /// Turns off the hover and press overlay.
@@ -274,7 +274,7 @@ class StratumInkWell extends StatefulWidget {
   ///
   /// On web, a node that reads as a button with `header` or `headingLevel`
   /// becomes a heading node at that level, default 2, holding the button
-  /// node; native keeps one node (FR-02 E07, E09).
+  /// node; native keeps one node.
   final SemanticsProperties? semantics;
   final bool excludeFromSemantics;
 
@@ -299,8 +299,8 @@ class StratumInkWell extends StatefulWidget {
 
   /// This surface's own style: its `focus` field restyles this surface's
   /// focus ring, level 3, over the app-wide `StratumInkWellStyle` under
-  /// `StratumInkWell` in `componentPartDefaults`, level 2 (FO-06-02 US-01
-  /// FR-03); every field of it takes effect (NFR-E02).
+  /// `StratumInkWell` in `componentPartDefaults`, level 2; every field of
+  /// it takes effect.
   final StratumInkWellStyle? customStyle;
 
   @override
@@ -309,7 +309,7 @@ class StratumInkWell extends StatefulWidget {
 
 class _StratumInkWellState extends State<StratumInkWell>
     with AutomaticKeepAliveClientMixin<StratumInkWell> {
-  /// The keys that open a context menu (K1).
+  /// The keys that open a context menu.
   static const _contextMenuKeys = [
     SingleActivator(LogicalKeyboardKey.contextMenu),
     SingleActivator(LogicalKeyboardKey.f10, shift: true),
@@ -334,7 +334,7 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   // Whether a mouse pointer is over the surface, disabled or not: the
   // region in `build` reports it in every state, so a disabled flip under
-  // a still pointer knows the pointer is there (FO-06-02 US-01 FR-04 E05, E06).
+  // a still pointer knows the pointer is there.
   final ValueNotifier<bool> _pointerInside = ValueNotifier(false);
 
   // The value `onHover` last reported: a pointer over the surface while it
@@ -355,7 +355,7 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   /// [StratumInkWell.disabled], or inside a disabled component. A flip of
   /// the scope rebuilds the surface, and [InkWell] then disposes the
-  /// recognizers of a press already down (FR-02 E10).
+  /// recognizers of a press already down.
   bool get _disabled => widget.disabled || StratumDisabledScope.of(context);
 
   bool get _hasActivation => _activates(widget);
@@ -369,13 +369,13 @@ class _StratumInkWellState extends State<StratumInkWell>
       surface.onSecondaryTap != null;
 
   /// Whether [surface]'s focus node sits on an outer [Focus] instead of
-  /// [InkWell]: shortcuts with no activation callback (K2).
+  /// [InkWell]: shortcuts with no activation callback.
   static bool _isShortcutOnly(StratumInkWell surface) =>
       !_activates(surface) && surface.shortcuts.isNotEmpty;
 
   /// Keeps a focused item alive in a lazy list, also in touch highlight
   /// mode and for a shortcut-only node, where [InkWell] builds no focus
-  /// highlight that would keep it alive (D16).
+  /// highlight that would keep it alive.
   @override
   bool get wantKeepAlive => _focusNode.hasFocus;
 
@@ -503,7 +503,7 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   /// Calls `onHover` when "a pointer over the surface while it is not
   /// disabled" changed since the last call: on enter and exit, and on a
-  /// disabled flip under the pointer (FO-06-02 US-01 FR-04 E03, E05, E06).
+  /// disabled flip under the pointer.
   void _reportHover() {
     final hovered = _pointerInside.value && !(_trackedDisabled ?? false);
     if (hovered == _hoverReported) return;
@@ -624,7 +624,7 @@ class _StratumInkWellState extends State<StratumInkWell>
       child: result,
     );
     // Wraps the ring around the real visual child, ahead of the padding
-    // below, so the ring hugs it (B2) and not the grown hit box.
+    // below, so the ring hugs it and not the grown hit box.
     if (_hasRing) {
       result = StratumFocusBorder(
         state: ringVisible ? FullWidgetState.focused : FullWidgetState.normal,
@@ -665,8 +665,7 @@ class _StratumInkWellState extends State<StratumInkWell>
       result = CallbackShortcuts(bindings: _bindings, child: result);
     }
     // Always built with its handlers, so toggling onHover or disabled never
-    // changes the structure below and the pointer stays tracked while
-    // disabled (FO-06-02 US-01 FR-04 E05, E06).
+    // changes the structure below and the pointer stays tracked while disabled.
     result = MouseRegion(
       onEnter: (_) => _handlePointer(inside: true),
       onExit: (_) => _handlePointer(inside: false),
@@ -719,13 +718,13 @@ class _StratumInkWellState extends State<StratumInkWell>
               },
         // Whether this surface's own node (or a caller's own `enabled` it
         // merges) ever sets the enabled tristate; a pass node above it
-        // flags `hidden` only then, else `join` (I1).
+        // flags `hidden` only then, else `join`.
         setsEnabledTristate: hasActivation || properties?.enabled != null,
         child: result,
       );
     }
     // On web the engine checks a heading role before the button role, so a
-    // heading node holds the button node (FR-02 E07, E09).
+    // heading node holds the button node.
     if (headingLevel != null) {
       result = Semantics(
         container: true,
@@ -966,15 +965,14 @@ class _RenderCallerSemantics extends RenderSemanticsAnnotations {
     // `rendering/object.dart:4941@3.47.7` makes a non-null `identifier` a
     // semantic boundary, which would split this node off the surface's
     // container; resetting it to `container` lets the caller's fields,
-    // identifier included, merge into the surface's one node (FO-06-02 US-01
-    // FR-02).
+    // identifier included, merge into the surface's one node.
     if (_underSurface) config.isSemanticBoundary = container;
   }
 }
 
 /// Marks a reorder item's root, so a flagged node below, such as the pass
 /// node `StratumDisabled` builds, can seed its [_ItemRootFlag.role] from
-/// this marker (FO-06-03 INV-81).
+/// this marker.
 ///
 /// `_wrapItem` wraps every item in this first, [active] false for a
 /// leaving item, which keeps the marker, inactive, so the item keeps its
@@ -992,9 +990,9 @@ class ReorderItemRoot extends StatelessWidget {
   /// marker: a [Semantics] with [container] and the item's move
   /// [customSemanticsActions] that, while the item's root surface joins
   /// it, also describes that surface's custom actions, the caller's and its
-  /// secondary tap, so the two share the one config Flutter merges into
-  /// (FO-06-03 INV-81, D6(a)). A leaving item builds it too, with
-  /// no container and no actions, so its element stays across the leave.
+  /// secondary tap, so the two share the one config Flutter merges into.
+  /// A leaving item builds it too, with no container and no actions, so
+  /// its element stays across the leave.
   static Widget itemNode({
     required bool container,
     Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions,
@@ -1026,8 +1024,7 @@ class _ItemRootScope extends InheritedWidget {
 bool _insideItemRoot(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<_ItemRootScope>() != null;
 
-/// How a flagged node describes its semantics config at a reorder item
-/// root (FO-06-03 INV-81; base s03 INV-15).
+/// How a flagged node describes its semantics config at a reorder item root.
 enum _ItemRootRole {
   /// Outside any reorder item root: describes as [Semantics] does.
   none,
@@ -1036,7 +1033,7 @@ enum _ItemRootRole {
   /// boundary.
   join,
 
-  /// Describes nothing, a pass node above a root surface (M1-T2).
+  /// Describes nothing, a pass node above a root surface.
   hidden,
 }
 
@@ -1102,8 +1099,7 @@ class _ItemRootMarker extends SingleChildRenderObjectWidget {
 }
 
 /// The render object [ReorderItemRoot] builds: opens no semantics node of
-/// its own, and flags every pass node a seed finds below it `join`
-/// (FO-06-03 INV-81).
+/// its own, and flags every pass node a seed finds below it `join`.
 class _RenderItemRoot extends RenderProxyBox {
   new(this._active);
 
@@ -1119,7 +1115,7 @@ class _RenderItemRoot extends RenderProxyBox {
     _active = value;
     markNeedsSemanticsUpdate();
     // Runs in build, outside the flush, so a leaving item's node drops the
-    // root's actions in its first exit frame (E05), before the item node's
+    // root's actions in its first exit frame, before the item node's
     // own walk could see the inactive marker. Unlinks only from this
     // marker's own item node: [_surface] goes stale while the sliver keeps
     // this item alive off screen and skips its walk, and a [GlobalKey] may
@@ -1158,7 +1154,7 @@ class _RenderItemRoot extends RenderProxyBox {
   /// [surface] is given and sets the enabled tristate
   /// ([_RenderSurfaceSemantics.setsEnabledTristate]), or `join` otherwise,
   /// so a surface with no activation callback never hides the disabled
-  /// state a pass node above it describes (I1); flags every previously
+  /// state a pass node above it describes; flags every previously
   /// registered pass node or surface that [passes] or [surface] drops
   /// back to `none`, registers both, and returns every attached touched
   /// node whose last description no longer matches.
@@ -1196,7 +1192,7 @@ class _RenderItemRoot extends RenderProxyBox {
   /// Walks up from [from]'s parent, keeping `below` as the one child a
   /// chain holds: at a [_RenderItemRoot], returns it when [active], else
   /// null; at a [_RenderSurfaceSemantics], returns null, because the walk
-  /// stops at the first surface above [from] (M1-T2); when
+  /// stops at the first surface above [from]; when
   /// [_onlyLinkedChild] is false, returns null; at a [_RenderPassSemantics],
   /// inserts it at the front of [passes], top first; at any other node
   /// that [_opensNode], returns null.
@@ -1241,13 +1237,13 @@ class _RenderItemRoot extends RenderProxyBox {
   /// Walks down from [child]: at a [_RenderSurfaceSemantics], returns it
   /// with the pass nodes collected on the way down; at a nested
   /// [_RenderItemRoot], stops, so a reorder item's own marker never walks
-  /// into a different list's item sitting below it (I1, mirrors
+  /// into a different list's item sitting below it (mirrors
   /// [_seedFrom]'s own stop at any marker); at a [_RenderPassSemantics],
   /// appends it and goes on; at any other object that [_opensNode], stops.
   /// The next object is [_onlySemanticsChild]; null stops the walk too. A
   /// stop short of a surface returns the pass nodes the chain reached, so
-  /// they join on their own (R11b). Gives nothing while inactive. Runs
-  /// only inside the flush (M1-T3).
+  /// they join on their own. Gives nothing while inactive. Runs
+  /// only inside the flush.
   ({_RenderSurfaceSemantics? surface, List<_RenderPassSemantics> passes})
   _findRoot() {
     if (!active) return (surface: null, passes: const []);
@@ -1292,17 +1288,17 @@ class _RenderItemRoot extends RenderProxyBox {
     return true;
   }
 
-  // Re-walks this marker's subtree on every semantics flush (D4): a
+  // Re-walks this marker's subtree on every semantics flush: a
   // reparent, a sibling add or remove, or any other change that moves the
   // surface or a pass node without re-running its own attach-time seed.
   // Also re-flags when the found surface or a found pass node's own `role`
   // field no longer matches what `_flag` would newly give it, which, with
   // [_surface] and [_passes] both still matching, means something other
   // than this marker moved it: a run-time flip of the found surface's
-  // `setsEnabledTristate` (M2, for example `Interaction.onTap` going from
+  // `setsEnabledTristate` (for example `Interaction.onTap` going from
   // null to set, never moves [_surface] or [_passes]), or a losing item's
   // own re-walk clobbering a role this marker's attach-time seed already
-  // set on a surface a [GlobalKey] just moved in (M1). When the answer
+  // set on a surface a [GlobalKey] just moved in. When the answer
   // differs, `_flag` moves the flags and this defers
   // `markNeedsSemanticsUpdate` on each touched, still-attached node to one
   // post-frame callback (`rendering/object.dart:3923@3.47.7`: that call
@@ -1334,8 +1330,7 @@ class _RenderItemRoot extends RenderProxyBox {
 /// The `Semantics` layer `StratumDisabled` builds in place of [Semantics]:
 /// joins the item's node while a reorder item root's marker flags it
 /// `join`, and describes nothing while flagged `hidden`, a pass node
-/// above a root surface (M1-T2). Kept out of the barrel
-/// (FO-06-03 INV-81; base s03 INV-15).
+/// above a root surface. Kept out of the barrel.
 class ItemRootPassSemantics extends Semantics {
   new({super.key, super.container, super.enabled, super.child});
 
@@ -1378,7 +1373,7 @@ class _RenderPassSemantics extends RenderSemanticsAnnotations
 
   // Attach describes the config at once
   // (`rendering/object.dart:2507-2509@3.47.7`), before any marker visit
-  // exists (M1-T3 adds the flush re-walk), so seed from the parents
+  // exists (the flush re-walk comes later), so seed from the parents
   // already in place.
   @override
   void attach(PipelineOwner owner) {
@@ -1399,7 +1394,7 @@ class _RenderPassSemantics extends RenderSemanticsAnnotations
 /// [Semantics] for its outer node: joins the whole reorder item's node
 /// while a marker flags it `join`, so the surface's label, button role,
 /// enabled state, tap, and custom actions sit beside the item's move
-/// actions on one node (FO-06-03 INV-81).
+/// actions on one node.
 /// `ContainerLayout(interaction:)` reaches this too, since it builds a
 /// [StratumInkWell] (`box_layout.dart:219`).
 class _SurfaceSemantics extends Semantics {
@@ -1414,11 +1409,11 @@ class _SurfaceSemantics extends Semantics {
 
   /// Every custom action of the surface's node: the caller's own and its
   /// secondary tap. Kept out of [properties], since the item node describes
-  /// them in its place while this surface joins it (D6(a)).
+  /// them in its place while this surface joins it.
   final Map<CustomSemanticsAction, VoidCallback>? customActions;
 
   /// Whether this surface's own node, or a caller's own `enabled` it
-  /// merges, ever sets the enabled tristate (I1).
+  /// merges, ever sets the enabled tristate.
   final bool setsEnabledTristate;
 
   @override
@@ -1466,7 +1461,7 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
   });
 
   /// [_SurfaceSemantics.setsEnabledTristate], passed through; `_flag`
-  /// reads this to decide a pass node's role (I1).
+  /// reads this to decide a pass node's role.
   bool setsEnabledTristate;
 
   /// [_SurfaceSemantics.customActions], passed through.
@@ -1478,13 +1473,13 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
     _customActions = value;
     markNeedsSemanticsUpdate();
     // Outside the flush, so the item node describing them takes the new
-    // actions in the same frame (D6(a)).
+    // actions in the same frame.
     _linkedCarrier?.markNeedsSemanticsUpdate();
   }
 
   /// The item node that last linked this surface; while that node links
   /// this surface back ([_linkedCarrier]), it describes [customActions]
-  /// in place of this surface (D6(a)).
+  /// in place of this surface.
   _RenderItemNode? carrier;
 
   /// [carrier] while it links this surface back, so it describes
@@ -1506,7 +1501,7 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
 
   // Attach describes the config at once
   // (`rendering/object.dart:2507-2509@3.47.7`), before any marker visit
-  // exists (M1-T3 adds the flush re-walk), so seed from the parents
+  // exists (the flush re-walk comes later), so seed from the parents
   // already in place; the walk starts with no pass node of its own, since
   // the surface flags itself through `surface:`, not through `passes`.
   @override
@@ -1571,7 +1566,7 @@ class _ItemNodeSemantics extends Semantics {
 /// moves from its properties and, while it links a root surface
 /// ([joined]), that surface's custom actions in the same config, since
 /// two configs that both carry custom actions never merge
-/// (`semantics/semantics.dart:6755@3.47.7`; FO-06-03 INV-81).
+/// (`semantics/semantics.dart:6755@3.47.7`).
 /// It links the surface its own semantics walk exposes ([_exposedRoot]),
 /// so the actions sit here exactly when Flutter would expose them on the
 /// surface's own config.
@@ -1594,7 +1589,7 @@ class _RenderItemNode extends RenderSemanticsAnnotations {
   // which any change on the way down to the root surface triggers, since
   // nothing on that way is a node of its own; the walk never runs while no
   // semantics owner exists. A change here lands one frame later, the
-  // flags' own window (D6(e)), through one post-frame callback
+  // flags' own window, through one post-frame callback
   // (`rendering/object.dart:3923@3.47.7`: that call asserts outside the
   // flush).
   @override
@@ -1700,7 +1695,7 @@ class _RenderItemNode extends RenderSemanticsAnnotations {
 }
 
 /// Pads [child]'s layout footprint to [minimumSize] and redirects a hit
-/// outside it, but inside the padded box, to its center (NFR-U05).
+/// outside it, but inside the padded box, to its center.
 ///
 /// Ported from the SDK's `_InputPadding` (`material/button.dart`): only the
 /// hit area and the reserved space grow, never the painted child.
@@ -1859,13 +1854,13 @@ class _StateOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The theme's fast level, else the package default's (spec G18).
+    // The theme's fast level, else the package default's.
     final fast =
         (StratumThemeApplication.maybeOf(context)?.animation ??
                 StratumAnimation.packageDefault)
             .fast;
-    // No duration is exempt from reduced motion (NFR-U03); the curve stays,
-    // since a zero-duration tween never samples it.
+    // No duration is exempt from reduced motion; the curve stays, since a
+    // zero-duration tween never samples it.
     final duration = context.reducesMotion ? Duration.zero : _durationOf(fast);
     return ListenableBuilder(
       listenable: states,

@@ -31,7 +31,7 @@ bool isAllowedOrigin(Uri? origin, Set<Uri> allowed) {
 /// Pages report http or https origins with an ASCII (punycode) host. An entry
 /// without a scheme, with another scheme, or with a Unicode host (which
 /// [Uri] percent-encodes instead of converting to punycode) never matches.
-/// Names [entry] by [position] plus [redactedUrl] (NFR-Sec06): a debug
+/// Names [entry] by [position] plus [redactedUrl]: a debug
 /// assert never prints an entry's user info, path, query, or fragment.
 String? allowedOriginProblem(int position, Uri entry) {
   if (!entry.isScheme('http') && !entry.isScheme('https')) {

@@ -3,10 +3,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/shadow_layer.freezed.dart';
 
-/// One layer of a `shadow.<level>` list in `theme.yaml` (config s03 value
-/// objects; INV-13): a Figma drop shadow as numbers and a color,
-/// with no Flutter type, so stage 5 builds it in the Dart VM. FO-03 turns
-/// it into a `BoxShadow` for each color set.
+/// One layer of a `shadow.<level>` list in `theme.yaml`: a Figma drop shadow
+/// as numbers and a color, with no Flutter type, so stage 5 builds it in the
+/// Dart VM. The theme layer turns it into a `BoxShadow` for each color set.
 @immutable
 @valueModel
 class StratumShadowLayer with _$StratumShadowLayer {
@@ -24,7 +23,7 @@ class StratumShadowLayer with _$StratumShadowLayer {
   /// The vertical offset in logical pixels; may be negative.
   final double y;
 
-  /// The Figma blur radius `r`, 0 or more; FO-03 paints it at sigma
+  /// The Figma blur radius `r`, 0 or more; the theme paints it at sigma
   /// `r / 2`.
   final double blur;
 
@@ -36,7 +35,7 @@ class StratumShadowLayer with _$StratumShadowLayer {
   final StratumLayerColor color;
 }
 
-/// The color of one shadow layer (config s03 value objects): a
+/// The color of one shadow layer: a
 /// [StratumFixedLayerColor] for a quoted hex, a palette shade, or a
 /// built-in transparent step, or a [StratumSetLayerColor] for
 /// `"{color.<group>.<name>}"`, which each color set resolves on its own.

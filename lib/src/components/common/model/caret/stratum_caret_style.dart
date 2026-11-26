@@ -6,14 +6,13 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/stratum_caret_style.freezed.dart';
 
-/// The caret's box style (CO-01-03 US-01 FR-04; caret s03 INV-14), a
-/// style type of its own (FO-08 US-02 FR-01 E04): the caret's box holds no
+/// The caret's box style, a style type of its own: the caret's box holds no
 /// child, so it shows only these 16 of `WidgetStyle`'s fields, each of its
 /// `WidgetStyle` type, and leaves out `padding`, `alignment`,
 /// `foregroundBlur`, `clipBehavior`, and the four min and max sizes. Every
 /// field styles the box, never the glyph. Registered under `StratumCaret`
-/// in `componentPartDefaults` it restyles every caret's box (FO-03 US-06
-/// FR-01); passed as one caret's `customStyle` it wins field by field.
+/// in `componentPartDefaults` it restyles every caret's box; passed as one
+/// caret's `customStyle` it wins field by field.
 @valueModel
 abstract class StratumCaretStyle with _$StratumCaretStyle {
   const factory({

@@ -1,9 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// A page to place where a screen is not built yet (CO-05-08): a title,
-/// and an icon and a message only when passed, centered in the space its
-/// parent gives it, with no app bar and no back action of its own.
+/// A page to place where a screen is not built yet: a title, and an icon
+/// and a message only when passed, centered in the space its parent gives
+/// it, with no app bar and no back action of its own.
 ///
 /// The title defaults to the built-in placeholder page title, in Thai for
 /// a Thai locale and in English otherwise. The text wraps, and the page

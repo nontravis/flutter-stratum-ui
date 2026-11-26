@@ -426,7 +426,7 @@ void requestFocusInViewports(
 /// where [origin] was read, never at the nested scrollable's edge. The
 /// match survives a physics or controller swap mid-reach, which disposes
 /// and replaces [origin]'s own [ScrollPosition] but keeps its
-/// [ScrollableState] (G5). A target kept alive off
+/// [ScrollableState]. A target kept alive off
 /// screen, whose rect reads NaN, takes that jump, from the current offset
 /// without [origin], at the level that reveals its own render object and
 /// at every level that keeps the box around it alive, as for a field in a
@@ -435,7 +435,7 @@ void requestFocusInViewports(
 ///
 /// With [levels], only the viewports it holds scroll; the walk passes the
 /// others by, as the app's, as for a shown item a reorderable list follows
-/// after a call shifts it, in the viewports that showed it (D28).
+/// after a call shifts it, in the viewports that showed it.
 void revealInViewports(
   FocusNode target, {
   ({ScrollPosition position, double pixels})? origin,

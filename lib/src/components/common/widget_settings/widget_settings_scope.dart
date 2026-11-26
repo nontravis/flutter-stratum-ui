@@ -2,12 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_setting_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 
-/// Publishes a [StratumWidgetSettingsController] to its descendants (US-02
-/// FR-04; US-03 FR-01, FR-02; PD6).
+/// Publishes a [StratumWidgetSettingsController] to its descendants.
 ///
 /// Wraps [child] with no render effect of its own. A write, a reset, or a
 /// user switch rebuilds only the descendants that read the logical key it
-/// changed (RF4); a controller swap rebuilds every dependent once,
+/// changed; a controller swap rebuilds every dependent once,
 /// [maybeControllerOf] readers included.
 class StratumWidgetSettings extends StatefulWidget {
   const new({super.key, required this.controller, required this.child});
@@ -23,8 +22,7 @@ class StratumWidgetSettings extends StatefulWidget {
       'StratumWidgetSettings.';
 
   /// The box [namespace] reads and writes through; each get depends on its
-  /// own logical key, so a write rebuilds only the readers of that key
-  /// (US-02 FR-04).
+  /// own logical key, so a write rebuilds only the readers of that key.
   ///
   /// Debug-asserts a [StratumWidgetSettings] is above; a release build
   /// reads a box over a null controller.
@@ -76,7 +74,7 @@ class StratumWidgetSettings extends StatefulWidget {
 
 class _StratumWidgetSettingsState extends State<StratumWidgetSettings> {
   /// The logical keys a notify changed since the last build; null means
-  /// every key (PD6).
+  /// every key.
   Set<String>? _pendingKeys = const <String>{};
 
   /// Bumped on every build that carries a pending change, so
@@ -121,7 +119,7 @@ class _StratumWidgetSettingsState extends State<StratumWidgetSettings> {
 
   /// Merges the controller's [StratumWidgetSettingsController.changedKeys]
   /// of this notify into the pending set; null absorbs, so one full
-  /// invalidation stays full until the next build clears it (PD6).
+  /// invalidation stays full until the next build clears it.
   void _onControllerNotify() {
     final changed = widget.controller.changedKeys;
     final pending = _pendingKeys;
@@ -134,7 +132,7 @@ class _StratumWidgetSettingsState extends State<StratumWidgetSettings> {
 }
 
 /// The fields of [_StratumWidgetSettingsState]'s build, one dependency
-/// aspect per logical key, plus `''` for the controller instance (PD6).
+/// aspect per logical key, plus `''` for the controller instance.
 class _WidgetSettingsScope extends InheritedModel<String> {
   const new({
     required this.controller,
@@ -148,7 +146,7 @@ class _WidgetSettingsScope extends InheritedModel<String> {
   /// The logical keys this build's notifies changed; null means every key.
   final Set<String>? changedKeys;
 
-  /// Bumped on every build that carries a pending change (PD6).
+  /// Bumped on every build that carries a pending change.
   final int generation;
 
   @override

@@ -50,8 +50,8 @@ class CustomScrollViewLayout extends StatelessWidget {
   /// Names the focusable view for a screen reader.
   final String? semanticsLabel;
 
-  /// The view's focus ring style, level 3 (FO-06-03 US-03 FR-03), beside
-  /// `style`, which draws the box.
+  /// The view's focus ring style, level 3, beside `style`, which draws the
+  /// box.
   final ScrollFocusStyle? scrollFocusStyle;
 
   @override

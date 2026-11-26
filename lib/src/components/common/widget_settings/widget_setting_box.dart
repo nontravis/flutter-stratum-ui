@@ -3,8 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:meta/meta.dart';
 
-/// One widget type's settings, reached by its fixed [namespace] (US-02
-/// FR-01).
+/// One widget type's settings, reached by its fixed [namespace].
 final class StratumWidgetSettingBox {
   @internal
   new(this._controller, this.namespace, {this.onRead});
@@ -15,7 +14,7 @@ final class StratumWidgetSettingBox {
   final String namespace;
 
   /// Called with the logical key of every get made through this box,
-  /// before the controller's cache (US-02 FR-04).
+  /// before the controller's cache.
   final void Function(String logicalKey)? onRead;
 
   /// The part every instance of the widget type shares.
@@ -29,7 +28,7 @@ final class StratumWidgetSettingBox {
       StratumWidgetSettingPart(_controller, namespace, key, onRead: onRead);
 }
 
-/// The typed reads and writes of one box part (US-02 FR-03).
+/// The typed reads and writes of one box part.
 ///
 /// Over a null controller every get is null and every set does nothing.
 final class StratumWidgetSettingPart {
@@ -50,7 +49,7 @@ final class StratumWidgetSettingPart {
   /// The stored number under [name] as a double, else null.
   ///
   /// Reads a stored whole number as that number, since the web keeps
-  /// every number as one number type (PD5).
+  /// every number as one number type.
   double? getDouble(String name) => _read<num>(name)?.toDouble();
 
   /// The stored text under [name], else null.

@@ -5,8 +5,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// `pageBuilder` (`key: state.pageKey`), or a Navigator 2.0 page list.
 /// Its route brings [child] in with [type], any of the nineteen
 /// [ScreenTransitionType]s, never the type the theme names for the window
-/// size (FO-05 US-05 FR-05; style s03 INV-22), on the durations and
-/// curve of FR-01 and FR-03.
+/// size, on the durations and curve of the screen transition.
 class StratumTransitionPage<T> extends Page<T> {
   const new({
     required this.child,
@@ -45,7 +44,7 @@ class _StratumTransitionPageRoute<T> extends PageRoute<T> {
   String? get barrierLabel => null;
 
   /// The Flutter builder's for `platform` and `cupertino`, else the `slow`
-  /// level of the theme above the navigator (US-05 FR-01).
+  /// level of the theme above the navigator.
   @override
   Duration get transitionDuration => transitionDurationOf(
     _page.type,
@@ -76,7 +75,7 @@ class _StratumTransitionPageRoute<T> extends PageRoute<T> {
   );
 
   /// [StratumTransitionPage.type]'s transition. A type that needs a caller
-  /// input gets one (ruling R10): the center for `scale`, `rotate`, and
+  /// input gets one: the center for `scale`, `rotate`, and
   /// `size`, and the route's own secondary animation for the joined types.
   @override
   Widget buildTransitions(
@@ -96,8 +95,8 @@ class _StratumTransitionPageRoute<T> extends PageRoute<T> {
     joinOnSecondary: true,
   );
 
-  /// The transition the route below leaves by (US-05 FR-01; style s03
-  /// INV-21), by the one function every route of US-05 shares.
+  /// The transition the route below leaves by, by the one function every
+  /// screen route shares.
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
       delegatedScreenTransition(

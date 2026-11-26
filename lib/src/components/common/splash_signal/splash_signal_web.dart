@@ -5,7 +5,7 @@ import 'package:web/web.dart' as web;
 const splashShownEvent = 'stratum-splash-shown';
 
 /// Tells the page that the splash screen shows its first frame: one
-/// [splashShownEvent] on `window` (FO-03 US-12 FR-02 E02). The engine's own
+/// [splashShownEvent] on `window`. The engine's own
 /// `flutter-first-frame` event cannot tell it, since it fires on the first
 /// framework frame whether frames are held or not.
 void signalSplashShown() =>

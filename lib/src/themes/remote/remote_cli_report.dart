@@ -3,24 +3,23 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 
-// The standard error lines of the `stratum_theme` CLI (FO-04 US-02 FR-03;
-// s05 CLI output). Only `bin/stratum_theme.dart` imports this file.
+// The standard error lines of the `stratum_theme` CLI. Only
+// `bin/stratum_theme.dart` imports this file.
 
 /// The first standard error line of a run that reaches the check: the
 /// default theme files the theme file was read over, the package default
-/// first (FR-03 E07).
+/// first.
 String cliDefaultsLine({required String packageDefault, String? appDefault}) =>
     appDefault == null
     ? 'defaults: $packageDefault (package)'
     : 'defaults: $packageDefault (package), $appDefault (app)';
 
 /// One line per problem of [error]: its catalog code and its message, whose
-/// zip and theme text is already escaped (FR-03 E02); a `theme_format`
-/// failure gives one line per problem of its FO-01 report, with the
-/// source, the position, the escaped yaml path, the message, and the FO-01
-/// code (FR-03 E03). Relies on every FO-01 path, message, and source
-/// reaching `toString()` holding no line break: `escapeZipText` escapes
-/// them first (preflight D4).
+/// zip and theme text is already escaped; a `theme_format` failure gives
+/// one line per problem of its theme format report, with the source, the
+/// position, the escaped yaml path, the message, and the report code.
+/// Relies on every report path, message, and source reaching `toString()`
+/// holding no line break: `escapeZipText` escapes them first.
 List<String> cliProblemLines(StratumRemoteThemeException error) {
   final report = error.formatException;
   if (report == null) return ['${error.code.key}: ${error.message}'];
@@ -30,26 +29,24 @@ List<String> cliProblemLines(StratumRemoteThemeException error) {
   ];
 }
 
-/// Warns that [name] is in the zip, but the theme file does not name it
-/// (FR-03 E05, E06).
+/// Warns that [name] is in the zip, but the theme file does not name it.
 String _unnamedWarning(String name) =>
     'warning: "${escapeZipText(name)}" is in the zip, but the theme file '
     'does not name it';
 
-/// Warns that [first] and [second] differ only in letter case (s03 Twin
-/// names; plan D-h, case only).
+/// Warns that [first] and [second] differ only in letter case.
 String _twinWarning(String first, String second) =>
     'warning: "${escapeZipText(first)}" and "${escapeZipText(second)}" '
     'differ only in letter case';
 
 /// Warns that [name], a zip path, is in the zip, but the install never
-/// reads it (FR-03 E13).
+/// reads it.
 String _unreadWarning(String name) =>
     'warning: "${escapeZipText(name)}" is in the zip, but the app install '
     'never reads it';
 
 /// The warnings of a zip that passed the check, each starting with
-/// `warning:` and never failing the run (FR-03 E05, E06, E13): every file,
+/// `warning:` and never failing the run: every file,
 /// `theme.yaml` aside, that the theme file names neither as a font file nor
 /// as an asset slot, in name order; then every entry the install never
 /// reads, by its zip path, in name order; then every two twin names next
@@ -67,12 +64,12 @@ List<String> cliWarnings(RemoteInstallCheck check) {
 }
 
 /// Every two [names] next to each other in a group of names equal when
-/// letter case is ignored (s03 Twin names; plan D-h, case only), each
+/// letter case is ignored (case only), each
 /// group in the order of [names], so a group of n names gives n - 1 pairs
-/// and the output grows linearly (FR-03 E06). Groups by
+/// and the output grows linearly. Groups by
 /// `name.toUpperCase().toLowerCase()`, which also catches `ſ`/`s`, `µ`/`μ`,
 /// `ς`/`σ`, and `ı`/`I` as twins, and over-warns on `ß`/`ss`, which is
-/// harmless for a warning — still case only, no NFC (D-h).
+/// harmless for a warning — still case only, no NFC.
 List<(String, String)> twinNames(List<String> names) {
   final groups = <String, List<String>>{};
   for (final name in names) {

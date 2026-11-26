@@ -3,8 +3,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_resolver.dart';
 
 /// Publishes a theme set, or a [StratumThemeController]'s active theme
-/// set, and picks the active data by theme mode and high-contrast mode
-/// (spec section 7.3; FO-03 US-02 FR-01).
+/// set, and picks the active data by theme mode and high-contrast mode.
 class StratumThemeApplication
     extends InheritedNotifier<StratumThemeController> {
   /// Wraps [child] in a private body that inserts, top to bottom, a
@@ -13,9 +12,7 @@ class StratumThemeApplication
   /// when none is above the application, a Material [Theme] of the active
   /// data, the system bar style of the active data with [systemStyle]
   /// merged over it, and [StratumComponentDefaults] built by
-  /// [componentDefaults] and [componentPartDefaults] from the active theme
-  /// (spec sections 7.3, 7.9, and 10.1; FO-07 US-04 FR-02 and FR-03;
-  /// FO-03 US-14 FR-01).
+  /// [componentDefaults] and [componentPartDefaults] from the active theme.
   new({
     super.key,
     required StratumThemeSet themes,
@@ -30,7 +27,7 @@ class StratumThemeApplication
 
   /// Publishes [controller]'s active theme set, with the same body as the
   /// unnamed constructor, and rebuilds every dependent once per switch of
-  /// [controller] (FO-03 US-02 FR-01).
+  /// [controller].
   new controlled({
     super.key,
     required StratumThemeController controller,
@@ -54,23 +51,22 @@ class StratumThemeApplication
   /// Whether the active data is a high-contrast one.
   final StratumHighContrastMode highContrast;
 
-  /// The app-wide component defaults (L2), built again whenever the
+  /// The app-wide component defaults, built again whenever the
   /// active theme changes. Never compared in [updateShouldNotify]: a
-  /// closure literal differs on every build (spec G10).
+  /// closure literal differs on every build.
   final StratumComponentDefaultsBuilder? componentDefaults;
 
-  /// The app-wide parts style per multi-part component type (L2), built
+  /// The app-wide parts style per multi-part component type, built
   /// again whenever the active theme changes. Never compared in
-  /// [updateShouldNotify], for the same reason as [componentDefaults]
-  /// (spec G10; FO-03 US-06 FR-01).
+  /// [updateShouldNotify], for the same reason as [componentDefaults].
   final StratumComponentPartDefaultsBuilder? componentPartDefaults;
 
   /// The app-wide system bar style, the layer over the theme's `system` set
-  /// and under every `SystemStyleScope` (FO-03 US-14 FR-01): any look field,
+  /// and under every `SystemStyleScope`: any look field,
   /// and the bar mode, the rotation lock, and the app switcher label, which
   /// only code sets. The application owns the one resolver that applies the
-  /// merged style to the platform after each frame (FR-02 to FR-04), and
-  /// paints the merged bar colors under the bars itself (FR-01 E06).
+  /// merged style to the platform after each frame, and
+  /// paints the merged bar colors under the bars itself.
   final SystemStyle? systemStyle;
 
   /// The theme set: the one the unnamed constructor took, else the
@@ -81,7 +77,7 @@ class StratumThemeApplication
   StratumThemeController? get controller => notifier;
 
   /// Throws a [FlutterError] that names [StratumThemeApplication] when
-  /// none is above [context] (FO-03 US-04 FR-01 E03).
+  /// none is above [context].
   static StratumThemeData of(BuildContext context, {ThemeMode? themeMode}) {
     final theme = maybeOf(context, themeMode: themeMode);
     if (theme == null) {
@@ -122,7 +118,7 @@ class StratumThemeApplication
 
   /// A new application with every parameter of the nearest one around
   /// [child], its controller included; [child] unchanged when none is
-  /// above (FO-03 US-10 FR-05).
+  /// above.
   static Widget wrap(BuildContext context, {required Widget child}) {
     final application = context
         .dependOnInheritedWidgetOfExactType<StratumThemeApplication>();
@@ -150,10 +146,9 @@ class StratumThemeApplication
     );
   }
 
-  /// True when [themeMode], [highContrast], [systemStyle], the controller,
-  /// or any of the four data of the passed theme set differs (FO-03 US-04
-  /// FR-02); a switch of the same controller notifies through
-  /// [InheritedNotifier].
+  /// True when [themeMode], [highContrast], [systemStyle], the controller, or
+  /// any of the four data of the passed theme set differs; a switch of the same
+  /// controller notifies through [InheritedNotifier].
   @override
   bool updateShouldNotify(StratumThemeApplication oldWidget) =>
       themeMode != oldWidget.themeMode ||
@@ -170,12 +165,11 @@ extension AppStratumThemeApplicationExtensions on ThemeMode {
 }
 
 /// What the application inserts below itself, top to bottom: a
-/// [ScreenRadiusScope] when none is above it, so a tree publishes the
-/// screen radius once (FO-07 US-04 FR-03), a [WindowSizeScope] when none is
-/// above it, so a varying token always finds a window size (spec section
-/// 7.3, OQ11), a [KeyboardVisibilityScope] when none is above it, so a
-/// screen reads the keyboard flag with no setup (FO-07 US-04 FR-02), then
-/// the Material theme.
+/// [ScreenRadiusScope] when none is above it, so a tree publishes the screen
+/// radius once, a [WindowSizeScope] when none is above it, so a varying token
+/// always finds a window size, a [KeyboardVisibilityScope] when none is above
+/// it, so a screen reads the keyboard flag with no setup, then the Material
+/// theme.
 class _StratumThemeBody extends StatelessWidget {
   const new({required this.child});
 
@@ -196,11 +190,10 @@ class _StratumThemeBody extends StatelessWidget {
   }
 }
 
-/// A Material [Theme] of the active data (spec section 10.1), rebuilt when
-/// the data, the locale, the window size, or the text scaler changes
-/// (spec G24), and the base layer of the system bar style (FO-03 US-14
-/// FR-01). The application belongs in `MaterialApp.builder`, below
-/// `MaterialApp`'s own theme, so this theme reaches every route (G25).
+/// A Material [Theme] of the active data, rebuilt when the data, the locale,
+/// the window size, or the text scaler changes, and the base layer of the
+/// system bar style. The application belongs in `MaterialApp.builder`, below
+/// `MaterialApp`'s own theme, so this theme reaches every route.
 class _StratumMaterialTheme extends StatelessWidget {
   const new({required this.child});
 
@@ -229,10 +222,9 @@ class _StratumMaterialTheme extends StatelessWidget {
   }
 }
 
-/// Publishes the application's component defaults for the active theme
-/// (spec section 7.9, G14). Built again with the body, so a new
-/// `componentDefaults` or `componentPartDefaults` closure takes effect,
-/// while an equal map notifies no component.
+/// Publishes the application's component defaults for the active theme. Built
+/// again with the body, so a new `componentDefaults` or `componentPartDefaults`
+/// closure takes effect, while an equal map notifies no component.
 class _StratumComponentDefaultsLayer extends StatelessWidget {
   const new({required this.child});
 

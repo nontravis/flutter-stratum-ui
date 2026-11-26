@@ -28,7 +28,7 @@ abstract final class GoogleFontWeights {
 
   /// [weight] snapped into [weights]: [weight] itself when [weights] holds
   /// it or is empty, else the weight in [weights] nearest to it by absolute
-  /// difference, the heavier on a tie (FO-02 US-08 FR-02).
+  /// difference, the heavier on a tie.
   static FontWeight snap(FontWeight weight, Set<FontWeight> weights) {
     if (weights.isEmpty || weights.contains(weight)) return weight;
     return weights.reduce((best, candidate) {

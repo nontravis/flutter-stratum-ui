@@ -18,13 +18,13 @@ final class ThemeTree {
 /// file's tree, the package default first.
 typedef CheckedThemes = ({ThemeSchema schema, List<ThemeTree> files});
 
-/// The shape of the package default (spec section 5.3): which keys a layer
+/// The shape of the package default: which keys a layer
 /// may write, which paths hold one token, and which maps are open.
 final class ThemeSchema {
   new(this.base);
 
-  /// The token groups an alias may name (spec section 7.3); a `border` or
-  /// `blur` alias names a token of its own group (config s03 INV-4).
+  /// The token groups an alias may name; a `border` or
+  /// `blur` alias names a token of its own group.
   static const tokenGroups = {
     'space',
     'radius',
@@ -36,7 +36,7 @@ final class ThemeSchema {
   };
 
   /// The groups that hold one map per color set: `color`, and `system` and
-  /// `focus`, whose sets mirror it (config s03 INV-16, INV-19).
+  /// `focus`, whose sets mirror it.
   static const setGroups = {'color', 'system', 'focus'};
 
   /// Each color set, and the set whose keys it takes.
@@ -101,7 +101,7 @@ final class ThemeSchema {
   }
 }
 
-/// Stage 2 (spec section 7): turns each root into a plain tree and checks
+/// Stage 2: turns each root into a plain tree and checks
 /// the keys of each layer against the package default, `roots.first`.
 ///
 /// A refused node is reported to [errors] and left out of its tree, so the

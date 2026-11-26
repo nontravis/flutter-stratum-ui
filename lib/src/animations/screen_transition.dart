@@ -8,7 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The `slow` level of the theme above [context], else the package
-/// default's (style s03 INV-14).
+/// default's.
 AnimationStyle slowOf(BuildContext? context) {
   final theme = context == null
       ? null
@@ -34,8 +34,8 @@ Duration reverseDurationOf(AnimationStyle style) =>
 /// [AnimationStyle] that sets none.
 Curve curveOf(AnimationStyle style) => style.curve ?? Curves.easeInOutSine;
 
-/// The Flutter builder [type] delegates to on [platform] (style s03
-/// INV-21): for [ScreenTransitionType.platform] the builder of
+/// The Flutter builder [type] delegates to on [platform]: for
+/// [ScreenTransitionType.platform] the builder of
 /// `const PageTransitionsTheme()`, or Flutter's zoom where that map names
 /// none, never `Theme.of(context).pageTransitionsTheme`, which holds
 /// `StratumPageTransitionsBuilder` and would recurse; for
@@ -52,9 +52,8 @@ PageTransitionsBuilder? flutterTransitionsBuilder(
   _ => null,
 };
 
-/// The push duration of [type] on [platform]: zero for `none` (ruling R12),
-/// else the Flutter builder's for `platform` and `cupertino`, else [slow]'s
-/// (US-05 FR-01).
+/// The push duration of [type] on [platform]: zero for `none`, else the
+/// Flutter builder's for `platform` and `cupertino`, else [slow]'s.
 Duration transitionDurationOf(
   ScreenTransitionType type,
   TargetPlatform platform,
@@ -66,9 +65,8 @@ Duration transitionDurationOf(
         durationOf(slow),
 };
 
-/// The pop duration of [type] on [platform]: zero for `none` (ruling R12),
-/// else the Flutter builder's for `platform` and `cupertino`, else [slow]'s
-/// reverse (US-05 FR-01).
+/// The pop duration of [type] on [platform]: zero for `none`, else the
+/// Flutter builder's for `platform` and `cupertino`, else [slow]'s reverse.
 Duration reverseTransitionDurationOf(
   ScreenTransitionType type,
   TargetPlatform platform,
@@ -80,8 +78,7 @@ Duration reverseTransitionDurationOf(
         reverseDurationOf(slow),
 };
 
-/// [type]'s transition of [route]'s page [child], for every route of
-/// US-05 (FR-01 and FR-03; style s03 INV-14 and INV-21).
+/// [type]'s transition of [route]'s page [child], for every screen route.
 ///
 /// [curve] is the caller's; with none, every type but `platform` and
 /// `cupertino` runs on [standard], the theme's `standard` curve, and the
@@ -90,17 +87,17 @@ Duration reverseTransitionDurationOf(
 /// drops: a type with a fade keeps a fade over the full duration, and any
 /// other type shows the page at once and hides it while the route pops; the
 /// Cupertino slide of `platform` on iOS and of `cupertino` moves only while a
-/// pop gesture tracks the finger, so the swipe-back stays (FR-04 E04). A fade
+/// pop gesture tracks the finger, so the swipe-back stays. A fade
 /// this function draws itself runs on [curve], else [standard], `platform`
-/// included (US-05 FR-03).
+/// included.
 ///
 /// [joinOnSecondary] is for a route with no current page, the theme's
-/// builder and `StratumTransitionPage` (ruling R10): a joined type then
+/// builder and `StratumTransitionPage`: a joined type then
 /// slides this route's page in by [animation] and out by
 /// [secondaryAnimation] instead of painting [childCurrent].
 ///
 /// [route] is null for a switch in place with no page route, the splash
-/// screen's exit (FO-03 US-12 FR-04): every type but `platform` and
+/// screen's exit: every type but `platform` and
 /// `cupertino` then runs by the same rules, reduced motion included, and
 /// a page it shows at once never hides, since nothing pops. `platform`
 /// and `cupertino` hand their motion to a Flutter page transition, which
@@ -280,7 +277,7 @@ Widget buildScreenTransition<T>(
         if (builder is! CupertinoPageTransitionsBuilder) {
           return FadeTransition(opacity: curved, child: child);
         }
-        // The swipe-back stays (FR-04 E04): the builder runs on held
+        // The swipe-back stays: the builder runs on held
         // animations, and on the route's own only while a pop gesture
         // tracks the finger.
         return _atOnce(
@@ -339,8 +336,8 @@ Widget buildScreenTransition<T>(
 }
 
 /// The transition a route of [type] hands the route below it, so the page
-/// below leaves in step with [type]'s page coming in, for every route of
-/// US-05 (FR-01; style s03 INV-21).
+/// below leaves in step with [type]'s page coming in, for every screen
+/// route.
 ///
 /// For `platform` and `cupertino` it is the Flutter builder's own on
 /// [platform], which may itself be null. For `fadeThrough`, the shared-axis
@@ -382,13 +379,13 @@ DelegatedTransitionBuilder? delegatedScreenTransition(
 };
 
 /// Whether a page moves out under [next], by its own secondary animation
-/// or by [next]'s delegated transition (US-05 FR-01; style s03 INV-21):
-/// only under a page route that is opaque or hands its own delegated
-/// transition. A page seen through a translucent route stays as it was,
-/// unless that route hands a delegate, which then owns how the page
+/// or by [next]'s delegated transition: only under a page route that is
+/// opaque or hands its own delegated transition. A page seen through a
+/// translucent route stays as it was, unless that route hands a delegate,
+/// which then owns how the page
 /// beneath looks, as Flutter's Cupertino sheet scales it back; a
-/// translucent route of US-05 hands none ([delegatedScreenTransition]).
-/// Every route of US-05 holds to it on both sides: `canTransitionTo` for
+/// translucent screen route hands none ([delegatedScreenTransition]).
+/// Every screen route holds to it on both sides: `canTransitionTo` for
 /// the route above and `canTransitionFrom` for itself.
 bool leavesUnder(TransitionRoute<dynamic> next) =>
     next is PageRoute && (next.opaque || next.delegatedTransition != null);
@@ -418,7 +415,7 @@ DelegatedTransitionBuilder? _flutterDelegate(
   };
 }
 
-/// [child] shown at once under reduced motion (US-05 FR-03), and gone
+/// [child] shown at once under reduced motion, and gone
 /// while [route] pops by its own [animation], so a pop never paints the
 /// popped page for the whole reverse duration; a pop gesture still moves it.
 /// With no [route], a switch in place, [animation] only runs forward.
@@ -470,7 +467,7 @@ Animation<double> _onCallerCurve(
 /// A joined slide for a route with no current page: this route's page
 /// comes in by [incoming] on [animation] and leaves by [outgoing] on
 /// [secondaryAnimation], both through [tween], while the next route covers
-/// it (ruling R10).
+/// it.
 Widget _joinedOnSecondary({
   required Animation<double> animation,
   required Animation<double> secondaryAnimation,

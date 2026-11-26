@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The step of [StratumSplashScreen] that failed, which
-/// [StratumSplashFailed.retry] runs again (FO-03 US-12 FR-01, FR-06).
+/// [StratumSplashFailed.retry] runs again.
 enum StratumSplashPhase {
   /// The start theme preload.
   theme,
@@ -16,15 +16,14 @@ enum StratumSplashPhase {
   postload,
 }
 
-/// The one state [StratumSplashScreen.builder] draws at a time (FO-03 US-12
-/// FR-01; FO-03 `DOMAIN.md` INV-25).
+/// The one state [StratumSplashScreen.builder] draws at a time.
 sealed class StratumSplashState<T> {
   const new();
 }
 
 /// The start theme loads. No frame of it reaches the screen at launch,
-/// since the splash holds the engine's first frame until preload ends
-/// (FR-02 E01); a retry after a theme failure shows it (FR-06).
+/// since the splash holds the engine's first frame until preload ends; a
+/// retry after a theme failure shows it.
 final class StratumSplashLoadingTheme<T> extends StratumSplashState<T> {
   const new();
 }
@@ -39,13 +38,13 @@ final class StratumSplashLoadingApp<T> extends StratumSplashState<T> {
 }
 
 /// A step failed: [error] is what it threw, unchanged, [phase] is the step,
-/// and [retry] runs that step again on the EndUser's tap (FR-06).
+/// and [retry] runs that step again on the EndUser's tap.
 ///
 /// If the app's own [AssetBundle] cannot read the package's embedded
 /// default theme either, this frame has no theme above it at all —
 /// `StratumThemeApplication.of` throws inside it — and the read failure
 /// reaches `FlutterError.reportError` on its own; fix the bundle, since the
-/// package has nothing left to fall back to (FR-07 E01).
+/// package has nothing left to fall back to.
 final class StratumSplashFailed<T> extends StratumSplashState<T> {
   const new(
     this.error,
@@ -55,7 +54,7 @@ final class StratumSplashFailed<T> extends StratumSplashState<T> {
   });
 
   /// What the step threw: a `StratumThemeFormatException` for a start theme
-  /// file with problems, else what `postload` threw (FR-01 E01, E02).
+  /// file with problems, else what `postload` threw.
   final Object error;
 
   /// [error]'s stack trace, for your own crash reporting; `StackTrace.empty`
@@ -71,7 +70,7 @@ final class StratumSplashFailed<T> extends StratumSplashState<T> {
 }
 
 /// `postload` returned [data] and the minimum display time passed: the
-/// builder returns the app itself, which takes [controller] (FR-01 E05).
+/// builder returns the app itself, which takes [controller].
 final class StratumSplashDone<T> extends StratumSplashState<T> {
   const new(this.controller, this.data);
 
@@ -83,7 +82,7 @@ final class StratumSplashDone<T> extends StratumSplashState<T> {
   final T data;
 }
 
-/// A splash screen above the app's `MaterialApp` (FO-03 US-12).
+/// A splash screen above the app's `MaterialApp`.
 ///
 /// Holds the engine's first frame while it preloads the start theme
 /// through [StratumThemeController.preload], the call
@@ -120,11 +119,11 @@ class StratumSplashScreen<T> extends StatefulWidget {
   final ValueChanged<String>? onThemeChanged;
 
   /// How long preload and every switch wait for Google fonts; the theme
-  /// step's only time limit (FR-06 E02).
+  /// step's only time limit.
   final Duration googleFontsTimeout;
 
   /// The theme zips the app kept, installed in list order before the start
-  /// theme is picked (FO-04 US-01 FR-04).
+  /// theme is picked.
   final List<StratumRemoteTheme> remoteThemes;
 
   /// Called once for each kept zip that fails to install.
@@ -133,62 +132,59 @@ class StratumSplashScreen<T> extends StatefulWidget {
 
   /// The app's own start-up work, run with the controller once the start
   /// theme is active; what it returns reaches [StratumSplashDone.data]. The
-  /// package fetches no data and bounds no time of it (FR-06 E02). This
-  /// [BuildContext] sits above the splash's own theme scope: read the
-  /// active theme through `controller`, never `StratumTheme.of(context)`.
+  /// package fetches no data and bounds no time of it. This [BuildContext]
+  /// sits above the splash's own theme scope: read the active theme
+  /// through `controller`, never `StratumTheme.of(context)`.
   final Future<T> Function(
     BuildContext context,
     StratumThemeController controller,
   )
   postload;
 
-  /// Draws the frame of every state, [StratumSplashDone]'s the app itself
-  /// (FR-01 E04, E05). Every frame before done has no `Overlay` and no
-  /// `Localizations` above it — no `Tooltip`, no `TextField` — until the
-  /// app's own `MaterialApp`; Tab and Enter or Space still reach a
-  /// focusable node in it, through the splash's own default `Shortcuts`
-  /// and `Actions` (NFR-U02).
+  /// Draws the frame of every state, [StratumSplashDone]'s the app itself.
+  /// Every frame before done has no `Overlay` and no `Localizations` above
+  /// it — no `Tooltip`, no `TextField` — until the app's own
+  /// `MaterialApp`; Tab and Enter or Space still reach a focusable node in
+  /// it, through the splash's own default `Shortcuts` and `Actions`.
   final Widget Function(BuildContext context, StratumSplashState<T> state)
   builder;
 
   /// How long the splash stays at least, counted from the first frame it
-  /// shows and running beside [postload] (FR-03); a retry does not restart
-  /// it.
+  /// shows and running beside [postload]; a retry does not restart it.
   final Duration minimumDuration;
 
-  /// How the app takes over from the splash, in place with no route
-  /// (FR-04): every type of FO-05 US-05 FR-01 but `platform` and
-  /// `cupertino`, which need a page route and fail a debug assertion that
-  /// names the types an exit takes; a release build plays `fadeThrough`
-  /// for them. Under reduced motion it follows FO-05 US-05 FR-03 for its
+  /// How the app takes over from the splash, in place with no route: every
+  /// screen transition type but `platform` and `cupertino`, which need a
+  /// page route and fail a debug assertion that names the types an exit
+  /// takes; a release build plays `fadeThrough` for them. Under reduced
+  /// motion it follows the screen transition's reduced-motion rule for its
   /// type, as every page route does.
   final ScreenTransitionType exitTransition;
 
   /// The exit's duration; null takes the push duration a page route of
-  /// [exitTransition] takes, the theme's `slow` level (FR-04 E04).
+  /// [exitTransition] takes, the theme's `slow` level.
   final Duration? exitDuration;
 
-  /// The exit's curve; null takes the theme's `standard` curve (FR-04 E04).
+  /// The exit's curve; null takes the theme's `standard` curve.
   final Curve? exitCurve;
 
   /// The theme mode of the splash frames: pass the one the app gives its
-  /// `StratumThemeApplication`, so the splash and the app show the same
-  /// data (FR-07 E02).
+  /// `StratumThemeApplication`, so the splash and the app show the same data.
   final ThemeMode themeMode;
 
   /// The high-contrast mode of the splash frames: pass the one the app
-  /// gives its `StratumThemeApplication` (FR-07 E02).
+  /// gives its `StratumThemeApplication`.
   final StratumHighContrastMode highContrast;
 
   /// What screen readers hear on every loading frame, the app's own frames
-  /// included; null reads FO-09's built-in loading label in the platform
-  /// locale's language (FR-08).
+  /// included; null reads the built-in loading label in the platform
+  /// locale's language.
   final String? loadingLabel;
 
   /// The widget settings this splash loads beside the start theme, under
-  /// the held first frame (PD8): the one passed, else the scope above,
-  /// else one of its own (PD9), read once at the first build. Pass one
-  /// of your own to call `switchUser` from [postload].
+  /// the held first frame: the one passed, else the scope above, else one
+  /// of its own, read once at the first build. Pass one of your own to
+  /// call `switchUser` from [postload].
   final StratumWidgetSettingsController? widgetSettings;
 
   @override
@@ -199,7 +195,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   late final AssetBundle _bundle;
   bool _started = false;
 
-  /// Whether the engine's first frame is still held (FR-02).
+  /// Whether the engine's first frame is still held.
   bool _holding = true;
 
   bool _minimumPassed = false;
@@ -207,7 +203,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   StratumThemeController? _controller;
 
   /// The package's embedded default theme alone, read after a theme-phase
-  /// failure (FR-07 E01).
+  /// failure.
   StratumThemeSet? _packageDefault;
 
   /// The state on screen; null while the first frame is held.
@@ -226,20 +222,20 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   final GlobalKey _frameKey = GlobalKey();
   final GlobalKey _appKey = GlobalKey();
 
-  /// The widget settings this splash resolved at the first build (PD9).
+  /// The widget settings this splash resolved at the first build.
   StratumWidgetSettingsController? _settingsController;
 
   /// Whether this splash disposes [_settingsController] with itself: true
-  /// only for one it made over the default store (PD9).
+  /// only for one it made over the default store.
   bool _ownsSettings = false;
 
   /// Whether [build] places a [StratumWidgetSettings] scope around its
-  /// result: true unless [_settingsController] came from a scope above
-  /// (PD9), so the tree shape never changes between states.
+  /// result: true unless [_settingsController] came from a scope above, so
+  /// the tree shape never changes between states.
   bool _placesSettingsScope = false;
 
-  /// Resolves once [_settingsController]'s load ends, successfully or not
-  /// (PD8); set in [didChangeDependencies], awaited in [_loadTheme].
+  /// Resolves once [_settingsController]'s load ends, successfully or not;
+  /// set in [didChangeDependencies], awaited in [_loadTheme].
   Future<void>? _settingsLoad;
 
   @override
@@ -266,7 +262,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// Preloads the start theme, then runs `postload`; a theme that fails
-  /// shows [StratumSplashFailed] with [StratumSplashPhase.theme] (FR-01 E01).
+  /// shows [StratumSplashFailed] with [StratumSplashPhase.theme].
   Future<void> _loadTheme() async {
     final StratumThemeController controller;
     try {
@@ -296,9 +292,8 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// Reads the package default theme alone, once, for the frames of a
-  /// theme-phase failure and its retry (FR-07 E01; FO-03 `DOMAIN.md`
-  /// INV-29). A read that fails is reported, and the failed state
-  /// still ends the first-frame hold (FR-02 E03), with no theme above it.
+  /// theme-phase failure and its retry. A read that fails is reported, and
+  /// the failed state still ends the first-frame hold, with no theme above it.
   Future<void> _readPackageDefault() async {
     if (_packageDefault != null) return;
     try {
@@ -320,9 +315,8 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// Shows [StratumSplashLoadingApp] while `postload` runs; a throw shows
-  /// [StratumSplashFailed] with [StratumSplashPhase.postload] (FR-01 E02),
-  /// and a result that arrives after this widget left the tree is dropped
-  /// (FR-01 E03).
+  /// [StratumSplashFailed] with [StratumSplashPhase.postload], and a result
+  /// that arrives after this widget left the tree is dropped.
   Future<void> _runPostload(StratumThemeController controller) async {
     _show(StratumSplashLoadingApp<T>(controller));
     final T data;
@@ -340,8 +334,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// A [StratumSplashFailed] whose retry runs [phase] again, only while it
-  /// is the state on screen (FR-06); the package itself retries nothing
-  /// (E03).
+  /// is the state on screen; the package itself retries nothing.
   StratumSplashFailed<T> _failed(
     Object error,
     StratumSplashPhase phase,
@@ -361,8 +354,8 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// Shows [state]. The first call ends the first-frame hold, signals the
-  /// page on the web once that frame is drawn (FR-02, E02), and starts the
-  /// minimum display time (FR-03).
+  /// page on the web once that frame is drawn, and starts the minimum
+  /// display time.
   void _show(StratumSplashState<T> state) {
     setState(() => _state = state);
     if (!_holding) return;
@@ -385,7 +378,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// Shows [StratumSplashDone] once `postload` returned and the minimum display
-  /// time passed, whichever comes later (FR-03; FR-01 E06).
+  /// time passed, whichever comes later.
   void _finishIfReady() {
     final result = _result;
     if (result == null || !_minimumPassed || !mounted) return;
@@ -408,13 +401,12 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
     final exit = _exitTypeOf(widget.exitTransition);
     final state = _state;
     // The first frame is held: no frame of the theme preload at launch
-    // reaches the screen, so the builder first runs when the hold ends
-    // (FR-02 E01). The settings scope still wraps it, unchanged, so the
-    // tree shape never differs between the held frame and every later
-    // state (PD9).
+    // reaches the screen, so the builder first runs when the hold ends.
+    // The settings scope still wraps it, unchanged, so the tree shape
+    // never differs between the held frame and every later state.
     if (state == null) return _wrapSettings(const SizedBox.shrink());
     // Above `MaterialApp` no `Localizations` exists: the platform locale
-    // picks the direction, as it picks FO-09's labels (FR-07).
+    // picks the direction, as it picks the built-in labels.
     final locale =
         Localizations.maybeLocaleOf(context) ??
         View.of(context).platformDispatcher.locale;
@@ -424,7 +416,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
     // One Semantics at every state, so a state change never rebuilds the
     // app's frame from scratch. A loading frame sits under a live region
     // that reads the loading label, with the app's own nodes kept apart
-    // below it; the failed and done frames add no node (FR-08).
+    // below it; the failed and done frames add no node.
     final frame = Semantics(
       container: loading,
       explicitChildNodes: loading,
@@ -438,7 +430,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
     // Every non-done frame has no `Overlay` and no `Localizations` above
     // it, so Tab and Enter or Space would otherwise reach nothing: the
     // splash gives it the same default bindings `WidgetsApp` gives every
-    // route (NFR-U02). `MaterialApp` supplies its own at done, so this
+    // route. `MaterialApp` supplies its own at done, so this
     // wrapper sits inside the keyed subtree, present at every non-done
     // state alike, never swapped in or out on a loading-to-failed change.
     final content = done
@@ -464,10 +456,9 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
             duration: widget.exitDuration,
             curve: widget.exitCurve,
             // The frame and the app each keep one GlobalKey for this
-            // State's whole life (FR-04): the exit still swaps between
-            // them once, at done, but a later change in the exit's own
-            // widget type reparents whichever one is on screen instead of
-            // unmounting it.
+            // State's whole life: the exit still swaps between them once,
+            // at done, but a later change in the exit's own widget type
+            // reparents whichever one is on screen instead of unmounting it.
             child: KeyedSubtree(
               key: done ? _appKey : _frameKey,
               child: content,
@@ -479,7 +470,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// [child] under [_settingsController] when it did not come from a scope
-  /// above (PD9); else [child] unchanged.
+  /// above; else [child] unchanged.
   Widget _wrapSettings(Widget child) {
     if (!_placesSettingsScope) return child;
     return StratumWidgetSettings(
@@ -489,8 +480,8 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   }
 
   /// [child] under the start theme's controller, else, after a theme-phase
-  /// failure, under the package default theme alone (FR-07, E01), in the
-  /// theme mode and high-contrast mode the app passes.
+  /// failure, under the package default theme alone, in the theme mode and
+  /// high-contrast mode the app passes.
   Widget _themed(Widget child) {
     if (_controller case final controller?) {
       return StratumThemeApplication.controlled(
@@ -513,9 +504,9 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
 }
 
 /// Switches from the splash frame to the app in place, with no route, by
-/// [type] (FR-04): each side runs [buildScreenTransition] with no route,
-/// the one source of the per-type motion and its reduced-motion rule that
-/// every page route of FO-05 US-05 takes.
+/// [type]: each side runs [buildScreenTransition] with no route, the one
+/// source of the per-type motion and its reduced-motion rule that every
+/// page route takes.
 class _SplashExit extends StatelessWidget {
   const new({
     required this.type,
@@ -558,7 +549,7 @@ class _SplashExit extends StatelessWidget {
 }
 
 /// [type] when an exit in place takes it, else `fadeThrough` after a debug
-/// assertion that names the types an exit takes (FR-04 E01).
+/// assertion that names the types an exit takes.
 ScreenTransitionType _exitTypeOf(ScreenTransitionType type) {
   // `platform` and `cupertino` hand their motion to a Flutter page
   // transition, which needs a page route.
@@ -576,7 +567,7 @@ ScreenTransitionType _exitTypeOf(ScreenTransitionType type) {
   return inPlace(type) ? type : ScreenTransitionType.fadeThrough;
 }
 
-/// The text direction of [locale]'s language (FR-07 E03).
+/// The text direction of [locale]'s language.
 TextDirection _directionOf(Locale locale) =>
     Bidi.isRtlLanguage(locale.languageCode)
     ? TextDirection.rtl

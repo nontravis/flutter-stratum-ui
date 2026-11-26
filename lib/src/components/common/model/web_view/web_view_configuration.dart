@@ -10,8 +10,7 @@ part 'generated/web_view_configuration.freezed.dart';
 
 /// Settings and callbacks that `StratumWebView` hands to its controller.
 ///
-/// `==` compares every field; the five callbacks compare by identity (D4,
-/// R1).
+/// `==` compares every field; the five callbacks compare by identity.
 @internal
 @valueModel
 abstract class StratumWebViewConfiguration with _$StratumWebViewConfiguration {
@@ -28,7 +27,7 @@ abstract class StratumWebViewConfiguration with _$StratumWebViewConfiguration {
   const new _();
 
   /// Prints [allowedOrigins] redacted and [javaScriptEnabled], never a
-  /// callback (NFR-Sec06).
+  /// callback.
   @override
   String toString() =>
       'StratumWebViewConfiguration(allowedOrigins: '

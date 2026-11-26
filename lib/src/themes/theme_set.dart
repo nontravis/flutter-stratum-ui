@@ -17,13 +17,13 @@ enum StratumHighContrastMode {
   off,
 }
 
-/// The four theme data of one theme, one per color set (spec section 7.1).
+/// The four theme data of one theme, one per color set.
 @valueModel
 abstract class StratumThemeSet with _$StratumThemeSet {
   const factory({
     required StratumThemeData light,
 
-    /// Null shows [light] in dark mode (FO-03 US-04 FR-01).
+    /// Null shows [light] in dark mode.
     StratumThemeData? dark,
 
     /// Null shows [light] when high contrast is on.
@@ -38,7 +38,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
   /// One data per color set of [config]; every other group is shared by
   /// the four, but `shadow`, whose colors each data takes from its own
   /// set, and `system` and `focus`, whose set of the same name each data
-  /// takes, and fields no yaml group fills take section 7.10's defaults.
+  /// takes, and fields no yaml group fills take the package defaults.
   /// Throws an [ArgumentError] that names the first token path the
   /// generated classes read and [config] lacks, a shadow layer's color
   /// path its set lacks, or a `system` or `focus` set [config] lacks.

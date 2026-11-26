@@ -7,14 +7,13 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
 import 'package:meta/meta.dart';
 
-/// Binds a layout's named values to one key of the settings above it
-/// (FO-10 US-01, PD7).
+/// Binds a layout's named values to one key of the settings above it.
 ///
 /// - [attach] and [rekey] run in the build phase, so they hand the stored
 ///   values back for a silent restore instead of pushing them.
 /// - A later store change to one of its keys calls `onStored`, outside the
 ///   build phase. [save] does nothing meanwhile, and the notify its own
-///   [save] causes calls nothing, so no write loop forms (M15).
+///   [save] causes calls nothing, so no write loop forms.
 @internal
 final class WidgetSettingBinding {
   new({
@@ -85,7 +84,7 @@ final class WidgetSettingBinding {
   /// Stores [value] as [name]'s value, null removing it.
   ///
   /// Does nothing while unbound or inside `onStored`, since a push is no
-  /// settled change (M15).
+  /// settled change.
   void save(String name, Object? value) {
     final controller = _controller;
     final key = _key;

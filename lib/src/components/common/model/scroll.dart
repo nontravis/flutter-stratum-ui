@@ -12,7 +12,7 @@ part 'generated/scroll.freezed.dart';
 /// [SingleChildScrollView] unchanged. On web and desktop the scrolling box
 /// is a Tab stop whose arrows, Page Up, Page Down, Home, and End scroll it.
 ///
-/// `==` compares every field; [controller] compares by identity (R1).
+/// `==` compares every field; [controller] compares by identity.
 @valueModel
 abstract class Scroll with _$Scroll {
   @Assert(
@@ -49,7 +49,7 @@ abstract class Scroll with _$Scroll {
 
     /// A scrolling box's focus ring style, level 3, beside the box layout's
     /// `style`, which draws the box; the box hands it to its `ScrollFocus`
-    /// as `customStyle` (FO-06-03 US-03 FR-03).
+    /// as `customStyle`.
     ScrollFocusStyle? scrollFocusStyle,
   }) = _Scroll;
 }

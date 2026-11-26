@@ -2,7 +2,7 @@ export 'package:flutter_stratum_ui/src/themes/config/escape_text.dart'
     show escapeZipText;
 
 /// Why an install from a theme zip failed: the `code` of
-/// `StratumRemoteThemeException`, one value per row of the FO-04 error
+/// `StratumRemoteThemeException`, one value per row of the error
 /// catalog.
 enum StratumRemoteThemeErrorCode {
   /// The id breaks the remote id rule: only `a-z`, `0-9`, `-`, `_`, and

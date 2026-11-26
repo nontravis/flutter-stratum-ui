@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_bundle.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 
-/// One install that passed D2 steps 1 to 10, ready to register.
+/// One install that passed steps 1 to 10, ready to register.
 final class RemoteInstall {
   const new({
     required this.id,
@@ -33,7 +33,7 @@ final class RemoteInstall {
   String get sourceId => remoteSourceIdOf(id, generation);
 }
 
-/// Runs D2 steps 1 to 10 of FO-04 on a theme zip; the controller runs
+/// Runs install steps 1 to 10 on a theme zip; the controller runs
 /// step 11, the register. Internal: not exported.
 abstract final class RemoteThemeInstaller {
   /// The last generation of each id, process-wide, because font
@@ -41,7 +41,7 @@ abstract final class RemoteThemeInstaller {
   static final _generations = <String, int>{};
 
   /// Runs the install check (steps 1 to 10), then the convert; the
-  /// controller runs step 11, the register (FO-04 s03 INV-16).
+  /// controller runs step 11, the register.
   /// Throws [StratumRemoteThemeException] at the first failed step and
   /// changes nothing it does not own.
   static Future<RemoteInstall> prepare(

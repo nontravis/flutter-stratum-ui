@@ -4,7 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_entry_path.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 
-/// The deflate level of every `pack` entry (FO-04 s03 Packed zip).
+/// The deflate level of every `pack` entry.
 const int remoteZipDeflateLevel = 6;
 
 /// The DOS date of 1980-01-01, the fixed date of every `pack` entry; its
@@ -16,8 +16,7 @@ const int _madeBy = (3 << 8) | 20;
 const int _needed = 20;
 
 /// A regular file with mode 0644, in the high 16 bits of the external
-/// attributes: the install's file-type rule reads `0x8000` (s03 Entry
-/// path).
+/// attributes: the install's file-type rule reads `0x8000`.
 const int _regularFile = 0x81A4 << 16;
 
 /// The largest value a zip name-length or entry-count field holds.
@@ -26,19 +25,18 @@ const int _max16 = 0xFFFF;
 /// The largest value a zip size or offset field holds.
 const int _max32 = 0xFFFFFFFF;
 
-/// Builds the bytes of a theme zip from [files], keyed by their path
-/// relative to the theme root with `/` between segments (FO-04 US-02
-/// FR-01): entries in byte-sorted name order, each deflated at
-/// [remoteZipDeflateLevel] and dated 1980-01-01 00:00:00, with no extra
-/// field, no comment, and no folder entry. The same [files] always give the
-/// same bytes. `archive` supplies only `Deflate` and `getCrc32` (design
-/// S1). An empty [files] gives the bare 22-byte end record, a zip
-/// `readRemoteZip` and the install check refuse as "the zip is empty";
-/// that rule lives once, in the reader, not here.
+/// Builds the bytes of a theme zip from [files], keyed by their path relative
+/// to the theme root with `/` between segments: entries in byte-sorted name
+/// order, each deflated at [remoteZipDeflateLevel] and dated 1980-01-01
+/// 00:00:00, with no extra field, no comment, and no folder entry. The same
+/// [files] always give the same bytes. `archive` supplies only `Deflate` and
+/// `getCrc32`. An empty [files] gives the bare 22-byte end record, a zip
+/// `readRemoteZip` and the install check refuse as "the zip is empty"; that
+/// rule lives once, in the reader, not here.
 ///
 /// Throws [RemoteThemeFailure] coded `unsafeEntryPath` on a key that is
 /// empty, ends in `/`, or fails [checkEntryPath], which refuses every
-/// character outside printable ASCII (US-02 FR-01 E10); coded
+/// character outside printable ASCII; coded
 /// `archiveTooLarge` on a name past 0xFFFF characters, more than 0xFFFF
 /// entries, or any content length, packed length, header offset, or
 /// directory size past 0xFFFFFFFF — the same codes `readRemoteZip`

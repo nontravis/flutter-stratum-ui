@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/animation_config.freezed.dart';
 
-/// The merged `animation` group of a theme (spec section 8.1).
+/// The merged `animation` group of a theme.
 @valueModel
 abstract class StratumAnimationConfig with _$StratumAnimationConfig {
   const factory({
@@ -36,7 +36,7 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
 }
 
 /// A curve as `theme.yaml` writes it: a `Curves` name or
-/// `cubic(a, b, c, d)` (spec G15). `StratumCurveConvert` gives its Flutter
+/// `cubic(a, b, c, d)`. `StratumCurveConvert` gives its Flutter
 /// `Curve`.
 @immutable
 sealed class StratumCurve {
@@ -63,9 +63,9 @@ sealed class StratumCurve {
 final class StratumNamedCurve extends StratumCurve with _$StratumNamedCurve {
   const new(this.name);
 
-  /// The curve names `theme.yaml` accepts, case-sensitive (spec section
-  /// 8.2), in the order of `animation/curves.dart`. A test pins them to
-  /// the keys of `StratumCurveConvert.byName`.
+  /// The curve names `theme.yaml` accepts, case-sensitive,
+  /// in the order of `animation/curves.dart`. A test pins them to the keys of
+  /// `StratumCurveConvert.byName`.
   static const names = <String>{
     'linear',
     'decelerate',

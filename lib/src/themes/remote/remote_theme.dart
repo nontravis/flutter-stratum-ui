@@ -8,7 +8,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/remote_theme.freezed.dart';
 
 /// A theme zip the app downloaded, with the checksum it fetched from its
-/// own API, never from a file beside the zip (FO-04 US-01 FR-01, FR-02).
+/// own API, never from a file beside the zip.
 ///
 /// Hand it to `StratumThemeController.install`, or to `preload` and
 /// `StratumThemePreloader` as `remoteThemes`. Ask the server for the zip of
@@ -48,7 +48,7 @@ abstract class StratumRemoteTheme with _$StratumRemoteTheme {
 
 /// Thrown by `StratumThemeController.install` for a theme zip it refused,
 /// and handed to `onRemoteThemeError` for a kept zip that failed at
-/// preload; nothing registers and the active theme stays (FO-04 US-01).
+/// preload; nothing registers and the active theme stays.
 @immutable
 class StratumRemoteThemeException implements Exception {
   const new({
@@ -77,7 +77,7 @@ class StratumRemoteThemeException implements Exception {
   /// The measured entry count or size, for `archiveTooLarge`.
   final int? measured;
 
-  /// FO-01's report with every problem and its yaml path, for
+  /// The theme format report with every problem and its yaml path, for
   /// `themeFormat`.
   final StratumThemeFormatException? formatException;
 

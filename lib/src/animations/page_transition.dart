@@ -97,23 +97,23 @@ class PageTransition<T> extends PageRouteBuilder<T> {
   /// Child for your next page
   final Widget? childCurrent;
 
-  /// The transition; the theme's type never replaces it (US-05 FR-01 E05).
+  /// The transition; the theme's type never replaces it.
   final ScreenTransitionType type;
 
-  /// The curve; null takes the theme's `standard` curve (spec G21).
+  /// The curve; null takes the theme's `standard` curve.
   /// `platform` and `cupertino` keep the Flutter motion's own curve, but
   /// the fade a reduced-motion `platform` draws runs on the theme's.
   final Curve? curve;
 
   /// The point `scale`, `rotate`, and `size` grow from; the center when
-  /// the caller sets none (US-05 FR-01 E03).
+  /// the caller sets none.
   final Alignment alignment;
 
-  /// The push duration; null takes zero for `none` (ruling R12), else the
+  /// The push duration; null takes zero for `none`, else the
   /// theme's `slow` level, 300 ms in the package default.
   final Duration? duration;
 
-  /// The pop duration; null takes zero for `none` (ruling R12), else the
+  /// The pop duration; null takes zero for `none`, else the
   /// theme's `slow` level reverse, 192 ms in the package default.
   final Duration? reverseDuration;
 
@@ -136,8 +136,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
     child: super.buildPage(context, animation, secondaryAnimation),
   );
 
-  /// [type]'s transition (US-05 FR-01, FR-03), by the one function every
-  /// route of US-05 shares.
+  /// [type]'s transition, by the one function every screen route shares.
   @override
   Widget buildTransitions(
     BuildContext context,
@@ -157,8 +156,8 @@ class PageTransition<T> extends PageRouteBuilder<T> {
     childCurrent: childCurrent,
   );
 
-  /// The transition the route below leaves by (US-05 FR-01; style s03
-  /// INV-21), by the one function every route of US-05 shares. Null
+  /// The transition the route below leaves by, by the one function every
+  /// screen route shares. Null
   /// for a joined type: [childCurrent] already leaves in this route. Null
   /// too unless [opaque], which is false by default: the route below then
   /// shows through this one, unmoved.
@@ -184,10 +183,9 @@ class PageTransition<T> extends PageRouteBuilder<T> {
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) =>
       leavesUnder(this) && super.canTransitionFrom(previousRoute);
 
-  /// [duration], else zero for `none` (ruling R12), else the Flutter
+  /// [duration], else zero for `none`, else the Flutter
   /// builder's for `platform` and `cupertino`, else the `slow` level of
-  /// the theme above the navigator, else the package default's (spec
-  /// G21).
+  /// the theme above the navigator, else the package default's.
   @override
   Duration get transitionDuration =>
       duration ??
@@ -197,7 +195,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
         slowOf(navigator?.context),
       );
 
-  /// [reverseDuration], else zero for `none` (ruling R12), else the
+  /// [reverseDuration], else zero for `none`, else the
   /// Flutter builder's for `platform` and `cupertino`, else the `slow`
   /// level's reverse duration.
   @override

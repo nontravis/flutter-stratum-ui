@@ -12,7 +12,7 @@
 // then; remove the scope and probe once macOS is covered too (Deferral
 // queue 4).
 /// Reads the screen corner radii through public APIs only and streams them
-/// on `stratum_ui/screen_radius` (FO-07 US-04 FR-03).
+/// on `stratum_ui/screen_radius`.
 final class StratumRadiusProbe: NSObject, FlutterStreamHandler {
   static let channelName = "stratum_ui/screen_radius"
 
@@ -40,7 +40,7 @@ final class StratumRadiusProbe: NSObject, FlutterStreamHandler {
         forName: UIScreen.modeDidChangeNotification, object: nil, queue: .main
       ) { [weak self] _ in self?.send() }
     #elseif os(macOS)
-      // F19: the registrar's own view window, never every window (`object: nil`).
+      // The registrar's own view window, never every window (`object: nil`).
       observer = NotificationCenter.default.addObserver(
         forName: NSWindow.didResizeNotification, object: registrar.view?.window, queue: .main
       ) { [weak self] _ in self?.send() }
@@ -78,9 +78,9 @@ final class StratumRadiusProbe: NSObject, FlutterStreamHandler {
       return nil
     #elseif os(macOS)
       if #available(macOS 27.0, *) {
-        // F19: the registrar's own view window, never `NSApplication.shared.keyWindow`,
+        // The registrar's own view window, never `NSApplication.shared.keyWindow`,
         // which is nil while the app is inactive.
-        // F3: `effectiveCornerRadii` is nullable; a nil configuration sends null.
+        // `effectiveCornerRadii` is nullable; a nil configuration sends null.
         guard
           let view = registrar.view?.window?.contentView,
           let r = view.effectiveCornerRadii

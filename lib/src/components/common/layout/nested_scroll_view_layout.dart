@@ -83,9 +83,8 @@ class NestedScrollViewLayout extends StatelessWidget {
         restorationId: restorationId,
         // NestedScrollView turns the outer scrollbar off unless it receives
         // a behavior.
-        scrollBehavior: ScrollConfiguration.of(
-          context,
-        ).copyWith(scrollbars: showScrollbar ?? false),
+        scrollBehavior: ScrollConfiguration.of(context)
+            .copyWith(scrollbars: showScrollbar ?? false),
       ),
     );
   }

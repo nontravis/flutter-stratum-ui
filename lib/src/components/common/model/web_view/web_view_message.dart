@@ -23,7 +23,7 @@ abstract class StratumWebViewMessage with _$StratumWebViewMessage {
   const new _();
 
   /// Prints the data length and the redacted [origin], never the data
-  /// itself (NFR-Sec06).
+  /// itself.
   @override
   String toString() =>
       'StratumWebViewMessage(${data.length} chars, origin: '

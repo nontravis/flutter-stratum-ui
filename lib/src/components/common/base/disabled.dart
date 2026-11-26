@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The disabled look and behavior the component bases wrap around every
-/// component (FO-08 US-07; base s03 INV-12 to INV-17 and INV-19).
+/// component.
 ///
 /// It stays in the tree whether [disabled] is true or false: a toggle
 /// changes only its values, so the component keeps its elements and its
@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 /// is right in every frame, outside a reorder item root. At a
 /// `ReorderableListViewLayout` item root the item's marker joins this
 /// node to the item's node instead, whether or not a `StratumInkWell`
-/// sits below it (FO-06-03 INV-81).
+/// sits below it.
 ///
 /// It extends no component base, so the bases never wrap it in itself.
 ///
@@ -28,7 +28,7 @@ import 'package:material_ui/material_ui.dart';
 /// it reports exactly the hit its child reports. It also gives the component a
 /// [StratumDisabledScope], so a tap surface inside cancels a press already
 /// down through its own recognizers, while a gesture an ancestor already
-/// won, such as an enclosing scroll, goes on (R13). A gesture detector the
+/// won, such as an enclosing scroll, goes on. A gesture detector the
 /// app writes inside the component finishes a gesture already under way.
 class StratumDisabled extends StatelessWidget {
   const new({
@@ -43,22 +43,22 @@ class StratumDisabled extends StatelessWidget {
   final bool disabled;
 
   /// The component's `dimsWhenDisabled` hook: false keeps full opacity
-  /// while every other disabled rule holds (US-07 FR-04).
+  /// while every other disabled rule holds.
   final bool dims;
 
   /// The component's `contributesSemantics` declaration: false, as a
   /// caret declares, forms no disabled node while every other disabled
-  /// rule holds (US-07 FR-03 E01).
+  /// rule holds.
   final bool contributesSemantics;
 
   final Widget child;
 
   /// The same layers in every build: the pass node ([ItemRootPassSemantics],
   /// a `Semantics` subclass), which while it reports is a container node
-  /// with `enabled` false and otherwise adds no node and no flag (US-07
-  /// FR-03 E01, E02), then the cursor, pointer, disabled scope, focus, and
-  /// opacity layers. It reads the theme only while it dims, so a widget on
-  /// either base with no theme above it builds while enabled.
+  /// with `enabled` false and otherwise adds no node and no flag, then the
+  /// cursor, pointer, disabled scope, focus, and opacity layers. It reads
+  /// the theme only while it dims, so a widget on either base with no theme
+  /// above it builds while enabled.
   @override
   Widget build(BuildContext context) {
     final reports = disabled && contributesSemantics;
@@ -97,8 +97,7 @@ class StratumDisabled extends StatelessWidget {
   }
 }
 
-/// Tells a tap surface whether it sits inside a disabled component (R13;
-/// base s03 INV-14).
+/// Tells a tap surface whether it sits inside a disabled component.
 ///
 /// [IgnorePointer] refuses only a new pointer: Flutter routes a pointer
 /// already down along the path it hit at its down
@@ -129,8 +128,7 @@ class StratumDisabledScope extends InheritedWidget {
 }
 
 /// The message a base element's debug assertion raises when [built], what
-/// [component] built at its root, is a `ParentDataWidget` (base s03
-/// INV-12, US-07 FR-01 E07).
+/// [component] built at its root, is a `ParentDataWidget`.
 ///
 /// Public, not private, so both base elements' libraries can call it;
 /// `base.dart` does not export this file, so it stays out of the package's

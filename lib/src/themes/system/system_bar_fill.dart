@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_region.dart';
 
 /// Declares [color], the fill [child] paints, for the automatic bar icons
-/// of a bar whose point [child] covers (FO-03 US-14 FR-02, FR-05).
+/// of a bar whose point [child] covers.
 ///
 /// Wrap every surface that paints under the status bar or the navigation
 /// bar, a header, a full-screen video, or a translucent scrim, so the

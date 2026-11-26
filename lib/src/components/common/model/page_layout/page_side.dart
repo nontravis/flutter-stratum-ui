@@ -3,8 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/page_side.freezed.dart';
 
-/// How a `PageLayout` side opens as a drawer (FO-06-04 US-02 FR-02;
-/// FO-06-04 INV-65).
+/// How a `PageLayout` side opens as a drawer.
 enum PageDrawerType {
   /// The drawer moves in over the still page.
   front,
@@ -23,8 +22,8 @@ enum PageDrawerType {
   page,
 }
 
-/// How one side of a `PageLayout` behaves as a drawer (FO-06-04 US-02 FR-02,
-/// FR-04, FR-05); its width bounds also bound the side's inline pane (FR-06).
+/// How one side of a `PageLayout` behaves as a drawer; its width bounds
+/// also bound the side's inline pane.
 @valueModel
 class PageSide with _$PageSide {
   const new({

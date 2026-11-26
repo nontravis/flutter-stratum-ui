@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Puts the app's own update and maintenance screens in place of the app,
 /// or the app's own update dialog over it, by the answers of the app's
-/// [UpdateChecker] (CO-05-09).
+/// [UpdateChecker].
 ///
 /// Place it in `MaterialApp.builder`, below `StratumThemeApplication`,
 /// around the navigator, so it covers every route. It draws nothing:
@@ -58,7 +58,7 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
   /// Whether the app left the foreground on `hidden` or `paused`;
   /// cleared after the next re-ask. `inactive` alone (a Face ID prompt,
   /// Control Center, a permission dialog) and a cold start's own first
-  /// `resumed` never set it, so neither re-asks (R8).
+  /// `resumed` never set it, so neither re-asks.
   bool _backgrounded = false;
 
   @override

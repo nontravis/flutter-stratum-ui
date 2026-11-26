@@ -16,14 +16,13 @@ final class MergedTheme {
   final Map<String, ThemeOrigin> origins;
 
   /// The paths of the high-contrast leaves copied from their base set,
-  /// which report no error of their own (spec section 7.4).
+  /// which report no error of their own.
   final Set<String> inherited;
 }
 
-/// Stage 3 (spec section 7.1): merges the files of [checked] in order,
+/// Stage 3: merges the files of [checked] in order,
 /// checks the app colors, and derives the high-contrast sets of `color`
-/// (section 7.2) and of the four `system` and `focus` sets (config s03
-/// INV-16, INV-19). Every problem goes to [errors].
+/// and of the four `system` and `focus` sets. Every problem goes to [errors].
 MergedTheme mergeThemes(CheckedThemes checked, ThemeErrors errors) =>
     _Merge(checked.schema, errors).run(checked.files);
 
@@ -109,7 +108,7 @@ final class _Merge {
 
   /// Reports each name in only one of `color.light.app` and
   /// `color.dark.app` as `required` at the set that lacks it, at the
-  /// position of the entry that exists (spec G3, G11).
+  /// position of the entry that exists.
   void _pairAppColors(Map<String, Object?> color) {
     final light = _appNames(color, 'light');
     final dark = _appNames(color, 'dark');
@@ -160,10 +159,9 @@ final class _Merge {
     }
   }
 
-  /// Makes the [overlay] set of [sets], the group [group], full (spec
-  /// section 7.2; config s03 INV-16): a copy of the merged [base] set
-  /// whose `{color.<base>.` aliases point into the [overlay] color set,
-  /// with the merged overlay applied on top.
+  /// Makes the [overlay] set of [sets], the group [group], full: a copy of
+  /// the merged [base] set whose `{color.<base>.` aliases point into the
+  /// [overlay] color set, with the merged overlay applied on top.
   void _derive(
     Map<String, Object?> sets,
     String group,

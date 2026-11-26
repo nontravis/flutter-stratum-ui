@@ -18,8 +18,7 @@ typedef NativeSenderListener = void Function(
 NativeSenderChannel? debugNativeSenderChannel;
 
 /// Carries page-to-app bridge messages on Android, iOS, and macOS through
-/// the package's own native code, which names each message's sender
-/// (US-03 FR-01, `ARCHITECTURE.md` Native sender channel).
+/// the package's own native code, which names each message's sender.
 abstract interface class NativeSenderChannel {
   /// The channel new adapters use: [debugNativeSenderChannel] when a test
   /// set one, else the channel backed by the package's Kotlin and Swift
@@ -54,7 +53,7 @@ abstract interface class NativeSenderChannel {
   /// Runs [script] through [replyProxy] on the platform view of
   /// [controller] (Android), which runs it only in the document that sent
   /// the message [replyProxy] came with, and returns whether the script
-  /// returned `true` (US-03 FR-02 E13).
+  /// returned `true`.
   ///
   /// Throws a [PlatformException] when that document is gone
   /// (`FRAME_DESTROYED`), the script fails, or another main-frame document

@@ -54,8 +54,7 @@ class _HoverBuilderState extends State<HoverBuilder> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A disabled flip rebuilds with the new value and calls no listener
-    // (FO-06-02 US-04 FR-05 E02).
+    // A disabled flip rebuilds with the new value and calls no listener.
     _disabled = StratumDisabledScope.of(context);
   }
 
@@ -72,7 +71,7 @@ class _HoverBuilderState extends State<HoverBuilder> {
   Widget build(BuildContext context) {
     final semantics = widget.semantics;
     // A pass-through region: `translucent` adds this region across its own
-    // bounds (so hover still spans the whole box, RQ1) without changing
+    // bounds (so hover still spans the whole box) without changing
     // what the wrapped widget's own hit-test returns, so an ancestor
     // detector or a Stack sibling behind sees exactly what it would with
     // no HoverBuilder there at all; it sets no cursor of its own.
@@ -84,8 +83,8 @@ class _HoverBuilderState extends State<HoverBuilder> {
     );
     // Always built as the same widget type, so toggling [semantics] null
     // <-> a value keeps the wrapped subtree mounted instead of remounting
-    // it (Minor 2); `container: false` with no properties set still adds
-    // no semantics node (FR-04 E02 stays green).
+    // it; `container: false` with no properties set still adds no
+    // semantics node.
     return Semantics.fromProperties(
       container: semantics != null,
       properties: semantics ?? const SemanticsProperties(),

@@ -4,15 +4,13 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/responsive.freezed.dart';
 
-/// A value that may differ per [WindowSize] (FO-07 US-03 FR-01; responsive
-/// s03 INV-4, INV-5), for a component prop a widget defaults to
-/// `const Responsive(false, tablet: true)`.
+/// A value that may differ per [WindowSize], for a component prop a widget
+/// defaults to `const Responsive(false, tablet: true)`.
 ///
 /// [resolve] is mobile-first: the override of the largest window size at or
 /// below the requested one wins, else [base], which holds below every
 /// override. A theme token per window size resolves the same way but has no
-/// base (FO-07 US-02 FR-01); a `WindowSize` order comparison stays out of
-/// component code (FO-08 US-08 FR-02).
+/// base; a `WindowSize` order comparison stays out of component code.
 @valueModel
 class Responsive<T> with _$Responsive<T> {
   const new(
@@ -44,7 +42,7 @@ class Responsive<T> with _$Responsive<T> {
   final T? bigDesktop;
 
   /// The value for [size]: its own override when set, else the nearest
-  /// smaller size's, else [base] (INV-5).
+  /// smaller size's, else [base].
   T resolve(WindowSize size) => switch (size) {
     WindowSize.watch => watch ?? base,
     WindowSize.mobile => mobile ?? watch ?? base,

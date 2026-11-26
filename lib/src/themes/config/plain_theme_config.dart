@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
-/// Stage 5's result (FO-01 s01 Theme config data): the data of
+/// Stage 5's result: the data of
 /// `StratumThemeConfig` with each color an ARGB int, each per-window-size
 /// value keyed by window size name, and each type's weight a number, so
 /// stages 1 to 5 run in the Dart VM. `convertThemeConfig` builds the public

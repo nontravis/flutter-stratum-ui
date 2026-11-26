@@ -44,7 +44,7 @@ mixin StratumWidgetProps {
 
   /// Shows the disabled state: the base dims the component, shows the
   /// forbidden cursor, refuses its pointer and focus input, and reports it
-  /// disabled (FO-08 US-07); each component decides which look wins inside.
+  /// disabled; each component decides which look wins inside.
   bool get disabled;
 
   /// Shows the loading state, such as an indeterminate spinner.
@@ -74,12 +74,11 @@ mixin StratumWidgetProps {
   /// [defaults] (the component's own style from theme tokens), then the
   /// app-wide default for this component's exact `runtimeType`, then
   /// [customStyle], the instance style the component declares itself and
-  /// passes in, in the order FO-08 US-06 FR-01 owns; each layer replaces
-  /// only the fields it sets. A component whose `customStyle` is a type of
-  /// its own reads no entry of this styles map: it lays its own type's
-  /// app-wide default and its `customStyle` over its defaults itself (base
-  /// s03 INV-5 and INV-21). The FO-08 L4 subclass default style is not
-  /// a layer yet.
+  /// passes in, in that order; each layer replaces only the fields it
+  /// sets. A component whose `customStyle` is a type of its own reads no
+  /// entry of this styles map: it lays its own type's app-wide default and
+  /// its `customStyle` over its defaults itself. A subclass default style
+  /// is not a layer yet.
   WidgetStyle resolveStyle(
     BuildContext context,
     WidgetStyle defaults,
@@ -92,7 +91,7 @@ mixin StratumWidgetProps {
   /// picks from the resolved theme's colors, such as
   /// `(colors) => colors.icon.color`; [fallback], the component's own
   /// default color of that group, when [color] is null or the group holds
-  /// no token of that name (FO-08 US-01 FR-03).
+  /// no token of that name.
   ///
   /// A null [color] reads no theme, so it never throws; a set [color]
   /// throws like [resolveTheme] when no theme is above [context].

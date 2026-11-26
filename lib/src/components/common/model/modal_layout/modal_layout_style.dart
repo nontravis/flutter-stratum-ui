@@ -5,12 +5,12 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/modal_layout_style.freezed.dart';
 
 /// One `WidgetStyle` per part of a `ModalLayout`, each merged field by
-/// field over the theme defaults (NFR-E02).
+/// field over the theme defaults.
 ///
 /// Register one app-wide through `StratumThemeApplication(
 /// componentPartDefaults: (theme) => {ModalLayout: ModalLayoutStyle(...)})`;
 /// it has value equality, so an equal map from a new builder call rebuilds
-/// no modal layout (FO-03 US-06 FR-01).
+/// no modal layout.
 @valueModel
 class ModalLayoutStyle with _$ModalLayoutStyle {
   const new({

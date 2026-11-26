@@ -26,23 +26,23 @@ const int _endSearch = _endSize + 0xFFFF;
 /// by its path relative to that root, and `unread`, the zip path of every
 /// entry the install never reads, in central directory order: each entry
 /// under `__MACOSX/`, each `.DS_Store`, and each loose file at the zip top
-/// beside a theme root folder (FO-04 s03 CLI warning).
+/// beside a theme root folder.
 typedef RemoteZipContents = ({
   Map<String, Uint8List> files,
   List<String> unread,
 });
 
-/// Reads a verified theme zip into memory, writing no file (FO-04 US-01
-/// FR-02), parsing the container itself and inflating through
-/// [inflateRaw]; `archive` supplies only `getCrc32` (design RZ11).
+/// Reads a verified theme zip into memory, writing no file,
+/// parsing the container itself and inflating through [inflateRaw];
+/// `archive` supplies only `getCrc32`.
 ///
-/// Runs in the order of D2 steps 4 to 8 and stops at the first failure:
+/// Runs in the order of install steps 4 to 8 and stops at the first failure:
 /// - the end record, then one walk of the central directory that stops at
 ///   entry [maxEntries] + 1 or a declared size sum past [maxBytes]
 ///   (`archiveTooLarge`), refusing an encrypted entry, a method other than
 ///   store or deflate, and a path held twice (`invalidArchive`);
-/// - the entry count against the end record, then the container (design
-///   Z1 to Z4): every local header against its central header, every
+/// - the entry count against the end record, then the container:
+///   every local header against its central header, every
 ///   extra field, every data descriptor, and the spans tiling the bytes
 ///   before the directory (`invalidArchive`);
 /// - every entry path, file type, and `/`-ending folder entry
@@ -152,14 +152,13 @@ List<_Entry> _walk(
 
 // MARK: - Local headers
 
-/// Checks the container after the central walk (FO-04 US-01 FR-02 E02,
-/// design Z1 to Z4): each local header equals its central header, every
-/// extra field is a whole run of records of the ids the install allows,
-/// a data descriptor sits only where flags bit 3
-/// puts one and equals the directory, and the entries' spans lie back to
-/// back from offset 0 to the central directory, which ends where the end
-/// record starts, with no byte after the end record's comment. Returns
-/// each entry with its data's first byte, in central directory order.
+/// Checks the container after the central walk: each local header equals its
+/// central header, every extra field is a whole run of records of the ids the
+/// install allows, a data descriptor sits only where flags bit 3 puts one and
+/// equals the directory, and the entries' spans lie back to back from offset 0
+/// to the central directory, which ends where the end record starts, with no
+/// byte after the end record's comment. Returns each entry with its data's
+/// first byte, in central directory order.
 List<_Span> _locate(
   Uint8List data,
   ByteData view,
@@ -198,8 +197,7 @@ List<_Span> _locate(
 // MARK: - Inflate
 
 /// Inflates [span] from its own bytes only, through [inflateRaw], into an
-/// output capped at the [maxBytes] left after [before] bytes (FO-04 US-01
-/// FR-02 E07, E10, E13; design Z5, RZ11): refuses, through
+/// output capped at the [maxBytes] left after [before] bytes: refuses, through
 /// [_Entry.mismatch], a deflate stream that is malformed anywhere, does
 /// not end at its data's last byte, or ends before its final block; an
 /// output of another length than its declared size; and a CRC-32
@@ -262,7 +260,7 @@ int _u16(ByteData view, int at) => view.getUint16(at, Endian.little);
 
 int _u32(ByteData view, int at) => view.getUint32(at, Endian.little);
 
-/// The extra-field record ids the install allows (design Z3, RZ9): NTFS
+/// The extra-field record ids the install allows: NTFS
 /// times (0x000a), the extended timestamp (0x5455), Info-ZIP's old Unix
 /// record, which Finder writes (0x5855), Info-ZIP's Unix owner ids
 /// (0x7875), and the jar marker (0xcafe).
@@ -270,8 +268,7 @@ const _allowedExtraIds = {0x000a, 0x5455, 0x5855, 0x7875, 0xcafe};
 
 /// Whether the [size]-byte body at [at] of an extra-field record of the
 /// allowed [id] fills EITHER of that id's two layouts, the local header's
-/// or the central one (FO-04 US-01 FR-02 E02, s03 INV-14; design
-/// FU4, RZF4). A tool that copies one header's record into the other
+/// or the central one. A tool that copies one header's record into the other
 /// unchanged, such as Python's `zipfile` or Java's `ZipOutputStream`,
 /// writes a body that fills only one of the two layouts; this reads
 /// either, never a mix of their bytes. Only the length and the flag,
@@ -436,7 +433,7 @@ final class _Entry {
     );
   }
 
-  /// The name read one byte per character (FO-04 US-01 FR-02 E14), so a
+  /// The name read one byte per character, so a
   /// byte of 0x80 or more stays one character, which [checkEntryPath]
   /// refuses.
   final String name;
@@ -450,7 +447,7 @@ final class _Entry {
   final int declaredSize;
 
   /// The host that made the entry, the high byte of its central version
-  /// made by (design Z6, RZ12).
+  /// made by.
   final int host;
 
   /// The external file attributes.
@@ -479,7 +476,7 @@ final class _Entry {
   }
 
   /// Refuses an entry whose name ends in `/` unless its declared size and
-  /// CRC-32 are 0 (FO-04 US-01 FR-02 E13); its file type is
+  /// CRC-32 are 0; its file type is
   /// [checkEntryFileType]'s, and that its data holds no bytes, stored with
   /// a compressed size of 0 or any deflate stream that inflates to
   /// nothing, is proved by `_inflate`.
@@ -493,7 +490,7 @@ final class _Entry {
   }
 
   /// The failure for this entry's data, saying [why]: `unsafeEntryPath`
-  /// with the path for a folder entry (E13), else `invalidArchive` (E10).
+  /// with the path for a folder entry, else `invalidArchive`.
   RemoteThemeFailure mismatch(String why) => name.endsWith('/')
       ? RemoteThemeFailure(
           StratumRemoteThemeErrorCode.unsafeEntryPath,
@@ -502,10 +499,10 @@ final class _Entry {
         )
       : _invalid('$label $why');
 
-  /// Checks this entry's local header equals its central header (design
-  /// Z2): flags, method, CRC-32, both sizes, and name, the three numbers
+  /// Checks this entry's local header equals its central header:
+  /// flags, method, CRC-32, both sizes, and name, the three numbers
   /// allowed to be all 0 with flags bit 3; a data descriptor only on a
-  /// deflate entry; both extra fields whole (Z3); and its data ends at or
+  /// deflate entry; both extra fields whole; and its data ends at or
   /// before [directoryStart]. Returns its data's first byte.
   int dataStart(Uint8List data, ByteData view, int directoryStart) {
     final at = localOffset;
@@ -557,7 +554,7 @@ final class _Entry {
   }
 
   /// Checks the bytes from this entry's data end, [dataEnd], to the next
-  /// span or the central directory, [next] (design Z1, Z4): none, unless
+  /// span or the central directory, [next]: none, unless
   /// flags bit 3 is set; then exactly its data descriptor, 12 bytes
   /// (CRC-32, compressed size, size) or 16 starting `50 4b 07 08`, equal
   /// to the directory. Refuses a 12-byte descriptor whose CRC-32 field
@@ -600,11 +597,11 @@ final class _Entry {
 
   /// Checks the [where] extra field of [length] bytes at [at] is a run of
   /// whole records, a 2-byte id, a 2-byte length, and that many bytes,
-  /// each of an id in [_allowedExtraIds] (design Z3, RZ9), so a ZIP64
+  /// each of an id in [_allowedExtraIds], so a ZIP64
   /// record (0x0001), an Info-ZIP Unicode Path record (0x7075), and a
   /// record that tells another tool a file type, such as libarchive's
   /// 0x6c78, are refused; and each record's body fills either of its
-  /// id's two layouts, [_fitsExtraLayout] (design FU4, RZF4).
+  /// id's two layouts, [_fitsExtraLayout].
   void _checkExtra(ByteData view, int at, int length, String where) {
     final end = at + length;
     var i = at;

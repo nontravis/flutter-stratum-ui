@@ -138,7 +138,7 @@ final class WebviewAllAdapter implements PlatformStratumWebView {
   /// Runs the token-and-id dispatch script that
   /// [NativeBridgeSession.scriptForReply] builds for [document], on the
   /// page shown; this session never binds sends to a document, so no reply
-  /// proxy ever applies (US-03 FR-05 E08, E09).
+  /// proxy ever applies.
   @override
   Future<void> replyToDocument(
     PlatformHtmlDocumentSender document,
@@ -214,8 +214,7 @@ final class WebviewAllAdapter implements PlatformStratumWebView {
   }
 
   /// The sender [message] names, or `null` when it names none, which drops
-  /// the message unless it is a `bye` envelope (US-05 FR-01 E04, US-06 FR-01
-  /// E04).
+  /// the message unless it is a `bye` envelope.
   ///
   /// The origin is `sourceOrigin` when the plugin passes one, with the text
   /// `"null"` meaning an opaque origin, else the origin of `sourceUrl`;

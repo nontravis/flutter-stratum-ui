@@ -81,7 +81,7 @@ extension type DeviceWindow._(BuildContext _context) {
   WindowSize get windowSize => WindowSizeScope.of(_context);
 
   /// The screen's corner radii, from the display corner radii aspect of
-  /// the nearest [MediaQuery] alone (FO-07 US-04 FR-03).
+  /// the nearest [MediaQuery] alone.
   ///
   /// Null when the platform reports no readable radius; the caller supplies
   /// its own fallback. Android API 31+ reports it through Flutter; iOS 26+

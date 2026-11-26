@@ -3,55 +3,51 @@ import 'dart:async';
 import 'package:flutter_stratum_ui/src/themes/config/escape_text.dart';
 import 'package:yaml/yaml.dart';
 
-/// The most UTF-16 code units a yaml text may hold (FO-01 US-01 FR-01
-/// E07): 1 MiB.
+/// The most UTF-16 code units a yaml text may hold: 1 MiB.
 const int yamlTextMaxUnits = 1048576;
 
 /// The deepest nesting of collections a yaml text may hold, block or
-/// flow, the root collection counting as 1 (FO-01 US-01 FR-01 E07).
+/// flow, the root collection counting as 1.
 const int yamlMaxDepth = 64;
 
-/// The most keys one mapping may hold (FO-01 US-01 FR-01 E07, design
-/// G10).
+/// The most keys one mapping may hold.
 const int yamlMaxMappingKeys = 256;
 
-/// The most keys a yaml text may hold over all its mappings (FO-01 US-01
-/// FR-01 E07, design G10).
+/// The most keys a yaml text may hold over all its mappings.
 const int yamlMaxKeys = 2048;
 
-/// The message of a refused anchor, alias, or tag (FO-01 US-01 FR-01 E07).
+/// The message of a refused anchor, alias, or tag.
 const yamlPropertyMessage =
     'no anchor, alias, or tag; refer to a token with "{path}" instead';
 
-/// The message of nesting past [yamlMaxDepth] (FO-01 US-01 FR-01 E07).
+/// The message of nesting past [yamlMaxDepth].
 const yamlDepthMessage = 'nesting deeper than 64';
 
-/// The message of a text past [yamlTextMaxUnits] (FO-01 US-01 FR-01 E07).
+/// The message of a text past [yamlTextMaxUnits].
 const yamlSizeMessage = 'text longer than 1 MiB';
 
 /// The message of a mapping key that is a collection or an explicit `?`
-/// key (FO-01 US-01 FR-01 E07, design G9).
+/// key.
 const yamlKeyMessage =
     'a mapping key is a collection or an explicit "?" key; write it as a '
     'plain or quoted value';
 
 /// The message of a mapping past [yamlMaxMappingKeys] keys or a text past
-/// [yamlMaxKeys] keys (FO-01 US-01 FR-01 E07, design G10).
+/// [yamlMaxKeys] keys.
 const yamlKeyCountMessage =
     'more than 256 keys in one mapping, or more than 2,048 in the text';
 
 /// The message of a key past a cap that [checkYamlGate] counts once its
-/// model has locked, when it counts every `:`, `,`, and `{` as a key
-/// (FO-01 US-01 FR-01 E07; design FU6, RZF6): the 1-based line and column
-/// of the construct where the model locked follow it, as
+/// model has locked, when it counts every `:`, `,`, and `{` as a key: the
+/// 1-based line and column of the construct where the model locked follow
+/// it, as
 /// `$yamlLockedKeyCountMessage <line>, column <column>`. Numbers only, so
 /// the message takes no escape.
 const yamlLockedKeyCountMessage =
     'a key cap under the locked count, which began at line';
 
 /// The message of a byte-order mark anywhere but the text's first
-/// character (FO-01 US-01 FR-01 E07, design G4; security review round 2
-/// C1).
+/// character.
 const yamlBomMessage =
     'a byte-order mark may stand only at the very start of the text';
 
@@ -86,18 +82,18 @@ const _bom = 0xFEFF;
 
 /// Loads [text] as one yaml document, in the one place that turns every
 /// failure on hostile text into [YamlTextFailure] instead of an unhandled
-/// exception (FO-01 US-01 FR-01 E07; FO-04 US-02 FR-03 E09, s05 exit 66).
+/// exception.
 ///
 /// [checkYamlGate] runs first, so no text past 1 MiB, nested past 64,
 /// holding an anchor, an alias, or a tag, or using a collection or an
 /// explicit `?` key as a mapping key reaches package:yaml, whose
-/// `deepHashCode` takes time exponential in a collection key's nesting
-/// (design RZ7); a tag never does, so package:yaml's `ArgumentError` on a
+/// `deepHashCode` takes time exponential in a collection key's nesting; a
+/// tag never does, so package:yaml's `ArgumentError` on a
 /// malformed tag cannot arise. package:yaml then loads under a zone that
 /// drops every `print`: its default `yamlWarningCallback` prints the raw
 /// source line of a spec-level warning, so an unfenced call lets a hostile
-/// document put a raw control character on this process's real stdout
-/// (sec f1/e02); the global callback itself is never written.
+/// document put a raw control character on this process's real stdout;
+/// the global callback itself is never written.
 /// [StackOverflowError] is not caught: the depth cap leaves it
 /// unreachable. Then [checkYamlTree] walks the loaded tree.
 YamlNode loadYamlText(String text) {
@@ -125,7 +121,7 @@ YamlNode loadYamlText(String text) {
   return root;
 }
 
-/// Refuses a loaded tree (design G5, G9, and G10, defence in depth behind
+/// Refuses a loaded tree (defence in depth behind
 /// [checkYamlGate]): a node reached twice, which only an alias makes; a
 /// mapping whose key node is a collection; a collection nested deeper
 /// than [yamlMaxDepth]; and a mapping past [yamlMaxMappingKeys] keys, or
@@ -170,12 +166,11 @@ YamlTextFailure _nodeFailure(YamlNode node, String message) {
   );
 }
 
-/// Refuses [text] before package:yaml reads it (FO-01 US-01 FR-01 E07,
-/// design G1 to G4, G9, G10): a text longer than [yamlTextMaxUnits] code
-/// units; a YAML anchor, alias, or tag where package:yaml could start a
-/// token, outside a comment; a mapping key that is a collection or an
-/// explicit `?` key; a byte-order mark anywhere but the first character;
-/// nesting deeper than [yamlMaxDepth]; and a key past
+/// Refuses [text] before package:yaml reads it: a text longer than
+/// [yamlTextMaxUnits] code units; a YAML anchor, alias, or tag where
+/// package:yaml could start a token, outside a comment; a mapping key that
+/// is a collection or an explicit `?` key; a byte-order mark anywhere but
+/// the first character; nesting deeper than [yamlMaxDepth]; and a key past
 /// [yamlMaxMappingKeys] in one mapping or past [yamlMaxKeys] in the text.
 /// One linear pass that errs toward refusing: it never passes a text in
 /// which package:yaml 3.1.4 reads an anchor, an alias, a tag, or a
@@ -217,7 +212,7 @@ YamlTextFailure _refusal(String text, int index, String message) =>
 }
 
 /// A yaml document [loadYamlText] could not parse: [message] is escaped
-/// once (plan D-g); [at] is the 1-based line and column of the offending
+/// once; [at] is the 1-based line and column of the offending
 /// character, or null when package:yaml found none.
 final class YamlTextFailure implements Exception {
   const new(this.message, {this.at});
@@ -239,9 +234,9 @@ final class _Breach implements Exception {
   final String message;
 }
 
-/// The pass of [checkYamlGate] after the size cap (design G2 to G4, G9):
+/// The pass of [checkYamlGate] after the size cap:
 /// per line, the property rule, and the depth model with the
-/// collection-key rule, of the plan's rule table. The model mirrors
+/// collection-key rule. The model mirrors
 /// package:yaml 3.1.4's scanner for the constructs a theme file uses and
 /// locks on any other; after the lock it adds a level for every line,
 /// block indicator, key, and flow opener and never takes one away, so it
@@ -260,7 +255,7 @@ final class _YamlGate {
   var _indentlessCount = 0;
 
   /// The keys counted in each open block collection, innermost last; a
-  /// sequence's stays 0 (design G10).
+  /// sequence's stays 0.
   final _blockKeys = <int>[];
 
   /// The index of the `[` or `{` of each open flow collection, innermost
@@ -272,11 +267,11 @@ final class _YamlGate {
   final _flowMaps = <bool>[];
 
   /// The keys counted in each open flow collection, innermost last: one
-  /// at a mapping's `{` and one at each `,` directly in it (design G10).
+  /// at a mapping's `{` and one at each `,` directly in it.
   final _flowKeyCounts = <int>[];
 
   /// The keys counted after the lock, all in one bucket that starts at
-  /// the fullest mapping open when the lock fell (design G10).
+  /// the fullest mapping open when the lock fell.
   var _lockedKeys = 0;
 
   /// The keys counted in the whole text, and in the fullest mapping.
@@ -285,7 +280,7 @@ final class _YamlGate {
 
   /// Whether the next node of each open flow collection, innermost last,
   /// sits in key position: right after its `{` or a `,`, until a `:`
-  /// value indicator (design G9). Unused for a sequence.
+  /// value indicator. Unused for a sequence.
   final _flowKeys = <bool>[];
 
   /// The `[` or `{` of the flow collection that closed last, while only
@@ -293,8 +288,8 @@ final class _YamlGate {
   var _flowEnd = -1;
 
   /// The last significant character seen after the lock: refuses a `[`
-  /// or `{` right after a `{` or `,` the same way the unlocked path does
-  /// (design G9), since the locked model no longer tracks which open
+  /// or `{` right after a `{` or `,` the same way the unlocked path does,
+  /// since the locked model no longer tracks which open
   /// collection is a mapping.
   var _lockedLast = -1;
 
@@ -304,7 +299,7 @@ final class _YamlGate {
   var _locked = false;
 
   /// The code unit where the model locked, the construct it does not
-  /// model; -1 before the lock (design FU6).
+  /// model; -1 before the lock.
   var _lockedAt = -1;
   var _lockedCount = 0;
   _Open _open = _Open.none;
@@ -369,8 +364,7 @@ final class _YamlGate {
   /// absolute index 0, where it is the text's own leading mark; -1 when
   /// none. package:yaml also allows a byte-order mark to start any later
   /// line (`scanner.dart`'s `_scanToNextToken`), a construct the model
-  /// does not track, so the gate refuses every other one (design G4;
-  /// security review round 2 C1).
+  /// does not track, so the gate refuses every other one.
   int _bomAt(int start, int end) {
     for (var i = start; i < end; i++) {
       if (_text.codeUnitAt(i) == _bom && i != 0) return i;
@@ -378,7 +372,7 @@ final class _YamlGate {
     return -1;
   }
 
-  // MARK: - The property rule (G3)
+  // MARK: - The property rule
 
   /// The first `&`, `*`, or `!` from [start] to [end], outside the comment
   /// [_commentAt] proves, where package:yaml could start an anchor, an
@@ -443,7 +437,7 @@ final class _YamlGate {
     return true;
   }
 
-  // MARK: - The depth model (G2)
+  // MARK: - The depth model
 
   void _modelLine(int start, int end) {
     _flowKeyColumn = -1;
@@ -551,7 +545,7 @@ final class _YamlGate {
           if (_flow == 0) {
             _flowKeyColumn = column;
           } else if (_flowMaps.last && _flowKeys.last) {
-            // design G9: this collection opens in its parent flow
+            // This collection opens in its parent flow
             // mapping's key position (right after `{` or `,`).
             throw _Breach(i, yamlKeyMessage);
           }
@@ -593,7 +587,7 @@ final class _YamlGate {
             when _flow > 0 && (_afterScalar || !_plainSafeAt(i + 1, end)):
           if (_flowEnd >= 0) throw _Breach(_flowEnd, yamlKeyMessage);
           if (_flowKeys.isNotEmpty) _flowKeys[_flowKeys.length - 1] = false;
-          // design G10: a `key: value` pair in a flow sequence is a mapping
+          // A `key: value` pair in a flow sequence is a mapping
           // of its own, holding one key.
           if (!_flowMaps.last) _countKey(i, 1);
           _afterScalar = false;
@@ -831,10 +825,10 @@ final class _YamlGate {
     _countKey(index, ++_flowKeyCounts[last]);
   }
 
-  /// Counts one key at [index], the [inMapping]th of its mapping (design
-  /// G10), refusing the first key past either cap: with
+  /// Counts one key at [index], the [inMapping]th of its mapping, refusing
+  /// the first key past either cap: with
   /// [yamlKeyCountMessage] before the lock, and with the message of
-  /// [_lockedKeyCountMessage] after it (design FU6, RZF6).
+  /// [_lockedKeyCountMessage] after it.
   void _countKey(int index, int inMapping) {
     keys++;
     if (inMapping > mostKeys) mostKeys = inMapping;
@@ -875,8 +869,7 @@ final class _YamlGate {
   /// `}` with only blanks, comments, and line breaks between, at that `]`
   /// or `}`; and a `[` or `{` whose last significant character is `{` or
   /// `,`, at that `[` or `{`, since the locked model no longer tracks
-  /// which open collection is a mapping and errs toward refusing (design
-  /// G9, G4).
+  /// which open collection is a mapping and errs toward refusing.
   void _lockedLine(int start, int end, int from) {
     final stop = _commentAt(start, end);
     var i = from;
@@ -913,7 +906,7 @@ final class _YamlGate {
         _lockedCount++;
         _check(i);
       }
-      // design G10: every `:`, `,`, and `{` may start or end a key.
+      // Every `:`, `,`, and `{` may start or end a key.
       if (unit == _colon || unit == _comma || unit == _openCurly) {
         _countKey(i, ++_lockedKeys);
       }

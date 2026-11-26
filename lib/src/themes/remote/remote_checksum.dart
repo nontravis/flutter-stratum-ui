@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dar
 
 final _checksumText = RegExp(r'^sha256:[0-9a-fA-F]{64}$');
 
-/// Checks the checksum text (FO-04 US-01 FR-01 E03): `sha256:` and 64 hex
+/// Checks the checksum text: `sha256:` and 64 hex
 /// digits; throws `RemoteThemeFailure` `invalidChecksum` before any byte is
 /// hashed.
 void checkChecksumText(String checksum) {
@@ -16,7 +16,7 @@ void checkChecksumText(String checksum) {
 }
 
 /// Compares the SHA-256 of [bytes] with [checksum], whose text
-/// [checkChecksumText] passed (FO-04 US-01 FR-01 E01); throws
+/// [checkChecksumText] passed; throws
 /// `RemoteThemeFailure` `checksumMismatch` before any entry is read.
 void verifyChecksum(String checksum, List<int> bytes) {
   final expected = checksum.substring('sha256:'.length).toLowerCase();

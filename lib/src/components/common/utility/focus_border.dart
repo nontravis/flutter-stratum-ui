@@ -4,8 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
 
 /// [upper] laid over [lower], field by field and shown state by shown
 /// state: a field [upper] leaves null, or that resolves to null for a
-/// state, takes [lower]'s value (FO-06 INV-80; FO-06-02 US-01 FR-03
-/// E14). Null when both are null.
+/// state, takes [lower]'s value. Null when both are null.
 ///
 /// Not exported: `utility/utility.dart` hides it. A ring host lays its
 /// instance style's `focus` (level 3) over its app-wide style's `focus`
@@ -51,8 +50,8 @@ final class _Over<T> implements WidgetStateProperty<T?> {
 }
 
 /// Level 0 for [placement]: the theme's `focus` group, [radius], the box's
-/// own corner radius, and the theme's `fast` level on its `standard` curve
-/// (themes s03 INV-46). The inside ring takes no gap (choice (b)).
+/// own corner radius, and the theme's `fast` level on its `standard` curve.
+/// The inside ring takes no gap.
 StratumFocusBorderStyle _themeLevel(
   StratumThemeData theme,
   StratumFocusBorderPlacement placement,
@@ -80,8 +79,7 @@ StratumFocusBorderStyle _themeLevel(
 /// Throws a [FlutterError] naming the field when [style], the levels above
 /// the theme's, sets a width of 0 or less or a fully transparent color for
 /// a state the ring shows: focused, and hovered for an [inside] ring
-/// (FO-06-02 US-01 FR-03 E19; WCAG 2.4.7). Level 0 is checked when the
-/// theme loads (FO-01 US-01 FR-01 E20).
+/// (WCAG 2.4.7). Level 0 is checked when the theme loads.
 bool _showsRing(StratumFocusBorderStyle? style, {required bool inside}) {
   if (style == null) return true;
   for (final state in [WidgetState.focused, if (inside) WidgetState.hovered]) {
@@ -110,11 +108,10 @@ bool _showsRing(StratumFocusBorderStyle? style, {required bool inside}) {
 /// its child's edge in its focused look, over the levels with
 /// [customStyle] above the app-wide one: the resolved gap and width and,
 /// when a second ring color is set, the second ring's width, the first
-/// ring's unless the style sets its own (FO-06-03 US-03 FR-03 E01). A glow
-/// counts nothing and may clip at the window edge. Zero with no Stratum
-/// theme above [context], where no ring is built, and zero for an inside
-/// placement, whose ring paints at `strokeAlignInside` and never protrudes
-/// past the child.
+/// ring's unless the style sets its own. A glow counts nothing and may
+/// clip at the window edge. Zero with no Stratum theme above [context],
+/// where no ring is built, and zero for an inside placement, whose ring
+/// paints at `strokeAlignInside` and never protrudes past the child.
 ///
 /// Not exported: `utility/utility.dart` hides it, and `scroll_frame.dart`
 /// imports this file by path for the window check of its ring.
@@ -131,9 +128,9 @@ double focusBorderOutsideReach(
     ),
     customStyle,
   );
-  // The merged upper levels' own placement, as `_looks` reads it
-  // (FO-06 INV-80): an inside-placed host style floors on the theme's inside
-  // look, never the outside one.
+  // The merged upper levels' own placement, as `_looks` reads it: an
+  // inside-placed host style floors on the theme's inside look, never the
+  // outside one.
   final placement = upper?.placement ?? StratumFocusBorderPlacement.outside;
   if (placement == StratumFocusBorderPlacement.inside) return 0;
   final style = focusStyleOver(
@@ -215,7 +212,7 @@ class StratumFocusBorder extends StratumStatefulWidget {
 
   /// The ring's focus style above the app-wide level: a host's levels 2 and
   /// 3 laid together, or, when the ring is placed directly, its own style,
-  /// level 3; every field of it changes the ring (NFR-E02).
+  /// level 3; every field of it changes the ring.
   final StratumFocusBorderStyle? customStyle;
 
   @override
@@ -229,7 +226,7 @@ typedef _Looks = ({WidgetStyle ring, WidgetStyle second});
 
 class _StratumFocusBorderState extends State<StratumFocusBorder> {
   /// The looks of `state` in the resolved style. A state whose look is
-  /// nothing draws the look it fades to at alpha 0 (PD6), so no style shows
+  /// nothing draws the look it fades to at alpha 0, so no style shows
   /// it and a fade in or out keeps the hue steady. Under reduced motion the
   /// look applies at once.
   _Looks _looks(BuildContext context) {
@@ -248,8 +245,8 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
       _showsRing(upper, inside: !outside),
       'unreachable: _showsRing either returns true or throws',
     );
-    // The ring reads no entry of the componentDefaults styles map (choice
-    // (j)); one registered under StratumFocusBorder is a mistake.
+    // The ring reads no entry of the componentDefaults styles map; one
+    // registered under StratumFocusBorder is a mistake.
     assert(
       debugCheckNoComponentStyle(
         context,
@@ -290,7 +287,7 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
             width: secondWidth,
             // Touching the first ring on the side away from the child's
             // edge: outward around the child, inward on its inner edge, so
-            // it never leaves the window (choice (c), R10(4)).
+            // it never leaves the window.
             strokeAlign: around
                 ? BorderSide.strokeAlignOutside +
                       2 * (gap + width) / secondWidth
@@ -372,7 +369,7 @@ class _LooksTween extends Tween<_Looks> {
   );
 }
 
-/// Paints the glow under the child (PD5): each shadow as a blurred stroke
+/// Paints the glow under the child: each shadow as a blurred stroke
 /// along the first ring, its spread wider on each side and moved by its
 /// offset, so the halo rings the ring and never covers the child's middle.
 class _GlowPainter extends CustomPainter {

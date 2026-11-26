@@ -6,25 +6,24 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/system_bars.freezed.dart';
 
-/// What the resolver applies to the platform for one frame (FO-03 US-14
-/// FR-02 to FR-04). Internal: not exported.
+/// What the resolver applies to the platform for one frame. Internal: not
+/// exported.
 @valueModel
 abstract class SystemBars with _$SystemBars {
   const factory({
     /// The status bar fields, and the navigation bar fields when the
     /// navigation bar's point was read; every bar color in it is
-    /// transparent, since the root paints the bar colors itself (themes s03
-    /// INV-45).
+    /// transparent, since the root paints the bar colors itself.
     required SystemUiOverlayStyle overlay,
 
     /// Null when no layer sets one this frame; the resolver falls back to
     /// `edgeToEdge` only once some layer has set it during its life, and
-    /// before that leaves the platform's own bar mode untouched (R11).
+    /// before that leaves the platform's own bar mode untouched.
     required SystemBarMode? barMode,
 
     /// Null when no layer sets one this frame; the resolver falls back to
     /// no lock only once some layer has set it during its life, and before
-    /// that leaves the platform's own rotation lock untouched (R11).
+    /// that leaves the platform's own rotation lock untouched.
     required List<DeviceOrientation>? orientations,
 
     /// Null when no layer sets one.
@@ -54,18 +53,16 @@ abstract class SystemBars with _$SystemBars {
 /// back, wherever it lies and whatever clips it. Null when [status] holds
 /// no `SystemStyleBaseRegion`, so no Stratum theme lies under the bar.
 ///
-/// Each point merges its style layers from the bottom up, every base
-/// region, the outermost first, under every scope layer (themes s03
-/// INV-38), and blends its fills from the bottom up over the page
-/// background of its topmost base (INV-40); a `SystemUiOverlayStyle`
-/// that is no Stratum layer, such as a Material `AppBar`'s, is one fill
-/// (INV-41). The merged bar color, which the root paints over every
-/// page, blends last, the topmost fill, and the overlay sends the platform
-/// transparent bar colors (INV-45). The status point gives the
-/// status bar fields and the app switcher color; the navigation point
-/// gives the navigation bar fields; [painted], merged in the same order,
-/// gives the bar mode, the rotation lock, and the app switcher label
-/// (INV-39).
+/// Each point merges its style layers from the bottom up, every base region,
+/// the outermost first, under every scope layer, and blends its fills from the
+/// bottom up over the page background of its topmost base; a
+/// `SystemUiOverlayStyle` that is no Stratum layer, such as a Material
+/// `AppBar`'s, is one fill. The merged bar color, which the root paints over
+/// every page, blends last, the topmost fill, and the overlay sends the
+/// platform transparent bar colors. The status point gives the status bar
+/// fields and the app switcher color; the navigation point gives the navigation
+/// bar fields; [painted], merged in the same order, gives the bar mode, the
+/// rotation lock, and the app switcher label.
 SystemBars? resolveSystemBars(
   List<SystemUiOverlayStyle> status, {
   List<SystemUiOverlayStyle>? navigation,
@@ -115,7 +112,7 @@ SystemBars? resolveSystemBars(
 const _transparent = Color(0x00000000);
 
 /// Whether light icons hold a higher WCAG contrast ratio against [fill]
-/// than dark icons (FO-03 US-14 FR-02; NFR-U07): white icons against
+/// than dark icons: white icons against
 /// black, a tie taking dark.
 bool pickLightIcons(Color fill) =>
     contrastRatio(const Color(0xFFFFFFFF), fill) >
@@ -178,7 +175,7 @@ Color? _fillFor(bool? lightIcons) => switch (lightIcons) {
 /// The Stratum style layers among [entries], front to back, merged from
 /// the bottom up: every base region, the outermost first, then every
 /// scope layer over them, so a theme application nested in a page stays
-/// under that page's style (themes s03 INV-38).
+/// under that page's style.
 SystemStyle _merge(List<SystemUiOverlayStyle> entries) {
   var bases = const SystemStyle();
   var layers = const SystemStyle();
@@ -196,8 +193,8 @@ final class _Point {
   /// The annotations [entries], front to back, read from the bottom up;
   /// null with no base region among them. A fill found beneath a base that
   /// is itself beneath a more topmost base is dropped: the topmost base's
-  /// own `background` occludes it (us14/fr01: the topmost base wins over
-  /// an outer one, its page background included).
+  /// own `background` occludes it: the topmost base wins over
+  /// an outer one, its page background included.
   static _Point? read(List<SystemUiOverlayStyle> entries) {
     Color? background;
     final fills = <SystemUiOverlayStyle>[];

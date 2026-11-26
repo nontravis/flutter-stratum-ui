@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/text_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_models.dart';
 
 /// One entry of `typography.types` as stage 5 reads it: the plain twin of
-/// `StratumTypeStyle`, its weight a number (FO-01 s01 Theme config data).
+/// `StratumTypeStyle`, its weight a number.
 /// Internal: not exported.
 final class PlainTypeStyle {
   const new({
@@ -60,8 +60,7 @@ final class PlainTypography {
 /// reads as one file with the id `theme` and no folder.
 ///
 /// [googleFontExists] answers whether a Google Fonts family exists: the
-/// app passes `GoogleFontsLookup.exists`, the CLI a generated list (plan
-/// D-j).
+/// app passes `GoogleFontsLookup.exists`, the CLI a generated list.
 ///
 /// Internal: not exported; `StratumTypography.fromYaml` runs it, then
 /// `convertTypography`, and stage 5 runs it on the merged layers.
@@ -537,7 +536,7 @@ class _TypographyParser {
       _reader.report(code, path, message);
 }
 
-/// FO-02 typography s03 INV-14: at text scale 1, every text the app
+/// At text scale 1, every text the app
 /// can draw under a parsed typography has a font size and a line box above
 /// 0 px.
 ///
@@ -546,7 +545,7 @@ class _TypographyParser {
 /// `TypographyResolver` draws with. Reports one `expected_dimension` per
 /// path to blame, its message named by the first text that fails there: by
 /// size, then window size, then `FontType` order, then the order the tags
-/// list the fonts (US-07 FR-02 E17 to E19).
+/// list the fonts.
 final class _DrawSizeCheck {
   new(this._reader, this._node, this._typography);
 
@@ -559,7 +558,7 @@ final class _DrawSizeCheck {
   final Map<String, Object?> _node;
 
   /// The values that parsed: a value another rule refuses is not here, so
-  /// it draws no second error at its path (E19).
+  /// it draws no second error at its path.
   final PlainTypography _typography;
 
   /// The message of each path to blame, in the order its first text fails.
@@ -615,7 +614,7 @@ final class _DrawSizeCheck {
     );
     if (nearest == null) return;
     final metrics = style.sizes[nearest];
-    // The nearest size the type declares may have failed to parse (E19):
+    // The nearest size the type declares may have failed to parse:
     // no other declared size answers for it, so this size draws no
     // line-box error here. The font-size checks below do not read
     // spaceHeight, so they still run over every value that parsed.
@@ -633,8 +632,7 @@ final class _DrawSizeCheck {
     // A window whose scale entry would come from a declared-but-refused
     // value, own or theme-wide, draws no window-scale error here: the
     // value a passing theme would have used is unknown, so the check must
-    // not fall through further and blame a different, unrelated entry
-    // (E19).
+    // not fall through further and blame a different, unrelated entry.
     final shadowed =
         window != null &&
         _scaleSourceRefused(
@@ -674,7 +672,7 @@ final class _DrawSizeCheck {
   /// Whether the window scale entry `windowScaleSource` picks for [window],
   /// over the keys each raw map declares, parsed or refused ([ownDeclared]
   /// for [style]'s own map, [themeDeclared] for the theme-wide one), failed
-  /// to parse: declared there, but missing from the parsed map (E19).
+  /// to parse: declared there, but missing from the parsed map.
   bool _scaleSourceRefused(
     String window,
     PlainTypeStyle style,
@@ -710,8 +708,7 @@ final class _DrawSizeCheck {
 
   /// Every font key a tag gives [type], in the order the tags list them:
   /// each tag's font for the type, then, for every type but `code`, which
-  /// draws no mono font, the type's mono and the tag's theme-wide mono
-  /// (s03 step 2).
+  /// draws no mono font, the type's mono and the tag's theme-wide mono.
   Set<String> _fontKeys(FontType type) => {
     for (final family in _typography.families.values) ...[
       ?family.types[type]?.font,
@@ -721,7 +718,7 @@ final class _DrawSizeCheck {
 
   /// The `FontSize` keys the raw node declares for [type]'s `sizes`,
   /// parsed or refused, so `_check` finds the nearest by every size the
-  /// author wrote, not only the ones that parsed (E19).
+  /// author wrote, not only the ones that parsed.
   Set<FontSize> _declaredSizes(FontType type) {
     final node = _valueAt(['types', type.name, 'sizes']);
     if (node is! Map<String, Object?>) return const {};
@@ -730,7 +727,7 @@ final class _DrawSizeCheck {
   }
 
   /// The window-size names [type]'s own `scaleByWindowSize` declares,
-  /// parsed or refused (E19, mirroring [_declaredSizes]); every window
+  /// parsed or refused (mirroring [_declaredSizes]); every window
   /// size name when the value itself is not a map (`expected_map`), since
   /// no entry it would have held is known to have parsed.
   Set<String> _declaredWindowsOf(FontType type) {
