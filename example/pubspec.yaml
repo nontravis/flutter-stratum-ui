@@ -35,13 +35,13 @@ dependencies:
     path: ../
 
   # Flutter's own labels in Thai for the screen reader checks page
-  # (lib/screen_reader_demo.dart, F-01 US-13), so Stratum's built-in labels
+  # (lib/screen_reader_demo.dart), so Stratum's built-in labels
   # follow a Thai device.
   flutter_localizations:
     sdk: flutter
 
-  # The router of the page transition demo (lib/transition_demo.dart,
-  # F-01 US-10) only; never a dependency of flutter_stratum_ui.
+  # The router of the page transition demo (lib/transition_demo.dart)
+  # only; never a dependency of flutter_stratum_ui.
   go_router: ^18.1.2
 
   # The following adds the Cupertino Icons font to your application.
@@ -59,7 +59,7 @@ dev_dependencies:
     sdk: flutter
 
   # screen_reader_demo_test.dart's setUp fakes the splash's shared_preferences
-  # platform (F-01 US-13); previously only a transitive dependency.
+  # platform; previously only a transitive dependency.
   shared_preferences_platform_interface: ^2.4.2
 
   # The "flutter_lints" package below contains a set of recommended lints to

@@ -31,11 +31,11 @@ Future<StratumThemeSet> loadInteractionDemoTheme() async {
 }
 
 /// How long a toggle waits after its press, so the pointer can come to rest
-/// on the card before the flip (US-12 FR-01 E03).
+/// on the card before the flip.
 const toggleDelay = Duration(seconds: 3);
 
 /// [name] and the words of [state]'s true values, else 'Idle': every state
-/// reads as text, never by color alone (US-12 FR-01 E02).
+/// reads as text, never by color alone.
 String stateText(String name, InteractionState state) {
   final words = [
     if (state.hovered) 'Hovered',
@@ -265,8 +265,7 @@ class _InteractionDemoPageState extends State<_InteractionDemoPage> {
               gap: 8,
               children: [
                 // Its own semantics node, so it joins, rather than merges
-                // into, the group label above (the `ถนน` field precedent
-                // of focus_builder_test.dart's fo06_02/us04/s7).
+                // into, the group label above.
                 Semantics(
                   container: true,
                   child: Text(

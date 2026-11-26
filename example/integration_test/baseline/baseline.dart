@@ -1,6 +1,7 @@
 // Frozen by tools/perf_freeze.dart from 7a50510. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
+// Doc citations in comments are dropped; code is unchanged.
 
 export 'animated_styled_box.dart';
 export 'box_layout.dart';

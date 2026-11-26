@@ -17,7 +17,7 @@ class StratumWebViewExampleApp extends StatefulWidget {
   const StratumWebViewExampleApp({super.key, this.urlAddress});
 
   /// Address the `URL` tab loads. Unset, it loads `https://flutter.dev`,
-  /// the shipped demo's address (F-01 US-01 FR-01 E05).
+  /// the shipped demo's address.
   final Uri? urlAddress;
 
   @override

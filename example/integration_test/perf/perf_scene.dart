@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'perf_kit.dart';
 
 /// Untraced pause after S5's block before the next run, so the blur's
-/// after-effects stay out of the next run's first traces (spec section 9.4).
+/// after-effects stay out of the next run's first traces.
 const coolDownTime = Duration(seconds: 2);
 
 /// The scene after whose block the app cools down: S5 (blur).
@@ -21,12 +21,11 @@ const nullBlocks = 3;
 /// The scenes before the first of which S2-plain's middle block runs.
 const middleScenes = {'S3', 'S4', 'S5'};
 
-/// One benchmark scene: what it draws and how a trace drives it
-/// (spec section 9.2).
+/// One benchmark scene: what it draws and how a trace drives it.
 class PerfScene {
   const new(this.key, {required this.build, required this.drive, this.check});
 
-  /// The scene's name in the spec's table and the report key's prefix.
+  /// The scene's name and the report key's prefix.
   final String key;
 
   /// Builds the scene with one side's layouts.
@@ -77,17 +76,17 @@ class PerfStep {
 
   String get _side => baseline ? 'base' : 'cand';
 
-  /// The report key `r<run>.<scene>.<side>.<pair>` (spec section 9.4).
+  /// The report key `r<run>.<scene>.<side>.<pair>`.
   String get reportKey => 'r$run.${scene.key}.$_side.$pair';
 
   /// The test name: the report key, or `warm-up <scene>.<side>`.
   String get name => traced ? reportKey : 'warm-up ${scene.key}.$_side';
 }
 
-/// The steps of one invocation (spec section 9.4): an untraced warm-up of
-/// every scene on both sides, then runs [first] to `first + count - 1`,
-/// each one block per scene in [scenes]' order. A block runs baseline,
-/// current, current, baseline, which yields one pair led by each side.
+/// The steps of one invocation: an untraced warm-up of every
+/// scene on both sides, then runs [first] to `first + count - 1`, each one
+/// block per scene in [scenes]' order. A block runs baseline, current, current,
+/// baseline, which yields one pair led by each side.
 /// S2-plain, when listed, runs [nullBlocks] blocks per run: first, before
 /// the first of [middleScenes] (else before its last block), and last,
 /// with pairs 1 to 6. S5's block cools down before the next run, and in

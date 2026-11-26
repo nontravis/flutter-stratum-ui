@@ -1,6 +1,7 @@
 // Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/ink_well.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
+// Doc citations in comments are dropped; code is unchanged.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
 import 'baseline.dart';
 
@@ -91,8 +92,8 @@ Widget semanticsWithoutHeading({
 /// * a semantics node with a button role and a disabled flag;
 /// * the context-menu key and Shift+F10 for [onSecondaryTap], and a custom
 ///   semantics action for it, so keyboard and screen-reader users reach
-///   the secondary tap (K1);
-/// * focus-scoped [shortcuts] (K2); adding or clearing them, or
+///   the secondary tap;
+/// * focus-scoped [shortcuts]; adding or clearing them, or
 ///   [onSecondaryTap], keeps [child]'s State and focus;
 /// * a keep-alive while it has focus, so a lazy list never disposes the
 ///   focused item.
@@ -187,7 +188,7 @@ class BaselineStratumInkWell extends StatefulWidget {
   ///
   /// On web, a node that reads as a button with `header` or `headingLevel`
   /// becomes a heading node at that level, default 2, holding the button
-  /// node; native keeps one node (FR-02 E07, E09).
+  /// node; native keeps one node.
   final SemanticsProperties? semantics;
   final bool excludeFromSemantics;
 
@@ -214,7 +215,7 @@ class BaselineStratumInkWell extends StatefulWidget {
 
 class _StratumInkWellState extends State<BaselineStratumInkWell>
     with AutomaticKeepAliveClientMixin<BaselineStratumInkWell> {
-  /// The keys that open a context menu (K1).
+  /// The keys that open a context menu.
   static const _contextMenuKeys = [
     SingleActivator(LogicalKeyboardKey.contextMenu),
     SingleActivator(LogicalKeyboardKey.f10, shift: true),
@@ -255,13 +256,13 @@ class _StratumInkWellState extends State<BaselineStratumInkWell>
       surface.onSecondaryTap != null;
 
   /// Whether [surface]'s focus node sits on an outer [Focus] instead of
-  /// [InkWell]: shortcuts with no activation callback (K2).
+  /// [InkWell]: shortcuts with no activation callback.
   static bool _isShortcutOnly(BaselineStratumInkWell surface) =>
       !_activates(surface) && surface.shortcuts.isNotEmpty;
 
   /// Keeps a focused item alive in a lazy list, also in touch highlight
   /// mode and for a shortcut-only node, where [InkWell] builds no focus
-  /// highlight that would keep it alive (D16).
+  /// highlight that would keep it alive.
   @override
   bool get wantKeepAlive => _focusNode.hasFocus;
 
@@ -531,7 +532,7 @@ class _StratumInkWellState extends State<BaselineStratumInkWell>
       );
     }
     // On web the engine checks a heading role before the button role, so a
-    // heading node holds the button node (FR-02 E07, E09).
+    // heading node holds the button node.
     if (headingLevel != null) {
       result = Semantics(
         container: true,
@@ -670,7 +671,7 @@ class _StateOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The theme's fast level, else the package default's (spec G18).
+    // The theme's fast level, else the package default's.
     final fast =
         (StratumThemeApplication.maybeOf(context)?.animation ??
                 StratumAnimation.packageDefault)

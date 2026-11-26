@@ -1,6 +1,7 @@
 // Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/style/animated_styled_box.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
+// Doc citations in comments are dropped; code is unchanged.
 // The import and call of reducesMotion are patched to the extension form;
 // everything else stays verbatim from 7a50510.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
@@ -26,7 +27,7 @@ typedef BaselineStyledScrollBuilder = Widget Function(Widget content);
 /// Duration and curve come from the target style's
 /// [WidgetStyle.animationStyle]; a null value applies the new style in the
 /// same frame. A null curve uses the theme's `standard` curve, else the
-/// package default's [Curves.easeInOutSine] (spec G19).
+/// package default's [Curves.easeInOutSine].
 /// `AnimationStyle.reverseDuration` and `reverseCurve` are not used.
 ///
 /// When the app's [MediaQuery] or the platform asks for less motion

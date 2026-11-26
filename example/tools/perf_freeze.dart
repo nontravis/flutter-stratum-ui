@@ -17,7 +17,7 @@ final _declaration = RegExp(
 
 final _directive = RegExp(r'^(?:library|part)\b', multiLine: true);
 
-/// Freezes baseline classes for the in-process benchmark (spec section 9.3).
+/// Freezes baseline classes for the in-process benchmark.
 ///
 /// Usage, from `example/`:
 /// `dart run tools/perf_freeze.dart <commit> <path>...`

@@ -1,6 +1,7 @@
 // Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/layout/box_layout.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
+// Doc citations in comments are dropped; code is unchanged.
 // The live names Interaction and Scroll are patched in for StratumInteraction
 // and StratumScroll, and the debug line that wrapped the removed
 // WidgetPerformanceMonitor is dropped; everything else stays verbatim from
@@ -169,7 +170,7 @@ abstract class BaselineBoxLayout extends StatelessWidget {
 
   /// The style, with the theme's `fast` level when an interaction is set
   /// and the style has no animation of its own; the package default's
-  /// `fast` level with no theme above (spec section 9).
+  /// `fast` level with no theme above.
   WidgetStyle? _effectiveStyle(BuildContext context) {
     final style = this.style;
     if (style == null || interaction == null) return style;
@@ -295,7 +296,7 @@ abstract class BaselineBoxLayout extends StatelessWidget {
 ///
 /// With [Scroll.fillViewport], content shorter than a finite
 /// viewport stretches to it through a [LayoutBuilder]; in a parent that is
-/// unbounded along [axis] the content keeps its own size (D17).
+/// unbounded along [axis] the content keeps its own size.
 class _BoxScrollView extends StatelessWidget {
   const new({
     required this.scroll,

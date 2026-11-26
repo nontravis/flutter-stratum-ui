@@ -1,11 +1,11 @@
-// The remote theme recipe (F-01 US-09): starts on theme "ocean" from a
-// kept zip, installs theme "sunset" while it runs, and shows a refused zip.
+// The remote theme recipe: starts on theme "ocean" from a kept zip,
+// installs theme "sunset" while it runs, and shows a refused zip.
 //
 //   flutter run -d <device> -t lib/remote_theme_demo.dart
 //
 // An app downloads each zip and fetches its checksum from its own API;
 // this recipe reads the zips from its assets instead, so it needs no
-// server, and Stratum UI itself downloads nothing (FO-04). Each zip was
+// server, and Stratum UI itself downloads nothing. Each zip was
 // packed from the folder beside it by:
 //
 //   dart run flutter_stratum_ui:stratum_theme pack assets/remote_themes/<id> \

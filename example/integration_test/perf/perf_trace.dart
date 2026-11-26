@@ -5,11 +5,11 @@ import 'package:integration_test/integration_test.dart';
 
 import 'perf_host.dart';
 
-/// Opens the line the app prints when a run starts (spec section 9.4).
+/// Opens the line the app prints when a run starts.
 /// `tools/perf_abba.dart` reads the same marker.
 const runMarker = 'PERF_RUN ';
 
-/// Opens the line the app prints after each trace (spec section 9.4).
+/// Opens the line the app prints after each trace.
 /// `tools/perf_abba.dart` reads the same marker.
 const summaryMarker = 'PERF_SUMMARY ';
 
@@ -19,7 +19,7 @@ String runLine(int run) => '$runMarker$run';
 /// The line that reports the trace [key] from a `TimelineSummary.summaryJson`
 /// map: [summaryMarker], then compact JSON with the key, the three metrics
 /// the verdict reads, and each frame's build start in microseconds,
-/// relative to the first frame (spec section 9.4).
+/// relative to the first frame.
 String summaryLine(String key, Map<String, dynamic> summary) {
   final begins = (summary['frame_begin_times'] as List).cast<int>();
   final json = jsonEncode({

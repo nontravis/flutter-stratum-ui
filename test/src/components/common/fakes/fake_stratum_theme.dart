@@ -13,7 +13,7 @@ const fakeActive = Color(0x22000000);
 const fakeRing = Color(0xFF0000FF);
 
 /// The text color a [fakeStratumTheme] gives each [FontColor]; the three
-/// brand roles share `text.color.brand` (spec G28).
+/// brand roles share `text.color.brand`.
 const fakeTextColors = <FontColor, Color>{
   FontColor.brandPrimary: Color(0xFF0000A1),
   FontColor.brandSecondary: Color(0xFF0000A1),
