@@ -75,7 +75,7 @@ double f(WindowSize w) => w == WindowSize.desktop ? 1 : 2;
 ''';
 
 /// A probe passing a responsive value to a prop whose type is not responsive,
-/// so it fails to compile (FO-07 US-03 FR-02 E01).
+/// so it fails to compile.
 const String _responsivePropProbe = '''
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
@@ -195,7 +195,7 @@ void main() {
   test('fo08/us08/fr02/e02, s03/inv23: no component code compares window sizes by order', () async {
     final hits = await _componentTreeHits;
     final orderOrCatchAll = hits
-        .where((hit) => hit.contains('INV-23'))
+        .where((hit) => hit.contains('(order rule)'))
         .toList();
     expect(
       orderOrCatchAll,
@@ -208,7 +208,9 @@ void main() {
 
   test('fo08/us08/fr01, s03/inv22: no component maps a window or widget size to a number', () async {
     final hits = await _componentTreeHits;
-    final tables = hits.where((hit) => hit.contains('INV-22')).toList();
+    final tables = hits
+        .where((hit) => hit.contains('(size table rule)'))
+        .toList();
     expect(
       tables,
       isEmpty,
@@ -217,6 +219,28 @@ void main() {
           '${tables.join('\n')}',
     );
   });
+
+  test(
+    'an order hit and a size-to-number hit carry their rule labels',
+    () async {
+      final order = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': _orderProbe},
+      );
+      final table = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': _widgetTableProbe},
+      );
+      expect(
+        order.where((hit) => hit.contains('policy_probe.dart')).single,
+        endsWith('(order rule)'),
+      );
+      expect(
+        table.where((hit) => hit.contains('policy_probe.dart')).single,
+        endsWith('(size table rule)'),
+      );
+    },
+  );
 
   test('fo08/us08/s4: a component that compares window sizes by order fails the rule', () async {
     final hits = await _checker.windowSizeRuleHits(

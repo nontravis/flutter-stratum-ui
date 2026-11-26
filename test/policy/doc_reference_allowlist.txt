@@ -29,7 +29,6 @@ example/integration_test/perf/perf_trace.dart
 example/lib/interaction_demo.dart
 example/lib/main.dart
 example/lib/remote_theme_demo.dart
-example/lib/screen_reader_demo.dart
 example/lib/transition_demo.dart
 example/pubspec.yaml
 example/test/focus_demo_test.dart
@@ -233,7 +232,6 @@ test/src/components/common/base/disabled_test.dart
 test/src/components/common/base/disabled_wrap_test.dart
 test/src/components/common/base/stateless_widget_test.dart
 test/src/components/common/base/widget_props_test.dart
-test/src/components/common/base/window_size_policy.dart
 test/src/components/common/base/window_size_policy_test.dart
 test/src/components/common/common_exports_test.dart
 test/src/components/common/deprecated_aliases_test.dart

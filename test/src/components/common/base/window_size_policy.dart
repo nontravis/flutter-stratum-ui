@@ -12,8 +12,7 @@ import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:path/path.dart' as p;
 
-/// The window-size policy checker over the resolved AST (FO-08 US-08 FR-01,
-/// FR-02; base `DOMAIN.md` INV-22, INV-23).
+/// The window-size policy checker over the resolved AST.
 ///
 /// Every Dart file under `root` is resolved by `package:analyzer`, with
 /// overlays standing in for files that exist only in memory. A rule hit is
@@ -21,11 +20,11 @@ import 'package:path/path.dart' as p;
 ///
 /// (a) a `<`, `<=`, `>`, or `>=` whose resolved operator is declared by
 ///     `WindowSize`, or whose operand reads `.index` off a `WindowSize`
-///     (INV-23);
+///     (order rule);
 /// (b) a `switch` expression or statement over a `WindowSize` value with a
-///     `default` or `_` case (INV-23);
-/// (c) a size-to-number table over `WindowSize` or `WidgetSize` (INV-22): a
-///     `switch` expression over one, or a conditional expression whose
+///     `default` or `_` case (order rule);
+/// (c) a size-to-number table over `WindowSize` or `WidgetSize` (size table
+///     rule): a `switch` expression over one, or a conditional expression whose
 ///     condition tests one by `==` or `!=`, whose static type is `num`,
 ///     `int`, or `double`; a `switch` statement over one, or an if chain
 ///     whose conditions test one by `==` or `!=`, with a branch that returns
@@ -90,7 +89,7 @@ final class WindowSizePolicyChecker {
 
   /// The compile errors of every overlay file, each
   /// `path:line: <code>: <message>`, so a probe can prove the tree rejects
-  /// a value the docs do not name (FO-07 US-03 FR-02 E01).
+  /// an undeclared value.
   Future<List<String>> compileErrors(Map<String, String> overlays) async {
     await _applyOverlays(overlays);
     final errors = <String>[];
@@ -212,7 +211,7 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
           _isWindowIndex(node.leftOperand) ||
           _isWindowIndex(node.rightOperand)) {
         hits.add(
-          _Hit(node.offset, 'order comparison ${node.toSource()} (INV-23)'),
+          _Hit(node.offset, 'order comparison ${node.toSource()} (order rule)'),
         );
       }
     }
@@ -234,12 +233,15 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
       }
       if (hasCatchAll) {
         hits.add(
-          _Hit(node.offset, 'catch-all switch ${node.toSource()} (INV-23)'),
+          _Hit(node.offset, 'catch-all switch ${node.toSource()} (order rule)'),
         );
       }
       if (_isNumeric(node.staticType)) {
         hits.add(
-          _Hit(node.offset, 'size-to-number ${node.toSource()} (INV-22)'),
+          _Hit(
+            node.offset,
+            'size-to-number ${node.toSource()} (size table rule)',
+          ),
         );
       }
     }
@@ -257,14 +259,22 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
                 _isCatchAllPattern(member.guardedPattern.pattern));
         if (isCatchAll) {
           hits.add(
-            _Hit(node.offset, 'catch-all switch ${node.toSource()} (INV-23)'),
+            _Hit(
+              node.offset,
+              'catch-all switch ${node.toSource()} (order rule)',
+            ),
           );
           break;
         }
       }
     }
     if (_isSize(subject) && node.members.any(_yieldsNumber)) {
-      hits.add(_Hit(node.offset, 'size-to-number ${node.toSource()} (INV-22)'));
+      hits.add(
+        _Hit(
+          node.offset,
+          'size-to-number ${node.toSource()} (size table rule)',
+        ),
+      );
     }
     super.visitSwitchStatement(node);
   }
@@ -272,7 +282,12 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitConditionalExpression(ConditionalExpression node) {
     if (_testsSize(node.condition) && _isNumeric(node.staticType)) {
-      hits.add(_Hit(node.offset, 'size-to-number ${node.toSource()} (INV-22)'));
+      hits.add(
+        _Hit(
+          node.offset,
+          'size-to-number ${node.toSource()} (size table rule)',
+        ),
+      );
     }
     super.visitConditionalExpression(node);
   }
@@ -290,7 +305,10 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
       ) {
         if (_testsSize(link.expression) && _yieldsNumber(link.thenStatement)) {
           hits.add(
-            _Hit(node.offset, 'size-to-number ${node.toSource()} (INV-22)'),
+            _Hit(
+              node.offset,
+              'size-to-number ${node.toSource()} (size table rule)',
+            ),
           );
           break;
         }
@@ -307,7 +325,12 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
         type.isDartCoreMap &&
         _isSize(type.typeArguments.first) &&
         _isNumeric(type.typeArguments.last)) {
-      hits.add(_Hit(node.offset, 'size-to-number ${node.toSource()} (INV-22)'));
+      hits.add(
+        _Hit(
+          node.offset,
+          'size-to-number ${node.toSource()} (size table rule)',
+        ),
+      );
     }
     super.visitSetOrMapLiteral(node);
   }
