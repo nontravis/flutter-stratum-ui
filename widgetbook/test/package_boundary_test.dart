@@ -30,7 +30,7 @@ void main() {
     expect((catalog['dependencies'] as YamlMap)['flutter_stratum_ui'], {
       'path': '../',
     });
-    expect((catalog['dependencies'] as YamlMap)['widgetbook'], '4.0.0-beta.14');
+    expect((catalog['dependencies'] as YamlMap)['widgetbook'], '4.0.0-beta.15');
   });
   test('fo11/us01/fr01/e01: the package depends on no catalog code', () {
     final package = File('../pubspec.yaml').readAsStringSync();

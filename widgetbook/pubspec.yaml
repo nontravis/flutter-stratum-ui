@@ -15,7 +15,7 @@ dependencies:
 
   flutter_stratum_ui:
     path: ../
-  widgetbook: 4.0.0-beta.14
+  widgetbook: 4.0.0-beta.15
   url_launcher: ^6.3.3
 
 dev_dependencies:
@@ -23,7 +23,7 @@ dev_dependencies:
     sdk: flutter
 
   # WORKAROUND: build_runner 2.17.1 and later need build 5, while widgetbook
-  # 4.0.0-beta.14 needs build ^4. remove the pin when a widgetbook release
+  # 4.0.0-beta.15 needs build ^4. remove the pin when a widgetbook release
   # accepts build 5.
   build_runner: 2.16.2
   flutter_lints: ^6.0.0
