@@ -60,6 +60,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/caret/stratum_caret_style.dart',
   'lib/src/components/common/model/widget_setting/widget_setting_key.dart',
   'lib/src/components/common/model/page_view_layout/implicit_scrolling.dart',
+  'lib/src/components/common/model/icon_logo/stratum_artwork.dart',
 ];
 
 /// The generated file of [source]: `generated/<name>.freezed.dart` beside

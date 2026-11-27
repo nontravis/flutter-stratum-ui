@@ -1,0 +1,1134 @@
+{
+  "afghanistan": {
+    "en": "Afghanistan",
+    "th": "อัฟกานิสถาน"
+  },
+  "aland-islands": {
+    "en": "Åland Islands",
+    "th": "หมู่เกาะโอลันด์"
+  },
+  "albania": {
+    "en": "Albania",
+    "th": "แอลเบเนีย"
+  },
+  "algeria": {
+    "en": "Algeria",
+    "th": "แอลจีเรีย"
+  },
+  "american-samoa": {
+    "en": "American Samoa",
+    "th": "อเมริกันซามัว"
+  },
+  "andorra": {
+    "en": "Andorra",
+    "th": "อันดอร์รา"
+  },
+  "angola": {
+    "en": "Angola",
+    "th": "แองโกลา"
+  },
+  "anguilla": {
+    "en": "Anguilla",
+    "th": "แองกวิลลา"
+  },
+  "antarctica": {
+    "en": "Antarctica",
+    "th": "แอนตาร์กติกา"
+  },
+  "antigua-and-barbuda": {
+    "en": "Antigua & Barbuda",
+    "th": "แอนติกาและบาร์บูดา"
+  },
+  "argentina": {
+    "en": "Argentina",
+    "th": "อาร์เจนตินา"
+  },
+  "armenia": {
+    "en": "Armenia",
+    "th": "อาร์เมเนีย"
+  },
+  "aruba": {
+    "en": "Aruba",
+    "th": "อารูบา"
+  },
+  "australia": {
+    "en": "Australia",
+    "th": "ออสเตรเลีย"
+  },
+  "austria": {
+    "en": "Austria",
+    "th": "ออสเตรีย"
+  },
+  "azerbaijan": {
+    "en": "Azerbaijan",
+    "th": "อาเซอร์ไบจาน"
+  },
+  "baac": {
+    "en": "Bank for Agriculture and Agricultural Cooperatives",
+    "th": "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร"
+  },
+  "bahamas": {
+    "en": "Bahamas",
+    "th": "บาฮามาส"
+  },
+  "bahrain": {
+    "en": "Bahrain",
+    "th": "บาห์เรน"
+  },
+  "bangladesh": {
+    "en": "Bangladesh",
+    "th": "บังกลาเทศ"
+  },
+  "barbados": {
+    "en": "Barbados",
+    "th": "บาร์เบโดส"
+  },
+  "belarus": {
+    "en": "Belarus",
+    "th": "เบลารุส"
+  },
+  "belgium": {
+    "en": "Belgium",
+    "th": "เบลเยียม"
+  },
+  "belize": {
+    "en": "Belize",
+    "th": "เบลีซ"
+  },
+  "benin": {
+    "en": "Benin",
+    "th": "เบนิน"
+  },
+  "bermuda": {
+    "en": "Bermuda",
+    "th": "เบอร์มิวดา"
+  },
+  "bhutan": {
+    "en": "Bhutan",
+    "th": "ภูฏาน"
+  },
+  "bnp": {
+    "en": "BNP Paribas",
+    "th": "ธนาคารบีเอ็นพี พารีบาส์"
+  },
+  "boa": {
+    "en": "Bank of America",
+    "th": "ธนาคารแบงก์ออฟอเมริกา"
+  },
+  "bolivia": {
+    "en": "Bolivia",
+    "th": "โบลิเวีย"
+  },
+  "bonaire": {
+    "en": "Caribbean Netherlands",
+    "th": "เนเธอร์แลนด์แคริบเบียน"
+  },
+  "bosnia-and-herzegovina": {
+    "en": "Bosnia & Herzegovina",
+    "th": "บอสเนียและเฮอร์เซโกวีนา"
+  },
+  "botswana": {
+    "en": "Botswana",
+    "th": "บอตสวานา"
+  },
+  "bouvet-island": {
+    "en": "Bouvet Island",
+    "th": "เกาะบูเว"
+  },
+  "brazil": {
+    "en": "Brazil",
+    "th": "บราซิล"
+  },
+  "british-indian-ocean-territory": {
+    "en": "British Indian Ocean Territory",
+    "th": "บริติชอินเดียนโอเชียนเทร์ริทอรี"
+  },
+  "british-virgin-islands": {
+    "en": "British Virgin Islands",
+    "th": "หมู่เกาะบริติชเวอร์จิน"
+  },
+  "brunei-darussalam": {
+    "en": "Brunei",
+    "th": "บรูไน"
+  },
+  "bualuang": {
+    "en": "Bangkok Bank",
+    "th": "ธนาคารกรุงเทพ"
+  },
+  "bulgaria": {
+    "en": "Bulgaria",
+    "th": "บัลแกเรีย"
+  },
+  "burkina-faso": {
+    "en": "Burkina Faso",
+    "th": "บูร์กินาฟาโซ"
+  },
+  "burundi": {
+    "en": "Burundi",
+    "th": "บุรุนดี"
+  },
+  "cacib": {
+    "en": "Crédit Agricole",
+    "th": "ธนาคารเครดิต อะกริโกล"
+  },
+  "cambodia": {
+    "en": "Cambodia",
+    "th": "กัมพูชา"
+  },
+  "cameroon": {
+    "en": "Cameroon",
+    "th": "แคเมอรูน"
+  },
+  "canada": {
+    "en": "Canada",
+    "th": "แคนาดา"
+  },
+  "cape-verde": {
+    "en": "Cape Verde",
+    "th": "เคปเวิร์ด"
+  },
+  "cayman-islands": {
+    "en": "Cayman Islands",
+    "th": "หมู่เกาะเคย์แมน"
+  },
+  "central-african-republic": {
+    "en": "Central African Republic",
+    "th": "สาธารณรัฐแอฟริกากลาง"
+  },
+  "chad": {
+    "en": "Chad",
+    "th": "ชาด"
+  },
+  "chile": {
+    "en": "Chile",
+    "th": "ชิลี"
+  },
+  "china": {
+    "en": "China",
+    "th": "จีน"
+  },
+  "christmas-island": {
+    "en": "Christmas Island",
+    "th": "เกาะคริสต์มาส"
+  },
+  "cimb": {
+    "en": "CIMB Thai Bank",
+    "th": "ธนาคารซีไอเอ็มบี ไทย"
+  },
+  "citi": {
+    "en": "Citibank",
+    "th": "ธนาคารซิตี้แบงก์"
+  },
+  "cocos-islands": {
+    "en": "Cocos (Keeling) Islands",
+    "th": "หมู่เกาะโคโคส (คีลิง)"
+  },
+  "colombia": {
+    "en": "Colombia",
+    "th": "โคลอมเบีย"
+  },
+  "comoros": {
+    "en": "Comoros",
+    "th": "คอโมโรส"
+  },
+  "congo": {
+    "en": "Congo - Brazzaville",
+    "th": "คองโก - บราซซาวิล"
+  },
+  "cook-islands": {
+    "en": "Cook Islands",
+    "th": "หมู่เกาะคุก"
+  },
+  "costa-rica": {
+    "en": "Costa Rica",
+    "th": "คอสตาริกา"
+  },
+  "croatia": {
+    "en": "Croatia",
+    "th": "โครเอเชีย"
+  },
+  "cuba": {
+    "en": "Cuba",
+    "th": "คิวบา"
+  },
+  "curacao": {
+    "en": "Curaçao",
+    "th": "คูราเซา"
+  },
+  "cyprus": {
+    "en": "Cyprus",
+    "th": "ไซปรัส"
+  },
+  "czech-republic": {
+    "en": "Czechia",
+    "th": "เช็ก"
+  },
+  "db": {
+    "en": "Deutsche Bank",
+    "th": "ธนาคารดอยซ์แบงก์"
+  },
+  "denmark": {
+    "en": "Denmark",
+    "th": "เดนมาร์ก"
+  },
+  "djibouti": {
+    "en": "Djibouti",
+    "th": "จิบูตี"
+  },
+  "dominica": {
+    "en": "Dominica",
+    "th": "โดมินิกา"
+  },
+  "dominican-republic": {
+    "en": "Dominican Republic",
+    "th": "สาธารณรัฐโดมินิกัน"
+  },
+  "dr-congo": {
+    "en": "Congo - Kinshasa",
+    "th": "คองโก - กินชาซา"
+  },
+  "earth": {
+    "en": "Earth",
+    "th": "โลก"
+  },
+  "ecuador": {
+    "en": "Ecuador",
+    "th": "เอกวาดอร์"
+  },
+  "egypt": {
+    "en": "Egypt",
+    "th": "อียิปต์"
+  },
+  "el-salvador": {
+    "en": "El Salvador",
+    "th": "เอลซัลวาดอร์"
+  },
+  "england": {
+    "en": "England",
+    "th": "อังกฤษ"
+  },
+  "equatorial-guinea": {
+    "en": "Equatorial Guinea",
+    "th": "อิเควทอเรียลกินี"
+  },
+  "eritrea": {
+    "en": "Eritrea",
+    "th": "เอริเทรีย"
+  },
+  "estonia": {
+    "en": "Estonia",
+    "th": "เอสโตเนีย"
+  },
+  "eswatini": {
+    "en": "Eswatini",
+    "th": "เอสวาตีนี"
+  },
+  "ethiopia": {
+    "en": "Ethiopia",
+    "th": "เอธิโอเปีย"
+  },
+  "europe": {
+    "en": "European Union",
+    "th": "สหภาพยุโรป"
+  },
+  "falkland-islands": {
+    "en": "Falkland Islands",
+    "th": "หมู่เกาะฟอล์กแลนด์"
+  },
+  "faroe-islands": {
+    "en": "Faroe Islands",
+    "th": "หมู่เกาะแฟโร"
+  },
+  "fiji": {
+    "en": "Fiji",
+    "th": "ฟิจิ"
+  },
+  "finland": {
+    "en": "Finland",
+    "th": "ฟินแลนด์"
+  },
+  "france": {
+    "en": "France",
+    "th": "ฝรั่งเศส"
+  },
+  "french-guiana": {
+    "en": "French Guiana",
+    "th": "เฟรนช์เกียนา"
+  },
+  "french-polynesia": {
+    "en": "French Polynesia",
+    "th": "เฟรนช์โปลินีเซีย"
+  },
+  "french-southern-territories": {
+    "en": "French Southern Territories",
+    "th": "เฟรนช์เซาเทิร์นเทร์ริทอรีส์"
+  },
+  "gabon": {
+    "en": "Gabon",
+    "th": "กาบอง"
+  },
+  "gambia": {
+    "en": "Gambia",
+    "th": "แกมเบีย"
+  },
+  "georgia": {
+    "en": "Georgia",
+    "th": "จอร์เจีย"
+  },
+  "germany": {
+    "en": "Germany",
+    "th": "เยอรมนี"
+  },
+  "ghana": {
+    "en": "Ghana",
+    "th": "กานา"
+  },
+  "ghb": {
+    "en": "Government Housing Bank",
+    "th": "ธนาคารอาคารสงเคราะห์"
+  },
+  "gibraltar": {
+    "en": "Gibraltar",
+    "th": "ยิบรอลตาร์"
+  },
+  "greece": {
+    "en": "Greece",
+    "th": "กรีซ"
+  },
+  "greenland": {
+    "en": "Greenland",
+    "th": "กรีนแลนด์"
+  },
+  "grenada": {
+    "en": "Grenada",
+    "th": "เกรเนดา"
+  },
+  "gsb": {
+    "en": "Government Savings Bank",
+    "th": "ธนาคารออมสิน"
+  },
+  "guadeloupe": {
+    "en": "Guadeloupe",
+    "th": "กวาเดอลูป"
+  },
+  "guam": {
+    "en": "Guam",
+    "th": "กวม"
+  },
+  "guatemala": {
+    "en": "Guatemala",
+    "th": "กัวเตมาลา"
+  },
+  "guernsey": {
+    "en": "Guernsey",
+    "th": "เกิร์นซีย์"
+  },
+  "guinea": {
+    "en": "Guinea",
+    "th": "กินี"
+  },
+  "guinea-bissau": {
+    "en": "Guinea-Bissau",
+    "th": "กินี-บิสเซา"
+  },
+  "guyana": {
+    "en": "Guyana",
+    "th": "กายอานา"
+  },
+  "haiti": {
+    "en": "Haiti",
+    "th": "เฮติ"
+  },
+  "heard-island-and-mcdonald-islands": {
+    "en": "Heard & McDonald Islands",
+    "th": "เกาะเฮิร์ดและหมู่เกาะแมกดอนัลด์"
+  },
+  "holy-see": {
+    "en": "Vatican City",
+    "th": "นครวาติกัน"
+  },
+  "honduras": {
+    "en": "Honduras",
+    "th": "ฮอนดูรัส"
+  },
+  "hong-kong": {
+    "en": "Hong Kong SAR China",
+    "th": "เขตปกครองพิเศษฮ่องกงแห่งสาธารณรัฐประชาชนจีน"
+  },
+  "hsbc": {
+    "en": "Hongkong and Shanghai Banking Corporation",
+    "th": "ธนาคารฮ่องกงและเซี่ยงไฮ้แบงกิ้งคอร์ปอเรชั่น"
+  },
+  "hungary": {
+    "en": "Hungary",
+    "th": "ฮังการี"
+  },
+  "icbc": {
+    "en": "Industrial and Commercial Bank of China (Thai)",
+    "th": "ธนาคารไอซีบีซี (ไทย)"
+  },
+  "iceland": {
+    "en": "Iceland",
+    "th": "ไอซ์แลนด์"
+  },
+  "india": {
+    "en": "India",
+    "th": "อินเดีย"
+  },
+  "indonesia": {
+    "en": "Indonesia",
+    "th": "อินโดนีเซีย"
+  },
+  "iran": {
+    "en": "Iran",
+    "th": "อิหร่าน"
+  },
+  "iraq": {
+    "en": "Iraq",
+    "th": "อิรัก"
+  },
+  "ireland": {
+    "en": "Ireland",
+    "th": "ไอร์แลนด์"
+  },
+  "isbt": {
+    "en": "Islamic Bank of Thailand",
+    "th": "ธนาคารอิสลามแห่งประเทศไทย"
+  },
+  "isle-of-man": {
+    "en": "Isle of Man",
+    "th": "เกาะแมน"
+  },
+  "israel": {
+    "en": "Israel",
+    "th": "อิสราเอล"
+  },
+  "italy": {
+    "en": "Italy",
+    "th": "อิตาลี"
+  },
+  "ivory-coast": {
+    "en": "Côte d’Ivoire",
+    "th": "โกตดิวัวร์"
+  },
+  "jamaica": {
+    "en": "Jamaica",
+    "th": "จาเมกา"
+  },
+  "japan": {
+    "en": "Japan",
+    "th": "ญี่ปุ่น"
+  },
+  "jersey": {
+    "en": "Jersey",
+    "th": "เจอร์ซีย์"
+  },
+  "jordan": {
+    "en": "Jordan",
+    "th": "จอร์แดน"
+  },
+  "jpm": {
+    "en": "J.P. Morgan",
+    "th": "ธนาคารเจพีมอร์แกน เชส"
+  },
+  "kazakhstan": {
+    "en": "Kazakhstan",
+    "th": "คาซัคสถาน"
+  },
+  "kbank": {
+    "en": "Kasikorn Bank",
+    "th": "ธนาคารกสิกรไทย"
+  },
+  "kenya": {
+    "en": "Kenya",
+    "th": "เคนยา"
+  },
+  "kiribati": {
+    "en": "Kiribati",
+    "th": "คิริบาส"
+  },
+  "kkp": {
+    "en": "Kiatnakin Phatra Bank",
+    "th": "ธนาคารเกียรตินาคินภัทร"
+  },
+  "krungsri": {
+    "en": "Bank of Ayudhya (Krungsri)",
+    "th": "ธนาคารกรุงศรีอยุธยา"
+  },
+  "ktb": {
+    "en": "Krungthai Bank",
+    "th": "ธนาคารกรุงไทย"
+  },
+  "kuwait": {
+    "en": "Kuwait",
+    "th": "คูเวต"
+  },
+  "kyrgyzstan": {
+    "en": "Kyrgyzstan",
+    "th": "คีร์กีซสถาน"
+  },
+  "laos": {
+    "en": "Laos",
+    "th": "ลาว"
+  },
+  "latvia": {
+    "en": "Latvia",
+    "th": "ลัตเวีย"
+  },
+  "lebanon": {
+    "en": "Lebanon",
+    "th": "เลบานอน"
+  },
+  "lesotho": {
+    "en": "Lesotho",
+    "th": "เลโซโท"
+  },
+  "lh": {
+    "en": "Land and Houses Bank",
+    "th": "ธนาคารแลนด์ แอนด์ เฮ้าส์"
+  },
+  "liberia": {
+    "en": "Liberia",
+    "th": "ไลบีเรีย"
+  },
+  "libya": {
+    "en": "Libya",
+    "th": "ลิเบีย"
+  },
+  "liechtenstein": {
+    "en": "Liechtenstein",
+    "th": "ลิกเตนสไตน์"
+  },
+  "lithuania": {
+    "en": "Lithuania",
+    "th": "ลิทัวเนีย"
+  },
+  "luxembourg": {
+    "en": "Luxembourg",
+    "th": "ลักเซมเบิร์ก"
+  },
+  "macao": {
+    "en": "Macao SAR China",
+    "th": "เขตปกครองพิเศษมาเก๊าแห่งสาธารณรัฐประชาชนจีน"
+  },
+  "madagascar": {
+    "en": "Madagascar",
+    "th": "มาดากัสการ์"
+  },
+  "malawi": {
+    "en": "Malawi",
+    "th": "มาลาวี"
+  },
+  "malaysia": {
+    "en": "Malaysia",
+    "th": "มาเลเซีย"
+  },
+  "maldives": {
+    "en": "Maldives",
+    "th": "มัลดีฟส์"
+  },
+  "mali": {
+    "en": "Mali",
+    "th": "มาลี"
+  },
+  "malta": {
+    "en": "Malta",
+    "th": "มอลตา"
+  },
+  "marshall-islands": {
+    "en": "Marshall Islands",
+    "th": "หมู่เกาะมาร์แชลล์"
+  },
+  "martinique": {
+    "en": "Martinique",
+    "th": "มาร์ตินีก"
+  },
+  "mauritania": {
+    "en": "Mauritania",
+    "th": "มอริเตเนีย"
+  },
+  "mauritius": {
+    "en": "Mauritius",
+    "th": "มอริเชียส"
+  },
+  "mayotte": {
+    "en": "Mayotte",
+    "th": "มายอต"
+  },
+  "mb": {
+    "en": "Mizuho Bank",
+    "th": "ธนาคารมิซูโฮ"
+  },
+  "mega": {
+    "en": "Mega International Commercial Bank",
+    "th": "ธนาคารเมกะ สากลพาณิชย์"
+  },
+  "mexico": {
+    "en": "Mexico",
+    "th": "เม็กซิโก"
+  },
+  "micronesia": {
+    "en": "Micronesia",
+    "th": "ไมโครนีเซีย"
+  },
+  "moldova": {
+    "en": "Moldova",
+    "th": "มอลโดวา"
+  },
+  "monaco": {
+    "en": "Monaco",
+    "th": "โมนาโก"
+  },
+  "mongolia": {
+    "en": "Mongolia",
+    "th": "มองโกเลีย"
+  },
+  "montenegro": {
+    "en": "Montenegro",
+    "th": "มอนเตเนโกร"
+  },
+  "montserrat": {
+    "en": "Montserrat",
+    "th": "มอนต์เซอร์รัต"
+  },
+  "morocco": {
+    "en": "Morocco",
+    "th": "โมร็อกโก"
+  },
+  "mozambique": {
+    "en": "Mozambique",
+    "th": "โมซัมบิก"
+  },
+  "mufg": {
+    "en": "MUFG Bank",
+    "th": "ธนาคารเอ็มยูเอฟจี"
+  },
+  "myanmar": {
+    "en": "Myanmar (Burma)",
+    "th": "เมียนมา (พม่า)"
+  },
+  "namibia": {
+    "en": "Namibia",
+    "th": "นามิเบีย"
+  },
+  "nauru": {
+    "en": "Nauru",
+    "th": "นาอูรู"
+  },
+  "nepal": {
+    "en": "Nepal",
+    "th": "เนปาล"
+  },
+  "netherlands": {
+    "en": "Netherlands",
+    "th": "เนเธอร์แลนด์"
+  },
+  "new-caledonia": {
+    "en": "New Caledonia",
+    "th": "นิวแคลิโดเนีย"
+  },
+  "new-zealand": {
+    "en": "New Zealand",
+    "th": "นิวซีแลนด์"
+  },
+  "nicaragua": {
+    "en": "Nicaragua",
+    "th": "นิการากัว"
+  },
+  "niger": {
+    "en": "Niger",
+    "th": "ไนเจอร์"
+  },
+  "nigeria": {
+    "en": "Nigeria",
+    "th": "ไนจีเรีย"
+  },
+  "niue": {
+    "en": "Niue",
+    "th": "นีอูเอ"
+  },
+  "none": {
+    "en": "None",
+    "th": "ไม่มี"
+  },
+  "norfolk-island": {
+    "en": "Norfolk Island",
+    "th": "เกาะนอร์ฟอล์ก"
+  },
+  "north-korea": {
+    "en": "North Korea",
+    "th": "เกาหลีเหนือ"
+  },
+  "north-macedonia": {
+    "en": "North Macedonia",
+    "th": "มาซิโดเนียเหนือ"
+  },
+  "northern-mariana-islands": {
+    "en": "Northern Mariana Islands",
+    "th": "หมู่เกาะนอร์เทิร์นมาเรียนา"
+  },
+  "norway": {
+    "en": "Norway",
+    "th": "นอร์เวย์"
+  },
+  "oman": {
+    "en": "Oman",
+    "th": "โอมาน"
+  },
+  "pakistan": {
+    "en": "Pakistan",
+    "th": "ปากีสถาน"
+  },
+  "palau": {
+    "en": "Palau",
+    "th": "ปาเลา"
+  },
+  "palestine": {
+    "en": "Palestinian Territories",
+    "th": "ดินแดนปาเลสไตน์"
+  },
+  "panama": {
+    "en": "Panama",
+    "th": "ปานามา"
+  },
+  "papua-new-guinea": {
+    "en": "Papua New Guinea",
+    "th": "ปาปัวนิวกินี"
+  },
+  "paraguay": {
+    "en": "Paraguay",
+    "th": "ปารากวัย"
+  },
+  "peru": {
+    "en": "Peru",
+    "th": "เปรู"
+  },
+  "philippines": {
+    "en": "Philippines",
+    "th": "ฟิลิปปินส์"
+  },
+  "pitcairn-islands": {
+    "en": "Pitcairn Islands",
+    "th": "หมู่เกาะพิตแคร์น"
+  },
+  "poland": {
+    "en": "Poland",
+    "th": "โปแลนด์"
+  },
+  "portugal": {
+    "en": "Portugal",
+    "th": "โปรตุเกส"
+  },
+  "puerto-rico": {
+    "en": "Puerto Rico",
+    "th": "เปอร์โตริโก"
+  },
+  "qatar": {
+    "en": "Qatar",
+    "th": "กาตาร์"
+  },
+  "rbs": {
+    "en": "Royal Bank of Scotland",
+    "th": "ธนาคารรอยัลแบงก์ออฟสกอตแลนด์"
+  },
+  "reunion": {
+    "en": "Réunion",
+    "th": "เรอูนียง"
+  },
+  "romania": {
+    "en": "Romania",
+    "th": "โรมาเนีย"
+  },
+  "russian-federation": {
+    "en": "Russia",
+    "th": "รัสเซีย"
+  },
+  "rwanda": {
+    "en": "Rwanda",
+    "th": "รวันดา"
+  },
+  "saint-barthelemy": {
+    "en": "St. Barthélemy",
+    "th": "เซนต์บาร์เธเลมี"
+  },
+  "saint-helena": {
+    "en": "St. Helena",
+    "th": "เซนต์เฮเลนา"
+  },
+  "saint-kitts-and-nevis": {
+    "en": "St. Kitts & Nevis",
+    "th": "เซนต์คิตส์และเนวิส"
+  },
+  "saint-lucia": {
+    "en": "St. Lucia",
+    "th": "เซนต์ลูเซีย"
+  },
+  "saint-martin": {
+    "en": "St. Martin",
+    "th": "เซนต์มาร์ติน"
+  },
+  "saint-pierre-and-miquelon": {
+    "en": "St. Pierre & Miquelon",
+    "th": "แซงปีแยร์และมีเกอลง"
+  },
+  "saint-vincent-and-the-grenadines": {
+    "en": "St. Vincent & Grenadines",
+    "th": "เซนต์วินเซนต์และเกรนาดีนส์"
+  },
+  "samoa": {
+    "en": "Samoa",
+    "th": "ซามัว"
+  },
+  "san-marino": {
+    "en": "San Marino",
+    "th": "ซานมาริโน"
+  },
+  "sao-tome-and-principe": {
+    "en": "São Tomé & Príncipe",
+    "th": "เซาตูเมและปรินซิปี"
+  },
+  "saudi-arabia": {
+    "en": "Saudi Arabia",
+    "th": "ซาอุดีอาระเบีย"
+  },
+  "sc": {
+    "en": "Standard Chartered (Thai)",
+    "th": "ธนาคารสแตนดาร์ดชาร์เตอร์ด (ไทย)"
+  },
+  "scb": {
+    "en": "Siam Commercial Bank",
+    "th": "ธนาคารไทยพาณิชย์"
+  },
+  "senegal": {
+    "en": "Senegal",
+    "th": "เซเนกัล"
+  },
+  "serbia": {
+    "en": "Serbia",
+    "th": "เซอร์เบีย"
+  },
+  "seychelles": {
+    "en": "Seychelles",
+    "th": "เซเชลส์"
+  },
+  "sierra-leone": {
+    "en": "Sierra Leone",
+    "th": "เซียร์ราลีโอน"
+  },
+  "singapore": {
+    "en": "Singapore",
+    "th": "สิงคโปร์"
+  },
+  "sint-maarten": {
+    "en": "Sint Maarten",
+    "th": "ซินต์มาร์เทน"
+  },
+  "slovakia": {
+    "en": "Slovakia",
+    "th": "สโลวะเกีย"
+  },
+  "slovenia": {
+    "en": "Slovenia",
+    "th": "สโลวีเนีย"
+  },
+  "smbc": {
+    "en": "Sumitomo Mitsui Banking Corporation",
+    "th": "ธนาคารซูมิโตโม มิตซุย แบงกิ้ง คอร์ปอเรชั่น"
+  },
+  "solomon-islands": {
+    "en": "Solomon Islands",
+    "th": "หมู่เกาะโซโลมอน"
+  },
+  "somalia": {
+    "en": "Somalia",
+    "th": "โซมาเลีย"
+  },
+  "south-africa": {
+    "en": "South Africa",
+    "th": "แอฟริกาใต้"
+  },
+  "south-georgia-and-the-south-sandwich-islands": {
+    "en": "South Georgia & South Sandwich Islands",
+    "th": "เกาะเซาท์จอร์เจียและหมู่เกาะเซาท์แซนด์วิช"
+  },
+  "south-korea": {
+    "en": "South Korea",
+    "th": "เกาหลีใต้"
+  },
+  "south-sudan": {
+    "en": "South Sudan",
+    "th": "ซูดานใต้"
+  },
+  "spain": {
+    "en": "Spain",
+    "th": "สเปน"
+  },
+  "sri-lanka": {
+    "en": "Sri Lanka",
+    "th": "ศรีลังกา"
+  },
+  "sudan": {
+    "en": "Sudan",
+    "th": "ซูดาน"
+  },
+  "suriname": {
+    "en": "Suriname",
+    "th": "ซูรินาเม"
+  },
+  "svalbard-and-jan-mayen": {
+    "en": "Svalbard & Jan Mayen",
+    "th": "สฟาลบาร์และยานไมเอน"
+  },
+  "sweden": {
+    "en": "Sweden",
+    "th": "สวีเดน"
+  },
+  "switzerland": {
+    "en": "Switzerland",
+    "th": "สวิตเซอร์แลนด์"
+  },
+  "syrian-arab-republic": {
+    "en": "Syria",
+    "th": "ซีเรีย"
+  },
+  "taiwan": {
+    "en": "Taiwan",
+    "th": "ไต้หวัน"
+  },
+  "tajikistan": {
+    "en": "Tajikistan",
+    "th": "ทาจิกิสถาน"
+  },
+  "tanzania": {
+    "en": "Tanzania",
+    "th": "แทนซาเนีย"
+  },
+  "tcd": {
+    "en": "Thai Credit Bank",
+    "th": "ธนาคารไทยเครดิต"
+  },
+  "thailand": {
+    "en": "Thailand",
+    "th": "ไทย"
+  },
+  "timor-leste": {
+    "en": "Timor-Leste",
+    "th": "ติมอร์-เลสเต"
+  },
+  "tisco": {
+    "en": "Tisco Bank",
+    "th": "ธนาคารทิสโก้"
+  },
+  "togo": {
+    "en": "Togo",
+    "th": "โตโก"
+  },
+  "tokelau": {
+    "en": "Tokelau",
+    "th": "โตเกเลา"
+  },
+  "tonga": {
+    "en": "Tonga",
+    "th": "ตองกา"
+  },
+  "trinidad-and-tobago": {
+    "en": "Trinidad & Tobago",
+    "th": "ตรินิแดดและโตเบโก"
+  },
+  "ttb": {
+    "en": "TMBThanachart Bank",
+    "th": "ธนาคารทหารไทยธนชาต"
+  },
+  "tunisia": {
+    "en": "Tunisia",
+    "th": "ตูนิเซีย"
+  },
+  "turkey": {
+    "en": "Türkiye",
+    "th": "ตุรกี"
+  },
+  "turkmenistan": {
+    "en": "Turkmenistan",
+    "th": "เติร์กเมนิสถาน"
+  },
+  "turks-and-caicos-islands": {
+    "en": "Turks & Caicos Islands",
+    "th": "หมู่เกาะเติกส์และหมู่เกาะเคคอส"
+  },
+  "tuvalu": {
+    "en": "Tuvalu",
+    "th": "ตูวาลู"
+  },
+  "uganda": {
+    "en": "Uganda",
+    "th": "ยูกันดา"
+  },
+  "ukraine": {
+    "en": "Ukraine",
+    "th": "ยูเครน"
+  },
+  "united-arab-emirates": {
+    "en": "United Arab Emirates",
+    "th": "สหรัฐอาหรับเอมิเรตส์"
+  },
+  "united-kingdom": {
+    "en": "United Kingdom",
+    "th": "สหราชอาณาจักร"
+  },
+  "united-states-minor-outlying-islands": {
+    "en": "U.S. Outlying Islands",
+    "th": "หมู่เกาะรอบนอกของสหรัฐอเมริกา"
+  },
+  "united-states-of-america": {
+    "en": "United States",
+    "th": "สหรัฐอเมริกา"
+  },
+  "uob": {
+    "en": "United Overseas Bank (Thai)",
+    "th": "ธนาคารยูโอบี"
+  },
+  "uruguay": {
+    "en": "Uruguay",
+    "th": "อุรุกวัย"
+  },
+  "uzbekistan": {
+    "en": "Uzbekistan",
+    "th": "อุซเบกิสถาน"
+  },
+  "vanuatu": {
+    "en": "Vanuatu",
+    "th": "วานูอาตู"
+  },
+  "venezuela": {
+    "en": "Venezuela",
+    "th": "เวเนซุเอลา"
+  },
+  "viet-nam": {
+    "en": "Vietnam",
+    "th": "เวียดนาม"
+  },
+  "virgin-islands": {
+    "en": "U.S. Virgin Islands",
+    "th": "หมู่เกาะเวอร์จินของสหรัฐอเมริกา"
+  },
+  "wallis-and-futuna": {
+    "en": "Wallis & Futuna",
+    "th": "วาลลิสและฟุตูนา"
+  },
+  "western-sahara": {
+    "en": "Western Sahara",
+    "th": "ซาฮาราตะวันตก"
+  },
+  "yemen": {
+    "en": "Yemen",
+    "th": "เยเมน"
+  },
+  "zambia": {
+    "en": "Zambia",
+    "th": "แซมเบีย"
+  },
+  "zimbabwe": {
+    "en": "Zimbabwe",
+    "th": "ซิมบับเว"
+  }
+}

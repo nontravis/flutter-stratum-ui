@@ -1,0 +1,134 @@
+{
+  "baac": {
+    "en": "Bank for Agriculture and Agricultural Cooperatives",
+    "th": "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร"
+  },
+  "bnp": {
+    "en": "BNP Paribas",
+    "th": "ธนาคารบีเอ็นพี พารีบาส์"
+  },
+  "boa": {
+    "en": "Bank of America",
+    "th": "ธนาคารแบงก์ออฟอเมริกา"
+  },
+  "bualuang": {
+    "en": "Bangkok Bank",
+    "th": "ธนาคารกรุงเทพ"
+  },
+  "cacib": {
+    "en": "Crédit Agricole",
+    "th": "ธนาคารเครดิต อะกริโกล"
+  },
+  "cimb": {
+    "en": "CIMB Thai Bank",
+    "th": "ธนาคารซีไอเอ็มบี ไทย"
+  },
+  "citi": {
+    "en": "Citibank",
+    "th": "ธนาคารซิตี้แบงก์"
+  },
+  "db": {
+    "en": "Deutsche Bank",
+    "th": "ธนาคารดอยซ์แบงก์"
+  },
+  "earth": {
+    "en": "Earth",
+    "th": "โลก"
+  },
+  "england": {
+    "en": "England",
+    "th": "อังกฤษ"
+  },
+  "ghb": {
+    "en": "Government Housing Bank",
+    "th": "ธนาคารอาคารสงเคราะห์"
+  },
+  "gsb": {
+    "en": "Government Savings Bank",
+    "th": "ธนาคารออมสิน"
+  },
+  "hsbc": {
+    "en": "Hongkong and Shanghai Banking Corporation",
+    "th": "ธนาคารฮ่องกงและเซี่ยงไฮ้แบงกิ้งคอร์ปอเรชั่น"
+  },
+  "icbc": {
+    "en": "Industrial and Commercial Bank of China (Thai)",
+    "th": "ธนาคารไอซีบีซี (ไทย)"
+  },
+  "isbt": {
+    "en": "Islamic Bank of Thailand",
+    "th": "ธนาคารอิสลามแห่งประเทศไทย"
+  },
+  "jpm": {
+    "en": "J.P. Morgan",
+    "th": "ธนาคารเจพีมอร์แกน เชส"
+  },
+  "kbank": {
+    "en": "Kasikorn Bank",
+    "th": "ธนาคารกสิกรไทย"
+  },
+  "kkp": {
+    "en": "Kiatnakin Phatra Bank",
+    "th": "ธนาคารเกียรตินาคินภัทร"
+  },
+  "krungsri": {
+    "en": "Bank of Ayudhya (Krungsri)",
+    "th": "ธนาคารกรุงศรีอยุธยา"
+  },
+  "ktb": {
+    "en": "Krungthai Bank",
+    "th": "ธนาคารกรุงไทย"
+  },
+  "lh": {
+    "en": "Land and Houses Bank",
+    "th": "ธนาคารแลนด์ แอนด์ เฮ้าส์"
+  },
+  "mb": {
+    "en": "Mizuho Bank",
+    "th": "ธนาคารมิซูโฮ"
+  },
+  "mega": {
+    "en": "Mega International Commercial Bank",
+    "th": "ธนาคารเมกะ สากลพาณิชย์"
+  },
+  "mufg": {
+    "en": "MUFG Bank",
+    "th": "ธนาคารเอ็มยูเอฟจี"
+  },
+  "none": {
+    "en": "None",
+    "th": "ไม่มี"
+  },
+  "rbs": {
+    "en": "Royal Bank of Scotland",
+    "th": "ธนาคารรอยัลแบงก์ออฟสกอตแลนด์"
+  },
+  "sc": {
+    "en": "Standard Chartered (Thai)",
+    "th": "ธนาคารสแตนดาร์ดชาร์เตอร์ด (ไทย)"
+  },
+  "scb": {
+    "en": "Siam Commercial Bank",
+    "th": "ธนาคารไทยพาณิชย์"
+  },
+  "smbc": {
+    "en": "Sumitomo Mitsui Banking Corporation",
+    "th": "ธนาคารซูมิโตโม มิตซุย แบงกิ้ง คอร์ปอเรชั่น"
+  },
+  "tcd": {
+    "en": "Thai Credit Bank",
+    "th": "ธนาคารไทยเครดิต"
+  },
+  "tisco": {
+    "en": "Tisco Bank",
+    "th": "ธนาคารทิสโก้"
+  },
+  "ttb": {
+    "en": "TMBThanachart Bank",
+    "th": "ธนาคารทหารไทยธนชาต"
+  },
+  "uob": {
+    "en": "United Overseas Bank (Thai)",
+    "th": "ธนาคารยูโอบี"
+  }
+}

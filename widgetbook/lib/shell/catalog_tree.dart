@@ -2,12 +2,19 @@ import 'package:widgetbook/widgetbook.dart';
 
 import 'catalog_section.dart';
 
-/// Sorts [components] into the fixed section order, stable within a
-/// section by name, so the tree lists every page under its one section.
+/// The page order of each folder that is not sorted by name.
+const _folderPageOrder = <String, List<String>>{
+  CatalogFolder.iconsAndLogos: ['Icons', 'Country flags', 'Payment'],
+};
+
+/// Sorts [components] into the fixed section order, then by path, then by the
+/// folder's listed page order or else by name, so the tree lists every page
+/// under its one section.
 ///
 /// Throws an [ArgumentError] naming a component whose path's first segment is
 /// no section label, so a page cannot sit outside the ten sections; one whose
-/// path and name repeat another's; or one with two stories of one name.
+/// path and name repeat another's; one with two stories of one name; or one in
+/// a folder with a listed page order that does not list its name.
 /// Widgetbook's tree keeps the first node of a name and drops the second
 /// without an error.
 List<Component> orderBySection(List<Component> components) {
@@ -16,6 +23,13 @@ List<Component> orderBySection(List<Component> components) {
   final seen = <String>{};
   for (final component in components) {
     _sectionIndex(component);
+    final order = _folderPageOrder[component.path];
+    if (order != null && !order.contains(component.name)) {
+      throw ArgumentError(
+        'Page "${component.name}" is not listed in the page order of folder '
+        '"${component.path}".',
+      );
+    }
     if (!seen.add(component.fullPath)) {
       throw ArgumentError(
         'Two pages share "${component.fullPath}": the tree keeps only the '
@@ -35,8 +49,16 @@ List<Component> orderBySection(List<Component> components) {
   return [...components]..sort((a, b) {
     final bySection = _sectionIndex(a).compareTo(_sectionIndex(b));
     if (bySection != 0) return bySection;
-    return a.name.compareTo(b.name);
+    return _byPathThenPage(a, b);
   });
+}
+
+int _byPathThenPage(Component a, Component b) {
+  final byPath = a.path.compareTo(b.path);
+  if (byPath != 0) return byPath;
+  final order = _folderPageOrder[a.path];
+  if (order == null) return a.name.compareTo(b.name);
+  return order.indexOf(a.name).compareTo(order.indexOf(b.name));
 }
 
 int _sectionIndex(Component component) {

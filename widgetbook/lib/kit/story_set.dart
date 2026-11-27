@@ -33,21 +33,25 @@ const double _responsiveFrameWidth = 320;
 /// always shows.
 const _stateFrameLabels = {'Loading', 'Error', 'Empty'};
 
-/// The page name of the Icons page, the one page under Display.
-const _iconsPageName = 'Icons';
+/// The full paths of the tile-grid pages: the Icons, Country flags, and
+/// Payment pages of the Icons & Logos folder.
+const _tileGridPagePaths = {
+  '${CatalogFolder.iconsAndLogos}/Icons',
+  '${CatalogFolder.iconsAndLogos}/Country flags',
+  '${CatalogFolder.iconsAndLogos}/Payment',
+};
 
-/// Whether [component] is the Icons page, whose glyph grid replaces the story
-/// set.
-bool isIconsPage(Component component) =>
-    component.path == CatalogSection.display.label &&
-    component.name == _iconsPageName;
+/// Whether [component] is a tile-grid page, whose tile grid and controls
+/// replace the story set.
+bool isTileGridPage(Component component) =>
+    _tileGridPagePaths.contains(component.fullPath);
 
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants (the five recipes on a `Layout` page),
 /// Responsive, Accessibility, then one or more `Example: ` stories, and
-/// empty for the Icons page, which keeps no story set.
+/// empty for a tile-grid page, which keeps no story set.
 List<String> storySetProblems(Component component) {
-  if (isIconsPage(component)) return const [];
+  if (isTileGridPage(component)) return const [];
   final names = [for (final story in component.stories) story.name];
   final fixed = [
     StoryNames.playground,

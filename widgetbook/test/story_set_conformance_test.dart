@@ -28,11 +28,18 @@ void main() {
     );
   });
 
+  test('the Icons, Country flags, and Payment pages are the catalog tile-grid '
+      'pages', () {
+    expect([
+      for (final component in components.where(isTileGridPage)) component.name,
+    ], unorderedEquals(['Icons', 'Country flags', 'Payment']));
+  });
+
   test('only the Playground shows knobs', () {
-    // The Icons page has no Playground: its one Grid story shows the knobs.
+    // A tile-grid page has no Playground: its one Grid story shows the knobs.
     final shown = {
       for (final component in components)
-        if (!_isFoundation(component) && !isIconsPage(component))
+        if (!_isFoundation(component) && !isTileGridPage(component))
           for (final story in component.stories)
             if (story.name != StoryNames.playground &&
                 story.args.safeList.isNotEmpty)

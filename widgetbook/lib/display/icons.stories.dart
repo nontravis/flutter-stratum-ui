@@ -36,7 +36,7 @@ const meta = Meta(IconsPage.new, argsType: IconsKnobs.new);
 /// grid in place of the story set.
 final componentMeta = ComponentMeta(
   name: 'Icons',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.iconsAndLogos,
   docsBuilder: _iconsDocs,
 );
 

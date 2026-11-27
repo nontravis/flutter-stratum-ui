@@ -12,7 +12,9 @@ import 'names.dart';
 import 'source_rules.dart';
 
 const _package = 'flutter_stratum_ui';
-const _generatedHeader = '''
+
+/// The header every generated file opens with.
+const generatedHeader = '''
 // GENERATED CODE - DO NOT MODIFY BY HAND.
 // Run `dart run bin/generate.dart` in tools/icons to regenerate.
 
@@ -83,7 +85,7 @@ String emitStratumIcons({
   required Map<String, int> codepoints,
   required Set<String> mirror,
 }) {
-  final out = StringBuffer(_generatedHeader)
+  final out = StringBuffer(generatedHeader)
     ..writeln()
     ..writeln("import 'package:flutter/widgets.dart';")
     ..writeln()
@@ -114,7 +116,7 @@ String emitStratumIcons({
 /// anchor codepoint of [codepoints] on that weight's family.
 String emitAnchors({required Map<String, int> codepoints}) {
   final code = _hex(anchorCodepoint(codepoints));
-  final out = StringBuffer(_generatedHeader)
+  final out = StringBuffer(generatedHeader)
     ..writeln()
     ..writeln("import 'package:flutter/widgets.dart';")
     ..writeln()
@@ -147,7 +149,7 @@ String emitCatalog({
   required Map<String, List<String>> keywords,
   required Map<String, int> codepoints,
 }) {
-  final out = StringBuffer(_generatedHeader)
+  final out = StringBuffer(generatedHeader)
     ..writeln()
     ..writeln("import 'package:$_package/$_package.dart';")
     ..writeln()

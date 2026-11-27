@@ -1,0 +1,7 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="1" y="4" width="22" height="16" rx="2" fill="#F93939"/>
+<rect x="1.25" y="4.25" width="21.5" height="15.5" rx="1.75" stroke="black" stroke-opacity="0.1" stroke-width="0.5"/>
+<path d="M1 4L15.6667 12L1 20V4Z" fill-rule="evenodd" clip-rule="evenodd" fill="#FFDA2C"/>
+<path d="M1 4L11.4762 12L1 20V4Z" fill-rule="evenodd" clip-rule="evenodd" fill="#151515"/>
+<path d="M4.66653 13.3333L3.12653 14.1579L3.41986 12.4117L2.17529 11.1744L3.89653 10.9216L4.66653 9.33334L5.43653 10.9227L7.15777 11.1755L5.9111 12.4128L6.20444 14.1579" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+</svg>

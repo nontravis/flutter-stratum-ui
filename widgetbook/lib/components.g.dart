@@ -7,7 +7,9 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
+import 'package:stratum_ui_widgetbook/display/flags.stories.dart' as _stratum_ui_widgetbook_display_flags_stories;
 import 'package:stratum_ui_widgetbook/display/icons.stories.dart' as _stratum_ui_widgetbook_display_icons_stories;
+import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
 import 'package:stratum_ui_widgetbook/feedback/placeholder_page.stories.dart' as _stratum_ui_widgetbook_feedback_placeholder_page_stories;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart' as _stratum_ui_widgetbook_feedback_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/update_gate.stories.dart' as _stratum_ui_widgetbook_feedback_update_gate_stories;
@@ -35,7 +37,9 @@ import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart' as _stratum
 import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart' as _stratum_ui_widgetbook_utility_web_zoom_stories;
 
 final components = <_widgetbook.Component>[
+  _stratum_ui_widgetbook_display_flags_stories.FlagsPageComponent,
   _stratum_ui_widgetbook_display_icons_stories.IconsPageComponent,
+  _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
   _stratum_ui_widgetbook_feedback_placeholder_page_stories.StratumPlaceholderPageComponent,
   _stratum_ui_widgetbook_feedback_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_update_gate_stories.StratumUpdateGateComponent,

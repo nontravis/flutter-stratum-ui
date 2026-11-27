@@ -1,0 +1,19 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_3339_29457)">
+<mask id="mask0_3339_29457" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+<path d="M0 12C0 5.373 5.373 0 12 0C18.627 0 24 5.373 24 12C24 18.627 18.627 24 12 24C5.373 24 0 18.627 0 12Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_3339_29457)">
+<path d="M12 0H24V4.8L22.6781 7.07812L24 9.6V14.4L22.5703 16.7766L24 19.2V24H0V19.2L1.62656 16.8094L0 14.3953L12 0Z" fill="#496E2D"/>
+<path d="M10.8609 4.79999V9.59999H24V4.79999H10.8609ZM0 14.4V19.2H24V14.4H12L5.99063 13.1625L0 14.4Z" fill="#FFDA44"/>
+<path d="M12 14.4V0H0V14.4H12Z" fill="#D80027"/>
+<path d="M6.62812 5.73749L7.40156 8.12811H9.91875L7.875 9.60936L8.65313 12L6.61875 10.5234L4.59375 12L5.36719 9.60936L3.32812 8.1328H5.84531L6.62812 5.73749Z" fill="#EEEEEE"/>
+</g>
+<path d="M11.9999 0.234009C18.4979 0.234009 23.7659 5.50201 23.7659 12C23.7659 18.498 18.4979 23.766 11.9999 23.766C5.50189 23.766 0.233887 18.498 0.233887 12C0.233887 5.50201 5.50189 0.234009 11.9999 0.234009Z" stroke-width="0.469" stroke="black" stroke-opacity="0.1"/>
+</g>
+<defs>
+<clipPath id="clip0_3339_29457">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>

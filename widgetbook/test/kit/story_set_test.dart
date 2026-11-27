@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -161,24 +162,44 @@ void main() {
     expect(storySetProblems(page), isNotEmpty);
   });
 
-  test('the Icons page keeps no story set', () {
-    final page = _page(['Grid'], name: 'Icons');
+  for (final name in ['Icons', 'Country flags', 'Payment']) {
+    test('the $name page in Icons & Logos is a tile-grid page and keeps no '
+        'story set', () {
+      final page = _page(
+        ['Grid'],
+        name: name,
+        path: CatalogFolder.iconsAndLogos,
+      );
 
-    expect(isIconsPage(page), isTrue);
-    expect(storySetProblems(page), isEmpty);
+      expect(isTileGridPage(page), isTrue);
+      expect(storySetProblems(page), isEmpty);
+    });
+
+    for (final path in ['Display', 'Layout']) {
+      test('a page named $name outside Icons & Logos keeps the story set at '
+          '$path', () {
+        final page = _page(['Grid'], name: name, path: path);
+
+        expect(isTileGridPage(page), isFalse);
+        expect(storySetProblems(page), isNotEmpty);
+      });
+    }
+  }
+
+  test('the old flags and bank logos page name is no tile-grid page', () {
+    final page = _page(
+      ['Grid'],
+      name: 'Flags and bank logos',
+      path: CatalogFolder.iconsAndLogos,
+    );
+
+    expect(isTileGridPage(page), isFalse);
   });
 
-  test('a Display page that is not the Icons page keeps the story set', () {
+  test('a Display page that is not a tile-grid page keeps the story set', () {
     final page = _page(['Grid'], name: 'Badge');
 
-    expect(isIconsPage(page), isFalse);
-    expect(storySetProblems(page), isNotEmpty);
-  });
-
-  test('a page named Icons outside Display keeps the story set', () {
-    final page = _page(['Grid'], name: 'Icons', path: 'Layout');
-
-    expect(isIconsPage(page), isFalse);
+    expect(isTileGridPage(page), isFalse);
     expect(storySetProblems(page), isNotEmpty);
   });
 

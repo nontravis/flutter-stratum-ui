@@ -16,4 +16,11 @@ void main() {
       'Overlay',
     ]);
   });
+
+  test('the Icons & Logos folder sits under Display', () {
+    expect(
+      CatalogFolder.iconsAndLogos.split('/').first,
+      CatalogSection.display.label,
+    );
+  });
 }

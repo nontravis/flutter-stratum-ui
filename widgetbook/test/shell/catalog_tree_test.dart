@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_tree.dart';
 // WidgetbookApp is @internal and unexported; widgetbook's own tests pump it.
@@ -12,6 +13,13 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 Component _stub(String name, CatalogSection section) => Component(
   name: name,
   path: section.label,
+  stories: [TestStory(name: 'Primary')],
+);
+
+/// One stub page named [name] inside the Icons & Logos folder.
+Component _folderStub(String name) => Component(
+  name: name,
+  path: CatalogFolder.iconsAndLogos,
   stories: [TestStory(name: 'Primary')],
 );
 
@@ -36,6 +44,27 @@ class TestStory extends Story<SizedBox, TestStoryArgs> {
 }
 
 void main() {
+  test('the Icons & Logos folder lists Icons, Country flags, then Payment', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.iconsAndLogos) component.name,
+      ],
+      ['Icons', 'Country flags', 'Payment'],
+    );
+  });
+
+  test('no page sits at the old icon and flag paths', () {
+    expect([
+      for (final component in components)
+        if (component.fullPath == 'Display/Icons' ||
+            component.fullPath == 'Display/Flags and bank logos')
+          component.fullPath,
+    ], isEmpty);
+  });
+
   test('orderBySection puts shuffled pages in section order', () {
     final stubs = [
       _stub('Toast', CatalogSection.feedback),
@@ -74,6 +103,45 @@ void main() {
       _stub('Alpha', CatalogSection.control),
     ]);
     expect(ordered.map((c) => c.name), ['Alpha', 'Zed']);
+  });
+
+  test('a listed folder keeps its page order', () {
+    final ordered = orderBySection([
+      _folderStub('Payment'),
+      _folderStub('Icons'),
+      _folderStub('Country flags'),
+    ]);
+    expect(ordered.map((c) => c.name), ['Icons', 'Country flags', 'Payment']);
+  });
+
+  test('a page outside a listed folder sorts by name', () {
+    final ordered = orderBySection([
+      _stub('Zed', CatalogSection.display),
+      _stub('Alpha', CatalogSection.display),
+    ]);
+    expect(ordered.map((c) => c.name), ['Alpha', 'Zed']);
+  });
+
+  test('a page in a listed folder that its order lacks throws', () {
+    expect(
+      () => orderBySection([_folderStub('Logos')]),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.toString(),
+          'message',
+          allOf(contains('Logos'), contains(CatalogFolder.iconsAndLogos)),
+        ),
+      ),
+    );
+  });
+
+  test('a folder of a section sorts with its section', () {
+    final ordered = orderBySection([
+      _stub('Toast', CatalogSection.feedback),
+      _folderStub('Icons'),
+      _stub('Fold', CatalogSection.disclosure),
+    ]);
+    expect(ordered.map((c) => c.name), ['Fold', 'Icons', 'Toast']);
   });
 
   test('a page outside the ten sections is refused', () {

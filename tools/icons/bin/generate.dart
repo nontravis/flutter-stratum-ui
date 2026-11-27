@@ -1,5 +1,7 @@
 /// Generates the icon fonts, the `StratumIcons` class, and the catalog list
-/// from the glyph files of `tools/icons/svg/`.
+/// from the glyph files of `tools/icons/svg/`, plus the flag and bank logo
+/// artwork sets (`shipped.json`, the three `.g.dart` set files, and the artwork
+/// catalog).
 ///
 /// Usage, from `tools/icons`:
 /// - `dart run bin/generate.dart` writes every output. The fonts carry one
@@ -12,6 +14,11 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:stratum_icons_tool/artwork_emit.dart';
+import 'package:stratum_icons_tool/artwork_folders.dart';
+import 'package:stratum_icons_tool/artwork_names.dart';
+import 'package:stratum_icons_tool/artwork_rules.dart';
+import 'package:stratum_icons_tool/artwork_shipped.dart';
 import 'package:stratum_icons_tool/codepoints.dart';
 import 'package:stratum_icons_tool/emit.dart';
 import 'package:stratum_icons_tool/font_metadata.dart';
@@ -23,6 +30,9 @@ const _codepointsPath = 'tools/icons/codepoints.json';
 const _classPath = 'lib/src/themes/icons/stratum_icons.g.dart';
 const _anchorsPath = 'lib/src/themes/icons/icon_font_anchors.g.dart';
 const _catalogPath = 'widgetbook/lib/display/icons_catalog.g.dart';
+const _shippedArtworkPath = 'tools/icons/artwork/shipped.json';
+const _artworkDir = 'lib/src/components/display/icon_logo/generated';
+const _artworkCatalogPath = 'widgetbook/lib/display/artwork_catalog.g.dart';
 const _shapeTest = 'test/src/themes/icons/stratum_icons_test.dart';
 
 String _fontPath(Weight weight) =>
@@ -35,7 +45,16 @@ final _outputs = [
   _anchorsPath,
   _catalogPath,
   _codepointsPath,
+  _shippedArtworkPath,
+  for (final set in ArtworkSet.values) _artworkPath(set),
+  _artworkCatalogPath,
 ];
+
+String _artworkPath(ArtworkSet set) => switch (set) {
+  ArtworkSet.circle => '$_artworkDir/stratum_circle_flags.g.dart',
+  ArtworkSet.rectangle => '$_artworkDir/stratum_rectangle_flags.g.dart',
+  ArtworkSet.bank => '$_artworkDir/stratum_bank_logos.g.dart',
+};
 
 Future<void> main(List<String> args) async {
   final check = args.contains('--check');
@@ -65,11 +84,25 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
 
   final shipped = readCodepoints(File('${packageRoot.path}/$_codepointsPath'));
   final mirror = readMirror(File('${toolRoot.path}/mirror.txt'));
+  final artworkDir = '${toolRoot.path}/artwork';
+  final (files: artworkFiles, problems: folderProblems) = readArtworkFiles(
+    artworkDir,
+  );
+  final codesFile = File('$artworkDir/codes.json');
+  final names = ArtworkNames.read(File('$artworkDir/names.json'));
   final problems = <Object>[
     ...checkSources(files, readSvg),
     ...checkCodepoints(shipped),
     for (final name in unknownMirrorNames(mirror, _setNames(files)))
       'mirror.txt: $name matches no glyph set',
+    ...folderProblems,
+    ...checkArtworkSources(
+      files: artworkFiles,
+      readSvg: (set, file) =>
+          File('$artworkDir/${set.name}/$file').readAsStringSync(),
+      codes: ArtworkCodes.read(codesFile),
+      names: names,
+    ),
   ];
   if (problems.isNotEmpty) {
     problems.forEach(stderr.writeln);
@@ -100,10 +133,19 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
     sets: sets,
     committedClass: classFile.existsSync() ? classFile.readAsStringSync() : '',
   );
-  if (removed.isNotEmpty) {
+  final shippedArtworkFile = File('${packageRoot.path}/$_shippedArtworkPath');
+  final builtArtwork = {
+    for (final MapEntry(:key, :value) in artworkFiles.entries)
+      key: {for (final file in value) _stem(file)},
+  };
+  final removedArtwork = removedArtworkNames(
+    shipped: readShippedArtwork(shippedArtworkFile),
+    built: builtArtwork,
+  );
+  if (removed.isNotEmpty || removedArtwork.isNotEmpty) {
     stdout
-      ..writeln('Removed StratumIcons names:')
-      ..writeln(removed.join('\n'));
+      ..writeln('Removed names:')
+      ..writeln([...removed, ...removedArtwork].join('\n'));
   }
 
   final codepoints = assignCodepoints(shipped: shipped, sets: sets);
@@ -147,7 +189,52 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
   final codepointsFile = File('${out.path}/$_codepointsPath')
     ..parent.createSync(recursive: true);
   writeCodepoints(codepointsFile, codepoints);
+
+  final codes =
+      jsonDecode(codesFile.readAsStringSync()) as Map<String, Object?>;
+  final artwork = {
+    for (final set in ArtworkSet.values)
+      set: [
+        for (final file in artworkFiles[set]!)
+          ArtworkEntry(
+            name: _stem(file),
+            code: _codeOf(codes, set, _stem(file)),
+            thaiName: names.of(_stem(file))!.th,
+            englishName: names.of(_stem(file))!.en,
+            svg: File('$artworkDir/${set.name}/$file').readAsStringSync(),
+          ),
+      ],
+  };
+  for (final MapEntry(key: set, value: entries) in artwork.entries) {
+    _writeBytes(
+      out,
+      _artworkPath(set),
+      utf8.encode(emitArtworkSet(set: set, entries: entries)),
+    );
+  }
+  _writeBytes(
+    out,
+    _artworkCatalogPath,
+    utf8.encode(
+      emitArtworkCatalog(
+        circle: artwork[ArtworkSet.circle]!,
+        rectangle: artwork[ArtworkSet.rectangle]!,
+        bank: artwork[ArtworkSet.bank]!,
+      ),
+    ),
+  );
+  final shippedArtworkOut = File('${out.path}/$_shippedArtworkPath')
+    ..parent.createSync(recursive: true);
+  writeShippedArtwork(shippedArtworkOut, builtArtwork);
   return 0;
+}
+
+String _stem(String file) => file.substring(0, file.length - '.svg'.length);
+
+/// The code of [name] in [set] from `codes.json`, or null for a code-less name.
+String? _codeOf(Map<String, Object?> codes, ArtworkSet set, String name) {
+  final key = set == ArtworkSet.bank ? 'banks' : 'flags';
+  return (codes[key] as Map<String, Object?>? ?? {})[name] as String?;
 }
 
 /// The sorted glyph set names of [files]; a file without a `-` has no set.

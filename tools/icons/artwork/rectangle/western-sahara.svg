@@ -1,0 +1,20 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_40001511_350859" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="1" y="4" width="22" height="16">
+<path d="M21 4H3C1.89543 4 1 4.89543 1 6V18C1 19.1046 1.89543 20 3 20H21C22.1046 20 23 19.1046 23 18V6C23 4.89543 22.1046 4 21 4Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_40001511_350859)">
+<mask id="mask1_40001511_350859" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="3" width="24" height="18">
+<path d="M0.986816 3.75H23.0466V20.294H0.986816V3.75Z" fill="white"/>
+</mask>
+<g mask="url(#mask1_40001511_350859)">
+<path d="M0.999512 3.75H23.0011V11.9994H0.999512V3.75Z" fill-rule="evenodd" clip-rule="evenodd" fill="#000001"/>
+<path d="M0.999512 11.9994H23.0011V20.2488H0.999512V11.9994Z" fill-rule="evenodd" clip-rule="evenodd" fill="#007A3D"/>
+<path d="M0.999512 8.56133H23.0011V15.4374H0.999512V8.56133Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path d="M0.999512 3.75L11.9987 11.9994L0.999512 20.2488V3.75Z" fill-rule="evenodd" clip-rule="evenodd" fill="#C4111B"/>
+<path d="M17.4983 14.1999C18.7136 14.1999 19.6988 13.2147 19.6988 11.9994C19.6988 10.7841 18.7136 9.7989 17.4983 9.7989C16.283 9.7989 15.2979 10.7841 15.2979 11.9994C15.2979 13.2147 16.283 14.1999 17.4983 14.1999Z" fill="#C4111B"/>
+<path d="M18.3255 14.1999C19.5408 14.1999 20.526 13.2147 20.526 11.9994C20.526 10.7841 19.5408 9.7989 18.3255 9.7989C17.1102 9.7989 16.125 10.7841 16.125 11.9994C16.125 13.2147 17.1102 14.1999 18.3255 14.1999Z" fill="white"/>
+<path d="M16.9068 13.3307L17.8471 12.6618L18.7777 13.3403L18.4287 12.2417L19.3658 11.5664L18.2122 11.5599L17.8568 10.4613L17.4949 11.5567L16.3413 11.5502L17.2687 12.2353L16.91 13.3339L16.9068 13.3307Z" fill-rule="evenodd" clip-rule="evenodd" fill="#C4111B"/>
+</g>
+</g>
+<path d="M3 4.25H21C21.9665 4.25 22.75 5.0335 22.75 6V18C22.75 18.9665 21.9665 19.75 21 19.75H3C2.0335 19.75 1.25 18.9665 1.25 18V6C1.25 5.0335 2.0335 4.25 3 4.25Z" stroke-width="0.5" stroke="black" stroke-opacity="0.1"/>
+</svg>

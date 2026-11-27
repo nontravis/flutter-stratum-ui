@@ -36,6 +36,18 @@ abstract final class SourceRule {
 
   /// An SVG whose frame is unreadable or not 24 by 24.
   static const frameSize = 'frame-size';
+
+  /// A flag or bank SVG that embeds a raster image.
+  static const rasterImage = 'raster-image';
+
+  /// A flag or bank file that has no code and is not on the code-less list.
+  static const unknownCode = 'unknown-code';
+
+  /// A flag that exists in the circle shape or the rectangle shape alone.
+  static const oneShape = 'one-shape';
+
+  /// A flag or bank with no Thai or no English name.
+  static const missingName = 'missing-name';
 }
 
 /// One file that breaks one source rule.
@@ -43,7 +55,8 @@ final class SourceProblem {
   /// Creates a problem of [rule] on [file].
   const SourceProblem(this.file, this.rule);
 
-  /// The offending file name; for a missing weight, the file that is missing.
+  /// The offending file name, or `<set>/<file>` for artwork; for a missing
+  /// weight, the file that is missing.
   final String file;
 
   /// The broken rule, one of the [SourceRule] names.
@@ -77,7 +90,8 @@ final _shortHex = RegExp(r'^#([0-9a-f])([0-9a-f])([0-9a-f])$');
 final _rootTag = RegExp(r'<svg\b[^>]*>');
 final _attribute = RegExp('\\s([\\w:-]+)\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')');
 
-const _frameSide = 24.0;
+/// The side of the square frame every glyph, flag, and bank SVG draws in.
+const frameSide = 24.0;
 
 /// Checks every file of [fileNames] against every source rule in one pass.
 ///
@@ -177,19 +191,17 @@ List<SourceProblem> _distinctSorted(List<SourceProblem> problems) {
 }
 
 List<SourceProblem> _svgProblems(String file, String svg) {
-  final frame = _frame(svg);
+  final frame = svgFrame(svg);
   return [
     if (_colors(svg).length > 1) SourceProblem(file, SourceRule.multipleColors),
-    if (frame == null ||
-        frame.width != _frameSide ||
-        frame.height != _frameSide)
+    if (frame == null || frame.width != frameSide || frame.height != frameSide)
       SourceProblem(file, SourceRule.frameSize),
   ];
 }
 
 /// The frame of the root tag of [svg]: the `viewBox` width and height when it
 /// holds four numbers, else `width` and `height`, else null.
-_Frame? _frame(String svg) {
+SvgFrame? svgFrame(String svg) {
   final tag = _rootTag.firstMatch(svg)?.group(0);
   if (tag == null) return null;
   final attributes = {
@@ -202,19 +214,23 @@ _Frame? _frame(String svg) {
       .map(double.tryParse)
       .toList();
   if (viewBox != null && viewBox.length == 4 && !viewBox.contains(null)) {
-    return _Frame(viewBox[2]!, viewBox[3]!);
+    return SvgFrame(viewBox[2]!, viewBox[3]!);
   }
   final width = double.tryParse(attributes['width'] ?? '');
   final height = double.tryParse(attributes['height'] ?? '');
   if (width == null || height == null) return null;
-  return _Frame(width, height);
+  return SvgFrame(width, height);
 }
 
 /// The drawn size of an SVG.
-final class _Frame {
-  const _Frame(this.width, this.height);
+final class SvgFrame {
+  /// Creates a frame of [width] by [height].
+  const SvgFrame(this.width, this.height);
 
+  /// The frame width.
   final double width;
+
+  /// The frame height.
   final double height;
 }
 

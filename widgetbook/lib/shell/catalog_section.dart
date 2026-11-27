@@ -1,3 +1,9 @@
+/// The path of a catalog folder that lists its pages in a set order.
+abstract final class CatalogFolder {
+  /// The Display folder holding the icon, country flag, and payment pages.
+  static const iconsAndLogos = 'Display/Icons & Logos';
+}
+
 /// One top-level section of the catalog tree, in the fixed display order
 /// Foundation to Overlay.
 enum CatalogSection {

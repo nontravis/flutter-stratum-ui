@@ -24,4 +24,12 @@ abstract final class CatalogText {
     th: 'กรองไอคอนตามชื่อหรือคำสำคัญ',
     en: 'Filter glyphs by name or keyword',
   );
+  static const filterFlags = SampleText(
+    th: 'กรองธงตามชื่อหรือรหัส',
+    en: 'Filter flags by name or code',
+  );
+  static const filterBankLogos = SampleText(
+    th: 'กรองโลโก้ธนาคารตามชื่อหรือรหัส',
+    en: 'Filter bank logos by name or code',
+  );
 }
