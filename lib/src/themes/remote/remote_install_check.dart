@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_checksum.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_id.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_illustration_rules.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_zip_reader.dart';
@@ -58,7 +60,7 @@ final class RemoteInstallCheck {
   final Map<String, Uint8List> entries;
 
   /// Every path, relative to the theme root, that the zip's own theme file
-  /// names as a font file or an asset slot.
+  /// names as a font file, an asset slot, or an illustration file.
   final Set<String> namedFiles;
 
   /// The zip path of every entry the install never reads: each entry under
@@ -80,8 +82,9 @@ final class RemoteInstallCheck {
 /// text, one private copy of the bytes and its SHA-256, the zip within its
 /// caps, the entry paths and file types, the theme root, the strict UTF-8
 /// decode of `theme.yaml` and its stages 1 to 5 over [packageDefault] and
-/// [appDefault] through [parseValues], then every font file and asset slot
-/// it names.
+/// [appDefault] through [parseValues], then every font file, asset slot, and
+/// illustration file it names, and each illustration file against the
+/// install rules.
 ///
 /// Calls [nextGeneration] once, after the zip reads, for this check's
 /// generation. Throws `StratumRemoteThemeException` at the first failed
@@ -131,7 +134,8 @@ Future<RemoteInstallCheck> checkRemoteInstall(
       formatException: report,
     );
   }
-  final named = _namedFiles(folder, values);
+  final illustrations = _illustrationPaths(folder, values);
+  final named = [..._namedFiles(folder, values), ...illustrations];
   for (final path in named) {
     if (!entries.containsKey(path)) {
       throw StratumRemoteThemeException(
@@ -144,6 +148,8 @@ Future<RemoteInstallCheck> checkRemoteInstall(
       );
     }
   }
+  final unsafe = await checkIllustrationFiles(illustrations, entries);
+  if (unsafe != null) throw _exception(theme.id, unsafe);
   return RemoteInstallCheck(
     id: theme.id,
     generation: generation,
@@ -154,15 +160,32 @@ Future<RemoteInstallCheck> checkRemoteInstall(
   );
 }
 
-/// Step 10's paths, in the order the theme names them: every font file,
-/// then every asset slot, of the zip's own theme file, relative to its
-/// root; the merge bases' paths fall outside [folder] and are skipped.
+/// Step 10's font and asset slot paths, in the order the theme names them:
+/// every font file, then every asset slot, of the zip's own theme file,
+/// relative to its root; the merge bases' paths fall outside [folder] and
+/// are skipped.
 List<String> _namedFiles(String folder, PlainThemeConfig values) => [
   for (final path in [
     for (final font in values.typography.fonts.values) ...font.files,
     for (final asset in values.assets.values) asset.path,
   ])
     if (path.startsWith('$folder/')) path.substring(folder.length + 1),
+];
+
+/// Every illustration file path of the merged [values] that resolves into
+/// [folder], each single path and both pair halves, relative to the theme
+/// root.
+///
+/// Reads the merged values, not the zip's own names, so a file that resolves
+/// into the zip is required and checked whatever name or layer reached it;
+/// the paths of a base theme fall outside [folder] and are skipped.
+List<String> _illustrationPaths(String folder, PlainThemeConfig values) => [
+  for (final file in values.illustrationFiles.values)
+    for (final path in switch (file) {
+      StratumSingleIllustrationFile(:final path) => [path],
+      StratumPairIllustrationFile(:final light, :final dark) => [light, dark],
+    })
+      if (path.startsWith('$folder/')) path.substring(folder.length + 1),
 ];
 
 const _lineFeed = 0x0A;

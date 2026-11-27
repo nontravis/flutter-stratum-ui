@@ -17,6 +17,28 @@ Future<PlainThemeConfig> _inline(
   googleFontExists: (name) => true,
 );
 
+const _schemaV22 = r'$schema: stratum-theme/v2.2.0';
+const _single = 'illustrations:\n  files:\n    mark: art/mark.svg';
+const _pair =
+    'illustrations:\n  files:\n    scene: '
+    '{ light: art/light.svg, dark: art/dark.svg }';
+
+List<int> _svg(String inner) => utf8.encode('<svg>$inner</svg>');
+
+Future<RemoteInstallCheck> _check(StratumRemoteTheme theme) =>
+    checkRemoteInstall(
+      theme,
+      packageDefault: remotePackageDefault,
+      parseValues: _inline,
+      nextGeneration: () => 1,
+    );
+
+Matcher _failsWith(StratumRemoteThemeErrorCode code, String path) => throwsA(
+  isA<StratumRemoteThemeException>()
+      .having((error) => error.code, 'code', code)
+      .having((error) => error.path, 'path', path),
+);
+
 void main() {
   group('checkRemoteInstall runs install steps 1 to 10', () {
     test('a good zip gives plain values, its entries, and the files its '
@@ -119,6 +141,187 @@ void main() {
               .having((error) => error.path, 'path', 'images/a.svg'),
         ),
       );
+    });
+
+    test('a named illustration file the zip lacks is missing_entry with '
+        'its path', () async {
+      await expectLater(
+        _check(remoteTheme('brand', schemaLine: _schemaV22, body: _single)),
+        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'art/mark.svg'),
+      );
+    });
+
+    test('a missing pair half is missing_entry', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: _pair,
+            files: {'art/light.svg': _svg('<rect/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'art/dark.svg'),
+      );
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: _pair,
+            files: {'art/dark.svg': _svg('<rect/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'art/light.svg'),
+      );
+    });
+
+    test('illustration path matches zip entries as asset slot paths '
+        'do', () async {
+      const body =
+          'assets:\n  loading: art/mark.svg\n'
+          'illustrations:\n  files:\n    mark: art/mark.svg';
+      for (final folder in [null, 'brand']) {
+        final good = await _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: body,
+            folder: folder,
+            files: {'art/mark.svg': _svg('<rect/>')},
+          ),
+        );
+        expect(good.namedFiles, {'art/mark.svg'});
+
+        const variant = 'Art/Mark.svg';
+        for (final slot in ['assets:\n  loading: art/mark.svg', _single]) {
+          await expectLater(
+            _check(
+              remoteTheme(
+                'brand',
+                schemaLine: _schemaV22,
+                body: slot,
+                folder: folder,
+                files: {variant: _svg('<rect/>')},
+              ),
+            ),
+            _failsWith(
+              StratumRemoteThemeErrorCode.missingEntry,
+              'art/mark.svg',
+            ),
+          );
+        }
+      }
+    });
+
+    test('an illustration the app default names is not required in the '
+        'zip', () async {
+      const appDefault = StratumThemeSource(
+        id: 'app-default',
+        folder: 'assets/themes/default',
+        yaml:
+            '$_schemaV22\n'
+            'illustrations:\n  files:\n    shared: shared/mark.svg',
+      );
+
+      final result = await checkRemoteInstall(
+        remoteTheme('brand'),
+        packageDefault: remotePackageDefault,
+        appDefault: appDefault,
+        parseValues: _inline,
+        nextGeneration: () => 1,
+      );
+
+      expect(result.namedFiles, isEmpty);
+    });
+
+    test('an illustration that breaks a rule fails the install with '
+        'unsafe_illustration and its path', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: _single,
+            files: {'art/mark.svg': _svg('<image href="#a"/>')},
+          ),
+        ),
+        _failsWith(
+          StratumRemoteThemeErrorCode.unsafeIllustration,
+          'art/mark.svg',
+        ),
+      );
+    });
+
+    test('a file named by a key that is not a string is checked', () async {
+      for (final key in ['1', 'true', '~', '1.5', '0x10']) {
+        await expectLater(
+          _check(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV22,
+              body: 'illustrations:\n  files:\n    $key: art/bad.svg',
+              files: {'art/bad.svg': _svg('<image href="https://a.b/c"/>')},
+            ),
+          ),
+          _failsWith(
+            StratumRemoteThemeErrorCode.unsafeIllustration,
+            'art/bad.svg',
+          ),
+          reason: 'key $key',
+        );
+      }
+    });
+
+    test('a pair half that a dotted name of the zip moves into the zip is '
+        'required and checked', () async {
+      const appDefault = StratumThemeSource(
+        id: 'app-default',
+        folder: 'assets/themes/default',
+        yaml:
+            '$_schemaV22\n'
+            'illustrations:\n  files:\n    team: '
+            '{ light: a.svg, dark: b.svg }',
+      );
+      const body = 'illustrations:\n  files:\n    "team.light": x.svg';
+      Future<RemoteInstallCheck> check(Map<String, List<int>> files) =>
+          checkRemoteInstall(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV22,
+              body: body,
+              files: files,
+            ),
+            packageDefault: remotePackageDefault,
+            appDefault: appDefault,
+            parseValues: _inline,
+            nextGeneration: () => 1,
+          );
+
+      await expectLater(
+        check({'x.svg': _svg('<rect/>')}),
+        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'a.svg'),
+      );
+      await expectLater(
+        check({'x.svg': _svg('<rect/>'), 'a.svg': _svg('<script/>')}),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeIllustration, 'a.svg'),
+      );
+    });
+
+    test('a rule-passing illustration is kept in the entries', () async {
+      final result = await _check(
+        remoteTheme(
+          'brand',
+          schemaLine: _schemaV22,
+          body: _pair,
+          files: {
+            'art/light.svg': _svg('<rect/>'),
+            'art/dark.svg': _svg('<use href="#a"/>'),
+          },
+        ),
+      );
+
+      expect(result.namedFiles, {'art/light.svg', 'art/dark.svg'});
     });
   });
 

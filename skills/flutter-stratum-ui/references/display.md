@@ -64,6 +64,63 @@ control that holds one sets its tap target and role.
 
 **Catalog path:** Display / Icons & Logos / Icons, Country flags, and Payment
 
+## Illustration name
+
+**When to use and not:** Name one illustration by its theme key, for `StratumIllustration` to draw.
+
+**Short example:** `StratumIllustrationName.badGateway` names the standard Bad gateway art;
+`StratumIllustrationName('empty-cart')` names your own art set under that key.
+
+**Key props:**
+
+- **`StratumIllustrationName.<name>`** — one `const` per standard Figma illustration, the frame name in lowerCamelCase
+  (`.badGateway`, `.pageNotFound`, `.welcome`); its `key` is the kebab-case theme key (`bad-gateway`).
+- **`StratumIllustrationName('<key>')`** — a name built from any other kebab-case key a theme sets under
+  `illustrations.files`; two names with the same key are equal.
+
+## Illustration
+
+**When to use and not:** Place the art your theme sets for an illustration name, on an empty, error, or success screen;
+not for art the package ships (it ships none: your theme names every file under `illustrations.files`), an animated
+illustration (use a theme asset slot), or a decorative icon (use `StratumIcons`).
+
+**Short example:** `StratumIllustration(StratumIllustrationName.noConnection, width: 240)` draws the file the active
+theme sets at `illustrations.files.no-connection`, 240 px wide with its own ratio.
+
+**Key props:**
+
+- **`name`** — a `StratumIllustrationName`: a standard constant or `StratumIllustrationName('empty-cart')` for your own
+  key.
+- **`semanticLabel`** — the text a screen reader reads with the art as an image; null (the default) or an empty string
+  leaves the art silent and out of the reader's way. Pass it when the art carries meaning, and keep a heading beside it.
+- **`width`, `height`** — none draws the art's own size, shrunk to fit a smaller space; one gives that side and the other
+  follows the art's ratio; both fit the art inside that box, centered. The ratio never changes.
+- **Theme files** — a theme sets `illustrations.files.<key>` to one path or a `light` and `dark` pair; the topmost theme
+  layer that sets a key wins whole, and a theme zip's files draw from the zip.
+- **One file** — paints its black, `#FF00FF`, and `#00FFFF` in the theme's `illustrations.roles` ink, accent, and fill
+  colors for the active color set; every other color paints as drawn.
+- **A pair** — draws its `light` file under the light and high-contrast light sets and its `dark` file under the other
+  two, every color as drawn.
+- **Layout** — it never mirrors under right-to-left text and never scales with the text scale. A high-contrast set's
+  first use draws an empty box of the art's size, then the art, with no spinner.
+- **Missing art** — a name the active theme sets no file for, or a file that fails to load or parse, draws an empty box
+  of `width` by `height` (nothing when no size is given), which screen readers skip. A debug build also reports a
+  `FlutterError` that names the missing key and the theme's `illustrations.files`; add that key to the theme to fix it.
+  A release build reports nothing and keeps the screen running.
+
+**Variants:** —
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Not interactive and not in the Tab order. With a `semanticLabel` it reads as an image with that label;
+without one it adds no screen-reader node.
+
+**Related:** `StratumIllustrationName` names the art; `StratumThemeAssetView` shows a theme's animated asset slots.
+
+**Catalog path:** Display / Illustration
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
@@ -75,7 +132,6 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumCodeSnippet` (Code snippet): planned
 - `StratumDivider` (Divider): planned
 - `StratumFile` (File): planned
-- `StratumIllustration` (Illustration): planned
 - `StratumImageAndVideoPlaceholder` (Image and video placeholder): planned
 - `StratumShortcut` (Shortcut): planned
 - `StratumStep` (Step): planned

@@ -281,4 +281,47 @@ void main() {
       StratumFontSource.google,
     );
   });
+
+  group('buildThemes', () {
+    test('builds the theme set of a good config', () async {
+      final install = await _prepare(remoteTheme('brand'));
+
+      final themes = RemoteThemeInstaller.buildThemes('brand', install.config);
+
+      expect(themes.light.themeMode, ThemeMode.light);
+    });
+
+    test('a set the config cannot build is theme_format with the cause and '
+        'no report', () async {
+      final install = await _prepare(remoteTheme('brand'));
+
+      RemoteThemeInstaller.setBuilder = (config) => throw ArgumentError.value(
+        'illustrations.roles.ink',
+        'path',
+        'no color at this path',
+      );
+      addTearDown(RemoteThemeInstaller.reset);
+
+      expect(
+        () => RemoteThemeInstaller.buildThemes('brand', install.config),
+        throwsA(
+          isA<StratumRemoteThemeException>()
+              .having(
+                (e) => e.code,
+                'code',
+                StratumRemoteThemeErrorCode.themeFormat,
+              )
+              .having((e) => e.formatException, 'formatException', isNull)
+              .having(
+                (e) => e.message,
+                'message',
+                allOf(
+                  contains('no color at this path'),
+                  contains('illustrations.roles.ink'),
+                ),
+              ),
+        ),
+      );
+    });
+  });
 }

@@ -84,6 +84,33 @@ const _widgetSizes =
     'expected one of tiny, extra-small, small, medium, large, extra-large, '
     'huge, got';
 
+/// [baseYaml] with the default `illustrations` group: no files, three roles.
+final String _baseWithIllustrations = baseYaml.replaceFirst(
+  'extensions: {}',
+  'illustrations:\n'
+      '  files: {}\n'
+      '  roles:\n'
+      '    ink: "#111111"\n'
+      '    accent: "#2563EB"\n'
+      '    fill: "#F5F6F7"\n'
+      'extensions: {}',
+);
+
+/// A layer file with the `v2.2` `$schema` line whose `illustrations.files`
+/// holds [files], each line indented under `files:`.
+String _illustrationLayer(String files) =>
+    '\$schema: stratum-theme/v2.2.0\nillustrations:\n  files:\n$files';
+
+/// A layer file with the `v2.2` `$schema` line whose `illustrations.roles`
+/// holds [roles], each line indented under `roles:`.
+String _rolesLayer(String roles) =>
+    '\$schema: stratum-theme/v2.2.0\nillustrations:\n  roles:\n$roles';
+
+/// The errors stages 1 to 5 report for one illustration layer of [files].
+List<String> _illustrationProblems(String files) => problems(
+  _read([_illustrationLayer(files)], base: _baseWithIllustrations).$2,
+);
+
 void main() {
   group('readThemeValues colors', () {
     test('the base fixture reads whole; the high-contrast sets are full', () {
@@ -733,6 +760,164 @@ color:
         ]);
       });
     }
+  });
+
+  group('readThemeValues illustrations', () {
+    test('a path and a pair read with the theme folder prefix', () {
+      final (config, errors) = _read([
+        _illustrationLayer(
+          '    hero: images/hero.svg\n'
+          '    team: { light: images/team.svg, dark: images/team-dark.svg }',
+        ),
+      ], base: _baseWithIllustrations);
+
+      expect(problems(errors), isEmpty);
+      expect(config.illustrationFiles, {
+        'hero': const StratumIllustrationFile.single(
+          'themes/layer1/images/hero.svg',
+        ),
+        'team': const StratumIllustrationFile.pair(
+          light: 'themes/layer1/images/team.svg',
+          dark: 'themes/layer1/images/team-dark.svg',
+        ),
+      });
+    });
+
+    test('a theme without the group has no illustration file', () {
+      final (config, errors) = _read([]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.illustrationFiles, isEmpty);
+    });
+
+    test('a theme without the group reads transparent roles', () {
+      final (plain, errors) = _plain([]);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        plain.illustrationRoles,
+        const StratumIllustrationRolesConfig(
+          ink: StratumFixedLayerColor(0),
+          accent: StratumFixedLayerColor(0),
+          fill: StratumFixedLayerColor(0),
+        ),
+      );
+    });
+
+    test('an upper-case SVG extension is accepted', () {
+      final (config, errors) = _read([
+        _illustrationLayer('    hero: images/Hero.SVG'),
+      ], base: _baseWithIllustrations);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        config.illustrationFiles['hero'],
+        const StratumIllustrationFile.single('themes/layer1/images/Hero.SVG'),
+      );
+    });
+
+    final pathCases = <(String, String, String)>[
+      (
+        'an illustration path outside the theme folder',
+        '../hero.svg',
+        'expected a path inside the theme folder, got "../hero.svg" '
+            '[invalid_asset]',
+      ),
+      (
+        'an illustration path with a leading slash',
+        '/hero.svg',
+        'expected a path inside the theme folder, got "/hero.svg" '
+            '[invalid_asset]',
+      ),
+      (
+        'an illustration path not ending in svg',
+        'images/hero.png',
+        'expected a path ending in .svg, got "images/hero.png" '
+            '[invalid_asset]',
+      ),
+      (
+        'an illustration value that is neither string nor map',
+        '12',
+        'expected a path or a light and dark pair, got 12 [invalid_asset]',
+      ),
+    ];
+    for (final (name, value, expected) in pathCases) {
+      test('$name is invalid_asset', () {
+        expect(_illustrationProblems('    hero: $value'), [
+          'layer1 illustrations.files.hero: $expected',
+        ]);
+      });
+    }
+
+    test('an illustration pair half that breaks the rule is invalid_asset at '
+        'the half', () {
+      const problem =
+          'layer1 illustrations.files.team.dark: expected a path ending in '
+          '.svg, got "b.png" [invalid_asset]';
+      expect(_illustrationProblems('    team: { light: a.svg, dark: b.png }'), [
+        problem,
+      ]);
+    });
+
+    test('a pair lacking dark is required at its path', () {
+      expect(_illustrationProblems('    team: { light: a.svg }'), [
+        'layer1 illustrations.files.team.dark: required [required]',
+      ]);
+    });
+
+    test('a pair half that is no string is invalid_asset at the half', () {
+      const problem =
+          'layer1 illustrations.files.team.light: expected a path, got 12 '
+          '[invalid_asset]';
+      expect(_illustrationProblems('    team: { light: 12, dark: b.svg }'), [
+        problem,
+      ]);
+    });
+
+    test('a layer pair with only light after a layer pair is required at its '
+        'own dark, never filled from the lower layer', () {
+      final (_, errors) = _read([
+        _illustrationLayer(
+          '    team: { light: images/a.svg, dark: images/a-dark.svg }',
+        ),
+        _illustrationLayer('    team: { light: images/b.svg }'),
+      ], base: _baseWithIllustrations);
+
+      expect(problems(errors), [
+        'layer2 illustrations.files.team.dark: required [required]',
+      ]);
+    });
+
+    test('a role neither hex nor alias is expected_color at its path', () {
+      final (_, errors) = _read([
+        _rolesLayer('    ink: red'),
+      ], base: _baseWithIllustrations);
+
+      const problem =
+          'layer1 illustrations.roles.ink: expected "#RRGGBB" or "#RRGGBBAA", '
+          'got "red" [expected_color]';
+      expect(problems(errors), [problem]);
+    });
+
+    test('each role reads as a fixed color or a color set reference', () {
+      final (plain, errors) = _plain([
+        _rolesLayer(
+          '    ink: "{color.brand.normal}"\n'
+          '    accent: "{palette.brand.600}"\n'
+          '    fill: "{transparent.black.12}"',
+        ),
+      ], base: _baseWithIllustrations);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        plain.illustrationRoles,
+        const StratumIllustrationRolesConfig(
+          ink: StratumSetLayerColor('brand.normal'),
+          accent: StratumFixedLayerColor(0xFF2563EB),
+          fill: StratumFixedLayerColor(0x1F000000),
+        ),
+      );
+    });
   });
 
   group('readThemeValues extensions and typography', () {

@@ -1,4 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_roles_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
@@ -29,6 +31,8 @@ final class PlainThemeConfig {
     required this.blur,
     required this.system,
     required this.focus,
+    required this.illustrationFiles,
+    required this.illustrationRoles,
     required this.defaultWidgetSize,
     required this.ladders,
     required this.extensions,
@@ -68,6 +72,14 @@ final class PlainThemeConfig {
   /// value: a [PlainColor] or a width or gap in logical pixels; a
   /// key whose value failed is missing.
   final Map<String, Map<String, Object>> focus;
+
+  /// Each `illustrations.files` entry by its name; empty when no layer sets
+  /// the group.
+  final Map<String, StratumIllustrationFile> illustrationFiles;
+
+  /// The `illustrations.roles` colors, each a fixed color or a reference to
+  /// a token that each color set resolves on its own.
+  final StratumIllustrationRolesConfig illustrationRoles;
 
   /// The `component.default-size` value: the widget size every window size
   /// reads.

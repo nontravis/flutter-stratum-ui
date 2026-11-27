@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/focus_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_roles_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/resolve_aliases.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
@@ -82,6 +84,8 @@ final class _Read {
       blur: frozenMap(_effectNumbers(tree['blur'], 'blur')),
       system: _system(tree['system']),
       focus: _focus(tree['focus']),
+      illustrationFiles: _illustrationFiles(tree['illustrations']),
+      illustrationRoles: _illustrationRoles(tree['illustrations']),
       defaultWidgetSize: component.defaultSize,
       ladders: component.ladders,
       extensions: _extensions(tree['extensions']),
@@ -147,16 +151,7 @@ final class _Read {
   StratumThemeAsset? _asset(String path, Object? value) {
     if (value == null || value == '') return null;
     final relative = _reader.string(value, path);
-    if (relative == null) return null;
-    if (relative.startsWith('/') || relative.split('/').contains('..')) {
-      _reader.report(
-        StratumThemeErrorCode.invalidAsset,
-        path,
-        'expected a path inside the theme folder, got '
-        '${ThemeReader.show(relative)}',
-      );
-      return null;
-    }
+    if (relative == null || !_isInsideFolder(path, relative)) return null;
     final file = relative.split('/').last;
     final dot = file.lastIndexOf('.');
     final kind = dot < 0
@@ -172,6 +167,135 @@ final class _Read {
       return null;
     }
     return StratumThemeAsset(kind: kind, path: '${_folderOf(path)}/$relative');
+  }
+
+  /// Whether [relative] is a path inside the theme folder, with no leading
+  /// `/` and no `..` segment; reports `invalid_asset` at [path] when it is
+  /// not.
+  bool _isInsideFolder(String path, String relative) {
+    if (!relative.startsWith('/') && !relative.split('/').contains('..')) {
+      return true;
+    }
+    _reader.report(
+      StratumThemeErrorCode.invalidAsset,
+      path,
+      'expected a path inside the theme folder, got '
+      '${ThemeReader.show(relative)}',
+    );
+    return false;
+  }
+
+  /// The `illustrations.files` group: each name to a path or a light and
+  /// dark pair. The `illustrations.roles` group is read by
+  /// [_illustrationRoles].
+  Map<String, StratumIllustrationFile> _illustrationFiles(Object? value) {
+    final group = _reader.map(value, 'illustrations', required: false);
+    final files = _reader.map(
+      group?['files'],
+      'illustrations.files',
+      required: false,
+    );
+    return frozenMap({
+      for (final MapEntry(key: name, value: file)
+          in (files ?? const <String, Object?>{}).entries)
+        name: ?_illustrationFile('illustrations.files.$name', file),
+    });
+  }
+
+  StratumIllustrationFile? _illustrationFile(String path, Object? value) {
+    switch (value) {
+      case String():
+        final file = _illustrationPath(path, value);
+        return file == null ? null : StratumIllustrationFile.single(file);
+      case Map<String, Object?>():
+        final light = _illustrationPair(path, value, 'light');
+        final dark = _illustrationPair(path, value, 'dark');
+        return light == null || dark == null
+            ? null
+            : StratumIllustrationFile.pair(light: light, dark: dark);
+      default:
+        return _notAnIllustration(
+          path,
+          value,
+          'a path or a light and dark pair',
+        );
+    }
+  }
+
+  /// Reports `invalid_asset` at [path] for a [value] that is not [expected];
+  /// always null.
+  T? _notAnIllustration<T extends Object>(
+    String path,
+    Object? value,
+    String expected,
+  ) {
+    _reader.report(
+      StratumThemeErrorCode.invalidAsset,
+      path,
+      'expected $expected, got ${ThemeReader.show(value)}',
+    );
+    return null;
+  }
+
+  /// The [half] (`light` or `dark`) of the pair at [path] as an asset key;
+  /// reports `required` at the half when [pair] lacks it.
+  String? _illustrationPair(
+    String path,
+    Map<String, Object?> pair,
+    String half,
+  ) {
+    final halfPath = '$path.$half';
+    switch (pair[half]) {
+      case null:
+        _reader.report(StratumThemeErrorCode.required, halfPath, 'required');
+        return null;
+      case final String relative:
+        return _illustrationPath(halfPath, relative);
+      case final other:
+        return _notAnIllustration(halfPath, other, 'a path');
+    }
+  }
+
+  /// [relative] at [path] as an asset key, the folder of the file that set
+  /// it, a single `/`, then [relative]; null, after reporting
+  /// `invalid_asset`, when it breaks the path rule or does not end in
+  /// `.svg`, in any case.
+  String? _illustrationPath(String path, String relative) {
+    if (!_isInsideFolder(path, relative)) return null;
+    if (!relative.toLowerCase().endsWith('.svg')) {
+      _reader.report(
+        StratumThemeErrorCode.invalidAsset,
+        path,
+        'expected a path ending in .svg, got ${ThemeReader.show(relative)}',
+      );
+      return null;
+    }
+    return '${_folderOf(path)}/$relative';
+  }
+
+  /// The role colors a theme without the `illustrations` group reads: only a
+  /// base that omits the group lacks a role, since the package default holds
+  /// all three, and no widget paints from a theme that omits the group.
+  static const _noRole = StratumFixedLayerColor(0);
+
+  /// The `illustrations.roles` group: each of `ink`, `accent`, and `fill`
+  /// read as a shadow layer color is.
+  StratumIllustrationRolesConfig _illustrationRoles(Object? value) {
+    final group = _reader.map(value, 'illustrations', required: false);
+    final roles = _reader.map(
+      group?['roles'],
+      'illustrations.roles',
+      required: false,
+    );
+    StratumLayerColor role(String name) =>
+        roles == null || !roles.containsKey(name)
+        ? _noRole
+        : _layerColor('illustrations.roles.$name', roles[name]) ?? _noRole;
+    return StratumIllustrationRolesConfig(
+      ink: role('ink'),
+      accent: role('accent'),
+      fill: role('fill'),
+    );
   }
 
   /// The `component` group: the default widget size and the

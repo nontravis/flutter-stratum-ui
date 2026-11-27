@@ -20,6 +20,35 @@ import '../theme_fixtures.dart';
   return (resolveThemeAliases(merged, checked.schema, errors), errors);
 }
 
+/// [baseYaml] with the default `illustrations` group: no files, three roles.
+final String _illustrationBase = baseYaml.replaceFirst(
+  'extensions: {}',
+  'illustrations:\n'
+      '  files: {}\n'
+      '  roles:\n'
+      '    ink: "#111111"\n'
+      '    accent: "#2563EB"\n'
+      '    fill: "#F5F6F7"\n'
+      'extensions: {}',
+);
+
+/// A layer file with the `v2.2` `$schema` line whose `illustrations.roles`
+/// sets `ink` to [ink].
+String _roleLayer(String ink) =>
+    '\$schema: stratum-theme/v2.2.0\nillustrations:\n  roles:\n'
+    '    ink: "$ink"';
+
+/// Runs stages 1 to 4 on the illustration base and [layers].
+(ResolvedTheme, ThemeErrors) _resolveIllustrations(List<String> layers) {
+  final all = sources(layers, base: _illustrationBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  final checked = checkThemeKeys(roots, errors);
+  final merged = mergeThemes(checked, errors);
+  return (resolveThemeAliases(merged, checked.schema, errors), errors);
+}
+
 /// The value at the dotted [path] of [tree].
 Object? _at(Map<String, Object?> tree, String path) {
   Object? node = tree;
@@ -453,6 +482,68 @@ shadow:
           '[alias_cycle]';
       expect(problems(errors), [expected]);
       expect(resolved.failed, containsAll(['blur.1', 'blur.2']));
+    });
+  });
+
+  group('resolveThemeAliases illustration roles', () {
+    test('a role color alias resolves in each color set, so it stays a '
+        'reference to a path every set holds', () {
+      final (resolved, errors) = _resolveIllustrations([
+        _roleLayer('{color.brand.normal}'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        _at(resolved.tree, 'illustrations.roles.ink'),
+        '{color.brand.normal}',
+      );
+      expect(resolved.chains.containsKey('illustrations.roles.ink'), isFalse);
+      expect(resolved.failed, isEmpty);
+    });
+
+    final failures = <(String, String, String)>[
+      (
+        'a role alias naming a non-color is alias_not_token',
+        '{space.md}',
+        'alias_not_token: "{space.md}" names a space token, not a color',
+      ),
+      (
+        'a role alias naming a path some set lacks is unknown_alias',
+        '{color.shadow.tertiary}',
+        'unknown_alias: "{color.shadow.tertiary}" names no token',
+      ),
+      (
+        'a role alias with a set name is unknown_alias',
+        '{color.light.brand.normal}',
+        'unknown_alias: "{color.light.brand.normal}" names no token',
+      ),
+    ];
+    for (final (name, alias, expected) in failures) {
+      test(name, () {
+        final (resolved, errors) = _resolveIllustrations([_roleLayer(alias)]);
+        final error = errors.sorted.single;
+
+        expect('${error.code.key}: ${error.message}', expected);
+        expect(error.path, 'illustrations.roles.ink');
+        expect(error.source, 'layer1');
+        expect(resolved.failed, contains('illustrations.roles.ink'));
+      });
+    }
+
+    test('a role accepts palette and transparent targets', () {
+      const layerYaml =
+          '\$schema: stratum-theme/v2.2.0\nillustrations:\n  roles:\n'
+          '    ink: "{palette.brand.600}"\n'
+          '    fill: "{transparent.black.12}"';
+      final (resolved, errors) = _resolveIllustrations([layerYaml]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(resolved.tree, 'illustrations.roles.ink'), '#2563EB');
+      expect(
+        _at(resolved.tree, 'illustrations.roles.fill'),
+        transparentColors['black']!['12'],
+      );
+      expect(resolved.chains['illustrations.roles.ink'], ['palette.brand.600']);
     });
   });
 }

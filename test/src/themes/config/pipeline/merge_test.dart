@@ -24,6 +24,35 @@ Object? _at(Map<String, Object?> tree, String path) {
   return node;
 }
 
+/// [baseYaml] with the default `illustrations` group: one single file, one
+/// pair, and three roles.
+final String _illustrationBase = baseYaml.replaceFirst(
+  'extensions: {}',
+  'illustrations:\n'
+      '  files:\n'
+      '    hero: hero.svg\n'
+      '    team: { light: team.svg, dark: team-dark.svg }\n'
+      '  roles:\n'
+      '    ink: "#111111"\n'
+      '    accent: "#2563EB"\n'
+      '    fill: "#F5F6F7"\n'
+      'extensions: {}',
+);
+
+/// A layer file with the `v2.2` `$schema` line.
+String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
+
+/// Runs stages 1 to 3 on the illustration base and [layers].
+MergedTheme _mergeIllustrations(List<String> layers) {
+  final all = sources(layers, base: _illustrationBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  final merged = mergeThemes(checkThemeKeys(roots, errors), errors);
+  expect(problems(errors), isEmpty, reason: 'stages 2 and 3');
+  return merged;
+}
+
 /// Runs stages 1 to 3 on the component base and [layers].
 MergedTheme _mergeComponent(List<String> layers) {
   final all = sources(layers, base: componentBaseYaml);
@@ -244,6 +273,63 @@ color:
       });
       expect(merged.origins['component.caret.side.medium']?.source, 1);
       expect(merged.origins['component.caret.side.tiny']?.source, 0);
+    });
+  });
+
+  group('mergeThemes illustrations', () {
+    test('an app pair overrides a default single file as one value', () {
+      final merged = _mergeIllustrations([
+        _layerV22(
+          'illustrations:\n  files:\n'
+          '    hero: { light: a.svg, dark: b.svg }',
+        ),
+      ]);
+
+      expect(_at(merged.tree, 'illustrations.files.hero'), {
+        'light': 'a.svg',
+        'dark': 'b.svg',
+      });
+      expect(merged.origins['illustrations.files.hero']?.source, 1);
+    });
+
+    test('an app pair overrides a default pair as one value', () {
+      final merged = _mergeIllustrations([
+        _layerV22('illustrations:\n  files:\n    team: { light: a.svg }'),
+      ]);
+
+      expect(_at(merged.tree, 'illustrations.files.team'), {'light': 'a.svg'});
+    });
+
+    test('an app single file overrides a default pair as one value', () {
+      final merged = _mergeIllustrations([
+        _layerV22('illustrations:\n  files:\n    team: a.svg'),
+      ]);
+
+      expect(_at(merged.tree, 'illustrations.files.team'), 'a.svg');
+    });
+
+    test('a name only the default theme sets stays beside an app name', () {
+      final merged = _mergeIllustrations([
+        _layerV22('illustrations:\n  files:\n    other: o.svg'),
+      ]);
+
+      expect(_at(merged.tree, 'illustrations.files'), {
+        'hero': 'hero.svg',
+        'team': {'light': 'team.svg', 'dark': 'team-dark.svg'},
+        'other': 'o.svg',
+      });
+    });
+
+    test('illustrations.roles merges per role key', () {
+      final merged = _mergeIllustrations([
+        _layerV22('illustrations:\n  roles:\n    ink: "#000000"'),
+      ]);
+
+      expect(_at(merged.tree, 'illustrations.roles'), {
+        'ink': '#000000',
+        'accent': '#2563EB',
+        'fill': '#F5F6F7',
+      });
     });
   });
 }

@@ -1,10 +1,13 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'remote/remote_test_zip.dart';
 import 'theme_runtime_fakes.dart';
 
 const _fallbackLog =
@@ -16,6 +19,66 @@ const _missingFontLog =
     '"assets/themes/brand/fonts/DBHeavent-Regular.ttf" is not in the asset '
     'bundle; add "- assets/themes/brand/fonts/" under flutter: assets: in '
     'pubspec.yaml';
+
+const _schemaV22 = r'$schema: stratum-theme/v2.2.0';
+
+const _artBody = '''
+illustrations:
+  files:
+    mark: art/mark.svg
+    scene: { light: art/scene-light.svg, dark: art/scene-dark.svg }''';
+
+const _markSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10" width="30" '
+    'height="10"><rect width="10" height="10" fill="#000000"/></svg>';
+
+const Map<String, String> _artTexts = {
+  'art/mark.svg': _markSvg,
+  'art/scene-light.svg': _markSvg,
+  'art/scene-dark.svg': _markSvg,
+};
+
+/// The asset key of the file [name] of the app theme [id].
+String _artKey(String id, String name) => 'assets/themes/$id/$name';
+
+/// The remote theme [id], whose zip names [_artBody] and holds its files.
+StratumRemoteTheme _artZip(String id) {
+  final bytes = buildZip([
+    ZipEntryFixture('theme.yaml', utf8.encode('$_schemaV22\n$_artBody')),
+    for (final MapEntry(:key, :value) in _artTexts.entries)
+      ZipEntryFixture(key, utf8.encode(value)),
+  ]);
+  return StratumRemoteTheme(id: id, bytes: bytes, checksum: checksumOf(bytes));
+}
+
+/// A bundle that also serves the illustration files of the themes in
+/// [art] (theme id to file name to text), and holds them as [hold] does.
+class _ArtBundle extends FakeThemeBundle {
+  new({super.themes, this.art = const {}});
+
+  final Map<String, Map<String, String>> art;
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async {
+    for (final MapEntry(key: id, value: files) in art.entries) {
+      for (final MapEntry(key: name, value: text) in files.entries) {
+        if (key != 'assets/themes/$id/$name') continue;
+        reads[key] = (reads[key] ?? 0) + 1;
+        await hold[key]?.future;
+        return text;
+      }
+    }
+    return super.loadString(key, cache: cache);
+  }
+}
+
+/// An app theme that names one single illustration and one pair.
+String _artTheme() => '$_schemaV22\n$_artBody';
+
+_ArtBundle _artBundle(Set<String> ids) => _ArtBundle(
+  themes: {for (final id in ids) id: _artTheme()},
+  art: {for (final id in ids) id: _artTexts},
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -784,6 +847,359 @@ typography:
         expect(controller!.activeId, 'brand');
         expect(done, isTrue);
       });
+    });
+  });
+
+  group('illustration art', () {
+    setUp(IllustrationArtCache.reset);
+    tearDown(IllustrationArtCache.reset);
+
+    test('preload parses each named illustration for both base color sets '
+        'before the start theme is active', () async {
+      final (controller, _) = await startController(
+        _artBundle({'brand'}),
+        initialThemeId: 'brand',
+      );
+      final light = controller.themes.light.illustrationRoles;
+      final dark = controller.themes
+          .pick(dark: true, highContrast: false)
+          .illustrationRoles;
+
+      expect(light, isNot(dark));
+      expect(
+        IllustrationArtCache.art(_artKey('brand', 'art/mark.svg'), light),
+        isNotNull,
+      );
+      expect(
+        IllustrationArtCache.art(_artKey('brand', 'art/mark.svg'), dark),
+        isNotNull,
+      );
+      for (final half in ['art/scene-light.svg', 'art/scene-dark.svg']) {
+        expect(
+          IllustrationArtCache.art(_artKey('brand', half), null),
+          isNotNull,
+        );
+      }
+    });
+
+    test('a pair whose halves name one file reads it once', () async {
+      final bundle = _ArtBundle(
+        themes: {
+          'brand':
+              '$_schemaV22\nillustrations:\n  files:\n'
+              '    scene: { light: art/same.svg, dark: art/same.svg }',
+        },
+        art: {
+          'brand': {'art/same.svg': _markSvg},
+        },
+      );
+
+      await startController(bundle, initialThemeId: 'brand');
+
+      final key = _artKey('brand', 'art/same.svg');
+      expect(bundle.reads[key], 1);
+      expect(IllustrationArtCache.art(key, null), isNotNull);
+    });
+
+    test("a zip-installed start theme's art parses from the overlay "
+        'bundle', () async {
+      final controller = await StratumThemeController.preload(
+        bundle: _artBundle({}),
+        initialThemeId: 'brand',
+        remoteThemes: [_artZip('brand')],
+      );
+      addTearDown(controller.dispose);
+      final single = controller.themes.light.illustrationFiles['mark']!;
+      final key = (single as StratumSingleIllustrationFile).path;
+
+      expect(key, startsWith('stratum-remote/brand/'));
+      expect(
+        IllustrationArtCache.art(
+          key,
+          controller.themes.light.illustrationRoles,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('an illustration that fails to parse never fails preload', () async {
+      final logs = captureDebugPrint();
+      final bundle = _ArtBundle(
+        themes: {'brand': _artTheme()},
+        art: {
+          'brand': {..._artTexts, 'art/mark.svg': 'not an svg'},
+        },
+      );
+
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+
+      final key = _artKey('brand', 'art/mark.svg');
+      expect(controller.activeId, 'brand');
+      expect(
+        IllustrationArtCache.failed(
+          key,
+          controller.themes.light.illustrationRoles,
+        ),
+        isTrue,
+      );
+      expect(
+        IllustrationArtCache.art(
+          key,
+          controller.themes.light.illustrationRoles,
+        ),
+        isNull,
+      );
+      expect(logs.any((line) => line.contains('illustration $key')), isTrue);
+    });
+
+    test('an illustration the bundle lacks never fails preload', () async {
+      captureDebugPrint();
+      final (controller, _) = await startController(
+        FakeThemeBundle(themes: {'brand': _artTheme()}),
+        initialThemeId: 'brand',
+      );
+
+      expect(controller.activeId, 'brand');
+      expect(
+        IllustrationArtCache.failed(
+          _artKey('brand', 'art/mark.svg'),
+          controller.themes.light.illustrationRoles,
+        ),
+        isTrue,
+      );
+    });
+
+    test("switchTo keeps the current theme until the new theme's art is "
+        'parsed', () async {
+      final bundle = _artBundle({'brand'});
+      final (controller, changes) = await startController(bundle);
+      var notified = 0;
+      controller.addListener(() => notified++);
+      final release = bundle.hold[_artKey('brand', 'art/mark.svg')] =
+          Completer<void>();
+
+      final switching = controller.switchTo('brand');
+      await pumpEventQueue();
+
+      expect(controller.activeId, 'default');
+      expect(notified, 0);
+      release.complete();
+      await switching;
+      expect(controller.activeId, 'brand');
+      expect(changes, ['brand']);
+      expect(
+        IllustrationArtCache.art(
+          _artKey('brand', 'art/mark.svg'),
+          controller.themes.light.illustrationRoles,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('an overtaken switch drops its art result', () async {
+      final bundle = _artBundle({'brand'});
+      final (controller, _) = await startController(bundle);
+      final release = bundle.hold[_artKey('brand', 'art/mark.svg')] =
+          Completer<void>();
+
+      final first = controller.switchTo('brand');
+      await pumpEventQueue();
+      await controller.switchTo('default');
+      release.complete();
+      await first;
+
+      expect(controller.activeId, 'default');
+      for (final name in _artTexts.keys) {
+        expect(IllustrationArtCache.sizeOf(_artKey('brand', name)), isNull);
+      }
+    });
+
+    test("an overtaken switch's end keeps the art a later switch is still "
+        'parsing', () async {
+      final bundle = _artBundle({'brand', 'night'});
+      final (controller, _) = await startController(bundle);
+      final releaseBrand = bundle.hold[_artKey('brand', 'art/mark.svg')] =
+          Completer<void>();
+      final releaseNight = bundle.hold[_artKey('night', 'art/mark.svg')] =
+          Completer<void>();
+
+      final first = controller.switchTo('brand');
+      await pumpEventQueue();
+      final second = controller.switchTo('night');
+      await pumpEventQueue();
+      releaseBrand.complete();
+      await first;
+      releaseNight.complete();
+      await second;
+
+      expect(controller.activeId, 'night');
+      expect(
+        IllustrationArtCache.art(
+          _artKey('night', 'art/mark.svg'),
+          controller.themes.light.illustrationRoles,
+        ),
+        isNotNull,
+      );
+      expect(
+        IllustrationArtCache.sizeOf(_artKey('brand', 'art/mark.svg')),
+        isNull,
+      );
+    });
+
+    test("the outgoing theme's art stays parsed until the new theme "
+        'applies', () async {
+      final bundle = _artBundle({'brand', 'night'});
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+      final brand = _artKey('brand', 'art/mark.svg');
+      final night = _artKey('night', 'art/mark.svg');
+      final release = bundle.hold[night] = Completer<void>();
+
+      final switching = controller.switchTo('night');
+      await pumpEventQueue();
+
+      final roles = controller.themes.light.illustrationRoles;
+      expect(IllustrationArtCache.art(brand, roles), isNotNull);
+      release.complete();
+      await switching;
+      expect(IllustrationArtCache.sizeOf(brand), isNull);
+      expect(IllustrationArtCache.sizeOf(night), isNotNull);
+    });
+
+    test("a failed switch keeps the active theme's art", () async {
+      final bundle = _ArtBundle(
+        themes: {'brand': _artTheme(), 'bad': brokenTheme()},
+        art: {'brand': _artTexts},
+      );
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+
+      await expectLater(
+        controller.switchTo('bad'),
+        throwsA(isA<StratumThemeFormatException>()),
+      );
+
+      final key = _artKey('brand', 'art/mark.svg');
+      expect(
+        IllustrationArtCache.art(
+          key,
+          controller.themes.light.illustrationRoles,
+        ),
+        isNotNull,
+      );
+    });
+
+    test("a switch releases the replaced theme's role sets of a file both "
+        'themes use', () async {
+      String inked(String ink) =>
+          '$_schemaV22\nillustrations:\n  roles:\n    ink: "$ink"';
+      final bundle = _ArtBundle(
+        themes: {
+          'default':
+              '$_schemaV22\nillustrations:\n  files:\n    mark: art/mark.svg',
+          'brand': inked('#AA0000'),
+          'night': inked('#00AA00'),
+        },
+        art: {
+          'default': {'art/mark.svg': _markSvg},
+        },
+      );
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+      final key = _artKey('default', 'art/mark.svg');
+      final brand = controller.themes.light.illustrationRoles;
+      expect(IllustrationArtCache.art(key, brand), isNotNull);
+
+      await controller.switchTo('night');
+
+      final night = controller.themes.light.illustrationRoles;
+      expect(night, isNot(brand));
+      expect(IllustrationArtCache.art(key, night), isNotNull);
+      expect(IllustrationArtCache.art(key, brand), isNull);
+    });
+
+    test('dispose releases the art of the active theme and of a switch '
+        'still parsing', () async {
+      final bundle = _artBundle({'brand', 'night'});
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+      final release = bundle.hold[_artKey('night', 'art/mark.svg')] =
+          Completer<void>();
+
+      final switching = controller.switchTo('night');
+      await pumpEventQueue();
+      controller.dispose();
+      release.complete();
+      await switching;
+
+      for (final id in ['brand', 'night']) {
+        expect(
+          IllustrationArtCache.sizeOf(_artKey(id, 'art/mark.svg')),
+          isNull,
+        );
+      }
+    });
+
+    test('a preload that fails leaves no art behind', () async {
+      final saved = GoogleFontsLookup.family;
+      GoogleFontsLookup.family = (name, {required weight, required style}) =>
+          throw StateError('no google fonts');
+      addTearDown(() => GoogleFontsLookup.family = saved);
+
+      await expectLater(
+        StratumThemeController.preload(
+          initialThemeId: 'brand',
+          bundle: _artBundle({'brand'}),
+        ),
+        throwsStateError,
+      );
+      await pumpEventQueue();
+
+      expect(
+        IllustrationArtCache.sizeOf(_artKey('brand', 'art/mark.svg')),
+        isNull,
+      );
+    });
+
+    test('switch back to an earlier theme parses its art again before it '
+        'applies', () async {
+      final bundle = _artBundle({'brand'});
+      final (controller, _) = await startController(
+        bundle,
+        initialThemeId: 'brand',
+      );
+      final key = _artKey('brand', 'art/mark.svg');
+      await controller.switchTo('default');
+      expect(IllustrationArtCache.sizeOf(key), isNull);
+      final release = bundle.hold[key] = Completer<void>();
+
+      final back = controller.switchTo('brand');
+      await pumpEventQueue();
+
+      expect(controller.activeId, 'default');
+      expect(IllustrationArtCache.sizeOf(key), isNull);
+      release.complete();
+      await back;
+      expect(controller.activeId, 'brand');
+      expect(bundle.reads[key], 2);
+      expect(
+        IllustrationArtCache.art(
+          key,
+          controller.themes.light.illustrationRoles,
+        ),
+        isNotNull,
+      );
     });
   });
 

@@ -27,6 +27,30 @@ List<String> _problems(String body) => problems(_check([layer(body)]).$2);
   return (checkThemeKeys(roots, errors), errors);
 }
 
+/// [baseYaml] with the default `illustrations` group: no files, three roles.
+final String _illustrationBase = baseYaml.replaceFirst(
+  'extensions: {}',
+  'illustrations:\n'
+      '  files: {}\n'
+      '  roles:\n'
+      '    ink: "#111111"\n'
+      '    accent: "#2563EB"\n'
+      '    fill: "#F5F6F7"\n'
+      'extensions: {}',
+);
+
+/// A layer file with the `v2.2` `$schema` line.
+String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
+
+/// Runs stages 1 and 2 on the illustration base and [layers].
+(CheckedThemes, ThemeErrors) _checkIllustrations(List<String> layers) {
+  final all = sources(layers, base: _illustrationBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 void main() {
   group('checkThemeKeys the v2.1 animation keys', () {
     for (final key in ['presence', 'swap']) {
@@ -72,6 +96,72 @@ void main() {
 
     test('a v2.0 layer without the keys passes', () {
       expect(_problems('animation:\n  reverseDuration: 50%'), isEmpty);
+    });
+  });
+
+  group('checkThemeKeys the v2.2 illustrations group', () {
+    test(
+      'a v2.1 file setting illustrations is unknown_key at illustrations',
+      () {
+        final (checked, errors) = _checkIllustrations([
+          layerV21('illustrations:\n  files: {}'),
+        ]);
+
+        expect(problems(errors), [
+          'layer1 illustrations: unknown key "illustrations" [unknown_key]',
+        ]);
+        expect(checked.files.last.tree, isNot(contains('illustrations')));
+      },
+    );
+
+    test('a v2.2 file takes any illustration name', () {
+      final (checked, errors) = _checkIllustrations([
+        _layerV22(
+          'illustrations:\n'
+          '  files:\n'
+          '    hero: images/hero.svg\n'
+          '    team: { light: images/team.svg, dark: images/team-dark.svg }',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['illustrations'], {
+        'files': {
+          'hero': 'images/hero.svg',
+          'team': {'light': 'images/team.svg', 'dark': 'images/team-dark.svg'},
+        },
+      });
+    });
+
+    test('an illustration pair key other than light and dark is unknown_key '
+        'at its path', () {
+      final (checked, errors) = _checkIllustrations([
+        _layerV22(
+          'illustrations:\n'
+          '  files:\n'
+          '    team: { light: a.svg, dark: b.svg, mono: c.svg }',
+        ),
+      ]);
+
+      const problem =
+          'layer1 illustrations.files.team.mono: unknown key "mono" '
+          '[unknown_key]';
+      expect(problems(errors), [problem]);
+      expect(checked.files.last.tree['illustrations'], {
+        'files': {
+          'team': {'light': 'a.svg', 'dark': 'b.svg'},
+        },
+      });
+    });
+
+    test('an illustrations.roles key the default lacks is unknown_key', () {
+      final (_, errors) = _checkIllustrations([
+        _layerV22('illustrations:\n  roles:\n    shadow: "#000000"'),
+      ]);
+
+      expect(problems(errors), [
+        'layer1 illustrations.roles.shadow: unknown key "shadow" [unknown_key]',
+      ]);
     });
   });
 

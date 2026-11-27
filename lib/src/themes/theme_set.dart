@@ -36,12 +36,13 @@ abstract class StratumThemeSet with _$StratumThemeSet {
   const new _();
 
   /// One data per color set of [config]; every other group is shared by
-  /// the four, but `shadow`, whose colors each data takes from its own
-  /// set, and `system` and `focus`, whose set of the same name each data
-  /// takes, and fields no yaml group fills take the package defaults.
-  /// Throws an [ArgumentError] that names the first token path the
-  /// generated classes read and [config] lacks, a shadow layer's color
-  /// path its set lacks, or a `system` or `focus` set [config] lacks.
+  /// the four, but `shadow` and `illustrations.roles`, whose colors each data
+  /// takes from its own set, and `system` and `focus`, whose set of the same
+  /// name each data takes, and fields no yaml group fills take the package
+  /// defaults. Throws an [ArgumentError] that names the first token path the
+  /// generated classes read and [config] lacks, a shadow layer's color path
+  /// or an illustration role's path its set lacks, or a `system` or `focus`
+  /// set [config] lacks.
   factory fromConfig(StratumThemeConfig config) {
     final colors = config.color;
     final lightColor = StratumColorTokens.fromMap(colors.light);
@@ -108,6 +109,11 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       blur: blur,
       systemStyle: systemStyle,
       focus: focusTokens,
+      illustrationRoles: convertIllustrationRoles(
+        config.illustrationRoles,
+        setColors,
+      ),
+      illustrationFiles: config.illustrationFiles,
     );
     return StratumThemeSet(
       light: data(

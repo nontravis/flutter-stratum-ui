@@ -59,12 +59,21 @@ void main() {
     );
   });
 
-  test('the default theme keeps its schema version after the color export', () {
-    const kept = 'stratum-theme/v2.1.0';
+  test('the default theme declares v2.2.0, an empty illustrations.files, and '
+      'the three roles', () {
+    const declared = 'stratum-theme/v2.2.0';
     final document = loadYaml(text) as YamlMap;
+    final illustrations = document['illustrations'] as YamlMap;
 
-    expect(document[r'$schema'], kept);
-    expect(StratumSchemaVersion.current.toString(), kept);
+    expect(document[r'$schema'], declared);
+    expect(StratumSchemaVersion.current.toString(), declared);
+    expect(illustrations['files'], isEmpty);
+    expect(Map<Object?, Object?>.of(illustrations['roles'] as YamlMap), {
+      'ink': '{color.text.default.primary}',
+      'accent': '{color.brand.normal}',
+      'fill': '{color.background.default.surface}',
+    });
+    expect(config.illustrationFiles, isEmpty);
   });
 
   group('each key dropped from the default theme is refused at its path', () {

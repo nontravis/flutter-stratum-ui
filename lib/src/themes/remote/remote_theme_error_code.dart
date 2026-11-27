@@ -31,8 +31,14 @@ enum StratumRemoteThemeErrorCode {
   /// The theme file has problems; wraps `StratumThemeFormatException`.
   themeFormat,
 
-  /// A font file or asset file the theme file names is not in the zip.
-  missingEntry;
+  /// A font file, asset file, or illustration file the theme file names is
+  /// not in the zip.
+  missingEntry,
+
+  /// An illustration file the theme file names breaks an install rule: it
+  /// is over 1 MiB, nests over 64 elements, holds an `<image>`, `<script>`,
+  /// or `<style>` element, or holds an `href` that points outside the file.
+  unsafeIllustration;
 
   static final _capital = RegExp('[A-Z]');
 
@@ -54,8 +60,8 @@ final class RemoteThemeFailure implements Exception {
   final String message;
 
   /// The entry path as the zip holds it, for `unsafeEntryPath`,
-  /// `missingEntry`, and a path held twice: untrusted text, escaped before
-  /// it is logged or shown.
+  /// `missingEntry`, `unsafeIllustration`, and a path held twice: untrusted
+  /// text, escaped before it is logged or shown.
   final String? path;
 
   /// The measured count or size, for `archiveTooLarge`.

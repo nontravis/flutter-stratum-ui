@@ -1,5 +1,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
@@ -42,6 +45,40 @@ StratumRemoteTheme _zip(String id, {String body = _font}) => remoteTheme(
   },
 );
 
+const _artBody = 'illustrations:\n  files:\n    mark: art/mark.svg';
+
+const _markSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10" width="30" '
+    'height="10"><rect width="10" height="10" fill="#000000"/></svg>';
+
+StratumRemoteTheme _artZip(String id, {String svg = _markSvg}) => remoteTheme(
+  id,
+  schemaLine: r'$schema: stratum-theme/v2.2.0',
+  body: _artBody,
+  files: {'art/mark.svg': utf8.encode(svg)},
+);
+
+/// A zip of [id] that names the art `mark` and one font, so an install of it
+/// waits on a font load while the art parses.
+StratumRemoteTheme _artFontZip(String id) => remoteTheme(
+  id,
+  schemaLine: r'$schema: stratum-theme/v2.2.0',
+  body: '$_font\n$_artBody',
+  files: {
+    'fonts/Prompt-Regular.ttf': [1, 2, 3],
+    'art/mark.svg': utf8.encode(_markSvg),
+  },
+);
+
+/// The asset key of the single illustration `mark` on screen.
+String _markKey(StratumThemeController controller) =>
+    (controller.themes.light.illustrationFiles['mark']!
+            as StratumSingleIllustrationFile)
+        .path;
+
+StratumIllustrationRoles _roles(StratumThemeController controller) =>
+    controller.themes.light.illustrationRoles;
+
 Future<(StratumThemeController, List<String>)> _start(
   RemoteFakeBundle bundle, {
   String? initialThemeId,
@@ -66,7 +103,9 @@ void main() {
     useSyncParse();
     loads = recordRemoteFontLoads();
     recordRemoteGoogleFonts();
+    IllustrationArtCache.reset();
   });
+  tearDown(IllustrationArtCache.reset);
 
   test('an install of a new id registers '
       'with no repaint and no callback; a switch shows its fonts', () async {
@@ -729,5 +768,213 @@ void main() {
     expect(_fontKeys(controller), isNot(contains('old-mark')));
     expect(notified, 1);
     expect(changes, isEmpty);
+  });
+
+  group('illustration art of an install of the on-screen id', () {
+    test(
+      'installing the on-screen id parses its art before the swap',
+      () async {
+        final (controller, _) = await _start(RemoteFakeBundle());
+        await controller.install(_artZip('brand'));
+        await controller.switchTo('brand');
+        final firstKey = _markKey(controller);
+        final atSwap = <Object?>[];
+        controller.addListener(() {
+          atSwap.add(
+            IllustrationArtCache.art(_markKey(controller), _roles(controller)),
+          );
+        });
+
+        await controller.install(_artZip('brand'));
+
+        final key = _markKey(controller);
+        expect(key, isNot(firstKey));
+        expect(atSwap, hasLength(1));
+        expect(atSwap.single, isNotNull);
+        expect(IllustrationArtCache.art(key, _roles(controller)), isNotNull);
+      },
+    );
+
+    test("installing the on-screen id releases the replaced theme's art "
+        'after the swap', () async {
+      final (controller, _) = await _start(RemoteFakeBundle());
+      await controller.install(_artZip('brand'));
+      await controller.switchTo('brand');
+      final oldKey = _markKey(controller);
+      final oldRoles = _roles(controller);
+      expect(IllustrationArtCache.art(oldKey, oldRoles), isNotNull);
+
+      await controller.install(_artZip('brand'));
+
+      expect(IllustrationArtCache.art(oldKey, oldRoles), isNull);
+      expect(IllustrationArtCache.sizeOf(oldKey), isNull);
+    });
+
+    test('a path with spaces parses from the overlay bundle', () async {
+      const name = 'art/my mark.svg';
+      final (controller, _) = await _start(RemoteFakeBundle());
+
+      await controller.install(
+        remoteTheme(
+          'brand',
+          schemaLine: r'$schema: stratum-theme/v2.2.0',
+          body: 'illustrations:\n  files:\n    mark: "$name"',
+          files: {name: utf8.encode(_markSvg)},
+        ),
+      );
+      await controller.switchTo('brand');
+
+      final key = _markKey(controller);
+      expect(key, endsWith(name));
+      expect(IllustrationArtCache.art(key, _roles(controller)), isNotNull);
+    });
+
+    test('a non-ASCII illustration path is refused as an unsafe entry path '
+        'and registers nothing', () async {
+      const name = 'art/café.svg';
+      final (controller, _) = await _start(RemoteFakeBundle());
+
+      await expectLater(
+        controller.install(
+          remoteTheme(
+            'brand',
+            schemaLine: r'$schema: stratum-theme/v2.2.0',
+            body: 'illustrations:\n  files:\n    mark: "$name"',
+            files: {name: utf8.encode(_markSvg)},
+          ),
+        ),
+        throwsA(
+          isA<StratumRemoteThemeException>().having(
+            (e) => e.code,
+            'code',
+            StratumRemoteThemeErrorCode.unsafeEntryPath,
+          ),
+        ),
+      );
+
+      expect(controller.themeIds, ['default']);
+    });
+
+    test('a dropped swap releases the art the install parsed and keeps the '
+        'art on screen', () async {
+      final (controller, _) = await _start(RemoteFakeBundle());
+      await controller.install(_artZip('brand'));
+      await controller.switchTo('brand');
+      final onScreen = _markKey(controller);
+      final switchHold = _holdSwitchParse();
+      final switching = controller.switchTo('default');
+      await pumpEventQueue();
+      final fontHold = Completer<void>();
+      ThemeFontLoader.load = (family, files) =>
+          family == 'brand@2/Prompt' ? fontHold.future : Future<void>.value();
+
+      final installing = controller.install(_artFontZip('brand'));
+      await pumpEventQueue();
+      const dropped = 'stratum-remote/brand/2/art/mark.svg';
+      expect(IllustrationArtCache.sizeOf(dropped), isNotNull);
+      fontHold.complete();
+      await installing;
+
+      expect(controller.activeId, 'brand');
+      expect(IllustrationArtCache.sizeOf(dropped), isNull);
+      expect(IllustrationArtCache.sizeOf(onScreen), isNotNull);
+      switchHold.complete();
+      await switching;
+    });
+
+    test(
+      'a dispose while an install waits releases the art it parsed',
+      () async {
+        final controller = await StratumThemeController.preload(
+          bundle: RemoteFakeBundle(),
+        );
+        await controller.install(_artZip('brand'));
+        await controller.switchTo('brand');
+        final onScreen = _markKey(controller);
+        final fontHold = Completer<void>();
+        ThemeFontLoader.load = (family, files) =>
+            family == 'brand@2/Prompt' ? fontHold.future : Future<void>.value();
+
+        final installing = controller.install(_artFontZip('brand'));
+        await pumpEventQueue();
+        const parsed = 'stratum-remote/brand/2/art/mark.svg';
+        expect(IllustrationArtCache.sizeOf(parsed), isNotNull);
+        controller.dispose();
+        fontHold.complete();
+        await installing;
+
+        expect(IllustrationArtCache.sizeOf(parsed), isNull);
+        expect(IllustrationArtCache.sizeOf(onScreen), isNull);
+      },
+    );
+
+    test('a rule-passing file that fails to parse does not block '
+        'registration', () async {
+      captureRemoteLogs();
+      final (controller, _) = await _start(RemoteFakeBundle());
+      await controller.install(_artZip('brand'));
+      await controller.switchTo('brand');
+
+      await controller.install(_artZip('brand', svg: 'not an svg'));
+
+      final key = _markKey(controller);
+      expect(controller.remoteBundle.holds('stratum-remote/brand/2'), isTrue);
+      expect(controller.activeId, 'brand');
+      expect(key, startsWith('stratum-remote/brand/2/'));
+      expect(IllustrationArtCache.failed(key, _roles(controller)), isTrue);
+      expect(IllustrationArtCache.art(key, _roles(controller)), isNull);
+    });
+  });
+
+  group('a remote theme whose theme data cannot be built', () {
+    void failBuilds() {
+      RemoteThemeInstaller.setBuilder = (config) => throw ArgumentError.value(
+        'illustrations.roles.ink',
+        'path',
+        'no color at this path',
+      );
+    }
+
+    test('a switch to a non-active install is a typed failure and keeps the '
+        'active theme', () async {
+      final (controller, changes) = await _start(RemoteFakeBundle());
+      failBuilds();
+      await controller.install(_zip('brand'));
+      final before = controller.themes;
+
+      await expectLater(
+        controller.switchTo('brand'),
+        throwsA(
+          isA<StratumRemoteThemeException>().having(
+            (e) => e.code,
+            'code',
+            StratumRemoteThemeErrorCode.themeFormat,
+          ),
+        ),
+      );
+
+      expect(controller.activeId, 'default');
+      expect(controller.themes, same(before));
+      expect(changes, isEmpty);
+    });
+
+    test('a kept zip that is the start theme is skipped and preload starts '
+        'on default', () async {
+      failBuilds();
+      final errors = <(String, StratumRemoteThemeErrorCode)>[];
+      captureRemoteLogs();
+
+      final controller = await StratumThemeController.preload(
+        initialThemeId: 'brand',
+        bundle: RemoteFakeBundle(),
+        remoteThemes: [_zip('brand')],
+        onRemoteThemeError: (id, error) => errors.add((id, error.code)),
+      );
+      addTearDown(controller.dispose);
+
+      expect(controller.activeId, 'default');
+      expect(controller.themeIds, ['default']);
+      expect(errors, [('brand', StratumRemoteThemeErrorCode.themeFormat)]);
+    });
   });
 }

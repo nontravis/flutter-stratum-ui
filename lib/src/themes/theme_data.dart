@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/animations/stratum_page_transitions_builder.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 
 part 'generated/theme_data.freezed.dart';
@@ -82,6 +83,18 @@ abstract class StratumThemeData with _$StratumThemeData {
     @Default(NoSplash.splashFactory) InteractiveInkFeatureFactory splashFactory,
     @Default(StratumScrollBehavior()) ScrollBehavior scrollBehavior,
     @Default(ClampingScrollPhysics()) ScrollPhysics physics,
+
+    /// The colors an illustration paints in, from `illustrations.roles`
+    /// resolved in this data's own color set.
+    @internal
+    @Default(StratumIllustrationRoles.none)
+    StratumIllustrationRoles illustrationRoles,
+
+    /// The merged `illustrations.files`: each illustration name to the file
+    /// or the light and dark pair its theme names.
+    @internal
+    @Default(<String, StratumIllustrationFile>{})
+    Map<String, StratumIllustrationFile> illustrationFiles,
   }) = _StratumThemeData;
 
   const new _();

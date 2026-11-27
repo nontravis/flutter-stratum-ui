@@ -2,6 +2,8 @@ import 'dart:ui' show Color;
 
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_roles_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
 import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
@@ -70,6 +72,15 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     /// level 0, a high-contrast set laid over its base set; a set the parse
     /// could not read whole has no entry.
     required Map<String, StratumFocusTokens> focus,
+
+    /// The merged `illustrations.files` group: each illustration name to the
+    /// file or the light and dark pair its theme names; empty when no theme
+    /// names one.
+    required Map<String, StratumIllustrationFile> illustrationFiles,
+
+    /// The merged `illustrations.roles` group: the colors an illustration
+    /// paints in, each fixed or a token of the color set.
+    required StratumIllustrationRolesConfig illustrationRoles,
 
     /// The widget size each window size reads, from `component.default-size`.
     required StratumByWindowSize<WidgetSize> defaultWidgetSize,

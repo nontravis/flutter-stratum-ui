@@ -2,6 +2,8 @@ export 'animation_config.dart';
 export 'by_window_size.dart';
 export 'curve_convert.dart';
 export 'format_error.dart';
+export 'illustration_file.dart';
+export 'illustration_roles_config.dart';
 export 'schema_version.dart';
 export 'shadow_layer.dart';
 export 'theme_asset.dart';

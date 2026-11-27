@@ -121,13 +121,20 @@ YamlNode loadYamlText(String text) {
   return root;
 }
 
+/// The message of two keys of one mapping that read as one name: package:yaml
+/// compares keys by value, so it accepts the int `1` and the string `"1"`,
+/// which every later stage holds as the name `1`. It repeats package:yaml's
+/// own message for a duplicate key.
+const String yamlDuplicateKeyMessage = 'Duplicate mapping key.';
+
 /// Refuses a loaded tree (defence in depth behind
 /// [checkYamlGate]): a node reached twice, which only an alias makes; a
-/// mapping whose key node is a collection; a collection nested deeper
-/// than [yamlMaxDepth]; and a mapping past [yamlMaxMappingKeys] keys, or
-/// a tree past [yamlMaxKeys] keys, at the key that passes the cap in the
-/// walk's order. Walks with its own stack, so no depth can overflow the
-/// call stack. Throws [YamlTextFailure] at the node's span.
+/// mapping whose key node is a collection, or whose keys read as one name;
+/// a collection nested deeper than [yamlMaxDepth]; and a mapping past
+/// [yamlMaxMappingKeys] keys, or a tree past [yamlMaxKeys] keys, at the key
+/// that passes the cap in the walk's order. Walks with its own stack, so no
+/// depth can overflow the call stack. Throws [YamlTextFailure] at the node's
+/// span.
 void checkYamlTree(YamlNode root) {
   final seen = Set<YamlNode>.identity();
   final pending = <(YamlNode, int)>[(root, 0)];
@@ -139,12 +146,16 @@ void checkYamlTree(YamlNode root) {
     if (depth > yamlMaxDepth) throw _nodeFailure(node, yamlDepthMessage);
     if (node is YamlMap) {
       var inMapping = 0;
+      final names = <String>{};
       for (final MapEntry(:key, :value) in node.nodes.entries) {
         if (++inMapping > yamlMaxMappingKeys || ++keys > yamlMaxKeys) {
           throw _nodeFailure(key is YamlNode ? key : node, yamlKeyCountMessage);
         }
         if (key is YamlNode) {
           if (key is! YamlScalar) throw _nodeFailure(key, yamlKeyMessage);
+          if (!names.add('${key.value}')) {
+            throw _nodeFailure(key, yamlDuplicateKeyMessage);
+          }
           pending.add((key, depth));
         }
         pending.add((value, depth));

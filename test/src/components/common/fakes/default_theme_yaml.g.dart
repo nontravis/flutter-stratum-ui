@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.1.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.2.0
 name: stratum-default
 
 assets:
@@ -1312,6 +1312,13 @@ component:                   # the theme's widget sizes
   default-size: medium
   caret:
     side: { tiny: 10, extra-small: 12, small: 14, medium: 16, large: 20, extra-large: 24, huge: 32 }
+
+illustrations:               # the svg files a theme names, and the role colors they paint in
+  files: {}                  # empty: a theme adds each illustration name; a value is a path, or a { light, dark } pair
+  roles:
+    ink: "{color.text.default.primary}"
+    accent: "{color.brand.normal}"
+    fill: "{color.background.default.surface}"
 
 extensions: {}
 """;

@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_bundle.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 
 /// One install that passed steps 1 to 10, ready to register.
@@ -65,7 +66,40 @@ abstract final class RemoteThemeInstaller {
     );
   }
 
-  /// Forgets every generation.
+  /// Builds the theme set of [config] of the remote theme [id].
+  ///
+  /// An argument the set refuses, such as an illustration role that names a
+  /// color its color set lacks, fails as `themeFormat` with a null
+  /// `formatException`, instead of reaching the app uncaught. Every remote
+  /// theme builds its set here, where it is used: an install that shows on
+  /// screen, a switch, and the start theme at preload.
+  static StratumThemeSet buildThemes(String id, StratumThemeConfig config) {
+    try {
+      return setBuilder(config);
+      // The set builder throws ArgumentError for a set alias a color set
+      // lacks; a remote file's gap there is the zip's fault, not a bug.
+      // ignore: avoid_catching_errors
+    } on ArgumentError catch (error) {
+      final value = error.invalidValue;
+      throw StratumRemoteThemeException(
+        code: StratumRemoteThemeErrorCode.themeFormat,
+        id: id,
+        message:
+            'the theme file cannot build its theme data: ${error.message}'
+            '${value == null ? '' : ' (${escapeZipText('$value')})'}',
+      );
+    }
+  }
+
+  /// Builds a theme set from a config; a test replaces it to fail one build.
   @visibleForTesting
-  static void reset() => _generations.clear();
+  static StratumThemeSet Function(StratumThemeConfig config) setBuilder =
+      StratumThemeSet.fromConfig;
+
+  /// Forgets every generation and restores [setBuilder].
+  @visibleForTesting
+  static void reset() {
+    _generations.clear();
+    setBuilder = StratumThemeSet.fromConfig;
+  }
 }

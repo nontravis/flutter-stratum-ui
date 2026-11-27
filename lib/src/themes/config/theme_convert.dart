@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
 // The convert: turns the plain values of stages 1 to 5 into
@@ -75,6 +76,8 @@ StratumThemeConfig convertThemeConfig(PlainThemeConfig plain) =>
         for (final MapEntry(:key, :value) in plain.focus.entries)
           key: ?convertFocusLook(value),
       }),
+      illustrationFiles: plain.illustrationFiles,
+      illustrationRoles: plain.illustrationRoles,
       defaultWidgetSize: convertByWindowSize(plain.defaultWidgetSize),
       ladders: plain.ladders,
       extensions: plain.extensions,
@@ -148,16 +151,35 @@ BoxShadow convertShadowLayer(
   offset: Offset(layer.x, layer.y),
   blurRadius: shadowBlurRadius(layer.blur),
   spreadRadius: layer.spread,
-  color: switch (layer.color) {
-    StratumFixedLayerColor(:final argb) => Color(argb),
-    StratumSetLayerColor(:final path) =>
-      setColors[path] ??
-          (throw ArgumentError.value(
-            path,
-            'path',
-            'no color at this path in the theme config',
-          )),
-  },
+  color: convertLayerColor(layer.color, setColors),
+);
+
+/// The color of [color]: fixed by the yaml or, for a [StratumSetLayerColor],
+/// taken from [setColors], one color set's colors by their path inside the
+/// set. Throws an [ArgumentError] naming a set path [setColors] lacks.
+Color convertLayerColor(
+  StratumLayerColor color,
+  Map<String, Color> setColors,
+) => switch (color) {
+  StratumFixedLayerColor(:final argb) => Color(argb),
+  StratumSetLayerColor(:final path) =>
+    setColors[path] ??
+        (throw ArgumentError.value(
+          path,
+          'path',
+          'no color at this path in the theme config',
+        )),
+};
+
+/// The illustration roles of one color set: each role of [config] resolved
+/// by [convertLayerColor] against [setColors].
+StratumIllustrationRoles convertIllustrationRoles(
+  StratumIllustrationRolesConfig config,
+  Map<String, Color> setColors,
+) => StratumIllustrationRoles(
+  ink: convertLayerColor(config.ink, setColors),
+  accent: convertLayerColor(config.accent, setColors),
+  fill: convertLayerColor(config.fill, setColors),
 );
 
 /// The `blurRadius` that paints a Figma shadow blur [blur] at the Figma

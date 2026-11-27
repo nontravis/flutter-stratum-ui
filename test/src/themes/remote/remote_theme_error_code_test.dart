@@ -13,6 +13,7 @@ void main() {
       'missing_theme_file',
       'theme_format',
       'missing_entry',
+      'unsafe_illustration',
     ]);
   });
 

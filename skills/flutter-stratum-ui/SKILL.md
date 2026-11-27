@@ -92,7 +92,7 @@ Open only the reference your task needs.
 | `StratumDivider`                      | Divider                     | planned                                   |
 | `StratumFile`                         | File                        | planned                                   |
 | `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
-| `StratumIllustration`                 | Illustration                | planned                                   |
+| `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImageAndVideoPlaceholder`     | Image and video placeholder | planned                                   |
 | `StratumShortcut`                     | Shortcut                    | planned                                   |
 | `StratumStep`                         | Step                        | planned                                   |

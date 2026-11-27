@@ -109,8 +109,8 @@ void main() {
     expect(loader.assetBundle, same(controller.remoteBundle));
   });
 
-  testWidgets('a bundled slot keeps the default '
-      'asset bundle', (tester) async {
+  testWidgets('a bundled slot reads through the overlay bundle, which hands '
+      'it to the bundle preload read', (tester) async {
     final controller = await controllerOn(tester, 'bundled');
     await tester.pumpWidget(
       _host(
@@ -121,6 +121,20 @@ void main() {
 
     final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
     expect(image.assetName, 'assets/themes/bundled/images/b.png');
+    expect(image.bundle, same(controller.remoteBundle));
+  });
+
+  testWidgets('a bundled slot with no controller above reads the default '
+      'asset bundle', (tester) async {
+    final controller = await controllerOn(tester, 'bundled');
+    await tester.pumpWidget(
+      _host(
+        const StratumThemeAssetView.loading(placeholder: _placeholder),
+        themes: controller.themes,
+      ),
+    );
+
+    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
     expect(image.bundle, isNull);
   });
 

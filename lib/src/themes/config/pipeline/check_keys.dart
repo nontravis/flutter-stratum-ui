@@ -54,19 +54,25 @@ final class ThemeSchema {
   final Map<String, Object?> base;
 
   /// Whether a layer may write any key below [path]: `extensions`,
-  /// `typography`, `palette.app`, and the `app` map of each color set.
+  /// `typography`, `illustrations.files`, `palette.app`, and the `app` map of
+  /// each color set.
   bool isOpen(List<String> path) => switch (path) {
-    ['extensions'] || ['typography'] || ['palette', 'app'] => true,
+    ['extensions'] ||
+    ['typography'] ||
+    ['illustrations', 'files'] ||
+    ['palette', 'app'] => true,
     ['color', final colorSet, 'app'] => colorSets.containsKey(colorSet),
     _ => false,
   };
 
   /// Whether [path] holds one value, which a layer replaces whole: a token
   /// of `space`, `radius`, or `layouts` (a window-size map included), the
-  /// `component.default-size` value, a palette shade, an app color, or any
+  /// `component.default-size` value, an `illustrations.files` entry (a path
+  /// or a light and dark pair), a palette shade, an app color, or any
   /// other path where the package default holds no map.
   bool isLeaf(List<String> path) => switch (path) {
     ['space' || 'radius' || 'layouts', _] => true,
+    ['illustrations', 'files', _] => true,
     ['component', 'default-size'] => true,
     ['palette', 'app', _, _] => true,
     ['palette', final ramp, _] => ramp != 'app',
@@ -127,35 +133,43 @@ CheckedThemes checkThemeKeys(List<YamlMap> roots, ThemeErrors errors) {
           schema,
           errors,
           index,
-          takesV21Keys: _takesV21Keys(roots[index]),
+          minor: _minorOf(roots[index]),
         ).run(roots[index]),
     ],
   );
 }
 
-/// Whether the layer's `$schema` minor is above 0; an unreadable version
-/// takes no `v2.1` key.
-bool _takesV21Keys(YamlMap root) {
+/// The minor of the layer's `$schema`; 0 for an unreadable version, so it
+/// takes no key a later minor added.
+int _minorOf(YamlMap root) {
   final schema = root[r'$schema'];
   final version = schema is String
       ? StratumSchemaVersion.tryParse(schema)
       : null;
-  return version != null && version.minor > 0;
+  return version?.minor ?? 0;
 }
 
 final class _LayerCheck {
-  new(this._schema, this._errors, this._source, {required this.takesV21Keys});
+  new(this._schema, this._errors, this._source, {required this.minor});
 
   static const _refused = Object();
 
-  /// The keys only a `v2.1` file takes; a `v2.0` layer's are `unknown_key`.
-  static const _sinceV21 = {'animation.presence', 'animation.swap'};
+  /// The first `$schema` minor that takes each key, by dotted path; an older
+  /// layer's key is `unknown_key`, and a key not listed takes every minor.
+  static const _sinceMinor = {
+    'animation.presence': 1,
+    'animation.swap': 1,
+    'illustrations': 2,
+  };
+
+  /// The keys of an `illustrations.files.<name>` pair.
+  static const _pairKeys = {'light', 'dark'};
 
   final ThemeSchema _schema;
   final ThemeErrors _errors;
   final int _source;
   final _origins = <String, ThemeOrigin>{};
-  final bool takesV21Keys;
+  final int minor;
 
   ThemeTree run(YamlMap root) {
     _origins[''] = (source: _source, key: null, value: positionOf(root));
@@ -174,7 +188,7 @@ final class _LayerCheck {
       if (path.isEmpty && name == r'$schema') continue;
       final childPath = [...path, name];
       if (!allowed.containsKey(name) ||
-          (!takesV21Keys && _sinceV21.contains(childPath.join('.')))) {
+          minor < (_sinceMinor[childPath.join('.')] ?? 0)) {
         _errors.add(
           StratumThemeErrorCode.unknownKey,
           childPath.join('.'),
@@ -220,13 +234,17 @@ final class _LayerCheck {
       return _refused;
     }
     if (open) {
-      return plainOf(
-        node,
-        path: dotted,
-        source: _source,
-        origins: _origins,
-        key: positionOf(key),
-      );
+      final plain =
+          plainOf(
+                node,
+                path: dotted,
+                source: _source,
+                origins: _origins,
+                key: positionOf(key),
+              )!
+              as Map<String, Object?>;
+      if (dotted == 'illustrations.files') _checkPairKeys(node, plain);
+      return plain;
     }
     _origins[dotted] = (
       source: _source,
@@ -234,5 +252,31 @@ final class _LayerCheck {
       value: positionOf(node),
     );
     return _closedMap(node, path);
+  }
+
+  /// Reports each key of an illustration pair in [node] other than `light`
+  /// and `dark`, and removes it from [plain], the node's plain files map.
+  void _checkPairKeys(YamlMap node, Map<String, Object?> plain) {
+    for (final MapEntry(key: Object? nameNode, value: file)
+        in node.nodes.entries) {
+      if (file is! YamlMap) continue;
+      final name = '${(nameNode! as YamlNode).value}';
+      final pair = plain[name];
+      if (pair is! Map<String, Object?>) continue;
+      for (final keyNode in file.nodes.keys.cast<YamlNode>()) {
+        final key = '${keyNode.value}';
+        if (_pairKeys.contains(key)) continue;
+        final path = 'illustrations.files.$name.$key';
+        _errors.add(
+          StratumThemeErrorCode.unknownKey,
+          path,
+          'unknown key ${ThemeReader.show(key)}',
+          source: _source,
+          at: positionOf(keyNode),
+        );
+        pair.remove(key);
+        _origins.remove(path);
+      }
+    }
   }
 }

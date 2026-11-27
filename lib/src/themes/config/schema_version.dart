@@ -10,11 +10,11 @@ part 'generated/schema_version.freezed.dart';
 class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
-  /// The newest version this package reads: `stratum-theme/v2.1.0`, the
-  /// version that adds `animation.presence` and `animation.swap` to `v2.0`,
-  /// which spells the fifth window size `big-desktop`; every `v1` file is
-  /// unsupported.
-  static const current = StratumSchemaVersion(2, 1, 0);
+  /// The newest version this package reads: `stratum-theme/v2.2.0`, the
+  /// version that adds the `illustrations` group to `v2.1`, which adds
+  /// `animation.presence` and `animation.swap` to `v2.0`, which spells the
+  /// fifth window size `big-desktop`; every `v1` file is unsupported.
+  static const current = StratumSchemaVersion(2, 2, 0);
 
   static final _pattern = RegExp(r'^stratum-theme/v(\d+)\.(\d+)\.(\d+)$');
 

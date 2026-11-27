@@ -66,9 +66,10 @@ class RemoteFakeBundle extends AssetBundle {
 
 /// A remote theme [id] whose zip holds `theme.yaml` (the `$schema` line,
 /// then [body]) and [files] (path to bytes), all under [folder] when set,
-/// with its true checksum.
+/// with its true checksum. [schemaLine] replaces the `$schema` line.
 StratumRemoteTheme remoteTheme(
   String id, {
+  String schemaLine = remoteSchemaLine,
   String body = '',
   Map<String, List<int>> files = const {},
   String? folder,
@@ -77,10 +78,7 @@ StratumRemoteTheme remoteTheme(
 }) {
   final prefix = folder == null ? '' : '$folder/';
   final bytes = buildZip([
-    ZipEntryFixture(
-      '${prefix}theme.yaml',
-      utf8.encode('$remoteSchemaLine\n$body'),
-    ),
+    ZipEntryFixture('${prefix}theme.yaml', utf8.encode('$schemaLine\n$body')),
     for (final MapEntry(:key, :value) in files.entries)
       ZipEntryFixture('$prefix$key', value),
   ]);

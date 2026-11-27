@@ -1,0 +1,7 @@
+$schema: stratum-theme/v2.2.0
+
+illustrations:
+  files:
+    flat: illustrations/flat.svg
+    multi-color: illustrations/multi_color.svg
+    pair: { light: illustrations/pair_light.svg, dark: illustrations/pair_dark.svg }

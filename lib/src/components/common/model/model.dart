@@ -2,6 +2,7 @@ export 'caret/stratum_caret_style.dart';
 export 'focus_border/stratum_focus_border_style.dart';
 export 'focus_group.dart';
 export 'icon_logo/stratum_artwork.dart';
+export 'illustration/stratum_illustration_name.dart';
 export 'image_blur_filter.dart';
 export 'ink_well/stratum_ink_well_style.dart';
 export 'interaction.dart';

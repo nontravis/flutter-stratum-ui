@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'theme_fixtures.dart';
@@ -74,7 +75,7 @@ void main() {
 
     test('one stage-1 error and nothing else: the parse stops there, so the '
         'bad color is not reported', () {
-      final newer = _ocean.replaceFirst('v2.0.0', 'v2.2.0');
+      final newer = _ocean.replaceFirst('v2.0.0', 'v2.3.0');
 
       expect(
         () => StratumThemeConfig.parse(
@@ -86,8 +87,8 @@ void main() {
             (exception) => '$exception',
             'toString',
             'StratumThemeFormatException: 1 problem(s) in theme.yaml\n'
-                r'  ocean:1:10 $schema: theme needs stratum-theme v2.2; '
-                'this app reads up to v2.1 [unsupported_schema]',
+                r'  ocean:1:10 $schema: theme needs stratum-theme v2.3; '
+                'this app reads up to v2.2 [unsupported_schema]',
           ),
         ),
       );
@@ -306,6 +307,66 @@ typography:
       expect(config.name, 'base');
       expect(config.extensions, isEmpty);
       expect(config.typography.fonts.keys, ['inter']);
+    });
+  });
+
+  group('StratumThemeSet.fromConfig illustrations', () {
+    test("each color set's theme data carries its resolved roles and the "
+        'merged files', () {
+      final config = StratumThemeConfig.parse(
+        base: StratumThemeSource(
+          id: 'stratum-default',
+          folder: 'packages/flutter_stratum_ui/assets/themes/default',
+          yaml: File('assets/themes/default/theme.yaml').readAsStringSync(),
+        ),
+        layers: const [
+          StratumThemeSource(
+            id: 'app',
+            folder: 'themes/app',
+            yaml:
+                '\$schema: stratum-theme/v2.2.0\n'
+                'illustrations:\n'
+                '  files:\n'
+                '    hero: images/hero.svg\n'
+                '    team: { light: images/team.svg, dark: images/team-dark.svg }\n'
+                '  roles:\n'
+                '    accent: "#123456"',
+          ),
+        ],
+      );
+      final set = StratumThemeSet.fromConfig(config);
+
+      final byColors = {
+        set.light: config.color.light,
+        set.dark!: config.color.dark,
+        set.highContrastLight!: config.color.highContrastLight,
+        set.highContrastDark!: config.color.highContrastDark,
+      };
+      for (final MapEntry(key: data, value: colors) in byColors.entries) {
+        expect(
+          data.illustrationRoles,
+          StratumIllustrationRoles(
+            ink: colors['text.default.primary']!,
+            accent: const Color(0xFF123456),
+            fill: colors['background.default.surface']!,
+          ),
+          reason: '${data.themeMode} ${identical(data, set.light)}',
+        );
+        expect(data.illustrationFiles, config.illustrationFiles);
+      }
+      expect(
+        set.light.illustrationRoles.ink,
+        isNot(set.dark!.illustrationRoles.ink),
+      );
+      expect(config.illustrationFiles, {
+        'hero': const StratumIllustrationFile.single(
+          'themes/app/images/hero.svg',
+        ),
+        'team': const StratumIllustrationFile.pair(
+          light: 'themes/app/images/team.svg',
+          dark: 'themes/app/images/team-dark.svg',
+        ),
+      });
     });
   });
 }

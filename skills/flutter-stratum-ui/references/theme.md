@@ -41,7 +41,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumAnimationConfig.transitions` holds the `animation.transition` names, and
   `StratumTheme.of(context).animation.transition[windowSize]` gives the theme's `ScreenTransitionType` for a window
   size. `animation.presence` (a `ShowTransition` name) and `animation.swap` (a `SwapTransition` name) read into
-  `StratumAnimation.presence` and `.swap`; only a `v2.1` file takes them, and a `v2.0` file that sets one is
+  `StratumAnimation.presence` and `.swap`; only a `v2.1` or `v2.2` file takes them, and a `v2.0` file that sets one is
   `unknown_key`.
 - **Before `preload`** — call `WidgetsFlutterBinding.ensureInitialized()` first: `preload` reads the asset manifest
   through `rootBundle`, which needs the binding. In a `testWidgets` test, the background parse runs on a real
@@ -49,7 +49,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumThemePreloader` or `StratumSplashScreen`, under `tester.runAsync`.
 - **`StratumThemeController`** — the registered themes and the active one. Build it before the first themed frame
   with `await StratumThemeController.preload(initialThemeId: savedId, onThemeChanged: save)`; `googleFontsTimeout`
-  (default 3 s, also the limit of every switch) and `bundle` are optional. It registers every
+  (default 3 s, also the limit of every switch) and `bundle` are optional. It loads the start theme's fonts and
+  parses its illustration art before it returns, and a file that fails never fails it. It registers every
   `assets/themes/<id>/theme.yaml` the app declares in pubspec as `<id>` (`themeIds`: `default` first, then
   alphabetical), and an app `default` folder layers over the package default. An `initialThemeId` that names no
   theme starts on `default` and calls `onThemeChanged('default')`, so the app overwrites its saved id; a theme file
@@ -60,8 +61,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   first character, never later even on its own line; past that it fails as `yaml_syntax` at the offending character,
   so write each value out, refer to a token with a quoted `"{group.path}"` alias, split a larger mapping, write each
   key as a plain or quoted value, and move or remove a stray byte-order mark.
-  `switchTo(id)` completes after the new theme is active, keeps the current theme on screen while it loads and when
-  it fails, throws `StratumThemeNotFoundException` for an unknown id, and lets the latest of overlapping switches
+  `switchTo(id)` completes after the new theme is active, keeps the current theme on screen while it loads (its
+  fonts and its illustration art) and when it fails, throws `StratumThemeNotFoundException` for an unknown id, and lets the latest of overlapping switches
   win. For the active id it does nothing, unless a newer install of that id is registered and not yet on screen:
   then it shows that install, with no `onThemeChanged`. The package stores nothing: save the id `onThemeChanged`
   reports.
@@ -139,10 +140,12 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   run only; of overlapping `install` calls for one id, the later-started call that installs wins, and an earlier call
   that finishes after it completes normally while installing nothing, so await the call you started last; a later call
   that fails leaves an earlier one free to install. `default` is always refused. Ask your server for the zip of
-  `StratumSchemaVersion.current`. `theme.yaml` sits at the zip root or in its one top folder; every `files:` font and
-  asset slot it names must be in the zip; `Google/<Name>` fonts load as for a bundled theme. A failure throws
+  `StratumSchemaVersion.current`. `theme.yaml` sits at the zip root or in its one top folder; every `files:` font,
+  asset slot, and `illustrations.files` svg it names must be in the zip, and each svg must be at most 1 MiB, nest at most
+  64 elements, hold no `<image>`, `<script>`, or `<style>` element, and carry no `href` that points outside the file
+  (`unsafeIllustration`); `Google/<Name>` fonts load as for a bundled theme. A failure throws
   `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format report
-  in `formatException`. Its `path` field is entry text straight from the zip: escape it before your app logs or shows
+  in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry text straight from the zip: escape it before your app logs or shows
   it, since a hostile zip crafts it. `StratumThemeFormatException` and each `StratumThemeFormatError` print their
   yaml paths and messages escaped, but an error's `path` field is the raw yaml path: escape it the same way.
 - **Pack and check a theme zip** — from your app project, `dart run flutter_stratum_ui:stratum_theme pack <folder>` writes
@@ -179,8 +182,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.1.0`; this package reads `v2.0` and `v2.1` themes (any
-  patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.2.0`; this package reads `v2.0`, `v2.1`, and `v2.2`
+  themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Border, shadow, and blur tokens** — `border`, `shadow`, and `blur` in `theme.yaml` (format
   `stratum-theme/v2.0.0`) set every border width, drop shadow, and background blur, and the package default carries
   the Figma values. Read them in `build`: `StratumTheme.of(context).border.md` (a `double`; `sm` 0.5, `md` 1, `lg`
@@ -222,6 +225,20 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `expected_dimension`, since either hides the ring; a gap of 0 loads. A file that leaves the group out keeps the
   Figma `FocusBorder` look. Read it in code as `StratumTheme.of(context).focus`, a `StratumFocusTokens` of the six
   values for the active light, dark, or high-contrast data.
+- **Illustration files** — `illustrations` in `theme.yaml` (format `stratum-theme/v2.2.0`; a `v2.0` or `v2.1` file that
+  sets it gets `unknown_key`) holds `files`, an open map of any illustration name to an svg path inside the theme
+  folder, or to a `{light: ..., dark: ...}` pair of such paths, and `roles`, the three role colors `ink`, `accent`, and
+  `fill`. A path follows the rule of an `assets` slot (no leading `/`, no `..` segment) and ends in `.svg`, in any
+  case; a path that breaks it, or a value that is neither a path nor a map, is `invalid_asset`. A pair holds exactly
+  `light` and `dark`: a third key is `unknown_key`, and a missing half is `required`. The package default's `files`
+  is empty. An entry from a higher layer replaces the lower layer's entry of the same name whole, so a pair never
+  mixes halves from two layers: a layer that sets only `light` over a lower pair gets `required` at its own `dark`.
+  Each role takes a quoted hex color, a palette or transparent alias, or a color set alias such as
+  `"{color.brand.normal}"`, which each color set resolves on its own; a role that is none of these is
+  `expected_color`, and an alias that names a non-color, a set name (`"{color.light.brand.normal}"`), or a path some
+  color set lacks is an error (`alias_not_token` or `unknown_alias`). Roles merge key by key. Read the parsed paths,
+  each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
+  `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
 - **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.0.0`) holds `default-size`, a widget size name
   (`tiny`, `extra-small`, `small`, `medium`, `large`, `extra-large`, `huge`) for every window size or a map of window
   sizes to names, and one ladder per component property, such as `caret.side`, with all seven widget sizes as px. A

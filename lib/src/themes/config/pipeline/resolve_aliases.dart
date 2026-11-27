@@ -40,7 +40,8 @@ final class ResolvedTheme {
 
 /// Stage 4: resolves every alias in the token groups of
 /// [merged] and in the `system` and `focus` groups, which no alias may name,
-/// then each shadow layer's color alias. Every problem goes to [errors].
+/// then each shadow layer's and each illustration role's color alias. Every
+/// problem goes to [errors].
 ResolvedTheme resolveThemeAliases(
   MergedTheme merged,
   ThemeSchema schema,
@@ -89,7 +90,7 @@ final class _Resolve {
       chains[path] = chain;
       _setAt(_holders[path]!, _valueOf(chain.last));
     }
-    _layerColors(chains, failed);
+    _colorAliases(chains, failed);
     return ResolvedTheme(
       tree: _merged.tree,
       origins: _merged.origins,
@@ -203,37 +204,64 @@ final class _Resolve {
     return _Target.token;
   }
 
-  /// Stage 4 for the `color` of each shadow layer. A layer is no alias target,
-  /// so this runs once the token groups have resolved: a palette or transparent
-  /// alias takes its final target's value and records its chain; a
+  /// Stage 4 for the `color` of each shadow layer and each role of
+  /// `illustrations.roles`. Neither is an alias target, so this runs once the
+  /// token groups have resolved: a palette or transparent alias takes its
+  /// final target's value and records its chain; a
   /// `"{color.<group>.<name>}"` reference stays as written once every
   /// color set holds a token at that path; any other alias fails.
-  void _layerColors(Map<String, List<String>> chains, Set<String> failed) {
+  void _colorAliases(Map<String, List<String>> chains, Set<String> failed) {
     final shadow = _merged.tree['shadow'];
-    if (shadow is! Map<String, Object?>) return;
-    for (final MapEntry(key: level, value: layers) in shadow.entries) {
-      if (layers is! List<Object?>) continue;
-      for (final (index, layer) in layers.indexed) {
-        if (layer is! Map<String, Object?>) continue;
-        final alias = layer['color'];
-        if (alias is! String || !isAlias(alias)) continue;
-        final path = 'shadow.$level.$index.color';
-        _aliases[path] = alias;
-        final chain = _layerChain(
-          path,
-          alias.substring(1, alias.length - 1).split('.'),
-        );
-        if (chain == null) {
-          failed.add(path);
-        } else if (chain.isNotEmpty) {
-          chains[path] = chain;
-          layer['color'] = _valueOf(chain.last);
+    if (shadow is Map<String, Object?>) {
+      for (final MapEntry(key: level, value: layers) in shadow.entries) {
+        if (layers is! List<Object?>) continue;
+        for (final (index, layer) in layers.indexed) {
+          if (layer is! Map<String, Object?>) continue;
+          _colorAlias(
+            layer,
+            'color',
+            'shadow.$level.$index.color',
+            chains,
+            failed,
+          );
         }
       }
     }
+    final illustrations = _merged.tree['illustrations'];
+    final roles = illustrations is Map<String, Object?>
+        ? illustrations['roles']
+        : null;
+    if (roles is! Map<String, Object?>) return;
+    for (final role in roles.keys) {
+      _colorAlias(roles, role, 'illustrations.roles.$role', chains, failed);
+    }
   }
 
-  /// The chain of the layer color alias at [path] naming [target]: empty
+  /// Resolves the alias at [key] of [holder], which sits at [path]; a value
+  /// that is no alias stays for stage 5.
+  void _colorAlias(
+    Map<String, Object?> holder,
+    String key,
+    String path,
+    Map<String, List<String>> chains,
+    Set<String> failed,
+  ) {
+    final alias = holder[key];
+    if (alias is! String || !isAlias(alias)) return;
+    _aliases[path] = alias;
+    final chain = _layerChain(
+      path,
+      alias.substring(1, alias.length - 1).split('.'),
+    );
+    if (chain == null) {
+      failed.add(path);
+    } else if (chain.isNotEmpty) {
+      chains[path] = chain;
+      holder[key] = _valueOf(chain.last);
+    }
+  }
+
+  /// The chain of the color alias at [path] naming [target]: empty
   /// for a color set reference, which each set resolves on its own; null
   /// when the alias fails. A palette target whose own alias failed fails
   /// here too, silently: the target reports it.

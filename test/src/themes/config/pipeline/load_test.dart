@@ -48,6 +48,59 @@ void main() {
     ]);
   });
 
+  group('two mapping keys that read as one name', () {
+    const cases = [
+      ('an int and its string', '1', '"1"'),
+      ('a null and its string', '~', '"null"'),
+      ('a boolean and its string', 'true', '"true"'),
+    ];
+    for (final (name, first, second) in cases) {
+      test('$name are a duplicate mapping key at the second key', () {
+        final (_, errors) = _load([layer('space:\n  $first: 1\n  $second: 2')]);
+
+        expect(errors.sorted, const [
+          StratumThemeFormatError(
+            code: StratumThemeErrorCode.yamlSyntax,
+            source: 'layer1',
+            path: '',
+            message: 'Duplicate mapping key.',
+            line: 4,
+            column: 3,
+          ),
+        ]);
+      });
+    }
+
+    test('colliding illustration names throw a format exception, not a '
+        'TypeError', () {
+      final yaml = layer('''
+illustrations:
+  files:
+    1: { light: a.svg, dark: b.svg }
+    "1": c.svg''').replaceFirst('v2.0.0', 'v2.2.0');
+
+      expect(
+        () => StratumThemeConfig.parse(
+          base: sources(
+            const [],
+            base: baseYaml.replaceFirst(
+              'extensions: {}',
+              'illustrations:\n  files: {}\nextensions: {}',
+            ),
+          ).single,
+          layers: [
+            StratumThemeSource(
+              id: 'layer1',
+              folder: 'themes/layer1',
+              yaml: yaml,
+            ),
+          ],
+        ),
+        throwsA(isA<StratumThemeFormatException>()),
+      );
+    });
+  });
+
   test('reports a list root and an empty file as expected_map at the root; '
       'the empty file has no position', () {
     final (_, errors) = _load(['- a\n- b', '']);
@@ -103,16 +156,16 @@ void main() {
       ),
       (
         'a newer minor',
-        r'$schema: stratum-theme/v2.2.0',
+        r'$schema: stratum-theme/v2.3.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v2.2; this app reads up to v2.1',
+        'theme needs stratum-theme v2.3; this app reads up to v2.2',
         10,
       ),
       (
         'another major',
         r'$schema: stratum-theme/v3.0.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v3.0; this app reads up to v2.1',
+        'theme needs stratum-theme v3.0; this app reads up to v2.2',
         10,
       ),
     ];

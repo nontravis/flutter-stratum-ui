@@ -70,15 +70,16 @@ class StratumRemoteThemeException implements Exception {
   final String message;
 
   /// The entry path exactly as the zip holds it, for `unsafeEntryPath`,
-  /// `missingEntry`, and an `invalidArchive` path held twice: untrusted
-  /// text the app escapes before it logs or shows it.
+  /// `missingEntry`, `unsafeIllustration`, and an `invalidArchive` path held
+  /// twice: untrusted text the app escapes before it logs or shows it.
   final String? path;
 
   /// The measured entry count or size, for `archiveTooLarge`.
   final int? measured;
 
   /// The theme format report with every problem and its yaml path, for
-  /// `themeFormat`.
+  /// `themeFormat`; null when the theme file read but its theme data cannot
+  /// be built.
   final StratumThemeFormatException? formatException;
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/escape_text.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_bundle.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
@@ -95,8 +96,17 @@ class StratumThemeController extends ChangeNotifier {
   /// The generation of the switch whose load is in flight, else null.
   int? _switchInFlight;
 
-  /// The overlay bundle that serves installed zips; `StratumThemeAssetView`
-  /// reads a remote slot through it.
+  /// The art entries of each load in flight by generation, kept parsed until
+  /// that load ends.
+  final _artInFlight = <int, Set<IllustrationArtEntry>>{};
+
+  /// The id of the next install's art load: below 0, so it never meets a
+  /// switch generation, and 0 stays the preload's.
+  int _installArtId = 0;
+
+  /// The overlay bundle that serves installed zips and hands every other key
+  /// to the bundle [preload] read; every view of a theme file reads through
+  /// it.
   @internal
   RemoteThemeBundle get remoteBundle => _bundle;
 
@@ -165,14 +175,17 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// Switches to the theme [id]: reads it merged over the package default
-  /// and the app's `default`, loads its fonts while the current theme stays
-  /// on screen, then makes it active in one step and calls
-  /// `onThemeChanged` with [id].
+  /// and the app's `default`, loads its fonts and parses its illustration
+  /// art while the current theme stays on screen, then makes it active in
+  /// one step and calls `onThemeChanged` with [id]. An illustration file that
+  /// fails to load or parse never fails the switch.
   ///
   /// Completes after the new theme is active. Throws
   /// [StratumThemeNotFoundException] for an id that names no registered
-  /// theme, and `StratumThemeFormatException` for a theme file that fails
-  /// to parse; either leaves the active theme as it was. A switch to the
+  /// theme, `StratumThemeFormatException` for a theme file that fails to
+  /// parse, and `StratumRemoteThemeException` (`themeFormat`) for an
+  /// installed theme whose theme data cannot be built; each leaves the
+  /// active theme as it was. A switch to the
   /// active id changes nothing while the active id's latest install is on
   /// screen; else it lands that install as above with no `onThemeChanged`,
   /// the id being unchanged. When switches overlap
@@ -205,7 +218,7 @@ class StratumThemeController extends ChangeNotifier {
     _pin(entry.folder);
     _switchInFlight = generation;
     try {
-      final themes = await _load(entry, generation);
+      final themes = await _load(id, entry, generation);
       if (themes == null || _disposed) return;
       final previous = _activeFolder;
       final changed = id != _activeId;
@@ -218,6 +231,7 @@ class StratumThemeController extends ChangeNotifier {
     } finally {
       if (_switchInFlight == generation) _switchInFlight = null;
       _unpin(entry.folder);
+      _endArtLoad(generation);
     }
   }
 
@@ -241,13 +255,14 @@ class StratumThemeController extends ChangeNotifier {
   /// id for the app's run. Then call [switchTo] to show it.
   ///
   /// An install of a non-active id registers with no repaint and no
-  /// callback. An install of the active id loads the new theme's fonts and
-  /// swaps it in one step, with no `onThemeChanged`, since the id does not
-  /// change. That swap drops when a switch is in flight or the install is
-  /// already on screen; the registration stays, and once no switch is in
-  /// flight, or at a switch to the same id, the newest install lands with
-  /// one repaint and no callback. An install of an id that the latest
-  /// switch is still loading acts as a later switch to that id: the
+  /// callback. An install of the active id loads the new theme's fonts,
+  /// parses its illustration art, and swaps it in one step, with no
+  /// `onThemeChanged`, since the id does not change; the replaced theme's
+  /// art is released after the swap. That swap drops when a switch is in
+  /// flight or the install is already on screen; the registration stays, and
+  /// once no switch is in flight, or at a switch to the same id, the newest
+  /// install lands with one repaint and no callback. An install of an id that
+  /// the latest switch is still loading acts as a later switch to that id: the
   /// earlier switch is dropped, and the screen lands on the newest install
   /// in one step with one `onThemeChanged`. Of overlapping install calls
   /// for one id, the later-started call that registers wins: an earlier
@@ -265,19 +280,25 @@ class StratumThemeController extends ChangeNotifier {
       appDefault: _appDefault,
     );
     if (_disposed || call <= (_installRegistered[install.id] ?? 0)) return;
+    final themes = install.id == _activeId
+        ? RemoteThemeInstaller.buildThemes(install.id, install.config)
+        : null;
     _installRegistered[install.id] = call;
     _registerRemote(install);
-    if (install.id != _activeId) {
+    if (themes == null) {
       if (_switchInFlight == _generation && _switchTarget == install.id) {
         await switchTo(install.id);
       }
       return;
     }
     _pin(install.folder);
+    final artId = --_installArtId;
+    _artInFlight[artId] = _artEntries(themes);
     try {
       await Future.wait([
         _registerFontFiles(install.config.typography),
         _waitForGoogleFonts(install.config.typography),
+        _prepareIllustrations(themes),
       ]);
       if (_disposed ||
           _installRegistered[install.id] != call ||
@@ -287,12 +308,13 @@ class StratumThemeController extends ChangeNotifier {
         return;
       }
       final previous = _activeFolder;
-      _themes = StratumThemeSet.fromConfig(install.config);
+      _themes = themes;
       _activeFolder = install.folder;
       notifyListeners();
       _release(previous);
     } finally {
       _unpin(install.folder);
+      _endArtLoad(artId);
     }
   }
 
@@ -334,13 +356,19 @@ class StratumThemeController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _artInFlight.clear();
+    // The art cache is process-wide with one owner at a time; no theme of
+    // this controller shows after dispose, so its art goes.
+    IllustrationArtCache.retainOnly(const {});
     _bundle.clear();
     super.dispose();
   }
 
   /// Discovers the app's bundled themes, reads the start theme merged over
-  /// the package default and the app's own `default`, loads its fonts, and
-  /// returns the controller with that theme active.
+  /// the package default and the app's own `default`, loads its fonts,
+  /// parses its illustration art, and returns the controller with that theme
+  /// active. An illustration file that fails to load or parse never fails
+  /// preload.
   ///
   /// The start theme is [initialThemeId], else `default`. An id that names
   /// no registered theme starts on `default`, logs a debug warning naming
@@ -392,15 +420,20 @@ class StratumThemeController extends ChangeNotifier {
       googleFontsTimeout,
       onThemeChanged,
     );
+    final requested = initialThemeId ?? 'default';
     for (final theme in remoteThemes) {
       try {
-        controller._registerRemote(
-          await RemoteThemeInstaller.prepare(
-            theme,
-            packageDefault: controller._packageDefault,
-            appDefault: controller._appDefault,
-          ),
+        final install = await RemoteThemeInstaller.prepare(
+          theme,
+          packageDefault: controller._packageDefault,
+          appDefault: controller._appDefault,
         );
+        // Only the start theme builds its set here; a failure then skips the
+        // zip, so the start falls back as for any other bad zip.
+        if (install.id == requested) {
+          RemoteThemeInstaller.buildThemes(install.id, install.config);
+        }
+        controller._registerRemote(install);
       } on StratumRemoteThemeException catch (error, stack) {
         _warn(
           'kept zip "${escapeZipText(theme.id)}" failed to install '
@@ -423,7 +456,6 @@ class StratumThemeController extends ChangeNotifier {
         }
       }
     }
-    final requested = initialThemeId ?? 'default';
     final fellBack = !controller.themeIds.contains(requested);
     if (fellBack) {
       _warn(
@@ -434,7 +466,11 @@ class StratumThemeController extends ChangeNotifier {
     final startId = fellBack ? 'default' : requested;
     StratumThemeSet? themes;
     try {
-      themes = await controller._load(controller._registry[startId]!, 0);
+      themes = await controller._load(
+        startId,
+        controller._registry[startId]!,
+        0,
+      );
     } on Object {
       controller.dispose();
       rethrow;
@@ -442,7 +478,8 @@ class StratumThemeController extends ChangeNotifier {
     controller
       .._themes = themes!
       .._activeId = startId
-      .._activeFolder = controller._registry[startId]!.folder;
+      .._activeFolder = controller._registry[startId]!.folder
+      .._endArtLoad(0);
     if (fellBack) controller._onThemeChanged?.call('default');
     return controller;
   }
@@ -476,9 +513,16 @@ class StratumThemeController extends ChangeNotifier {
 
   /// Reads the theme of [entry] merged over the package default and the
   /// app's `default`, registers its font files, waits for its Google
-  /// fonts, and returns its theme set; null when a later switch overtook
-  /// the switch numbered [generation].
-  Future<StratumThemeSet?> _load(_Registered entry, int generation) async {
+  /// fonts, parses its illustration art, and returns its theme set; null
+  /// when a later switch overtook the switch numbered [generation].
+  ///
+  /// The caller ends the load with [_endArtLoad] once the theme applies or
+  /// the load drops.
+  Future<StratumThemeSet?> _load(
+    String id,
+    _Registered entry,
+    int generation,
+  ) async {
     final layers = [
       ?_appDefault,
       if (entry.sourceId != 'default')
@@ -502,13 +546,61 @@ class StratumThemeController extends ChangeNotifier {
       rethrow;
     }
     if (generation != _generation) return null;
-    final themes = StratumThemeSet.fromConfig(config);
+    final themes = entry.folder.startsWith('${RemoteThemeBundle.root}/')
+        ? RemoteThemeInstaller.buildThemes(id, config)
+        : StratumThemeSet.fromConfig(config);
+    _artInFlight[generation] = _artEntries(themes);
     await Future.wait([
       _registerFontFiles(config.typography),
       _waitForGoogleFonts(config.typography),
+      _prepareIllustrations(themes),
     ]);
     if (generation != _generation) return null;
     return themes;
+  }
+
+  /// Parses the illustration art of [themes] for its light and dark data,
+  /// so the first frame of each illustration shows at its size. A file that
+  /// fails to load or parse never throws.
+  Future<void> _prepareIllustrations(StratumThemeSet themes) {
+    final dark = themes.pick(dark: true, highContrast: false);
+    return IllustrationArtCache.prepare(_bundle, [
+      for (final data in [themes.light, dark]) ..._artOf(data),
+    ]);
+  }
+
+  /// The art entries one color set of theme data draws: each single file
+  /// in the set's role colors, each pair half unmapped.
+  static List<IllustrationArtEntry> _artOf(StratumThemeData data) => [
+    for (final file in data.illustrationFiles.values)
+      ...switch (file) {
+        StratumSingleIllustrationFile(:final path) => [
+          (key: path, roles: data.illustrationRoles),
+        ],
+        StratumPairIllustrationFile(:final light, :final dark) => [
+          (key: light, roles: null),
+          (key: dark, roles: null),
+        ],
+      },
+  ];
+
+  /// Every art entry the four color sets of [themes] can draw.
+  static Set<IllustrationArtEntry> _artEntries(StratumThemeSet themes) => {
+    for (final dark in [false, true])
+      for (final highContrast in [false, true])
+        ..._artOf(themes.pick(dark: dark, highContrast: highContrast)),
+  };
+
+  /// Ends the art load of [generation] and keeps only the role sets of the
+  /// active theme and of the loads still in flight, so the outgoing theme's
+  /// art stays until the new theme applies, and an overtaken load's art goes.
+  void _endArtLoad(int generation) {
+    _artInFlight.remove(generation);
+    if (_disposed) return;
+    IllustrationArtCache.retainOnly({
+      ..._artEntries(_themes),
+      for (final entries in _artInFlight.values) ...entries,
+    });
   }
 
   /// Registers each file of every `theme` font once, under the font's
