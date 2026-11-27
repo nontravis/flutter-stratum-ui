@@ -151,6 +151,24 @@ void main() {
     });
   });
 
+  group('icon theme', () {
+    test('toThemeData sets the primary icon color at 24 px '
+        'with no text scaling', () {
+      final theme = defaultThemeSet.light.toThemeData(
+        locale: const Locale('en'),
+        windowSize: null,
+        textScaler: TextScaler.noScaling,
+      );
+
+      expect(
+        theme.iconTheme.color,
+        defaultThemeSet.light.color.icon.defaults.primary,
+      );
+      expect(theme.iconTheme.size, 24);
+      expect(theme.iconTheme.applyTextScaling, isFalse);
+    });
+  });
+
   group('copyWith', () {
     test('with no argument keeps every field', () {
       final data = fakeTheme;

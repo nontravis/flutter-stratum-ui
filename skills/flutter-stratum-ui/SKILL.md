@@ -1,6 +1,6 @@
 ---
 name: flutter-stratum-ui
-description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). Layout triggers are *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. Interaction triggers are Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). Theme triggers are StratumThemeController install and switching, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). Widget triggers are StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, named colors (ColorEnum), Thai labels and supportedLocales, Show, Swap, and disabled dimming, StratumPlaceholderPage, and update prompts (StratumUpdateGate, UpdateChecker).
+description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). Layout triggers are *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. Interaction triggers are Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). Theme triggers are StratumThemeController install and switching, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). Widget triggers are StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, named colors (ColorEnum), Thai labels and supportedLocales, Show, Swap, and disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), and Figma icons (StratumIcons, bellFill, the default icon look).
 ---
 
 # Stratum Flutter UI
@@ -34,6 +34,7 @@ Open only the reference your task needs.
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
 | Control components (CO-02) | [references/control.md](references/control.md) |
 | Disclosure components (CO-03) | [references/disclosure.md](references/disclosure.md) |
+| Icons: `StratumIcons`, the default icon look | [references/display.md](references/display.md) |
 | Display components (CO-04) | [references/display.md](references/display.md) |
 | Feedback components (CO-05): Toast (Notices), Placeholder page, Update gate | [references/feedback.md](references/feedback.md) |
 | Form components (CO-06) | [references/form.md](references/form.md) |
@@ -90,7 +91,7 @@ Open only the reference your task needs.
 | CO-04-05 | Code snippet                | planned (stratum-display-composite) |
 | CO-04-06 | Divider                     | planned (stratum-display-base)      |
 | CO-04-07 | File                        | planned (stratum-display-composite) |
-| CO-04-08 | Icon and logo               | planned (stratum-display-base)      |
+| CO-04-08 | Icon and logo               | built, mono glyphs only (StratumIcons) |
 | CO-04-09 | Illustration                | planned (stratum-display-base)      |
 | CO-04-10 | Image and video placeholder | planned (stratum-display-composite) |
 | CO-04-11 | Shortcut                    | planned (stratum-display-base)      |

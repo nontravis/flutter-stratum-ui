@@ -431,35 +431,32 @@ void main() {
     expect(style.backgroundColor, page);
   });
 
-  testWidgets(
-    's03 INV-16: a call customStyle still wins over the page snack '
-    'layer',
-    (tester) async {
-      _view(tester, _phone);
-      const page = Color(0xFF00FF00);
-      const call = Color(0xFF0000FF);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            customStyle: const PageLayoutStyle(
-              snack: WidgetStyle(backgroundColor: page),
-            ),
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'Order',
-                customStyle: const WidgetStyle(backgroundColor: call),
-              ),
+  testWidgets('s03 INV-16: a call customStyle still wins over the page snack '
+      'layer', (tester) async {
+    _view(tester, _phone);
+    const page = Color(0xFF00FF00);
+    const call = Color(0xFF0000FF);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          customStyle: const PageLayoutStyle(
+            snack: WidgetStyle(backgroundColor: page),
+          ),
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Order',
+              customStyle: const WidgetStyle(backgroundColor: call),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final style = tester.widget<ContainerLayout>(_fill('Order')).style!;
-      expect(style.backgroundColor, call);
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final style = tester.widget<ContainerLayout>(_fill('Order')).style!;
+    expect(style.backgroundColor, call);
+  });
 
   testWidgets(
     'n14: the registry clears when the page unmounts, and a notice then '

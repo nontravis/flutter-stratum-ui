@@ -1,0 +1,700 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/display/icons.stories.dart';
+import 'package:stratum_ui_widgetbook/display/icons_catalog.g.dart';
+import 'package:stratum_ui_widgetbook/display/icons_knobs.dart';
+import 'package:stratum_ui_widgetbook/display/icons_page.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
+
+/// The filter field of the page, not the catalog's own search field.
+Finder _filterField() => find.descendant(
+  of: find.byType(IconsPage),
+  matching: find.byType(TextField),
+);
+
+/// The glyphs the grid draws, one [Icon] per visible tile.
+List<Icon> _gridGlyphs(WidgetTester tester) => tester
+    .widgetList<Icon>(
+      find.descendant(
+        of: find.byType(GridViewLayout),
+        matching: find.byType(Icon),
+      ),
+    )
+    .toList();
+
+/// The tile of the glyph set named [dartName].
+Finder _tile(String dartName) => find.byKey(ValueKey('icons.tile.$dartName'));
+
+/// Whether a paint call draws the focus ring in a color that shows.
+bool _paintsVisibleRing(Symbol method, List<dynamic> arguments) =>
+    method == #drawDRRect && arguments.whereType<Paint>().single.color.a > 0;
+
+/// Records the `text` of every `Clipboard.setData` call, in order.
+List<String> _recordClipboard(WidgetTester tester) {
+  final copied = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+  return copied;
+}
+
+/// Records every `announce` message of [SystemChannels.accessibility].
+List<String> _recordAnnouncements(WidgetTester tester) {
+  final announced = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+    SystemChannels.accessibility,
+    (message) async {
+      final map = message! as Map;
+      if (map['type'] == 'announce') {
+        announced.add((map['data'] as Map)['message'] as String);
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<Object?>(
+          SystemChannels.accessibility,
+          null,
+        ),
+  );
+  return announced;
+}
+
+/// Pumps the Icons page alone in the default theme of [themeMode], on the
+/// page background, with no catalog around it.
+Future<void> _pumpPageAlone(
+  WidgetTester tester, {
+  ThemeMode themeMode = ThemeMode.light,
+}) async {
+  final themes = await loadDefaultThemeSet();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: StratumThemeApplication(
+        themes: themes,
+        themeMode: themeMode,
+        child: const Scaffold(body: IconsPage()),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+// The Build Gate rows of the tiles. The Contrast row of the tiles in the
+// default icon color rests on the pair test of the default theme, in
+// test/src/themes/config/default_theme_test.dart: "contrast: the primary icon
+// color holds the non-text contrast on the page background in light and dark".
+
+void main() {
+  test('the Icons page docs hold the name, the Figma link, the description, '
+      'the usage, and the accessibility notes', () {
+    final blocks = IconsPageComponent.docsBuilder!([]);
+
+    expect(blocks.map((b) => b.runtimeType), [
+      ComponentNameDocBlock,
+      FigmaLinkDocBlock,
+      DartCommentDocBlock,
+      UsageDocBlock,
+      AccessibilityNotesDocBlock,
+    ]);
+  });
+
+  test('the Icons page docs hold no prop table', () {
+    final blocks = IconsPageComponent.docsBuilder!([]);
+
+    expect(blocks.whereType<ArgsDocBlock>(), isEmpty);
+  });
+
+  test('the Icons page docs hold no Do and Don\'t examples', () {
+    final blocks = IconsPageComponent.docsBuilder!([]);
+    final usage = blocks.whereType<UsageDocBlock>().single;
+
+    expect(usage.docs.dos, isEmpty);
+    expect(usage.docs.donts, isEmpty);
+  });
+
+  test('the Icons page docs link the Figma page of the glyph set', () {
+    final blocks = IconsPageComponent.docsBuilder!([]);
+    final link = blocks.whereType<FigmaLinkDocBlock>().single;
+
+    expect(link.figma?.host, 'www.figma.com');
+    expect(link.figma?.queryParameters['node-id'], '884-195');
+  });
+
+  test('the Icons page describes the glyph set', () {
+    expect(IconsPageComponent.docComment, contains('glyph'));
+  });
+
+  test('the Icons page holds the grid story in place of the story set', () {
+    expect(
+      [for (final story in IconsPageComponent.stories) story.name],
+      ['Grid'],
+    );
+    expect(storySetProblems(IconsPageComponent), isEmpty);
+  });
+
+  testWidgets('the grid story opens the Icons page', (tester) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    expect(find.byType(IconsPage), findsOneWidget);
+  });
+
+  testWidgets('the grid lists a tile for a glyph set, named by its Dart name', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    expect(find.text('addressBook'), findsOneWidget);
+  });
+
+  testWidgets('a typed Figma keyword keeps only the matching tiles', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.enterText(_filterField(), 'roledex');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('icons.tile.addressBook')), findsOne);
+    expect(find.byKey(const ValueKey('icons.tile.airplane')), findsNothing);
+  });
+
+  testWidgets('clearing the filter lists every glyph set again', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.enterText(_filterField(), 'roledex');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('icons.tile.airplane')), findsNothing);
+
+    await tester.enterText(_filterField(), '');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('icons.tile.airplane')), findsOneWidget);
+  });
+
+  testWidgets('a filter that matches no glyph lists no tile', (tester) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.enterText(_filterField(), 'zzzz-no-glyph');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('icons.tile.addressBook')), findsNothing);
+    expect(find.byIcon(iconsCatalog.first.regular), findsNothing);
+  });
+
+  testWidgets('screen reader: the filter field has a visible label it reads', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    expect(find.text('Filter glyphs by name or keyword'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byType(IconsPage),
+        matching: find.bySemanticsLabel(
+          RegExp('Filter glyphs by name or keyword'),
+        ),
+      ),
+      findsWidgets,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the grid scrolls to the last tile of the glyph set', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+    final last = iconsCatalog.last;
+
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('icons.tile.${last.dartName}')),
+      2000,
+      scrollable: find
+          .descendant(
+            of: find.byType(GridViewLayout),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      maxScrolls: 300,
+    );
+
+    expect(find.text(last.dartName), findsOneWidget);
+    expect(find.byKey(const ValueKey('icons.tile.addressBook')), findsNothing);
+  });
+
+  testWidgets('text scale: a long glyph name wraps without overflow at 200%', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      toolbar: {
+        'text-scale': {'factor': '2.00'},
+      },
+    );
+    await tester.enterText(_filterField(), 'alignCenterHorizontalSimple');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('icons.tile.alignCenterHorizontalSimple')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the fill weight knob draws every tile in its fill glyph', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'weight': 'fill'},
+    );
+
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(
+      glyphs.map((icon) => icon.icon),
+      everyElement(isIn([for (final entry in iconsCatalog) entry.fill])),
+    );
+  });
+
+  testWidgets('the light weight knob draws every tile in its light glyph', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'weight': 'light'},
+    );
+
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(
+      glyphs.map((icon) => icon.icon),
+      everyElement(isIn([for (final entry in iconsCatalog) entry.light])),
+    );
+  });
+
+  testWidgets('the weight knob left unset draws every tile regular', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(
+      glyphs.map((icon) => icon.icon),
+      everyElement(isIn([for (final entry in iconsCatalog) entry.regular])),
+    );
+  });
+
+  testWidgets('the size knob draws every tile at that size', (tester) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'size': '48'},
+    );
+
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    for (final glyph in glyphs) {
+      expect(tester.getSize(find.byWidget(glyph)), const Size(48, 48));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the size knob left unset leaves the theme size in charge', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    final themeSize = IconTheme.of(tester.element(find.byType(IconsPage))).size;
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(glyphs.map((icon) => icon.size), everyElement(isNull));
+    expect(
+      tester.getSize(find.byIcon(glyphs.first.icon!).first).width,
+      themeSize,
+    );
+  });
+
+  testWidgets('the color knob draws every tile in that icon color token', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'color': 'icon.color.brand'},
+    );
+
+    final brand = tester
+        .element(find.byType(IconsPage))
+        .theme
+        .color
+        .byName['icon.color.brand'];
+    expect(brand, isNotNull);
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(glyphs.map((icon) => icon.color), everyElement(brand));
+  });
+
+  testWidgets('the color knob left unset leaves the theme color in charge', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    final glyphs = _gridGlyphs(tester);
+    expect(glyphs, isNotEmpty);
+    expect(glyphs.map((icon) => icon.color), everyElement(isNull));
+    final context = tester.element(find.byType(IconsPage));
+    expect(
+      IconTheme.of(context).color,
+      context.theme.color.icon.defaults.primary,
+    );
+  });
+
+  test('the color knob offers every icon color token of the theme', () async {
+    final themes = await loadDefaultThemeSet();
+
+    for (final colors in [themes.light.color, themes.dark!.color]) {
+      expect(iconColorKeys, [
+        for (final key in colors.byName.keys)
+          if (key.startsWith('icon.')) key,
+      ]);
+    }
+  });
+
+  testWidgets('text scale: the tiles keep the size the size knob sets at '
+      '200%', (tester) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'size': '48'},
+      toolbar: {
+        'text-scale': {'factor': '2.00'},
+      },
+    );
+
+    final glyph = find
+        .descendant(
+          of: find.byType(GridViewLayout),
+          matching: find.byType(Icon),
+        )
+        .first;
+    expect(tester.getSize(glyph).width, 48);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'a grid narrower than the tile padding lays out its tiles without error',
+    (tester) async {
+      final themes = await loadDefaultThemeSet();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StratumThemeApplication(
+            themes: themes,
+            themeMode: ThemeMode.light,
+            child: const Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 1, height: 400, child: IconsPage()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('a tap puts the glyph name in the system clipboard', (
+    tester,
+  ) async {
+    final copied = _recordClipboard(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(copied, ['StratumIcons.addressBook']);
+  });
+
+  testWidgets('a second tile tapped leaves the clipboard holding the second '
+      'name alone', (tester) async {
+    final copied = _recordClipboard(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+    await tester.tap(_tile('airplane'));
+    await tester.pump();
+
+    expect(copied, ['StratumIcons.addressBook', 'StratumIcons.airplane']);
+  });
+
+  for (final (knob, name) in [
+    ('light', 'StratumIcons.addressBookLight'),
+    ('fill', 'StratumIcons.addressBookFill'),
+  ]) {
+    testWidgets('the $knob weight knob puts its suffix in the copied name', (
+      tester,
+    ) async {
+      final copied = _recordClipboard(tester);
+      await openStory<IconsPage>(
+        tester,
+        'Display/Icons/Grid',
+        knobs: {'weight': knob},
+      );
+
+      await tester.tap(_tile('addressBook'));
+      await tester.pump();
+
+      expect(copied, [name]);
+    });
+  }
+
+  testWidgets('the size and color knobs leave the copied name without them', (
+    tester,
+  ) async {
+    final copied = _recordClipboard(tester);
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'weight': 'fill', 'size': '48', 'color': 'icon.color.brand'},
+    );
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(copied, ['StratumIcons.addressBookFill']);
+  });
+
+  testWidgets('keyboard and focus: Tab reaches the tiles in grid order, and '
+      'Enter and Space copy the focused tile name', (tester) async {
+    final copied = _recordClipboard(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+    await tester.tap(_filterField());
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+
+    expect(iconsCatalog.first.dartName, 'addressBook');
+    expect(iconsCatalog[1].dartName, 'airTrafficControl');
+    expect(copied, [
+      'StratumIcons.addressBook',
+      'StratumIcons.airTrafficControl',
+    ]);
+  });
+
+  testWidgets('keyboard and focus: the focused tile paints a focus ring the '
+      'idle tile lacks', (tester) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+    RenderObject ring(String name) => tester.renderObject(
+      find.descendant(
+        of: _tile(name),
+        matching: find.byType(StratumFocusBorder),
+      ),
+    );
+    await tester.tap(_filterField());
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    expect(ring('addressBook'), paints..something(_paintsVisibleRing));
+    expect(
+      ring('airTrafficControl'),
+      isNot(paints..something(_paintsVisibleRing)),
+    );
+  });
+
+  testWidgets('a tap shows and announces the copied name', (tester) async {
+    _recordClipboard(tester);
+    final announced = _recordAnnouncements(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+    expect(find.textContaining('Copied'), findsNothing);
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
+    expect(announced, ['Copied StratumIcons.addressBook']);
+  });
+
+  testWidgets('the confirmation leaves the last grid row uncovered', (
+    tester,
+  ) async {
+    _recordClipboard(tester);
+    _recordAnnouncements(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    final confirmation = find.text('Copied StratumIcons.addressBook');
+    expect(
+      tester.getRect(find.byType(GridViewLayout)).bottom,
+      lessThanOrEqualTo(tester.getTopLeft(confirmation).dy),
+    );
+  });
+
+  testWidgets('a clipboard write that fails shows and announces nothing', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.setData'
+          ? throw PlatformException(code: 'denied')
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final announced = _recordAnnouncements(tester);
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Copied'), findsNothing);
+    expect(announced, isEmpty);
+  });
+
+  testWidgets('a font that loads late measures the tile height again', (
+    tester,
+  ) async {
+    await openStory<IconsPage>(tester, 'Display/Icons/Grid');
+    SliverGridDelegate delegate() => tester
+        .widget<GridView>(
+          find.descendant(
+            of: find.byType(GridViewLayout),
+            matching: find.byType(GridView),
+          ),
+        )
+        .gridDelegate;
+    final before = delegate();
+
+    await tester.binding.handleSystemMessage(<String, Object?>{
+      'type': 'fontsChange',
+    });
+    await tester.pump();
+
+    expect(delegate(), isNot(same(before)));
+  });
+
+  testWidgets('the confirmation follows the toolbar language', (tester) async {
+    _recordClipboard(tester);
+    final announced = _recordAnnouncements(tester);
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      toolbar: {
+        'locale': {'name': 'th'},
+      },
+    );
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(find.text('คัดลอกแล้ว StratumIcons.addressBook'), findsOneWidget);
+    expect(announced, ['คัดลอกแล้ว StratumIcons.addressBook']);
+  });
+
+  testWidgets('screen reader: a tile is a button labeled with the name a copy '
+      'carries', (tester) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      knobs: {'weight': 'fill'},
+    );
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+
+    final data = tester.getSemantics(_tile('addressBook')).getSemanticsData();
+
+    expect(data.label, 'StratumIcons.addressBookFill');
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.hasAction(SemanticsAction.focus), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('contrast and labels: the tiles pass the text contrast and '
+      'labeled tap target guidelines', (tester) async {
+    _recordClipboard(tester);
+    _recordAnnouncements(tester);
+    final semantics = tester.ensureSemantics();
+    await _pumpPageAlone(tester);
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
+
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
+  });
+
+  testWidgets('contrast: the tiles pass the text contrast guideline in the '
+      'dark theme', (tester) async {
+    _recordClipboard(tester);
+    _recordAnnouncements(tester);
+    final semantics = tester.ensureSemantics();
+    await _pumpPageAlone(tester, themeMode: ThemeMode.dark);
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
+
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantics.dispose();
+  });
+
+  testWidgets('target size: each tile meets the iOS, Android, and 24 px '
+      'minimum tap targets', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpPageAlone(tester);
+
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(
+      tester,
+      meetsGuideline(
+        const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+      ),
+    );
+    semantics.dispose();
+  });
+}

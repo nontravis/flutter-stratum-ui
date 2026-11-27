@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/responsive/screen_radius_scope.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/icon_font_anchors.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_resolver.dart';
 
 /// Publishes a theme set, or a [StratumThemeController]'s active theme
@@ -177,7 +178,14 @@ class _StratumThemeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themed = _StratumMaterialTheme(child: child);
+    // The key names each weight's anchor glyph so a release build subsets
+    // every icon font (see the workaround in the anchors file). A const key
+    // keeps the list in a web release build, where a read of the list is
+    // folded away.
+    final themed = _StratumMaterialTheme(
+      key: const ObjectKey(stratumIconFontAnchors),
+      child: child,
+    );
     final keyboarded = KeyboardVisibilityScope.hasScope(context)
         ? themed
         : KeyboardVisibilityScope(child: themed);
@@ -195,7 +203,7 @@ class _StratumThemeBody extends StatelessWidget {
 /// system bar style. The application belongs in `MaterialApp.builder`, below
 /// `MaterialApp`'s own theme, so this theme reaches every route.
 class _StratumMaterialTheme extends StatelessWidget {
-  const new({required this.child});
+  const new({super.key, required this.child});
 
   final Widget child;
 

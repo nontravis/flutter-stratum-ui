@@ -801,7 +801,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Close'), findsOneWidget);
-      _expectFocusedInRing(tester, find.byIcon(Icons.close));
+      _expectFocusedInRing(tester, find.byIcon(StratumIcons.x));
       handle.dispose();
     },
   );
@@ -1417,7 +1417,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.f8);
         await tester.pumpAndSettle();
-        _expectFocusedInRing(tester, find.byIcon(Icons.close));
+        _expectFocusedInRing(tester, find.byIcon(StratumIcons.x));
       });
     },
   );
@@ -1908,7 +1908,10 @@ void main() {
       expect(_radius(tester, 'new'), isNot(token));
       // Once the newer one closes, the older one is nearest and curves.
       await tester.tap(
-        find.descendant(of: _fill('new'), matching: find.byIcon(Icons.close)),
+        find.descendant(
+          of: _fill('new'),
+          matching: find.byIcon(StratumIcons.x),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('new'), findsNothing);

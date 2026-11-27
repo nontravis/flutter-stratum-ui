@@ -102,3 +102,14 @@ flutter:
   assets:
     - assets/
     - assets/themes/default/
+
+  fonts:
+    - family: StratumIconsRegular
+      fonts:
+        - asset: assets/fonts/icons/StratumIconsRegular.otf
+    - family: StratumIconsLight
+      fonts:
+        - asset: assets/fonts/icons/StratumIconsLight.otf
+    - family: StratumIconsFill
+      fonts:
+        - asset: assets/fonts/icons/StratumIconsFill.otf

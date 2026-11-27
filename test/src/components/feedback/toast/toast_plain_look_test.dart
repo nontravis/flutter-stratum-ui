@@ -102,6 +102,72 @@ void main() {
     },
   );
 
+  for (final (kind, glyph) in const [
+    (FeedbackState.positive, StratumIcons.checkCircle),
+    (FeedbackState.info, StratumIcons.info),
+    (FeedbackState.warning, StratumIcons.warning),
+    (FeedbackState.negative, StratumIcons.warningCircle),
+  ]) {
+    testWidgets(
+      'a ${kind.name} notice draws its Figma kind glyph and the Figma X '
+      'close glyph',
+      (tester) async {
+        await tester.pumpWidget(
+          _app(
+            (_) => Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: 360,
+                child: StratumToastPlainLook(notice: _notice(kind: kind)),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byIcon(glyph), findsOneWidget);
+        expect(find.byIcon(StratumIcons.x), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'a notice an app draws in its own look shows that look glyph and none of '
+    'the package look glyphs',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(
+              builder: (context, notice) => const Icon(StratumIcons.bell),
+              child: child!,
+            ),
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => context.showToast(message: 'Own look'),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(StratumIcons.bell), findsOneWidget);
+      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.byIcon(StratumIcons.checkCircle), findsNothing);
+      expect(find.byIcon(StratumIcons.info), findsNothing);
+      expect(find.byIcon(StratumIcons.warning), findsNothing);
+      expect(find.byIcon(StratumIcons.warningCircle), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+    },
+  );
+
   for (final (size, windowSize, fill) in const [
     (Size(1300, 800), 'desktop', Color(0xFF000000)),
     (Size(400, 800), 'mobile', Color(0xFFFFFFFF)),

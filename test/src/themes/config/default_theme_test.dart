@@ -197,6 +197,21 @@ void main() {
     );
   });
 
+  test('contrast: the primary icon '
+      'color holds the non-text contrast on the page background in light and '
+      'dark', () {
+    for (final colorSet in [config.color.light, config.color.dark]) {
+      final background = colorSet['background.default.normal']!;
+      expect(background.a, 1, reason: 'the page background must be opaque');
+      final icon = Color.alphaBlend(
+        colorSet['icon.default.primary']!,
+        background,
+      );
+
+      expect(_contrast(icon, background), greaterThanOrEqualTo(3));
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);

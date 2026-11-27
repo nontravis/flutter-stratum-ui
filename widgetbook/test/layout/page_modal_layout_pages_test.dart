@@ -340,7 +340,7 @@ void main() {
         'called', (tester) async {
       await modalLayout.open(tester, modalLayout.playground);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(StratumIcons.x));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

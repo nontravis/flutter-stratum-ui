@@ -1049,6 +1049,112 @@ void main() {
     );
   });
 
+  group('the default glyph look', () {
+    Future<void> pumpGlyph(
+      WidgetTester tester,
+      Widget glyph, {
+      TextScaler textScaler = TextScaler.noScaling,
+    }) async {
+      await tester.pumpWidget(
+        StratumApplication(
+          controller: await _controller(),
+          appBuilder: (c, s) => MaterialApp(
+            builder: s.builder,
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: textScaler),
+              child: Center(child: glyph),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    IconThemeData iconTheme(WidgetTester tester) =>
+        IconTheme.of(tester.element(find.byType(Icon)));
+
+    Color? paintedColor(WidgetTester tester) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byType(Icon),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style
+        ?.color;
+
+    testWidgets('a glyph with no color or size draws at 24 px in '
+        'icon.default.primary', (tester) async {
+      await pumpGlyph(tester, const Icon(StratumIcons.bell));
+
+      expect(tester.getSize(find.byType(Icon)), const Size.square(24));
+      expect(
+        paintedColor(tester),
+        defaultThemeSet.light.color.icon.defaults.primary,
+      );
+    });
+
+    testWidgets('StratumThemeApplication draws the same default look', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: defaultThemeSet.light),
+            themeMode: ThemeMode.light,
+            child: const Center(child: Icon(StratumIcons.bell)),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(Icon)), const Size.square(24));
+      expect(
+        paintedColor(tester),
+        defaultThemeSet.light.color.icon.defaults.primary,
+      );
+    });
+
+    testWidgets('the glyph own color and size win', (tester) async {
+      await pumpGlyph(
+        tester,
+        const Icon(StratumIcons.bell, color: Color(0xFF123456), size: 40),
+      );
+
+      expect(tester.getSize(find.byType(Icon)), const Size.square(40));
+      final text = tester.widget<RichText>(
+        find.descendant(of: find.byType(Icon), matching: find.byType(RichText)),
+      );
+      expect(text.text.style?.color, const Color(0xFF123456));
+    });
+
+    testWidgets('a nearer IconTheme wins', (tester) async {
+      await pumpGlyph(
+        tester,
+        const IconTheme(
+          data: IconThemeData(color: Color(0xFF654321), size: 32),
+          child: Icon(StratumIcons.bell),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(Icon)), const Size.square(32));
+      expect(iconTheme(tester).color, const Color(0xFF654321));
+    });
+
+    testWidgets('text scale: the glyph stays 24 px at twice the text scale', (
+      tester,
+    ) async {
+      await pumpGlyph(
+        tester,
+        const Icon(StratumIcons.bell),
+        textScaler: const TextScaler.linear(2),
+      );
+
+      expect(tester.getSize(find.byType(Icon)), const Size.square(24));
+    });
+  });
+
   testWidgets('NFR-U06: the wrapper adds no node: a child reads '
       'unchanged', (tester) async {
     final handle = tester.ensureSemantics();

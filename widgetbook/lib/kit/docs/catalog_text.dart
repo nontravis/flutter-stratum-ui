@@ -13,6 +13,7 @@ abstract final class CatalogText {
     en: 'No Figma design',
   );
   static const copy = SampleText(th: 'คัดลอก', en: 'Copy');
+  static const copied = SampleText(th: 'คัดลอกแล้ว', en: 'Copied');
   static const doLabel = SampleText(th: 'ควรทำ', en: 'Do');
   static const dontLabel = SampleText(th: 'ไม่ควรทำ', en: "Don't");
   static const accessibility = SampleText(

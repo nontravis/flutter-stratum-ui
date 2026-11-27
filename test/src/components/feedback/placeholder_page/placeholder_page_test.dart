@@ -23,7 +23,7 @@ Widget _widget({String? title, String? message, bool icon = true}) =>
       title: title,
       message: message,
       icon: icon
-          ? const Icon(Icons.construction, semanticLabel: _iconLabel)
+          ? const Icon(StratumIcons.hammer, semanticLabel: _iconLabel)
           : null,
     );
 
@@ -209,7 +209,7 @@ void main() {
             const StratumPlaceholderPage(
               title: _title,
               icon: Icon(
-                Icons.construction,
+                StratumIcons.hammer,
                 size: 96,
                 semanticLabel: _iconLabel,
               ),

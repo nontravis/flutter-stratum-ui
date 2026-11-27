@@ -1229,6 +1229,34 @@ void main() {
     });
   });
 
+  group('PageLayout close glyph', () {
+    testWidgets('the overlay drawer close button draws the Figma X glyph', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            rightAsOverlay: true,
+            right: const Text('right pane'),
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => PageLayout.of(context).openRight(),
+                child: const Text('Open right'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(StratumIcons.x), findsNothing);
+
+      await tester.tap(find.text('Open right'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(StratumIcons.x), findsOneWidget);
+    });
+  });
+
   group('PageLayout inlinePanes', () {
     testWidgets(
       'fo07/us03/s1, fo07/us03/fr02: the default inlinePanes, off with a '

@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart'
     show PageDrawerStage, defaultDrawerType, drawerWidth;
-import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart' show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
+    show Scrim;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -2660,7 +2661,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_ring(tester, _dividers).a, greaterThan(0));
       await _openRight(tester);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(StratumIcons.x), findsOneWidget);
       expect(
         tester.widget<ContainerLayout>(_box('right pane')).style!.dropShadow,
         isNotEmpty,

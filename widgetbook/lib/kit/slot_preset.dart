@@ -16,7 +16,7 @@ Widget? slotFor(
   SampleText text = SampleTexts.label,
 }) => switch (preset) {
   SlotPreset.none => null,
-  SlotPreset.icon => const Icon(Icons.star_outline),
+  SlotPreset.icon => const Icon(StratumIcons.star),
   SlotPreset.text => Text(text.resolve(Localizations.localeOf(context))),
   SlotPreset.slot => StratumSlot(name: name),
 };

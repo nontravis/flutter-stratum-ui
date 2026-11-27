@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/responsive/screen_radius_scope.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/icon_font_anchors.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -214,6 +215,26 @@ void main() {
 
       expect(builds, greaterThan(before));
       expect(found, same(_contrastLight));
+    });
+  });
+
+  testWidgets('names an anchor glyph of every icon weight', (tester) async {
+    await tester.pumpWidget(_host((_) {}));
+
+    final keyed = find.byKey(const ObjectKey(stratumIconFontAnchors));
+    expect(keyed, findsOneWidget);
+    final anchors =
+        (tester.widget(keyed).key! as ObjectKey).value! as List<IconData>;
+    expect(
+      anchors.map((anchor) => anchor.fontFamily),
+      unorderedEquals([
+        'StratumIconsRegular',
+        'StratumIconsLight',
+        'StratumIconsFill',
+      ]),
+    );
+    expect(anchors.map((anchor) => anchor.fontPackage).toSet(), {
+      'flutter_stratum_ui',
     });
   });
 

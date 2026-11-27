@@ -18,7 +18,7 @@ const _docs = CatalogDocs(
 StratumPlaceholderPage(
   title: 'Coming soon',
   message: 'This screen arrives in the next release.',
-  icon: Icon(Icons.construction_outlined),
+  icon: Icon(StratumIcons.hammer),
 )''',
   dos: [
     'Put it where a screen is not built yet, in place of the whole screen.',

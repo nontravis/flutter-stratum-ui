@@ -169,7 +169,7 @@ void main() {
     await _showToast(tester);
 
     expect(find.text(_message), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byIcon(StratumIcons.x), findsOneWidget);
     expect(find.byType(StratumSlot), findsOneWidget);
     expect(find.text('❖ app'), findsOneWidget);
     await _closeStory(tester);
@@ -287,8 +287,8 @@ void main() {
     await openStory<StratumToastPlainLook>(tester, 'Feedback/Toast/Variants');
     expect(find.text('close called'), findsNothing);
 
-    await tester.ensureVisible(find.byIcon(Icons.close).first);
-    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.ensureVisible(find.byIcon(StratumIcons.x).first);
+    await tester.tap(find.byIcon(StratumIcons.x).first);
     await tester.pump();
     expect(find.text('close called'), findsOneWidget);
   });

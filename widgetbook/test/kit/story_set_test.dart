@@ -23,8 +23,12 @@ class _Story extends Story<SizedBox, _StoryArgs> {
       );
 }
 
-Component _page(List<String> names, {String path = 'Display'}) => Component(
-  name: 'Stub',
+Component _page(
+  List<String> names, {
+  String path = 'Display',
+  String name = 'Stub',
+}) => Component(
+  name: name,
   path: path,
   stories: [for (final name in names) _Story(name: name)],
 );
@@ -154,6 +158,27 @@ void main() {
       ..._tail,
     ]);
 
+    expect(storySetProblems(page), isNotEmpty);
+  });
+
+  test('the Icons page keeps no story set', () {
+    final page = _page(['Grid'], name: 'Icons');
+
+    expect(isIconsPage(page), isTrue);
+    expect(storySetProblems(page), isEmpty);
+  });
+
+  test('a Display page that is not the Icons page keeps the story set', () {
+    final page = _page(['Grid'], name: 'Badge');
+
+    expect(isIconsPage(page), isFalse);
+    expect(storySetProblems(page), isNotEmpty);
+  });
+
+  test('a page named Icons outside Display keeps the story set', () {
+    final page = _page(['Grid'], name: 'Icons', path: 'Layout');
+
+    expect(isIconsPage(page), isFalse);
     expect(storySetProblems(page), isNotEmpty);
   });
 

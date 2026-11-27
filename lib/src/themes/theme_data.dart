@@ -5,6 +5,9 @@ import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 
 part 'generated/theme_data.freezed.dart';
 
+/// The size of a glyph that sets none: the Figma glyph's own frame in px.
+const double _defaultIconSize = 24;
+
 /// The theme data of one color set (spec section 7.2). Build it through
 /// [StratumThemeSet.fromConfig]; change a field through [copyWith]. Every
 /// `copyWith` parameter takes that field's own non-nullable type, so pass a
@@ -184,6 +187,11 @@ abstract class StratumThemeData with _$StratumThemeData {
       canvasColor: background.defaults.normal,
       scaffoldBackgroundColor: background.defaults.normal,
       cardColor: background.control.popover,
+      iconTheme: IconThemeData(
+        color: color.icon.defaults.primary,
+        size: _defaultIconSize,
+        applyTextScaling: false,
+      ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: text.defaults.primary,
         selectionHandleColor: brand,

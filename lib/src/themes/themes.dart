@@ -6,6 +6,7 @@ export 'constant/constant.dart';
 export 'content_transitions.dart';
 export 'focus_tokens.dart';
 export 'font_data.dart';
+export 'icons/stratum_icons.g.dart';
 export 'remote/remote.dart';
 export 'system/system.dart';
 export 'theme.dart';

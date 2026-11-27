@@ -170,8 +170,14 @@ class _Shell extends StatelessWidget {
         selectedIndex: path.startsWith('/b') ? 1 : 0,
         onDestinationSelected: (index) => context.go(index == 0 ? '/a' : '/b'),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.filter_1), label: 'Tab A'),
-          NavigationDestination(icon: Icon(Icons.filter_2), label: 'Tab B'),
+          NavigationDestination(
+            icon: Icon(StratumIcons.numberSquareOne),
+            label: 'Tab A',
+          ),
+          NavigationDestination(
+            icon: Icon(StratumIcons.numberSquareTwo),
+            label: 'Tab B',
+          ),
         ],
       ),
     );

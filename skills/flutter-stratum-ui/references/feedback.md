@@ -116,7 +116,7 @@ the app bar and the back action.
   It adds no app bar or back button: the app's own page and navigation carry them. Text wraps, and the page scrolls
   when it is taller than its space.
 
-**Short example:** `StratumPlaceholderPage(message: 'Coming in the next release.', icon: Icon(Icons.construction))`
+**Short example:** `StratumPlaceholderPage(message: 'Coming in the next release.', icon: Icon(StratumIcons.hammer))`
 
 **Key props:** `title` (null keeps the built-in title; an empty string shows as given) and `message` (null shows none).
 

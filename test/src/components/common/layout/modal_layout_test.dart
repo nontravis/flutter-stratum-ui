@@ -576,6 +576,40 @@ void main() {
       expect(y.toSet(), hasLength(3));
     });
 
+    testWidgets('the close button draws the Figma X glyph', (tester) async {
+      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+      expect(find.byIcon(StratumIcons.x), findsOneWidget);
+    });
+
+    testWidgets('the close button draws its glyph at 20 px', (tester) async {
+      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+      expect(tester.getSize(find.byIcon(StratumIcons.x)), const Size(20, 20));
+    });
+
+    testWidgets(
+      'text scale: the close glyph stays 20 px at twice the text size',
+      (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _media(
+              _modal(onClose: _noop),
+              (data) => data.copyWith(textScaler: const TextScaler.linear(2)),
+            ),
+          ),
+        );
+        expect(tester.getSize(find.byIcon(StratumIcons.x)), const Size(20, 20));
+      },
+    );
+
+    testWidgets('target size: the close button keeps its tap target size', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+      final size = tester.getSize(_close);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    });
+
     testWidgets(
       'fo06_04/us03/fr01/e02: showClose hides or shows the close button',
       (tester) async {
@@ -601,7 +635,7 @@ void main() {
             _modal(type: ModalLayoutType.bottomSheet, body: _button('Body')),
           ),
         );
-        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.byIcon(StratumIcons.x), findsNothing);
         expect(find.bySemanticsLabel('Close'), findsNothing);
         expect(find.bySemanticsLabel('Dismiss'), findsNothing);
         expect(_pill, findsOneWidget);

@@ -19,12 +19,12 @@ void main() {
   testWidgets('fo11/us04/fr02, fo11/us04/s2: the slot knob shows each '
       'preset', (tester) async {
     await _pump(tester, SlotPreset.icon);
-    expect(find.byIcon(Icons.star_outline), findsOneWidget);
+    expect(find.byIcon(StratumIcons.star), findsOneWidget);
     expect(find.text('Label'), findsNothing);
 
     await _pump(tester, SlotPreset.text);
     expect(find.text(SampleTexts.label.en), findsOneWidget);
-    expect(find.byIcon(Icons.star_outline), findsNothing);
+    expect(find.byIcon(StratumIcons.star), findsNothing);
   });
 
   testWidgets('fo11/us04/fr02/e01: none leaves the slot empty', (tester) async {
@@ -32,7 +32,7 @@ void main() {
 
     expect(find.byType(KnobProbe), findsOneWidget);
     expect(find.byType(StratumSlot), findsNothing);
-    expect(find.byIcon(Icons.star_outline), findsNothing);
+    expect(find.byIcon(StratumIcons.star), findsNothing);
     expect(find.text('Label'), findsNothing);
   });
 
@@ -42,7 +42,7 @@ void main() {
 
     expect(find.text('❖ leading'), findsOneWidget);
     expect(find.byType(StratumSlot), findsOneWidget);
-    expect(find.byIcon(Icons.star_outline), findsNothing);
+    expect(find.byIcon(StratumIcons.star), findsNothing);
     expect(find.text('Label'), findsNothing);
   });
 

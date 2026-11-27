@@ -113,14 +113,16 @@ void main() {
       });
     });
 
-    test('fo02/us07/fr01/e06: the package bundles no font file', () {
+    test('the package bundles no text font file', () {
       final fontFile = RegExp(r'\.(ttf|otf)$', caseSensitive: false);
+      const iconFontFolder = 'assets/fonts/icons/';
 
       expect(
         Directory('assets')
             .listSync(recursive: true)
             .whereType<File>()
-            .where((file) => fontFile.hasMatch(file.path)),
+            .where((file) => fontFile.hasMatch(file.path))
+            .where((file) => !file.path.startsWith(iconFontFolder)),
         isEmpty,
       );
     });

@@ -1,0 +1,12 @@
+name: stratum_icons_tool
+description: Builds the Stratum icon fonts from the Figma glyph files. A dev tool, never a dependency of the package.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  icon_font_generator: 4.1.0
+
+dev_dependencies:
+  test: ^1.33.0

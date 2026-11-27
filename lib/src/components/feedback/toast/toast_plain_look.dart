@@ -90,10 +90,10 @@ class StratumToastPlainLook extends StatelessWidget {
 
   /// The kind's icon: every kind differs by icon as well as color.
   static IconData _iconOf(FeedbackState kind) => switch (kind) {
-    FeedbackState.positive => Icons.check_circle_outline,
-    FeedbackState.info => Icons.info_outline,
-    FeedbackState.warning => Icons.warning_amber_outlined,
-    FeedbackState.negative => Icons.error_outline,
+    FeedbackState.positive => StratumIcons.checkCircle,
+    FeedbackState.info => StratumIcons.info,
+    FeedbackState.warning => StratumIcons.warning,
+    FeedbackState.negative => StratumIcons.warningCircle,
   };
 
   /// The notice's content: the kind icon, the wrapping message, the action,
@@ -150,7 +150,7 @@ class StratumToastPlainLook extends StatelessWidget {
                 StratumInkWell(
                   onTap: notice.close,
                   semantics: SemanticsProperties(label: notice.closeLabel),
-                  child: const Icon(Icons.close),
+                  child: const Icon(StratumIcons.x),
                 ),
               ],
             ),

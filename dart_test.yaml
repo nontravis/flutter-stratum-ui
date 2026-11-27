@@ -1,0 +1,6 @@
+tags:
+  icons-golden:
+    skip: "Checks all 3,765 icon glyphs against their SVG files. Run it with `-P all-glyphs`, or through `dart run bin/generate.dart --check` in tools/icons."
+    presets:
+      all-glyphs:
+        skip: false

@@ -96,6 +96,9 @@ const Responsive<bool> _sheetSpansWindow = Responsive(true, tablet: false);
 /// The floating sheet's edge margin.
 const double _floatingMargin = 8;
 
+/// The close glyph's size, as its design node draws it.
+const double _closeIconSize = 20;
+
 /// The corners of a modal layout of [type], concentric with the [screen]
 /// corners where it sits on or near them.
 ///
@@ -307,7 +310,7 @@ class ModalLayout extends StatelessWidget {
               style: style.close ?? const WidgetStyle(),
               interaction: Interaction(onTap: onClose),
               semantics: SemanticsProperties(label: labels.closeButtonLabel),
-              child: const Icon(Icons.close),
+              child: const Icon(StratumIcons.x, size: _closeIconSize),
             ),
           )
         : null;

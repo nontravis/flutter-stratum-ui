@@ -1145,7 +1145,7 @@ class _PageLayoutState extends State<PageLayout>
               semantics: SemanticsProperties(
                 label: builtInLabelsOf(context).closeButtonLabel,
               ),
-              child: const Icon(Icons.close),
+              child: const Icon(StratumIcons.x),
             ),
           ),
         ),

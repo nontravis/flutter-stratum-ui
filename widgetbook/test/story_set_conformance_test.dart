@@ -32,9 +32,10 @@ void main() {
   });
 
   test('fo11/us04/fr01: only the Playground shows knobs', () {
+    // The Icons page has no Playground: its one Grid story shows the knobs.
     final shown = {
       for (final component in components)
-        if (!_isFoundation(component))
+        if (!_isFoundation(component) && !isIconsPage(component))
           for (final story in component.stories)
             if (story.name != StoryNames.playground &&
                 story.args.safeList.isNotEmpty)
