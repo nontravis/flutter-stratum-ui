@@ -4,7 +4,7 @@ import 'pump_until.dart';
 
 /// Waits until the OS's final report of the request is [expected] and the
 /// scope's last build reads the same, re-reading both after every settle
-/// pass, so an interim OS report never ends a half (rca-r3 K1: the warm-up
+/// pass, so an interim OS report never ends a half (the warm-up
 /// hide's tail control update can land after the measured show's inset, and
 /// the OS briefly reports `false` after the open request's own `true`).
 ///
@@ -54,8 +54,8 @@ Future<void> settleKeyboardScope(
 /// lands within a couple of passes. A frame, never a fixed sleep.
 const _settleFrameGap = Duration(milliseconds: 100);
 
-/// How long one settle pass bounds its in-flight frame wait (fix-5 item
-/// 2.3): short, because this bound measures the scope reacting to an inset
-/// Flutter already delivered, never fresh IME latency, which the caller's
-/// own request-measured bound covers instead.
+/// How long one settle pass bounds its in-flight frame wait: short, because
+/// this bound measures the scope reacting to an inset Flutter already
+/// delivered, never fresh IME latency, which the caller's own
+/// request-measured bound covers instead.
 const scopeAfterOsEventBound = Duration(seconds: 2);

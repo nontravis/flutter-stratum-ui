@@ -3,12 +3,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The registry primitives M4-T27 built, unit-tested directly (Edge Minor
-// finding 7): a page's handle, the probe that keeps it on or off stage,
-// the controller that picks the innermost on-stage one (N14), and the
-// render-level reporter's detach/reattach and move-without-layout paths,
-// each reached only indirectly through `toast_page_test.dart` before this
-// file.
+// The registry primitives, unit-tested directly: a page's handle, the probe
+// that keeps it on or off stage, the controller that picks the innermost
+// on-stage one, and the render-level reporter's detach/reattach and
+// move-without-layout paths, each reached only indirectly through
+// `toast_page_test.dart` before this file.
 
 void main() {
   group('PageAreasHandle', () {
@@ -174,7 +173,7 @@ void main() {
     });
 
     testWidgets('current() picks the handle nested inside the other candidate, '
-        'never the one that merely registered last (N14)', (tester) async {
+        'never the one that merely registered last', (tester) async {
       final outerHandle = PageAreasHandle();
       final innerHandle = PageAreasHandle();
       addTearDown(outerHandle.dispose);

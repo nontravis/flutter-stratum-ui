@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../widget_settings/support/counting_setting_store.dart';
 
-/// The device box of `PageLayout`'s settings namespace (PD2, PD11).
+/// The device box of `PageLayout`'s settings namespace.
 const String _box = 'stratum/d/stratum.page_layout/';
 
 /// The storage key of the left width under the global part.

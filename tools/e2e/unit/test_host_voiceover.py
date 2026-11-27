@@ -504,7 +504,7 @@ def test_actions_menu_skips_no_entry_when_speech_settles_late() -> None:
 
 def test_actions_menu_records_no_hint_that_lands_between_entries() -> None:
     # The hint lands between two entries and repeats: the walk reads it, sees it settle, and
-    # takes it for the next entry only if it differs from the last recorded one (N2).
+    # takes it for the next entry only if it differs from the last recorded one.
     runner = FakeRunner(
         phrases=[
             "Item 1", "Item 1",
@@ -518,7 +518,7 @@ def test_actions_menu_records_no_hint_that_lands_between_entries() -> None:
     entries = make(runner).actions_menu()
 
     # "Actions available" is recorded as its own entry (a real utterance), then "Move up"
-    # repeats and ends the walk; neither the hint nor the entry was skipped (N2).
+    # repeats and ends the walk; neither the hint nor the entry was skipped.
     assert entries == ["Actions", "Actions available", "Move up"]
 
 

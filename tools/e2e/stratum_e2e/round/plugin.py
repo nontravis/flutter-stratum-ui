@@ -218,7 +218,7 @@ def round_app(request: pytest.FixtureRequest, round_target: RoundTarget | None) 
     """The app under test: `--app` when given, else the e2e app build of the target's platform, built once per round.
 
     Function-scoped, so pytest never keeps a failed build: the round keeps each finished build, and the re-run of an
-    item whose build failed builds again (C9).
+    item whose build failed builds again.
     """
     if round_target is None:
         app = request.config.getoption("app", None)
@@ -236,7 +236,7 @@ def integration_outcomes(request: pytest.FixtureRequest, round_target: RoundTarg
     """Each integration file's result on the target, from one run of each of its plans; empty outside a round.
 
     An `env` run reruns once per (target, plan key); a second `env` marks its files `env: target blocked`, blocks the
-    target, and the target's later plans never launch (C9).
+    target, and the target's later plans never launch.
     """
     if round_target is None:
         return {}
@@ -331,7 +331,7 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> bool | None:
-    """Run a round item, re-run an e2e item once on its first `env` per (target, module) (C9), and record its cell.
+    """Run a round item, re-run an e2e item once on its first `env` per (target, module), and record its cell.
 
     Only the last run's reports reach the terminal; every run's reports go to the item's log.
     """

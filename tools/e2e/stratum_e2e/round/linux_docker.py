@@ -342,8 +342,8 @@ def remove_stale_container_argv(target: str) -> list[str]:
 def reset_home_volume(runner: Runner, target: str) -> None:
     """Remove the target's home volume so a sequence's first launch starts with no app data.
 
-    Task 9 or 13 calls it before launch 1 of a sequence, not after the last launch: a round that dies mid-sequence
-    then never seeds the next one. A volume that does not exist counts as removed.
+    The integration run calls it before launch 1 of a sequence, not after the last launch: a round that dies
+    mid-sequence then never seeds the next one. A volume that does not exist counts as removed.
     Raises `RoundEnvError` when docker fails for another reason, such as a container still using the volume.
     """
     removed = runner.run(["docker", "volume", "rm", "-f", home_volume(target)])

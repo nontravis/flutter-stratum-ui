@@ -65,7 +65,7 @@ D/WindowOnBackDispatcher( 8647): setTopOnBackInvokedCallback (unwrapped): androi
 D/WindowOnBackDispatcher( 8647): setOnBackInvokedCallbackInfo: android.view.ImeBackAnimationController@f70e342
 D/VRI[MainActivity]( 8647): WindowInsets changed: ime:[0,0,0,883] 
 I/ImeTracker( 8647): dev.stratum.stratum_ui_test_app:7898ed0b: onShown
-00:08 +3: common/screen_radius_scope_test.dart a Flutter-filled radius (Android API 31+) is never overridden, and Windows/Linux/web/API-30 Android read null with no probe mocked (E01, E05)
+00:08 +3: common/screen_radius_scope_test.dart a Flutter-filled radius (Android API 31+) is never overridden, and Windows/Linux/web/API-30 Android read null with no probe mocked
 I/ImeTracker( 8647): dev.stratum.stratum_ui_test_app:3e4e2e6f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false userId 0 displayId 0
 D/InsetsController( 8647): hide(ime())
 D/WindowOnBackDispatcher( 8647): setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@4961f91

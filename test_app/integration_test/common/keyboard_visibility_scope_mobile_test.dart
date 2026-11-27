@@ -206,8 +206,7 @@ Future<void> _warmUpKeyboard(WidgetTester tester, List<bool> builds) async {
 /// Reads [hostOSName], the real host OS, never `defaultTargetPlatform`:
 /// every `flutter test` process sets `FLUTTER_TEST`, which forces
 /// `defaultTargetPlatform` to `TargetPlatform.android` on `mac`, `linux`,
-/// and `-d flutter-tester` alike, regardless of the real host (correctness
-/// review Critical, edges review Minor #3).
+/// and `-d flutter-tester` alike, regardless of the real host.
 bool get _isAndroidOrIOS => hostOSName == 'android' || hostOSName == 'ios';
 
 /// Records every value the plugin reports through

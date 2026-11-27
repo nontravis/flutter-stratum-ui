@@ -212,7 +212,7 @@ void main() {
       closeTo(before + 16, 1),
       reason:
           'the pane must keep the new size for the session even though '
-          'the save to the full localStorage was refused (PD12)',
+          'the save to the full localStorage was refused',
     );
     expect(reports, hasLength(1));
     expect(

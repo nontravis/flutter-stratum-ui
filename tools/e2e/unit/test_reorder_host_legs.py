@@ -78,7 +78,7 @@ class ScriptedVoiceOver:
     """VoiceOver stand-in: each stop speaks its utterances one per read, the last one holding.
 
     `move_next` goes to the next stop. Past the last stop it raises the helper's error when
-    `refuses_end` is set (F8) and otherwise speaks nothing new. `actions_menu` returns the
+    `refuses_end` is set and otherwise speaks nothing new. `actions_menu` returns the
     moves of the item its stop names, and records the stop it opened on.
     """
 

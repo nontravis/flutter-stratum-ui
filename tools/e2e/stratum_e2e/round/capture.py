@@ -1,6 +1,6 @@
 """What the round keeps from a device beside an item's log: the device log since the item started, and a screenshot.
 
-Design section 10: an item's logs hold its output, the device log (logcat on Android, the simulator log on iOS), and a
+An item's logs hold its output, the device log (logcat on Android, the simulator log on iOS), and a
 screenshot on failure. A capture that fails never changes the item's class, so the savers report whether they got
 anything and never raise for a failed command.
 """

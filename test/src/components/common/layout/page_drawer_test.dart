@@ -38,8 +38,7 @@ void _view(WidgetTester tester, [Size size = _phone]) {
 /// [page] under [theme], else [fakeTheme], in [direction], with the app's
 /// default Tab and activation keys in a focused scope, and the view's media
 /// data edited by [media] below the theme: a sized view and an edit of the
-/// context's own media data, never an outer `MediaQuery` the host shadows
-/// (P2).
+/// context's own media data, never an outer `MediaQuery` the host shadows.
 Widget _host(
   Widget page, {
   TextDirection direction = TextDirection.ltr,

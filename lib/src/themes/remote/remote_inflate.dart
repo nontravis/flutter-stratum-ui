@@ -581,8 +581,7 @@ final class _Inflater {
   /// straight to [_limit] replaces the chain of doublings that would
   /// otherwise leave several stale buffers awaiting GC on the way there, so
   /// an entry whose declared size understates its real one by megabytes
-  /// peaks near one buffer of [_limit], not several (review m3-t7c
-  /// security, Minor 1).
+  /// peaks near one buffer of [_limit], not several.
   void _room(int count) {
     final needed = _length + count;
     if (needed > _limit) throw InflateLimitReached(needed);

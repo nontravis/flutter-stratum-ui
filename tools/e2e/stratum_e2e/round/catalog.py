@@ -1,6 +1,6 @@
 """The device round catalog: what `e2e/targets.toml` declares and how a round request resolves against it.
 
-Design section 7 owns the values; section 15 owns how `--target`, `--mode`, and `--repeat` combine.
+The file owns the values; `resolve_round` owns how `--target`, `--mode`, and `--repeat` combine.
 """
 
 from __future__ import annotations

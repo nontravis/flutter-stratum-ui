@@ -23,7 +23,7 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 /// Duration and curve come from the target style's
 /// [WidgetStyle.animationStyle]; a null value applies the new style in the
 /// same frame. A null curve uses the theme's `standard` curve, else the
-/// package default's [Curves.easeInOutSine] (spec G19).
+/// package default's [Curves.easeInOutSine].
 /// `AnimationStyle.reverseDuration` and `reverseCurve` are not used.
 ///
 /// When the app's [MediaQuery] or the platform asks for less motion

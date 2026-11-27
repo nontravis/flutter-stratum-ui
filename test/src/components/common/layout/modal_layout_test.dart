@@ -260,7 +260,7 @@ Widget _app(
 
 /// Pumps [_app] in a test view [size] logical pixels large: a sized view,
 /// never an outer `MediaQuery`, so the route reads the view's insets and
-/// the app's own media edits (P2).
+/// the app's own media edits.
 Future<void> _pumpApp(
   WidgetTester tester,
   Widget home, {

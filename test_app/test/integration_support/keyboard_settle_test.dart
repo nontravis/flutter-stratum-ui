@@ -1,13 +1,13 @@
 // Host proof of `integration_test/common/support/keyboard_settle.dart`'s
-// settle rule (impl-task-60 fix-1): a device run cannot order the OS's
+// settle rule: a device run cannot order the OS's
 // interim report after the request's own report on demand, so these cases
-// feed the helper plain lists with the exact ordering rca-r3 K1 traced —
+// feed the helper plain lists with the exact ordering a device run showed —
 // the OS reports `true`, then a stale `false` (the warm-up hide's tail
 // control update), then the final `true` — and prove the loop re-reads
 // both lists after every pumped frame instead of taking the first match
 // and returning before the stale report lands.
 //
-// fix-2 adds the pass-1 guarantee: a budget already spent at entry still
+// The pass-1 guarantee: a budget already spent at entry still
 // gets one full quiet pass, so a slow IME that reaches the loop near the
 // bound never ends its half on an interim report.
 //
@@ -41,7 +41,7 @@ void main() {
       final builds = <bool>[false];
       final osEvents = <bool>[];
       final timers = <Timer>[
-        // The request's own `true`, the stale `false` (rca-r3 K1: the
+        // The request's own `true`, the stale `false` (the
         // warm-up hide's tail control update), then the final `true`.
         _reportAt(const Duration(milliseconds: 100), osEvents, true),
         _reportAt(const Duration(milliseconds: 110), builds, true),
@@ -135,8 +135,7 @@ void main() {
   );
 
   testWidgets(
-    'open half: a stale hidden landing after the match is still caught '
-    '(the rca-r3 K1 ordering)',
+    'open half: a stale hidden landing after the match is still caught',
     (tester) async {
       final builds = <bool>[false];
       final osEvents = <bool>[];
@@ -174,8 +173,9 @@ void main() {
     },
   );
 
-  testWidgets('a budget already spent at entry still settles one quiet pass '
-      '(fix-2, review Important 1)', (tester) async {
+  testWidgets('a budget already spent at entry still settles one quiet pass', (
+    tester,
+  ) async {
     final builds = <bool>[false];
     final osEvents = <bool>[true];
     builds.add(true);
@@ -196,7 +196,7 @@ void main() {
       _cancelAll(timers);
     });
     // A zero budget: spent at entry, yet pass 1 still runs in full and
-    // waits out the interim flip — the slow-IME shape the review found.
+    // waits out the interim flip — the slow-IME shape.
     await settleKeyboardScope(
       tester,
       builds,

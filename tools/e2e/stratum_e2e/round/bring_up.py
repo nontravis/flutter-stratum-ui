@@ -111,7 +111,7 @@ def _take_lane(state: RoundState, backends: Backends, target: Target) -> Lease:
 
 
 def _boot(state: RoundState, backends: Backends, booter: Booter, target: Target, boot_dir: Path) -> BootRecord:
-    """Boot `target`, passing the memory gate first on a cold boot; an `env` boot retries once, then blocks (C9).
+    """Boot `target`, passing the memory gate first on a cold boot; an `env` boot retries once, then blocks.
 
     The boot command's own log is `boot_dir/boot.log`. A booted device keeps its device log, from the boot command
     through the end of the boot, in `boot_dir/device.log`; the retry's goes to `device-2.log`, so a failed attempt's
@@ -172,7 +172,7 @@ def _resolve(state: RoundState, target: Target, record: BootRecord) -> RoundTarg
 
 
 def _write_options(state: RoundState, target: Target, record: BootRecord) -> None:
-    """Write the target's platform, device, and app id into the low-level options, except those given (C1)."""
+    """Write the target's platform, device, and app id into the low-level options, except those given."""
     resolved = {"platform": target.platform, "device": record.device_id, "app_id": _app_id(state.catalog, target)}
     for dest, value in resolved.items():
         if dest not in state.overrides:
