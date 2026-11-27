@@ -14,7 +14,7 @@ void main() {
   );
 
   group('equals', () {
-    test('fo05/us01/fr01: two instances built with equal field values compare '
+    test('two instances built with equal field values compare '
         '== and share hashCode; the style holds every visual field (fill, '
         'border, radius, shadow, blur, padding, animation) as one immutable '
         'value', () {
@@ -52,7 +52,7 @@ void main() {
       maxHeight: 400,
     );
 
-    test('5.3: copyWith(opacity: null) clears opacity and keeps the rest', () {
+    test('copyWith(opacity: null) clears opacity and keeps the rest', () {
       final cleared = full.copyWith(opacity: null);
 
       expect(cleared.opacity, isNull);
@@ -69,7 +69,7 @@ void main() {
       );
     });
 
-    test('5.3: copyWith(width: null) clears width and keeps the rest', () {
+    test('copyWith(width: null) clears width and keeps the rest', () {
       final cleared = full.copyWith(width: null);
 
       expect(cleared.width, isNull);
@@ -86,7 +86,7 @@ void main() {
       );
     });
 
-    test('5.3: copyWith(height: null) clears height and keeps the rest', () {
+    test('copyWith(height: null) clears height and keeps the rest', () {
       final cleared = full.copyWith(height: null);
 
       expect(cleared.height, isNull);
@@ -103,85 +103,73 @@ void main() {
       );
     });
 
-    test(
-      '5.3: copyWith(minWidth: null) clears minWidth and keeps the rest',
-      () {
-        final cleared = full.copyWith(minWidth: null);
+    test('copyWith(minWidth: null) clears minWidth and keeps the rest', () {
+      final cleared = full.copyWith(minWidth: null);
 
-        expect(cleared.minWidth, isNull);
-        expect(
-          cleared,
-          const WidgetStyle(
-            opacity: 0.5,
-            width: 100,
-            height: 200,
-            maxWidth: 300,
-            minHeight: 20,
-            maxHeight: 400,
-          ),
-        );
-      },
-    );
+      expect(cleared.minWidth, isNull);
+      expect(
+        cleared,
+        const WidgetStyle(
+          opacity: 0.5,
+          width: 100,
+          height: 200,
+          maxWidth: 300,
+          minHeight: 20,
+          maxHeight: 400,
+        ),
+      );
+    });
 
-    test(
-      '5.3: copyWith(maxWidth: null) clears maxWidth and keeps the rest',
-      () {
-        final cleared = full.copyWith(maxWidth: null);
+    test('copyWith(maxWidth: null) clears maxWidth and keeps the rest', () {
+      final cleared = full.copyWith(maxWidth: null);
 
-        expect(cleared.maxWidth, isNull);
-        expect(
-          cleared,
-          const WidgetStyle(
-            opacity: 0.5,
-            width: 100,
-            height: 200,
-            minWidth: 10,
-            minHeight: 20,
-            maxHeight: 400,
-          ),
-        );
-      },
-    );
+      expect(cleared.maxWidth, isNull);
+      expect(
+        cleared,
+        const WidgetStyle(
+          opacity: 0.5,
+          width: 100,
+          height: 200,
+          minWidth: 10,
+          minHeight: 20,
+          maxHeight: 400,
+        ),
+      );
+    });
 
-    test(
-      '5.3: copyWith(minHeight: null) clears minHeight and keeps the rest',
-      () {
-        final cleared = full.copyWith(minHeight: null);
+    test('copyWith(minHeight: null) clears minHeight and keeps the rest', () {
+      final cleared = full.copyWith(minHeight: null);
 
-        expect(cleared.minHeight, isNull);
-        expect(
-          cleared,
-          const WidgetStyle(
-            opacity: 0.5,
-            width: 100,
-            height: 200,
-            minWidth: 10,
-            maxWidth: 300,
-            maxHeight: 400,
-          ),
-        );
-      },
-    );
+      expect(cleared.minHeight, isNull);
+      expect(
+        cleared,
+        const WidgetStyle(
+          opacity: 0.5,
+          width: 100,
+          height: 200,
+          minWidth: 10,
+          maxWidth: 300,
+          maxHeight: 400,
+        ),
+      );
+    });
 
-    test(
-      '5.3: copyWith(maxHeight: null) clears maxHeight and keeps the rest',
-      () {
-        final cleared = full.copyWith(maxHeight: null);
+    test('copyWith(maxHeight: null) clears maxHeight and keeps the rest', () {
+      final cleared = full.copyWith(maxHeight: null);
 
-        expect(cleared.maxHeight, isNull);
-        expect(
-          cleared,
-          const WidgetStyle(
-            opacity: 0.5,
-            width: 100,
-            height: 200,
-            minWidth: 10,
-            maxWidth: 300,
-            minHeight: 20,
-          ),
-        );
-      },
-    );
+      expect(cleared.maxHeight, isNull);
+      expect(
+        cleared,
+        const WidgetStyle(
+          opacity: 0.5,
+          width: 100,
+          height: 200,
+          minWidth: 10,
+          maxWidth: 300,
+          minHeight: 20,
+        ),
+      );
+    });
   });
 
   group('merge', () {
@@ -282,7 +270,7 @@ void main() {
       animationStyle: AnimationStyle(duration: Duration(milliseconds: 300)),
     );
 
-    test('fo05/us03/fr01: returns a at t = 0 and b at t = 1', () {
+    test('returns a at t = 0 and b at t = 1', () {
       expect(identical(WidgetStyle.lerp(a, b, 0), a), isTrue);
       expect(identical(WidgetStyle.lerp(a, b, 1), b), isTrue);
     });
@@ -363,7 +351,7 @@ void main() {
   });
 
   group('window-size overrides', () {
-    test('fo05/us04/fr01/e01: no override, resolve returns the style '
+    test('no override, resolve returns the style '
         'unchanged', () {
       const style = WidgetStyle(padding: EdgeInsets.all(16));
 
@@ -371,7 +359,7 @@ void main() {
       expect(style.hasWindowOverrides, isFalse);
     });
 
-    test('fo05/us04/fr01, fo05/us04/s2: a fill with 16 px padding, a tablet '
+    test('a fill with 16 px padding, a tablet '
         'override of 24 px padding, and a desktop override of a new fill '
         'resolve on desktop to the desktop fill with 24 px padding', () {
       final cascaded =
@@ -389,7 +377,7 @@ void main() {
       expect(onDesktop.padding, const EdgeInsets.all(24));
     });
 
-    test('fo05/us04/fr01/e02: a window smaller than every override resolves '
+    test('a window smaller than every override resolves '
         'to the base', () {
       final styled = const WidgetStyle(padding: EdgeInsets.all(16))
           .at(desktop: const WidgetStyle(padding: EdgeInsets.all(32)));
@@ -400,7 +388,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr01/e03: an override null field keeps the cascaded '
+    test('an override null field keeps the cascaded '
         'value', () {
       final styled =
           const WidgetStyle(
@@ -417,7 +405,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr01: two .at() calls merge their overrides per window '
+    test('two .at() calls merge their overrides per window '
         'size', () {
       final styled = const WidgetStyle(padding: EdgeInsets.all(16))
           .at(tablet: const WidgetStyle(width: 320))
@@ -432,7 +420,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr01: at() with no override returns the same style', () {
+    test('at() with no override returns the same style', () {
       const style = WidgetStyle(padding: EdgeInsets.all(16));
 
       expect(style.at(), same(style));
@@ -442,7 +430,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr01: lerp asserts on a style that still carries '
+    test('lerp asserts on a style that still carries '
         'overrides', () {
       final styled = const WidgetStyle(padding: EdgeInsets.all(16))
           .at(desktop: const WidgetStyle(padding: EdgeInsets.all(32)));
@@ -458,7 +446,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr03/e01: the override sets only a fill at the base '
+    test('the override sets only a fill at the base '
         'level, and the base carries a desktop override of 32 px padding, so '
         'on a desktop window the merged style shows the override fill with '
         '32 px padding', () {
@@ -472,7 +460,7 @@ void main() {
       expect(onDesktop.padding, const EdgeInsets.all(32));
     });
 
-    test('fo05/us04/fr03/e02: the override carries a desktop override and '
+    test('the override carries a desktop override and '
         'the base carries none, so the merged style gains the override '
         'desktop fields', () {
       const base = WidgetStyle(padding: EdgeInsets.all(16));
@@ -486,7 +474,7 @@ void main() {
       expect(base.merge(override).resolve(WindowSize.mobile), base);
     });
 
-    test('fo05/us04/fr03/e03: the override sets a fill at its base level and '
+    test('the override sets a fill at its base level and '
         'the base desktop override sets another fill, so on a desktop window '
         'the override fill shows', () {
       final base = const WidgetStyle(padding: EdgeInsets.all(16))
@@ -499,8 +487,8 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr03/e04: neither side carries an override, so the '
-        'layering rule of US-01 FR-02 applies unchanged', () {
+    test('neither side carries an override, so the base layering rule '
+        'applies unchanged', () {
       const base = WidgetStyle(padding: EdgeInsets.all(16));
       const override = WidgetStyle(backgroundColor: Color(0xFFFFFFFF));
 
@@ -513,7 +501,7 @@ void main() {
       );
     });
 
-    test('fo05/us04/fr03, s03/inv12: base.merge(o).resolve(W) equals '
+    test('base.merge(o).resolve(W) equals '
         'base.resolve(W).merge(o.resolve(W)) on all five window sizes', () {
       final base =
           const WidgetStyle(
@@ -538,7 +526,7 @@ void main() {
       }
     });
 
-    test('fo05/us04/fr03, s03/inv12: when both sides override the same '
+    test('when both sides override the same '
         'field at the same size, the override wins there and above', () {
       final base = const WidgetStyle(padding: EdgeInsets.all(16))
           .at(desktop: const WidgetStyle(padding: EdgeInsets.all(32)));
@@ -568,7 +556,7 @@ void main() {
       }
     });
 
-    test('fo05/us04/fr01, s03/inv11: a watch-only override applies on every '
+    test('a watch-only override applies on every '
         'window size up to big desktop', () {
       final style = const WidgetStyle(padding: EdgeInsets.all(1))
           .at(watch: const WidgetStyle(padding: EdgeInsets.all(2)));

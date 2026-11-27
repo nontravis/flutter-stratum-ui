@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('PageAreas', () {
-    test('fo06_04/us01/fr01: has value equality and copyWith', () {
+    test('has value equality and copyWith', () {
       // Built at run time from a parameter, so no const canonicalization
       // makes them one instance and the check reads `==`, not identity.
       PageAreas make(double footerTop) => PageAreas(
@@ -21,7 +21,7 @@ void main() {
       expect(c.body, a.body);
     });
 
-    test('5.3: copyWith(footerTop: null) clears footerTop and keeps the '
+    test('copyWith(footerTop: null) clears footerTop and keeps the '
         'rest', () {
       const areas = PageAreas(body: Rect.fromLTWH(0, 0, 10, 10), footerTop: 5);
       final cleared = areas.copyWith(footerTop: null);

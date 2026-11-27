@@ -36,7 +36,7 @@ void main() {
       );
     });
 
-    test('fo05/us01/fr01/e03, Review Focus 5: two url sources built apart are '
+    test('two url sources built apart are '
         'equal, and a url source never equals an html one', () {
       // Built at run time from a parameter, so the checks read `==`.
       StratumWebViewSource make(String path) =>
@@ -51,7 +51,7 @@ void main() {
       );
     });
 
-    test('5.3: each case copies with copyWith', () {
+    test('each case copies with copyWith', () {
       final url = StratumWebViewUrlSource(Uri.parse('https://a.example'));
       const html = StratumWebViewHtmlSource('<p>a</p>');
 
@@ -65,7 +65,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: its own toString stays, never '
+    test('its own toString stays, never '
         'printing the document', () {
       expect(
         StratumWebViewSource.url(Uri.parse('https://a.example')).toString(),
@@ -77,7 +77,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: a hostile url prints only its '
+    test('a hostile url prints only its '
         'redacted origin', () {
       final text = StratumWebViewSource.url(
         Uri.parse('https://user:pw@idp.example/reset/9f3a2c?code=X#t=Y'),

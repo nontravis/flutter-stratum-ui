@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo06_04/us02/fr02: PageSide has value equality and copyWith', () {
+  test('PageSide has value equality and copyWith', () {
     // Built at run time from a parameter, so no const canonicalization
     // makes them one instance and the check reads `==`, not identity.
     PageSide make(double minWidth) =>
@@ -17,12 +17,12 @@ void main() {
     expect(c.type, PageDrawerType.front);
   });
 
-  test('fo06_04/us02/fr02: PageSide copyWith honors the page scale assert', () {
+  test('PageSide copyWith honors the page scale assert', () {
     const side = PageSide(pageScale: 0.5);
     expect(() => side.copyWith(pageScale: 2), throwsA(isA<AssertionError>()));
   });
 
-  test('5.3: copyWith(type: null) clears type and keeps the rest', () {
+  test('copyWith(type: null) clears type and keeps the rest', () {
     const side = PageSide(type: PageDrawerType.front, minWidth: 200);
     final cleared = side.copyWith(type: null);
 

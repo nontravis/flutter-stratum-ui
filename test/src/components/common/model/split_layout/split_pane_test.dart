@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo06_04/us04/fr01: SplitPane has value equality and copyWith', () {
+  test('SplitPane has value equality and copyWith', () {
     // Built at run time from a parameter, so no const canonicalization
     // makes them one instance and the check reads `==`, not identity.
     SplitPane make(double min) =>
@@ -17,12 +17,12 @@ void main() {
     expect(c.size, 100);
   });
 
-  test('fo06_04/us04/fr01: SplitPane copyWith honors the min-max assert', () {
+  test('SplitPane copyWith honors the min-max assert', () {
     const pane = SplitPane(child: SizedBox(), min: 50);
     expect(() => pane.copyWith(max: 10), throwsA(isA<AssertionError>()));
   });
 
-  test('5.3: copyWith(min: null) clears min and keeps the rest', () {
+  test('copyWith(min: null) clears min and keeps the rest', () {
     const pane = SplitPane(child: SizedBox(), size: 100, min: 50);
     final cleared = pane.copyWith(min: null);
 

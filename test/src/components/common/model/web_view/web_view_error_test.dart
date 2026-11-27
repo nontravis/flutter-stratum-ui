@@ -58,7 +58,7 @@ void main() {
     }
   });
 
-  test('5.3: copyWith changes one field and keeps the rest', () {
+  test('copyWith changes one field and keeps the rest', () {
     final error = StratumWebViewError(
       type: StratumWebViewErrorType.http,
       description: 'Not Found',
@@ -72,7 +72,7 @@ void main() {
     expect(copy, isNot(error));
   });
 
-  test('5.3: copyWith(url: null) clears url and keeps the rest', () {
+  test('copyWith(url: null) clears url and keeps the rest', () {
     final error = StratumWebViewError(
       type: StratumWebViewErrorType.network,
       description: 'DNS lookup failed',
@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('co01_02/us03/nf01: NFR-Sec06: its own toString stays', () {
+  test('its own toString stays', () {
     expect(
       StratumWebViewError(
         type: StratumWebViewErrorType.http,
@@ -104,7 +104,7 @@ void main() {
     );
   });
 
-  test('co01_02/us03/nf01: NFR-Sec06: a hostile url prints only its redacted '
+  test('a hostile url prints only its redacted '
       'origin', () {
     final text = StratumWebViewError(
       type: StratumWebViewErrorType.network,

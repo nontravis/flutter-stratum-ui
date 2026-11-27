@@ -3,10 +3,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('D4: StratumWebViewConfiguration as a freezed value', () {
+  group('StratumWebViewConfiguration as a freezed value', () {
     void onMessage(StratumWebViewMessage message) {}
 
-    test('D4: equal settings and the same callbacks are equal', () {
+    test('equal settings and the same callbacks are equal', () {
       // Built at run time from a parameter, so the checks read `==`.
       StratumWebViewConfiguration make({required bool javaScript}) =>
           StratumWebViewConfiguration(
@@ -20,14 +20,14 @@ void main() {
       expect(make(javaScript: true), isNot(make(javaScript: false)));
     });
 
-    test('D4, R1: the callbacks compare by identity', () {
+    test('the callbacks compare by identity', () {
       expect(
         StratumWebViewConfiguration(onPageStarted: (_) {}),
         isNot(StratumWebViewConfiguration(onPageStarted: (_) {})),
       );
     });
 
-    test('D4: copyWith changes one field and keeps the callbacks', () {
+    test('copyWith changes one field and keeps the callbacks', () {
       final copy = StratumWebViewConfiguration(onMessage: onMessage)
           .copyWith(javaScriptEnabled: false);
 
@@ -36,7 +36,7 @@ void main() {
       expect(copy.allowedOrigins, isEmpty);
     });
 
-    test('5.3: copyWith(onMessage: null) clears onMessage and keeps the '
+    test('copyWith(onMessage: null) clears onMessage and keeps the '
         'rest', () {
       final configured = StratumWebViewConfiguration(
         onMessage: onMessage,
@@ -48,7 +48,7 @@ void main() {
       expect(copy.javaScriptEnabled, isFalse);
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: toString prints allowedOrigins and '
+    test('toString prints allowedOrigins and '
         'javaScriptEnabled, never a callback', () {
       expect(
         StratumWebViewConfiguration(
@@ -61,7 +61,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: a hostile allowed origin prints only '
+    test('a hostile allowed origin prints only '
         'its redacted origin', () {
       final text = StratumWebViewConfiguration(
         allowedOrigins: {
@@ -79,7 +79,7 @@ void main() {
       }
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: an empty allowlist prints empty '
+    test('an empty allowlist prints empty '
         'braces', () {
       expect(
         const StratumWebViewConfiguration().toString(),
@@ -88,7 +88,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: a two-entry allowlist prints both '
+    test('a two-entry allowlist prints both '
         'redacted origins', () {
       expect(
         StratumWebViewConfiguration(

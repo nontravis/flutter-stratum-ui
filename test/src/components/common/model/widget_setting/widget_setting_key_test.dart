@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/wi
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo10/us02/fr01: a key is the global part or one id, by value', () {
+  test('a key is the global part or one id, by value', () {
     final a = WidgetSettingKey.id(['ma', 'il'].join());
     final b = WidgetSettingKey.id(['ma', 'il'].join());
     expect(a, b);

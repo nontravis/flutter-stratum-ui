@@ -2,8 +2,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo06_03/us03/fr03: R5, R7(1), freezed-models convention, the scrolling '
-      'area style holds its focus look, with value == and copyWith', () {
+  test('the scrolling area style holds its focus look, with value == and '
+      'copyWith', () {
     // Built at run time from a parameter, so the checks read `==`.
     ScrollFocusStyle make(Color color) => ScrollFocusStyle(
       focus: StratumFocusBorderStyle(color: WidgetStatePropertyAll(color)),

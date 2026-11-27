@@ -4,15 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const red = Color(0xFFFF0000);
 
-  test('R6(1): the placement enum is outside, then inside', () {
+  test('the placement enum is outside, then inside', () {
     expect(StratumFocusBorderPlacement.values, [
       StratumFocusBorderPlacement.outside,
       StratumFocusBorderPlacement.inside,
     ]);
   });
 
-  test('fo06_02/us01/fr03: R3, FO-06, every field is optional, and every '
-      'field but placement resolves per shown state', () {
+  test('every field is optional, and every field but placement resolves '
+      'per shown state', () {
     const style = StratumFocusBorderStyle(
       color: WidgetStatePropertyAll(red),
       width: WidgetStateProperty.fromMap({
@@ -33,8 +33,8 @@ void main() {
     expect(style.secondRing!.resolve({WidgetState.focused})!.width, isNull);
   });
 
-  test('fo06_02/us01/fr03: freezed-models convention, value ==, copyWith, and '
-      'toString', () {
+  test('the focus border style follows the freezed model shape: value ==, '
+      'copyWith, and toString', () {
     // Built at run time from a parameter, so the checks read `==`.
     StratumFocusBorderStyle make(Color color) =>
         StratumFocusBorderStyle(color: WidgetStatePropertyAll(color));

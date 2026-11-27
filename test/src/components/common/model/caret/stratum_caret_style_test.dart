@@ -9,8 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const fill = Color(0xFFEEEEEE);
 
-  test('co01_03/us01/fr04: R10(2), caret s03 INV-14, the box style '
-      'builds a WidgetStyle of its 16 fields and no other', () {
+  test('the box style builds a WidgetStyle of its 16 fields and no other', () {
     final style = StratumCaretStyle(
       opacity: 0.5,
       margin: const EdgeInsets.all(4),
@@ -50,7 +49,7 @@ void main() {
     expect(const StratumCaretStyle().toWidgetStyle(), const WidgetStyle());
   });
 
-  test('R10(2): the box style leaves out the eight fields a childless box '
+  test('the box style leaves out the eight fields a childless box '
       'cannot show', () {
     final source = File(
       'lib/src/components/common/model/caret/stratum_caret_style.dart',
@@ -70,7 +69,7 @@ void main() {
     }
   });
 
-  test('co01_03/us01/fr04: freezed-models convention, value ==, copyWith, '
+  test('the caret style follows the freezed model shape: value ==, copyWith, '
       'and toString', () {
     // Built at run time from a parameter, so the checks read `==`.
     StratumCaretStyle make(double width) => StratumCaretStyle(width: width);

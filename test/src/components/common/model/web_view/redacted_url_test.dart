@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/web_view/redacted
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('redactedUrl (co01_02/us03/nf01: NFR-Sec06)', () {
+  group('redactedUrl', () {
     test('a null url prints null', () {
       expect(redactedUrl(null), isNull);
     });

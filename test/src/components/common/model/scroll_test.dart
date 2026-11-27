@@ -23,7 +23,7 @@ void main() {
       );
     });
 
-    test('R1: equal fields and the same controller are equal', () {
+    test('equal fields and the same controller are equal', () {
       final controller = ScrollController();
       addTearDown(controller.dispose);
       // Built at run time from a parameter, so the checks read `==`.
@@ -35,7 +35,7 @@ void main() {
       expect(make(reverse: false), isNot(make(reverse: true)));
     });
 
-    test('R1: controllers compare by identity', () {
+    test('controllers compare by identity', () {
       final a = ScrollController();
       final b = ScrollController();
       addTearDown(a.dispose);
@@ -44,8 +44,7 @@ void main() {
       expect(Scroll(controller: a), isNot(Scroll(controller: b)));
     });
 
-    test('R1, fo06_03/us01/fr01/e01: copyWith keeps the controller and the primary '
-        'assertion', () {
+    test('copyWith keeps the controller and the primary assertion', () {
       final controller = ScrollController();
       addTearDown(controller.dispose);
       final copy = Scroll(controller: controller).copyWith(reverse: true);
@@ -55,7 +54,7 @@ void main() {
       expect(() => copy.copyWith(primary: true), throwsAssertionError);
     });
 
-    test('5.3: copyWith(controller: null) clears controller and keeps the '
+    test('copyWith(controller: null) clears controller and keeps the '
         'rest', () {
       final controller = ScrollController();
       addTearDown(controller.dispose);
@@ -66,7 +65,7 @@ void main() {
       expect(copy.reverse, isTrue);
     });
 
-    test("R4 Q2: takes freezed's toString", () {
+    test("takes freezed's toString", () {
       expect(const Scroll().toString(), startsWith('Scroll('));
     });
   });

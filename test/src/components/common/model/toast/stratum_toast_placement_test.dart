@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('co05_07/us01/fr02: StratumToastPlacement.float has value equality and '
+  test('StratumToastPlacement.float has value equality and '
       'copyWith', () {
     // Built at run time from a parameter, so no const canonicalization
     // makes them one instance and the check reads `==`, not identity.
@@ -19,7 +19,7 @@ void main() {
     expect(c.corner, StratumToastCorner.topEnd);
   });
 
-  test('co05_07/us01/fr02: StratumToastPlacement.solid has value equality and '
+  test('StratumToastPlacement.solid has value equality and '
       'copyWith', () {
     // Built at run time from a parameter, so no const canonicalization
     // makes them one instance and the check reads `==`, not identity.

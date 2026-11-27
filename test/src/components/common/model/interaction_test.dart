@@ -110,7 +110,7 @@ void main() {
               margin: EdgeInsets.all(8),
             ),
             // shrinkWrap: this test's subject is the margin, not the
-            // platform tap-target padding (NFR-U05).
+            // platform tap-target padding.
             interaction: Interaction(
               onTap: _noop,
               tapTargetSize: TapTargetSize.shrinkWrap,
@@ -259,10 +259,10 @@ void main() {
     }
   });
 
-  group('R1: Interaction as a freezed value', () {
+  group('Interaction as a freezed value', () {
     void tap() {}
 
-    test('R1: equal fields and the same callbacks are equal', () {
+    test('equal fields and the same callbacks are equal', () {
       // Built at run time from a parameter, so the checks read `==`.
       Interaction make({required bool disabled}) => Interaction(
         onTap: tap,
@@ -275,11 +275,11 @@ void main() {
       expect(make(disabled: false), isNot(make(disabled: true)));
     });
 
-    test('R1: callbacks compare by identity', () {
+    test('callbacks compare by identity', () {
       expect(Interaction(onTap: () {}), isNot(Interaction(onTap: () {})));
     });
 
-    test('R1: copyWith changes one field and keeps the callbacks', () {
+    test('copyWith changes one field and keeps the callbacks', () {
       final copy = Interaction(onTap: tap).copyWith(autofocus: true);
 
       expect(copy.autofocus, isTrue);
@@ -287,7 +287,7 @@ void main() {
       expect(copy.tapTargetSize, TapTargetSize.platform);
     });
 
-    test('5.3: copyWith(onTap: null) clears onTap and keeps the rest', () {
+    test('copyWith(onTap: null) clears onTap and keeps the rest', () {
       final set = Interaction(onTap: tap, autofocus: true);
       final copy = set.copyWith(onTap: null);
 
@@ -295,7 +295,7 @@ void main() {
       expect(copy.autofocus, isTrue);
     });
 
-    test("R4 Q2: takes freezed's toString", () {
+    test("takes freezed's toString", () {
       expect(const Interaction().toString(), startsWith('Interaction('));
     });
   });

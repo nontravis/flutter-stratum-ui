@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ModalLayoutStyle', () {
-    test('NFR-E02: merge replaces each part field by field', () {
+    test('merge replaces each part field by field', () {
       const base = ModalLayoutStyle(
         surface: WidgetStyle(width: 1, height: 2),
         close: WidgetStyle(opacity: 0.5),
@@ -21,14 +21,14 @@ void main() {
       expect(base.merge(null), base);
     });
 
-    test('fo06_04/us03/fr01: ModalLayoutStyle copyWith changes only the given part', () {
+    test('ModalLayoutStyle copyWith changes only the given part', () {
       const base = ModalLayoutStyle(surface: WidgetStyle(width: 1));
       final copy = base.copyWith(top: const WidgetStyle(width: 2));
       expect(copy.top, const WidgetStyle(width: 2));
       expect(copy.surface, base.surface);
     });
 
-    test('fo06_04/us03/fr01: equal part styles are equal, so an equal app-wide map '
+    test('equal part styles are equal, so an equal app-wide map '
         'rebuilds no modal layout', () {
       // Built at run time, so no const canonicalization makes them one
       // instance and the check reads `==`, not identity.
@@ -43,7 +43,7 @@ void main() {
       expect(a, isNot(const ModalLayoutStyle(handle: WidgetStyle(width: 1))));
     });
 
-    test('5.3: copyWith(surface: null) clears surface and keeps the rest', () {
+    test('copyWith(surface: null) clears surface and keeps the rest', () {
       const base = ModalLayoutStyle(
         surface: WidgetStyle(width: 1),
         top: WidgetStyle(width: 2),
