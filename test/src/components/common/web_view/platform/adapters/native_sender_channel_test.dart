@@ -47,7 +47,7 @@ void main() {
         (_) {},
       );
 
-  test('Q6: attach sends the web view id and returns the platform '
+  test('attach sends the web view id and returns the platform '
       'answer', () async {
     expect(await senders.attach(controller, (_, _) {}), isTrue);
     attachAnswer = false;
@@ -176,7 +176,7 @@ void main() {
     expect(calls.map((call) => call.method), ['reset', 'reset', 'attach']);
   });
 
-  test('us03/fr01/e11: a failed attach removes the listener it registered '
+  test('a failed attach removes the listener it registered '
       'early', () async {
     final received = <String>[];
     attachAnswer = false;
@@ -193,7 +193,7 @@ void main() {
     expect(received, isEmpty);
   });
 
-  test('us03/fr01/e11: an attach the platform answers with an error removes '
+  test('an attach the platform answers with an error removes '
       'its listener and rethrows', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'attach') throw PlatformException(code: 'no-web-view');
@@ -213,7 +213,7 @@ void main() {
     expect(received, isEmpty);
   });
 
-  test('us03/fr01/e11: an overlapped attach reports success only for the '
+  test('an overlapped attach reports success only for the '
       'listener still installed when it resolves', () async {
     final receivedOlder = <String>[];
     final receivedNewer = <String>[];
@@ -247,7 +247,7 @@ void main() {
     expect(receivedNewer, ['x']);
   });
 
-  test("us03/fr01/e11: an older call's late failure leaves a newer call's "
+  test("an older call's late failure leaves a newer call's "
       'already-succeeded listener in place', () async {
     final receivedOlder = <String>[];
     final receivedNewer = <String>[];
@@ -282,7 +282,7 @@ void main() {
     expect(receivedNewer, ['x']);
   });
 
-  test('Q6: a message during a pending attach reaches the listener', () async {
+  test('a message during a pending attach reaches the listener', () async {
     final received = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'attach') {
@@ -303,7 +303,7 @@ void main() {
     expect(received, ['early']);
   });
 
-  test('Q6: a message reaches the listener of its web view with the sender '
+  test('a message reaches the listener of its web view with the sender '
       'the platform names', () async {
     final received = <(String, BridgeMessageSender)>[];
     await senders.attach(controller, (data, sender) {
@@ -334,7 +334,7 @@ void main() {
     expect(received.last.$2.isMainFrame, isFalse);
   });
 
-  test('Q6: an opaque sender crosses as a null origin, in the "null" form '
+  test('an opaque sender crosses as a null origin, in the "null" form '
       'Android serializes and the null form of iOS and macOS', () async {
     final named = <BridgeMessageSender>[];
     await senders.attach(controller, (_, sender) => named.add(sender));
@@ -349,7 +349,7 @@ void main() {
     expect(named.map((sender) => sender.origin), [null, null]);
   });
 
-  test('co01_02/us03/fr04/e15: a message carries the reply proxy Android names for '
+  test('a message carries the reply proxy Android names for '
       'its sender, and iOS and macOS name none', () async {
     final named = <BridgeMessageSender>[];
     await senders.attach(controller, (_, sender) => named.add(sender));
@@ -372,7 +372,7 @@ void main() {
     ]);
   });
 
-  test('co01_02/us03/fr02/e13: runThroughReplyProxy sends the web view id, the '
+  test('runThroughReplyProxy sends the web view id, the '
       'reply proxy, and the script, and returns whether the script returned '
       'true', () async {
     expect(
@@ -403,30 +403,27 @@ void main() {
     }
   });
 
-  test(
-    'co01_02/us03/fr02/e13: a FRAME_DESTROYED or other platform error of the '
-    'reply proxy reaches the caller as a PlatformException',
-    () async {
-      proxyAnswer = () =>
-          Future.error(PlatformException(code: 'frame-destroyed', message: ''));
-      await expectLater(
-        senders.runThroughReplyProxy(
-          controller,
-          const BridgeReplyProxy(4),
-          'script',
+  test('a FRAME_DESTROYED or other platform error of the '
+      'reply proxy reaches the caller as a PlatformException', () async {
+    proxyAnswer = () =>
+        Future.error(PlatformException(code: 'frame-destroyed', message: ''));
+    await expectLater(
+      senders.runThroughReplyProxy(
+        controller,
+        const BridgeReplyProxy(4),
+        'script',
+      ),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'code',
+          'frame-destroyed',
         ),
-        throwsA(
-          isA<PlatformException>().having(
-            (error) => error.code,
-            'code',
-            'frame-destroyed',
-          ),
-        ),
-      );
-    },
-  );
+      ),
+    );
+  });
 
-  test('Q6: a message call with a missing or mistyped argument is '
+  test('a message call with a missing or mistyped argument is '
       'dropped', () async {
     final received = <String>[];
     await senders.attach(controller, (data, _) => received.add(data));
@@ -451,7 +448,7 @@ void main() {
     expect(received, isEmpty);
   });
 
-  test('Q6: detach stops delivery and tells the platform', () async {
+  test('detach stops delivery and tells the platform', () async {
     final received = <String>[];
     await senders.attach(controller, (data, _) => received.add(data));
     await senders.detach(controller);
@@ -466,7 +463,7 @@ void main() {
     expect(calls.last.arguments, {'webViewId': 7});
   });
 
-  test('Q6: only an Android or WebKit controller has a platform web view '
+  test('only an Android or WebKit controller has a platform web view '
       'id', () {
     expect(
       () => MethodChannelNativeSenderChannel.platformWebViewId(controller),

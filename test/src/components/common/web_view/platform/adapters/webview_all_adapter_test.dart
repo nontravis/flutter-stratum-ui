@@ -21,7 +21,7 @@ void main() {
     (TargetPlatform.linux, true),
   ]) {
     test(
-      'co01_02/us01/fr02/e04: a resource error with code 14 on ${platform.name} '
+      'a resource error with code 14 on ${platform.name} '
       'is ${reported ? 'reported' : 'dropped as a cancelled navigation'}',
       () async {
         debugDefaultTargetPlatformOverride = platform;
@@ -55,15 +55,15 @@ void main() {
       await pumpEventQueue();
     });
 
-    test('Q7d: carries the bridge on the StratumBridge JavaScript '
+    test('carries the bridge on the StratumBridge JavaScript '
         'channel', () {
       expect(harness.channelNames, {'StratumBridge'});
     });
   });
 
-  for (final (platform, story, engine) in [
-    (TargetPlatform.windows, 'us05', 'Windows'),
-    (TargetPlatform.linux, 'us06', 'Linux'),
+  for (final (platform, engine) in [
+    (TargetPlatform.windows, 'Windows'),
+    (TargetPlatform.linux, 'Linux'),
   ]) {
     group('WebviewAllAdapter sender on $engine', () {
       final appOrigin = Uri.parse('https://app.example.com');
@@ -82,7 +82,7 @@ void main() {
         await pumpEventQueue();
       });
 
-      test('co01_02/$story/fr01/e02: an allowed sender is delivered with its '
+      test('an allowed sender is delivered with its '
           'origin while the view tracks a page of another origin', () {
         harness
           ..startPage(otherPage.toString())
@@ -92,7 +92,7 @@ void main() {
         ]);
       });
 
-      test('co01_02/$story/fr01/e03: a sender outside the allowed origins '
+      test('a sender outside the allowed origins '
           'drops while the view tracks an allowed page', () {
         harness
           ..startPage(appPage.toString())
@@ -100,7 +100,7 @@ void main() {
         expect(listener.messages, isEmpty);
       });
 
-      test('co01_02/$story/fr01/e04: a message without a main-frame flag '
+      test('a message without a main-frame flag '
           'drops, though the tracked page and the origin are allowed', () {
         harness
           ..startPage(appPage.toString())
@@ -115,7 +115,7 @@ void main() {
         expect(listener.messages, isEmpty);
       });
 
-      test('co01_02/$story/fr01/e04: a tagged message without a main-frame '
+      test('a tagged message without a main-frame '
           'flag drops, and the document stays unproven', () async {
         await adapter.load(const StratumWebViewSource.html('<p>Hi</p>'));
         final nonce = nonceIn(harness.loadedHtml.single);
@@ -133,29 +133,25 @@ void main() {
       });
 
       // Windows raises its channel event for the top-level document only,
-      // so only Linux can name an iframe (US-05 FR-01 E05, US-06 FR-01 E05).
-      test(
-        '${story == 'us06' ? 'co01_02/us06/fr01/e05' : 'co01_02/us05/fr01'}: '
-        'a message flagged as an iframe drops, whatever the '
-        "iframe's origin",
-        () {
-          harness
-            ..startPage(appPage.toString())
-            ..sendBridgeMessage(
-              'framed',
-              senderUrl: appPage.toString(),
-              isMainFrame: false,
-            )
-            ..sendBridgeMessage(
-              'foreign',
-              senderUrl: otherPage.toString(),
-              isMainFrame: false,
-            );
-          expect(listener.messages, isEmpty);
-        },
-      );
+      // so only Linux can name an iframe.
+      test('a message flagged as an iframe drops, whatever the '
+          "iframe's origin", () {
+        harness
+          ..startPage(appPage.toString())
+          ..sendBridgeMessage(
+            'framed',
+            senderUrl: appPage.toString(),
+            isMainFrame: false,
+          )
+          ..sendBridgeMessage(
+            'foreign',
+            senderUrl: otherPage.toString(),
+            isMainFrame: false,
+          );
+        expect(listener.messages, isEmpty);
+      });
 
-      test('co01_02/$story/fr01/e06: a reply targets the sender origin and '
+      test('a reply targets the sender origin and '
           'throws when the page shown has another origin', () async {
         harness.sendBridgeMessage('ping', senderUrl: appPage.toString());
         final sender = listener.senders.single as PlatformUrlPageSender;
@@ -180,7 +176,7 @@ void main() {
       // The page shown is compared in page JavaScript, which the fake
       // platform does not run: this pins the Dart half, a script bound to
       // the sender's origin whatever page the view moved to since.
-      test('co01_02/$story/fr01/e06: a reply after the view moved to another '
+      test('a reply after the view moved to another '
           'page is still bound to the sender origin, and an allowlist that '
           'dropped it first throws', () async {
         harness.sendBridgeMessage('ping', senderUrl: appPage.toString());
@@ -207,7 +203,7 @@ void main() {
       });
 
       if (platform == TargetPlatform.linux) {
-        test('co01_02/us06/fr01/e07: the sender origin text decides over the '
+        test('the sender origin text decides over the '
             'sender address, and "null" is an opaque origin that drops', () {
           harness
             ..sendRaw(
@@ -248,7 +244,7 @@ void main() {
           ]);
         });
       } else {
-        test('co01_02/us05/fr01/e07: a sandboxed document at an allowed '
+        test('a sandboxed document at an allowed '
             "address is delivered with that address's origin", () {
           harness.sendRaw(
             JavaScriptMessage(
@@ -263,25 +259,22 @@ void main() {
         });
       }
 
-      test(
-        'co01_02/$story/fr01: sourceOrigin text that is empty, unparsable, or '
-        'host-less is an opaque origin that drops',
-        () {
-          for (final text in ['', 'not a url', 'about:blank', 'NULL']) {
-            harness.sendRaw(
-              JavaScriptMessage(
-                message: 'opaque $text',
-                sourceUrl: appPage.toString(),
-                sourceOrigin: text,
-                isMainFrame: true,
-              ),
-            );
-          }
-          expect(listener.messages, isEmpty);
-        },
-      );
+      test('sourceOrigin text that is empty, unparsable, or '
+          'host-less is an opaque origin that drops', () {
+        for (final text in ['', 'not a url', 'about:blank', 'NULL']) {
+          harness.sendRaw(
+            JavaScriptMessage(
+              message: 'opaque $text',
+              sourceUrl: appPage.toString(),
+              sourceOrigin: text,
+              isMainFrame: true,
+            ),
+          );
+        }
+        expect(listener.messages, isEmpty);
+      });
 
-      test('co01_02/$story/fr01: a sender address with no host never names an '
+      test('a sender address with no host never names an '
           'origin, whatever the allowed page the view tracks', () {
         harness.startPage(appPage.toString());
         for (final url in [
@@ -303,7 +296,7 @@ void main() {
         expect(listener.messages, isEmpty);
       });
 
-      test('co01_02/$story/fr01: a sender address is normalized to its origin, '
+      test('a sender address is normalized to its origin, '
           'and a host spelled another way does not match', () {
         harness
           ..sendBridgeMessage(
@@ -323,7 +316,7 @@ void main() {
       // The adapter passes a sender-less `bye` to the session, which still
       // revokes the proof, because a revoke opens nothing.
       if (platform == TargetPlatform.linux) {
-        test('co01_02/us03/fr04/e14, co01_02/us06/fr01/e04: a bye with no '
+        test('a bye with no '
             'main-frame flag revokes the proof, so the next send is refused '
             'and delivers nothing', () async {
           await adapter.load(const StratumWebViewSource.html('<p>Hi</p>'));
@@ -349,7 +342,7 @@ void main() {
         });
       }
 
-      test('co01_02/$story/fr01: a tagged message that arrives after dispose '
+      test('a tagged message that arrives after dispose '
           'is not delivered', () async {
         await adapter.load(const StratumWebViewSource.html('<p>Hi</p>'));
         final nonce = nonceIn(harness.loadedHtml.single);
@@ -369,7 +362,7 @@ void main() {
         expect(listener.messages, isEmpty);
       });
 
-      test('co01_02/$story/fr01: a main-frame message with no sender address '
+      test('a main-frame message with no sender address '
           'passes as the own-HTML bridge by its nonce', () async {
         await adapter.load(const StratumWebViewSource.html('<p>Hi</p>'));
         final nonce = nonceIn(harness.loadedHtml.single);

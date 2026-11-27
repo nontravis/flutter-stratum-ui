@@ -50,7 +50,7 @@ void main() {
     expect(platform().loads, isEmpty);
   });
 
-  test('co01_02/us01/fr01/e01: the refusal names the redacted address, never '
+  test('the refusal names the redacted address, never '
       'the script', () async {
     await expectLater(
       controller.loadUrl(Uri.parse('javascript:alert(1)')),
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('co01_02/us01/fr01/e01: the refusal names a host-bearing refused '
+  test('the refusal names a host-bearing refused '
       'scheme, never the path or query', () async {
     await expectLater(
       controller.loadUrl(Uri.parse('ftp://attacker.example/secret?token=abc')),
@@ -117,7 +117,7 @@ void main() {
     expect(platform().sentTargets, [null]);
   });
 
-  test('co01_02/us03/fr02/e14: a named target is compared as an origin and passed on '
+  test('a named target is compared as an origin and passed on '
       'as one', () async {
     controller.configure(
       StratumWebViewConfiguration(allowedOrigins: {appOrigin}),
@@ -130,7 +130,7 @@ void main() {
     expect(platform().sentMessages, ['x']);
   });
 
-  test('co01_02/us03/fr02/e15, nf01/NFR-Sec02: a named send whose target matches no '
+  test('a named send whose target matches no '
       'allowed entry, a host-less one included, throws before the platform '
       'runs', () async {
     controller.configure(
@@ -173,7 +173,7 @@ void main() {
     await expectLater(controller.postMessage('x'), throwsStateError);
   });
 
-  test('co01_02/us02/s2, co01_02/us02/fr02: postMessage throws while '
+  test('postMessage throws while '
       'javaScriptEnabled is false', () async {
     controller.configure(
       StratumWebViewConfiguration(
@@ -186,7 +186,7 @@ void main() {
   });
 
   group('reply', () {
-    test('co01_02/us03/fr05/e01: reply throws ArgumentError for a message this '
+    test('reply throws ArgumentError for a message this '
         'controller did not deliver', () async {
       controller.configure(
         StratumWebViewConfiguration(
@@ -249,7 +249,7 @@ void main() {
       expect(platforms.last.documentReplies, isEmpty);
     });
 
-    test('co01_02/us03/fr05/e01: reply(delivered.copyWith()) finds no '
+    test('reply(delivered.copyWith()) finds no '
         'sender and fails closed', () async {
       controller.configure(
         StratumWebViewConfiguration(
@@ -261,7 +261,7 @@ void main() {
       platform().listener.onMessage(message, PlatformUrlPageSender(appOrigin));
 
       // copyWith builds a new _StratumWebViewMessage, value-equal to the
-      // delivered message but with no Expando entry (P3): this guards
+      // delivered message but with no Expando entry: this guards
       // against a future freezed version ever returning `this` unchanged.
       await expectLater(
         controller.reply(message.copyWith(), 'x'),
@@ -279,7 +279,7 @@ void main() {
       expect(platform().documentReplies, isEmpty);
     });
 
-    test('co01_02/us03/fr05/e02: reply checks dispose first, then the message, then '
+    test('reply checks dispose first, then the message, then '
         'the bridge gate', () async {
       final disposed = StratumWebViewController()..dispose();
       await expectLater(
@@ -362,7 +362,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/fr05/e03, co01_02/us03/fr05/e04, co01_02/us03/s8: a reply to a URL page is a '
+    test('a reply to a URL page is a '
         "send naming the message's origin, and the platform's refusal "
         'surfaces', () async {
       controller.configure(
@@ -385,7 +385,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/fr05/e05: a reply to a URL page whose origin left the allowlist '
+    test('a reply to a URL page whose origin left the allowlist '
         'throws before the platform runs', () async {
       controller.configure(
         StratumWebViewConfiguration(
@@ -419,7 +419,7 @@ void main() {
       expect(platform().sentMessages, isEmpty);
     });
 
-    test('co01_02/us03/fr05/e06, co01_02/us03/fr05/e08: a reply to own HTML goes to the '
+    test('a reply to own HTML goes to the '
         'platform with the document that sent the message', () async {
       controller.configure(
         StratumWebViewConfiguration(
@@ -444,48 +444,39 @@ void main() {
       );
     });
 
-    test(
-      'co01_02/us03/fr05: a reply from inside onMessage reaches its sender',
-      () async {
-        controller.configure(
-          StratumWebViewConfiguration(
-            allowedOrigins: {appOrigin},
-            onMessage: (m) => unawaited(controller.reply(m, 'ack')),
-          ),
-        );
-        final message = StratumWebViewMessage(data: 'ready', origin: appOrigin);
-        platform().listener.onMessage(
-          message,
-          PlatformUrlPageSender(appOrigin),
-        );
-        await pumpEventQueue();
-        expect(platform().sentMessages, ['ack']);
-      },
-    );
+    test('a reply from inside onMessage reaches its sender', () async {
+      controller.configure(
+        StratumWebViewConfiguration(
+          allowedOrigins: {appOrigin},
+          onMessage: (m) => unawaited(controller.reply(m, 'ack')),
+        ),
+      );
+      final message = StratumWebViewMessage(data: 'ready', origin: appOrigin);
+      platform().listener.onMessage(message, PlatformUrlPageSender(appOrigin));
+      await pumpEventQueue();
+      expect(platform().sentMessages, ['ack']);
+    });
 
-    test(
-      'G4 co01_02/us03/fr05: two replies to the same still-valid sender both '
-      'land',
-      () async {
-        controller.configure(
-          StratumWebViewConfiguration(
-            allowedOrigins: {appOrigin},
-            onMessage: (_) {},
-          ),
-        );
-        final message = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
-        platform().listener.onMessage(message, const FakeHtmlDocumentSender());
+    test('two replies to the same still-valid sender both '
+        'land', () async {
+      controller.configure(
+        StratumWebViewConfiguration(
+          allowedOrigins: {appOrigin},
+          onMessage: (_) {},
+        ),
+      );
+      final message = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
+      platform().listener.onMessage(message, const FakeHtmlDocumentSender());
 
-        await controller.reply(message, 'first');
-        await controller.reply(message, 'second');
-        expect(platform().documentReplies, [
-          (const FakeHtmlDocumentSender(), 'first'),
-          (const FakeHtmlDocumentSender(), 'second'),
-        ]);
-      },
-    );
+      await controller.reply(message, 'first');
+      await controller.reply(message, 'second');
+      expect(platform().documentReplies, [
+        (const FakeHtmlDocumentSender(), 'first'),
+        (const FakeHtmlDocumentSender(), 'second'),
+      ]);
+    });
 
-    test('co01_02/us03/fr05: a reply to one of two HTML messages uses that '
+    test('a reply to one of two HTML messages uses that '
         "message's own sender, never the other's", () async {
       controller.configure(
         StratumWebViewConfiguration(
@@ -496,7 +487,7 @@ void main() {
       final first = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
       final second = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
       // Not const: a const instance would canonicalize both senders to the
-      // same object, defeating the identity check this test makes (F3).
+      // same object, defeating the identity check this test makes.
       // ignore: prefer_const_constructors
       final firstSender = FakeHtmlDocumentSender();
       // Not const, for the same reason as firstSender above.
@@ -517,24 +508,21 @@ void main() {
       );
     });
 
-    test(
-      'G5 co01_02/us03/fr05: an empty-string reply reaches the sender whole',
-      () async {
-        controller.configure(
-          StratumWebViewConfiguration(
-            allowedOrigins: {appOrigin},
-            onMessage: (_) {},
-          ),
-        );
-        final message = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
-        platform().listener.onMessage(message, const FakeHtmlDocumentSender());
+    test('an empty-string reply reaches the sender whole', () async {
+      controller.configure(
+        StratumWebViewConfiguration(
+          allowedOrigins: {appOrigin},
+          onMessage: (_) {},
+        ),
+      );
+      final message = StratumWebViewMessage(data: 'ready:${appOrigin.host}');
+      platform().listener.onMessage(message, const FakeHtmlDocumentSender());
 
-        await controller.reply(message, '');
-        expect(platform().documentReplies, [
-          (const FakeHtmlDocumentSender(), ''),
-        ]);
-      },
-    );
+      await controller.reply(message, '');
+      expect(platform().documentReplies, [
+        (const FakeHtmlDocumentSender(), ''),
+      ]);
+    });
   });
 
   test('configure forwards JavaScript only when it changes', () {
@@ -605,7 +593,7 @@ void main() {
       );
     });
 
-    test('co01_02/us03/nf01: NFR-Sec06: names each hostile entry by '
+    test('names each hostile entry by '
         'position and redacted origin, never its user info, path, query, '
         'or fragment', () {
       final userInfoEntry = Uri.parse(
@@ -741,28 +729,25 @@ void main() {
       expect(messages, isEmpty);
     });
 
-    test(
-      'co01_02/us04/fr03: reports a throwing callback without rethrowing',
-      () {
-        final reported = <FlutterErrorDetails>[];
-        final previous = FlutterError.onError;
-        FlutterError.onError = reported.add;
-        addTearDown(() => FlutterError.onError = previous);
-        controller.configure(
-          StratumWebViewConfiguration(
-            allowedOrigins: {appOrigin},
-            onMessage: (_) => throw StateError('boom'),
-          ),
-        );
-        platform().listener.onMessage(
-          const StratumWebViewMessage(data: 'x'),
-          const FakeHtmlDocumentSender(),
-        );
-        expect(reported.single.exception, isStateError);
-      },
-    );
+    test('reports a throwing callback without rethrowing', () {
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+      controller.configure(
+        StratumWebViewConfiguration(
+          allowedOrigins: {appOrigin},
+          onMessage: (_) => throw StateError('boom'),
+        ),
+      );
+      platform().listener.onMessage(
+        const StratumWebViewMessage(data: 'x'),
+        const FakeHtmlDocumentSender(),
+      );
+      expect(reported.single.exception, isStateError);
+    });
 
-    test('co01_02/us04/s4, co01_02/us04/fr02: navigation defaults to navigate '
+    test('navigation defaults to navigate '
         'and fails closed on errors', () {
       final reported = <FlutterErrorDetails>[];
       final previous = FlutterError.onError;

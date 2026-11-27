@@ -113,7 +113,7 @@ void main() {
     });
   });
 
-  group('allowedOriginProblem (co01_02/us03/nf01: NFR-Sec06)', () {
+  group('allowedOriginProblem', () {
     test('names a scheme-less entry by position and its redacted form', () {
       expect(
         allowedOriginProblem(2, Uri.parse('app.example.com')),

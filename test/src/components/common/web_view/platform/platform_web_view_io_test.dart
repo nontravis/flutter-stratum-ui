@@ -49,7 +49,7 @@ void main() {
     });
   }
 
-  test('co01_02/us01/fr04: rejects fuchsia', () {
+  test('rejects fuchsia', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     expect(
       () => createPlatformStratumWebView(RecordingListener()),
