@@ -10,6 +10,12 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
+// The public collection takes no byte store, and only a byte store on disk
+// keeps the element model between test processes.
+import 'package:analyzer/src/dart/analysis/analysis_context_collection.dart'
+    show AnalysisContextCollectionImpl;
+import 'package:analyzer/src/dart/analysis/file_byte_store.dart'
+    show EvictingFileByteStore;
 import 'package:path/path.dart' as p;
 
 /// The window-size policy checker over the resolved AST.
@@ -37,25 +43,72 @@ import 'package:path/path.dart' as p;
 ///
 /// One [AnalysisContextCollection] serves every call in the process, so the
 /// warm context is paid for once; overlays swap between calls without a
-/// rebuild of the element model.
+/// rebuild of the element model, and a call re-resolves only the files an
+/// overlay change affects.
 final class WindowSizePolicyChecker {
   /// Scans the package rooted at the process's working directory.
   new() {
     final packageRoot = Directory.current.path;
-    _collection = AnalysisContextCollection(
+    _store = EvictingFileByteStore(_createCache(packageRoot), _cacheMaxBytes);
+    _collection = AnalysisContextCollectionImpl(
+      byteStore: _store,
       includedPaths: [packageRoot],
       resourceProvider: _provider,
       sdkPath: _dartSdkPath(),
     );
   }
 
+  /// The cache path under the machine-wide cache root.
+  static const String _cacheFolder = 'stratum_ui/window_size_policy';
+
+  /// Creates and returns the folder that keeps the analyzer's element model
+  /// between processes, as the analysis server does: the first creatable of
+  /// `$XDG_CACHE_HOME`, `$HOME/.cache`, and the package's `.dart_tool`. One
+  /// folder serves every checkout and worktree of the machine, safely, since
+  /// its keys are content signatures and URIs, never paths.
+  static String _createCache(String packageRoot) {
+    final environment = Platform.environment;
+    final roots = [
+      ?_absoluteOrNull(environment['XDG_CACHE_HOME']),
+      if (_absoluteOrNull(environment['HOME']) case final home?)
+        p.join(home, '.cache'),
+    ];
+    for (final root in roots) {
+      final cache = p.join(root, _cacheFolder);
+      try {
+        Directory(cache).createSync(recursive: true);
+        return cache;
+      } on FileSystemException {
+        continue;
+      }
+    }
+    final cache = p.join(packageRoot, '.dart_tool', _cacheFolder);
+    Directory(cache).createSync(recursive: true);
+    return cache;
+  }
+
+  /// [path] when it is absolute, as the XDG base directory spec requires of
+  /// its variables, else `null`.
+  static String? _absoluteOrNull(String? path) =>
+      path != null && p.isAbsolute(path) ? path : null;
+
+  /// The cache size past which the oldest entries are evicted; one full
+  /// build of the package writes about 130 MB.
+  static const int _cacheMaxBytes = 512 << 20;
+
   final OverlayResourceProvider _provider = OverlayResourceProvider(
     PhysicalResourceProvider.INSTANCE,
   );
 
+  late final EvictingFileByteStore _store;
+
   late final AnalysisContextCollection _collection;
 
   final List<String> _appliedOverlays = [];
+
+  /// Each resolved file's hits, kept until an overlay change affects the
+  /// file, so a probe call resolves only what the probe can change.
+  final Map<String, List<String>> _fileHits = {};
 
   EnumElement? _windowSize;
 
@@ -70,21 +123,29 @@ final class WindowSizePolicyChecker {
     await _resolveEnums();
     final hits = <String>[];
     for (final file in _dartFilesUnder(root, overlays: overlays)) {
-      final context = _collection.contextFor(file);
-      final result = await context.currentSession.getResolvedUnit(file);
-      if (result is! ResolvedUnitResult) continue;
-      final visitor = _PolicyVisitor(
-        windowSize: _windowSize,
-        widgetSize: _widgetSize,
-      );
-      result.unit.accept(visitor);
-      for (final hit in visitor.hits) {
-        final line = result.lineInfo.getLocation(hit.offset).lineNumber;
-        hits.add('${_relative(file)}:$line: ${hit.source}');
-      }
+      hits.addAll(_fileHits[file] ??= await _resolveFileHits(file));
     }
+    await _store.flush();
     hits.sort();
     return hits;
+  }
+
+  /// The rule hits of one file, from a fresh resolution.
+  Future<List<String>> _resolveFileHits(String file) async {
+    final context = _collection.contextFor(file);
+    final result = await context.currentSession.getResolvedUnit(file);
+    if (result is! ResolvedUnitResult) return const [];
+    final visitor = _PolicyVisitor(
+      windowSize: _windowSize,
+      widgetSize: _widgetSize,
+    );
+    result.unit.accept(visitor);
+    final path = _relative(file);
+    final lines = result.lineInfo;
+    return [
+      for (final hit in visitor.hits)
+        '$path:${lines.getLocation(hit.offset).lineNumber}: ${hit.source}',
+    ];
   }
 
   /// The compile errors of every overlay file, each
@@ -144,7 +205,8 @@ final class WindowSizePolicyChecker {
     if (changed.isNotEmpty) {
       final context = _collection.contextFor(changed.first);
       changed.forEach(context.changeFile);
-      await context.applyPendingFileChanges();
+      final affected = await context.applyPendingFileChanges();
+      affected.followedBy(changed).forEach(_fileHits.remove);
     }
     _appliedOverlays
       ..clear()

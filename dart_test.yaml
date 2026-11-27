@@ -1,4 +1,8 @@
 tags:
+  # Whole-package source checks that resolve the package through the analyzer.
+  guard:
+  # Test files that run over 30 s.
+  slow:
   icons-golden:
     skip: "Checks all 3,765 icon glyphs against their SVG files. Run it with `-P all-glyphs`, or through `dart run bin/generate.dart --check` in tools/icons."
     presets:

@@ -2,6 +2,7 @@
 // SDK, Flutter, and every component file, about 20 s alone and past the 30 s
 // default when the full suite runs test files in parallel.
 @Timeout(Duration(minutes: 3))
+@Tags(['guard'])
 library;
 
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -189,6 +190,29 @@ String g(WindowSize w) {
   if (w == WindowSize.desktop) return 'desktop';
   return 'other';
 }
+''';
+
+/// A component-tree probe naming `WindowSize` as `ProbeSize`, so an importer's
+/// order comparison of two `ProbeSize` values breaks the order rule.
+const String _windowAliasProbe = '''
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+
+typedef ProbeSize = WindowSize;
+''';
+
+/// The same alias pointed at `WidgetSize`, whose order comparisons pass.
+const String _widgetAliasProbe = '''
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+
+typedef ProbeSize = WidgetSize;
+''';
+
+/// A component-tree probe that compares two `ProbeSize` values by order,
+/// whatever enum the imported alias names.
+const String _aliasImporterProbe = '''
+import 'policy_probe.dart';
+
+bool f(ProbeSize a, ProbeSize b) => a >= b;
 ''';
 
 void main() {
@@ -409,6 +433,26 @@ void main() {
       },
     );
   }
+
+  test(
+    'an unchanged file is checked again when a file it imports changes',
+    () async {
+      const importer = 'lib/src/components/policy_probe_importer.dart';
+      Future<List<String>> importerHits(String alias) async {
+        final hits = await _checker.windowSizeRuleHits(
+          root: 'lib/src/components',
+          overlays: {
+            'lib/src/components/policy_probe.dart': alias,
+            importer: _aliasImporterProbe,
+          },
+        );
+        return hits.where((hit) => hit.startsWith(importer)).toList();
+      }
+
+      expect(await importerHits(_windowAliasProbe), hasLength(1));
+      expect(await importerHits(_widgetAliasProbe), isEmpty);
+    },
+  );
 
   test('fo08/us08/fr01, s03/inv22: a map literal, switch statement, or if chain that maps a size to text passes', () async {
     final hits = await _checker.windowSizeRuleHits(

@@ -2,6 +2,8 @@
 // inside it (FO-06-03 US-03 gate block).
 // NFR-U05 n/a: the area takes no tap of its own; the tap surfaces inside it
 // meet FO-06-02 US-01 FR-06 (FO-06-03 US-03 gate block).
+@Tags(['slow'])
+library;
 
 import 'package:flutter/rendering.dart' show ViewportOffset;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';

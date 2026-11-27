@@ -1,6 +1,7 @@
 // A name the icon set
 // does not hold fails the build. Run from the package root.
 @TestOn('vm')
+@Tags(['guard'])
 library;
 
 import 'dart:io';
