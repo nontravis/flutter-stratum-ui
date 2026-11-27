@@ -1,8 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The splash loads widget settings over `shared_preferences`, which needs a
 // fake platform here (precedent: flutter_stratum_ui's own test/flutter_test_config.dart).
@@ -247,7 +245,18 @@ void main() {
       // the first Tab stop on the page is Item 1's tap surface.
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      expect(Focus.of(tester.element(find.text('Item 1'))).hasFocus, isTrue);
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<StratumInkWell>(),
+        tester
+            .widgetList<StratumInkWell>(
+              find.ancestor(
+                of: find.text('Item 1'),
+                matching: find.byType(StratumInkWell),
+              ),
+            )
+            .first,
+      );
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);

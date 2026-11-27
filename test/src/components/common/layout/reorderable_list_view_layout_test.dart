@@ -17289,17 +17289,25 @@ void main() {
             ),
           ),
         );
+        // `Focus.of` from the row's child gives the surface's inner node,
+        // so the focused node is matched by the surface above it.
+        bool rowHoldsPrimaryFocus() =>
+            FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<StratumInkWell>() ==
+            tester.widget(
+              find
+                  .ancestor(
+                    of: find.text('Item 2'),
+                    matching: find.byType(StratumInkWell),
+                  )
+                  .first,
+            );
         for (var i = 0; i < 8; i++) {
-          if (Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus) {
-            break;
-          }
+          if (rowHoldsPrimaryFocus()) break;
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
         }
-        expect(
-          Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus,
-          isTrue,
-        );
+        expect(rowHoldsPrimaryFocus(), isTrue);
         expect(
           tester
               .widget<StratumFocusBorder>(
@@ -19167,5 +19175,94 @@ void main() {
       );
       handle.dispose();
     });
+  });
+
+  group('ReorderableListViewLayout root row activation keys', () {
+    tearDown(() {
+      _rootLog.clear();
+      _RootListState.ids = [0, 1, 2, 3, 4];
+    });
+
+    testWidgets('space and enter on a focused root row run its tap once on '
+        'key up and move nothing', (tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => StratumInkWell(
+              onTap: _tapRow,
+              focusNode: id == 2 ? node : null,
+              child: Text('Item $id'),
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue);
+
+      for (final key in [LogicalKeyboardKey.space, LogicalKeyboardKey.enter]) {
+        _rootLog.clear();
+        await tester.sendKeyDownEvent(key);
+        expect(_rootLog, isEmpty);
+        await tester.sendKeyUpEvent(key);
+        await tester.pumpAndSettle();
+        expect(_rootLog, ['row']);
+        expect(_rootIds(tester), [0, 1, 2, 3, 4]);
+      }
+    });
+
+    final aloneRows = <String, StratumInkWell Function(FocusNode)>{
+      'double-tap': (node) => StratumInkWell(
+        onDoubleTap: _tapRow,
+        focusNode: node,
+        child: const Text('Item 2'),
+      ),
+      'long-press': (node) => StratumInkWell(
+        onLongPress: _tapRow,
+        focusNode: node,
+        child: const Text('Item 2'),
+      ),
+    };
+
+    for (final entry in aloneRows.entries) {
+      testWidgets('a root row with only a ${entry.key} callback reads at one '
+          'stop, and the semantic tap and enter run it once', (tester) async {
+        final handle = tester.ensureSemantics();
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(
+          _rootApp(
+            _RootList(
+              item: (id) => id == 2
+                  ? entry.value(node)
+                  : StratumInkWell(child: Text('Item $id')),
+            ),
+          ),
+        );
+
+        expect(find.semantics.byLabel('Item 2').evaluate(), hasLength(1));
+        expect(
+          _shape(_rootNode(tester, 'Item 2')),
+          'label=Item 2 tap=true button=true enabled=isTrue moves=4',
+        );
+
+        final row = _rootNode(tester, 'Item 2');
+        row.owner!.performAction(row.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(_rootLog, ['row']);
+
+        _rootLog.clear();
+        node.requestFocus();
+        await tester.pump();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        expect(_rootLog, isEmpty);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(_rootLog, ['row']);
+        handle.dispose();
+      });
+    }
   });
 }

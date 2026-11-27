@@ -334,6 +334,25 @@ beside `style`, which draws the box.
   surface's focus ring, over `componentPartDefaults: (theme) => {StratumInkWell: StratumInkWellStyle(focus: ...)}`
   for every tap surface, which sits over the every-ring `StratumFocusBorder` style; `Interaction.customStyle`
   carries it to every `BoxLayout` with a tap surface.
+  Keyboard: a focused surface with a tap, double-tap, long-press, or secondary-tap callback handles Enter, numpad
+  Enter, Space, Select, and gamepad A itself: the pressed overlay shows from key down, and the primary action runs once
+  on key up, never on key down or repeat. The primary action is `onTap`, else the first set of `onDoubleTap`,
+  `onLongPress`, `onSecondaryTap`; a screen reader's activate gesture runs the same one. A pointer press and an
+  activation key press that overlap are one press: the first to finish runs the action once with one feedback, and
+  the other runs nothing. Every finger on the surface, from the first down to the last up, counts as one press.
+  A key held with Shift,
+  Control, Alt, or Meta passes on, and a surface with no callback lets Enter, Space, and the other activation keys
+  pass; the caller's own `shortcuts` still handle their keys. Those `shortcuts` win over the activation, and a focused
+  surface wins over an ancestor binding of the same key, such as a page-level Enter submit. A component that offers
+  another gesture beside the primary action gives it a key in `shortcuts` or a control of its own. Migrating: an app
+  that relied on activation at key down, or on an ancestor Enter or Space binding or `ActivateIntent` reaching a
+  focused surface, now sees the action at key up and the surface's own handling.
+  Focus from inside: `Focus.of(context)` in a descendant of `child` returns the surface's inner node, not the surface's
+  own. Its `requestFocus()` focuses the surface, but its `hasFocus` and `hasPrimaryFocus` do not say whether the
+  surface has focus; read that from `onFocusChange` or a `focusNode` you pass.
+  Web with semantics on (a screen reader, or an app that turns semantics on): Flutter's web engine turns a quick mouse
+  click on a surface that has no `onTap` into the screen reader's tap, so one click runs the first of `onDoubleTap`,
+  `onLongPress`, `onSecondaryTap` set, the same action a key runs.
 - **Ids and screen-reader actions on a tap surface** — pass them in the surface's own
   `semantics: SemanticsProperties(identifier: ..., customSemanticsActions: ...)`, or a `BoxLayout`'s `semantics:`,
   which reaches it unchanged. The surface puts them on its one node beside its role, label, tap, and `onSecondaryTap`

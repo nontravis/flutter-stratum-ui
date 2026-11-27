@@ -4,6 +4,7 @@
 // Enter runs the same action.
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show tapSurfaceCallerSemantics, tapSurfaceHeadingLevel;
@@ -21,6 +22,13 @@ const _small = SizedBox(width: 20, height: 20);
 const _large = SizedBox(width: 60, height: 60);
 
 void _noop() {}
+
+/// Runs the one tap action on screen, as a screen reader's
+/// activate gesture does.
+Future<void> _semanticTap(WidgetTester tester) async {
+  tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
+  await tester.pump();
+}
 
 /// The labels of the custom actions [node] holds, as a set so a test does not
 /// depend on their order.
@@ -167,6 +175,131 @@ FocusNode _node() {
   return node;
 }
 
+/// An activation key with the physical key its press travels on.
+class _ActivationKey {
+  const new(this.logical, this.physical);
+
+  final LogicalKeyboardKey logical;
+  final PhysicalKeyboardKey physical;
+}
+
+const _enterKey = _ActivationKey(
+  LogicalKeyboardKey.enter,
+  PhysicalKeyboardKey.enter,
+);
+const _spaceKey = _ActivationKey(
+  LogicalKeyboardKey.space,
+  PhysicalKeyboardKey.space,
+);
+const _numpadEnterKey = _ActivationKey(
+  LogicalKeyboardKey.numpadEnter,
+  PhysicalKeyboardKey.numpadEnter,
+);
+const _selectKey = _ActivationKey(
+  LogicalKeyboardKey.select,
+  PhysicalKeyboardKey.select,
+);
+const _gamepadAKey = _ActivationKey(
+  LogicalKeyboardKey.gameButtonA,
+  PhysicalKeyboardKey.gameButtonA,
+);
+
+const _activationKeys = <_ActivationKey>[
+  _enterKey,
+  _numpadEnterKey,
+  _spaceKey,
+  _selectKey,
+  _gamepadAKey,
+];
+
+// The raw data of every key travels as Android's: the key simulator maps
+// Select and gamepad A only there, whatever the target platform a test sets.
+Future<void> _keyDown(WidgetTester tester, _ActivationKey key) =>
+    tester.sendKeyDownEvent(
+      key.logical,
+      platform: 'android',
+      physicalKey: key.physical,
+    );
+
+Future<void> _keyRepeat(WidgetTester tester, _ActivationKey key) =>
+    tester.sendKeyRepeatEvent(
+      key.logical,
+      platform: 'android',
+      physicalKey: key.physical,
+    );
+
+Future<void> _keyUp(WidgetTester tester, _ActivationKey key) =>
+    tester.sendKeyUpEvent(
+      key.logical,
+      platform: 'android',
+      physicalKey: key.physical,
+    );
+
+/// Sends [key] as a synthesized down or up event, the way the engine reports
+/// a key that changed while the app had no window focus.
+bool _synthesizeKey(_ActivationKey key, {required bool down}) =>
+    // The key event manager is the only route that reaches the focus tree.
+    // ignore: deprecated_member_use
+    ServicesBinding.instance.keyEventManager.handleKeyData(
+      ui.KeyData(
+        timeStamp: Duration.zero,
+        type: down ? ui.KeyEventType.down : ui.KeyEventType.up,
+        logical: key.logical.keyId,
+        physical: key.physical.usbHidUsage,
+        character: null,
+        synthesized: true,
+      ),
+    );
+
+/// Settles the overlay, then expects the pressed overlay shown or gone.
+Future<void> _expectPressedOverlay(
+  WidgetTester tester, {
+  required bool shown,
+}) async {
+  await tester.pumpAndSettle();
+  expect(_overlayColor(tester), shown ? fakeActive : isNull);
+}
+
+class _CountIntent extends Intent {
+  const new();
+}
+
+/// [child] under an ancestor that runs [onRun] when [bindings] match a key.
+Widget _countingAncestor({
+  required Map<ShortcutActivator, Intent> bindings,
+  required VoidCallback onRun,
+  required Widget child,
+}) => Shortcuts(
+  shortcuts: bindings,
+  child: Actions(
+    actions: {
+      _CountIntent: CallbackAction<_CountIntent>(
+        onInvoke: (_) {
+          onRun();
+          return null;
+        },
+      ),
+    },
+    child: child,
+  ),
+);
+
+/// An action dispatcher that counts the runs of [_CountIntent].
+class _CountingDispatcher extends ActionDispatcher {
+  int countIntentCalls = 0;
+
+  // A key shortcut reaches the dispatcher through this method alone.
+  @override
+  (bool, Object?) invokeActionIfEnabled(
+    Action<Intent> action,
+    Intent intent, [
+    BuildContext? context,
+  ]) {
+    if (intent is _CountIntent) countIntentCalls++;
+    return super.invokeActionIfEnabled(action, intent, context);
+  }
+}
+
 /// Material localizations whose menu tooltip differs from the default.
 class _MenuLocalizations extends DefaultMaterialLocalizations {
   const new();
@@ -204,6 +337,17 @@ Widget _localeHost(Locale locale, Widget child) {
 Widget _appHost(Widget child) {
   return MaterialApp(home: Material(child: themedHost(child)));
 }
+
+/// [child] under [_appHost] with directional navigation, as on a TV.
+Widget _directionalAppHost(Widget child) => _appHost(
+  Builder(
+    builder: (context) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(navigationMode: NavigationMode.directional),
+      child: child,
+    ),
+  ),
+);
 
 Future<void> _controlK(WidgetTester tester) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -279,16 +423,30 @@ void _expectNoteKept(WidgetTester tester, State before) {
 /// [_surfaceChain]'s types on the plain tap path, with the ring inside the
 /// tap-target padding so it hugs the real child, not the grown hit box:
 /// an activation callback, empty shortcuts, and no
-/// onSecondaryTap.
+/// onSecondaryTap. The first `Focus` is the activation key handler, the
+/// second holds the surface's own node.
 const _plainTapPathTypes = [
   '_SurfaceSemantics',
   'MouseRegion',
+  'Listener',
+  'Focus',
+  'Focus',
   '_TapTargetPadding',
   'StratumFocusBorder',
   'Material',
   'InkWell',
   '_StateOverlay',
 ];
+
+/// The gestures a matrix surface sets; each counts as a run, but the double
+/// tap beside a tap.
+enum _MatrixGestures {
+  tap,
+  tapAndDoubleTap,
+  tapAndLongPress,
+  tapAndSecondaryTap,
+  doubleTapOnly,
+}
 
 void main() {
   group('StratumInkWell overlay', () {
@@ -1587,6 +1745,35 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets("a caller's semantic tap on a surface with no onTap sits on "
+        'its one node and runs in place of the primary action', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onDoubleTap: () => log.add('double'),
+            semantics: SemanticsProperties(
+              label: 'Open',
+              onTap: () => log.add('caller'),
+            ),
+            child: _box,
+          ),
+        ),
+      );
+
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(
+        node,
+        isSemantics(label: 'Open', isButton: true, hasTapAction: true),
+      );
+      expect(node.childrenCount, 0);
+
+      await _semanticTap(tester);
+      expect(log, ['caller']);
+      handle.dispose();
+    });
+
     testWidgets('with excludeFromSemantics the caller keeps '
         'its custom actions', (tester) async {
       final handle = tester.ensureSemantics();
@@ -2717,6 +2904,2486 @@ void main() {
     });
   });
 
+  group('StratumInkWell activation keys', () {
+    /// Pumps the surface [build] returns with its node focused.
+    Future<FocusNode> pumpFocused(
+      WidgetTester tester,
+      StratumInkWell Function(FocusNode node) build,
+    ) async {
+      final node = _node();
+      await tester.pumpWidget(themedHost(build(node)));
+      node.requestFocus();
+      await tester.pump();
+      return node;
+    }
+
+    /// Presses and releases [key] once.
+    Future<void> tapKey(WidgetTester tester, _ActivationKey key) async {
+      await _keyDown(tester, key);
+      await _keyUp(tester, key);
+    }
+
+    /// A surface above a plain focusable node, so a test can move focus off
+    /// the surface and back.
+    Future<(FocusNode, FocusNode)> pumpBesideOther(
+      WidgetTester tester,
+      StratumInkWell Function(FocusNode node) build,
+    ) async {
+      final node = _node();
+      final other = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              build(node),
+              Focus(focusNode: other, child: _box),
+            ],
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+      return (node, other);
+    }
+
+    testWidgets('enter and space run onTap on key up, never on key down', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pumpFocused(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      for (final key in [_enterKey, _spaceKey]) {
+        final before = taps;
+        await _keyDown(tester, key);
+        expect(taps, before);
+        await _keyUp(tester, key);
+        expect(taps, before + 1);
+      }
+    });
+
+    testWidgets(
+      'every activation key works on every platform with no shortcut table '
+      'above',
+      (tester) async {
+        var taps = 0;
+        final node = _node();
+        Widget host({required bool withTable}) {
+          final surface = StratumInkWell(
+            onTap: () => taps++,
+            focusNode: node,
+            child: _box,
+          );
+          return themedHost(
+            withTable
+                ? Shortcuts(shortcuts: const {}, child: surface)
+                : surface,
+          );
+        }
+
+        for (final withTable in [false, true]) {
+          await tester.pumpWidget(host(withTable: withTable));
+          node.requestFocus();
+          await tester.pump();
+          for (final key in _activationKeys) {
+            final before = taps;
+            await _keyDown(tester, key);
+            expect(taps, before, reason: '${key.logical} runs on down');
+            await _keyUp(tester, key);
+            expect(taps, before + 1, reason: '${key.logical} runs on up');
+          }
+        }
+      },
+      variant: TargetPlatformVariant.all(),
+    );
+
+    testWidgets('a held key runs nothing on repeat and keeps the pressed '
+        'overlay', (tester) async {
+      var taps = 0;
+      await pumpFocused(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      for (var i = 0; i < 3; i++) {
+        await _keyRepeat(tester, _enterKey);
+      }
+      await _expectPressedOverlay(tester, shown: true);
+      expect(taps, 0);
+
+      await _keyUp(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(taps, 1);
+    });
+
+    testWidgets('a second activation key during a press runs nothing; the '
+        "first key's release runs once", (tester) async {
+      var taps = 0;
+      await pumpFocused(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      await _keyDown(tester, _spaceKey);
+      await _keyDown(tester, _enterKey);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 0);
+      await _expectPressedOverlay(tester, shown: true);
+
+      await _keyUp(tester, _spaceKey);
+      expect(taps, 1);
+      await _expectPressedOverlay(tester, shown: false);
+    });
+
+    testWidgets('focus leaving mid-press clears the overlay and runs nothing', (
+      tester,
+    ) async {
+      var taps = 0;
+      final (node, other) = await pumpBesideOther(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      other.requestFocus();
+      await tester.pump();
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 0);
+
+      node.requestFocus();
+      await tester.pump();
+      await tapKey(tester, _enterKey);
+      expect(taps, 1);
+    });
+
+    testWidgets('turning disabled mid-press clears the overlay and runs '
+        'nothing', (tester) async {
+      var taps = 0;
+      final node = _node();
+      // One instance across the flip, so only the disabled scope tells the
+      // surface.
+      final scopedSurface = StratumInkWell(
+        onTap: () => taps++,
+        focusNode: node,
+        child: _box,
+      );
+      final builds = <String, Widget Function({required bool disabled})>{
+        'the disabled flag': ({required disabled}) => MediaQuery(
+          data: const MediaQueryData(
+            navigationMode: NavigationMode.directional,
+          ),
+          child: themedHost(
+            StratumInkWell(
+              onTap: () => taps++,
+              disabled: disabled,
+              focusNode: node,
+              child: _box,
+            ),
+          ),
+        ),
+        'a disabled component': ({required disabled}) => MediaQuery(
+          data: const MediaQueryData(
+            navigationMode: NavigationMode.directional,
+          ),
+          child: themedHost(
+            _Component(disabled: disabled, child: scopedSurface),
+          ),
+        ),
+      };
+
+      for (final MapEntry(key: name, value: build) in builds.entries) {
+        taps = 0;
+        await tester.pumpWidget(build(disabled: false));
+        node.requestFocus();
+        await tester.pump();
+
+        await _keyDown(tester, _enterKey);
+        await _expectPressedOverlay(tester, shown: true);
+        await tester.pumpWidget(build(disabled: true));
+        await _expectPressedOverlay(tester, shown: false);
+        await _keyUp(tester, _enterKey);
+        expect(taps, 0, reason: name);
+
+        await tester.pumpWidget(build(disabled: false));
+        node.requestFocus();
+        await tester.pump();
+        await tapKey(tester, _enterKey);
+        expect(taps, 1, reason: name);
+      }
+    });
+
+    testWidgets('a key down on a disabled surface shows no overlay and runs '
+        'nothing', (tester) async {
+      var taps = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            navigationMode: NavigationMode.directional,
+          ),
+          child: themedHost(
+            StratumInkWell(
+              onTap: () => taps++,
+              disabled: true,
+              focusNode: node,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue);
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+
+      expect(taps, 0);
+    });
+
+    testWidgets('an activation key plays the tap sound once per press', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var sounds = 0;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'SystemSound.play') sounds++;
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final node = _node();
+        Widget host({required bool feedback}) => themedHost(
+          StratumInkWell(
+            onTap: _noop,
+            enableFeedback: feedback,
+            focusNode: node,
+            child: _box,
+          ),
+        );
+        await tester.pumpWidget(host(feedback: true));
+        node.requestFocus();
+        await tester.pump();
+
+        await _keyDown(tester, _enterKey);
+        await _keyRepeat(tester, _enterKey);
+        expect(sounds, 0);
+        await _keyUp(tester, _enterKey);
+        expect(sounds, 1);
+
+        await tester.pumpWidget(host(feedback: false));
+        await tapKey(tester, _enterKey);
+        expect(sounds, 1);
+      });
+    });
+
+    testWidgets('a pointer press and a key press that overlap give one '
+        'feedback, as a plain pointer gesture and a plain key press each do', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var feedback = 0;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'SystemSound.play' ||
+                call.method == 'HapticFeedback.vibrate') {
+              feedback++;
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+
+        for (final (name, isLongPress) in [
+          ('tap', false),
+          ('long press', true),
+        ]) {
+          final node = _node();
+          await tester.pumpWidget(
+            themedHost(
+              StratumInkWell(
+                key: ValueKey(name),
+                onTap: isLongPress ? null : _noop,
+                onLongPress: isLongPress ? _noop : null,
+                focusNode: node,
+                child: _box,
+              ),
+            ),
+          );
+          node.requestFocus();
+          await tester.pump();
+          final center = tester.getCenter(find.byType(StratumInkWell));
+          // The hold that completes the pointer gesture once it is down.
+          final hold = isLongPress ? kLongPressTimeout : kPressTimeout;
+
+          feedback = 0;
+          var gesture = await tester.startGesture(center);
+          await tester.pump(kPressTimeout);
+          await tapKey(tester, _enterKey);
+          await tester.pump(hold);
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(feedback, 1, reason: '$name: the key release first');
+
+          feedback = 0;
+          await _keyDown(tester, _enterKey);
+          gesture = await tester.startGesture(center);
+          await tester.pump(hold);
+          await gesture.up();
+          await _keyUp(tester, _enterKey);
+          await tester.pumpAndSettle();
+          expect(feedback, 1, reason: '$name: the pointer gesture first');
+
+          feedback = 0;
+          gesture = await tester.startGesture(center);
+          await tester.pump(hold);
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(feedback, 1, reason: '$name: a plain pointer gesture');
+
+          feedback = 0;
+          await tapKey(tester, _enterKey);
+          expect(feedback, 1, reason: '$name: a plain key press');
+        }
+
+        // A tap and a long press with feedback off, and a double tap and a
+        // secondary tap, which play none, as InkWell plays none for them.
+        Future<void> press(Offset at, Duration hold) async {
+          final gesture = await tester.startGesture(at);
+          await tester.pump(hold);
+          await gesture.up();
+        }
+
+        var runs = 0;
+        void run() => runs++;
+        for (final (name, surface, gesture) in [
+          (
+            'a tap with feedback off',
+            StratumInkWell(onTap: run, enableFeedback: false, child: _box),
+            (Offset at) => press(at, kPressTimeout),
+          ),
+          (
+            'a long press with feedback off',
+            StratumInkWell(
+              onLongPress: run,
+              enableFeedback: false,
+              child: _box,
+            ),
+            (Offset at) => press(at, kLongPressTimeout),
+          ),
+          (
+            'a double tap',
+            StratumInkWell(onDoubleTap: run, child: _box),
+            (Offset at) async {
+              await tester.tapAt(at);
+              await tester.pump(kDoubleTapMinTime);
+              await tester.tapAt(at);
+            },
+          ),
+          (
+            'a secondary tap',
+            StratumInkWell(onSecondaryTap: run, child: _box),
+            (Offset at) => tester.tapAt(
+              at,
+              buttons: kSecondaryButton,
+              kind: PointerDeviceKind.mouse,
+            ),
+          ),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(KeyedSubtree(key: ValueKey(name), child: surface)),
+          );
+          runs = 0;
+          feedback = 0;
+          await gesture(tester.getCenter(find.byType(StratumInkWell)));
+          await tester.pumpAndSettle();
+          expect(runs, 1, reason: name);
+          expect(feedback, 0, reason: name);
+        }
+      });
+    });
+
+    testWidgets('numpad enter, select, and gamepad A each run once on key up '
+        'with the overlay from key down', (tester) async {
+      var taps = 0;
+      await pumpFocused(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      for (final key in [_numpadEnterKey, _selectKey, _gamepadAKey]) {
+        final before = taps;
+        await _keyDown(tester, key);
+        await _expectPressedOverlay(tester, shown: true);
+        expect(taps, before, reason: '${key.logical} runs on down');
+        await _keyUp(tester, key);
+        await _expectPressedOverlay(tester, shown: false);
+        expect(taps, before + 1, reason: '${key.logical} runs on up');
+      }
+    });
+
+    testWidgets('a key already held when focus arrives starts no press', (
+      tester,
+    ) async {
+      var taps = 0;
+      final plain = _node();
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Focus(focusNode: plain, child: _box),
+              StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+            ],
+          ),
+        ),
+      );
+      plain.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      node.requestFocus();
+      await tester.pump();
+      await _keyRepeat(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 0);
+
+      await tapKey(tester, _enterKey);
+      expect(taps, 1);
+    });
+
+    testWidgets('a synthesized key down starts no press and fires no ancestor '
+        'binding', (tester) async {
+      var taps = 0;
+      var intents = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        _countingAncestor(
+          bindings: const {
+            SingleActivator(LogicalKeyboardKey.enter): _CountIntent(),
+          },
+          onRun: () => intents++,
+          child: themedHost(
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      _synthesizeKey(_enterKey, down: true);
+      await tester.pump();
+      await _keyUp(tester, _enterKey);
+
+      await _expectPressedOverlay(tester, shown: false);
+      expect(taps, 0);
+      expect(intents, 0);
+    });
+
+    testWidgets('a synthesized key up cancels the press; a new press runs '
+        'once', (tester) async {
+      var taps = 0;
+      await pumpFocused(
+        tester,
+        (node) =>
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+      );
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      _synthesizeKey(_enterKey, down: false);
+      await tester.pump();
+      await _expectPressedOverlay(tester, shown: false);
+      expect(taps, 0);
+
+      await tapKey(tester, _enterKey);
+      expect(taps, 1);
+    });
+
+    testWidgets("a focused descendant's held enter sends its repeats to an "
+        'ancestor binding', (tester) async {
+      var taps = 0;
+      var intents = 0;
+      final inner = _node();
+      final node = _node();
+      Widget host({required bool directional}) => MediaQuery(
+        data: MediaQueryData(
+          navigationMode: directional
+              ? NavigationMode.directional
+              : NavigationMode.traditional,
+        ),
+        child: _countingAncestor(
+          bindings: const {
+            SingleActivator(LogicalKeyboardKey.enter): _CountIntent(),
+          },
+          onRun: () => intents++,
+          child: themedHost(
+            StratumInkWell(
+              onTap: () => taps++,
+              disabled: directional,
+              focusNode: node,
+              child: Focus(focusNode: inner, child: _box),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(host(directional: false));
+      inner.requestFocus();
+      await tester.pump();
+      await _keyDown(tester, _enterKey);
+      for (var i = 0; i < 3; i++) {
+        await _keyRepeat(tester, _enterKey);
+      }
+      await _keyUp(tester, _enterKey);
+      expect(intents, 4);
+      expect(taps, 0);
+
+      intents = 0;
+      await tester.pumpWidget(host(directional: true));
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue);
+      await _keyDown(tester, _enterKey);
+      for (var i = 0; i < 3; i++) {
+        await _keyRepeat(tester, _enterKey);
+      }
+      await _keyUp(tester, _enterKey);
+      expect(intents, 4);
+      expect(taps, 0);
+    });
+
+    testWidgets('the activation key handler adds no semantics', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(const StratumInkWell(onTap: _noop, child: _box)),
+      );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      expect(tester.getSemantics(find.byType(StratumInkWell)).childrenCount, 0);
+
+      await tester.pumpWidget(
+        themedHost(StratumInkWell(onHover: (_) {}, child: _box)),
+      );
+      expect(tester.getSemantics(find.byType(StratumInkWell)), isSemantics());
+      expect(tester.getSemantics(find.byType(StratumInkWell)).childrenCount, 0);
+      semantics.dispose();
+    });
+
+    testWidgets('onHighlightChanged reports true at key down and false at '
+        'release or cancel', (tester) async {
+      final log = <Object>[];
+      final node = _node();
+      final other = _node();
+      Widget host({bool tappable = true, bool disabled = false}) => MediaQuery(
+        data: const MediaQueryData(navigationMode: NavigationMode.directional),
+        child: themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StratumInkWell(
+                onTap: tappable ? () => log.add('tap') : null,
+                disabled: disabled,
+                onHighlightChanged: log.add,
+                focusNode: node,
+                child: _box,
+              ),
+              Focus(focusNode: other, child: _box),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(host());
+      node.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      await _keyRepeat(tester, _enterKey);
+      expect(log, [true]);
+      await _keyUp(tester, _enterKey);
+      expect(log, [true, false, 'tap']);
+
+      log.clear();
+      await _keyDown(tester, _enterKey);
+      other.requestFocus();
+      await tester.pump();
+      expect(log, [true, false]);
+      await _keyUp(tester, _enterKey);
+      node.requestFocus();
+      await tester.pump();
+
+      log.clear();
+      await _keyDown(tester, _enterKey);
+      _synthesizeKey(_enterKey, down: false);
+      await tester.pump();
+      expect(log, [true, false]);
+
+      log.clear();
+      await _keyDown(tester, _enterKey);
+      await tester.pumpWidget(host(tappable: false));
+      await tester.pump();
+      expect(log, [true, false]);
+      await _keyUp(tester, _enterKey);
+
+      log.clear();
+      await tester.pumpWidget(host(disabled: true));
+      await tapKey(tester, _enterKey);
+      expect(log, isEmpty);
+    });
+
+    testWidgets("the caller's shortcut for enter or space wins over the "
+        'activation', (tester) async {
+      var taps = 0;
+      var caller = 0;
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onTap: () => taps++,
+          shortcuts: {
+            const SingleActivator(LogicalKeyboardKey.enter): () => caller++,
+            const SingleActivator(LogicalKeyboardKey.space): () => caller++,
+          },
+          focusNode: node,
+          child: _box,
+        ),
+      );
+
+      for (final key in [_enterKey, _spaceKey]) {
+        final before = caller;
+        await _keyDown(tester, key);
+        expect(caller, before + 1);
+        await _expectPressedOverlay(tester, shown: false);
+        await _keyUp(tester, key);
+      }
+
+      expect(taps, 0);
+    });
+
+    testWidgets('a modified enter or space passes to an ancestor binding and '
+        'runs nothing', (tester) async {
+      var taps = 0;
+      var ancestor = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        _countingAncestor(
+          bindings: const {
+            SingleActivator(LogicalKeyboardKey.enter, control: true):
+                _CountIntent(),
+            SingleActivator(LogicalKeyboardKey.space, shift: true):
+                _CountIntent(),
+          },
+          onRun: () => ancestor++,
+          child: themedHost(
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tapKey(tester, _enterKey);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(ancestor, 1);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tapKey(tester, _spaceKey);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(ancestor, 2);
+      expect(taps, 0);
+
+      await _keyDown(tester, _spaceKey);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await _keyUp(tester, _spaceKey);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(taps, 1);
+      expect(ancestor, 2);
+    });
+
+    testWidgets('dropping every callback mid-press clears the overlay and '
+        'runs nothing', (tester) async {
+      var taps = 0;
+      final node = _node();
+      Widget host({required bool tappable}) => themedHost(
+        StratumInkWell(
+          onTap: tappable ? () => taps++ : null,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(tappable: true));
+      node.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host(tappable: false));
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 0);
+
+      await tester.pumpWidget(host(tappable: true));
+      node.requestFocus();
+      await tester.pump();
+      await tapKey(tester, _enterKey);
+      expect(taps, 1);
+    });
+
+    testWidgets('swapping the focus node mid-press runs nothing and throws '
+        'nothing', (tester) async {
+      var taps = 0;
+      final callerNode = _node();
+      Widget host({FocusNode? node}) => themedHost(
+        StratumInkWell(
+          onTap: () => taps++,
+          focusNode: node,
+          autofocus: true,
+          child: _box,
+        ),
+      );
+
+      // From the surface's own node to the caller's.
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host(node: callerNode));
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 0);
+      callerNode.requestFocus();
+      await tester.pump();
+      await tapKey(tester, _enterKey);
+      expect(taps, 1);
+
+      // From the caller's node to the surface's own.
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host());
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+
+      expect(taps, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('removing the surface mid-press runs nothing and throws '
+        'nothing', (tester) async {
+      var taps = 0;
+      final log = <bool>[];
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onTap: () => taps++,
+          onHighlightChanged: log.add,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+
+      await _keyDown(tester, _enterKey);
+      await tester.pumpWidget(themedHost(const SizedBox()));
+      await _keyUp(tester, _enterKey);
+
+      expect(tester.takeException(), isNull);
+      expect(taps, 0);
+      expect(log, [true]);
+    });
+
+    for (final (label, key) in [('enter', _enterKey), ('space', _spaceKey)]) {
+      testWidgets('$label released during a held pointer press runs the tap '
+          'once and ends the press, and the pointer release runs nothing', (
+        tester,
+      ) async {
+        var taps = 0;
+        final log = <bool>[];
+        await pumpFocused(
+          tester,
+          (node) => StratumInkWell(
+            onTap: () => taps++,
+            onHighlightChanged: log.add,
+            focusNode: node,
+            child: _box,
+          ),
+        );
+        final center = tester.getCenter(find.byType(StratumInkWell));
+
+        final gesture = await tester.startGesture(center);
+        await _expectPressedOverlay(tester, shown: true);
+        await tapKey(tester, key);
+        expect(taps, 1);
+        await _expectPressedOverlay(tester, shown: false);
+        expect(log, [true, false]);
+        await gesture.up();
+        await _expectPressedOverlay(tester, shown: false);
+        expect(taps, 1);
+        expect(log, [true, false]);
+
+        await tester.tapAt(center);
+        await tester.pumpAndSettle();
+        expect(taps, 2, reason: 'a later plain pointer tap runs once');
+        await tapKey(tester, key);
+        expect(taps, 3, reason: 'a later plain key press runs once');
+      });
+
+      testWidgets('a pointer press released while $label is held runs the '
+          'tap once and ends the press, and the $label release runs nothing', (
+        tester,
+      ) async {
+        var taps = 0;
+        final log = <bool>[];
+        await pumpFocused(
+          tester,
+          (node) => StratumInkWell(
+            onTap: () => taps++,
+            onHighlightChanged: log.add,
+            focusNode: node,
+            child: _box,
+          ),
+        );
+        final center = tester.getCenter(find.byType(StratumInkWell));
+
+        await _keyDown(tester, key);
+        final gesture = await tester.startGesture(center);
+        await _expectPressedOverlay(tester, shown: true);
+        await gesture.up();
+        expect(taps, 1);
+        await _expectPressedOverlay(tester, shown: false);
+        expect(log, [true, false]);
+        await _keyUp(tester, key);
+        await _expectPressedOverlay(tester, shown: false);
+        expect(taps, 1);
+        expect(log, [true, false]);
+
+        await tester.tapAt(center);
+        await tester.pumpAndSettle();
+        expect(taps, 2, reason: 'a later plain pointer tap runs once');
+        await tapKey(tester, key);
+        expect(taps, 3, reason: 'a later plain key press runs once');
+      });
+    }
+
+    // On a surface whose primary action is the double tap, the pointer's half
+    // of an overlap is the completed double tap; with the long press, it is
+    // the long press firing.
+    testWidgets('a double tap completed while enter is held runs the double '
+        'tap once, and the enter release runs nothing', (tester) async {
+      var runs = 0;
+      final log = <bool>[];
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onDoubleTap: () => runs++,
+          onHighlightChanged: log.add,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      final center = tester.getCenter(find.byType(StratumInkWell));
+
+      await _keyDown(tester, _enterKey);
+      await tester.tapAt(center);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(center);
+      expect(runs, 1);
+      await _expectPressedOverlay(tester, shown: false);
+      await _keyUp(tester, _enterKey);
+      await tester.pumpAndSettle();
+      expect(runs, 1);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('enter released during the first tap of a double tap runs the '
+        'double tap once, and completing that double tap runs nothing', (
+      tester,
+    ) async {
+      var runs = 0;
+      final log = <bool>[];
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onDoubleTap: () => runs++,
+          onHighlightChanged: log.add,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      final center = tester.getCenter(find.byType(StratumInkWell));
+
+      final first = await tester.startGesture(center);
+      await tester.pump(kPressTimeout);
+      await tapKey(tester, _enterKey);
+      expect(runs, 1);
+      await first.up();
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+      expect(runs, 1);
+      expect(log, [true, false]);
+
+      await tester.tapAt(center);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+      expect(runs, 2, reason: 'a later plain double tap runs once');
+    });
+
+    testWidgets('a long press firing while enter is held runs the long press '
+        'once, and the enter release runs nothing', (tester) async {
+      var runs = 0;
+      final log = <bool>[];
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onLongPress: () => runs++,
+          onHighlightChanged: log.add,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+
+      await _keyDown(tester, _enterKey);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kLongPressTimeout);
+      expect(runs, 1);
+      await _expectPressedOverlay(tester, shown: false);
+      await gesture.up();
+      await _keyUp(tester, _enterKey);
+      await tester.pumpAndSettle();
+      expect(runs, 1);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('enter released during a pointer press runs the long press '
+        'once, and the long press that pointer then fires runs nothing', (
+      tester,
+    ) async {
+      var runs = 0;
+      final log = <bool>[];
+      await pumpFocused(
+        tester,
+        (node) => StratumInkWell(
+          onLongPress: () => runs++,
+          onHighlightChanged: log.add,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kPressTimeout);
+      await tapKey(tester, _enterKey);
+      expect(runs, 1);
+      await tester.pump(kLongPressTimeout);
+      expect(runs, 1);
+      await gesture.up();
+      await _expectPressedOverlay(tester, shown: false);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a focused state the caller sets on its states controller '
+        'stays through the mount', (tester) async {
+      final states = _states({WidgetState.focused});
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(onTap: _noop, statesController: states, child: _box),
+        ),
+      );
+
+      expect(states.value, contains(WidgetState.focused));
+    });
+
+    testWidgets('a disabled surface sends no notification at mount to a caller '
+        'controller that starts disabled', (tester) async {
+      for (final (name, surface) in [
+        (
+          'the disabled flag',
+          (WidgetStatesController states) => StratumInkWell(
+            onTap: _noop,
+            disabled: true,
+            statesController: states,
+            child: _box,
+          ),
+        ),
+        (
+          'no activation callback',
+          (WidgetStatesController states) => StratumInkWell(
+            onHover: (_) {},
+            statesController: states,
+            child: _box,
+          ),
+        ),
+      ]) {
+        final states = _states({WidgetState.disabled});
+        var notifications = 0;
+        states.addListener(() => notifications++);
+        await tester.pumpWidget(
+          themedHost(KeyedSubtree(key: ValueKey(name), child: surface(states))),
+        );
+
+        expect(notifications, 0, reason: name);
+        expect(states.value, contains(WidgetState.disabled), reason: name);
+      }
+    });
+
+    Future<void> heldKeyTap(
+      WidgetTester tester,
+      Rect surface,
+      FocusNode _,
+      List<bool> _,
+    ) async {
+      final gesture = await tester.startGesture(surface.center);
+      await tapKey(tester, _enterKey);
+      await gesture.up();
+    }
+
+    Widget plain(Widget surface) => surface;
+    Widget inList(Widget surface) => SizedBox(
+      height: 200,
+      child: ListView(children: [surface, const SizedBox(height: 1000)]),
+    );
+    Widget underDoubleTap(Widget surface) =>
+        GestureDetector(onDoubleTap: () {}, child: surface);
+
+    for (final (name, host, gestures, runs, script)
+        in <
+          (
+            String,
+            Widget Function(Widget),
+            _MatrixGestures,
+            int,
+            Future<void> Function(WidgetTester, Rect, FocusNode, List<bool>),
+          )
+        >[
+          // A competing recognizer delays InkWell's tap down past the key.
+          ('in a list', inList, _MatrixGestures.tap, 1, heldKeyTap),
+          (
+            'with a long press',
+            plain,
+            _MatrixGestures.tapAndLongPress,
+            1,
+            heldKeyTap,
+          ),
+          // A double tap holds the tap's arena past the finger up.
+          (
+            'a quick tap on a double-tap surface with the key up after it',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            1,
+            (tester, surface, _, _) async {
+              await _keyDown(tester, _enterKey);
+              await tester.tapAt(surface.center);
+              await tester.pump(kDoubleTapMinTime);
+              await _keyUp(tester, _enterKey);
+            },
+          ),
+          // The tap tracks its first finger, which a later down does not end.
+          (
+            'a second finger down before the first finger up',
+            plain,
+            _MatrixGestures.tap,
+            1,
+            (tester, surface, _, _) async {
+              final first = await tester.startGesture(
+                surface.center,
+                pointer: 1,
+              );
+              await tapKey(tester, _enterKey);
+              final second = await tester.startGesture(
+                surface.center,
+                pointer: 2,
+              );
+              await first.up();
+              await second.up();
+            },
+          ),
+          (
+            'a quick tap on a double-tap surface, then a key press before the '
+                'double tap times out',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            2,
+            (tester, surface, _, _) async {
+              await tester.tapAt(surface.center);
+              await tester.pump(kDoubleTapMinTime);
+              await tapKey(tester, _enterKey);
+            },
+          ),
+          // A second down out of the double tap's reach drops the first press.
+          (
+            'a quick tap the key overlaps, then a tap out of double-tap reach',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            2,
+            (tester, surface, _, _) async {
+              await _keyDown(tester, _enterKey);
+              await tester.tapAt(surface.centerLeft + const Offset(10, 0));
+              await tester.pump(kDoubleTapMinTime);
+              await _keyUp(tester, _enterKey);
+              final far = await tester.startGesture(
+                surface.centerRight - const Offset(10, 0),
+              );
+              // Past the overlay's fade, still inside the double tap's
+              // timeout of the first tap.
+              await tester.pump(kPressTimeout);
+              await tester.pump(kPressTimeout);
+              expect(_overlayColor(tester), fakeActive);
+              await far.up();
+            },
+          ),
+          // An ancestor's double tap holds the arena past the finger up.
+          (
+            'a tap the key overlaps under an ancestor double tap, with the '
+                'key up after the finger',
+            underDoubleTap,
+            _MatrixGestures.tap,
+            1,
+            (tester, surface, _, _) async {
+              final gesture = await tester.startGesture(surface.center);
+              await _keyDown(tester, _enterKey);
+              await gesture.up();
+              await tester.pump(kDoubleTapMinTime);
+              await _keyUp(tester, _enterKey);
+            },
+          ),
+          // Every finger from the first down to the last up is one press.
+          (
+            'two fingers, the key between the ups, the first held by the '
+                'double tap',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            1,
+            (tester, surface, _, _) async {
+              final first = await tester.startGesture(
+                surface.center,
+                pointer: 1,
+              );
+              final second = await tester.startGesture(
+                surface.center + const Offset(20, 0),
+                pointer: 2,
+              );
+              await first.up();
+              await tapKey(tester, _enterKey);
+              await second.up();
+            },
+          ),
+          (
+            'two fingers, the key while only the first is down, the first '
+                'held by the double tap',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            1,
+            (tester, surface, _, _) async {
+              final first = await tester.startGesture(
+                surface.center,
+                pointer: 1,
+              );
+              await tapKey(tester, _enterKey);
+              final second = await tester.startGesture(
+                surface.center + const Offset(20, 0),
+                pointer: 2,
+              );
+              await first.up();
+              await second.up();
+            },
+          ),
+          // The key runs the tap; the double tap is not the primary action
+          // here, and the held finger's tap belongs to the spent press.
+          (
+            'a quick tap, a far finger held over the key, then a double tap '
+                'near the first tap',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            1,
+            (tester, surface, _, _) async {
+              final near = surface.centerLeft + const Offset(10, 0);
+              await tester.tapAt(near, pointer: 1);
+              await tester.pump(kDoubleTapMinTime);
+              final far = await tester.startGesture(
+                surface.centerRight - const Offset(10, 0),
+                pointer: 3,
+              );
+              await tapKey(tester, _enterKey);
+              await tester.tapAt(near + const Offset(10, 0), pointer: 2);
+              await far.up();
+            },
+          ),
+          // A key cancelled mid-press overlaps nothing; a later key press
+          // does not overlap the press, which runs on its own late tap.
+          (
+            'a key cancelled by focus loss during a press, then a second key '
+                'press before the double tap times out',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            2,
+            (tester, surface, node, _) async {
+              final gesture = await tester.startGesture(surface.center);
+              await _keyDown(tester, _enterKey);
+              node.unfocus();
+              await tester.pump();
+              await gesture.up();
+              await _keyUp(tester, _enterKey);
+              node.requestFocus();
+              await tester.pump();
+              await tapKey(tester, _enterKey);
+            },
+          ),
+          // A button no InkWell gesture tracks opens no session.
+          (
+            'a mouse click the key overlaps, then a secondary-button down '
+                'before the double tap times out',
+            plain,
+            _MatrixGestures.tapAndDoubleTap,
+            1,
+            (tester, surface, _, _) async {
+              await _keyDown(tester, _enterKey);
+              await tester.tapAt(surface.center, kind: PointerDeviceKind.mouse);
+              await tester.pump(kDoubleTapMinTime);
+              await _keyUp(tester, _enterKey);
+              final secondary = await tester.startGesture(
+                surface.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryButton,
+              );
+              await secondary.up();
+              await secondary.removePointer();
+            },
+          ),
+          (
+            'a finger tap with an untracked mouse button held across it, then '
+                'a key press',
+            plain,
+            _MatrixGestures.tap,
+            2,
+            (tester, surface, _, _) async {
+              final finger = await tester.startGesture(
+                surface.center,
+                pointer: 1,
+              );
+              final secondary = await tester.startGesture(
+                surface.center + const Offset(20, 0),
+                pointer: 2,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryButton,
+              );
+              await finger.up();
+              await tapKey(tester, _enterKey);
+              await secondary.up();
+              await secondary.removePointer();
+            },
+          ),
+          // A double tap pairs its first tap by position, as Flutter does.
+          (
+            'a tap the key overlaps, a far tap, then a tap near the first',
+            plain,
+            _MatrixGestures.doubleTapOnly,
+            1,
+            (tester, surface, _, _) async {
+              final near = surface.centerLeft + const Offset(10, 0);
+              await _keyDown(tester, _enterKey);
+              await tester.tapAt(near);
+              await tester.pump(kDoubleTapMinTime);
+              await _keyUp(tester, _enterKey);
+              await tester.tapAt(surface.centerRight - const Offset(10, 0));
+              await tester.tapAt(near + const Offset(10, 0));
+            },
+          ),
+          // A key over a press whose gesture already ran is the same press.
+          (
+            'a long press held, then a key press',
+            plain,
+            _MatrixGestures.tapAndLongPress,
+            1,
+            (tester, surface, _, highlights) async {
+              final gesture = await tester.startGesture(surface.center);
+              await tester.pump(kLongPressTimeout);
+              await tester.pumpAndSettle();
+              final before = [...highlights];
+              await _keyDown(tester, _enterKey);
+              await _expectPressedOverlay(tester, shown: false);
+              await _keyUp(tester, _enterKey);
+              expect(highlights, before, reason: 'the key press shows nothing');
+              await gesture.up();
+            },
+          ),
+          // A secondary tap that runs ends the held key press it overlaps.
+          (
+            'a secondary click while a key is held',
+            plain,
+            _MatrixGestures.tapAndSecondaryTap,
+            1,
+            (tester, surface, _, highlights) async {
+              await _keyDown(tester, _enterKey);
+              final click = await tester.startGesture(
+                surface.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryButton,
+              );
+              await click.up();
+              await tester.pumpAndSettle();
+              expect(_overlayColor(tester), isNot(fakeActive));
+              expect(highlights, [true, false]);
+              await _keyUp(tester, _enterKey);
+              await click.removePointer();
+              expect(highlights, [true, false]);
+            },
+          ),
+          (
+            'a tap by the first of two fingers, then a key press while the '
+                'second is down',
+            plain,
+            _MatrixGestures.tap,
+            1,
+            (tester, surface, _, _) async {
+              final first = await tester.startGesture(
+                surface.center,
+                pointer: 1,
+              );
+              final second = await tester.startGesture(
+                surface.center + const Offset(20, 0),
+                pointer: 2,
+              );
+              await first.up();
+              await tapKey(tester, _enterKey);
+              await second.up();
+            },
+          ),
+        ]) {
+      testWidgets('a pointer press and a key press run the tap once when they '
+          'overlap and once each when not: $name', (tester) async {
+        var taps = 0;
+        final node = _node();
+        final highlights = <bool>[];
+        void run() => taps++;
+        final surface = StratumInkWell(
+          onHighlightChanged: highlights.add,
+          onTap: gestures == _MatrixGestures.doubleTapOnly ? null : run,
+          onDoubleTap: switch (gestures) {
+            _MatrixGestures.tapAndDoubleTap => _noop,
+            _MatrixGestures.doubleTapOnly => run,
+            _ => null,
+          },
+          onLongPress: gestures == _MatrixGestures.tapAndLongPress ? run : null,
+          onSecondaryTap: gestures == _MatrixGestures.tapAndSecondaryTap
+              ? run
+              : null,
+          focusNode: node,
+          // Wider than the double tap's slop, so one row taps out of reach.
+          child: const SizedBox(width: 300, height: 48),
+        );
+        await tester.pumpWidget(_appHost(host(surface)));
+        node.requestFocus();
+        await tester.pump();
+
+        await script(
+          tester,
+          tester.getRect(find.byType(StratumInkWell)),
+          node,
+          highlights,
+        );
+        // Past every double tap's hold, so a late tap lands before the count.
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        expect(taps, runs);
+        expect(_overlayColor(tester), isNull);
+      });
+    }
+
+    testWidgets('a semantic long press runs the long press once with its '
+        'feedback and leaves no pressed state', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var vibrations = 0;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') vibrations++;
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        var runs = 0;
+        final states = _states({});
+        final node = _node();
+        await tester.pumpWidget(
+          themedHost(
+            StratumInkWell(
+              onLongPress: () => runs++,
+              statesController: states,
+              focusNode: node,
+              child: _box,
+            ),
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+
+        tester.semantics.longPress(
+          find.semantics.byAction(SemanticsAction.longPress),
+        );
+        await tester.pump();
+        expect(runs, 1);
+        expect(vibrations, 1);
+        await _expectPressedOverlay(tester, shown: false);
+        expect(states.value, isNot(contains(WidgetState.pressed)));
+
+        await tapKey(tester, _enterKey);
+        expect(runs, 2, reason: 'a later key press runs once');
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(StratumInkWell)),
+        );
+        await tester.pump(kLongPressTimeout);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(runs, 3, reason: 'a later pointer long press runs once');
+      });
+    });
+
+    testWidgets('a pointer press that ends after the surface moved leaves a '
+        'later key press its overlay and highlight', (tester) async {
+      final log = <bool>[];
+      final node = _node();
+      // Adding shortcuts wraps the surface, which moves InkWell in the tree.
+      Widget host({required bool withShortcuts}) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          onHighlightChanged: log.add,
+          shortcuts: withShortcuts ? {_keyA: _noop} : const {},
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(withShortcuts: false));
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host(withShortcuts: true));
+      await gesture.up();
+      await _expectPressedOverlay(tester, shown: false);
+
+      log.clear();
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyUp(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a key press during a pointer press held across a states '
+        'controller swap runs once, reports one highlight, and ends the '
+        'overlay at the key release', (tester) async {
+      var taps = 0;
+      final log = <bool>[];
+      final node = _node();
+      final first = _states({});
+      final second = _states({});
+      Widget host(WidgetStatesController states) => themedHost(
+        StratumInkWell(
+          onTap: () => taps++,
+          onHighlightChanged: log.add,
+          statesController: states,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host(second));
+      await tapKey(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(second.value, isNot(contains(WidgetState.pressed)));
+      expect(log, [true, false]);
+      await gesture.up();
+      await _expectPressedOverlay(tester, shown: false);
+      expect(taps, 1);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a pointer press that ends after a states controller swap and '
+        'a move of the surface leaves a later key press its overlay and '
+        'highlight', (tester) async {
+      final log = <bool>[];
+      final node = _node();
+      final first = _states({});
+      final second = _states({});
+      // Adding shortcuts wraps the surface, which moves InkWell in the tree.
+      Widget host(
+        WidgetStatesController states, {
+        required bool withShortcuts,
+      }) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          onHighlightChanged: log.add,
+          statesController: states,
+          shortcuts: withShortcuts ? {_keyA: _noop} : const {},
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(first, withShortcuts: false));
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await _expectPressedOverlay(tester, shown: true);
+      await tester.pumpWidget(host(second, withShortcuts: false));
+      await tester.pumpWidget(host(second, withShortcuts: true));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      log.clear();
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyUp(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(second.value, isNot(contains(WidgetState.pressed)));
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a key press while a pointer stays down after a scroll won '
+        'its gesture runs on key up and ends its overlay and highlight at '
+        'key up', (tester) async {
+      var taps = 0;
+      final log = <bool>[];
+      final node = _node();
+      await tester.pumpWidget(
+        _appHost(
+          SizedBox(
+            height: 200,
+            child: ListView(
+              children: [
+                StratumInkWell(
+                  onTap: () => taps++,
+                  onHighlightChanged: log.add,
+                  focusNode: node,
+                  child: const SizedBox(width: 200, height: 48),
+                ),
+                const SizedBox(height: 1000),
+              ],
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kPressTimeout);
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      expect(log, [true, false], reason: 'the scroll cancels the tap');
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 1);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(log, [true, false, true, false]);
+      await gesture.up();
+      await _expectPressedOverlay(tester, shown: false);
+      expect(taps, 1);
+      expect(log, [true, false, true, false]);
+    });
+
+    testWidgets('turning disabled while a pointer press and a key press are '
+        'both down clears the pressed state and ends the highlight at the '
+        'flip', (tester) async {
+      final log = <bool>[];
+      final node = _node();
+      final states = _states({});
+      Widget host({required bool disabled}) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          disabled: disabled,
+          onHighlightChanged: log.add,
+          statesController: states,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(disabled: false));
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyDown(tester, _enterKey);
+      await tester.pumpWidget(host(disabled: true));
+      expect(states.value, isNot(contains(WidgetState.pressed)));
+      expect(log, [true, false]);
+
+      await tester.pumpWidget(host(disabled: false));
+      await _expectPressedOverlay(tester, shown: false);
+      await gesture.up();
+      await _keyUp(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: false);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a double-tap surface moved mid-press ends the highlight when '
+        'its pointer press ends', (tester) async {
+      final log = <bool>[];
+      final node = _node();
+      // Adding shortcuts wraps the surface, which moves InkWell in the tree.
+      Widget host({required bool withShortcuts}) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          onDoubleTap: _noop,
+          onHighlightChanged: log.add,
+          shortcuts: withShortcuts ? {_keyA: _noop} : const {},
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(withShortcuts: false));
+      node.requestFocus();
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kPressTimeout);
+      expect(log, [true]);
+      await tester.pumpWidget(host(withShortcuts: true));
+      await gesture.up();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+      expect(log, [true, false]);
+
+      log.clear();
+      await tapKey(tester, _enterKey);
+      expect(log, [true, false]);
+    });
+
+    testWidgets('a hover the caller sets on its states controller stays '
+        'through a key press and shows again after it', (tester) async {
+      final states = _states({WidgetState.hovered});
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onTap: _noop,
+            statesController: states,
+            focusNode: node,
+            child: _box,
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyUp(tester, _enterKey);
+      await tester.pumpAndSettle();
+      expect(_overlayColor(tester), fakeHover);
+      expect(states.value, contains(WidgetState.hovered));
+    });
+
+    testWidgets('swapping the states controller mid-press moves the pressed '
+        'state and still runs once', (tester) async {
+      var taps = 0;
+      final node = _node();
+      final first = _states({});
+      final second = _states({});
+      Widget host({WidgetStatesController? states}) => themedHost(
+        StratumInkWell(
+          onTap: () => taps++,
+          statesController: states,
+          focusNode: node,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(states: first));
+      node.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      expect(first.value, contains(WidgetState.pressed));
+      await tester.pumpWidget(host(states: second));
+      expect(first.value, isNot(contains(WidgetState.pressed)));
+      expect(second.value, contains(WidgetState.pressed));
+      await _expectPressedOverlay(tester, shown: true);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 1);
+      expect(second.value, isNot(contains(WidgetState.pressed)));
+
+      await tester.pumpWidget(host());
+      await _keyDown(tester, _enterKey);
+      await tester.pumpWidget(host(states: first));
+      expect(first.value, contains(WidgetState.pressed));
+      await _keyUp(tester, _enterKey);
+      expect(taps, 2);
+      expect(first.value, isNot(contains(WidgetState.pressed)));
+    });
+
+    testWidgets('a highlight listener that rebuilds an ancestor survives a '
+        'cancel inside a build', (tester) async {
+      final node = _node();
+      // `fixed` is one instance across the flip, so only the disabled scope
+      // tells the surface in the component case.
+      final cases =
+          <
+            String,
+            Widget Function({
+              required bool flipped,
+              required ValueChanged<bool> onHighlight,
+              required StratumInkWell fixed,
+            })
+          >{
+            'the disabled flag':
+                ({required flipped, required onHighlight, required fixed}) =>
+                    StratumInkWell(
+                      onTap: _noop,
+                      disabled: flipped,
+                      onHighlightChanged: onHighlight,
+                      focusNode: node,
+                      child: _box,
+                    ),
+            'a disabled component': ({
+              required flipped,
+              required onHighlight,
+              required fixed,
+            }) => _Component(disabled: flipped, child: fixed),
+            'a dropped callback':
+                ({required flipped, required onHighlight, required fixed}) =>
+                    StratumInkWell(
+                      onTap: flipped ? null : _noop,
+                      onHighlightChanged: onHighlight,
+                      focusNode: node,
+                      child: _box,
+                    ),
+          };
+
+      for (final MapEntry(key: name, value: surface) in cases.entries) {
+        final log = <bool>[];
+        var flipped = false;
+        late StateSetter setHost;
+        void onHighlight(bool value) => setHost(() => log.add(value));
+        final fixed = StratumInkWell(
+          onTap: _noop,
+          onHighlightChanged: onHighlight,
+          focusNode: node,
+          child: _box,
+        );
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              navigationMode: NavigationMode.directional,
+            ),
+            child: themedHost(
+              StatefulBuilder(
+                builder: (context, setState) {
+                  setHost = setState;
+                  return surface(
+                    flipped: flipped,
+                    onHighlight: onHighlight,
+                    fixed: fixed,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+
+        await _keyDown(tester, _enterKey);
+        setHost(() => flipped = true);
+        await tester.pump();
+        await tester.pump();
+        await _keyUp(tester, _enterKey);
+
+        expect(tester.takeException(), isNull, reason: name);
+        expect(log, [true, false], reason: name);
+      }
+    });
+
+    testWidgets('a focused text field inside the surface keeps enter and '
+        'space', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _appHost(StratumInkWell(onTap: () => taps++, child: _noteField)),
+      );
+      final before = await _typeNote(tester);
+
+      for (final key in [_enterKey, _spaceKey]) {
+        await _keyDown(tester, key);
+        await _keyUp(tester, key);
+      }
+
+      expect(taps, 0);
+      _expectNoteKept(tester, before);
+    });
+
+    testWidgets('a focused plain descendant gets no activation from the '
+        'surface', (tester) async {
+      var taps = 0;
+      final inner = _node();
+      for (final intent in const <Intent>[
+        ActivateIntent(),
+        ButtonActivateIntent(),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            Shortcuts(
+              shortcuts: {
+                const SingleActivator(LogicalKeyboardKey.enter): intent,
+              },
+              child: StratumInkWell(
+                onTap: () => taps++,
+                child: Focus(focusNode: inner, child: _box),
+              ),
+            ),
+          ),
+        );
+        inner.requestFocus();
+        await tester.pump();
+
+        await tapKey(tester, _enterKey);
+        expect(taps, 0, reason: '${intent.runtimeType}');
+      }
+
+      expect(taps, 0);
+    });
+
+    testWidgets('nested surfaces: enter runs only the focused inner one', (
+      tester,
+    ) async {
+      var inner = 0;
+      var outer = 0;
+      final innerNode = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: StratumInkWell(
+              onTap: () => outer++,
+              child: StratumInkWell(
+                onTap: () => inner++,
+                focusNode: innerNode,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+      innerNode.requestFocus();
+      await tester.pump();
+
+      await tapKey(tester, _enterKey);
+
+      expect(inner, 1);
+      expect(outer, 0);
+    });
+
+    testWidgets('under the default shortcut table a press still runs once, '
+        'on key up', (tester) async {
+      var taps = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: StratumInkWell(
+              onTap: () => taps++,
+              focusNode: node,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await _keyDown(tester, _enterKey);
+      expect(taps, 0);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 1);
+    });
+
+    testWidgets('an ancestor enter binding fires no times while the surface '
+        'holds focus', (tester) async {
+      var taps = 0;
+      var submit = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        _countingAncestor(
+          bindings: const {
+            SingleActivator(LogicalKeyboardKey.enter): _CountIntent(),
+          },
+          onRun: () => submit++,
+          child: themedHost(
+            StratumInkWell(onTap: () => taps++, focusNode: node, child: _box),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tapKey(tester, _enterKey);
+
+      expect(submit, 0);
+      expect(taps, 1);
+    });
+
+    testWidgets('an ancestor shift+enter bound to the activate intent does '
+        'not activate the surface', (tester) async {
+      var taps = 0;
+      final node = _node();
+      for (final intent in const <Intent>[
+        ActivateIntent(),
+        ButtonActivateIntent(),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            Shortcuts(
+              shortcuts: {
+                const SingleActivator(LogicalKeyboardKey.enter, shift: true):
+                    intent,
+              },
+              child: StratumInkWell(
+                onTap: () => taps++,
+                focusNode: node,
+                child: _box,
+              ),
+            ),
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tapKey(tester, _enterKey);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+        expect(taps, 0, reason: '${intent.runtimeType}');
+      }
+    });
+
+    testWidgets('an ancestor shift+enter bound to a prioritized activate '
+        'intent does not activate the surface', (tester) async {
+      var taps = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: const {
+              SingleActivator(LogicalKeyboardKey.enter, shift: true):
+                  PrioritizedIntents(orderedIntents: [ActivateIntent()]),
+            },
+            // The app's table maps the prioritized intent to its action.
+            child: Actions(
+              actions: {PrioritizedIntents: PrioritizedAction()},
+              child: StratumInkWell(
+                onTap: () => taps++,
+                focusNode: node,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tapKey(tester, _enterKey);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+      expect(taps, 0);
+    });
+
+    testWidgets('invoking the activate intent directly runs no tap', (
+      tester,
+    ) async {
+      var taps = 0;
+      final node = _node();
+      final inner = _node();
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onTap: () => taps++,
+            focusNode: node,
+            child: Focus(focusNode: inner, child: _box),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      for (final intent in const <Intent>[
+        ActivateIntent(),
+        ButtonActivateIntent(),
+      ]) {
+        final ownContext = FocusManager.instance.primaryFocus!.context!;
+        Actions.maybeInvoke(ownContext, intent);
+        expect(taps, 0, reason: 'own node, ${intent.runtimeType}');
+      }
+
+      inner.requestFocus();
+      await tester.pump();
+      final descendantContext = FocusManager.instance.primaryFocus!.context!;
+      for (final intent in const <Intent>[
+        ActivateIntent(),
+        ButtonActivateIntent(),
+      ]) {
+        expect(
+          Actions.invoke(descendantContext, intent),
+          isNull,
+          reason: 'descendant, ${intent.runtimeType}',
+        );
+        expect(taps, 0, reason: 'descendant, ${intent.runtimeType}');
+      }
+    });
+
+    testWidgets("other intents still reach an app's own action dispatcher", (
+      tester,
+    ) async {
+      final dispatcher = _CountingDispatcher();
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: const {_keyA: _CountIntent()},
+            child: Actions(
+              dispatcher: dispatcher,
+              actions: {
+                _CountIntent: CallbackAction<_CountIntent>(
+                  onInvoke: (_) => null,
+                ),
+              },
+              child: StratumInkWell(onTap: _noop, focusNode: node, child: _box),
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+
+      expect(dispatcher.countIntentCalls, 1);
+    });
+
+    testWidgets('a surface holding focus keeps it and its ring while '
+        'onSecondaryTap and shortcuts toggle', (tester) async {
+      _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
+      final node = _node();
+      final focusLog = <bool>[];
+      var taps = 0;
+      final toggles = <String, StratumInkWell Function({required bool on})>{
+        'onSecondaryTap': ({required on}) => StratumInkWell(
+          onTap: () => taps++,
+          onSecondaryTap: on ? _noop : null,
+          focusNode: node,
+          onFocusChange: focusLog.add,
+          child: _box,
+        ),
+        'shortcuts': ({required on}) => StratumInkWell(
+          onTap: () => taps++,
+          shortcuts: on ? const {_keyA: _noop} : const {},
+          focusNode: node,
+          onFocusChange: focusLog.add,
+          child: _box,
+        ),
+      };
+
+      for (final MapEntry(key: name, value: surface) in toggles.entries) {
+        await tester.pumpWidget(themedHost(surface(on: false)));
+        node.requestFocus();
+        await tester.pump();
+        focusLog.clear();
+
+        taps = 0;
+        await _keyDown(tester, _enterKey);
+        for (final on in [true, false]) {
+          await tester.pumpWidget(themedHost(surface(on: on)));
+          expect(node.hasPrimaryFocus, isTrue, reason: '$name on=$on');
+          expect(
+            tester
+                .widget<StratumFocusBorder>(find.byType(StratumFocusBorder))
+                .state,
+            FullWidgetState.focused,
+            reason: '$name on=$on',
+          );
+        }
+        await _keyUp(tester, _enterKey);
+        expect(taps, 1, reason: '$name: the held press still runs');
+        expect(focusLog, isEmpty, reason: name);
+      }
+    });
+
+    testWidgets('a caller statesController holds focused while the surface or '
+        'a descendant has focus', (tester) async {
+      final states = _states({});
+      final node = _node();
+      final inner = _node();
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onTap: _noop,
+            focusNode: node,
+            statesController: states,
+            child: Focus(focusNode: inner, child: _box),
+          ),
+        ),
+      );
+      bool focused() => states.value.contains(WidgetState.focused);
+
+      node.requestFocus();
+      await tester.pump();
+      expect(focused(), isTrue, reason: 'the surface');
+
+      inner.requestFocus();
+      await tester.pump();
+      expect(focused(), isTrue, reason: 'a descendant');
+
+      node.requestFocus();
+      await tester.pump();
+      expect(focused(), isTrue, reason: 'back on the surface');
+
+      node.unfocus();
+      await tester.pump();
+      expect(focused(), isFalse, reason: 'unfocused');
+    });
+
+    testWidgets('swapping the states controller while focused moves focused '
+        'to the new one', (tester) async {
+      final first = _states({});
+      final second = _states({});
+      final node = _node();
+      Widget host(WidgetStatesController states) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          focusNode: node,
+          statesController: states,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      node.requestFocus();
+      await tester.pump();
+      expect(first.value, contains(WidgetState.focused));
+
+      await tester.pumpWidget(host(second));
+
+      expect(second.value, contains(WidgetState.focused));
+      expect(first.value, isNot(contains(WidgetState.focused)));
+    });
+
+    testWidgets('swapping the focus node while focused drops focused for a '
+        'node with no focus', (tester) async {
+      final states = _states({});
+      final first = _node();
+      final second = _node();
+      Widget host(FocusNode node) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          focusNode: node,
+          statesController: states,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      first.requestFocus();
+      await tester.pump();
+      expect(states.value, contains(WidgetState.focused));
+
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+
+      expect(second.hasFocus, isFalse);
+      expect(states.value, isNot(contains(WidgetState.focused)));
+    });
+
+    testWidgets("directional navigation never stops on InkWell's inner node", (
+      tester,
+    ) async {
+      final first = _node();
+      final second = _node();
+      await tester.pumpWidget(
+        _appHost(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(navigationMode: NavigationMode.directional),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StratumInkWell(onTap: _noop, focusNode: first, child: _box),
+                  StratumInkWell(onTap: _noop, focusNode: second, child: _box),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      first.requestFocus();
+      await tester.pump();
+
+      final stops = <FocusNode?>[];
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        stops.add(FocusManager.instance.primaryFocus);
+      }
+
+      expect(stops, [second, first, second, first]);
+    });
+
+    testWidgets('under directional navigation the surface reads as one '
+        'semantics node', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _directionalAppHost(
+          const StratumInkWell(onTap: _noop, child: Text('Save')),
+        ),
+      );
+
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(
+        node,
+        isSemantics(label: 'Save', isButton: true, hasTapAction: true),
+      );
+      expect(node.childrenCount, 0);
+      semantics.dispose();
+    });
+
+    testWidgets(
+      "under directional navigation a semantic focus and a child's focus "
+      'request focus the surface, and enter runs once on key up',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        var taps = 0;
+        final node = _node();
+        late BuildContext childContext;
+        await tester.pumpWidget(
+          _directionalAppHost(
+            StratumInkWell(
+              onTap: () => taps++,
+              focusNode: node,
+              child: Builder(
+                builder: (context) {
+                  childContext = context;
+                  return const Text('Save');
+                },
+              ),
+            ),
+          ),
+        );
+        final requests = <String, VoidCallback>{
+          'a semantic focus': () {
+            final target = find.semantics.byLabel('Save').evaluate().single;
+            target.owner!.performAction(target.id, SemanticsAction.focus);
+          },
+          "a child's focus request": () =>
+              Focus.of(childContext).requestFocus(),
+        };
+
+        for (final MapEntry(key: name, value: request) in requests.entries) {
+          node.unfocus();
+          await tester.pump();
+          request();
+          await tester.pump();
+          expect(node.hasPrimaryFocus, isTrue, reason: name);
+
+          final before = taps;
+          await _keyDown(tester, _enterKey);
+          expect(taps, before, reason: '$name: runs on down');
+          await _keyUp(tester, _enterKey);
+          expect(taps, before + 1, reason: '$name: runs on up');
+        }
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('a shortcut-only surface lets enter and space pass, and '
+        'nothing activates it', (tester) async {
+      var calls = 0;
+      final seen = <LogicalKeyboardKey>[];
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Focus(
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent) seen.add(event.logicalKey);
+              return KeyEventResult.ignored;
+            },
+            child: Shortcuts(
+              shortcuts: WidgetsApp.defaultShortcuts,
+              child: StratumInkWell(
+                shortcuts: {_keyA: () => calls++},
+                focusNode: node,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tapKey(tester, _enterKey);
+      await tapKey(tester, _spaceKey);
+
+      expect(seen, [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]);
+      expect(calls, 0);
+    });
+
+    /// One surface per callback kind, each with only that callback set.
+    final aloneBuilders =
+        <String, StratumInkWell Function(VoidCallback, FocusNode)>{
+          'double-tap': (run, node) =>
+              StratumInkWell(focusNode: node, onDoubleTap: run, child: _box),
+          'long-press': (run, node) =>
+              StratumInkWell(focusNode: node, onLongPress: run, child: _box),
+          'secondary-tap': (run, node) =>
+              StratumInkWell(focusNode: node, onSecondaryTap: run, child: _box),
+        };
+
+    for (final entry in aloneBuilders.entries) {
+      testWidgets(
+        'with only a ${entry.key} callback, a key and the semantic tap run '
+        'it once',
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          var runs = 0;
+          final node = _node();
+          await tester.pumpWidget(themedHost(entry.value(() => runs++, node)));
+          node.requestFocus();
+          await tester.pump();
+
+          await tapKey(tester, _enterKey);
+          expect(runs, 1);
+          await _semanticTap(tester);
+          expect(runs, 2);
+          semantics.dispose();
+        },
+      );
+    }
+
+    testWidgets('with several callbacks, a key and the semantic tap run only '
+        'the first in the chain', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final runs = <String>[];
+      final node = _node();
+      Future<void> pump(StratumInkWell surface) async {
+        runs.clear();
+        await tester.pumpWidget(themedHost(surface));
+        node.requestFocus();
+        await tester.pump();
+        await tapKey(tester, _enterKey);
+        await _semanticTap(tester);
+      }
+
+      await pump(
+        StratumInkWell(
+          focusNode: node,
+          onTap: () => runs.add('tap'),
+          onLongPress: () => runs.add('long'),
+          child: _box,
+        ),
+      );
+      expect(runs, ['tap', 'tap']);
+
+      await pump(
+        StratumInkWell(
+          focusNode: node,
+          onDoubleTap: () => runs.add('double'),
+          onLongPress: () => runs.add('long'),
+          child: _box,
+        ),
+      );
+      expect(runs, ['double', 'double']);
+      semantics.dispose();
+    });
+
+    testWidgets('a semantic tap reports no highlight change', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var runs = 0;
+      final highlights = <bool>[];
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onDoubleTap: () => runs++,
+            onHighlightChanged: highlights.add,
+            child: _box,
+          ),
+        ),
+      );
+
+      await _semanticTap(tester);
+
+      expect(runs, 1);
+      expect(highlights, isEmpty);
+      semantics.dispose();
+    });
+  });
+
   group('StratumInkWell child State', () {
     testWidgets('the plain tap path keeps its widget tree', (tester) async {
       Key? materialKey() =>
@@ -3606,5 +6273,142 @@ void main() {
         expect(side.width, fakeTheme.focus.outsideWidth);
       },
     );
+
+    testWidgets('keyboard and focus: Tab reaches the surface, then enter and '
+        'space each run onTap once', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _appHost(StratumInkWell(onTap: () => taps++, child: _box)),
+      );
+      final idle = _ringSide(tester);
+      expect(idle.width == 0 || idle.color.a == 0, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focused = _ringSide(tester);
+      expect(focused.width, greaterThan(0));
+      expect(focused.color.a, greaterThan(0));
+      expect(focused, isNot(idle));
+
+      await _keyDown(tester, _enterKey);
+      expect(taps, 0);
+      await _keyUp(tester, _enterKey);
+      expect(taps, 1);
+      await _keyDown(tester, _spaceKey);
+      expect(taps, 1);
+      await _keyUp(tester, _spaceKey);
+      expect(taps, 2);
+    });
+
+    testWidgets('reduced motion: a key down shows the pressed overlay after '
+        'one pump', (tester) async {
+      final node = _node();
+      Future<void> expectSnap(Widget host) async {
+        await tester.pumpWidget(host);
+        node.requestFocus();
+        await tester.pump();
+
+        await _keyDown(tester, _enterKey);
+        await tester.pump();
+        expect(_overlayColor(tester), fakeActive);
+        await _keyUp(tester, _enterKey);
+        await tester.pump();
+        expect(_overlayColor(tester), isNull);
+      }
+
+      final surface = StratumInkWell(
+        onTap: _noop,
+        focusNode: node,
+        child: _box,
+      );
+      await expectSnap(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: themedHost(surface, theme: motionTheme()),
+        ),
+      );
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await expectSnap(themedHost(surface, theme: motionTheme()));
+    });
+
+    testWidgets('screen reader: each activation callback alone reads as an '
+        'enabled button with a tap action', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final surfaces = <StratumInkWell>[
+        const StratumInkWell(onDoubleTap: _noop, child: _box),
+        const StratumInkWell(onSecondaryTap: _noop, child: _box),
+      ];
+      for (final surface in surfaces) {
+        await tester.pumpWidget(themedHost(surface));
+        expect(
+          tester.getSemantics(find.byType(StratumInkWell)),
+          isSemantics(
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        themedHost(const StratumInkWell(onLongPress: _noop, child: _box)),
+      );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+          hasLongPressAction: true,
+        ),
+      );
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(onLongPress: _noop, disabled: true, child: _box),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+          hasLongPressAction: false,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('pointer and drag: a double tap or long press alone completes '
+        'by enter or space', (tester) async {
+      var runs = 0;
+      final node = _node();
+      final surfaces = <StratumInkWell>[
+        StratumInkWell(focusNode: node, onDoubleTap: () => runs++, child: _box),
+        StratumInkWell(focusNode: node, onLongPress: () => runs++, child: _box),
+      ];
+      for (final surface in surfaces) {
+        runs = 0;
+        await tester.pumpWidget(themedHost(surface));
+        node.requestFocus();
+        await tester.pump();
+
+        await _keyDown(tester, _enterKey);
+        await _keyUp(tester, _enterKey);
+        await _keyDown(tester, _spaceKey);
+        await _keyUp(tester, _spaceKey);
+
+        expect(runs, 2);
+      }
+    });
   });
 }

@@ -13,7 +13,7 @@ import 'package:flutter/rendering.dart'
         RenderProxyBox,
         RenderSemanticsAnnotations,
         RenderShiftedBox;
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -231,12 +231,11 @@ class StratumInkWell extends StatefulWidget {
   /// a press already down on it is cancelled at the flip.
   final bool disabled;
 
-  /// Receives the interaction states from [InkWell] and drives the overlay.
-  ///
-  /// A controller that starts with a state, for example
-  /// `{WidgetState.hovered}`, shows that state without a pointer, as long as
-  /// an activation callback is set and [disabled] is false. Otherwise
-  /// [InkWell] marks the controller disabled and the overlay stays idle.
+  /// Receives the surface's `pressed`, `hovered`, `focused`, and `disabled`
+  /// states and drives the overlay. The surface writes only changes of
+  /// these, so a state set here, such as a starting `{WidgetState.hovered}`,
+  /// shows until the surface's own value of it changes, while an activation
+  /// callback is set and [disabled] is false.
   final WidgetStatesController? statesController;
 
   /// Shape of the overlay and the focus ring.
@@ -292,9 +291,7 @@ class StratumInkWell extends StatefulWidget {
   /// never while [disabled]. A binding without a control, meta, or alt
   /// modifier is skipped while focus is inside a text field, so typing
   /// still reaches the field (WCAG 2.1.4). With no activation callback the
-  /// focus node moves to an outer [Focus], because [InkWell] grants focus
-  /// only to an enabled surface; the node then reports focusable and no
-  /// button role. An empty map builds nothing.
+  /// node reports focusable and no button role. An empty map builds nothing.
   final Map<ShortcutActivator, VoidCallback> shortcuts;
 
   /// This surface's own style: its `focus` field restyles this surface's
@@ -315,21 +312,72 @@ class _StratumInkWellState extends State<StratumInkWell>
     SingleActivator(LogicalKeyboardKey.f10, shift: true),
   ];
 
+  /// The keys that press the surface.
+  static final Set<LogicalKeyboardKey> _activationKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.gameButtonA,
+  };
+
+  // Shadows InkWell's activate actions for the child, so a key a focused
+  // descendant passes on goes up instead of tapping the surface. One
+  // instance, so its Actions scope never notifies on a rebuild.
+  static final Map<Type, Action<Intent>> _inertActivation = {
+    ActivateIntent: _NeverEnabledAction<ActivateIntent>(),
+    ButtonActivateIntent: _NeverEnabledAction<ButtonActivateIntent>(),
+  };
+
+  // The physical key of the key down that started the press now held, null
+  // with no press. Only that key's release runs the action.
+  PhysicalKeyboardKey? _pressedKey;
+
+  // InkWell's own states, which only InkWell writes after the seed at mount:
+  // created once and never swapped, so every end of its pointer press
+  // reaches the surface as a drop of `pressed`, a drop InkWell's highlight
+  // report can miss.
+  final WidgetStatesController _inkStates = WidgetStatesController();
+
+  // The touch sessions InkWell may still resolve, in open order. Every finger
+  // from the first down to the last up is one session, one press, since
+  // InkWell's callbacks carry no pointer. A session opens at a raw down:
+  // InkWell's `pressed` waits out the tap-down delay, the raw down does not.
+  final List<_TouchSession> _sessions = [];
+
+  // The session whose pointer event is dispatching now, null between
+  // dispatches. The Listener's handler runs before the gesture route of the
+  // same event, so a gesture callback inside that dispatch belongs to it.
+  _TouchSession? _dispatchSession;
+
+  // Whether `_inkStates` held `pressed` at its last change, and the session
+  // that `pressed` belongs to.
+  bool _inkPressed = false;
+  _TouchSession? _inkPressOwner;
+
+  // The states this surface last wrote to the states controller in use. It
+  // writes only their changes, so a state the caller sets stays until the
+  // surface's own value of that state changes.
+  Set<WidgetState> _shownStates = const {};
+
+  // The value `onHighlightChanged` last reported. The key and pointer
+  // presses share one highlight, so each report is an edge of it.
+  bool _highlightReported = false;
+
   // Created on first use and kept until dispose, as TextField does, so a
   // node that InkWell's Focus still holds is never disposed mid-update.
   FocusNode? _internalFocusNode;
   WidgetStatesController? _internalStatesController;
 
-  // InkWell's node while the outer Focus holds the surface's node, owned
-  // here and kept until dispose like _internalFocusNode. Passing InkWell
-  // null instead would let its Focus keep a listener on its own node across
-  // each null-to-node swap, one more per shortcut toggle.
+  // InkWell's own node: the outer Focus holds the surface's node in every
+  // mode, so InkWell never gets it. Owned here and kept until dispose like
+  // _internalFocusNode; passing InkWell null instead would let its Focus
+  // keep a listener on its own node across each null-to-node swap.
   FocusNode? _inkFocusNode;
 
-  // The Focus and CallbackShortcuts above Material come and go with the
-  // shortcuts and callbacks. The GlobalKey makes Flutter move Material's
-  // element instead of rebuilding it, so InkWell and the child keep their
-  // State.
+  // The CallbackShortcuts above Material comes and goes with the shortcuts
+  // and secondary tap. The GlobalKey makes Flutter move Material's element
+  // instead of rebuilding it, so InkWell and the child keep their State.
   final GlobalKey _surfaceKey = GlobalKey(debugLabel: 'StratumInkWell.surface');
 
   // Whether a mouse pointer is over the surface, disabled or not: the
@@ -360,7 +408,9 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   bool get _hasActivation => _activates(widget);
 
-  bool get _shortcutOnly => _isShortcutOnly(widget);
+  /// Whether the surface has shortcuts but no activation callback, so it
+  /// takes focus without being a button.
+  bool get _shortcutOnly => !_hasActivation && widget.shortcuts.isNotEmpty;
 
   static bool _activates(StratumInkWell surface) =>
       surface.onTap != null ||
@@ -368,14 +418,8 @@ class _StratumInkWellState extends State<StratumInkWell>
       surface.onLongPress != null ||
       surface.onSecondaryTap != null;
 
-  /// Whether [surface]'s focus node sits on an outer [Focus] instead of
-  /// [InkWell]: shortcuts with no activation callback.
-  static bool _isShortcutOnly(StratumInkWell surface) =>
-      !_activates(surface) && surface.shortcuts.isNotEmpty;
-
-  /// Keeps a focused item alive in a lazy list, also in touch highlight
-  /// mode and for a shortcut-only node, where [InkWell] builds no focus
-  /// highlight that would keep it alive.
+  /// Keeps a focused item alive in a lazy list, in every highlight mode and
+  /// for a shortcut-only surface.
   @override
   bool get wantKeepAlive => _focusNode.hasFocus;
 
@@ -430,24 +474,39 @@ class _StratumInkWellState extends State<StratumInkWell>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_trackedDisabled == null) _attachAtMount();
     _trackDisabled();
+  }
+
+  /// Seeds `disabled` by InkWell's own rule, which it writes at its mount
+  /// right after, so a caller's controller sees no flip during the build.
+  /// Here, not in `initState`, since the rule reads the disabled scope.
+  void _attachAtMount() {
+    if (_disabled || !_hasActivation) {
+      _inkStates.update(WidgetState.disabled, true);
+    }
+    _inkStates.addListener(_handleInkStates);
+    _attachStates(swapped: false);
   }
 
   @override
   void didUpdateWidget(StratumInkWell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Before the focus sync below, which writes to the new controller.
+    if (oldWidget.statesController != widget.statesController) {
+      _detachStates(oldWidget.statesController ?? _internalStatesController);
+      _attachStates(swapped: true);
+    }
     if (oldWidget.focusNode != widget.focusNode) {
       (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
         _handleFocusChange,
       );
       _focusNode.addListener(_handleFocusChange);
+      // The old node's focus loss lands after its listener is gone.
+      _syncStates();
       updateKeepAlive();
-    }
-    if (_isShortcutOnly(oldWidget) && !_canFocus) _yieldFocusKeepingChild();
-    if (oldWidget.statesController != null && widget.statesController == null) {
-      // InkWell rewrites only `disabled` on a swap, so a hover or press the
-      // internal controller held before the caller's took over is stale.
-      _internalStatesController?.value = <WidgetState>{};
+      // A swapped node is not the node the press started on.
+      _cancelKeyPress();
     }
     _trackDisabled();
   }
@@ -456,6 +515,11 @@ class _StratumInkWellState extends State<StratumInkWell>
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_handleHighlightMode);
     _focusNode.removeListener(_handleFocusChange);
+    _inkStates.removeListener(_handleInkStates);
+    _inkStates.dispose();
+    for (final session in _sessions) {
+      session.closeTimer?.cancel();
+    }
     _internalFocusNode?.dispose();
     _inkFocusNode?.dispose();
     _internalStatesController?.dispose();
@@ -463,22 +527,13 @@ class _StratumInkWellState extends State<StratumInkWell>
     super.dispose();
   }
 
-  /// Sets `canRequestFocus` false before the rebuild when a descendant, not
-  /// the node itself, holds focus. Called when shortcut-only settings
-  /// change to settings that take no focus: leaving the mode, or staying in
-  /// it while disabled.
-  ///
-  /// Leaving the mode moves the node into [InkWell]'s [Focus], which
-  /// detaches [InkWell]'s node and drops the descendant from the scope's
-  /// focus history; a flip after that moves focus out of the child. Flipped
-  /// first, Flutter refocuses the descendant.
-  void _yieldFocusKeepingChild() {
-    final node = _focusNode;
-    if (node.hasFocus && !node.hasPrimaryFocus) node.canRequestFocus = false;
-  }
+  static bool _isDirectional(BuildContext context) =>
+      MediaQuery.maybeNavigationModeOf(context) == NavigationMode.directional;
 
   void _handleFocusChange() {
+    _syncStates();
     updateKeepAlive();
+    if (!_acceptsKeyPress) _cancelKeyPress();
     if (_hasRing) setState(() {});
   }
 
@@ -495,6 +550,7 @@ class _StratumInkWellState extends State<StratumInkWell>
     final disabled = _disabled;
     final flipped = _trackedDisabled != null && _trackedDisabled != disabled;
     _trackedDisabled = disabled;
+    if (!_acceptsKeyPress) _cancelKeyPress();
     if (!flipped) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reportHover();
@@ -519,6 +575,347 @@ class _StratumInkWellState extends State<StratumInkWell>
   void _handleTap() {
     if (widget.focusType == FocusType.focused) _focusNode.requestFocus();
     widget.onTap?.call();
+  }
+
+  void _handlePointerTap() => _runPointerGesture(
+    _handleTap,
+    sessions: [?_gestureSession],
+    isPrimary: true,
+    feedback: Feedback.forTap,
+  );
+
+  void _handlePointerDoubleTap() => _runPointerGesture(
+    widget.onDoubleTap,
+    sessions: _doubleTapSessions,
+    isPrimary: widget.onTap == null,
+  );
+
+  void _handlePointerLongPress() => _runPointerGesture(
+    widget.onLongPress,
+    sessions: [?_gestureSession],
+    isPrimary: widget.onTap == null && widget.onDoubleTap == null,
+    feedback: Feedback.forLongPress,
+  );
+
+  void _handlePointerSecondaryTap() => _runPointerGesture(
+    widget.onSecondaryTap,
+    sessions: [?_gestureSession],
+    isPrimary:
+        widget.onTap == null &&
+        widget.onDoubleTap == null &&
+        widget.onLongPress == null,
+  );
+
+  /// Resolves [sessions], the ones InkWell's gesture ends, runs [action] with
+  /// its [feedback], and spends them. An overlapping pointer and key press run
+  /// once: a primary [action] skips a spent session, and a run ends the held
+  /// key press it overlaps.
+  void _runPointerGesture(
+    VoidCallback? action, {
+    required List<_TouchSession> sessions,
+    required bool isPrimary,
+    Future<void> Function(BuildContext context)? feedback,
+  }) {
+    sessions.forEach(_resolveSession);
+    if (action == null) return;
+    if (isPrimary && sessions.any((session) => session.isSpent)) return;
+    if (sessions.any((session) => session.overlapsKey)) _cancelKeyPress();
+    for (final session in sessions) {
+      session.isSpent = true;
+    }
+    if (widget.enableFeedback) unawaited(feedback?.call(context));
+    action();
+  }
+
+  /// The session with a pointer down, the newest, since a down while one is
+  /// down joins it.
+  _TouchSession? get _openSession {
+    final newest = _sessions.lastOrNull;
+    return newest != null && newest.isDown ? newest : null;
+  }
+
+  /// The session a one-session gesture or InkWell's `pressed` belongs to: the
+  /// one in dispatch, else the open one, else the oldest pending one. A new
+  /// session's down resets the tap's pending one, so a late tap comes only
+  /// with no session open.
+  _TouchSession? get _gestureSession =>
+      _dispatchSession ??
+      _openSession ??
+      _sessions.where((session) => !session.isDown).firstOrNull;
+
+  /// The sessions a double tap resolves: its own, in dispatch, and its first
+  /// tap, the newest pending session before it within [kDoubleTapSlop], as
+  /// Flutter's double tap ignores a second down out of that reach.
+  List<_TouchSession> get _doubleTapSessions {
+    final second = _gestureSession;
+    if (second == null) return const [];
+    final first = _sessions
+        .take(_sessions.indexOf(second))
+        .where(
+          (session) =>
+              !session.isDown &&
+              (session.firstDown - second.firstDown).distance <= kDoubleTapSlop,
+        )
+        .lastOrNull;
+    return [?first, second];
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (!_gesturesTrack(event)) return;
+    final session =
+        _openSession ??
+        (_TouchSession(event.position)..overlapsKey = _pressedKey != null);
+    if (!_sessions.contains(session)) _sessions.add(session);
+    session.pointers.add(event.pointer);
+    _dispatch(session);
+  }
+
+  /// Whether InkWell's gestures track [event], by its tap recognizer's own
+  /// button rule: the primary button while the tap, double tap, or long press
+  /// is set, the secondary one while the secondary tap is. A down they skip
+  /// resets no pending tap, so it opens no session.
+  bool _gesturesTrack(PointerDownEvent event) {
+    if (_trackedDisabled ?? false) return false;
+    return switch (event.buttons) {
+      kPrimaryButton =>
+        widget.onTap != null ||
+            widget.onDoubleTap != null ||
+            widget.onLongPress != null,
+      kSecondaryButton => widget.onSecondaryTap != null,
+      _ => false,
+    };
+  }
+
+  void _handlePointerEnd(PointerEvent event) {
+    final session = _sessions
+        .where((session) => session.pointers.contains(event.pointer))
+        .firstOrNull;
+    if (session == null) return;
+    session.pointers.remove(event.pointer);
+    _dispatch(session);
+    if (session.isDown) return;
+    if (session.isResolved) {
+      _sessions.remove(session);
+      return;
+    }
+    // An arena hold on a released pointer, a double tap's own or an
+    // ancestor's, ends by kDoubleTapTimeout. This timer starts after the
+    // dispatch, after the double tap's timer of equal length, so it fires
+    // second.
+    scheduleMicrotask(() {
+      if (!_sessions.contains(session)) return;
+      session.closeTimer = Timer(
+        kDoubleTapTimeout,
+        () => _resolveSession(session),
+      );
+    });
+  }
+
+  /// Marks [session] in dispatch until the event's gesture route is done.
+  void _dispatch(_TouchSession session) {
+    _dispatchSession = session;
+    scheduleMicrotask(() => _dispatchSession = null);
+  }
+
+  /// Ends [session]: no gesture resolves it again, and it leaves the list
+  /// once its last pointer is up.
+  void _resolveSession(_TouchSession session) {
+    session
+      ..isResolved = true
+      ..closeTimer?.cancel();
+    if (!session.isDown) _sessions.remove(session);
+  }
+
+  /// Tracks which session InkWell's `pressed` belongs to, then shows it.
+  void _handleInkStates() {
+    final pressed = _inkStates.value.contains(WidgetState.pressed);
+    if (pressed != _inkPressed) {
+      _inkPressed = pressed;
+      _inkPressOwner = pressed ? _gestureSession : null;
+    }
+    _syncStates();
+  }
+
+  /// Runs a semantic long press, as `_activate` runs a semantic tap.
+  void _longPressBySemantics() {
+    if (widget.enableFeedback) unawaited(Feedback.forLongPress(context));
+    widget.onLongPress?.call();
+  }
+
+  /// What a key release or a semantic tap runs while the surface is not
+  /// disabled: the tap, else the first set of the double tap, long press, and
+  /// secondary tap.
+  VoidCallback? get _primaryAction {
+    if (_trackedDisabled ?? false) return null;
+    if (widget.onTap != null) return _handleTap;
+    return widget.onDoubleTap ?? widget.onLongPress ?? widget.onSecondaryTap;
+  }
+
+  /// Whether a key press may start or complete: the own node holds primary
+  /// focus, the surface is not disabled, and an activation callback exists.
+  /// Reads [_trackedDisabled], since key events run outside a build.
+  bool get _acceptsKeyPress =>
+      _focusNode.hasPrimaryFocus &&
+      !(_trackedDisabled ?? false) &&
+      _hasActivation;
+
+  /// Presses the surface on an activation key down and runs its action on
+  /// the release of the same key. A key the surface does not own passes on.
+  KeyEventResult _handleActivationKey(FocusNode node, KeyEvent event) {
+    if (event.physicalKey == _pressedKey) return _handlePressedKey(event);
+    if (!_activationKeys.contains(event.logicalKey) ||
+        _isModifierHeld ||
+        !_acceptsKeyPress) {
+      return KeyEventResult.ignored;
+    }
+    if (_pressedKey == null && event is KeyDownEvent && !event.synthesized) {
+      _startKeyPress(event.physicalKey);
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// An event of the key that holds the press: repeats change nothing, and
+  /// its release completes the press, unless the engine synthesized it.
+  KeyEventResult _handlePressedKey(KeyEvent event) {
+    if (event is KeyUpEvent) {
+      if (event.synthesized || !_acceptsKeyPress) {
+        _cancelKeyPress();
+      } else {
+        _completeKeyPress();
+      }
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Whether Shift, Control, Alt, or Meta is down: a chord, not an
+  /// activation key.
+  bool get _isModifierHeld {
+    final keyboard = HardwareKeyboard.instance;
+    return keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+  }
+
+  /// Starts the key press, which overlaps the open session. Over a session
+  /// whose action already ran it starts none: the two are one press.
+  void _startKeyPress(PhysicalKeyboardKey key) {
+    if (_openSession?.isSpent ?? false) return;
+    _pressedKey = key;
+    _openSession?.overlapsKey = true;
+    _syncStates();
+  }
+
+  /// Ends a press that runs nothing, dropping its overlaps. A no-op with no
+  /// press.
+  void _cancelKeyPress() {
+    if (_pressedKey == null) return;
+    _pressedKey = null;
+    _endKeyOverlaps(spend: false);
+    _syncStates();
+  }
+
+  /// Ends the press at its key's release and runs the action, spending the
+  /// sessions it overlaps.
+  void _completeKeyPress() {
+    _pressedKey = null;
+    _endKeyOverlaps(spend: true);
+    _syncStates();
+    _activate();
+  }
+
+  void _endKeyOverlaps({required bool spend}) {
+    for (final session in _sessions) {
+      if (spend && session.overlapsKey) session.isSpent = true;
+      session.overlapsKey = false;
+    }
+  }
+
+  /// Gives the tap's feedback, then runs the primary action.
+  void _activate() {
+    final action = _primaryAction;
+    if (action == null) return;
+    if (widget.enableFeedback) unawaited(Feedback.forTap(context));
+    action();
+  }
+
+  /// The states the surface shows: InkWell's `disabled` and `hovered`,
+  /// `focused` from the surface's own node, and `pressed` while a key press
+  /// is down or InkWell presses for a press no key release has spent.
+  Set<WidgetState> get _surfaceStates {
+    final ink = _inkStates.value;
+    final inkPressSpent = _inkPressOwner?.isSpent ?? false;
+    return {
+      if (ink.contains(WidgetState.disabled)) WidgetState.disabled,
+      if (ink.contains(WidgetState.hovered)) WidgetState.hovered,
+      if (_focusNode.hasFocus) WidgetState.focused,
+      if ((_inkPressed && !inkPressSpent) || _pressedKey != null)
+        WidgetState.pressed,
+    };
+  }
+
+  /// Writes each change of [_surfaceStates] to the states controller and
+  /// reports a change of `pressed` as the highlight, after the frame inside
+  /// a build, since a listener may call an ancestor's `setState`.
+  void _syncStates() {
+    final next = _surfaceStates;
+    final shown = _shownStates;
+    _shownStates = next;
+    for (final state in next.difference(shown)) {
+      _statesController.update(state, true);
+    }
+    for (final state in shown.difference(next)) {
+      _statesController.update(state, false);
+    }
+    final pressed = next.contains(WidgetState.pressed);
+    if (pressed == shown.contains(WidgetState.pressed)) return;
+    _reportHighlight(
+      pressed,
+      deferred:
+          SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks,
+    );
+  }
+
+  /// Writes [_surfaceStates] to a states controller the surface starts on,
+  /// and `disabled` also when absent, as InkWell writes `disabled` to a
+  /// controller it is given. A controller [swapped] in also gets `focused`
+  /// when absent, since the one it replaces held the surface's focus; at
+  /// mount a caller's `focused` stays.
+  void _attachStates({required bool swapped}) {
+    final next = _surfaceStates;
+    _shownStates = next;
+    for (final state in {
+      ...next,
+      WidgetState.disabled,
+      if (swapped) WidgetState.focused,
+    }) {
+      _statesController.update(state, next.contains(state));
+    }
+  }
+
+  /// Takes the hover, focus, and press the surface shows off [old], a states
+  /// controller the caller swapped out.
+  void _detachStates(WidgetStatesController? old) {
+    for (final state in _shownStates.difference({WidgetState.disabled})) {
+      old?.update(state, false);
+    }
+  }
+
+  /// Calls `onHighlightChanged` with [value] when it differs from the last
+  /// report, after the frame when [deferred]. It skips a surface removed by
+  /// then. Not gated by `disabled`: the press already ended when the surface
+  /// turned disabled.
+  void _reportHighlight(bool value, {bool deferred = false}) {
+    if (deferred) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportHighlight(value);
+      });
+      return;
+    }
+    if (value == _highlightReported) return;
+    _highlightReported = value;
+    widget.onHighlightChanged?.call(value);
   }
 
   /// The key bindings while this widget or a descendant has focus; none
@@ -584,23 +981,27 @@ class _StratumInkWellState extends State<StratumInkWell>
     final ringVisible = _ringVisible;
 
     Widget result = InkWell(
-      onTap: disabled || widget.onTap == null ? null : _handleTap,
-      onDoubleTap: disabled ? null : widget.onDoubleTap,
-      onLongPress: disabled ? null : widget.onLongPress,
-      onSecondaryTap: disabled ? null : widget.onSecondaryTap,
-      onHighlightChanged: disabled ? null : widget.onHighlightChanged,
-      onFocusChange: shortcutOnly ? null : widget.onFocusChange,
+      onTap: disabled || widget.onTap == null ? null : _handlePointerTap,
+      onDoubleTap: disabled || widget.onDoubleTap == null
+          ? null
+          : _handlePointerDoubleTap,
+      onLongPress: disabled || widget.onLongPress == null
+          ? null
+          : _handlePointerLongPress,
+      onSecondaryTap: disabled || widget.onSecondaryTap == null
+          ? null
+          : _handlePointerSecondaryTap,
       mouseCursor:
           widget.mouseCursor ??
           (disabled ? SystemMouseCursors.forbidden : null),
-      focusNode: shortcutOnly
-          ? (_inkFocusNode ??= FocusNode(debugLabel: 'StratumInkWell.ink'))
-          : _focusNode,
-      canRequestFocus: !shortcutOnly && canFocus,
-      autofocus: !shortcutOnly && widget.autofocus && _autofocusEligible,
-      statesController: _statesController,
-      enableFeedback: widget.enableFeedback,
-      excludeFromSemantics: widget.excludeFromSemantics,
+      focusNode: _inkFocusNode ??= _InkFocusNode(() => _focusNode),
+      canRequestFocus: false,
+      statesController: _inkStates,
+      // InkWell plays it before its callback, which an overlap's gate may
+      // skip; the surface plays it only when an action runs.
+      enableFeedback: false,
+      // The Semantics below owns the semantic tap and long press.
+      excludeFromSemantics: true,
       splashFactory: NoSplash.splashFactory,
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       child: _StateOverlay(
@@ -614,7 +1015,21 @@ class _StratumInkWellState extends State<StratumInkWell>
           pointerInside: _pointerInside,
           disabled: disabled,
           focused: ringVisible,
-          child: widget.child,
+          // Where InkWell's own semantic tap and long press sat; owned here,
+          // since InkWell's long press leaves `pressed` set for good.
+          child: Semantics(
+            onTap:
+                widget.excludeFromSemantics || disabled || widget.onTap == null
+                ? null
+                : _activate,
+            onLongPress:
+                widget.excludeFromSemantics ||
+                    disabled ||
+                    widget.onLongPress == null
+                ? null
+                : _longPressBySemantics,
+            child: Actions(actions: _inertActivation, child: widget.child),
+          ),
         ),
       ),
     );
@@ -648,22 +1063,39 @@ class _StratumInkWellState extends State<StratumInkWell>
         child: result,
       );
     }
-    if (shortcutOnly) {
-      // InkWell grants focus only when enabled and forces canRequestFocus
-      // off on a node it receives otherwise, so the node lives here.
-      result = Focus(
-        focusNode: _focusNode,
-        canRequestFocus: canFocus,
-        autofocus: widget.autofocus && _autofocusEligible,
-        onFocusChange: widget.onFocusChange,
-        child: result,
-      );
-    }
+    // The surface's node sits above InkWell, so a key aimed at it never
+    // meets InkWell's activate action. A directional NavigationMode keeps
+    // the focus InkWell grants there to a surface it builds focusable.
+    result = Focus(
+      focusNode: _focusNode,
+      canRequestFocus: canFocus || (!shortcutOnly && _isDirectional(context)),
+      autofocus: widget.autofocus && _autofocusEligible,
+      onFocusChange: widget.onFocusChange,
+      child: result,
+    );
     // Built from onSecondaryTap and shortcuts, not from disabled, so
     // toggling disabled never changes the structure below.
     if (widget.onSecondaryTap != null || widget.shortcuts.isNotEmpty) {
       result = CallbackShortcuts(bindings: _bindings, child: result);
     }
+    // Built in every mode, so no callback or disabled toggle changes the
+    // structure. It sits above the caller's shortcuts, which see a key first.
+    // It adds no semantics, so the surface keeps its one node.
+    result = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: _handleActivationKey,
+      child: result,
+    );
+    // Built in every mode, so no toggle changes the structure: it tracks the
+    // touch sessions for the overlap of a pointer and a key press.
+    result = Listener(
+      onPointerDown: _handlePointerDown,
+      onPointerUp: _handlePointerEnd,
+      onPointerCancel: _handlePointerEnd,
+      child: result,
+    );
     // Always built with its handlers, so toggling onHover or disabled never
     // changes the structure below and the pointer stays tracked while disabled.
     result = MouseRegion(
@@ -708,6 +1140,15 @@ class _StratumInkWellState extends State<StratumInkWell>
             ? !disabled
             : null,
         button: hasActivation && !_setsRole(properties) ? true : null,
+        // With `onTap` set, the node below InkWell already carries the tap; a
+        // caller's semantic tap wins, since two taps split the node.
+        onTap:
+            widget.onTap == null &&
+                properties?.onTap == null &&
+                hasActivation &&
+                !disabled
+            ? _activate
+            : null,
         customActions: callerActions == null && (secondary == null || disabled)
             ? null
             : {
@@ -734,6 +1175,66 @@ class _StratumInkWellState extends State<StratumInkWell>
     }
     return result;
   }
+}
+
+/// InkWell's own node, which never holds focus: a directional
+/// [NavigationMode] makes InkWell's [Focus] write `canRequestFocus: true`
+/// onto it, which would split the surface's one semantics node and let a
+/// key reach InkWell's activate action. A request to focus it, as a
+/// child's `Focus.of(context).requestFocus()` makes, focuses [surface].
+class _InkFocusNode extends FocusNode {
+  new(this.surface)
+    : super(debugLabel: 'StratumInkWell.ink', canRequestFocus: false);
+
+  /// The surface's own node.
+  final FocusNode Function() surface;
+
+  @override
+  set canRequestFocus(bool value) => super.canRequestFocus = false;
+
+  @override
+  void requestFocus([FocusNode? node]) {
+    if (node != null) return super.requestFocus(node);
+    surface().requestFocus();
+  }
+}
+
+/// A touch session on a [StratumInkWell]: every finger from the first down to
+/// the last up, one press, until InkWell resolves its gesture.
+class _TouchSession {
+  new(this.firstDown);
+
+  /// The global position of its first down.
+  final Offset firstDown;
+
+  /// The session's pointers now down.
+  final Set<int> pointers = {};
+
+  /// Whether a pointer of it was down at the key down or it opened while the
+  /// key was held, until that key press ends.
+  bool overlapsKey = false;
+
+  /// Whether an action ran for it, by its gesture or by a key press that
+  /// overlapped it, so its primary gesture and that key press run nothing.
+  bool isSpent = false;
+
+  /// Whether a gesture or the close timer ended it.
+  bool isResolved = false;
+
+  /// Resolves it once an arena hold on its last pointer has ended.
+  Timer? closeTimer;
+
+  bool get isDown => pointers.isNotEmpty;
+}
+
+/// An action that is never enabled, so a shortcut bound to [T] is ignored
+/// and its key goes on.
+class _NeverEnabledAction<T extends Intent> extends Action<T> {
+  @override
+  bool isEnabled(T intent, [BuildContext? context]) => false;
+
+  @override
+  Object? invoke(T intent) => null;
 }
 
 /// [activator], skipped while primary focus is inside an [EditableText],
@@ -1402,6 +1903,7 @@ class _SurfaceSemantics extends Semantics {
     super.container,
     super.enabled,
     super.button,
+    super.onTap,
     this.customActions,
     required this.setsEnabledTristate,
     super.child,

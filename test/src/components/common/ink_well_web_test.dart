@@ -503,4 +503,88 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('StratumInkWell web activation keys', () {
+    testWidgets('space on a focused surface leaves the page unscrolled and '
+        'runs once', (tester) async {
+      var taps = 0;
+      final node = FocusNode();
+      final scroll = ScrollController();
+      addTearDown(node.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        webThemedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: SingleChildScrollView(
+                controller: scroll,
+                child: Column(
+                  children: [
+                    StratumInkWell(
+                      onTap: () => taps++,
+                      focusNode: node,
+                      child: _box,
+                    ),
+                    const SizedBox(height: 3000),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(taps, 1);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(taps, 2);
+    });
+
+    testWidgets('a key press plays one tap sound on web', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        var sounds = 0;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'SystemSound.play') sounds++;
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(
+          webThemedHost(
+            StratumInkWell(onTap: _noop, focusNode: node, child: _box),
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+
+        expect(sounds, 1);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
 }
