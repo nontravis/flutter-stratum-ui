@@ -46,12 +46,16 @@ void main() {
       await tester.pumpWidget(_app(controller, scroll, () => taps++));
       await tester.pump();
 
-      for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+      const keys = [
+        (LogicalKeyboardKey.enter, PhysicalKeyboardKey.enter),
+        (LogicalKeyboardKey.space, PhysicalKeyboardKey.space),
+      ];
+      for (final (key, physicalKey) in keys) {
         final before = taps;
-        await tester.sendKeyDownEvent(key);
+        await tester.sendKeyDownEvent(key, physicalKey: physicalKey);
         await tester.pump();
         expect(taps, before);
-        await tester.sendKeyUpEvent(key);
+        await tester.sendKeyUpEvent(key, physicalKey: physicalKey);
         await tester.pump();
         expect(taps, before + 1);
       }
@@ -66,9 +70,15 @@ void main() {
     await tester.pumpWidget(_app(controller, scroll, () {}));
     await tester.pump();
 
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.space,
+      physicalKey: PhysicalKeyboardKey.space,
+    );
     await tester.pump();
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.space,
+      physicalKey: PhysicalKeyboardKey.space,
+    );
     await tester.pumpAndSettle();
 
     expect(scroll.offset, 0);
@@ -87,11 +97,16 @@ void main() {
 
     await tester.sendKeyDownEvent(
       LogicalKeyboardKey.select,
+      physicalKey: PhysicalKeyboardKey.select,
       platform: 'android',
     );
     await tester.pump();
     expect(taps, 0);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.select, platform: 'android');
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.select,
+      physicalKey: PhysicalKeyboardKey.select,
+      platform: 'android',
+    );
     await tester.pump();
 
     expect(taps, 1);
