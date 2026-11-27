@@ -1119,12 +1119,10 @@ void main() {
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
       final ctx = tester.element(find.text('go'));
-      unawaited(
-        showDialog<void>(
-          context: ctx,
-          builder: (_) => AlertDialog(
-            content: TextButton(onPressed: () {}, child: const Text('OK')),
-          ),
+      showDialog<void>(
+        context: ctx,
+        builder: (_) => AlertDialog(
+          content: TextButton(onPressed: () {}, child: const Text('OK')),
         ),
       );
       await tester.pumpAndSettle();

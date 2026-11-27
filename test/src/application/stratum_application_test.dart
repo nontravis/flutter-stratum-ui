@@ -1,6 +1,3 @@
-@Tags(['slow'])
-library;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -840,11 +837,9 @@ void main() {
               builder: (b) => TextButton(
                 onPressed: () {
                   b.showToast(message: 'Notice');
-                  unawaited(
-                    showDialog<void>(
-                      context: b,
-                      builder: (_) => const Text('Dialog'),
-                    ),
+                  showDialog<void>(
+                    context: b,
+                    builder: (_) => const Text('Dialog'),
                   );
                 },
                 child: const Text('go'),
