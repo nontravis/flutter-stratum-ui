@@ -5,17 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
 
-// The page-area registration of M4-T27 (N12 to N14, R26): the areas a
-// PageLayout registers with the host and the margins they move — footer,
-// bottom, left pane, keyboard — plus the page `snack` style layer
-// (s03 INV-16) and the render-level rect reporting that needs no
-// page rebuild (N12).
+// The page-area registration: the areas a PageLayout registers with the host
+// and the margins they move — footer, bottom, left pane, keyboard — plus the
+// page `snack` style layer and the render-level rect reporting that needs no
+// page rebuild.
 
 const _desktop = Size(1400, 900);
 const _tablet = Size(700, 1000);
 const _phone = Size(390, 844);
 
-/// A test view [size] logical pixels large, reset after the test (N4).
+/// A test view [size] logical pixels large, reset after the test.
 void _view(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -23,7 +22,7 @@ void _view(WidgetTester tester, Size size) {
 }
 
 /// [home] under the theme and the toast host above the app's navigator,
-/// as `MaterialApp.builder` places it, in [direction] (E07, E01).
+/// as `MaterialApp.builder` places it, in [direction].
 Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
     MaterialApp(
       builder: (context, child) => StratumThemeApplication(
@@ -49,37 +48,34 @@ Finder _fill(String message) => find
     .last;
 
 void main() {
-  testWidgets(
-    'co05_07/us01/fr02/e05: a solid bottom notice sits directly above the page '
-    'footer',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'Above',
-                placement: const StratumToastPlacement.solid(
-                  StratumToastEdge.bottom,
-                ),
+  testWidgets('a solid bottom notice sits directly above the page '
+      'footer', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Above',
+              placement: const StratumToastPlacement.solid(
+                StratumToastEdge.bottom,
               ),
             ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      // Directly above: the fill's bottom equals the footer's top (E05),
-      // never over it.
-      expect(tester.getRect(_fill('Above')).bottom, closeTo(footerTop, 1));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    // Directly above: the fill's bottom equals the footer's top,
+    // never over it.
+    expect(tester.getRect(_fill('Above')).bottom, closeTo(footerTop, 1));
+  });
 
-  testWidgets('co05_07/us01/fr02/e05: a solid bottom notice sits above the page bottom bar '
+  testWidgets('a solid bottom notice sits above the page bottom bar '
       'with no footer', (tester) async {
     _view(tester, _phone);
     await tester.pumpWidget(
@@ -104,7 +100,7 @@ void main() {
     expect(tester.getRect(_fill('Bot')).bottom, closeTo(bottomTop, 1));
   });
 
-  testWidgets('n15: a solid bottom notice sits above the higher of footer and '
+  testWidgets('a solid bottom notice sits above the higher of footer and '
       'keyboard', (tester) async {
     _view(tester, _phone);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -128,74 +124,65 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     // The keyboard (300) is higher than the footer (60): the notice
-    // rides above the keyboard, not one footer height above it (N15).
+    // rides above the keyboard, not one footer height above it.
     expect(tester.getRect(_fill('Both')).bottom, closeTo(844 - 300, 1));
   });
 
-  testWidgets(
-    'n15: a footer taller than the keyboard keeps the notice above the '
-    'footer',
-    (tester) async {
-      _view(tester, _phone);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 100);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'Tall',
-                placement: const StratumToastPlacement.solid(
-                  StratumToastEdge.bottom,
-                ),
+  testWidgets('a footer taller than the keyboard keeps the notice above the '
+      'footer', (tester) async {
+    _view(tester, _phone);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Tall',
+              placement: const StratumToastPlacement.solid(
+                StratumToastEdge.bottom,
               ),
             ),
-            footer: const SizedBox(height: 200, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 200, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      expect(tester.getRect(_fill('Tall')).bottom, closeTo(footerTop, 1));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Tall')).bottom, closeTo(footerTop, 1));
+  });
 
-  testWidgets(
-    'r26: co05_07/us01/fr02/e10: a bottom float sits above the footer on mobile',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'FloatUp',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomStart,
-                ),
+  testWidgets('a bottom float sits above the footer on mobile', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'FloatUp',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomStart,
               ),
             ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      // R26: on mobile and tablet a bottom float rises above the footer
-      // too, the float margin above it.
-      final lg = tester.element(find.text('FloatUp')).theme.space.lg;
-      expect(
-        tester.getRect(_fill('FloatUp')).bottom,
-        closeTo(footerTop - lg, 1),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    // On mobile and tablet a bottom float rises above the footer too,
+    // the float margin above it.
+    final lg = tester.element(find.text('FloatUp')).theme.space.lg;
+    expect(tester.getRect(_fill('FloatUp')).bottom, closeTo(footerTop - lg, 1));
+  });
 
-  testWidgets('co05_07/us01/fr02/e07: a desktop float stays inside the body, never over the '
+  testWidgets('a desktop float stays inside the body, never over the '
       'left pane', (tester) async {
     _view(tester, _desktop);
     await tester.pumpWidget(
@@ -216,7 +203,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    // N9: assert against the pane's real rect, not the child's width:
+    // Assert against the pane's real rect, not the child's width:
     // the pane opens at its Figma width (260 at desktop), not 300.
     final paneRight = tester.getRect(find.text('left')).right;
     expect(
@@ -225,7 +212,7 @@ void main() {
     );
   });
 
-  testWidgets('n12: a pane widened after the show moves a float with no page '
+  testWidgets('a pane widened after the show moves a float with no page '
       'rebuild', (tester) async {
     _view(tester, _desktop);
     final builds = <String, int>{};
@@ -259,7 +246,7 @@ void main() {
     await tester.pumpAndSettle();
     builds.clear();
     // A code-set width needs no rebuild; the render-level reporter
-    // must move the float (N12) while every slot builds zero times.
+    // must move the float while every slot builds zero times.
     controller.leftWidth = 500;
     await tester.pumpAndSettle();
     expect(builds, isEmpty);
@@ -270,85 +257,79 @@ void main() {
     );
   });
 
-  testWidgets(
-    'n12: a resize within one window size moves a solid bottom notice '
-    'with no page rebuild',
-    (tester) async {
-      _view(tester, _desktop);
-      final builds = <String, int>{};
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: ColumnLayout(
-              children: [
-                _BuilderCounter('body', builds, key: const ValueKey('body')),
-                _button(
-                  'go',
-                  (c) => c.showToast(
-                    message: 'Resized',
-                    placement: const StratumToastPlacement.solid(
-                      StratumToastEdge.bottom,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
-          ),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      builds.clear();
-      // Desktop to a still-desktop width: no window-size crossing, so no
-      // slot rebuilds, but the footer's rect changed, and the notice
-      // follows it (N12).
-      tester.view.physicalSize = const Size(1300, 900);
-      await tester.pumpAndSettle();
-      expect(builds, isEmpty);
-      final footerTop = tester.getRect(find.text('footer')).top;
-      expect(tester.getRect(_fill('Resized')).bottom, closeTo(footerTop, 1));
-    },
-  );
-
-  testWidgets(
-    'n13: a notice shown before the page writes still follows the page '
-    'areas',
-    (tester) async {
-      _view(tester, _phone);
-      // Show from outside the page first: the notice lands with the page
-      // still unwritten; the page's first write must move it (N13: the
-      // margin reads the registry from its own context, so a later write
-      // rebuilds it).
-      await tester.pumpWidget(
-        _app(
-          StackLayout(
+  testWidgets('a resize within one window size moves a solid bottom notice '
+      'with no page rebuild', (tester) async {
+    _view(tester, _desktop);
+    final builds = <String, int>{};
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: ColumnLayout(
             children: [
-              const Positioned(top: 0, left: 0, child: Text('page host')),
-              PageLayout(
-                body: _button(
-                  'show',
-                  (c) => c.showToast(
-                    message: 'Early',
-                    placement: const StratumToastPlacement.solid(
-                      StratumToastEdge.bottom,
-                    ),
+              _BuilderCounter('body', builds, key: const ValueKey('body')),
+              _button(
+                'go',
+                (c) => c.showToast(
+                  message: 'Resized',
+                  placement: const StratumToastPlacement.solid(
+                    StratumToastEdge.bottom,
                   ),
                 ),
-                footer: const SizedBox(height: 60, child: Text('footer')),
               ),
             ],
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('show'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      expect(tester.getRect(_fill('Early')).bottom, closeTo(footerTop, 1));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    builds.clear();
+    // Desktop to a still-desktop width: no window-size crossing, so no
+    // slot rebuilds, but the footer's rect changed, and the notice
+    // follows it.
+    tester.view.physicalSize = const Size(1300, 900);
+    await tester.pumpAndSettle();
+    expect(builds, isEmpty);
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Resized')).bottom, closeTo(footerTop, 1));
+  });
 
-  testWidgets('n14: the host reads the innermost page on the current route', (
+  testWidgets('a notice shown before the page writes still follows the page '
+      'areas', (tester) async {
+    _view(tester, _phone);
+    // Show from outside the page first: the notice lands with the page
+    // still unwritten; the page's first write must move it (the
+    // margin reads the registry from its own context, so a later write
+    // rebuilds it).
+    await tester.pumpWidget(
+      _app(
+        StackLayout(
+          children: [
+            const Positioned(top: 0, left: 0, child: Text('page host')),
+            PageLayout(
+              body: _button(
+                'show',
+                (c) => c.showToast(
+                  message: 'Early',
+                  placement: const StratumToastPlacement.solid(
+                    StratumToastEdge.bottom,
+                  ),
+                ),
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('show'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(footerTop, 1));
+  });
+
+  testWidgets('the host reads the innermost page on the current route', (
     tester,
   ) async {
     _view(tester, _phone);
@@ -384,11 +365,11 @@ void main() {
     await tester.pumpAndSettle();
     // The inner page's footer (80 tall) wins, not the covered outer
     // page's (40): the host reads the innermost handle on the current
-    // route (N14).
+    // route.
     final innerTop = tester.getRect(find.text('inner')).top;
     expect(tester.getRect(_fill('Inner')).bottom, closeTo(innerTop, 1));
     // Popping the inner route: the outer page is current again, and a
-    // fresh notice reads its own footer with no rect change (N14) —
+    // fresh notice reads its own footer with no rect change —
     // popped through the navigator, since the pushed page draws no
     // back button of its own.
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -411,7 +392,7 @@ void main() {
     expect(tester.getRect(_fill('Outer show')).bottom, closeTo(outerTop, 1));
   });
 
-  testWidgets('co05_07/us01/fr06: the page snack style sits between the app-wide layer and '
+  testWidgets('the page snack style sits between the app-wide layer and '
       'the call', (tester) async {
     _view(tester, _phone);
     const page = Color(0xFF00FF00);
@@ -431,7 +412,7 @@ void main() {
     expect(style.backgroundColor, page);
   });
 
-  testWidgets('s03 INV-16: a call customStyle still wins over the page snack '
+  testWidgets('a call customStyle still wins over the page snack '
       'layer', (tester) async {
     _view(tester, _phone);
     const page = Color(0xFF00FF00);
@@ -458,99 +439,93 @@ void main() {
     expect(style.backgroundColor, call);
   });
 
-  testWidgets(
-    'n14: the registry clears when the page unmounts, and a notice then '
-    'ignores it',
-    (tester) async {
-      _view(tester, _phone);
-      late StateSetter setPage;
-      var withPage = true;
-      await tester.pumpWidget(
-        _app(
-          StatefulBuilder(
-            builder: (context, setState) {
-              setPage = setState;
-              return withPage
-                  ? PageLayout(
-                      footer: const SizedBox(height: 60, child: Text('footer')),
-                      body: _button(
-                        'go',
-                        (c) => c.showToast(
-                          message: 'Gone',
-                          placement: const StratumToastPlacement.solid(
-                            StratumToastEdge.bottom,
-                          ),
-                        ),
-                      ),
-                    )
-                  : _button(
-                      'go2',
+  testWidgets('the registry clears when the page unmounts, and a notice then '
+      'ignores it', (tester) async {
+    _view(tester, _phone);
+    late StateSetter setPage;
+    var withPage = true;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setPage = setState;
+            return withPage
+                ? PageLayout(
+                    footer: const SizedBox(height: 60, child: Text('footer')),
+                    body: _button(
+                      'go',
                       (c) => c.showToast(
-                        message: 'Gone2',
+                        message: 'Gone',
                         placement: const StratumToastPlacement.solid(
                           StratumToastEdge.bottom,
                         ),
                       ),
-                    );
-            },
-          ),
+                    ),
+                  )
+                : _button(
+                    'go2',
+                    (c) => c.showToast(
+                      message: 'Gone2',
+                      placement: const StratumToastPlacement.solid(
+                        StratumToastEdge.bottom,
+                      ),
+                    ),
+                  );
+          },
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      expect(tester.getRect(_fill('Gone')).bottom, closeTo(footerTop, 1));
-      // The page unmounts: the handle drops, and the next notice sits at
-      // the screen edge (the registered areas are gone; only the solid
-      // queue shows one at a time, so close the first).
-      await tester.tap(find.bySemanticsLabel('Close'));
-      await tester.pumpAndSettle();
-      setPage(() => withPage = false);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('go2'));
-      await tester.pumpAndSettle();
-      // No page: the fill runs under the home indicator, its bottom at
-      // the screen bottom.
-      expect(tester.getRect(_fill('Gone2')).bottom, closeTo(844, 1));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Gone')).bottom, closeTo(footerTop, 1));
+    // The page unmounts: the handle drops, and the next notice sits at
+    // the screen edge (the registered areas are gone; only the solid
+    // queue shows one at a time, so close the first).
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    setPage(() => withPage = false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('go2'));
+    await tester.pumpAndSettle();
+    // No page: the fill runs under the home indicator, its bottom at
+    // the screen bottom.
+    expect(tester.getRect(_fill('Gone2')).bottom, closeTo(844, 1));
+  });
 
-  testWidgets(
-    'critical: a customStyle.snack change on an already-registered page '
-    'does not crash the registry scope',
-    (tester) async {
-      _view(tester, _phone);
-      late StateSetter setColor;
-      var color = const Color(0xFF00FF00);
-      await tester.pumpWidget(
-        _app(
-          StatefulBuilder(
-            builder: (context, setState) {
-              setColor = setState;
-              return PageLayout(
-                customStyle: PageLayoutStyle(
-                  snack: WidgetStyle(backgroundColor: color),
-                ),
-                snack: const Text('snack widget'),
-                body: const SizedBox(),
-              );
-            },
-          ),
+  testWidgets('a customStyle.snack change on an already-registered page '
+      'does not crash the registry scope', (tester) async {
+    _view(tester, _phone);
+    late StateSetter setColor;
+    var color = const Color(0xFF00FF00);
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setColor = setState;
+            return PageLayout(
+              customStyle: PageLayoutStyle(
+                snack: WidgetStyle(backgroundColor: color),
+              ),
+              snack: const Text('snack widget'),
+              body: const SizedBox(),
+            );
+          },
         ),
-      );
-      // Settles one frame first: the handle's registry listener attaches
-      // only post-frame, so the crash this proves against needs the page
-      // already registered before the style write below.
-      await tester.pumpAndSettle();
-      setColor(() => color = const Color(0xFF0000FF));
-      await tester.pumpAndSettle();
-      // No `markNeedsBuild() called during build` from `_snack` writing
-      // the registry straight from `build()` (the Critical finding).
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    // Settles one frame first: the handle's registry listener attaches
+    // only post-frame, so the crash this proves against needs the page
+    // already registered before the style write below.
+    await tester.pumpAndSettle();
+    setColor(() => color = const Color(0xFF0000FF));
+    await tester.pumpAndSettle();
+    // No `markNeedsBuild() called during build` from `_snack` writing
+    // the registry straight from `build()`.
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('perf: a pane-width write on one mounted page does not rebuild '
+  testWidgets('a pane-width write on one mounted page does not rebuild '
       'another mounted page sharing the same registry', (tester) async {
     _view(tester, _desktop);
     final keyA = GlobalKey();
@@ -593,118 +568,108 @@ void main() {
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     // A's pane write bumps the shared registry's version; only a
     // dependent of that version should rebuild, and B's own
-    // registration bookkeeping must not be one (Performance Important
-    // 1).
+    // registration bookkeeping must not be one.
     controllerA.leftWidth = 500;
     await tester.pumpAndSettle();
     expect(bRebuilds, 0);
   });
 
-  testWidgets(
-    'n12: a real pointer drag of the left divider moves a showing float '
-    'once it settles',
-    (tester) async {
-      _view(tester, _desktop);
-      final controller = PageLayoutController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            left: const SizedBox(width: 300, child: Text('left')),
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'Dragged',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomStart,
-                ),
+  testWidgets('a real pointer drag of the left divider moves a showing float '
+      'once it settles', (tester) async {
+    _view(tester, _desktop);
+    final controller = PageLayoutController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          left: const SizedBox(width: 300, child: Text('left')),
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Dragged',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomStart,
               ),
             ),
-            controller: controller,
           ),
+          controller: controller,
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final divider = find.bySemanticsLabel('Resize panes');
-      await tester.dragFrom(tester.getCenter(divider), const Offset(200, 0));
-      await tester.pumpAndSettle();
-      final paneRight = tester.getRect(find.text('left')).right;
-      expect(
-        tester.getRect(_fill('Dragged')).left,
-        greaterThanOrEqualTo(paneRight),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final divider = find.bySemanticsLabel('Resize panes');
+    await tester.dragFrom(tester.getCenter(divider), const Offset(200, 0));
+    await tester.pumpAndSettle();
+    final paneRight = tester.getRect(find.text('left')).right;
+    expect(
+      tester.getRect(_fill('Dragged')).left,
+      greaterThanOrEqualTo(paneRight),
+    );
+  });
 
-  testWidgets(
-    'r26: a bottom float with the keyboard open rises above the footer '
-    'beyond it',
-    (tester) async {
-      _view(tester, _phone);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'FloatKeyboard',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomStart,
-                ),
+  testWidgets('a bottom float with the keyboard open rises above the footer '
+      'beyond it', (tester) async {
+    _view(tester, _phone);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'FloatKeyboard',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomStart,
               ),
             ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      // The keyboard (300) is taller than the footer (60): the float
-      // rides above the keyboard plus its own margin, not one footer
-      // height above it (R26 extends N15's rule to floats).
-      final lg = tester.element(find.text('FloatKeyboard')).theme.space.lg;
-      expect(
-        tester.getRect(_fill('FloatKeyboard')).bottom,
-        closeTo(844 - 300 - lg, 1),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    // The keyboard (300) is taller than the footer (60): the float
+    // rides above the keyboard plus its own margin, not one footer
+    // height above it, as a solid notice does.
+    final lg = tester.element(find.text('FloatKeyboard')).theme.space.lg;
+    expect(
+      tester.getRect(_fill('FloatKeyboard')).bottom,
+      closeTo(844 - 300 - lg, 1),
+    );
+  });
 
-  testWidgets(
-    'r26: co05_07/us01/fr02/e10: a bottom float sits above the footer on tablet',
-    (tester) async {
-      _view(tester, _tablet);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'TabletFloat',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomStart,
-                ),
+  testWidgets('a bottom float sits above the footer on tablet', (tester) async {
+    _view(tester, _tablet);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'TabletFloat',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomStart,
               ),
             ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      final lg = tester.element(find.text('TabletFloat')).theme.space.lg;
-      expect(
-        tester.getRect(_fill('TabletFloat')).bottom,
-        closeTo(footerTop - lg, 1),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    final lg = tester.element(find.text('TabletFloat')).theme.space.lg;
+    expect(
+      tester.getRect(_fill('TabletFloat')).bottom,
+      closeTo(footerTop - lg, 1),
+    );
+  });
 
-  testWidgets('co05_07/us01/fr02/e07: a desktop float mirrors the left-pane clearance under '
+  testWidgets('a desktop float mirrors the left-pane clearance under '
       'rtl', (tester) async {
     _view(tester, _desktop);
     await tester.pumpWidget(
@@ -728,7 +693,7 @@ void main() {
     await tester.pumpAndSettle();
     // Under rtl the `left` slot renders at the physically right edge,
     // and `bottomStart` mirrors to that same corner: the float still
-    // clears the pane, now measured from the right (E07).
+    // clears the pane, now measured from the right.
     final paneLeft = tester.getRect(find.text('left')).left;
     expect(
       tester.getRect(_fill('InsideRtl')).right,
@@ -736,7 +701,7 @@ void main() {
     );
   });
 
-  testWidgets('co05_07/us01/fr02/e07: a desktop float stays inside the body, never over the '
+  testWidgets('a desktop float stays inside the body, never over the '
       'right pane', (tester) async {
     _view(tester, _desktop);
     await tester.pumpWidget(
@@ -802,33 +767,31 @@ void main() {
 
   // A route transition moves the page by a paint-time transform, with no
   // layout of the page: its areas must follow once the transition
-  // settles, not keep the transition's first frame (performance I1,
-  // edge I5).
+  // settles, not keep the transition's first frame.
   for (final (name, transitions) in [
     ('Cupertino', const CupertinoPageTransitionsBuilder()),
     ('FadeForwards', const FadeForwardsPageTransitionsBuilder()),
   ]) {
-    testWidgets(
-      'i1/i5: a desktop float on a page pushed through a $name transition '
-      'sits beside the left pane once the transition settles',
-      (tester) async {
-        _view(tester, _desktop);
-        await tester.pumpWidget(
-          _app(
-            _button(
-              'open',
-              (c) => Navigator.of(c).push(
-                _TransitionRoute(
-                  transitions,
-                  builder: (_) => PageLayout(
-                    left: const SizedBox(width: 300, child: Text('left')),
-                    body: _button(
-                      'go',
-                      (b) => b.showToast(
-                        message: 'Pushed',
-                        placement: const StratumToastPlacement.float(
-                          StratumToastCorner.bottomStart,
-                        ),
+    testWidgets('a desktop float on a page pushed through a $name transition '
+        'sits beside the left pane once the transition settles', (
+      tester,
+    ) async {
+      _view(tester, _desktop);
+      await tester.pumpWidget(
+        _app(
+          _button(
+            'open',
+            (c) => Navigator.of(c).push(
+              _TransitionRoute(
+                transitions,
+                builder: (_) => PageLayout(
+                  left: const SizedBox(width: 300, child: Text('left')),
+                  body: _button(
+                    'go',
+                    (b) => b.showToast(
+                      message: 'Pushed',
+                      placement: const StratumToastPlacement.float(
+                        StratumToastCorner.bottomStart,
                       ),
                     ),
                   ),
@@ -836,57 +799,53 @@ void main() {
               ),
             ),
           ),
-        );
-        await tester.tap(find.text('open'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('go'));
-        await tester.pumpAndSettle();
-        // The float's start margin is `space.lg` past the body's left
-        // edge, which is the pane's right edge on this page.
-        final paneRight = tester.getRect(find.text('left')).right;
-        final lg = tester.element(find.text('Pushed')).theme.space.lg;
-        expect(
-          tester.getRect(_fill('Pushed')).left,
-          closeTo(paneRight + lg, 1),
-        );
-      },
-    );
-  }
-
-  testWidgets(
-    'correctness: a height-only window shrink keeps a solid bottom notice '
-    'on the footer, whose offset moved with no layout of its own',
-    (tester) async {
-      _view(tester, _desktop);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'Shrunk',
-                placement: const StratumToastPlacement.solid(
-                  StratumToastEdge.bottom,
-                ),
-              ),
-            ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
-          ),
         ),
       );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
-      // Same width, so the footer's constraints hold and it is never laid
-      // out again; only its offset moves up.
-      tester.view.physicalSize = const Size(1400, 700);
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      expect(tester.getRect(_fill('Shrunk')).bottom, closeTo(footerTop, 1));
-    },
-  );
+      // The float's start margin is `space.lg` past the body's left
+      // edge, which is the pane's right edge on this page.
+      final paneRight = tester.getRect(find.text('left')).right;
+      final lg = tester.element(find.text('Pushed')).theme.space.lg;
+      expect(tester.getRect(_fill('Pushed')).left, closeTo(paneRight + lg, 1));
+    });
+  }
+
+  testWidgets('a height-only window shrink keeps a solid bottom notice '
+      'on the footer, whose offset moved with no layout of its own', (
+    tester,
+  ) async {
+    _view(tester, _desktop);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Shrunk',
+              placement: const StratumToastPlacement.solid(
+                StratumToastEdge.bottom,
+              ),
+            ),
+          ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    // Same width, so the footer's constraints hold and it is never laid
+    // out again; only its offset moves up.
+    tester.view.physicalSize = const Size(1400, 700);
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Shrunk')).bottom, closeTo(footerTop, 1));
+  });
 
   testWidgets(
-    'i3: a push and pop over a two-page shell rebuild neither page once a '
+    'a push and pop over a two-page shell rebuild neither page once a '
     'notice has built',
     (tester) async {
       _view(tester, _phone);
@@ -922,13 +881,13 @@ void main() {
       await tester.pumpAndSettle();
       // The route-status read that picks the current page lives in a leaf
       // under each page, so a push or pop rebuilds that leaf, never the
-      // page (performance I3).
+      // page.
       expect(rebuilds, 0);
     },
   );
 
   // A branch shell keeps every branch's page mounted on one current route;
-  // only the shown branch's page may win (edge I6).
+  // only the shown branch's page may win.
   for (final (name, shell) in [
     (
       'go_router StatefulShellRoute.indexedStack',
@@ -949,7 +908,7 @@ void main() {
           IndexedStack(index: index, children: pages),
     ),
   ]) {
-    testWidgets('i6: a page in a hidden $name branch never wins the host, '
+    testWidgets('a page in a hidden $name branch never wins the host, '
         'even mounted after the shown one', (tester) async {
       _view(tester, _phone);
       late StateSetter setIndex;
@@ -995,7 +954,7 @@ void main() {
   }
 
   testWidgets(
-    'i7: a page with no snack slot publishes each snack style change, and '
+    'a page with no snack slot publishes each snack style change, and '
     'drops a removed one',
     (tester) async {
       _view(tester, _phone);
@@ -1040,7 +999,7 @@ void main() {
   );
 
   for (final direction in TextDirection.values) {
-    testWidgets('correctness 4, edge I11: co05_07/us01/fr02/e07: a desktop top float stays '
+    testWidgets('a desktop top float stays '
         'inside the body, beside the left pane and below the header, under '
         '${direction.name}', (tester) async {
       _view(tester, _desktop);
@@ -1080,87 +1039,81 @@ void main() {
     });
   }
 
-  testWidgets(
-    'edge I2: a bottom float and a solid bottom notice above the footer '
-    'leave the footer under their offset tappable',
-    (tester) async {
-      _view(tester, _phone);
-      var footerTaps = 0;
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button('go', (c) {
-              c
-                ..showToast(message: 'FloatOver')
-                ..showToast(
-                  message: 'SolidOver',
-                  placement: const StratumToastPlacement.solid(
-                    StratumToastEdge.bottom,
-                  ),
-                );
-            }),
-            footer: SizedBox(
-              height: 60,
-              child: TextButton(
-                onPressed: () => footerTaps++,
-                child: const Text('footer'),
-              ),
+  testWidgets('a bottom float and a solid bottom notice above the footer '
+      'leave the footer under their offset tappable', (tester) async {
+    _view(tester, _phone);
+    var footerTaps = 0;
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button('go', (c) {
+            c
+              ..showToast(message: 'FloatOver')
+              ..showToast(
+                message: 'SolidOver',
+                placement: const StratumToastPlacement.solid(
+                  StratumToastEdge.bottom,
+                ),
+              );
+          }),
+          footer: SizedBox(
+            height: 60,
+            child: TextButton(
+              onPressed: () => footerTaps++,
+              child: const Text('footer'),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.text('FloatOver'), findsOneWidget);
-      expect(find.text('SolidOver'), findsOneWidget);
-      await tester.tap(find.text('footer'), warnIfMissed: false);
-      await tester.pump();
-      expect(footerTaps, 1);
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('FloatOver'), findsOneWidget);
+    expect(find.text('SolidOver'), findsOneWidget);
+    await tester.tap(find.text('footer'), warnIfMissed: false);
+    await tester.pump();
+    expect(footerTaps, 1);
+  });
 
-  testWidgets(
-    'edge I2: a desktop float takes no tap beside it, over the pane or the '
-    'body',
-    (tester) async {
-      _view(tester, _desktop);
-      var paneTaps = 0;
-      var bodyTaps = 0;
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            left: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => paneTaps++,
-              child: const SizedBox.expand(child: Text('left')),
-            ),
-            body: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => bodyTaps++,
-              child: const SizedBox.expand(child: Text('body')),
-            ),
+  testWidgets('a desktop float takes no tap beside it, over the pane or the '
+      'body', (tester) async {
+    _view(tester, _desktop);
+    var paneTaps = 0;
+    var bodyTaps = 0;
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          left: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => paneTaps++,
+            child: const SizedBox.expand(child: Text('left')),
+          ),
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => bodyTaps++,
+            child: const SizedBox.expand(child: Text('body')),
           ),
         ),
-      );
-      tester
-          .element(find.text('body'))
-          .showToast(
-            message: 'Beside',
-            placement: const StratumToastPlacement.float(
-              StratumToastCorner.bottomStart,
-            ),
-          );
-      await tester.pumpAndSettle();
-      final notice = tester.getRect(_fill('Beside'));
-      final pane = tester.getRect(find.text('left'));
-      expect(notice.left, greaterThanOrEqualTo(pane.right));
-      await tester.tapAt(Offset(pane.center.dx, notice.center.dy));
-      await tester.tapAt(Offset(notice.right + 100, notice.center.dy));
-      await tester.pump();
-      expect(paneTaps, 1);
-      expect(bodyTaps, 1);
-    },
-  );
+      ),
+    );
+    tester
+        .element(find.text('body'))
+        .showToast(
+          message: 'Beside',
+          placement: const StratumToastPlacement.float(
+            StratumToastCorner.bottomStart,
+          ),
+        );
+    await tester.pumpAndSettle();
+    final notice = tester.getRect(_fill('Beside'));
+    final pane = tester.getRect(find.text('left'));
+    expect(notice.left, greaterThanOrEqualTo(pane.right));
+    await tester.tapAt(Offset(pane.center.dx, notice.center.dy));
+    await tester.tapAt(Offset(notice.right + 100, notice.center.dy));
+    await tester.pump();
+    expect(paneTaps, 1);
+    expect(bodyTaps, 1);
+  });
 
   // A page's route reads move to the page's probe leaf, so a loading cycle
   // or a drawer focus leaves the page free of push and pop rebuilds
@@ -1231,85 +1184,79 @@ void main() {
     expect(await pageRebuildsOverPushAndPop(tester, key), 0);
   });
 
-  testWidgets(
-    'r29: a desktop float sits above the footer, inside the body, beside '
-    'the left pane',
-    (tester) async {
-      _view(tester, _desktop);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            left: const SizedBox(width: 300, child: Text('left')),
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'DesktopFloat',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomEnd,
-                ),
+  testWidgets('a desktop float sits above the footer, inside the body, beside '
+      'the left pane', (tester) async {
+    _view(tester, _desktop);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          left: const SizedBox(width: 300, child: Text('left')),
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'DesktopFloat',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomEnd,
               ),
             ),
-            footer: const SizedBox(height: 60, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      final paneRight = tester.getRect(find.text('left')).right;
-      final lg = tester.element(find.text('DesktopFloat')).theme.space.lg;
-      // R29 extends R26 to desktop: a bottom float rises above the
-      // footer there too, still clear of the left pane (E07).
-      expect(
-        tester.getRect(_fill('DesktopFloat')).bottom,
-        closeTo(footerTop - lg, 1),
-      );
-      expect(
-        tester.getRect(_fill('DesktopFloat')).left,
-        greaterThanOrEqualTo(paneRight),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    final paneRight = tester.getRect(find.text('left')).right;
+    final lg = tester.element(find.text('DesktopFloat')).theme.space.lg;
+    // On desktop a bottom float rises above the footer too, still
+    // clear of the left pane.
+    expect(
+      tester.getRect(_fill('DesktopFloat')).bottom,
+      closeTo(footerTop - lg, 1),
+    );
+    expect(
+      tester.getRect(_fill('DesktopFloat')).left,
+      greaterThanOrEqualTo(paneRight),
+    );
+  });
 
-  testWidgets(
-    'r29: a desktop float with the keyboard open still clears a taller '
-    'footer, the max rule unchanged',
-    (tester) async {
-      _view(tester, _desktop);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 100);
-      addTearDown(tester.view.resetViewInsets);
-      await tester.pumpWidget(
-        _app(
-          PageLayout(
-            body: _button(
-              'go',
-              (c) => c.showToast(
-                message: 'DesktopFloatTallFooter',
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomStart,
-                ),
+  testWidgets('a desktop float with the keyboard open still clears a taller '
+      'footer, the max rule unchanged', (tester) async {
+    _view(tester, _desktop);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'DesktopFloatTallFooter',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.bottomStart,
               ),
             ),
-            footer: const SizedBox(height: 300, child: Text('footer')),
           ),
+          footer: const SizedBox(height: 300, child: Text('footer')),
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final footerTop = tester.getRect(find.text('footer')).top;
-      final lg = tester
-          .element(find.text('DesktopFloatTallFooter'))
-          .theme
-          .space
-          .lg;
-      // The footer (300) outranks the keyboard (100): the max rule still
-      // picks the taller one on desktop (R29 extends N15 to floats).
-      expect(
-        tester.getRect(_fill('DesktopFloatTallFooter')).bottom,
-        closeTo(footerTop - lg, 1),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    final lg = tester
+        .element(find.text('DesktopFloatTallFooter'))
+        .theme
+        .space
+        .lg;
+    // The footer (300) outranks the keyboard (100): the max rule still
+    // picks the taller one on desktop.
+    expect(
+      tester.getRect(_fill('DesktopFloatTallFooter')).bottom,
+      closeTo(footerTop - lg, 1),
+    );
+  });
 }
 
 /// A page route that runs [transitions] whatever the theme's map says.

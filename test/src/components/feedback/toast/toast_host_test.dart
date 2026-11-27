@@ -5,12 +5,11 @@ import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 
-// The Build Gate rows (stratum-audit-widget) that draw the notice's
-// look sit in the plain-look task (M4-T26), which owns the look; this
-// file proves the host's placement, queue, stack, and lifecycle
-// behavior.
+// The accessibility checks that draw the notice's look sit in the plain-look
+// test file, which owns the look; this file proves the host's placement,
+// queue, stack, and lifecycle behavior.
 
-/// A phone-sized test view, logical pixels, reset after the test (P2).
+/// A phone-sized test view, logical pixels, reset after the test.
 void _view(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -54,7 +53,7 @@ Widget _button(String label, void Function(BuildContext) show) => Builder(
 
 /// Calls `context.showToast` from `initState`, so a test can prove a
 /// build-phase call defers past the build instead of crashing
-/// `overlay.insert` (edge finding 4).
+/// `overlay.insert`.
 class _ShowOnMount extends StatefulWidget {
   const new(this.message);
 
@@ -69,7 +68,7 @@ class _ShowOnMountState extends State<_ShowOnMount> {
   void initState() {
     super.initState();
     // No placement: the host, never this caller, reads the window size for
-    // the default, so the call holds in initState too (edge finding I3).
+    // the default, so the call holds in initState too.
     context.showToast(message: widget.message);
   }
 
@@ -103,7 +102,7 @@ Future<void> _show(
 }
 
 void main() {
-  test('co05_07/us01/fr01/e04: default placement by window size', () {
+  test('default placement by window size', () {
     expect(
       defaultToastPlacement(WindowSize.mobile),
       isA<StratumToastFloat>().having(
@@ -130,199 +129,178 @@ void main() {
     );
   });
 
-  testWidgets(
-    'co05_07/us01/s1: a float notice shows in its corner and closes after 4 s',
-    (tester) async {
-      _view(tester, _phone);
-      await _show(
-        tester,
-        ['Saved'],
-        placement: const StratumToastPlacement.float(
-          StratumToastCorner.bottomEnd,
-        ),
-      );
-      expect(find.text('Saved'), findsOneWidget);
-      // Exact edge (N4): the float margin `space.lg` (20) off the right
-      // edge of the phone view.
-      expect(tester.getRect(_fill('Saved')).right, closeTo(390 - 20, 0.5));
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.text('Saved'), findsNothing);
-    },
-  );
+  testWidgets('a float notice shows in its corner and closes after 4 s', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await _show(
+      tester,
+      ['Saved'],
+      placement: const StratumToastPlacement.float(
+        StratumToastCorner.bottomEnd,
+      ),
+    );
+    expect(find.text('Saved'), findsOneWidget);
+    // Exact edge: the float margin `space.lg` (20) off the right
+    // edge of the phone view.
+    expect(tester.getRect(_fill('Saved')).right, closeTo(390 - 20, 0.5));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
+  });
 
-  testWidgets(
-    'co05_07/us01/fr01/e05: no host above throws a FlutterError naming it',
-    (tester) async {
-      late BuildContext context;
-      await tester.pumpWidget(
-        Builder(
-          builder: (c) {
-            context = c;
-            return const SizedBox();
-          },
+  testWidgets('no host above throws a FlutterError naming it', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      Builder(
+        builder: (c) {
+          context = c;
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(
+      () => context.showToast(message: 'x'),
+      throwsA(
+        isA<FlutterError>().having(
+          (e) => e.message,
+          'message',
+          contains('StratumToastHost'),
         ),
-      );
-      expect(
-        () => context.showToast(message: 'x'),
-        throwsA(
-          isA<FlutterError>().having(
-            (e) => e.message,
-            'message',
-            contains('StratumToastHost'),
-          ),
-        ),
-      );
-    },
-  );
+      ),
+    );
+  });
 
-  testWidgets(
-    'co05_07/us01/fr01/e02: review focus 3: a call from a modal route shows above it',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          _button(
-            'open',
-            (c) => showModalLayout<void>(
-              c,
-              builder: (m) => ModalLayout(
-                body: _button(
-                  'notify',
-                  (b) => b.showToast(message: 'From modal'),
-                ),
+  testWidgets('a call from a modal route shows above it', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'open',
+          (c) => showModalLayout<void>(
+            c,
+            builder: (m) => ModalLayout(
+              body: _button(
+                'notify',
+                (b) => b.showToast(message: 'From modal'),
               ),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('notify'));
-      await tester.pumpAndSettle();
-      expect(find.text('From modal'), findsOneWidget);
-      expect(tester.getRect(find.text('From modal')).hasNaN, isFalse);
-      // The notice, not the modal route under it, receives a tap at its
-      // center (N19): the overlay entry sits above every route.
-      final center = tester.getCenter(find.text('From modal'));
-      final target = tester
-          .hitTestOnBinding(center)
-          .path
-          .map((entry) => entry.target)
-          .whereType<RenderObject>()
-          .first;
-      expect(
-        find.text('From modal').evaluate().map((e) => e.findRenderObject()),
-        contains(target),
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(find.text('From modal'), findsOneWidget);
+    expect(tester.getRect(find.text('From modal')).hasNaN, isFalse);
+    // The notice, not the modal route under it, receives a tap at its
+    // center: the overlay entry sits above every route.
+    final center = tester.getCenter(find.text('From modal'));
+    final target = tester
+        .hitTestOnBinding(center)
+        .path
+        .map((entry) => entry.target)
+        .whereType<RenderObject>()
+        .first;
+    expect(
+      find.text('From modal').evaluate().map((e) => e.findRenderObject()),
+      contains(target),
+    );
+  });
 
-  testWidgets(
-    'co05_07/us01/s4: co05_07/us01/fr03/e01: a second solid notice waits for the first',
-    (tester) async {
-      _view(tester, _phone);
-      await _show(tester, [
-        'one',
-        'two',
-      ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
-      expect(find.text('one'), findsOneWidget);
-      expect(find.text('two'), findsNothing);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.text('two'), findsOneWidget);
-    },
-  );
+  testWidgets('a second solid notice waits for the first', (tester) async {
+    _view(tester, _phone);
+    await _show(tester, [
+      'one',
+      'two',
+    ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
+    expect(find.text('one'), findsOneWidget);
+    expect(find.text('two'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('two'), findsOneWidget);
+  });
 
-  testWidgets(
-    'co05_07/us01/s5: co05_07/us01/fr03/e04: a corner stacks 3; a 4th drops the oldest',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          _button('go', (c) {
-            for (final m in ['a', 'b', 'c', 'd']) {
-              c.showToast(message: m);
-            }
-          }),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.text('a'), findsNothing);
-      for (final m in ['b', 'c', 'd']) {
-        expect(find.text(m), findsOneWidget);
-      }
-    },
-  );
+  testWidgets('a corner stacks 3; a 4th drops the oldest', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          for (final m in ['a', 'b', 'c', 'd']) {
+            c.showToast(message: m);
+          }
+        }),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('a'), findsNothing);
+    for (final m in ['b', 'c', 'd']) {
+      expect(find.text(m), findsOneWidget);
+    }
+  });
 
-  testWidgets(
-    'co05_07/us01/fr03/e05 r25: the newest bottom-corner notice sits nearest the edge',
-    (tester) async {
-      _view(tester, _phone);
-      await _show(tester, ['old', 'new']);
-      final oldBottom = tester.getRect(find.text('old')).bottom;
-      final newBottom = tester.getRect(find.text('new')).bottom;
-      // R25: the newest lands closest to the anchored bottom edge.
-      expect(newBottom, greaterThan(oldBottom));
-    },
-  );
+  testWidgets('the newest bottom-corner notice sits nearest the edge', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await _show(tester, ['old', 'new']);
+    final oldBottom = tester.getRect(find.text('old')).bottom;
+    final newBottom = tester.getRect(find.text('new')).bottom;
+    // The newest lands closest to the anchored bottom edge.
+    expect(newBottom, greaterThan(oldBottom));
+  });
 
-  testWidgets(
-    'co05_07/us01/s3: co05_07/us01/fr02/e04: a solid top notice runs under the status bar, its text below',
-    (tester) async {
-      _view(tester, _phone);
-      _bars(tester, const FakeViewPadding(top: 44));
-      await _show(tester, [
-        'Top',
-      ], placement: const StratumToastPlacement.solid(StratumToastEdge.top));
-      expect(tester.getRect(find.text('Top')).top, greaterThanOrEqualTo(44));
-      expect(tester.getRect(_fill('Top')).top, 0);
-      expect(tester.getRect(_fill('Top')).width, 390);
-    },
-  );
+  testWidgets('a solid top notice runs under the status bar, its text below', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    _bars(tester, const FakeViewPadding(top: 44));
+    await _show(tester, [
+      'Top',
+    ], placement: const StratumToastPlacement.solid(StratumToastEdge.top));
+    expect(tester.getRect(find.text('Top')).top, greaterThanOrEqualTo(44));
+    expect(tester.getRect(_fill('Top')).top, 0);
+    expect(tester.getRect(_fill('Top')).width, 390);
+  });
 
-  testWidgets(
-    'co05_07/us01/s14: co05_07/us01/fr02/e06: a bottom notice rides above the keyboard',
-    (tester) async {
-      _view(tester, _phone);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await _show(tester, ['Up']);
-      expect(
-        tester.getRect(find.text('Up')).bottom,
-        lessThanOrEqualTo(844 - 300),
-      );
-    },
-  );
+  testWidgets('a bottom notice rides above the keyboard', (tester) async {
+    _view(tester, _phone);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await _show(tester, ['Up']);
+    expect(
+      tester.getRect(find.text('Up')).bottom,
+      lessThanOrEqualTo(844 - 300),
+    );
+  });
 
-  testWidgets(
-    'co05_07/us01/s16: co05_07/us01/fr02/e01: RTL puts bottom start on the right',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          _button(
-            'go',
-            (c) => c.showToast(
-              message: 'Start',
-              placement: const StratumToastPlacement.float(
-                StratumToastCorner.bottomStart,
-              ),
+  testWidgets('RTL puts bottom start on the right', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Start',
+            placement: const StratumToastPlacement.float(
+              StratumToastCorner.bottomStart,
             ),
           ),
-          direction: TextDirection.rtl,
         ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      // Exact edge (N4): bottom start under RTL is the bottom right
-      // corner, the float margin off the right edge.
-      expect(tester.getRect(_fill('Start')).right, closeTo(390 - 20, 0.5));
-      expect(tester.getRect(_fill('Start')).left, closeTo(20, 0.5));
-    },
-  );
+        direction: TextDirection.rtl,
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    // Exact edge: bottom start under RTL is the bottom right
+    // corner, the float margin off the right edge.
+    expect(tester.getRect(_fill('Start')).right, closeTo(390 - 20, 0.5));
+    expect(tester.getRect(_fill('Start')).left, closeTo(20, 0.5));
+  });
 
-  testWidgets('n1: a remounted host shows again at the same corner', (
+  testWidgets('a remounted host shows again at the same corner', (
     tester,
   ) async {
     _view(tester, _phone);
@@ -346,10 +324,10 @@ void main() {
       ),
     );
     expect(find.text('second'), findsOneWidget);
-    // Green teardown proves no timer outlived the first host (N1).
+    // Green teardown proves no timer outlived the first host.
   });
 
-  testWidgets('n23: the host builds no second wrapper above an app one', (
+  testWidgets('the host builds no second wrapper above an app one', (
     tester,
   ) async {
     _view(tester, _phone);
@@ -368,7 +346,7 @@ void main() {
     );
   });
 
-  testWidgets('fo05/us04/fr02, n23: under an app wrapper above the app, a '
+  testWidgets('under an app wrapper above the app, a '
       'customStyle with .at() overrides resolves for the window size', (
     tester,
   ) async {
@@ -400,127 +378,119 @@ void main() {
     expect(surface.style?.backgroundColor, black);
   });
 
-  testWidgets(
-    'co05_07/us01/fr02/e06: a solid bottom notice rides above the keyboard',
-    (tester) async {
-      _view(tester, _phone);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await _show(tester, [
-        'Up solid',
-      ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
-      expect(
-        tester.getRect(_fill('Up solid')).bottom,
-        lessThanOrEqualTo(844 - 300),
-      );
-    },
-  );
+  testWidgets('a solid bottom notice rides above the keyboard', (tester) async {
+    _view(tester, _phone);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await _show(tester, [
+      'Up solid',
+    ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
+    expect(
+      tester.getRect(_fill('Up solid')).bottom,
+      lessThanOrEqualTo(844 - 300),
+    );
+  });
 
-  testWidgets(
-    'edge i2: a float notice width follows a window widened while it shows',
-    (tester) async {
-      // A narrow first show freezes a small cap (320 = 360 - 2*lg) if the
-      // width lives in toastification's config; widening past the token's
-      // own cap (430 = 480 - 2*lg) must still grow the rendered width, or
-      // the viewport-clamped frozen value would mask a narrower resize.
-      _view(tester, const Size(360, 844));
-      await _show(
-        tester,
-        ['Wide'],
-        placement: const StratumToastPlacement.float(
-          StratumToastCorner.bottomCenter,
+  testWidgets('a float notice width follows a window widened while it shows', (
+    tester,
+  ) async {
+    // A narrow first show freezes a small cap (320 = 360 - 2*lg) if the
+    // width lives in toastification's config; widening past the token's
+    // own cap (430 = 480 - 2*lg) must still grow the rendered width, or
+    // the viewport-clamped frozen value would mask a narrower resize.
+    _view(tester, const Size(360, 844));
+    await _show(
+      tester,
+      ['Wide'],
+      placement: const StratumToastPlacement.float(
+        StratumToastCorner.bottomCenter,
+      ),
+    );
+    final narrowWidth = tester.getRect(_fill('Wide')).width;
+    _view(tester, const Size(800, 844));
+    await tester.pump();
+    expect(tester.getRect(_fill('Wide')).width, greaterThan(narrowWidth));
+  });
+
+  testWidgets('a nested host dispose does not freeze the outer host', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            _button('outer', (c) => c.showToast(message: 'Outer')),
+            StratumToastHost(
+              child: _button('inner', (c) => c.showToast(message: 'Inner')),
+            ),
+          ],
         ),
-      );
-      final narrowWidth = tester.getRect(_fill('Wide')).width;
-      _view(tester, const Size(800, 844));
-      await tester.pump();
-      expect(tester.getRect(_fill('Wide')).width, greaterThan(narrowWidth));
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('outer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Outer'), findsOneWidget);
+    // Unmount the inner host only; the outer host and its notice stay.
+    await tester.pumpWidget(
+      _app(_button('outer', (c) => c.showToast(message: 'Outer'))),
+    );
+    await tester.pump();
+    expect(find.text('Outer'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Outer'), findsNothing);
+  });
 
-  testWidgets(
-    'edge minor 3: a nested host dispose does not freeze the outer host',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          Column(
-            children: [
-              _button('outer', (c) => c.showToast(message: 'Outer')),
-              StratumToastHost(
-                child: _button('inner', (c) => c.showToast(message: 'Inner')),
-              ),
-            ],
-          ),
-        ),
-      );
-      await tester.tap(find.text('outer'));
-      await tester.pumpAndSettle();
-      expect(find.text('Outer'), findsOneWidget);
-      // Unmount the inner host only; the outer host and its notice stay.
-      await tester.pumpWidget(
-        _app(_button('outer', (c) => c.showToast(message: 'Outer'))),
-      );
-      await tester.pump();
-      expect(find.text('Outer'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.text('Outer'), findsNothing);
-    },
-  );
+  testWidgets('a showToast call from initState defers past the build phase', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(_app(const _ShowOnMount('OnMount')));
+    await tester.pumpAndSettle();
+    expect(find.text('OnMount'), findsOneWidget);
+  });
 
-  testWidgets(
-    'edge minor 4: a showToast call from initState defers past the build phase',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(_app(const _ShowOnMount('OnMount')));
-      await tester.pumpAndSettle();
-      expect(find.text('OnMount'), findsOneWidget);
-    },
-  );
+  testWidgets('three solid notices show one after another in call order', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await _show(tester, [
+      'one',
+      'two',
+      'three',
+    ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
+    expect(find.text('one'), findsOneWidget);
+    expect(find.text('two'), findsNothing);
+    expect(find.text('three'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('one'), findsNothing);
+    expect(find.text('two'), findsOneWidget);
+    expect(find.text('three'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('two'), findsNothing);
+    expect(find.text('three'), findsOneWidget);
+  });
 
-  testWidgets(
-    'fr03/e02: three solid notices show one after another in call order',
-    (tester) async {
-      _view(tester, _phone);
-      await _show(tester, [
-        'one',
-        'two',
-        'three',
-      ], placement: const StratumToastPlacement.solid(StratumToastEdge.bottom));
-      expect(find.text('one'), findsOneWidget);
-      expect(find.text('two'), findsNothing);
-      expect(find.text('three'), findsNothing);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.text('one'), findsNothing);
-      expect(find.text('two'), findsOneWidget);
-      expect(find.text('three'), findsNothing);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.text('two'), findsNothing);
-      expect(find.text('three'), findsOneWidget);
-    },
-  );
+  testWidgets('the newest top-corner notice sits nearest the edge', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await _show(
+      tester,
+      ['old', 'new'],
+      placement: const StratumToastPlacement.float(
+        StratumToastCorner.topCenter,
+      ),
+    );
+    final oldTop = tester.getRect(find.text('old')).top;
+    final newTop = tester.getRect(find.text('new')).top;
+    // Mirrored: at a top corner, the newest lands nearest the edge.
+    expect(newTop, lessThan(oldTop));
+  });
 
-  testWidgets(
-    'fr03/e03 e05 top half: the newest top-corner notice sits nearest the edge',
-    (tester) async {
-      _view(tester, _phone);
-      await _show(
-        tester,
-        ['old', 'new'],
-        placement: const StratumToastPlacement.float(
-          StratumToastCorner.topCenter,
-        ),
-      );
-      final oldTop = tester.getRect(find.text('old')).top;
-      final newTop = tester.getRect(find.text('new')).top;
-      // R25 mirrored: at a top corner, the newest lands nearest the edge.
-      expect(newTop, lessThan(oldTop));
-    },
-  );
-
-  testWidgets('co05_07/us01/fr04: a manual close runs the same bookkeeping as the timer, so '
+  testWidgets('a manual close runs the same bookkeeping as the timer, so '
       'a queued solid notice can show', (tester) async {
     _view(tester, _phone);
     final handle = tester.ensureSemantics();
@@ -556,7 +526,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('fr03: a manual close frees its corner, so a later show needs no '
+  testWidgets('a manual close frees its corner, so a later show needs no '
       'extra eviction', (tester) async {
     _view(tester, _phone);
     final handle = tester.ensureSemantics();
@@ -600,127 +570,116 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets(
-    'fix-t26b: fr03: a bare showToast with no gesture still reaches a '
-    'float corner with live entries',
-    (tester) async {
-      _view(tester, _phone);
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _app(
-          _button('go', (c) {
-            for (final m in ['a', 'b', 'c']) {
-              c.showToast(message: m);
-            }
-          }),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      for (final m in ['a', 'b', 'c']) {
-        expect(find.text(m), findsOneWidget);
-      }
-      // No tap, no setState: an async callback's own call (fix-t26b), on a
-      // float corner that already holds 3 live entries.
-      final context = tester.element(find.text('go'));
-      unawaited(Future<void>.microtask(() => context.showToast(message: 'd')));
-      await tester.pumpAndSettle();
-      for (final m in ['b', 'c', 'd']) {
-        expect(find.text(m), findsOneWidget);
-      }
-      expect(find.text('a'), findsNothing);
-      handle.dispose();
-    },
-  );
+  testWidgets('a bare showToast with no gesture still reaches a '
+      'float corner with live entries', (tester) async {
+    _view(tester, _phone);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          for (final m in ['a', 'b', 'c']) {
+            c.showToast(message: m);
+          }
+        }),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    for (final m in ['a', 'b', 'c']) {
+      expect(find.text(m), findsOneWidget);
+    }
+    // No tap, no setState: an async callback's own call, on a
+    // float corner that already holds 3 live entries.
+    final context = tester.element(find.text('go'));
+    unawaited(Future<void>.microtask(() => context.showToast(message: 'd')));
+    await tester.pumpAndSettle();
+    for (final m in ['b', 'c', 'd']) {
+      expect(find.text(m), findsOneWidget);
+    }
+    expect(find.text('a'), findsNothing);
+    handle.dispose();
+  });
 
-  testWidgets(
-    'fix-t26b: a bare showToast with no gesture, from a Future callback, '
-    'lands on a corner that already has a live entry',
-    (tester) async {
-      _view(tester, _phone);
-      late BuildContext ctx;
-      await tester.pumpWidget(
-        _app(
-          Builder(
-            builder: (c) {
-              ctx = c;
-              return const SizedBox();
-            },
-          ),
+  testWidgets('a bare showToast with no gesture, from a Future callback, '
+      'lands on a corner that already has a live entry', (tester) async {
+    _view(tester, _phone);
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
         ),
-      );
-      ctx.showToast(message: 'first');
-      await tester.pumpAndSettle();
-      expect(find.text('first'), findsOneWidget);
-      // No tap, no setState: an async callback's own call (an await then
-      // show, a timer, a stream event all reach this same path), on a
-      // corner whose overlay entry already exists, must still flush
-      // toastification's post-frame insert (fix-t26b).
-      unawaited(Future<void>.microtask(() => ctx.showToast(message: 'second')));
-      await tester.pumpAndSettle();
-      expect(find.text('second'), findsOneWidget);
-    },
-  );
+      ),
+    );
+    ctx.showToast(message: 'first');
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsOneWidget);
+    // No tap, no setState: an async callback's own call (an await then
+    // show, a timer, a stream event all reach this same path), on a
+    // corner whose overlay entry already exists, must still flush
+    // toastification's post-frame insert.
+    unawaited(Future<void>.microtask(() => ctx.showToast(message: 'second')));
+    await tester.pumpAndSettle();
+    expect(find.text('second'), findsOneWidget);
+  });
 
-  testWidgets(
-    'fr03/e04 second half: a 4th show at one corner leaves another untouched',
-    (tester) async {
-      _view(tester, _phone);
-      await tester.pumpWidget(
-        _app(
-          _button('go', (c) {
-            for (final m in ['a', 'b', 'c', 'd']) {
-              c.showToast(
-                message: m,
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomCenter,
-                ),
-              );
-            }
+  testWidgets('a 4th show at one corner leaves another untouched', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          for (final m in ['a', 'b', 'c', 'd']) {
             c.showToast(
-              message: 'top',
+              message: m,
               placement: const StratumToastPlacement.float(
-                StratumToastCorner.topCenter,
+                StratumToastCorner.bottomCenter,
               ),
             );
-          }),
-        ),
-      );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(find.text('a'), findsNothing);
-      for (final m in ['b', 'c', 'd']) {
-        expect(find.text(m), findsOneWidget);
-      }
-      expect(find.text('top'), findsOneWidget);
-    },
-  );
+          }
+          c.showToast(
+            message: 'top',
+            placement: const StratumToastPlacement.float(
+              StratumToastCorner.topCenter,
+            ),
+          );
+        }),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('a'), findsNothing);
+    for (final m in ['b', 'c', 'd']) {
+      expect(find.text(m), findsOneWidget);
+    }
+    expect(find.text('top'), findsOneWidget);
+  });
 
-  // Final fix wave A: review-final-m4 correctness 1, 7; edge I3, M3;
-  // performance 2, 4, 5; security S1.
+  testWidgets('a manual close shows the queued solid '
+      'notice even when the 50 ms overlay teardown lands between its frames', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    final handle = tester.ensureSemantics();
+    await _show(tester, ['one', 'two'], placement: _solidBottom);
+    expect(find.text('one'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Close'));
+    // Frame by frame, never 100 ms steps: toastification tears an emptied
+    // overlay entry down 50 ms after the close, between the two frames a
+    // reused entry needs for its post-frame add.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+    expect(find.text('one'), findsNothing);
+    expect(find.text('two'), findsOneWidget);
+    handle.dispose();
+  });
 
-  testWidgets(
-    'co05_07/us01/fr03/e01: performance 2: a manual close shows the queued solid '
-    'notice even when the 50 ms overlay teardown lands between its frames',
-    (tester) async {
-      _view(tester, _phone);
-      final handle = tester.ensureSemantics();
-      await _show(tester, ['one', 'two'], placement: _solidBottom);
-      expect(find.text('one'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Close'));
-      // Frame by frame, never 100 ms steps: toastification tears an emptied
-      // overlay entry down 50 ms after the close, between the two frames a
-      // reused entry needs for its post-frame add.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pumpAndSettle();
-      expect(find.text('one'), findsNothing);
-      expect(find.text('two'), findsOneWidget);
-      handle.dispose();
-    },
-  );
-
-  testWidgets('co05_07/us01/fr03/e02: performance 2: under reduced motion a timer close shows '
+  testWidgets('under reduced motion a timer close shows '
       'the queued solid notice, stepped frame by frame', (tester) async {
     _view(tester, _phone);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -748,7 +707,7 @@ void main() {
     expect(find.text('two'), findsOneWidget);
   });
 
-  testWidgets('co05_07/us01/fr03/e02: correctness 7, edge M3: a second close of one notice '
+  testWidgets('a second close of one notice '
       'never shows two solid notices at once', (tester) async {
     _view(tester, _phone);
     await tester.pumpWidget(
@@ -779,7 +738,7 @@ void main() {
     expect(find.text('three'), findsNothing);
   });
 
-  testWidgets('co05_07/us01/fr01: correctness 1, edge I3: a show from a post-frame callback '
+  testWidgets('a show from a post-frame callback '
       'requests the frame that lands it', (tester) async {
     _view(tester, _phone);
     late BuildContext ctx;
@@ -805,7 +764,7 @@ void main() {
     expect(find.text('PostFrame'), findsOneWidget);
   });
 
-  testWidgets('co05_07/us01/fr01/e04: performance 5: the default placement leaves the caller '
+  testWidgets('the default placement leaves the caller '
       'independent of the window size', (tester) async {
     _view(tester, _phone);
     var builds = 0;
@@ -832,7 +791,7 @@ void main() {
     expect(builds, before);
   });
 
-  testWidgets('co05_07/us01/fr02: performance 4: a keyboard change rebuilds no host builder '
+  testWidgets('a keyboard change rebuilds no host builder '
       'while a float notice shows', (tester) async {
     _view(tester, _phone);
     await _show(tester, ['Float']);
@@ -851,35 +810,34 @@ void main() {
     expect(hostRebuilds, 0);
   });
 
-  testWidgets(
-    'security S1: a second root host beside the first fails in debug, since '
-    'toastification keeps one wrapper and its managers per process',
-    (tester) async {
-      await tester.pumpWidget(
-        const ToastificationWrapper(
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(
-              children: [
-                Expanded(child: StratumToastHost(child: SizedBox())),
-                Expanded(child: StratumToastHost(child: SizedBox())),
-              ],
-            ),
+  testWidgets('a second root host beside the first fails in debug, since '
+      'toastification keeps one wrapper and its managers per process', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ToastificationWrapper(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            children: [
+              Expanded(child: StratumToastHost(child: SizedBox())),
+              Expanded(child: StratumToastHost(child: SizedBox())),
+            ],
           ),
         ),
-      );
-      expect(
-        tester.takeException(),
-        isA<FlutterError>().having(
-          (e) => e.message,
-          'message',
-          contains('one root StratumToastHost'),
-        ),
-      );
-    },
-  );
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<FlutterError>().having(
+        (e) => e.message,
+        'message',
+        contains('one root StratumToastHost'),
+      ),
+    );
+  });
 
-  testWidgets('correctness 2: co05_07/us01/fr06/e04: an app builder look takes the width cap '
+  testWidgets('an app builder look takes the width cap '
       'and the corner of every float placement', (tester) async {
     const window = Size(1400, 900);
     _view(tester, window);
@@ -929,21 +887,18 @@ void main() {
     }
   });
 
-  testWidgets(
-    'edge M1: a bottom float above the keyboard counts the home indicator '
-    'once',
-    (tester) async {
-      _view(tester, _phone);
-      // The keyboard covers the home indicator: the inset stays in
-      // viewPadding while padding drops to zero.
-      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await _show(tester, ['Once']);
-      final lg = tester.element(find.text('Once')).theme.space.lg;
-      expect(
-        tester.getRect(_fill('Once')).bottom,
-        closeTo(_phone.height - 300 - lg, 0.5),
-      );
-    },
-  );
+  testWidgets('a bottom float above the keyboard counts the home indicator '
+      'once', (tester) async {
+    _view(tester, _phone);
+    // The keyboard covers the home indicator: the inset stays in
+    // viewPadding while padding drops to zero.
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await _show(tester, ['Once']);
+    final lg = tester.element(find.text('Once')).theme.space.lg;
+    expect(
+      tester.getRect(_fill('Once')).bottom,
+      closeTo(_phone.height - 300 - lg, 0.5),
+    );
+  });
 }
