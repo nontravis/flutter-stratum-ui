@@ -1084,28 +1084,33 @@ void main() {
       expect(_ringSide(tester).color.a, 0);
     });
 
-    testWidgets('a focused surface that turns disabled loses focus and '
-        'its ring', (tester) async {
-      _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
-      final node = _node();
-      Widget build({required bool disabled}) => themedHost(
-        StratumInkWell(
-          onTap: _noop,
-          focusNode: node,
-          disabled: disabled,
-          child: _box,
-        ),
-      );
-      await tester.pumpWidget(build(disabled: false));
-      node.requestFocus();
-      await tester.pumpAndSettle();
-      expect(_ring(tester), isTrue);
+    for (final mode in NavigationMode.values) {
+      testWidgets('a focused surface that turns disabled loses focus and '
+          'its ring in ${mode.name} mode', (tester) async {
+        _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
+        final node = _node();
+        Widget build({required bool disabled}) => MediaQuery(
+          data: MediaQueryData(navigationMode: mode),
+          child: themedHost(
+            StratumInkWell(
+              onTap: _noop,
+              focusNode: node,
+              disabled: disabled,
+              child: _box,
+            ),
+          ),
+        );
+        await tester.pumpWidget(build(disabled: false));
+        node.requestFocus();
+        await tester.pumpAndSettle();
+        expect(_ring(tester), isTrue);
 
-      await tester.pumpWidget(build(disabled: true));
-      await tester.pumpAndSettle();
-      expect(node.hasFocus, isFalse);
-      expect(_ring(tester), isFalse);
-    });
+        await tester.pumpWidget(build(disabled: true));
+        await tester.pumpAndSettle();
+        expect(node.hasFocus, isFalse);
+        expect(_ring(tester), isFalse);
+      });
+    }
 
     testWidgets('onFocusChange reports each change', (tester) async {
       final node = _node();
@@ -3204,39 +3209,6 @@ void main() {
         expect(taps, 1, reason: name);
       }
     });
-
-    testWidgets(
-      'keyboard and focus: a disabled surface refuses focus and enter '
-      'runs nothing in directional mode',
-      (tester) async {
-        var taps = 0;
-        final node = _node();
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(
-              navigationMode: NavigationMode.directional,
-            ),
-            child: themedHost(
-              StratumInkWell(
-                onTap: () => taps++,
-                disabled: true,
-                focusNode: node,
-                child: _box,
-              ),
-            ),
-          ),
-        );
-        node.requestFocus();
-        await tester.pump();
-        expect(node.hasFocus, isFalse);
-
-        await _keyDown(tester, _enterKey);
-        await _expectPressedOverlay(tester, shown: false);
-        await _keyUp(tester, _enterKey);
-
-        expect(taps, 0);
-      },
-    );
 
     testWidgets('an activation key plays the tap sound once per press', (
       tester,

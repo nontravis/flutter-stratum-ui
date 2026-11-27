@@ -147,7 +147,14 @@ void main() {
     await tester.pump();
     expect(first.hasPrimaryFocus, isTrue);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.arrowDown,
+      physicalKey: PhysicalKeyboardKey.arrowDown,
+    );
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.arrowDown,
+      physicalKey: PhysicalKeyboardKey.arrowDown,
+    );
     await tester.pump();
 
     expect(last.hasPrimaryFocus, isTrue);
