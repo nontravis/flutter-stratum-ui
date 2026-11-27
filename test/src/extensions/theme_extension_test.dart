@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('BorderExtension', () {
-    test('fo05/us06/s1, fo05/us06/s2, fo05/us06/fr01: a Border with sides of '
+    test('a Border with sides of '
         'width 1, 2, 3, 4 '
         'has maxWidth 4; copy(color: c, width: w) replaces that field on all '
         "four sides while an omitted field keeps each side's own value", () {
@@ -50,7 +50,7 @@ void main() {
   });
 
   group('BorderRadiusGeometryExtension', () {
-    test('fo05/us06/fr02: a BorderRadius with corners 2, 4, 6, 8 has maxRadius '
+    test('a BorderRadius with corners 2, 4, 6, 8 has maxRadius '
         '8; a uniform radius built by applying a caller function to that max '
         'gives every corner the mapped value', () {
       const radius = BorderRadius.only(

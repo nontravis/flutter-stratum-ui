@@ -9,12 +9,11 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 /// Runs every test of the package with a Google Fonts family lookup that
 /// answers the bare family name and starts no fetch, and a fresh in-memory
 /// `shared_preferences` platform store so one test's writes never leak into
-/// the next (fo10/us06/fr01).
+/// the next.
 ///
-/// The package default theme names its fonts as Google fonts (FO-02 US-07
-/// FR-01 E06), and `GoogleFonts.getFont` would load each one over HTTP. A
-/// test that checks the lookup replaces it and restores this fake in
-/// `tearDown`.
+/// The package default theme names its fonts as Google fonts, and
+/// `GoogleFonts.getFont` would load each one over HTTP. A test that checks
+/// the lookup replaces it and restores this fake in `tearDown`.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   GoogleFontsLookup.family = (name, {required weight, required style}) => name;
   ThemeParse.run = (base, layers) async => parseThemeValues(

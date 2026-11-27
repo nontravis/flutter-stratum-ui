@@ -66,18 +66,14 @@ void main() {
     transitions: transitionsOf(ScreenTransitionType.fade),
   );
 
-  testWidgets("fo05/us05/s9: the page shows its own type over the theme's", (
-    tester,
-  ) async {
+  testWidgets("the page shows its own type over the theme's", (tester) async {
     await _open(tester, fadeTheme, ScreenTransitionType.rightToLeft);
 
     expect(_above(SlideTransition), findsOneWidget);
     expect(_above(FadeTransition), findsNothing);
   });
 
-  testWidgets("fo05/us05/fr05: the route takes the theme's slow level", (
-    tester,
-  ) async {
+  testWidgets("the route takes the theme's slow level", (tester) async {
     await _open(tester, fadeTheme, ScreenTransitionType.rightToLeft);
     final route = ModalRoute.of(tester.element(_page))!;
 
@@ -88,7 +84,7 @@ void main() {
     );
   });
 
-  testWidgets('fo05/us05/fr05/e02: none shows the page at once, in push and '
+  testWidgets('none shows the page at once, in push and '
       'pop', (tester) async {
     await _open(tester, fadeTheme, ScreenTransitionType.none);
 
@@ -102,21 +98,18 @@ void main() {
     expect(_above(SlideTransition), findsNothing);
   });
 
-  testWidgets(
-    'fo05/us05/fr05/e02: a pop of a none page leaves it gone after one '
-    'pump',
-    (tester) async {
-      await _open(tester, fadeTheme, ScreenTransitionType.none);
+  testWidgets('a pop of a none page leaves it gone after one '
+      'pump', (tester) async {
+    await _open(tester, fadeTheme, ScreenTransitionType.none);
 
-      await tester.pumpWidget(_app(fadeTheme, const [_home]));
-      await tester.pump();
+    await tester.pumpWidget(_app(fadeTheme, const [_home]));
+    await tester.pump();
 
-      expect(_page, findsNothing);
-    },
-  );
+    expect(_page, findsNothing);
+  });
 
   for (final signal in ['disableAnimations', 'reduceMotion']) {
-    testWidgets('fo05/us05/fr03, nfr-u03: under $signal rightToLeft shows the '
+    testWidgets('reduced motion: under $signal rightToLeft shows the '
         'page at once', (tester) async {
       if (signal == 'reduceMotion') {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -137,7 +130,7 @@ void main() {
     });
   }
 
-  group('ruling R10: a type that needs a caller input', () {
+  group('a type that needs a caller input', () {
     testWidgets('scale grows from the center and never throws', (tester) async {
       await _open(tester, fadeTheme, ScreenTransitionType.scale);
 
@@ -155,28 +148,23 @@ void main() {
       expect(_above(SlideTransition), findsWidgets);
     });
 
-    testWidgets(
-      'fo05/us05/fr05: rotate grows from the center and never throws',
-      (tester) async {
-        await _open(tester, fadeTheme, ScreenTransitionType.rotate);
-
-        expect(tester.takeException(), isNull);
-        expect(
-          tester
-              .widget<RotationTransition>(_above(RotationTransition))
-              .alignment,
-          Alignment.center,
-        );
-        expect(
-          tester.widget<ScaleTransition>(_above(ScaleTransition)).alignment,
-          Alignment.center,
-        );
-      },
-    );
-
-    testWidgets('fo05/us05/fr05: size grows from the center and never throws', (
+    testWidgets('rotate grows from the center and never throws', (
       tester,
     ) async {
+      await _open(tester, fadeTheme, ScreenTransitionType.rotate);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.widget<RotationTransition>(_above(RotationTransition)).alignment,
+        Alignment.center,
+      );
+      expect(
+        tester.widget<ScaleTransition>(_above(ScaleTransition)).alignment,
+        Alignment.center,
+      );
+    });
+
+    testWidgets('size grows from the center and never throws', (tester) async {
       await _open(tester, fadeTheme, ScreenTransitionType.size);
 
       expect(tester.takeException(), isNull);
@@ -189,9 +177,7 @@ void main() {
       expect(tester.widget<Align>(outer).alignment, Alignment.center);
     });
 
-    testWidgets('fo05/us05/fr05: leftToRightJoined never throws', (
-      tester,
-    ) async {
+    testWidgets('leftToRightJoined never throws', (tester) async {
       await _open(tester, fadeTheme, ScreenTransitionType.leftToRightJoined);
 
       expect(tester.takeException(), isNull);
@@ -199,7 +185,7 @@ void main() {
     });
   });
 
-  group('fo05/us05/fr01: the page below a new page', () {
+  group('the page below a new page', () {
     /// The left edge of the page keyed [key].
     double dxOf(WidgetTester tester, String key) =>
         tester.getTopLeft(find.byKey(ValueKey(key))).dx;
@@ -289,7 +275,7 @@ void main() {
     });
   });
 
-  group('fo05/us05/fr01: a page below a translucent route', () {
+  group('a page below a translucent route', () {
     /// Shows [type]'s page settled over the home page, then pushes a
     /// cupertino [PageTransition] of [opaque] over it and pumps 100 ms in.
     Future<void> cover(

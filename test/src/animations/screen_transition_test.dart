@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../components/common/fakes/fake_stratum_theme.dart';
 
 /// Every type a switch in place takes: each type but the two that hand
-/// their motion to a Flutter page transition (FO-03 US-12 FR-04 E01).
+/// their motion to a Flutter page transition.
 final List<ScreenTransitionType> _inPlaceTypes = [
   for (final type in ScreenTransitionType.values)
     if (flutterTransitionsBuilder(type, TargetPlatform.android) == null) type,
@@ -51,7 +51,7 @@ Rect _seen(WidgetTester tester) {
 }
 
 void main() {
-  group('fo03/us12/fr04: a switch in place, with no route', () {
+  group('a switch in place, with no route', () {
     test('takes every type but platform and cupertino', () {
       expect(_inPlaceTypes, hasLength(ScreenTransitionType.values.length - 2));
       expect(
@@ -66,7 +66,7 @@ void main() {
     });
 
     for (final type in _inPlaceTypes) {
-      testWidgets('us12/fr04/e03, nfr-u03: under reduced motion $type halfway '
+      testWidgets('reduced motion: $type halfway '
           'in shows the page where it ends, unscaled', (tester) async {
         await tester.pumpWidget(
           _inPlace(type, const AlwaysStoppedAnimation(0.5), reduced: true),
@@ -82,7 +82,7 @@ void main() {
       ScreenTransitionType.fadeThrough,
       ScreenTransitionType.sharedAxisHorizontal,
     ]) {
-      testWidgets('us12/fr04: with full motion $type a quarter in moves or '
+      testWidgets('with full motion $type a quarter in moves or '
           'scales the page', (tester) async {
         await tester.pumpWidget(
           _inPlace(type, const AlwaysStoppedAnimation(0.25)),
@@ -92,7 +92,7 @@ void main() {
       });
     }
 
-    testWidgets('us12/fr04/e02: none shows the page at once', (tester) async {
+    testWidgets('none shows the page at once', (tester) async {
       await tester.pumpWidget(
         _inPlace(ScreenTransitionType.none, kAlwaysDismissedAnimation),
       );
@@ -104,7 +104,7 @@ void main() {
       ScreenTransitionType.platform,
       ScreenTransitionType.cupertino,
     ]) {
-      testWidgets('us12/fr04/e01: $type asserts a route', (tester) async {
+      testWidgets('$type asserts a route', (tester) async {
         await tester.pumpWidget(
           _inPlace(type, const AlwaysStoppedAnimation(0.5)),
         );

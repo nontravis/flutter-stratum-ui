@@ -88,7 +88,7 @@ class _NoOpRouteInformationParser extends RouteInformationParser<Object> {
 }
 
 /// A `RouterDelegate` whose page stack grows with [push], for the
-/// `MaterialApp.router` test that pushes a second page (us13/fr02).
+/// `MaterialApp.router` test that pushes a second page.
 class _StackRouterDelegate extends RouterDelegate<Object>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
   List<Page<void>> _pages = const [
@@ -118,75 +118,56 @@ class _StackRouterDelegate extends RouterDelegate<Object>
 void main() {
   setUp(ThemeFontLoader.reset);
 
-  // NFR-U06 is not n/a: it gets its own test below ("NFR-U06: the
-  // wrapper adds no node"), per SKILL.md:81's "owns no node" rule. Every
-  // other Build Gate row the US-13 block answers n/a, each quoted
-  // verbatim from USER_STORY.md:63-81:
-  // - NFR-U02: "n/a: the wrapper holds no focusable node of its own."
-  // - NFR-U09: "n/a: the wrapper handles no gesture of its own."
-  // - NFR-U03: "n/a: the wrapper runs no animation of its own; the
-  //   splash exit (US-12) and the notices (CO-05-07) answer theirs."
-  // - NFR-U04: "n/a: the wrapper shows no text of its own."
-  // - NFR-U05: "n/a: the wrapper holds no target of its own."
-  // - NFR-U01, NFR-U07: "n/a: the wrapper draws nothing; each layer
-  //   draws from theme tokens."
-  // - NFR-U08: "n/a: the wrapper shows no state."
-  // - empty: "n/a: an app always shows content."
-  // - disabled: "n/a: an app has no disabled state."
-  // - feedback after an action: "n/a: the wrapper takes no action of
-  //   its own."
-  // - NFR-E01, NFR-E02: "n/a: the wrapper draws no look of its own and
-  //   takes no instance-level style override."
+  // The wrapper owns no node, so only the screen reader row has a test below
+  // ("the wrapper adds no node"). Every other accessibility row has nothing to
+  // prove here: the wrapper holds no focusable node, gesture, animation, text,
+  // target, state, or look of its own, and its layers draw from theme tokens.
   //
-  // `us13/s7` (splash in front) is out of scope for this task: `splash`
-  // stays `planned` (FO-03 `ARCHITECTURE.md:44`); M5-T31 defers it.
+  // A splash in front of the app is not built yet, so no test covers it.
 
-  testWidgets(
-    'fo03/us13/s1: fo03/us13/fr02: the app builds its MaterialApp from '
-    'the config',
-    (tester) async {
-      tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(1000, 800);
-      addTearDown(tester.view.reset);
-      final controller = await _controller();
-      StratumAppConfig? seen;
-      await tester.pumpWidget(
-        StratumApplication(
-          controller: controller,
-          themeMode: ThemeMode.light,
-          appBuilder: (context, stratum) {
-            seen = stratum;
-            return MaterialApp(
-              theme: stratum.theme,
-              darkTheme: stratum.darkTheme,
-              themeMode: stratum.themeMode,
-              builder: stratum.builder,
-              home: const Text('home'),
-            );
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('home'), findsOneWidget);
-      expect(seen!.themeMode, ThemeMode.light);
-      expect(find.byType(StratumThemeApplication), findsOneWidget);
-      final textScaler = MediaQuery.textScalerOf(
-        tester.element(find.byType(StratumApplication)),
-      );
-      ThemeData material(StratumThemeData data) => data.toThemeData(
-        locale: const Locale('en', 'US'),
-        windowSize: WindowSize.tablet,
-        textScaler: textScaler,
-      );
-      expect(seen!.theme, material(controller.themes.light));
-      expect(seen!.darkTheme, material(controller.themes.dark!));
-    },
-  );
+  testWidgets('the app builds its MaterialApp from '
+      'the config', (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(1000, 800);
+    addTearDown(tester.view.reset);
+    final controller = await _controller();
+    StratumAppConfig? seen;
+    await tester.pumpWidget(
+      StratumApplication(
+        controller: controller,
+        themeMode: ThemeMode.light,
+        appBuilder: (context, stratum) {
+          seen = stratum;
+          return MaterialApp(
+            theme: stratum.theme,
+            darkTheme: stratum.darkTheme,
+            themeMode: stratum.themeMode,
+            builder: stratum.builder,
+            home: const Text('home'),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+    expect(seen!.themeMode, ThemeMode.light);
+    expect(find.byType(StratumThemeApplication), findsOneWidget);
+    final textScaler = MediaQuery.textScalerOf(
+      tester.element(find.byType(StratumApplication)),
+    );
+    ThemeData material(StratumThemeData data) => data.toThemeData(
+      locale: const Locale('en', 'US'),
+      windowSize: WindowSize.tablet,
+      textScaler: textScaler,
+    );
+    expect(seen!.theme, material(controller.themes.light));
+    expect(seen!.darkTheme, material(controller.themes.dark!));
+  });
 
-  testWidgets('fo03/us13/fr02: a theme with no dark data hands a null '
+  testWidgets('a theme with no dark data hands a null '
       'darkTheme', (tester) async {
     final controller = _NoDarkController();
     addTearDown(controller.dispose);
@@ -204,7 +185,7 @@ void main() {
     expect(seen!.theme.brightness, Brightness.light);
   });
 
-  testWidgets('fo03/us13/fr01: with no controller, the preloaded theme reaches '
+  testWidgets('with no controller, the preloaded theme reaches '
       'the app under every layer; unmount disposes it', (tester) async {
     StratumThemeController? preloaded;
     await tester.pumpWidget(
@@ -242,52 +223,46 @@ void main() {
     expect(() => preloaded!.addListener(() {}), throwsFlutterError);
   });
 
-  testWidgets(
-    'fo03/us13/fr01/e07: with no error frame, a start theme that fails '
-    'keeps the background and is reported once',
-    (tester) async {
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      await tester.pumpWidget(_failingStart());
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isA<StratumThemeFormatException>());
-      expect(
-        _backgroundBox(StratumApplication.noSplashLightBackground),
-        findsOneWidget,
-      );
-      expect(find.text('home'), findsNothing);
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-      expect(
-        _backgroundBox(StratumApplication.noSplashDarkBackground),
-        findsOneWidget,
-      );
-    },
-  );
+  testWidgets('with no error frame, a start theme that fails '
+      'keeps the background and is reported once', (tester) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(_failingStart());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isA<StratumThemeFormatException>());
+    expect(
+      _backgroundBox(StratumApplication.noSplashLightBackground),
+      findsOneWidget,
+    );
+    expect(find.text('home'), findsNothing);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(
+      _backgroundBox(StratumApplication.noSplashDarkBackground),
+      findsOneWidget,
+    );
+  });
 
-  testWidgets(
-    'fo03/us13/fr01/e07: with an error frame, a start theme that fails '
-    'shows that frame, unreported',
-    (tester) async {
-      await tester.pumpWidget(
-        _failingStart(
-          error: (context, error) => Text(
-            'failed ${error.runtimeType}',
-            textDirection: TextDirection.ltr,
-          ),
+  testWidgets('with an error frame, a start theme that fails '
+      'shows that frame, unreported', (tester) async {
+    await tester.pumpWidget(
+      _failingStart(
+        error: (context, error) => Text(
+          'failed ${error.runtimeType}',
+          textDirection: TextDirection.ltr,
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('failed StratumThemeFormatException'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      expect(
-        _backgroundBox(StratumApplication.noSplashLightBackground),
-        findsNothing,
-      );
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('failed StratumThemeFormatException'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(
+      _backgroundBox(StratumApplication.noSplashLightBackground),
+      findsNothing,
+    );
+  });
 
-  testWidgets('fo03/us13/fr01: inner layers in order: theme application, '
+  testWidgets('inner layers in order: theme application, '
       'toast host, web zoom, child', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -317,7 +292,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/s2: a notice from a screen shows with no host of '
+  testWidgets('a notice from a screen shows with no host of '
       'the app', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -341,7 +316,7 @@ void main() {
     expect(find.text('Hello'), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/s3: fo03/us13/fr02/e01: a Cupertino app gets the same '
+  testWidgets('a Cupertino app gets the same '
       'layers', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -355,9 +330,7 @@ void main() {
     expect(find.byType(StratumThemeApplication), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr02/e01: a plain WidgetsApp gets the same layers', (
-    tester,
-  ) async {
+  testWidgets('a plain WidgetsApp gets the same layers', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
         controller: await _controller(),
@@ -378,7 +351,7 @@ void main() {
     expect(find.byType(StratumThemeApplication), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/s5: fo03/us13/fr03: the app wrapper sits inside the '
+  testWidgets('the app wrapper sits inside the '
       'Stratum layers', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -402,7 +375,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/fr03/e01: an unchanged builder puts the layers '
+  testWidgets('an unchanged builder puts the layers '
       'directly around the navigator', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -422,7 +395,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/fr03/e02: an app builder that skips the config '
+  testWidgets('an app builder that skips the config '
       'builder drops the inner layers', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -437,7 +410,7 @@ void main() {
     expect(find.byType(StratumToastHost), findsNothing);
   });
 
-  testWidgets('fo03/us13/s6: fo03/us13/fr01/e01: no webZoom leaves the layer '
+  testWidgets('no webZoom leaves the layer '
       'out, others keep order', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -457,7 +430,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/fr01/e02: a component reads the live corner radius, '
+  testWidgets('a component reads the live corner radius, '
       'unaffected by the wrapper', (tester) async {
     const radius = BorderRadius.all(Radius.circular(24));
     BorderRadius? seen;
@@ -482,7 +455,7 @@ void main() {
     expect(seen, radius);
   });
 
-  testWidgets('fo07/us04/fr02/e09: a StratumApplication screen reads the '
+  testWidgets('a StratumApplication screen reads the '
       'keyboard flag with no setup', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
     bool? seen;
@@ -508,7 +481,7 @@ void main() {
     expect(seen, isTrue);
   });
 
-  testWidgets('fo03/us13/fr01/e05: notices false leaves the host out and '
+  testWidgets('notices false leaves the host out and '
       'showToast throws', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -526,7 +499,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/fr01/e06: noticeHost replaces the plain notice '
+  testWidgets('noticeHost replaces the plain notice '
       'host', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -541,7 +514,7 @@ void main() {
     expect(find.byKey(const Key('mine')), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01/e06: notices false drops the layer whatever '
+  testWidgets('notices false drops the layer whatever '
       'noticeHost holds', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -556,7 +529,7 @@ void main() {
     expect(find.byType(StratumToastHost), findsNothing);
   });
 
-  testWidgets('fo03/us13/fr01/e06: a rebuild with a new noticeHost takes '
+  testWidgets('a rebuild with a new noticeHost takes '
       'effect', (tester) async {
     final controller = await _controller();
     Widget app(Key key) => StratumApplication(
@@ -574,7 +547,7 @@ void main() {
     expect(find.byKey(const Key('second')), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr02/e03: a mode change runs the app builder '
+  testWidgets('a mode change runs the app builder '
       'again', (tester) async {
     final modes = <ThemeMode>[];
     final controller = await _controller();
@@ -592,7 +565,7 @@ void main() {
     expect(modes.last, ThemeMode.dark);
   });
 
-  testWidgets('fo03/us13/fr02/e03: an active-theme switch runs the app '
+  testWidgets('an active-theme switch runs the app '
       'builder again with the new theme', (tester) async {
     final controller = await StratumThemeController.preload(
       bundle: FakeThemeBundle(themes: {'brand': _brandTheme}),
@@ -614,7 +587,7 @@ void main() {
     expect(seen!.theme.colorScheme.primary, _brandRed);
   });
 
-  testWidgets('fo03/us13/fr02/e03: a resize inside one window size class runs '
+  testWidgets('a resize inside one window size class runs '
       'the app builder no extra time', (tester) async {
     tester.view
       ..devicePixelRatio = 1
@@ -642,7 +615,7 @@ void main() {
     expect(calls, before + 1);
   });
 
-  testWidgets('fo03/us13/fr02/e03: a platform locale change runs the app '
+  testWidgets('a platform locale change runs the app '
       'builder again', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     final controller = await _controller();
@@ -677,7 +650,7 @@ void main() {
     );
   });
 
-  testWidgets('fo03/us13/fr01: an app-held controller stays usable after the '
+  testWidgets('an app-held controller stays usable after the '
       'wrapper unmounts', (tester) async {
     final controller = await _controller();
     await tester.pumpWidget(
@@ -692,36 +665,31 @@ void main() {
     expect(() => controller.addListener(() {}), returnsNormally);
   });
 
-  testWidgets(
-    'fo03/us13/s4: fo03/us13/fr02/e02: the app keeps its own locale; the theme '
-    'application reads it',
-    (tester) async {
-      await tester.pumpWidget(
-        StratumApplication(
-          controller: await _controller(),
-          appBuilder: (c, s) => MaterialApp(
-            locale: const Locale('th'),
-            supportedLocales: const [Locale('th')],
-            localizationsDelegates: const [
-              StratumLabels.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            builder: s.builder,
-            home: const Text('home'),
-          ),
+  testWidgets('the app keeps its own locale; the theme '
+      'application reads it', (tester) async {
+    await tester.pumpWidget(
+      StratumApplication(
+        controller: await _controller(),
+        appBuilder: (c, s) => MaterialApp(
+          locale: const Locale('th'),
+          supportedLocales: const [Locale('th')],
+          localizationsDelegates: const [
+            StratumLabels.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: s.builder,
+          home: const Text('home'),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        Localizations.localeOf(tester.element(find.text('home'))),
-        const Locale('th'),
-      );
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      Localizations.localeOf(tester.element(find.text('home'))),
+      const Locale('th'),
+    );
+  });
 
-  testWidgets('fo03/us13/fr01: systemStyle reaches StratumThemeApplication', (
-    tester,
-  ) async {
+  testWidgets('systemStyle reaches StratumThemeApplication', (tester) async {
     const style = SystemStyle(barMode: SystemBarMode.topOnly);
     await tester.pumpWidget(
       StratumApplication(
@@ -738,7 +706,7 @@ void main() {
     expect(app.systemStyle, style);
   });
 
-  testWidgets('fo03/us13/fr01: componentPartDefaults reaches '
+  testWidgets('componentPartDefaults reaches '
       'StratumThemeApplication', (tester) async {
     Map<Type, Object> parts(StratumTheme theme) => const {};
     await tester.pumpWidget(
@@ -756,7 +724,7 @@ void main() {
     expect(app.componentPartDefaults, same(parts));
   });
 
-  testWidgets('fo03/us13/fr01: componentDefaults and highContrast reach '
+  testWidgets('componentDefaults and highContrast reach '
       'StratumThemeApplication', (tester) async {
     Map<Type, WidgetStyle> defaults(StratumTheme theme) => const {};
     await tester.pumpWidget(
@@ -776,40 +744,37 @@ void main() {
     expect(app.highContrast, StratumHighContrastMode.on);
   });
 
-  testWidgets(
-    'fo03/us13/fr01: the preload inputs reach StratumThemePreloader',
-    (tester) async {
-      void onThemeChanged(String id) {}
-      void onRemoteThemeError(String id, StratumRemoteThemeException error) {}
-      Widget errorBuilder(BuildContext context, Object error) =>
-          const SizedBox.shrink();
-      final remoteThemes = <StratumRemoteTheme>[];
-      await tester.pumpWidget(
-        StratumApplication(
-          initialThemeId: 'brand',
-          onThemeChanged: onThemeChanged,
-          googleFontsTimeout: const Duration(seconds: 7),
-          remoteThemes: remoteThemes,
-          onRemoteThemeError: onRemoteThemeError,
-          error: errorBuilder,
-          appBuilder: (c, s) =>
-              MaterialApp(builder: s.builder, home: const Text('home')),
-        ),
-      );
-      final preloader = tester.widget<StratumThemePreloader>(
-        find.byType(StratumThemePreloader),
-      );
-      expect(preloader.initialThemeId, 'brand');
-      expect(preloader.onThemeChanged, same(onThemeChanged));
-      expect(preloader.googleFontsTimeout, const Duration(seconds: 7));
-      expect(preloader.remoteThemes, same(remoteThemes));
-      expect(preloader.onRemoteThemeError, same(onRemoteThemeError));
-      expect(preloader.error, same(errorBuilder));
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('the preload inputs reach StratumThemePreloader', (tester) async {
+    void onThemeChanged(String id) {}
+    void onRemoteThemeError(String id, StratumRemoteThemeException error) {}
+    Widget errorBuilder(BuildContext context, Object error) =>
+        const SizedBox.shrink();
+    final remoteThemes = <StratumRemoteTheme>[];
+    await tester.pumpWidget(
+      StratumApplication(
+        initialThemeId: 'brand',
+        onThemeChanged: onThemeChanged,
+        googleFontsTimeout: const Duration(seconds: 7),
+        remoteThemes: remoteThemes,
+        onRemoteThemeError: onRemoteThemeError,
+        error: errorBuilder,
+        appBuilder: (c, s) =>
+            MaterialApp(builder: s.builder, home: const Text('home')),
+      ),
+    );
+    final preloader = tester.widget<StratumThemePreloader>(
+      find.byType(StratumThemePreloader),
+    );
+    expect(preloader.initialThemeId, 'brand');
+    expect(preloader.onThemeChanged, same(onThemeChanged));
+    expect(preloader.googleFontsTimeout, const Duration(seconds: 7));
+    expect(preloader.remoteThemes, same(remoteThemes));
+    expect(preloader.onRemoteThemeError, same(onRemoteThemeError));
+    expect(preloader.error, same(errorBuilder));
+    await tester.pumpWidget(const SizedBox());
+  });
 
-  testWidgets('fo03/us13/fr04/e03: the gate sits first inside '
+  testWidgets('the gate sits first inside '
       'stratum.builder, around the navigator', (tester) async {
     final answer = Completer<UpdateStatus>();
     await tester.pumpWidget(
@@ -845,7 +810,7 @@ void main() {
     expect(find.text('Home'), findsNothing);
   });
 
-  testWidgets('fo03/us13/fr04/e03: a required answer hides a shown notice and '
+  testWidgets('a required answer hides a shown notice and '
       'an open dialog', (tester) async {
     final answer = Completer<UpdateStatus>();
     await tester.pumpWidget(
@@ -889,7 +854,7 @@ void main() {
     expect(find.text('Dialog'), findsNothing);
   });
 
-  testWidgets('fo03/us13/fr01/e01: all four inner layers keep their order, and '
+  testWidgets('all four inner layers keep their order, and '
       'notices false keeps the gate over web zoom', (tester) async {
     final controller = await _controller();
     final answer = Completer<UpdateStatus>();
@@ -920,7 +885,7 @@ void main() {
     expect(under(under(gate, StratumWebZoom), Navigator), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01/e04: with no splash the default background '
+  testWidgets('with no splash the default background '
       'shows until the theme is active', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -939,7 +904,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fo03/us13/fr01/e04: a dark themeMode with no splash shows '
+  testWidgets('a dark themeMode with no splash shows '
       'the dark background', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -959,7 +924,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fo03/us13/fr01/e04: a light themeMode with no splash shows '
+  testWidgets('a light themeMode with no splash shows '
       'the light background', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -979,7 +944,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fo03/us13/fr01/e04: themeMode system with platform brightness '
+  testWidgets('themeMode system with platform brightness '
       'dark shows the dark background', (tester) async {
     await tester.pumpWidget(
       MediaQuery(
@@ -1002,7 +967,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fo03/us13/fr01/e04: themeMode system with platform brightness '
+  testWidgets('themeMode system with platform brightness '
       'light shows the light background', (tester) async {
     await tester.pumpWidget(
       MediaQuery(
@@ -1025,7 +990,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fo03/us13/fr01/e04: loadingBuilder replaces the default '
+  testWidgets('loadingBuilder replaces the default '
       'background', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -1040,7 +1005,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('fo03/us13/fr01/e04: the no-splash colors equal the default theme '
+  test('the no-splash colors equal the default theme '
       'background', () {
     expect(
       StratumApplication.noSplashLightBackground,
@@ -1158,7 +1123,7 @@ void main() {
     });
   });
 
-  testWidgets('NFR-U06: the wrapper adds no node: a child reads '
+  testWidgets('screen reader: the wrapper adds no node: a child reads '
       'unchanged', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -1186,7 +1151,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('fo03/us13/fr01/e01: adding updateGate on a rebuild keeps the '
+  testWidgets('adding updateGate on a rebuild keeps the '
       'pushed route', (tester) async {
     final controller = await _controller();
     Widget app({required bool gate}) => StratumApplication(
@@ -1220,7 +1185,7 @@ void main() {
     expect(find.text('pushed'), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01/e01: removing webZoom on a rebuild keeps the '
+  testWidgets('removing webZoom on a rebuild keeps the '
       'pushed route', (tester) async {
     final controller = await _controller();
     Widget app({required bool zoom}) => StratumApplication(
@@ -1248,7 +1213,7 @@ void main() {
     expect(find.text('pushed'), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01: controller moving from null to non-null keeps '
+  testWidgets('controller moving from null to non-null keeps '
       'the app widget mounted', (tester) async {
     final controller = await _controller();
     Widget app(StratumThemeController? c) => DefaultAssetBundle(
@@ -1269,7 +1234,7 @@ void main() {
     expect(find.text('1'), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01: a nested wrapper sharing the outer '
+  testWidgets('a nested wrapper sharing the outer '
       'controller works, with notices false', (tester) async {
     await tester.pumpWidget(
       StratumApplication(
@@ -1301,7 +1266,7 @@ void main() {
     expect(find.text('Hello'), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr02: MaterialApp.router renders a pushed page under '
+  testWidgets('MaterialApp.router renders a pushed page under '
       "the toast host, with no route of the wrapper's own", (tester) async {
     final provider = PlatformRouteInformationProvider(
       initialRouteInformation: RouteInformation(uri: Uri.parse('/')),
@@ -1340,7 +1305,7 @@ void main() {
     expect(find.byType(Navigator), findsOneWidget);
   });
 
-  testWidgets('fo03/us13/fr01/e01: adding updateGate on a rebuild keeps the '
+  testWidgets('adding updateGate on a rebuild keeps the '
       'Router State identity and the pushed page, with MaterialApp.router', (
     tester,
   ) async {
@@ -1384,7 +1349,7 @@ void main() {
   });
 
   group('StratumApplication widget settings', () {
-    testWidgets('fo10/us03/fr01/e02: the app shows its loading frame until the '
+    testWidgets('the app shows its loading frame until the '
         'settings load', (tester) async {
       final store = CountingSettingStore({'stratum/d/acme.probe/g/w': 400.0});
       final hold = store.holdNextRead();
@@ -1428,92 +1393,83 @@ void main() {
       expect(find.text('400.0'), findsOneWidget);
     });
 
-    testWidgets(
-      'fo10/us03/fr01: with no theme controller and no settings the app '
-      'loads its own',
-      (tester) async {
-        StratumWidgetSettingsController? found;
-        await tester.pumpWidget(
-          DefaultAssetBundle(
-            bundle: FakeThemeBundle(),
-            child: StratumApplication(
-              appBuilder: (c, s) => MaterialApp(
-                builder: s.builder,
-                home: Builder(
-                  builder: (context) {
-                    found = StratumWidgetSettings.maybeControllerOf(context);
-                    return const Text('home', textDirection: TextDirection.ltr);
-                  },
-                ),
+    testWidgets('with no theme controller and no settings the app '
+        'loads its own', (tester) async {
+      StratumWidgetSettingsController? found;
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: FakeThemeBundle(),
+          child: StratumApplication(
+            appBuilder: (c, s) => MaterialApp(
+              builder: s.builder,
+              home: Builder(
+                builder: (context) {
+                  found = StratumWidgetSettings.maybeControllerOf(context);
+                  return const Text('home', textDirection: TextDirection.ltr);
+                },
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('home'), findsOneWidget);
-        expect(found, isNotNull);
-      },
-    );
+      expect(find.text('home'), findsOneWidget);
+      expect(found, isNotNull);
+    });
 
-    testWidgets(
-      'fo10/us03/fr01: with an app-held theme controller the app uses the '
-      'scope above and loads nothing',
-      (tester) async {
-        final above = StratumWidgetSettingsController();
-        addTearDown(above.dispose);
-        await above.load();
-        StratumWidgetSettingsController? found;
-        await tester.pumpWidget(
-          StratumWidgetSettings(
-            controller: above,
-            child: StratumApplication(
-              controller: await _controller(),
-              appBuilder: (c, s) => MaterialApp(
-                builder: s.builder,
-                home: Builder(
-                  builder: (context) {
-                    found = StratumWidgetSettings.maybeControllerOf(context);
-                    return const Text('home', textDirection: TextDirection.ltr);
-                  },
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(identical(found, above), isTrue);
-      },
-    );
-
-    testWidgets(
-      'fo10/us03/fr02: an unloaded controller beside an app-held theme '
-      'controller fails an assert',
-      (tester) async {
-        final settings = StratumWidgetSettingsController();
-        addTearDown(settings.dispose);
-        await tester.pumpWidget(
-          StratumApplication(
+    testWidgets('with an app-held theme controller the app uses the '
+        'scope above and loads nothing', (tester) async {
+      final above = StratumWidgetSettingsController();
+      addTearDown(above.dispose);
+      await above.load();
+      StratumWidgetSettingsController? found;
+      await tester.pumpWidget(
+        StratumWidgetSettings(
+          controller: above,
+          child: StratumApplication(
             controller: await _controller(),
-            widgetSettings: settings,
-            appBuilder: (c, s) =>
-                MaterialApp(builder: s.builder, home: const Text('home')),
+            appBuilder: (c, s) => MaterialApp(
+              builder: s.builder,
+              home: Builder(
+                builder: (context) {
+                  found = StratumWidgetSettings.maybeControllerOf(context);
+                  return const Text('home', textDirection: TextDirection.ltr);
+                },
+              ),
+            ),
           ),
-        );
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(
-          tester.takeException(),
-          isA<AssertionError>().having(
-            (error) => '${error.message}',
-            'message',
-            contains('preload'),
-          ),
-        );
-      },
-    );
+      expect(identical(found, above), isTrue);
+    });
 
-    testWidgets('fo10/us03/fr01: an app-held theme controller with no settings '
+    testWidgets('an unloaded controller beside an app-held theme '
+        'controller fails an assert', (tester) async {
+      final settings = StratumWidgetSettingsController();
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        StratumApplication(
+          controller: await _controller(),
+          widgetSettings: settings,
+          appBuilder: (c, s) =>
+              MaterialApp(builder: s.builder, home: const Text('home')),
+        ),
+      );
+
+      expect(
+        tester.takeException(),
+        isA<AssertionError>().having(
+          (error) => '${error.message}',
+          'message',
+          contains('preload'),
+        ),
+      );
+    });
+
+    testWidgets('an app-held theme controller with no settings '
         'controller in use places no scope and asserts nothing', (
       tester,
     ) async {
@@ -1533,47 +1489,46 @@ void main() {
       expect(find.byType(StratumWidgetSettings), findsNothing);
     });
 
-    testWidgets(
-      'fo10/us03/fr01: a controller flip from null to non-null mid-load '
-      'keeps the loading frame, with no unloaded settings read',
-      (tester) async {
-        final store = CountingSettingStore();
-        final hold = store.holdNextRead();
-        final settings = StratumWidgetSettingsController(store: store);
-        addTearDown(settings.dispose);
-        final themeController = await _controller();
-        Widget app(StratumThemeController? c) => DefaultAssetBundle(
-          bundle: FakeThemeBundle(),
-          child: StratumApplication(
-            controller: c,
-            widgetSettings: settings,
-            appBuilder: (ctx, s) => MaterialApp(
-              builder: s.builder,
-              home: const Text('home', textDirection: TextDirection.ltr),
-            ),
+    testWidgets('a controller flip from null to non-null mid-load '
+        'keeps the loading frame, with no unloaded settings read', (
+      tester,
+    ) async {
+      final store = CountingSettingStore();
+      final hold = store.holdNextRead();
+      final settings = StratumWidgetSettingsController(store: store);
+      addTearDown(settings.dispose);
+      final themeController = await _controller();
+      Widget app(StratumThemeController? c) => DefaultAssetBundle(
+        bundle: FakeThemeBundle(),
+        child: StratumApplication(
+          controller: c,
+          widgetSettings: settings,
+          appBuilder: (ctx, s) => MaterialApp(
+            builder: s.builder,
+            home: const Text('home', textDirection: TextDirection.ltr),
           ),
-        );
-        await tester.pumpWidget(app(null));
-        await tester.pump();
-        expect(find.text('home'), findsNothing);
+        ),
+      );
+      await tester.pumpWidget(app(null));
+      await tester.pump();
+      expect(find.text('home'), findsNothing);
 
-        await tester.pumpWidget(app(themeController));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(find.text('home'), findsNothing);
-        expect(
-          _backgroundBox(StratumApplication.noSplashLightBackground),
-          findsOneWidget,
-        );
+      await tester.pumpWidget(app(themeController));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('home'), findsNothing);
+      expect(
+        _backgroundBox(StratumApplication.noSplashLightBackground),
+        findsOneWidget,
+      );
 
-        hold.complete();
-        await tester.pumpAndSettle();
+      hold.complete();
+      await tester.pumpAndSettle();
 
-        expect(find.text('home'), findsOneWidget);
-      },
-    );
+      expect(find.text('home'), findsOneWidget);
+    });
 
-    testWidgets('fo10/us03/fr02: a controller flip from non-null to null still '
+    testWidgets('a controller flip from non-null to null still '
         'shows the app once the fresh theme preload ends', (tester) async {
       final controller = await _controller();
       Widget app(StratumThemeController? c) => DefaultAssetBundle(
@@ -1598,7 +1553,7 @@ void main() {
   });
 
   testWidgets(
-    'fo03/us13/fr01, co05_07/us01/fr05: the default notice shortcut '
+    'the default notice shortcut '
     'reaches a notice through StratumApplication and types nothing into a '
     'focused text field',
     (tester) async {
@@ -1680,78 +1635,74 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'fo03/us13/fr02/e02: StratumApplication over a go_router config starts '
-    'in its theme, shows a notice from a routed page, and keeps navigation '
-    'working',
-    (tester) async {
-      final controller = await StratumThemeController.preload(
-        bundle: FakeThemeBundle(themes: {'brand': _brandTheme}),
-      );
-      await controller.switchTo('brand');
-      addTearDown(controller.dispose);
-      final router = GoRouter(
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (context, state) => Scaffold(
-              body: ContainerLayout(
-                interaction: Interaction(onTap: () => context.go('/second')),
-                semantics: const SemanticsProperties(label: 'Go'),
-                child: const Text('Home'),
-              ),
+  testWidgets('StratumApplication over a go_router config starts '
+      'in its theme, shows a notice from a routed page, and keeps navigation '
+      'working', (tester) async {
+    final controller = await StratumThemeController.preload(
+      bundle: FakeThemeBundle(themes: {'brand': _brandTheme}),
+    );
+    await controller.switchTo('brand');
+    addTearDown(controller.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: ContainerLayout(
+              interaction: Interaction(onTap: () => context.go('/second')),
+              semantics: const SemanticsProperties(label: 'Go'),
+              child: const Text('Home'),
             ),
           ),
-          GoRoute(
-            path: '/second',
-            builder: (context, state) => Scaffold(
-              body: ContainerLayout(
-                interaction: Interaction(
-                  onTap: () =>
-                      context.showToast(message: 'From the second page'),
-                ),
-                semantics: const SemanticsProperties(label: 'Notify'),
-                child: const Text('Second'),
-              ),
-            ),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      StratumAppConfig? handed;
-      await tester.pumpWidget(
-        StratumApplication(
-          controller: controller,
-          themeMode: ThemeMode.light,
-          appBuilder: (context, config) {
-            handed = config;
-            return MaterialApp.router(
-              routerConfig: router,
-              builder: config.builder,
-              theme: config.theme,
-            );
-          },
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        handed!.theme.colorScheme.primary,
-        _brandRed,
-        reason: 'the application hands the app its active theme',
-      );
-      expect(
-        Theme.of(tester.element(find.text('Home'))).colorScheme.primary,
-        _brandRed,
-        reason: 'the app starts already in the active theme',
-      );
+        GoRoute(
+          path: '/second',
+          builder: (context, state) => Scaffold(
+            body: ContainerLayout(
+              interaction: Interaction(
+                onTap: () => context.showToast(message: 'From the second page'),
+              ),
+              semantics: const SemanticsProperties(label: 'Notify'),
+              child: const Text('Second'),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    StratumAppConfig? handed;
+    await tester.pumpWidget(
+      StratumApplication(
+        controller: controller,
+        themeMode: ThemeMode.light,
+        appBuilder: (context, config) {
+          handed = config;
+          return MaterialApp.router(
+            routerConfig: router,
+            builder: config.builder,
+            theme: config.theme,
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      handed!.theme.colorScheme.primary,
+      _brandRed,
+      reason: 'the application hands the app its active theme',
+    );
+    expect(
+      Theme.of(tester.element(find.text('Home'))).colorScheme.primary,
+      _brandRed,
+      reason: 'the app starts already in the active theme',
+    );
 
-      await tester.tap(find.text('Home'));
-      await tester.pumpAndSettle();
-      expect(find.text('Second'), findsOneWidget);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsOneWidget);
 
-      await tester.tap(find.text('Second'));
-      await tester.pumpAndSettle();
-      expect(find.text('From the second page'), findsOneWidget);
-    },
-  );
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    expect(find.text('From the second page'), findsOneWidget);
+  });
 }

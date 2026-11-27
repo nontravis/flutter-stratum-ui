@@ -136,7 +136,7 @@ void main() {
       });
     }
 
-    test('fo03/us10/fr01: a digits-only key outside a ramp or step gives '
+    test('a digits-only key outside a ramp or step gives '
         'level<N>; another digit-led key stops the generator', () {
       expect(dartName('3', path: 'space.3'), 'level3');
       expect(
@@ -170,14 +170,14 @@ void main() {
       );
     });
 
-    test('fo03/us10/fr01: a digits-only space key gives level3', () {
+    test('a digits-only space key gives level3', () {
       expect(
         generateThemeTokens(_yaml('  3: 1')),
         contains("  double get level3 => _read('3');\n"),
       );
     });
 
-    test('the package default gives 44 classes: the 38 of spec section 6.3, '
+    test('the package default gives 44 classes: the 38 theme classes, '
         'the opacity class, the border, shadow, and blur classes, and the '
         'component class with its caret ladders', () {
       final generated = generateThemeTokens(File(themePath).readAsStringSync());
@@ -213,7 +213,7 @@ void main() {
   });
 
   group('ColorEnum lookup', () {
-    test('fo03/us10/fr01/e04, s03/inv33: the output imports ColorEnum and '
+    test('the output imports ColorEnum and '
         'declares StratumColorEnumTokens', () {
       final generated = generateThemeTokens(_iconColorYaml(['blue']));
 
@@ -234,7 +234,7 @@ void main() {
       );
     });
 
-    test('fo03/us10/fr01/e03, fo03/us10/fr01/e04, s03/inv33: a <group>.color class '
+    test('a <group>.color class '
         'answers the ColorEnum names it holds, in ColorEnum order, and null '
         'for the rest; semantic keys stay out', () {
       final generated = generateThemeTokens(
@@ -269,7 +269,7 @@ void main() {
       expect(generated, isNot(contains('=> negative')));
     });
 
-    test('fo03/us10/fr01/e04: a group that holds all twenty names has no null '
+    test('a group that holds all twenty names has no null '
         'case', () {
       final generated = generateThemeTokens(
         _iconColorYaml(ColorEnum.values.map(_keyOf)),
@@ -284,22 +284,19 @@ void main() {
       expect(generated, isNot(contains('_ => null')));
     });
 
-    test(
-      'fo03/us10/fr01/e03: a group that holds no ColorEnum name answers null '
-      'for every name',
-      () {
-        final generated = generateThemeTokens(
-          _iconColorYaml(['negative', 'warning']),
-        );
+    test('a group that holds no ColorEnum name answers null '
+        'for every name', () {
+      final generated = generateThemeTokens(
+        _iconColorYaml(['negative', 'warning']),
+      );
 
-        expect(
-          generated,
-          contains('  Color? operator [](ColorEnum color) => null;\n'),
-        );
-      },
-    );
+      expect(
+        generated,
+        contains('  Color? operator [](ColorEnum color) => null;\n'),
+      );
+    });
 
-    test('s03/inv33: in the package default exactly the four <group>.color '
+    test('in the package default exactly the four <group>.color '
         'classes implement StratumColorEnumTokens', () {
       final generated = generateThemeTokens(File(themePath).readAsStringSync());
       final names = RegExp(
@@ -315,7 +312,7 @@ void main() {
       ]);
     });
 
-    test('fo03/us10/fr01/e03, fo03/us10/s5: each package default group gives its own '
+    test('each package default group gives its own '
         'token for a name it holds and null for every other name', () {
       final colors = defaultThemeSet.light.color;
       final background = colors.background.color;
@@ -371,30 +368,26 @@ void main() {
     });
   });
 
-  test(
-    'fo03/us10/fr02: StratumTransparentTokens.builtIn equals transparentColors',
-    () {
-      const builtIn = StratumTransparentTokens.builtIn;
-      final generated = File(tokensPath).readAsStringSync();
+  test('StratumTransparentTokens.builtIn equals transparentColors', () {
+    const builtIn = StratumTransparentTokens.builtIn;
+    final generated = File(tokensPath).readAsStringSync();
 
-      for (final MapEntry(key: ramp, value: steps)
-          in transparentColors.entries) {
-        for (final MapEntry(key: step, value: hex) in steps.entries) {
-          final argb = _color(hex).toARGB32().toRadixString(16).toUpperCase();
-          expect(
-            generated,
-            contains('p$step: Color(0x${argb.padLeft(8, '0')}),'),
-            reason: 'transparent.$ramp.$step',
-          );
-        }
+    for (final MapEntry(key: ramp, value: steps) in transparentColors.entries) {
+      for (final MapEntry(key: step, value: hex) in steps.entries) {
+        final argb = _color(hex).toARGB32().toRadixString(16).toUpperCase();
+        expect(
+          generated,
+          contains('p$step: Color(0x${argb.padLeft(8, '0')}),'),
+          reason: 'transparent.$ramp.$step',
+        );
       }
-      expect(builtIn.black.p3, _color('#00000008'));
-      expect(builtIn.white.p100, _color('#FFFFFFFF'));
-      expect(builtIn.black.p0, const Color(0x00000000));
-    },
-  );
+    }
+    expect(builtIn.black.p3, _color('#00000008'));
+    expect(builtIn.white.p100, _color('#FFFFFFFF'));
+    expect(builtIn.black.p0, const Color(0x00000000));
+  });
 
-  test('fo01/us01/fr01: StratumOpacityTokens reads opacity.disabled and '
+  test('StratumOpacityTokens reads opacity.disabled and '
       'scrim', () {
     final tokens = StratumOpacityTokens.fromMap(const {
       'disabled': 0.3,
@@ -433,7 +426,7 @@ void main() {
     expect(generated, contains('  final double disabled;'));
   });
 
-  test('fo03/us10/fr01: the border, shadow, and blur classes take their keys '
+  test('the border, shadow, and blur classes take their keys '
       'from the yaml', () {
     final generated = generateThemeTokens(_yaml('  md: 1'));
 
@@ -465,7 +458,7 @@ void main() {
     );
   });
 
-  test('fo03/us10/fr01: the border, shadow, and blur classes read their maps '
+  test('the border, shadow, and blur classes read their maps '
       'and name a key the map lacks', () {
     const levels = ['1', '2', '3', '4', '5', '6'];
     const layer = BoxShadow(offset: Offset(0, 1), blurRadius: 2);
@@ -500,7 +493,7 @@ void main() {
     expect(() => StratumBlurTokens.fromMap(const {}), namesKey('1'));
   });
 
-  test('fo01/us06/fr03: the generator emits one ladder class per component '
+  test('the generator emits one ladder class per component '
       'and one method per property', () {
     const steps =
         '{ tiny: 1, extra-small: 2, small: 3, medium: 4, large: 5, '
@@ -535,7 +528,7 @@ void main() {
   });
 
   group('byName', () {
-    test('fo03/us10/fr07: byName lists each color token with its typed '
+    test('byName lists each color token with its typed '
         'value', () {
       final colors = defaultThemeSet.light.color;
       final byName = colors.byName;
@@ -563,7 +556,7 @@ void main() {
       );
     });
 
-    test('fo03/us10/fr07/e01: the listing follows the mode shown', () {
+    test('the listing follows the mode shown', () {
       final light = defaultThemeSet.light.color;
       final dark = defaultThemeSet.dark?.color;
       if (dark == null) fail('the default theme set has no dark data');
@@ -575,7 +568,7 @@ void main() {
       expect(light.byName[path], light.background.color.blue);
     });
 
-    test('fo03/us10/fr07/e02: a color key added to the yaml adds its '
+    test('a color key added to the yaml adds its '
         'entry', () {
       String generated(Iterable<String> keys) => generateThemeTokens(
         _yaml('  md: 1').replaceFirst(

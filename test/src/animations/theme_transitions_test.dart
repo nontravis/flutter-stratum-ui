@@ -10,7 +10,7 @@ void main() {
     bigDesktop: ScreenTransitionType.none,
   );
 
-  test('fo05/us05/fr04: [] gives the type of each window size', () {
+  test('[] gives the type of each window size', () {
     expect(
       [for (final size in WindowSize.values) transitions[size]],
       [
@@ -68,7 +68,7 @@ void main() {
       );
     });
 
-    test("R4 Q2: takes freezed's toString", () {
+    test("takes freezed's toString", () {
       expect(
         StratumThemeTransitions.platform.toString(),
         startsWith('StratumThemeTransitions('),

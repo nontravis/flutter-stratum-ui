@@ -66,7 +66,7 @@ void main() {
     transitions: transitionsOf(ScreenTransitionType.fade),
   );
 
-  testWidgets('fo05/us05/fr01/e06: a push or pop on the nested navigator moves '
+  testWidgets('a push or pop on the nested navigator moves '
       'only its pages and leaves the host page still', (tester) async {
     final inner = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -93,177 +93,160 @@ void main() {
     expect(_dx(tester, 'innerPage'), greaterThan(0));
   });
 
-  testWidgets(
-    'fo05/us05/fr01/e06: a push on the outer navigator moves the host '
-    'page once, its nested page with it',
-    (tester) async {
-      final outer = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        _app(outer, joinedTheme, _pushNavigator(GlobalKey<NavigatorState>())),
-      );
+  testWidgets('a push on the outer navigator moves the host '
+      'page once, its nested page with it', (tester) async {
+    final outer = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(outer, joinedTheme, _pushNavigator(GlobalKey<NavigatorState>())),
+    );
 
-      outer.currentState!.push(_route('upper')).ignore();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+    outer.currentState!.push(_route('upper')).ignore();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
-      final host = tester.getTopLeft(_bar).dx;
-      expect(host, lessThan(0));
-      expect(
-        host,
-        closeTo(_dx(tester, 'upper') - _width(tester, 'upper'), 1e-6),
-      );
-      expect(_dx(tester, 'innerHome'), closeTo(host, 1e-6));
-    },
-  );
+    final host = tester.getTopLeft(_bar).dx;
+    expect(host, lessThan(0));
+    expect(host, closeTo(_dx(tester, 'upper') - _width(tester, 'upper'), 1e-6));
+    expect(_dx(tester, 'innerHome'), closeTo(host, 1e-6));
+  });
 
-  testWidgets(
-    'fo05/us05/fr01/e06, fo05/us05/fr05: a StratumTransitionPage in the '
-    'nested page list moves only the nested pages',
-    (tester) async {
-      final pages = ValueNotifier<List<Page<Object?>>>(const [_innerHome]);
-      addTearDown(pages.dispose);
-      await tester.pumpWidget(
-        _app(
-          GlobalKey<NavigatorState>(),
-          fadeTheme,
-          ValueListenableBuilder<List<Page<Object?>>>(
-            valueListenable: pages,
-            builder: (context, list, _) =>
-                Navigator(pages: list, onDidRemovePage: (_) {}),
-          ),
+  testWidgets('a StratumTransitionPage in the '
+      'nested page list moves only the nested pages', (tester) async {
+    final pages = ValueNotifier<List<Page<Object?>>>(const [_innerHome]);
+    addTearDown(pages.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlobalKey<NavigatorState>(),
+        fadeTheme,
+        ValueListenableBuilder<List<Page<Object?>>>(
+          valueListenable: pages,
+          builder: (context, list, _) =>
+              Navigator(pages: list, onDidRemovePage: (_) {}),
         ),
-      );
+      ),
+    );
 
-      pages.value = const [
+    pages.value = const [
+      _innerHome,
+      StratumTransitionPage<void>(
+        key: ValueKey('innerPagePage'),
+        type: ScreenTransitionType.rightToLeftJoined,
+        child: SizedBox.expand(key: ValueKey('innerPage')),
+      ),
+    ];
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(_bar), Offset.zero);
+    expect(_dx(tester, 'innerHome'), lessThan(0));
+    expect(
+      _dx(tester, 'innerHome'),
+      closeTo(_dx(tester, 'innerPage') - _width(tester, 'innerPage'), 1e-6),
+    );
+
+    await tester.pumpAndSettle();
+    pages.value = const [_innerHome];
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.getTopLeft(_bar), Offset.zero);
+    expect(_dx(tester, 'innerPage'), greaterThan(0));
+  });
+
+  testWidgets('every ScreenTransitionType in the nested page list '
+      'moves only the nested pages', (tester) async {
+    final pages = ValueNotifier<List<Page<Object?>>>(const [_innerHome]);
+    addTearDown(pages.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlobalKey<NavigatorState>(),
+        fadeTheme,
+        ValueListenableBuilder<List<Page<Object?>>>(
+          valueListenable: pages,
+          builder: (context, list, _) =>
+              Navigator(pages: list, onDidRemovePage: (_) {}),
+        ),
+      ),
+    );
+
+    const innerPage = ValueKey('innerPage');
+
+    /// What the nested page shows now: where it sits, how big it is, how
+    /// opaque, and how much of it a size transition reveals; null while it
+    /// is not in the tree.
+    (Offset, Size, double, double)? shown() {
+      final page = find.byKey(innerPage);
+      if (page.evaluate().isEmpty) return null;
+      var opacity = 1.0;
+      for (final fade in tester.widgetList<FadeTransition>(
+        find.ancestor(of: page, matching: find.byType(FadeTransition)),
+      )) {
+        opacity *= fade.opacity.value;
+      }
+      var revealed = 1.0;
+      for (final size in tester.widgetList<SizeTransition>(
+        find.ancestor(of: page, matching: find.byType(SizeTransition)),
+      )) {
+        revealed *= size.sizeFactor.value;
+      }
+      return (tester.getTopLeft(page), tester.getSize(page), opacity, revealed);
+    }
+
+    /// Pumps frames until none is scheduled, failing at the first frame
+    /// whose host bar is off the origin, and returns what the nested page
+    /// showed at each frame it was in the tree.
+    Future<List<(Offset, Size, double, double)>> settleWatching(
+      String label,
+    ) async {
+      final frames = <(Offset, Size, double, double)>[];
+      var count = 0;
+      do {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          tester.getTopLeft(_bar),
+          Offset.zero,
+          reason: '$label: the host bar moved',
+        );
+        final frame = shown();
+        if (frame != null) frames.add(frame);
+        expect(++count, lessThan(300), reason: '$label: never settled');
+      } while (tester.binding.hasScheduledFrame);
+      return frames;
+    }
+
+    for (final type in ScreenTransitionType.values) {
+      pages.value = [
         _innerHome,
         StratumTransitionPage<void>(
-          key: ValueKey('innerPagePage'),
-          type: ScreenTransitionType.rightToLeftJoined,
-          child: SizedBox.expand(key: ValueKey('innerPage')),
+          key: const ValueKey('innerPagePage'),
+          type: type,
+          child: const SizedBox.expand(key: innerPage),
         ),
       ];
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      final opening = await settleWatching('${type.name}, opening');
+      expect(tester.takeException(), isNull, reason: type.name);
+      expect(find.byKey(innerPage), findsOneWidget);
+      final resting = shown();
+      final opened = opening.any((frame) => frame != resting);
 
-      expect(tester.takeException(), isNull);
-      expect(tester.getTopLeft(_bar), Offset.zero);
-      expect(_dx(tester, 'innerHome'), lessThan(0));
-      expect(
-        _dx(tester, 'innerHome'),
-        closeTo(_dx(tester, 'innerPage') - _width(tester, 'innerPage'), 1e-6),
-      );
-
-      await tester.pumpAndSettle();
       pages.value = const [_innerHome];
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(tester.getTopLeft(_bar), Offset.zero);
-      expect(_dx(tester, 'innerPage'), greaterThan(0));
-    },
-  );
-
-  testWidgets(
-    'fo05/us05/fr01/e06: every ScreenTransitionType in the nested page list '
-    'moves only the nested pages',
-    (tester) async {
-      final pages = ValueNotifier<List<Page<Object?>>>(const [_innerHome]);
-      addTearDown(pages.dispose);
-      await tester.pumpWidget(
-        _app(
-          GlobalKey<NavigatorState>(),
-          fadeTheme,
-          ValueListenableBuilder<List<Page<Object?>>>(
-            valueListenable: pages,
-            builder: (context, list, _) =>
-                Navigator(pages: list, onDidRemovePage: (_) {}),
-          ),
-        ),
+      final closing = await settleWatching('${type.name}, closing');
+      expect(tester.takeException(), isNull, reason: type.name);
+      expect(
+        find.byKey(innerPage, skipOffstage: false),
+        findsNothing,
+        reason: '${type.name}: the nested page is gone',
       );
+      final closed = closing.any((frame) => frame != resting);
 
-      const innerPage = ValueKey('innerPage');
-
-      /// What the nested page shows now: where it sits, how big it is, how
-      /// opaque, and how much of it a size transition reveals; null while it
-      /// is not in the tree.
-      (Offset, Size, double, double)? shown() {
-        final page = find.byKey(innerPage);
-        if (page.evaluate().isEmpty) return null;
-        var opacity = 1.0;
-        for (final fade in tester.widgetList<FadeTransition>(
-          find.ancestor(of: page, matching: find.byType(FadeTransition)),
-        )) {
-          opacity *= fade.opacity.value;
-        }
-        var revealed = 1.0;
-        for (final size in tester.widgetList<SizeTransition>(
-          find.ancestor(of: page, matching: find.byType(SizeTransition)),
-        )) {
-          revealed *= size.sizeFactor.value;
-        }
-        return (
-          tester.getTopLeft(page),
-          tester.getSize(page),
-          opacity,
-          revealed,
-        );
-      }
-
-      /// Pumps frames until none is scheduled, failing at the first frame
-      /// whose host bar is off the origin, and returns what the nested page
-      /// showed at each frame it was in the tree.
-      Future<List<(Offset, Size, double, double)>> settleWatching(
-        String label,
-      ) async {
-        final frames = <(Offset, Size, double, double)>[];
-        var count = 0;
-        do {
-          await tester.pump(const Duration(milliseconds: 16));
-          expect(
-            tester.getTopLeft(_bar),
-            Offset.zero,
-            reason: '$label: the host bar moved',
-          );
-          final frame = shown();
-          if (frame != null) frames.add(frame);
-          expect(++count, lessThan(300), reason: '$label: never settled');
-        } while (tester.binding.hasScheduledFrame);
-        return frames;
-      }
-
-      for (final type in ScreenTransitionType.values) {
-        pages.value = [
-          _innerHome,
-          StratumTransitionPage<void>(
-            key: const ValueKey('innerPagePage'),
-            type: type,
-            child: const SizedBox.expand(key: innerPage),
-          ),
-        ];
-        final opening = await settleWatching('${type.name}, opening');
-        expect(tester.takeException(), isNull, reason: type.name);
-        expect(find.byKey(innerPage), findsOneWidget);
-        final resting = shown();
-        final opened = opening.any((frame) => frame != resting);
-
-        pages.value = const [_innerHome];
-        final closing = await settleWatching('${type.name}, closing');
-        expect(tester.takeException(), isNull, reason: type.name);
-        expect(
-          find.byKey(innerPage, skipOffstage: false),
-          findsNothing,
-          reason: '${type.name}: the nested page is gone',
-        );
-        final closed = closing.any((frame) => frame != resting);
-
-        expect(
-          [opened, closed],
-          type == ScreenTransitionType.none ? [false, false] : [true, true],
-          reason:
-              '${type.name}: the nested page moves or fades on open and on '
-              'close, except with no animation',
-        );
-      }
-    },
-  );
+      expect(
+        [opened, closed],
+        type == ScreenTransitionType.none ? [false, false] : [true, true],
+        reason:
+            '${type.name}: the nested page moves or fades on open and on '
+            'close, except with no animation',
+      );
+    }
+  });
 }
