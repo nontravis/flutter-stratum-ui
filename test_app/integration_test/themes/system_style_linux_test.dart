@@ -1,6 +1,5 @@
-// Applies the system bar style on a Linux desktop (FO-03 US-14 FR-01 E06 and
-// FR-02): the Dart body of the old `system_style_device_test.dart`, kept as
-// a Dart test because no e2e leg drives a Linux window (ruling Q1). Every
+// Applies the system bar style on a Linux desktop: the Dart body of the old `system_style_device_test.dart`, kept as
+// a Dart test because no e2e leg drives a Linux window. Every
 // other platform reports a skip, never a pass: the e2e test covers it there.
 // The runner prints the skip reason on a group (`_skipReason`).
 // Runs in the Linux container the e2e round owns:
@@ -31,8 +30,7 @@ const _whitePageExpectedFill = Color(0xFFFFFFFF);
 bool get _isLinux => defaultTargetPlatform == TargetPlatform.linux;
 
 /// Why the group skips off Linux, printed by the test runner.
-const _skipReason =
-    'Linux-only exception (ruling Q1); other platforms run the e2e test';
+const _skipReason = 'Linux-only exception; other platforms run the e2e test';
 
 /// `false` on Linux, the reason elsewhere, so another platform reports a skip.
 Object get _skip => _isLinux ? false : _skipReason;
@@ -64,55 +62,48 @@ void main() {
     NavigatorState navigator(WidgetTester tester) =>
         tester.state<NavigatorState>(find.byType(Navigator));
 
-    testWidgets(
-      'fo03/us14/s3, fo03/us14/fr02/e01: a dark header turns the status bar '
-      'icons light',
-      (tester) async {
-        await pumpFixture(tester);
+    testWidgets('a dark header turns the status bar '
+        'icons light', (tester) async {
+      await pumpFixture(tester);
 
-        await open(tester, 'Open dark header');
+      await open(tester, 'Open dark header');
 
-        expect(tester.takeException(), isNull);
-        expect(
-          SystemChrome.latestStyle?.statusBarIconBrightness,
-          Brightness.light,
-        );
+      expect(tester.takeException(), isNull);
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.light,
+      );
 
-        navigator(tester).pop();
-        await tester.pumpAndSettle();
-        await open(tester, 'Open white page');
+      navigator(tester).pop();
+      await tester.pumpAndSettle();
+      await open(tester, 'Open white page');
 
-        expect(tester.takeException(), isNull);
-        expect(
-          SystemChrome.latestStyle?.statusBarIconBrightness,
-          Brightness.dark,
-        );
-        expect(
-          tester.widget<ColoredBox>(find.byKey(_whitePageFillKey)).color,
-          _whitePageExpectedFill,
-        );
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.dark,
+      );
+      expect(
+        tester.widget<ColoredBox>(find.byKey(_whitePageFillKey)).color,
+        _whitePageExpectedFill,
+      );
+    });
 
-    testWidgets(
-      'fo03/us14/s16, fo03/us14/fr01/e06, fo03/us14/fr02/e07: the app status '
-      'bar color shows under the bar, with icons against it',
-      (tester) async {
-        await pumpFixture(tester);
+    testWidgets('the app status '
+        'bar color shows under the bar, with icons against it', (tester) async {
+      await pumpFixture(tester);
 
-        await open(tester, 'Open dark status bar');
+      await open(tester, 'Open dark status bar');
 
-        expect(tester.takeException(), isNull);
-        expect(SystemChrome.latestStyle?.statusBarColor, _transparent);
-        expect(
-          SystemChrome.latestStyle?.statusBarIconBrightness,
-          Brightness.light,
-        );
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(SystemChrome.latestStyle?.statusBarColor, _transparent);
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.light,
+      );
+    });
 
-    testWidgets('fo03/us14/s7, fo03/us14/s8, fo03/us14/s9, fo03/us14/s12, '
-        'fo03/us14/s13, fo03/us14/s14: the video page sets its bars, rotation, '
+    testWidgets('the video page sets its bars, rotation, '
         'and label, and back restores them, with no error', (tester) async {
       await pumpFixture(tester);
       final before = tester.view.viewPadding;

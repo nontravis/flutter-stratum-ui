@@ -1,7 +1,7 @@
-// Proves FO-10 US-03 FR-03 E01 on a real browser: with `window.localStorage`
+// Proves on a real browser: with `window.localStorage`
 // full, one settled widget-setting change keeps its new size for the
 // session, the save reports exactly once with library `flutter_stratum_ui`
-// (`widget_settings_controller.dart`'s own `_report`, PD12), and nothing
+// (`widget_settings_controller.dart`'s own `_report`), and nothing
 // throws. Native and desktop targets have no browser storage quota to
 // fill, so this case runs only on web (`kIsWeb`), skipped everywhere else:
 //
@@ -19,7 +19,7 @@ import 'support/pump_until.dart';
 /// The key this test fills `window.localStorage` under, outside the
 /// `stratum/` prefix `SettingKeyCodec` uses, so filling storage never
 /// touches a real setting value.
-const _fillerPrefix = 'fo10-us03-fr03-e01-filler-';
+const _fillerPrefix = 'quota-filler-';
 
 /// One filler value: large enough that filling to quota takes only a
 /// handful of writes against a real browser's typical multi-MB-per-origin
@@ -166,62 +166,60 @@ Widget _splashApp(ValueChanged<StratumSplashState<void>> onState) =>
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'fo10/us03/fr03/e01: a full localStorage refuses the save, the pane '
-    'keeps its new size for the session, and one report names stratum_ui',
-    (tester) async {
-      final reports = _captureErrorReports();
-      _fillLocalStorageToQuota();
+  testWidgets('a full localStorage refuses the save, the pane '
+      'keeps its new size for the session, and one report names stratum_ui', (
+    tester,
+  ) async {
+    final reports = _captureErrorReports();
+    _fillLocalStorageToQuota();
 
-      StratumSplashState<void>? latestState;
-      await tester.pumpWidget(_splashApp((state) => latestState = state));
-      final reachedDone = await pumpUntil(
-        tester,
-        () => latestState is StratumSplashDone<void>,
-        budget: const Duration(seconds: 10),
-      );
-      expect(
-        reachedDone,
-        isTrue,
-        reason: 'the splash never reached its done state within 10s',
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(SplitLayout), findsOneWidget);
+    StratumSplashState<void>? latestState;
+    await tester.pumpWidget(_splashApp((state) => latestState = state));
+    final reachedDone = await pumpUntil(
+      tester,
+      () => latestState is StratumSplashDone<void>,
+      budget: const Duration(seconds: 10),
+    );
+    expect(
+      reachedDone,
+      isTrue,
+      reason: 'the splash never reached its done state within 10s',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitLayout), findsOneWidget);
 
-      final before = tester.getSize(find.byKey(_leftPaneKey)).width;
+    final before = tester.getSize(find.byKey(_leftPaneKey)).width;
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
 
-      final reported = await pumpUntil(
-        tester,
-        () => reports.isNotEmpty,
-        budget: const Duration(seconds: 10),
-      );
-      expect(
-        reported,
-        isTrue,
-        reason: 'the failed save never reported within 10s',
-      );
+    final reported = await pumpUntil(
+      tester,
+      () => reports.isNotEmpty,
+      budget: const Duration(seconds: 10),
+    );
+    expect(
+      reported,
+      isTrue,
+      reason: 'the failed save never reported within 10s',
+    );
 
-      final after = tester.getSize(find.byKey(_leftPaneKey)).width;
-      expect(
-        after,
-        closeTo(before + 16, 1),
-        reason:
-            'the pane must keep the new size for the session even though '
-            'the save to the full localStorage was refused (PD12)',
-      );
-      expect(reports, hasLength(1));
-      expect(
-        reports.single.context.toString(),
-        contains('saving a widget setting'),
-        reason: 'the one report must come from the refused save',
-      );
-      expect(tester.takeException(), isNull);
-    },
-    skip: !kIsWeb,
-  );
+    final after = tester.getSize(find.byKey(_leftPaneKey)).width;
+    expect(
+      after,
+      closeTo(before + 16, 1),
+      reason:
+          'the pane must keep the new size for the session even though '
+          'the save to the full localStorage was refused (PD12)',
+    );
+    expect(reports, hasLength(1));
+    expect(
+      reports.single.context.toString(),
+      contains('saving a widget setting'),
+      reason: 'the one report must come from the refused save',
+    );
+    expect(tester.takeException(), isNull);
+  }, skip: !kIsWeb);
 }

@@ -1,25 +1,19 @@
-// Proves, in code, on every target, the reorder live-region leaf queued
-// from the reorder a11y gate round (master 69019c8; INV-60 and INV-58 of
-// docs/specs/foundation/f06_layout_primitives/f03_scrolling/DOMAIN.md):
+// Proves, in code, on every target, the reorder live-region leaf:
 //
 // - a screen-reader move announces within the leaf's 4 s hold
-//   (`_liveHold`), gone right after (INV-60; FR-06 E06:
-//   `f03_scrolling/us05_reorder_list_items/
-//   fr06_screen_reader_hears_size_and_moves.md:44`);
+//   (`_liveHold`), gone right after;
 // - the leaf sits beside the scroll view's own item-count node, which still
-//   reports the right count while the leaf shows (INV-58;
-//   `_ReorderScrollView.semanticChildCount`,
+//   reports the right count while the leaf shows
+//   (`_ReorderScrollView.semanticChildCount`,
 //   `reorderable_list_view_layout.dart:3403`) — the node a screen reader's
 //   own "showing items" collection readout reads; that readout's wording
-//   and timing are not in any spec line found, so this file does not test
+//   and timing are not documented, so this file does not test
 //   invented text for it, only the count node's presence and value;
 // - a second announcement never reuses the first node, so the first
 //   utterance is never cut off mid-read, only superseded by a fresh one
-//   (`reorderable_list_view_layout.dart:3336`, `key: ValueKey(_liveCount)`;
-//   FR-06 E06);
+//   (`reorderable_list_view_layout.dart:3336`, `key: ValueKey(_liveCount)`);
 // - the leaf is 1x1 logical px, so touch exploration never lands on it
-//   (INV-60, "1×1 px live-region leaf";
-//   `reorderable_list_view_layout.dart:3328-3330`).
+//   (`reorderable_list_view_layout.dart:3328-3330`).
 //
 // This file forces `supportsAnnounce: false` (every target this ran on so
 // far reports it true by default, which takes the direct-announcement
@@ -30,7 +24,7 @@
 // Code cannot judge: whether TalkBack or VoiceOver actually speaks the
 // text, and which path a target picks on its own (`supportsAnnounce`'s
 // real value). A person listens for those on check 1 of the screen
-// reader checks page, `lib/screen_reader_demo.dart` (F-01 US-13).
+// reader checks page, `lib/screen_reader_demo.dart`.
 //
 // Also beyond code, and beyond check 1's own steps: whether a fresh node
 // truly reads clean with no audible overlap on the platform's own speech
@@ -38,7 +32,7 @@
 // collection announcement. A person judges both only in this device
 // round, by ear.
 //
-// The raster test below proves FO-06-03 US-05 FR-01 E14 (design D5, D16): the
+// The raster test below proves that the
 // still raster under the pointer keeps the lifted item's size and place
 // while a spinner and a caret run inside it. Chrome needs both renderers
 // checked explicitly, `--web-renderer=canvaskit` and `--web-renderer=skwasm`.
@@ -127,7 +121,7 @@ Widget _plainItem(int id, double height) =>
 
 /// The lifted item for group A: a drag handle, a running spinner, and a
 /// focused text field, so its raster carries both a still spinner and a
-/// still caret (FO-06-03 US-05 FR-01 E14, design D5, D16).
+/// still caret.
 Widget _liftedItem() => SizedBox(
   key: const ValueKey('lifted'),
   height: 56,
@@ -205,7 +199,7 @@ void _expectCloseOffset(
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('fo06_03/inv60 and fo06_03/us05/fr06/e01: a screen-reader move announces through a 1x1 '
+  testWidgets('a screen-reader move announces through a 1x1 '
       'live-region leaf beside the item-count node', (tester) async {
     final handle = tester.ensureSemantics();
     final controller = await StratumThemeController.preload();
@@ -220,7 +214,7 @@ void main() {
       countNode.scrollChildCount,
       5,
       reason:
-          'INV-58: semanticChildCount '
+          'semanticChildCount '
           'stays the data count, the node a screen reader reads as its '
           'own "showing items" collection readout',
     );
@@ -233,7 +227,7 @@ void main() {
       first,
       isSemantics(isLiveRegion: true),
       reason:
-          'INV-60: the move speaks '
+          'the move speaks '
           'through a live-region leaf when the platform does not take a '
           'direct announcement',
     );
@@ -247,14 +241,13 @@ void main() {
       rect.size,
       const Size(1, 1),
       reason:
-          'INV-60: "1×1 px live-region leaf"; '
+          'a 1×1 px live-region leaf; '
           'reorderable_list_view_layout.dart:3328-3330: a larger node '
           'can take touch exploration over the items',
     );
 
     // The count node still reports the right count while the leaf
-    // shows: the leaf sits beside it, never in place of it
-    // (INV-58, INV-60).
+    // shows: the leaf sits beside it, never in place of it.
     expect(
       find.semantics
           .byFlag(SemanticsFlag.hasImplicitScrolling)
@@ -271,9 +264,7 @@ void main() {
     expect(
       second,
       isSemantics(isLiveRegion: true),
-      reason:
-          'fr06_screen_reader_hears_size_and_moves.md:37 (E06): a '
-          'later swipe never reads a stale move',
+      reason: 'a later swipe never reads a stale move',
     );
     expect(
       second.id,
@@ -297,22 +288,22 @@ void main() {
       find.semantics.byLabel(secondText),
       findsOne,
       reason:
-          'INV-60: "the leaf leaves the tree 4 s after '
-          'its last announcement"; at 3 s it still holds',
+          'the leaf leaves the tree 4 s after '
+          'its last announcement; at 3 s it still holds',
     );
 
     await tester.pump(const Duration(seconds: 2));
     expect(
       find.semantics.byLabel(secondText),
       findsNothing,
-      reason: 'INV-60: gone once the 4 s hold passes',
+      reason: 'gone once the 4 s hold passes',
     );
     expect(tester.takeException(), isNull);
 
     handle.dispose();
   });
 
-  testWidgets('fo06_03/us05/fr01/e14, d5, d16: lifting an item with a running spinner and a '
+  testWidgets('lifting an item with a running spinner and a '
       'focused caret freezes a still raster at the item size and place, with '
       'its screen-reader node kept at its slot', (tester) async {
     final handle = tester.ensureSemantics();
@@ -321,7 +312,7 @@ void main() {
       await tester.pump();
 
       // Autofocus resolves on a post-frame callback; prove the field
-      // already holds focus before the drag starts (FR-01 E14). The
+      // already holds focus before the drag starts. The
       // `isFocused` flag sits on `EditableText`'s own render object, one
       // level inside `TextField`, which `getSemantics`'s parent-only walk
       // from `find.byType(TextField)` would never reach.
@@ -362,7 +353,7 @@ void main() {
       _expectCloseSize(tester.getSize(rawImage), slot.size);
 
       // The raster stays the same frame while the spinner's own animation
-      // keeps ticking: the proxy is a still snapshot, not a rebuild (D5).
+      // keeps ticking: the proxy is a still snapshot, not a rebuild.
       var framesChecked = 0;
       for (var i = 0; i < 4; i++) {
         await gesture.moveBy(const Offset(0, 5));
@@ -377,7 +368,7 @@ void main() {
       // The fixture opted out of the platform's own outside-tap unfocus
       // above, so this now proves only what Stratum owns: the lift,
       // raster, and overlay take no focus from a field inside the item
-      // across the drag (FR-03 `:12`, D5), not the platform's separate
+      // across the drag, not the platform's separate
       // desktop tap-outside rule.
       expect(
         tester
@@ -388,7 +379,7 @@ void main() {
       );
 
       // The item's own screen-reader node stays in the list at its slot
-      // for the whole drag (D5): it never moves into the overlay.
+      // for the whole drag: it never moves into the overlay.
       final node = tester.getSemantics(find.byKey(const ValueKey('lifted')));
       var inList = false;
       for (var up = node.parent; up != null; up = up.parent) {
@@ -410,7 +401,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       // No app Material of its own reaches the raster: nothing rebuilds
       // the lifted item's text field into the overlay, so a missing
-      // ancestor Material asserts nothing either (FR-01 E14).
+      // ancestor Material asserts nothing either.
       expect(tester.takeException(), isNull);
     } finally {
       handle.dispose();

@@ -1,11 +1,11 @@
-// Proves the screen-radius cases of FO-07 US-04 FR-03 that need the real OS,
+// Proves the screen-radius cases that need the real OS,
 // through the public surface a device round drives (`StratumThemeApplication`
 // plus `context.deviceWindow.radius`), gated by the platform and probe
 // behavior the run observes, never by device name:
 //
-// - Unmocked, on the real OS this run's own `dart:io` reports: E01 (Android
-//   API 31+ reads Flutter's own filled value), E05 (Windows, Linux, and web
-//   read null), and the E03/E04 pair, the real native probe on a real iPhone
+// - Unmocked, on the real OS this run's own `dart:io` reports: Android
+//   API 31+ reads Flutter's own filled value, Windows, Linux, and web
+//   read null, and the real native probe on a real iPhone
 //   or Mac, gated on the real OS major version this run reads from
 //   `Platform.operatingSystemVersion`: non-null on iOS 26+ and macOS 27+,
 //   null on iOS 25 or earlier and macOS 26 or earlier. A native-probe
@@ -58,78 +58,70 @@ Widget _radiusApp(
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'fo07/us04/fr03: a Flutter-filled radius (Android API 31+) is never '
-    'overridden, and Windows/Linux/web/API-30 Android read null with no '
-    "probe mocked (E01, E05)",
-    (tester) async {
-      final controller = await StratumThemeController.preload();
-      addTearDown(controller.dispose);
-      const flutterValue = BorderRadius.all(Radius.circular(28));
-      BorderRadius? radius = BorderRadius.zero;
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(displayCornerRadii: flutterValue),
-          child: _radiusApp(controller, (r) => radius = r),
-        ),
+  testWidgets('a Flutter-filled radius (Android API 31+) is never '
+      'overridden, and Windows/Linux/web/API-30 Android read null with no '
+      "probe mocked", (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    const flutterValue = BorderRadius.all(Radius.circular(28));
+    BorderRadius? radius = BorderRadius.zero;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(displayCornerRadii: flutterValue),
+        child: _radiusApp(controller, (r) => radius = r),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(radius, flutterValue);
+
+    BorderRadius? noFlutterValue = BorderRadius.zero;
+    await tester.pumpWidget(_radiusApp(controller, (r) => noFlutterValue = r));
+    await tester.pumpAndSettle();
+
+    if (!_subscribesToProbe) {
+      expect(
+        noFlutterValue,
+        isNull,
+        reason:
+            'with no Flutter-filled radius and no probe subscription, '
+            'the window reports no corner radii at all',
       );
-      await tester.pumpAndSettle();
+    }
+  });
 
-      expect(radius, flutterValue);
+  testWidgets('on the real OS this run reports, unmocked, '
+      'radius is non-null on iOS 26+ and macOS 27+, and null on an older '
+      'iOS or macOS, Android, Windows, Linux, and web', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    BorderRadius? radius = BorderRadius.zero;
+    await tester.pumpWidget(_radiusApp(controller, (r) => radius = r));
+    await tester.pumpAndSettle();
 
-      BorderRadius? noFlutterValue = BorderRadius.zero;
-      await tester.pumpWidget(
-        _radiusApp(controller, (r) => noFlutterValue = r),
-      );
-      await tester.pumpAndSettle();
-
-      if (!_subscribesToProbe) {
-        expect(
-          noFlutterValue,
-          isNull,
-          reason:
-              'with no Flutter-filled radius and no probe subscription, '
-              'the window reports no corner radii at all',
-        );
-      }
-    },
-  );
-
-  testWidgets(
-    'fo07/us04/fr03/e03,e04: on the real OS this run reports, unmocked, '
-    'radius is non-null on iOS 26+ and macOS 27+, and null on an older '
-    'iOS or macOS, Android, Windows, Linux, and web',
-    (tester) async {
-      final controller = await StratumThemeController.preload();
-      addTearDown(controller.dispose);
-      BorderRadius? radius = BorderRadius.zero;
-      await tester.pumpWidget(_radiusApp(controller, (r) => radius = r));
-      await tester.pumpAndSettle();
-
-      if (!_subscribesToProbe) {
-        expect(
-          radius,
-          isNull,
-          reason:
-              'Android, Windows, Linux, and web read no corner radii '
-              'with no plugin subscribed and nothing filling '
-              'displayCornerRadii',
-        );
-        return;
-      }
-      final cutoff = defaultTargetPlatform == TargetPlatform.iOS ? 26 : 27;
-      final major = realOSMajorVersion;
-      final expectNonNull = major != null && major >= cutoff;
+    if (!_subscribesToProbe) {
       expect(
         radius,
-        expectNonNull ? isNotNull : isNull,
-        reason: expectNonNull
-            ? 'the real native probe on $defaultTargetPlatform $major '
-                  'should answer with the real screen corners, not stay '
-                  'unreadable'
-            : 'an older $defaultTargetPlatform than $cutoff has no probe '
-                  'to answer, so the radius stays unreadable, null',
+        isNull,
+        reason:
+            'Android, Windows, Linux, and web read no corner radii '
+            'with no plugin subscribed and nothing filling '
+            'displayCornerRadii',
       );
-    },
-  );
+      return;
+    }
+    final cutoff = defaultTargetPlatform == TargetPlatform.iOS ? 26 : 27;
+    final major = realOSMajorVersion;
+    final expectNonNull = major != null && major >= cutoff;
+    expect(
+      radius,
+      expectNonNull ? isNotNull : isNull,
+      reason: expectNonNull
+          ? 'the real native probe on $defaultTargetPlatform $major '
+                'should answer with the real screen corners, not stay '
+                'unreadable'
+          : 'an older $defaultTargetPlatform than $cutoff has no probe '
+                'to answer, so the radius stays unreadable, null',
+    );
+  });
 }

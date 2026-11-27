@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show SizedBox;
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart' show StratumThemeController;
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show StratumThemeController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_test_app/fixture_app.dart';
 import 'package:stratum_ui_test_app/fixtures/feedback/update_gate.dart';
@@ -64,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_id(_dialogTitleId), findsOneWidget);
     expect(find.text('Update available'), findsOneWidget);
-    // The gate's child stays mounted under the dialog (US-02 FR-01).
+    // The gate's child stays mounted under the dialog.
     expect(find.text('Gate page'), findsOneWidget);
     expectOneActionableNode(
       tester,
@@ -95,8 +96,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_id(_screenTitleId), findsOneWidget);
       expect(find.text('Install the new version to go on.'), findsOneWidget);
-      // The gate replaced its child: the page is not in the tree (US-01
-      // FR-02).
+      // The gate replaced its child: the page is not in the tree.
       expect(find.text('Gate page'), findsNothing);
       handle.dispose();
     },

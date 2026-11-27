@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart' show StratumThemeController;
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show StratumThemeController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_test_app/fixture_app.dart';
 import 'package:stratum_ui_test_app/fixtures/common/page_layout_loading.dart';
@@ -7,7 +8,7 @@ import 'package:stratum_ui_test_app/fixtures/common/page_layout_loading.dart';
 const _fixtureId = 'common/page_layout_loading';
 const _loading = 'Loading';
 
-/// The loading layer's fade, in or out (PageLayout FR-06).
+/// The loading layer's fade, in or out.
 const _fade = Duration(milliseconds: 125);
 
 Future<void> _openFixture(WidgetTester tester) async {
