@@ -6198,7 +6198,7 @@ void main() {
       },
     );
 
-    testWidgets('contrast and labels: the app-wide tap surface style '
+    testWidgets('contrast in every theme: the app-wide tap surface style '
         'replaces the ring token that fails 3:1', (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       const strong = Color(0xFF1D4ED8);
