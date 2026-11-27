@@ -1,6 +1,6 @@
-# Utilities (CO-01)
+# Utilities
 
-## Slot (CO-01-01)
+## Slot
 
 **When to use and not:** Mark the place in a layout under construction where a widget will go: `StratumSlot` draws a
 dashed purple outline with "❖" and its name centered. It takes no child; put the real widget in its place once that
@@ -20,11 +20,11 @@ outline and that area, default 12 on every side).
 
 **Accessibility:** —
 
-**Related:** Placeholder page (CO-05-08) marks a whole screen not built yet.
+**Related:** Placeholder page marks a whole screen not built yet.
 
 **Catalog path:** Utility / Slot
 
-## Web view (CO-01-02)
+## Web view
 
 **When to use and not:** Show a web page or the app's own HTML in place and exchange messages with a page the app
 trusts; not for third-party embeds, scripts the app injects into the page, cookies, a user agent, load progress, zoom,
@@ -73,12 +73,12 @@ file upload, or a built-in loading indicator.
 **Accessibility:** Stratum's own frame and controls meet WCAG 2.2 AA; the page's content, from the app or a third party,
 is outside that.
 
-**Related:** Web zoom (CO-01-04) leaves the page inside the web view unzoomed. On the web, a Stratum overlay above the
-web view takes no pointer input; Overlay (CO-08) owns that.
+**Related:** Web zoom leaves the page inside the web view unzoomed. On the web, a Stratum overlay above the web view
+takes no pointer input; the Overlay components own that.
 
 **Catalog path:** Utility / Web view
 
-## Caret (CO-01-03)
+## Caret
 
 **When to use and not:** Show which way a disclosure, select, or dropdown points; it is not a navigation arrow.
 
@@ -117,11 +117,11 @@ under When to use and not.
 **Accessibility:** It adds nothing to the semantics tree, so the component that holds it announces expanded or
 collapsed; under reduced motion it shows the new direction at once.
 
-**Related:** Disclosure (CO-03) and Dropdown (CO-06-03) are the components a caret marks open or closed.
+**Related:** The Disclosure components and Dropdown are the components a caret marks open or closed.
 
 **Catalog path:** Utility / Caret
 
-## Web zoom (CO-01-04)
+## Web zoom
 
 **When to use and not:** Let the EndUser pinch to zoom and pan a web app to read small text and controls; not for the
 page inside a web view, and not on the other five platforms.
@@ -146,7 +146,7 @@ page inside a web view, and not on the other five platforms.
 **Accessibility:** New limits that leave the zoom outside them ease it to the nearest limit, at once under reduced
 motion.
 
-**Related:** Web view (CO-01-02) keeps its page unzoomed inside the zoomed app.
+**Related:** Web view keeps its page unzoomed inside the zoomed app.
 
 **Catalog path:** Utility / Web zoom
 

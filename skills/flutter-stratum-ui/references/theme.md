@@ -141,7 +141,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   that fails leaves an earlier one free to install. `default` is always refused. Ask your server for the zip of
   `StratumSchemaVersion.current`. `theme.yaml` sits at the zip root or in its one top folder; every `files:` font and
   asset slot it names must be in the zip; `Google/<Name>` fonts load as for a bundled theme. A failure throws
-  `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the FO-01 report
+  `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format report
   in `formatException`. Its `path` field is entry text straight from the zip: escape it before your app logs or shows
   it, since a hostile zip crafts it. `StratumThemeFormatException` and each `StratumThemeFormatError` print their
   yaml paths and messages escaped, but an error's `path` field is the raw yaml path: escape it the same way.

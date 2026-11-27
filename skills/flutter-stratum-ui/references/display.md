@@ -1,4 +1,4 @@
-# Display (CO-04)
+# Display
 
 ## Icon and logo
 
@@ -43,15 +43,15 @@ target and role.
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- CO-04-01 Avatar: planned (stratum-display-base)
-- CO-04-02 Avatar group: planned (stratum-display-composite)
-- CO-04-03 Badge and tag: planned (stratum-display-base)
-- CO-04-04 Chart and graph: planned (stratum-display-composite)
-- CO-04-05 Code snippet: planned (stratum-display-composite)
-- CO-04-06 Divider: planned (stratum-display-base)
-- CO-04-07 File: planned (stratum-display-composite)
-- CO-04-09 Illustration: planned (stratum-display-base)
-- CO-04-10 Image and video placeholder: planned (stratum-display-composite)
-- CO-04-11 Shortcut: planned (stratum-display-base)
-- CO-04-12 Step: planned (stratum-display-composite)
-- CO-04-13 Table: planned (stratum-display-composite)
+- `StratumAvatar` (Avatar): planned
+- `StratumAvatarGroup` (Avatar group): planned
+- `StratumBadgeAndTag` (Badge and tag): planned
+- `StratumChartAndGraph` (Chart and graph): planned
+- `StratumCodeSnippet` (Code snippet): planned
+- `StratumDivider` (Divider): planned
+- `StratumFile` (File): planned
+- `StratumIllustration` (Illustration): planned
+- `StratumImageAndVideoPlaceholder` (Image and video placeholder): planned
+- `StratumShortcut` (Shortcut): planned
+- `StratumStep` (Step): planned
+- `StratumTable` (Table): planned

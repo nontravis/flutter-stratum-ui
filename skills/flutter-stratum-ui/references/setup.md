@@ -153,7 +153,7 @@
   `orientations`, and `appSwitcherLabel` apply while its child paints. A dialog or sheet over the page keeps them, a
   pushed page with no scope returns to the app-wide style, and pop restores the page's own, with no
   `NavigatorObserver` and no restore code; only the shown tab of an `IndexedStack` counts. An inner scope wins field
-  by field over an outer one. Pass the label in the user's language (FO-09).
+  by field over an outer one. Pass the label in the user's language.
 - **Fill under a bar** — wrap every surface that paints under the status bar or the navigation bar, such as a
   header, a full-screen video, or a translucent scrim, in `SystemBarFill(color: <the color it paints>, child: ...)`,
   so `auto` icons pick the color of higher contrast against it. A translucent color blends over the fills beneath it.

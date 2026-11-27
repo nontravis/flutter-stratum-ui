@@ -1,6 +1,6 @@
-# Feedback (CO-05)
+# Feedback
 
-## Toast (CO-05-07)
+## Toast
 
 **When to use and not:** Show a short notice from one call, as a float toast in a screen corner or a solid snackbar
 along a screen edge, above every route; never make its action the only way to do that action.
@@ -104,7 +104,7 @@ holds the designed look; the index in [SKILL.md](../SKILL.md) gives its status.
 
 **Catalog path:** Feedback / Toast
 
-## Placeholder page (CO-05-08)
+## Placeholder page
 
 **When to use and not:** Fill the body of a page whose screen is not built yet; the app's own page and navigation keep
 the app bar and the back action.
@@ -130,11 +130,11 @@ keeps it.
 **Accessibility:** The title reads as a heading and the icon is skipped; the icon keeps its size at any text scale while
 the text wraps and the page scrolls.
 
-**Related:** Slot (CO-01-01) marks one place inside a layout instead of a whole screen.
+**Related:** Slot marks one place inside a layout instead of a whole screen.
 
 **Catalog path:** Feedback / Placeholder page
 
-## Update gate (CO-05-09)
+## Update gate
 
 **When to use and not:** Gate the app on its own update check: a required update or maintenance replaces every page, an
 optional update opens the app's dialog over them. It draws nothing and calls no store.
@@ -211,9 +211,9 @@ Android back button closes it, and Esc calls `dismiss`.
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- CO-05-01 Alert: planned (stratum-feedback-composite)
-- CO-05-02 Callout: planned (stratum-feedback-composite)
-- CO-05-03 Loading: planned (stratum-feedback-base)
-- CO-05-04 Modal: planned (stratum-feedback-composite)
-- CO-05-05 Marketing modal: planned (stratum-feedback-composite)
-- CO-05-06 State: planned (stratum-feedback-composite)
+- `StratumAlert` (Alert): planned
+- `StratumCallout` (Callout): planned
+- `StratumLoading` (Loading): planned
+- `StratumModal` (Modal): planned
+- `StratumMarketingModal` (Marketing modal): planned
+- `StratumState` (State): planned

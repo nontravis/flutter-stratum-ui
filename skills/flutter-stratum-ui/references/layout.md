@@ -41,7 +41,7 @@ Each entry: usage, key parameters, keyboard behavior.
   builds without remounting children, with `mainAxisAlignment`, `crossAxisAlignment`, `gap` (maps to `Flex.spacing`),
   and `crossAxisIntrinsic` (sizes the cross axis to the largest child, unless `style` sets that cross size; a
   `direction` change keeps the children's `State` with it set too, and only toggling it remounts them).
-  Keyboard: `focusGroup` turns its children into one roving Tab stop (K3): arrows by screen direction, Home, End.
+  Keyboard: `focusGroup` turns its children into one roving Tab stop: arrows by screen direction, Home, End.
 - **`ColumnLayout`**, **`RowLayout`** — `FlexLayout` with `direction` fixed to vertical or horizontal; same
   parameters, defaults, and order as before `FlexLayout` existed, so no caller changes.
   Keyboard: same `focusGroup` roving group as `FlexLayout`.
@@ -70,7 +70,7 @@ Each entry: usage, key parameters, keyboard behavior.
   main axis is unbounded, so runs never break and `maxRuns` never cuts; use `maxChildren` there.
   Expand or collapse by changing the limits: the size moves over the theme's default level (`fast`, 125 ms in the
   package default) on the `standard` curve, clipped, and changes at once under reduced motion.
-  Keyboard: `focusGroup` roving group (K3), same as `FlexLayout`; Tab and the group's arrows skip hidden children,
+  Keyboard: `focusGroup` roving group, same as `FlexLayout`; Tab and the group's arrows skip hidden children,
   and End lands on the last item in reading order, the "+N" child in a horizontal, downward wrap. When a collapse hides
   the focused child, or a collapse or rebuild replaces the focused "+N" child with a new one, focus moves after the
   frame to the "+N" child, else to the last shown child, else to the wrap's own node, which is not a Tab stop; when an
@@ -79,7 +79,7 @@ Each entry: usage, key parameters, keyboard behavior.
 
 ## Scroll views
 
-All six share one keyboard model (K4) through the internal `ScrollViewBox`: a `focusable` view (true by default on
+All six share one keyboard model through the internal `ScrollViewBox`: a `focusable` view (true by default on
 web, macOS, Windows, and Linux) is one Tab stop whose arrows (50 px), Page Up/Page Down (0.8 viewport), Home, and End
 scroll it, guarded so a text field inside keeps its own keys. Any of them, focusable or not, brings a focused node it
 keeps alive off screen, such as a text field scrolled far away, back into view before a focus move from it: Tab,
@@ -98,7 +98,7 @@ beside `style`, which draws the box.
 
 - **`ListViewLayout`**, **`GridViewLayout`**, **`CustomScrollViewLayout`** — lazy list, grid, and sliver view inside
   a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content.
-  Keyboard: K4 line-mode scrolling, each key over the theme's `fast` level (125 ms in the package default) on its
+  Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level (125 ms in the package default) on its
   `standard` curve, or a jump when `MediaQuery` or the platform asks for reduced motion.
 - **`PageViewLayout`** (children or `.builder`) — one page per viewport, with `scrollDirection`, `controller`,
   `pageSnapping`, `onPageChanged`; `style.padding` insets the viewport rather than scrolling. Null `implicitScrolling`
@@ -284,7 +284,7 @@ beside `style`, which draws the box.
 - **`NestedScrollViewLayout`** — a collapsing header (`headerSliverBuilder`) above a `body` scroll view; it is never
   a Tab stop itself, only the body's scroll view is, and a desktop scrollbar needs `showScrollbar: false` when the
   body is a `TabBarView`.
-  Keyboard: the body's K4 keys act on one joined range, header extent then list extent — a key that would collapse
+  Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
   past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header.
 
 ## Spacing

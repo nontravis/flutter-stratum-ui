@@ -72,4 +72,10 @@ void main() {
           '$_descriptionCap-char cap',
     );
   });
+
+  test('the pending tag names a component by its class', () {
+    final skill = File(_skillPath).readAsStringSync();
+    expect(skill, contains('`// STRATUM-PENDING: StratumButton`'));
+    expect(skill, contains('grep `STRATUM-PENDING` and the component name'));
+  });
 }
