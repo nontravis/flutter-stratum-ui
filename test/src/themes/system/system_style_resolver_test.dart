@@ -895,11 +895,9 @@ void main() {
       expect(lastMode(calls), 'SystemUiMode.immersive');
       final sent = calls.length;
 
-      unawaited(
-        showDialog<void>(
-          context: navigator.currentContext!,
-          builder: (context) => const Text('Dialog'),
-        ),
+      showDialog<void>(
+        context: navigator.currentContext!,
+        builder: (context) => const Text('Dialog'),
       );
       await tester.pumpAndSettle();
 
