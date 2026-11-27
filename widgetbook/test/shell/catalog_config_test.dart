@@ -99,7 +99,7 @@ void _desktopView(WidgetTester tester) {
 }
 
 void main() {
-  test('fo11/us02/fr01: catalogAddons holds the seven toolbar addons in order, '
+  test('catalogAddons holds the seven toolbar addons in order, '
       'then the stage', () async {
     final set = await loadDefaultThemeSet();
 
@@ -117,7 +117,7 @@ void main() {
     ]);
   });
 
-  test('fo11/us02/fr01: catalogConfig orders the pages by section', () async {
+  test('catalogConfig orders the pages by section', () async {
     final set = await loadDefaultThemeSet();
     Component stub(String section) => Component(
       name: 'Page',
@@ -134,90 +134,84 @@ void main() {
     expect(config.addons, hasLength(8));
   });
 
-  testWidgets(
-    'fo11/us02/fr01/e02, fo11/us02/s1: the settings follow the Developer '
-    'across pages',
-    (tester) async {
-      _desktopView(tester);
-      final set = await loadDefaultThemeSet();
-      final readings = <String, _Reading>{};
+  testWidgets('the settings follow the Developer '
+      'across pages', (tester) async {
+    _desktopView(tester);
+    final set = await loadDefaultThemeSet();
+    final readings = <String, _Reading>{};
 
-      await tester.pumpWidget(
-        WidgetbookApp(
-          config: catalogConfig(
-            components: [
-              _page('Alpha', (r) => readings['Alpha'] = r),
-              _page('Beta', (r) => readings['Beta'] = r),
-            ],
-            themes: {'default': set},
-            initialRoute: _route('Foundation/Alpha/AlphaStory', {
-              'theme': {'name': 'default · Dark'},
-              'viewport': {'name': WindowSize.tablet.name},
-              'locale': {'name': 'th'},
-            }),
-          ),
+    await tester.pumpWidget(
+      WidgetbookApp(
+        config: catalogConfig(
+          components: [
+            _page('Alpha', (r) => readings['Alpha'] = r),
+            _page('Beta', (r) => readings['Beta'] = r),
+          ],
+          themes: {'default': set},
+          initialRoute: _route('Foundation/Alpha/AlphaStory', {
+            'theme': {'name': 'default · Dark'},
+            'viewport': {'name': WindowSize.tablet.name},
+            'locale': {'name': 'th'},
+          }),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(readings['Alpha']!.theme, set.dark);
-      expect(readings['Alpha']!.windowSize, WindowSize.tablet);
-      expect(readings['Alpha']!.locale, const Locale('th'));
+    expect(readings['Alpha']!.theme, set.dark);
+    expect(readings['Alpha']!.windowSize, WindowSize.tablet);
+    expect(readings['Alpha']!.locale, const Locale('th'));
 
-      await tester.tap(find.text('BetaStory'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('BetaStory'));
+    await tester.pumpAndSettle();
 
-      expect(readings['Beta']!.theme, set.dark);
-      expect(readings['Beta']!.windowSize, WindowSize.tablet);
-      expect(readings['Beta']!.locale, const Locale('th'));
-    },
-  );
+    expect(readings['Beta']!.theme, set.dark);
+    expect(readings['Beta']!.windowSize, WindowSize.tablet);
+    expect(readings['Beta']!.locale, const Locale('th'));
+  });
 
-  testWidgets(
-    'fo11/us02/fr01: a dialog a story opens renders under the toolbar '
-    'settings',
-    (tester) async {
-      _desktopView(tester);
-      final set = await loadDefaultThemeSet();
-      final opener = GlobalKey();
-      _Reading? reading;
+  testWidgets('a dialog a story opens renders under the toolbar '
+      'settings', (tester) async {
+    _desktopView(tester);
+    final set = await loadDefaultThemeSet();
+    final opener = GlobalKey();
+    _Reading? reading;
 
-      await tester.pumpWidget(
-        WidgetbookApp(
-          config: catalogConfig(
-            components: [
-              Component(
-                name: 'Opener',
-                path: 'Foundation',
-                stories: [_OpenerStory(opener)],
-              ),
-            ],
-            themes: {'default': set},
-            initialRoute: _route('Foundation/Opener/OpenerStory', {
-              'theme': {'name': 'default · Dark'},
-              'locale': {'name': 'th'},
-              'right-to-left': {'enabled': 'true'},
-              'text-scale': {'factor': '2.0'},
-            }),
-          ),
+    await tester.pumpWidget(
+      WidgetbookApp(
+        config: catalogConfig(
+          components: [
+            Component(
+              name: 'Opener',
+              path: 'Foundation',
+              stories: [_OpenerStory(opener)],
+            ),
+          ],
+          themes: {'default': set},
+          initialRoute: _route('Foundation/Opener/OpenerStory', {
+            'theme': {'name': 'default · Dark'},
+            'locale': {'name': 'th'},
+            'right-to-left': {'enabled': 'true'},
+            'text-scale': {'factor': '2.0'},
+          }),
         ),
-      );
-      await tester.pumpAndSettle();
-      unawaited(
-        showDialog<void>(
-          context: opener.currentContext!,
-          useRootNavigator: false,
-          builder: (_) => _Probe((r) => reading = r),
-        ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
+    unawaited(
+      showDialog<void>(
+        context: opener.currentContext!,
+        useRootNavigator: false,
+        builder: (_) => _Probe((r) => reading = r),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(reading, isNotNull);
-      expect(reading!.theme, same(set.dark));
-      expect(reading!.locale, const Locale('th'));
-      expect(reading!.direction, TextDirection.rtl);
-      expect(reading!.textScaler, const TextScaler.linear(2));
-      expect(reading!.windowSize, WindowSize.mobile);
-    },
-  );
+    expect(reading, isNotNull);
+    expect(reading!.theme, same(set.dark));
+    expect(reading!.locale, const Locale('th'));
+    expect(reading!.direction, TextDirection.rtl);
+    expect(reading!.textScaler, const TextScaler.linear(2));
+    expect(reading!.windowSize, WindowSize.mobile);
+  });
 }

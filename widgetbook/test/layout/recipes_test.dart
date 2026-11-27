@@ -92,7 +92,7 @@ void main() {
   };
 
   for (final entry in recipes.entries) {
-    testWidgets('fo11/us06/fr02: the ${entry.key} recipe holds only layouts '
+    testWidgets('the ${entry.key} recipe holds only layouts '
         'and named slots', (tester) async {
       await _pump(tester, entry.value.recipe);
 
@@ -111,9 +111,7 @@ void main() {
     });
   }
 
-  testWidgets('fo11/us06/fr02: the card recipe sits in a Card styled box', (
-    tester,
-  ) async {
+  testWidgets('the card recipe sits in a Card styled box', (tester) async {
     await _pump(tester, const CardRecipe());
 
     final built = _built(tester, CardRecipe) as ContainerLayout;
@@ -121,7 +119,7 @@ void main() {
     expect(built.child, isA<ColumnLayout>());
   });
 
-  testWidgets('fo11/us06/s2: the five recipes show', (tester) async {
+  testWidgets('the five recipes show', (tester) async {
     await _pump(
       tester,
       ColumnLayout(

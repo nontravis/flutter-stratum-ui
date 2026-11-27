@@ -61,7 +61,7 @@ NavigatorState _root(WidgetTester tester) =>
     Navigator.of(tester.element(find.byType(_Opener)), rootNavigator: true);
 
 void main() {
-  testWidgets('fo11/us06/fr01/e01: openStory fails on a knob the story does '
+  testWidgets('openStory fails on a knob the story does '
       'not have', (tester) async {
     await expectLater(
       openStory<StratumPlaceholderPage>(
@@ -73,7 +73,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us06/fr01/e01: openStory fails on a preset value the '
+  testWidgets('openStory fails on a preset value the '
       'knob does not offer', (tester) async {
     await expectLater(
       openStory<StratumPlaceholderPage>(
@@ -85,7 +85,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us06/fr01/e01: openStory fails on a toolbar addon or '
+  testWidgets('openStory fails on a toolbar addon or '
       'value it does not know', (tester) async {
     await expectLater(
       openStory<StratumPlaceholderPage>(
@@ -99,7 +99,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us06/fr01/e01: openStory accepts a knob and a toolbar '
+  testWidgets('openStory accepts a knob and a toolbar '
       'value that decode', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
@@ -113,7 +113,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fo11/us06/fr01/e01: a story that opens a dialog on the root '
+  testWidgets('a story that opens a dialog on the root '
       'navigator fails the test', (tester) async {
     await openStory<_Opener>(
       tester,
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('fo11/us06/fr01/e01: a story that opens a dialog with '
+  testWidgets('a story that opens a dialog with '
       'useRootNavigator: false passes the root route guard', (tester) async {
     await openStory<_Opener>(
       tester,

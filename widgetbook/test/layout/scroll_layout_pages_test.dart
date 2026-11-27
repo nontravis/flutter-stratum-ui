@@ -403,11 +403,11 @@ const _controllerPlusPrimary = {
 void main() {
   for (final page in _pages) {
     group(page.name, () {
-      test('fo11/us04/fr01: one knob per constructor param', () {
+      test('one knob per constructor param', () {
         expect(page.knobs, page.expectedKnobs);
       });
 
-      test('fo11/us03/fr01: the docs follow INV-3 with no Figma node', () {
+      test('the docs open in the standard block order with no Figma node', () {
         final blocks = page.component.docsBuilder!([]);
 
         expect(blocks.map((b) => b.runtimeType), [
@@ -421,7 +421,7 @@ void main() {
         expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
       });
 
-      test('fo11/us01/fr02: the page sits under Layout with the layout '
+      test('the page sits under Layout with the layout '
           'story set', () {
         expect(page.component.path, 'Layout');
         expect(components, contains(page.component));
@@ -439,7 +439,7 @@ void main() {
       });
 
       if (page.name == 'ReorderableListViewLayout') {
-        testWidgets('fo11/us03/fr02: a dropped item in the Example stays where '
+        testWidgets('a dropped item in the Example stays where '
             'it lands', (tester) async {
           await page.open(
             tester,
@@ -466,7 +466,7 @@ void main() {
         });
       }
 
-      testWidgets('fo11/us06/fr01, fo11/us06/s1: the Playground children '
+      testWidgets('the Playground children '
           'are named slots', (tester) async {
         await page.open(tester, page.playground);
 
@@ -476,7 +476,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us06/fr01/e01: a knob change reaches the layout and '
+      testWidgets('a knob change reaches the layout and '
           'keeps the slot names', (tester) async {
         await page.open(
           tester,
@@ -492,7 +492,7 @@ void main() {
       });
 
       if (page.countKnob.isNotEmpty) {
-        testWidgets('fo11/us06/fr01/e01: the count knob arranges the slots '
+        testWidgets('the count knob arranges the slots '
             'again', (tester) async {
           await page.open(
             tester,
@@ -508,7 +508,7 @@ void main() {
         });
       }
 
-      testWidgets('fo11/us06/fr02/e01: a recipe renders again at a new '
+      testWidgets('a recipe renders again at a new '
           'window size', (tester) async {
         for (final size in [WindowSize.mobile, WindowSize.desktop]) {
           await page.open(
@@ -531,7 +531,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: every ${page.name} story opens without an '
+      testWidgets('every ${page.name} story opens without an '
           'error', (tester) async {
         for (final story in page.component.stories) {
           await page.open(tester, 'Layout/${page.name}/${story.name}');
@@ -539,7 +539,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: Responsive shows one frame per window '
+      testWidgets('Responsive shows one frame per window '
           'size and Accessibility shows no Disabled frame', (tester) async {
         await page.open(tester, 'Layout/${page.name}/Responsive');
         for (final size in WindowSize.values) {
@@ -554,7 +554,7 @@ void main() {
     });
   }
 
-  testWidgets('fo11/us04/fr03/e01: a page change reports onPageChanged '
+  testWidgets('a page change reports onPageChanged '
       'called', (tester) async {
     final page = _pages.firstWhere((page) => page.name == 'PageViewLayout');
     await page.open(tester, page.playground);
@@ -580,7 +580,7 @@ void main() {
       MapEntry('prototypeItem', 'slot'),
       MapEntry('semanticChildCount', '3'),
     ]) {
-      testWidgets('fo11/us06/fr01/e01: gap drops beside ${conflict.key}, so '
+      testWidgets('gap drops beside ${conflict.key}, so '
           'the layout assert does not fire', (tester) async {
         await list.open(
           tester,
@@ -596,7 +596,7 @@ void main() {
       });
     }
 
-    testWidgets('fo11/us06/fr01: the Header and slots slivers paint named '
+    testWidgets('the Header and slots slivers paint named '
         'slots', (tester) async {
       await custom.open(
         tester,
@@ -610,7 +610,7 @@ void main() {
       }
     });
 
-    testWidgets('fo11/us06/fr01/e01: a padded style drops beside slivers, so '
+    testWidgets('a padded style drops beside slivers, so '
         'the layout assert does not fire', (tester) async {
       await custom.open(
         tester,
@@ -631,7 +631,7 @@ void main() {
     final grid = _pages.firstWhere((page) => page.name == 'GridViewLayout');
 
     for (final page in [list, grid]) {
-      testWidgets('fo11/us04/fr01/e01: ${page.name} drops primary beside an '
+      testWidgets('${page.name} drops primary beside an '
           'explicit controller, so the ScrollView assert does not fire', (
         tester,
       ) async {
@@ -642,7 +642,7 @@ void main() {
       });
     }
 
-    testWidgets('fo11/us04/fr01/e01: the list drops prototypeItem beside '
+    testWidgets('the list drops prototypeItem beside '
         'itemExtent, so the builder assert does not fire', (tester) async {
       await list.open(
         tester,
@@ -657,7 +657,7 @@ void main() {
       );
     });
 
-    testWidgets('fo11/us04/fr01/e01: the list clamps semanticChildCount to '
+    testWidgets('the list clamps semanticChildCount to '
         'itemCount, so the builder assert does not fire', (tester) async {
       await list.open(
         tester,
@@ -674,7 +674,7 @@ void main() {
       );
     });
 
-    testWidgets('fo11/us04/fr01/e01: the grid clamps semanticChildCount to '
+    testWidgets('the grid clamps semanticChildCount to '
         'itemCount, so the builder assert does not fire', (tester) async {
       await grid.open(
         tester,
@@ -708,7 +708,7 @@ void main() {
         keepsBuilder: true,
       ),
     ]) {
-      testWidgets('fo11/us04/fr01/e01: the reorderable list keeps one of '
+      testWidgets('the reorderable list keeps one of '
           'itemExtent, itemExtentBuilder, and prototypeItem '
           '(${case_.knobs.keys.join(' + ')})', (tester) async {
         await reorder.open(tester, reorder.playground, knobs: case_.knobs);
@@ -727,7 +727,7 @@ void main() {
     }
 
     for (final name in ['ListViewLayout', 'GridViewLayout', 'PageViewLayout']) {
-      testWidgets('fo11/us06/fr01: $name offers a slot builder that counts '
+      testWidgets('$name offers a slot builder that counts '
           'from zero', (tester) async {
         final page = _pages.firstWhere((page) => page.name == name);
         await page.open(
@@ -741,7 +741,7 @@ void main() {
       });
     }
 
-    testWidgets('fo11/us06/fr01: the second header preset paints its own '
+    testWidgets('the second header preset paints its own '
         'slot', (tester) async {
       final nested = _pages.firstWhere(
         (page) => page.name == 'NestedScrollViewLayout',
@@ -757,7 +757,7 @@ void main() {
       expect(_slot('header'), findsNothing);
     });
 
-    testWidgets('fo11/us04/fr03/e01: a reorder drop reports onReorderItem '
+    testWidgets('a reorder drop reports onReorderItem '
         'called', (tester) async {
       await reorder.open(
         tester,
@@ -773,7 +773,7 @@ void main() {
       expect(find.text('onReorderItem called'), findsOneWidget);
     });
 
-    testWidgets('fo11/us04/fr03/e01: a reorder lift reports onReorderStart '
+    testWidgets('a reorder lift reports onReorderStart '
         'called', (tester) async {
       await reorder.open(
         tester,
@@ -789,7 +789,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('fo11/us04/fr03/e01: a reorder drop reports onReorderEnd '
+    testWidgets('a reorder drop reports onReorderEnd '
         'called', (tester) async {
       await reorder.open(
         tester,

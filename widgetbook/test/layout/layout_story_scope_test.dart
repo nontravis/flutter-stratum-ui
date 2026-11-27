@@ -93,7 +93,7 @@ final _pages = <_ControllerPage<Widget>>[
 
 void main() {
   for (final page in _pages) {
-    testWidgets('fo11/us06/fr01: the ${page.name} controller preset keeps one '
+    testWidgets('the ${page.name} controller preset keeps one '
         'controller across a knob change', (tester) async {
       await page.open(tester);
       final before = page.controller(tester);
@@ -103,7 +103,7 @@ void main() {
       expect(page.controller(tester), same(before));
     });
 
-    testWidgets('fo11/us06/fr01: the ${page.name} controller preset disposes '
+    testWidgets('the ${page.name} controller preset disposes '
         'its controller with the story', (tester) async {
       await page.open(tester);
       final controller = page.controller(tester);
@@ -114,7 +114,7 @@ void main() {
     });
   }
 
-  testWidgets('fo11/us06/fr01: a knob change keeps the divider position the '
+  testWidgets('a knob change keeps the divider position the '
       'EndUser dragged the SplitLayout to', (tester) async {
     final split = _pages.firstWhere((page) => page.name == 'SplitLayout');
     await split.open(tester);
@@ -131,7 +131,7 @@ void main() {
     ]);
   });
 
-  testWidgets('fo11/us06/fr01: the SplitLayout preset refits its fractions '
+  testWidgets('the SplitLayout preset refits its fractions '
       'when the pane count changes', (tester) async {
     final split = _pages.firstWhere((page) => page.name == 'SplitLayout');
     await split.open(tester);
@@ -151,7 +151,7 @@ void main() {
   });
 
   for (final setting in const ['Global', 'Catalog id']) {
-    testWidgets('fo11/us06/fr01/e01: the SplitLayout setting preset '
+    testWidgets('the SplitLayout setting preset '
         '"$setting" opens under the story settings', (tester) async {
       await openStory<SplitLayout>(
         tester,

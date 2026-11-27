@@ -50,7 +50,7 @@ Future<List<String>> _labels(WidgetTester tester, Widget frames) async {
 }
 
 void main() {
-  test('fo11/us03/fr02: storySetProblems accepts the INV-4 order', () {
+  test('storySetProblems accepts the fixed story order', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
@@ -61,7 +61,7 @@ void main() {
     expect(storySetProblems(page), isEmpty);
   });
 
-  test('fo11/us03/fr02: a misplaced Example gets one message, not a false '
+  test('a misplaced Example gets one message, not a false '
       'missing-Example one', () {
     final page = _page([
       StoryNames.playground,
@@ -76,19 +76,19 @@ void main() {
     ]);
   });
 
-  test('fo11/us03/fr02: storySetProblems reports a story out of order', () {
+  test('storySetProblems reports a story out of order', () {
     final page = _page([StoryNames.variants, StoryNames.playground, ..._tail]);
 
     expect(storySetProblems(page), isNotEmpty);
   });
 
-  test('fo11/us03/fr02: storySetProblems reports a missing story', () {
+  test('storySetProblems reports a missing story', () {
     final page = _page([StoryNames.playground, ..._tail]);
 
     expect(storySetProblems(page), [contains('missing story "Variants"')]);
   });
 
-  test('fo11/us03/fr02: a story after Accessibility must be an Example', () {
+  test('a story after Accessibility must be an Example', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
@@ -99,7 +99,7 @@ void main() {
     expect(storySetProblems(page), [contains('"Extras" after Accessibility')]);
   });
 
-  test('fo11/us03/fr02: a story between the fixed ones is reported', () {
+  test('a story between the fixed ones is reported', () {
     final page = _page([
       StoryNames.playground,
       'Extras',
@@ -110,7 +110,7 @@ void main() {
     expect(storySetProblems(page), [contains('"Extras" must come after')]);
   });
 
-  test('fo11/us03/fr02/e03: a page with no Example story fails', () {
+  test('a page with no Example story fails', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
@@ -121,7 +121,7 @@ void main() {
     expect(storySetProblems(page), hasLength(1));
   });
 
-  test('fo11/us03/fr02/e03: one Example story per use', () {
+  test('one Example story per use', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
@@ -134,7 +134,7 @@ void main() {
     expect(storySetProblems(page), isEmpty);
   });
 
-  test('fo11/us03/fr02/e04: a Layout page carries Recipes in the Variants '
+  test('a Layout page carries Recipes in the Variants '
       'place', () {
     final recipes = _page([
       StoryNames.playground,
@@ -151,7 +151,7 @@ void main() {
     expect(storySetProblems(variants), isNotEmpty);
   });
 
-  test('fo11/us03/fr02/e04: a page outside Layout fails with Recipes', () {
+  test('a page outside Layout fails with Recipes', () {
     final page = _page([
       StoryNames.playground,
       ...StoryNames.recipes,
@@ -182,9 +182,7 @@ void main() {
     expect(storySetProblems(page), isNotEmpty);
   });
 
-  testWidgets('fo11/us03/fr02: responsiveFrames shows each window size', (
-    tester,
-  ) async {
+  testWidgets('responsiveFrames shows each window size', (tester) async {
     final reads = <WindowSize, Size>{};
     await tester.pumpWidget(
       MediaQuery(
@@ -205,59 +203,55 @@ void main() {
     }
   });
 
-  testWidgets(
-    'fo11/us03/fr02: responsiveFrames scales each frame to 320 wide',
-    (tester) async {
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(size: Size(800, 600)),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: responsiveFrames(
-              (context) => SizedBox(
-                key: Key('probe-${WindowSizeScope.of(context).name}'),
-                width: 10,
-              ),
+  testWidgets('responsiveFrames scales each frame to 320 wide', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(800, 600)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: responsiveFrames(
+            (context) => SizedBox(
+              key: Key('probe-${WindowSizeScope.of(context).name}'),
+              width: 10,
             ),
           ),
         ),
+      ),
+    );
+
+    // The corners apply the frame's transform: a probe 10 wide in a window
+    // `w` wide shows 10 * 320 / w wide.
+    for (final size in WindowSize.values) {
+      final probe = find.byKey(Key('probe-${size.name}'));
+      final width = tester.getTopRight(probe).dx - tester.getTopLeft(probe).dx;
+      expect(
+        width,
+        closeTo(10 * 320 / catalogWindowSizes[size]!.width, 0.01),
+        reason: size.name,
       );
+      final frame = find
+          .ancestor(of: probe, matching: find.byType(ContainerLayout))
+          .first;
+      expect(
+        tester.getSize(frame).height,
+        closeTo(
+          320 *
+              catalogWindowSizes[size]!.height /
+              catalogWindowSizes[size]!.width,
+          0.01,
+        ),
+        reason: '${size.name} frame height',
+      );
+    }
 
-      // The corners apply the frame's transform: a probe 10 wide in a window
-      // `w` wide shows 10 * 320 / w wide.
-      for (final size in WindowSize.values) {
-        final probe = find.byKey(Key('probe-${size.name}'));
-        final width =
-            tester.getTopRight(probe).dx - tester.getTopLeft(probe).dx;
-        expect(
-          width,
-          closeTo(10 * 320 / catalogWindowSizes[size]!.width, 0.01),
-          reason: size.name,
-        );
-        final frame = find
-            .ancestor(of: probe, matching: find.byType(ContainerLayout))
-            .first;
-        expect(
-          tester.getSize(frame).height,
-          closeTo(
-            320 *
-                catalogWindowSizes[size]!.height /
-                catalogWindowSizes[size]!.width,
-            0.01,
-          ),
-          reason: '${size.name} frame height',
-        );
-      }
+    final tops = [
+      for (final size in WindowSize.values)
+        tester.getTopLeft(find.text(size.name)).dy,
+    ];
+    expect(tops, [...tops]..sort(), reason: 'frames follow WindowSize order');
+  });
 
-      final tops = [
-        for (final size in WindowSize.values)
-          tester.getTopLeft(find.text(size.name)).dy,
-      ];
-      expect(tops, [...tops]..sort(), reason: 'frames follow WindowSize order');
-    },
-  );
-
-  testWidgets('fo11/us03/fr02: each responsive frame resolves the Material '
+  testWidgets('each responsive frame resolves the Material '
       'theme at its own window size', (tester) async {
     final themes = await loadDefaultThemeSet();
     final sizes = <WindowSize, double?>{};
@@ -298,7 +292,7 @@ void main() {
     expect(sizes[WindowSize.watch], isNot(sizes[WindowSize.bigDesktop]));
   });
 
-  testWidgets('fo11/us03/fr02: every responsive frame has an Overlay of its '
+  testWidgets('every responsive frame has an Overlay of its '
       'own', (tester) async {
     final overlays = <OverlayState>[];
     await tester.pumpWidget(
@@ -318,7 +312,7 @@ void main() {
     expect(overlays.toSet(), hasLength(WindowSize.values.length));
   });
 
-  testWidgets('fo11/us03/fr02: every accessibility frame has an Overlay of '
+  testWidgets('every accessibility frame has an Overlay of '
       'its own, under that frame\'s text scale and direction', (tester) async {
     final reads = <({OverlayState overlay, double scale, TextDirection dir})>[];
     Widget probe(BuildContext context) {
@@ -346,7 +340,7 @@ void main() {
     expect(reads[1].dir, TextDirection.rtl);
   });
 
-  testWidgets('fo11/us03/fr02: fixedBox gives a child that fills its parent a '
+  testWidgets('fixedBox gives a child that fills its parent a '
       'bounded size inside a scrolling frame list', (tester) async {
     BoxConstraints? seen;
     await tester.pumpWidget(
@@ -373,38 +367,30 @@ void main() {
     expect(seen, BoxConstraints.tight(const Size(320, 240)));
   });
 
-  testWidgets(
-    'fo11/us03/fr02/e01: a widget with no loading, error, or empty state '
-    'shows three frames',
-    (tester) async {
-      final labels = await _labels(
-        tester,
-        accessibilityFrames(
-          build: (_) => const SizedBox.shrink(),
-          disabled: (_) => const SizedBox.shrink(),
-        ),
-      );
+  testWidgets('a widget with no loading, error, or empty state '
+      'shows three frames', (tester) async {
+    final labels = await _labels(
+      tester,
+      accessibilityFrames(
+        build: (_) => const SizedBox.shrink(),
+        disabled: (_) => const SizedBox.shrink(),
+      ),
+    );
 
-      expect(labels, ['200% text', 'Right to left', 'Disabled']);
-    },
-  );
+    expect(labels, ['200% text', 'Right to left', 'Disabled']);
+  });
 
-  testWidgets(
-    'fo11/us03/fr02/e02: a widget with no disabled prop shows no Disabled '
-    'frame',
-    (tester) async {
-      final labels = await _labels(
-        tester,
-        accessibilityFrames(build: (_) => const SizedBox.shrink()),
-      );
+  testWidgets('a widget with no disabled prop shows no Disabled '
+      'frame', (tester) async {
+    final labels = await _labels(
+      tester,
+      accessibilityFrames(build: (_) => const SizedBox.shrink()),
+    );
 
-      expect(labels, ['200% text', 'Right to left']);
-    },
-  );
+    expect(labels, ['200% text', 'Right to left']);
+  });
 
-  testWidgets('fo11/us03/fr02: accessibilityFrames adds one frame per state', (
-    tester,
-  ) async {
+  testWidgets('accessibilityFrames adds one frame per state', (tester) async {
     final labels = await _labels(
       tester,
       accessibilityFrames(
@@ -419,9 +405,7 @@ void main() {
     expect(labels, ['200% text', 'Right to left', 'Loading', 'Empty']);
   });
 
-  testWidgets('fo11/us03/fr02: accessibilityFrames sets scale and direction', (
-    tester,
-  ) async {
+  testWidgets('accessibilityFrames sets scale and direction', (tester) async {
     final reads = <String, (TextScaler, TextDirection)>{};
     WidgetBuilder probe(String key) => (context) {
       reads[key] = (
@@ -451,7 +435,7 @@ void main() {
     expect(reads['disabled']!.$2, TextDirection.ltr);
   });
 
-  testWidgets('fo11/us03/fr02: the 200% text, Disabled, and state frames '
+  testWidgets('the 200% text, Disabled, and state frames '
       'keep the ambient direction under the toolbar right to left', (
     tester,
   ) async {
@@ -487,7 +471,7 @@ void main() {
     });
   });
 
-  test('fo11/us03/fr02: accessibilityFrames rejects an unknown state key', () {
+  test('accessibilityFrames rejects an unknown state key', () {
     expect(
       () => accessibilityFrames(
         build: (_) => const SizedBox.shrink(),

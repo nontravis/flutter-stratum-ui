@@ -14,7 +14,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/knob_probe.dart';
 
 void main() {
-  test('fo11/us04/fr01: the Web view Playground has one knob per constructor '
+  test('the Web view Playground has one knob per constructor '
       'param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -32,7 +32,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e03: slot, callback, and style params take their kit '
+  test('slot, callback, and style params take their kit '
       'knobs', () {
     final source = $Playground.args.sourceArg;
 
@@ -48,7 +48,7 @@ void main() {
     );
   });
 
-  test('fo11/us03/fr01: the Web view docs follow INV-3', () {
+  test('the Web view docs open in the standard block order', () {
     final blocks = StratumWebViewComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -61,19 +61,19 @@ void main() {
     ]);
   });
 
-  test('fo11/us03/fr01/e03: Web view has no Figma node', () {
+  test('Web view has no Figma node', () {
     final blocks = StratumWebViewComponent.docsBuilder!([]);
 
     expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
   });
 
-  test('fo11/us01/fr02: the Web view page sits under Utility', () {
+  test('the Web view page sits under Utility', () {
     expect(StratumWebViewComponent.path, 'Utility');
     expect(components, contains(StratumWebViewComponent));
   });
 
   for (final (language, text) in const [('th', 'สวัสดี'), ('en', 'Hello')]) {
-    testWidgets('fo11/us04/fr05: the HTML sample greets in $language under '
+    testWidgets('the HTML sample greets in $language under '
         'that toolbar language', (tester) async {
       final sources =
           $Playground.args.sourceArg as RequiredPresetArg<StratumWebViewSource>;
@@ -94,7 +94,7 @@ void main() {
     });
   }
 
-  testWidgets('fo11/us03/fr02: the Playground lays out in a bounded story '
+  testWidgets('the Playground lays out in a bounded story '
       'area', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

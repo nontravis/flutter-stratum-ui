@@ -36,42 +36,39 @@ class TestStory extends Story<SizedBox, TestStoryArgs> {
 }
 
 void main() {
-  test(
-    'fo11/us01/fr02: orderBySection puts shuffled pages in section order',
-    () {
-      final stubs = [
-        _stub('Toast', CatalogSection.feedback),
-        _stub('Nav', CatalogSection.navigation),
-        _stub('Fold', CatalogSection.disclosure),
-        _stub('Base', CatalogSection.foundation),
-        _stub('Field', CatalogSection.form),
-        _stub('Card', CatalogSection.display),
-        _stub('Row', CatalogSection.layout),
-        _stub('Btn', CatalogSection.control),
-        _stub('ToastHost', CatalogSection.overlay),
-        _stub('Slot', CatalogSection.utility),
-      ];
-      // Fixed seed: the same shuffle every run, so the order is reproducible.
-      stubs.shuffle(Random(7));
+  test('orderBySection puts shuffled pages in section order', () {
+    final stubs = [
+      _stub('Toast', CatalogSection.feedback),
+      _stub('Nav', CatalogSection.navigation),
+      _stub('Fold', CatalogSection.disclosure),
+      _stub('Base', CatalogSection.foundation),
+      _stub('Field', CatalogSection.form),
+      _stub('Card', CatalogSection.display),
+      _stub('Row', CatalogSection.layout),
+      _stub('Btn', CatalogSection.control),
+      _stub('ToastHost', CatalogSection.overlay),
+      _stub('Slot', CatalogSection.utility),
+    ];
+    // Fixed seed: the same shuffle every run, so the order is reproducible.
+    stubs.shuffle(Random(7));
 
-      final ordered = orderBySection(stubs);
+    final ordered = orderBySection(stubs);
 
-      expect(ordered.map((c) => c.path), [
-        'Foundation',
-        'Layout',
-        'Utility',
-        'Control',
-        'Disclosure',
-        'Display',
-        'Feedback',
-        'Form',
-        'Navigation',
-        'Overlay',
-      ]);
-    },
-  );
+    expect(ordered.map((c) => c.path), [
+      'Foundation',
+      'Layout',
+      'Utility',
+      'Control',
+      'Disclosure',
+      'Display',
+      'Feedback',
+      'Form',
+      'Navigation',
+      'Overlay',
+    ]);
+  });
 
-  test('fo11/us01/fr02: pages of one section sort by name', () {
+  test('pages of one section sort by name', () {
     final ordered = orderBySection([
       _stub('Zed', CatalogSection.control),
       _stub('Alpha', CatalogSection.control),
@@ -79,30 +76,27 @@ void main() {
     expect(ordered.map((c) => c.name), ['Alpha', 'Zed']);
   });
 
-  test(
-    'fo11/us01/fr02: a page outside the ten sections is refused (s03 INV-2)',
-    () {
-      const name = 'Outside';
-      expect(
-        () => orderBySection([
-          Component(
-            name: name,
-            path: 'Widgets',
-            stories: [TestStory(name: 'P')],
-          ),
-        ]),
-        throwsA(
-          isA<ArgumentError>().having(
-            (e) => e.toString(),
-            'message',
-            contains(name),
-          ),
+  test('a page outside the ten sections is refused', () {
+    const name = 'Outside';
+    expect(
+      () => orderBySection([
+        Component(
+          name: name,
+          path: 'Widgets',
+          stories: [TestStory(name: 'P')],
         ),
-      );
-    },
-  );
+      ]),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.toString(),
+          'message',
+          contains(name),
+        ),
+      ),
+    );
+  });
 
-  test('fo11/us01/fr02: two pages with one section and name are rejected', () {
+  test('two pages with one section and name are rejected', () {
     expect(
       () => orderBySection([
         _stub('Toast', CatalogSection.feedback),
@@ -118,7 +112,7 @@ void main() {
     );
   });
 
-  test('fo11/us01/fr02: two stories with one name in a page are rejected', () {
+  test('two stories with one name in a page are rejected', () {
     expect(
       () => orderBySection([
         Component(
@@ -140,81 +134,73 @@ void main() {
     );
   });
 
-  testWidgets(
-    'fo11/us01/fr02/e01: nesting a component of another category adds no '
-    'second entry',
-    (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+  testWidgets('nesting a component of another category adds no '
+      'second entry', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
 
-      final toastStory = TestStory(
-        name: 'Primary',
-        // The Toast story builds a StratumSlot, a Utility widget, inside the
-        // Feedback section: nesting across categories must not add a second
-        // tree entry.
-        builder: (_, _) =>
-            const SizedBox(child: StratumSlot(name: 'nested slot')),
-      );
-      final toast = Component(
-        name: 'Toast',
-        path: 'Feedback',
-        stories: [toastStory],
-      );
-      final slot = _stub('Slot', CatalogSection.utility);
+    final toastStory = TestStory(
+      name: 'Primary',
+      // The Toast story builds a StratumSlot, a Utility widget, inside the
+      // Feedback section: nesting across categories must not add a second
+      // tree entry.
+      builder: (_, _) =>
+          const SizedBox(child: StratumSlot(name: 'nested slot')),
+    );
+    final toast = Component(
+      name: 'Toast',
+      path: 'Feedback',
+      stories: [toastStory],
+    );
+    final slot = _stub('Slot', CatalogSection.utility);
 
-      await tester.pumpWidget(
-        WidgetbookApp(
-          config: Config(
-            components: orderBySection([toast, slot]),
-            initialRoute: '/?path=Feedback/Toast/${toastStory.name}',
-          ),
+    await tester.pumpWidget(
+      WidgetbookApp(
+        config: Config(
+          components: orderBySection([toast, slot]),
+          initialRoute: '/?path=Feedback/Toast/${toastStory.name}',
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byType(StratumSlot), findsOneWidget);
-      expect(find.text('Toast'), findsOneWidget);
-      expect(find.text('Slot'), findsOneWidget);
-      // Section order: Utility (third section) sits above Feedback (seventh).
-      final utility = tester.getTopLeft(find.text('Utility')).dy;
-      final slotDy = tester.getTopLeft(find.text('Slot')).dy;
-      final feedback = tester.getTopLeft(find.text('Feedback')).dy;
-      final toastDy = tester.getTopLeft(find.text('Toast')).dy;
-      expect(utility, lessThan(slotDy));
-      expect(slotDy, lessThan(feedback));
-      expect(feedback, lessThan(toastDy));
-    },
-  );
+    expect(find.byType(StratumSlot), findsOneWidget);
+    expect(find.text('Toast'), findsOneWidget);
+    expect(find.text('Slot'), findsOneWidget);
+    // Section order: Utility (third section) sits above Feedback (seventh).
+    final utility = tester.getTopLeft(find.text('Utility')).dy;
+    final slotDy = tester.getTopLeft(find.text('Slot')).dy;
+    final feedback = tester.getTopLeft(find.text('Feedback')).dy;
+    final toastDy = tester.getTopLeft(find.text('Toast')).dy;
+    expect(utility, lessThan(slotDy));
+    expect(slotDy, lessThan(feedback));
+    expect(feedback, lessThan(toastDy));
+  });
 
-  testWidgets(
-    'fo11/us01/fr02/e03, fo11/us01/s1: a stub page in every section shows '
-    'the ten sections in order',
-    (tester) async {
-      // Tall view: every folder and page tile must be onstage, or the lazily
-      // built tree list never creates the later sections.
-      tester.view.physicalSize = const Size(1200, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+  testWidgets('a stub page in every section shows '
+      'the ten sections in order', (tester) async {
+    // Tall view: every folder and page tile must be onstage, or the lazily
+    // built tree list never creates the later sections.
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
 
-      final stubs = CatalogSection.values.map(_stubByName).toList();
-      await tester.pumpWidget(
-        WidgetbookApp(config: Config(components: orderBySection(stubs))),
-      );
-      await tester.pumpAndSettle();
+    final stubs = CatalogSection.values.map(_stubByName).toList();
+    await tester.pumpWidget(
+      WidgetbookApp(config: Config(components: orderBySection(stubs))),
+    );
+    await tester.pumpAndSettle();
 
-      var previousDy = -1.0;
-      for (final label in CatalogSection.values.map((s) => s.label)) {
-        final dy = tester.getTopLeft(find.text(label)).dy;
-        expect(dy, greaterThan(previousDy), reason: label);
-        previousDy = dy;
-      }
-    },
-  );
+    var previousDy = -1.0;
+    for (final label in CatalogSection.values.map((s) => s.label)) {
+      final dy = tester.getTopLeft(find.text(label)).dy;
+      expect(dy, greaterThan(previousDy), reason: label);
+      previousDy = dy;
+    }
+  });
 
-  testWidgets('fo11/us01/fr02/e02: a section with no page shows no entry', (
-    tester,
-  ) async {
+  testWidgets('a section with no page shows no entry', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -238,9 +224,7 @@ void main() {
     expect(find.text('Control'), findsNothing);
   });
 
-  testWidgets('fo11/us01/s2: a Feedback page is listed under Feedback only', (
-    tester,
-  ) async {
+  testWidgets('a Feedback page is listed under Feedback only', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

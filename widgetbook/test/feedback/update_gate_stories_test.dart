@@ -12,7 +12,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/open_story.dart';
 
 void main() {
-  test('fo11/us04/fr01: the Update gate Playground has one knob per '
+  test('the Update gate Playground has one knob per '
       'constructor param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -20,7 +20,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e02: a widget without size or disabled shows neither '
+  test('a widget without size or disabled shows neither '
       'knob', () {
     final names = [for (final arg in $Playground.args.list) arg?.name];
 
@@ -28,7 +28,7 @@ void main() {
     expect(names, isNot(contains('disabled')));
   });
 
-  test('fo11/us04/fr01/e03: the checker, builder, and child take their kit '
+  test('the checker, builder, and child take their kit '
       'knobs', () {
     final checker = $Playground.args.checkerArg;
 
@@ -47,7 +47,7 @@ void main() {
     expect($Playground.args.childArg, isA<EnumArg<SlotPreset>>());
   });
 
-  test('fo11/us03/fr01: the Update gate docs follow INV-3', () {
+  test('the Update gate docs open in the standard block order', () {
     final blocks = StratumUpdateGateComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -61,7 +61,7 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
   });
 
-  testWidgets('fo11/us03/fr03, fo11/us03/s3: the update gate\'s screens '
+  testWidgets('the update gate\'s screens '
       'stand in as slots: required paints the force update screen slot', (
     tester,
   ) async {
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('❖ app'), findsNothing);
   });
 
-  testWidgets('fo11/us03/fr03, fo11/us03/s3: the update gate\'s screens '
+  testWidgets('the update gate\'s screens '
       'stand in as slots: maintenance paints the maintenance screen slot', (
     tester,
   ) async {
@@ -88,7 +88,7 @@ void main() {
     expect(find.text('❖ maintenance screen'), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/fr03, fo11/us03/s3: the update gate\'s screens '
+  testWidgets('the update gate\'s screens '
       'stand in as slots: available paints the update dialog slot above the '
       'app slot', (tester) async {
     await openStory<StratumUpdateGate>(
@@ -108,7 +108,7 @@ void main() {
     expect(appRoute!.isCurrent, isFalse);
   });
 
-  testWidgets('fo11/us02/fr02: Review Focus 3: the available dialog follows '
+  testWidgets('the available dialog follows '
       'dark mode and right-to-left', (tester) async {
     await openStory<StratumUpdateGate>(
       tester,
@@ -126,7 +126,7 @@ void main() {
     expect(StratumThemeApplication.of(dialog).themeMode, ThemeMode.dark);
   });
 
-  testWidgets('fo11/us03/fr02: the Update gate Variants show one frame per '
+  testWidgets('the Update gate Variants show one frame per '
       'status', (tester) async {
     await openStory<StratumUpdateGate>(tester, 'Feedback/Update gate/Variants');
     await tester.pumpAndSettle();
@@ -140,12 +140,12 @@ void main() {
     expect(find.text('❖ update dialog'), findsOneWidget);
   });
 
-  test('fo11/us01/fr02: the Update gate page sits under Feedback', () {
+  test('the Update gate page sits under Feedback', () {
     expect(StratumUpdateGateComponent.path, 'Feedback');
     expect(components, contains(StratumUpdateGateComponent));
   });
 
-  testWidgets('fo11/us03/fr02: every Update gate story opens without an '
+  testWidgets('every Update gate story opens without an '
       'error', (tester) async {
     expect(StratumUpdateGateComponent.stories, hasLength(5));
 

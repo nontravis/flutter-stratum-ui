@@ -74,7 +74,7 @@ Widget _chain(
 );
 
 void main() {
-  test('fo11/us02/fr03: the grid addon is one boolean field', () {
+  test('the grid addon is one boolean field', () {
     final addon = GridOverlayAddon();
 
     expect(addon.name, 'Grid');
@@ -82,7 +82,7 @@ void main() {
     expect(addon.fields.single.name, 'enabled');
   });
 
-  testWidgets('fo11/us02/fr03, fo11/us02/s3: the screen-reader view paints '
+  testWidgets('the screen-reader view paints '
       'each label over the story', (tester) async {
     final handle = tester.ensureSemantics();
     final set = await loadDefaultThemeSet();
@@ -101,9 +101,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('fo11/us02/fr03: the grid draws over the story when on', (
-    tester,
-  ) async {
+  testWidgets('the grid draws over the story when on', (tester) async {
     final set = await loadDefaultThemeSet();
     var taps = 0;
 
@@ -140,7 +138,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('fo11/us02/fr03/e01: both overlays together', (tester) async {
+  testWidgets('both overlays together', (tester) async {
     final handle = tester.ensureSemantics();
     final set = await loadDefaultThemeSet();
     var taps = 0;
@@ -158,7 +156,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('fo11/us02/fr03: the grid leaves the story constraints '
+  testWidgets('the grid leaves the story constraints '
       'unchanged', (tester) async {
     final set = await loadDefaultThemeSet();
 

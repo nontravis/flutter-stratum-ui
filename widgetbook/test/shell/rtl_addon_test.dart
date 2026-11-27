@@ -54,7 +54,7 @@ Future<_Reading> _read(WidgetTester tester, Locale locale, bool rtl) async {
 }
 
 void main() {
-  test('fo11/us02/fr02: the right-to-left addon is one boolean field', () {
+  test('the right-to-left addon is one boolean field', () {
     final addon = RtlAddon();
 
     expect(addon.name, 'Right to left');
@@ -62,31 +62,27 @@ void main() {
     expect(addon.fields.single.name, 'enabled');
   });
 
-  testWidgets('fo11/us02/fr02, fo11/us02/s2: right to left keeps English', (
-    tester,
-  ) async {
+  testWidgets('right to left keeps English', (tester) async {
     final reading = await _read(tester, const Locale('en'), true);
 
     expect(reading.direction, TextDirection.rtl);
     expect(reading.locale, const Locale('en'));
   });
 
-  testWidgets('fo11/us02/fr02/e01: right to left keeps Thai', (tester) async {
+  testWidgets('right to left keeps Thai', (tester) async {
     final reading = await _read(tester, const Locale('th'), true);
 
     expect(reading.direction, TextDirection.rtl);
     expect(reading.locale, const Locale('th'));
   });
 
-  testWidgets('fo11/us02/fr02: left to right stays the language default', (
-    tester,
-  ) async {
+  testWidgets('left to right stays the language default', (tester) async {
     final reading = await _read(tester, const Locale('th'), false);
 
     expect(reading.direction, TextDirection.ltr);
   });
 
-  testWidgets('fo11/us02/fr01: a Thai locale renders a Stratum built-in label '
+  testWidgets('a Thai locale renders a Stratum built-in label '
       'in Thai', (tester) async {
     final handle = tester.ensureSemantics();
     final set = await loadDefaultThemeSet();

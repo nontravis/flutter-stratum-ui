@@ -16,7 +16,7 @@ final _figma = Uri.parse(
 );
 
 void main() {
-  test('fo11/us04/fr01: the Slot Playground has one knob per constructor '
+  test('the Slot Playground has one knob per constructor '
       'param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -24,7 +24,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e02: a widget without size or disabled shows neither '
+  test('a widget without size or disabled shows neither '
       'knob', () {
     final names = [for (final arg in $Playground.args.list) arg?.name];
 
@@ -32,12 +32,12 @@ void main() {
     expect(names, isNot(contains('disabled')));
   });
 
-  test('fo11/us04/fr04: the padding param takes a preset knob', () {
+  test('the padding param takes a preset knob', () {
     expect($Playground.args.paddingArg, isA<PresetArg<EdgeInsets>>());
     expect($Playground.args.nameArg, isA<StringArg>());
   });
 
-  test('fo11/us03/fr01: the Slot docs follow INV-3', () {
+  test('the Slot docs open in the standard block order', () {
     final blocks = StratumSlotComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -51,12 +51,12 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, _figma);
   });
 
-  test('fo11/us01/fr02: the Slot page sits under Utility', () {
+  test('the Slot page sits under Utility', () {
     expect(StratumSlotComponent.path, 'Utility');
     expect(components, contains(StratumSlotComponent));
   });
 
-  testWidgets('fo11/us03/fr02: the Slot Playground shows the placeholder '
+  testWidgets('the Slot Playground shows the placeholder '
       'named by the name knob', (tester) async {
     await openStory<StratumSlot>(
       tester,
@@ -67,9 +67,7 @@ void main() {
     expect(find.text('❖ Avatar'), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/fr02: every Slot story opens without an error', (
-    tester,
-  ) async {
+  testWidgets('every Slot story opens without an error', (tester) async {
     expect(StratumSlotComponent.stories, hasLength(5));
 
     for (final story in StratumSlotComponent.stories) {

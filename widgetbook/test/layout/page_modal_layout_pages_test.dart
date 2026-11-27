@@ -168,11 +168,11 @@ Finder get _anySlot => find.textContaining('❖', skipOffstage: false);
 void main() {
   for (final p in _pages) {
     group(p.name, () {
-      test('fo11/us04/fr01: one knob per constructor param', () {
+      test('one knob per constructor param', () {
         expect(p.knobs, p.expectedKnobs);
       });
 
-      test('fo11/us03/fr01: the docs follow INV-3 with no Figma node', () {
+      test('the docs open in the standard block order with no Figma node', () {
         final blocks = p.component.docsBuilder!([]);
 
         expect(blocks.map((b) => b.runtimeType), [
@@ -186,7 +186,7 @@ void main() {
         expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
       });
 
-      test('fo11/us01/fr02: the page sits under Layout with the layout '
+      test('the page sits under Layout with the layout '
           'story set', () {
         expect(p.component.path, 'Layout');
         expect(components, contains(p.component));
@@ -203,7 +203,7 @@ void main() {
         expect(storySetProblems(p.component), isEmpty);
       });
 
-      testWidgets('fo11/us06/fr01, fo11/us06/s1: the Playground children '
+      testWidgets('the Playground children '
           'are named slots', (tester) async {
         await p.open(tester, p.playground);
 
@@ -214,9 +214,7 @@ void main() {
         expect(_anySlot, findsNWidgets(p.slots.length));
       });
 
-      testWidgets('fo11/us06/fr01/e01: a knob change keeps the slot names', (
-        tester,
-      ) async {
+      testWidgets('a knob change keeps the slot names', (tester) async {
         await p.open(
           tester,
           p.playground,
@@ -231,7 +229,7 @@ void main() {
         expect(_anySlot, findsNWidgets(p.slots.length));
       });
 
-      testWidgets('fo11/us06/fr02/e01: a recipe renders again at a new '
+      testWidgets('a recipe renders again at a new '
           'window size', (tester) async {
         for (final size in [WindowSize.mobile, WindowSize.desktop]) {
           await p.open(
@@ -249,7 +247,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: every ${p.name} story opens without an '
+      testWidgets('every ${p.name} story opens without an '
           'error', (tester) async {
         for (final story in p.component.stories) {
           await p.open(tester, 'Layout/${p.name}/${story.name}');
@@ -257,7 +255,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: Responsive shows one frame per window '
+      testWidgets('Responsive shows one frame per window '
           'size and Accessibility shows no Disabled frame', (tester) async {
         await p.open(tester, 'Layout/${p.name}/Responsive');
         for (final size in WindowSize.values) {
@@ -279,7 +277,7 @@ void main() {
   group('PageLayout', () {
     final pageLayout = _pages.first;
 
-    testWidgets('fo11/us06/fr03, fo11/us06/s3: the page layout follows the '
+    testWidgets('the page layout follows the '
         'toolbar window size', (tester) async {
       await pageLayout.open(
         tester,
@@ -298,7 +296,7 @@ void main() {
       MapEntry('controller', 'Story controller'),
       MapEntry('setting', 'Catalog id'),
     ]) {
-      testWidgets('fo11/us06/fr01/e01: the ${knob.key} preset '
+      testWidgets('the ${knob.key} preset '
           '"${knob.value}" opens with its slots painted', (tester) async {
         await pageLayout.open(
           tester,
@@ -314,7 +312,7 @@ void main() {
     }
   });
 
-  testWidgets('fo11/us06/fr01/e01: the safeArea preset "None" turns every '
+  testWidgets('the safeArea preset "None" turns every '
       'safe-area edge off', (tester) async {
     final pageLayout = _pages.first;
     await pageLayout.open(
@@ -336,7 +334,7 @@ void main() {
   group('ModalLayout', () {
     final modalLayout = _pages.last;
 
-    testWidgets('fo11/us04/fr03/e01: the close button reports onClose '
+    testWidgets('the close button reports onClose '
         'called', (tester) async {
       await modalLayout.open(tester, modalLayout.playground);
 
@@ -347,7 +345,7 @@ void main() {
       expect(find.text('onClose called'), findsOneWidget);
     });
 
-    testWidgets('fo11/us06/fr03/e01: the modal layout rearranges from mobile '
+    testWidgets('the modal layout rearranges from mobile '
         'to tablet', (tester) async {
       await modalLayout.open(
         tester,
@@ -377,7 +375,7 @@ void main() {
   });
 
   group('SplitLayout', () {
-    testWidgets('fo11/us04/fr01: the Start pane 30% preset holds at three '
+    testWidgets('the Start pane 30% preset holds at three '
         'panes', (tester) async {
       await openStory<StratumSlot>(
         tester,

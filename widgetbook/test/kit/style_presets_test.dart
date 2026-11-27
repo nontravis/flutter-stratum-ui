@@ -5,7 +5,7 @@ import 'package:stratum_ui_widgetbook/kit/style_presets.dart';
 import '../support/catalog_theme.dart';
 
 void main() {
-  testWidgets('fo11/us06/fr01: the style presets are None, Card, Outlined, '
+  testWidgets('the style presets are None, Card, Outlined, '
       'Padded', (tester) async {
     expect(widgetStylePresets.map((preset) => preset.name), [
       'None',

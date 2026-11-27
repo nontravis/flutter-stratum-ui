@@ -13,7 +13,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/open_story.dart';
 
 void main() {
-  test('fo11/us04/fr01: the Placeholder page Playground has one knob per '
+  test('the Placeholder page Playground has one knob per '
       'constructor param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -21,7 +21,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e02: a widget without size or disabled shows neither '
+  test('a widget without size or disabled shows neither '
       'knob', () {
     final names = [for (final arg in $Playground.args.list) arg?.name];
 
@@ -29,7 +29,7 @@ void main() {
     expect(names, isNot(contains('disabled')));
   });
 
-  test('fo11/us04/fr01/e03: the title, message, and icon take their kit '
+  test('the title, message, and icon take their kit '
       'knobs', () {
     final title = $Playground.args.titleArg;
 
@@ -41,7 +41,7 @@ void main() {
     expect($Playground.args.iconArg, isA<EnumArg<SlotPreset>>());
   });
 
-  test('fo11/us03/fr01: the Placeholder page docs follow INV-3', () {
+  test('the Placeholder page docs open in the standard block order', () {
     final blocks = StratumPlaceholderPageComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -55,7 +55,7 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
   });
 
-  testWidgets('fo11/us04/fr05: the placeholder page title follows the '
+  testWidgets('the placeholder page title follows the '
       'toolbar language', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
@@ -69,7 +69,7 @@ void main() {
     expect(find.text(SampleTexts.title.th), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/fr02: Review Focus 2: the Thai placeholder page '
+  testWidgets('the Thai placeholder page '
       'holds 200% text in its Accessibility frames', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
@@ -83,7 +83,7 @@ void main() {
     expect(find.text(SampleTexts.title.th), findsWidgets);
   });
 
-  testWidgets('fo11/us03/fr02: the Variants story shows seven frames, each '
+  testWidgets('the Variants story shows seven frames, each '
       'with the params its label names', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
@@ -122,12 +122,12 @@ void main() {
     }
   });
 
-  test('fo11/us01/fr02: the Placeholder page sits under Feedback', () {
+  test('the Placeholder page sits under Feedback', () {
     expect(StratumPlaceholderPageComponent.path, 'Feedback');
     expect(components, contains(StratumPlaceholderPageComponent));
   });
 
-  testWidgets('fo11/us03/fr02: every Placeholder page story opens without '
+  testWidgets('every Placeholder page story opens without '
       'an error', (tester) async {
     expect(StratumPlaceholderPageComponent.stories, hasLength(5));
 

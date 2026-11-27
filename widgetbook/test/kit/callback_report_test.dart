@@ -28,9 +28,7 @@ Widget _story(BuildContext context, _Args args) => reportingSetup(
 );
 
 void main() {
-  testWidgets('fo11/us04/fr03, fo11/us04/s3: a tap reports onPressed called', (
-    tester,
-  ) async {
+  testWidgets('a tap reports onPressed called', (tester) async {
     await tester.pumpWidget(
       probeApp(
         child: Builder(builder: (context) => _story(context, _Args(true))),
@@ -45,9 +43,7 @@ void main() {
     expect(find.text('onPressed called'), findsOneWidget);
   });
 
-  testWidgets('fo11/us04/fr03/e01: a change callback reports by its name', (
-    tester,
-  ) async {
+  testWidgets('a change callback reports by its name', (tester) async {
     await tester.pumpWidget(
       probeApp(
         child: Builder(builder: (context) => _story(context, _Args(true))),
@@ -61,7 +57,7 @@ void main() {
     expect(find.text('onPressed called'), findsNothing);
   });
 
-  testWidgets("fo11/us04/fr03: reportingSetup still resets the story's state "
+  testWidgets("reportingSetup still resets the story's state "
       'on a knob change', (tester) async {
     Widget app(_Args args) =>
         probeApp(child: Builder(builder: (context) => _story(context, args)));
@@ -79,41 +75,36 @@ void main() {
     expect(find.text('onPressed called'), findsOneWidget);
   });
 
-  testWidgets(
-    'fo11/us04/fr03: a callback made before a knob change still reports '
-    'after it',
-    (tester) async {
-      late VoidCallback made;
-      Widget app(_Args args) => probeApp(
-        child: Builder(
-          builder: (context) => reportingSetup(
-            context,
-            Builder(
-              builder: (inner) {
-                made = reportCallback(inner, 'onPressed');
-                return const SizedBox.shrink();
-              },
-            ),
-            args,
+  testWidgets('a callback made before a knob change still reports '
+      'after it', (tester) async {
+    late VoidCallback made;
+    Widget app(_Args args) => probeApp(
+      child: Builder(
+        builder: (context) => reportingSetup(
+          context,
+          Builder(
+            builder: (inner) {
+              made = reportCallback(inner, 'onPressed');
+              return const SizedBox.shrink();
+            },
           ),
+          args,
         ),
-      );
+      ),
+    );
 
-      await tester.pumpWidget(app(_Args(true)));
-      final before = made;
-      await tester.pumpWidget(app(_Args(false)));
+    await tester.pumpWidget(app(_Args(true)));
+    final before = made;
+    await tester.pumpWidget(app(_Args(false)));
 
-      before();
-      await tester.pump();
+    before();
+    await tester.pump();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('onPressed called'), findsOneWidget);
-    },
-  );
+    expect(tester.takeException(), isNull);
+    expect(find.text('onPressed called'), findsOneWidget);
+  });
 
-  testWidgets('fo11/us04/fr03: reporting without reportingSetup fails loudly', (
-    tester,
-  ) async {
+  testWidgets('reporting without reportingSetup fails loudly', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
       probeApp(
@@ -132,7 +123,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us04/fr03: the report passes a bounded height to a story '
+  testWidgets('the report passes a bounded height to a story '
       'that needs one', (tester) async {
     await tester.pumpWidget(
       probeApp(
@@ -153,7 +144,7 @@ void main() {
     expect(find.text('row'), findsOneWidget);
   });
 
-  testWidgets('fo11/us04/fr03: the report lays out under an unbounded '
+  testWidgets('the report lays out under an unbounded '
       'height', (tester) async {
     await tester.pumpWidget(
       probeApp(

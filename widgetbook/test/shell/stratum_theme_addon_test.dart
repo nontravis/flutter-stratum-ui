@@ -52,77 +52,71 @@ class _ThemeProbe extends StatelessWidget {
 }
 
 void main() {
-  testWidgets(
-    'fo11/us02/fr01: the theme addon lists each theme in light and dark',
-    (tester) async {
-      final set = await loadDefaultThemeSet();
-      final themes = catalogThemes({'default': set});
-      final addon = stratumThemeAddon(themes);
+  testWidgets('the theme addon lists each theme in light and dark', (
+    tester,
+  ) async {
+    final set = await loadDefaultThemeSet();
+    final themes = catalogThemes({'default': set});
+    final addon = stratumThemeAddon(themes);
 
-      expect(themes.keys, ['default · Light', 'default · Dark']);
-      expect(themes['default · Dark']!.mode, ThemeMode.dark);
+    expect(themes.keys, ['default · Light', 'default · Dark']);
+    expect(themes['default · Dark']!.mode, ThemeMode.dark);
 
-      final seen = <StratumThemeData>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => addon.apply(
-              context,
-              _ThemeProbe(seen.add),
-              themes['default · Dark']!,
-            ),
+    final seen = <StratumThemeData>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => addon.apply(
+            context,
+            _ThemeProbe(seen.add),
+            themes['default · Dark']!,
           ),
         ),
-      );
+      ),
+    );
 
-      expect(seen.last, set.dark);
-    },
-  );
+    expect(seen.last, set.dark);
+  });
 
-  testWidgets(
-    'fo11/us02/fr01: the addon paints the dark theme background and its '
-    'default text style under the story',
-    (tester) async {
-      final set = await loadDefaultThemeSet();
-      final themes = catalogThemes({'default': set});
-      final addon = stratumThemeAddon(themes);
+  testWidgets('the addon paints the dark theme background and its '
+      'default text style under the story', (tester) async {
+    final set = await loadDefaultThemeSet();
+    final themes = catalogThemes({'default': set});
+    final addon = stratumThemeAddon(themes);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => addon.apply(
-              context,
-              const Text('story text'),
-              themes['default · Dark']!,
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => addon.apply(
+            context,
+            const Text('story text'),
+            themes['default · Dark']!,
           ),
         ),
-      );
+      ),
+    );
 
-      final dark = set.dark!;
-      expect(
-        find.ancestor(
-          of: find.text('story text'),
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is DecoratedBox &&
-                widget.decoration is StyleDecoration &&
-                (widget.decoration as StyleDecoration).color ==
-                    dark.color.background.defaults.normal,
-          ),
+    final dark = set.dark!;
+    expect(
+      find.ancestor(
+        of: find.text('story text'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is StyleDecoration &&
+              (widget.decoration as StyleDecoration).color ==
+                  dark.color.background.defaults.normal,
         ),
-        findsOneWidget,
-      );
-      expect(
-        DefaultTextStyle.of(tester.element(find.text('story text')))
-            .style
-            .color,
-        dark.color.text.defaults.primary,
-      );
-    },
-  );
+      ),
+      findsOneWidget,
+    );
+    expect(
+      DefaultTextStyle.of(tester.element(find.text('story text'))).style.color,
+      dark.color.text.defaults.primary,
+    );
+  });
 
-  test('fo11/us02/fr01: loadCatalogThemes keys each bundled theme', () async {
+  test('loadCatalogThemes keys each bundled theme', () async {
     final yaml = File('../assets/themes/default/theme.yaml').readAsStringSync();
 
     final loaded = await loadCatalogThemes(bundle: _ThemeBundle(yaml));

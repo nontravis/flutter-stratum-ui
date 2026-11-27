@@ -8,12 +8,12 @@ Widget _staged(Widget child) => MaterialApp(
 );
 
 void main() {
-  test('fo11/us02/fr01: the stage has no field, so the toolbar leaves it '
+  test('the stage has no field, so the toolbar leaves it '
       'off', () {
     expect(StageAddon().fields, isEmpty);
   });
 
-  testWidgets('fo11/us02/fr01: an overlay entry a story inserts builds on '
+  testWidgets('an overlay entry a story inserts builds on '
       'the stage', (tester) async {
     final story = GlobalKey();
     await tester.pumpWidget(_staged(SizedBox(key: story)));
@@ -22,7 +22,7 @@ void main() {
     expect(Overlay.of(story.currentContext!), same(stage.overlay));
   });
 
-  testWidgets('fo11/us02/fr01: the stage shows the story of its latest '
+  testWidgets('the stage shows the story of its latest '
       'build', (tester) async {
     await tester.pumpWidget(_staged(const Text('first')));
     await tester.pumpWidget(_staged(const Text('second')));

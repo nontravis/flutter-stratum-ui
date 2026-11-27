@@ -64,74 +64,71 @@ void main() {
     set = await loadDefaultThemeSet();
   });
 
-  testWidgets(
-    'fo11/us05/fr01, fo11/us05/s1: the page shows each token group of the '
-    'active theme',
-    (tester) async {
-      await _pump(tester, set, ThemeMode.dark);
-      final dark = set.dark!;
+  testWidgets('the page shows each token group of the '
+      'active theme', (tester) async {
+    await _pump(tester, set, ThemeMode.dark);
+    final dark = set.dark!;
 
-      for (final heading in [
-        'Color',
-        'Space',
-        'Radius',
-        'Typography',
-        'Shadow',
-      ]) {
-        expect(find.text(heading), findsOneWidget, reason: heading);
-      }
-      expect(dark.color.byName, isNotEmpty);
-      for (final MapEntry(:key, :value) in dark.color.byName.entries) {
-        expect(_label('color', key), findsOneWidget, reason: key);
-        expect(_swatch(tester, key), value, reason: key);
-      }
-      for (final key in dark.space.keys) {
-        expect(_label('space', key), findsOneWidget, reason: key);
-      }
-      for (final key in dark.radius.keys) {
-        expect(_label('radius', key), findsOneWidget, reason: key);
-      }
-      for (final MapEntry(:key, :value) in dark.typography.types.entries) {
-        final label = _label('typography', key.name);
-        expect(label, findsOneWidget, reason: key.name);
-        // The sample draws the type at one of its own sizes, whichever the
-        // page picks.
-        final style = tester.widget<Text>(label).style;
-        final context = tester.element(label);
-        expect(
-          value.sizes.keys.any(
-            (size) =>
-                StratumTextStyle.type(key).size(size.value).build(context) ==
-                style,
-          ),
-          isTrue,
-          reason: key.name,
-        );
-      }
-      final shadows = [
-        dark.shadow.level1,
-        dark.shadow.level2,
-        dark.shadow.level3,
-        dark.shadow.level4,
-        dark.shadow.level5,
-        dark.shadow.level6,
-      ];
-      for (final (index, boxShadows) in shadows.indexed) {
-        final name = 'shadow.${index + 1}';
-        expect(_label('shadow', name), findsOneWidget, reason: name);
-        expect(
-          tester
-              .widget<ContainerLayout>(find.byKey(ValueKey('tokens.$name')))
-              .style
-              ?.dropShadow,
-          boxShadows,
-          reason: name,
-        );
-      }
-    },
-  );
+    for (final heading in [
+      'Color',
+      'Space',
+      'Radius',
+      'Typography',
+      'Shadow',
+    ]) {
+      expect(find.text(heading), findsOneWidget, reason: heading);
+    }
+    expect(dark.color.byName, isNotEmpty);
+    for (final MapEntry(:key, :value) in dark.color.byName.entries) {
+      expect(_label('color', key), findsOneWidget, reason: key);
+      expect(_swatch(tester, key), value, reason: key);
+    }
+    for (final key in dark.space.keys) {
+      expect(_label('space', key), findsOneWidget, reason: key);
+    }
+    for (final key in dark.radius.keys) {
+      expect(_label('radius', key), findsOneWidget, reason: key);
+    }
+    for (final MapEntry(:key, :value) in dark.typography.types.entries) {
+      final label = _label('typography', key.name);
+      expect(label, findsOneWidget, reason: key.name);
+      // The sample draws the type at one of its own sizes, whichever the
+      // page picks.
+      final style = tester.widget<Text>(label).style;
+      final context = tester.element(label);
+      expect(
+        value.sizes.keys.any(
+          (size) =>
+              StratumTextStyle.type(key).size(size.value).build(context) ==
+              style,
+        ),
+        isTrue,
+        reason: key.name,
+      );
+    }
+    final shadows = [
+      dark.shadow.level1,
+      dark.shadow.level2,
+      dark.shadow.level3,
+      dark.shadow.level4,
+      dark.shadow.level5,
+      dark.shadow.level6,
+    ];
+    for (final (index, boxShadows) in shadows.indexed) {
+      final name = 'shadow.${index + 1}';
+      expect(_label('shadow', name), findsOneWidget, reason: name);
+      expect(
+        tester
+            .widget<ContainerLayout>(find.byKey(ValueKey('tokens.$name')))
+            .style
+            ?.dropShadow,
+        boxShadows,
+        reason: name,
+      );
+    }
+  });
 
-  testWidgets('fo11/us05/fr01: a space and a radius row shows its value as '
+  testWidgets('a space and a radius row shows its value as '
       'the theme writes it', (tester) async {
     final themes = _withSpace(
       set,
@@ -157,9 +154,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us05/fr01/e01: light to dark shows the dark colors', (
-    tester,
-  ) async {
+  testWidgets('light to dark shows the dark colors', (tester) async {
     final light = set.light.color.byName;
     final dark = set.dark!.color.byName;
     final name = light.keys.firstWhere((key) => light[key] != dark[key]);
@@ -171,9 +166,7 @@ void main() {
     expect(_swatch(tester, name), dark[name]);
   });
 
-  testWidgets('fo11/us05/s2: another theme shows its own tokens', (
-    tester,
-  ) async {
+  testWidgets('another theme shows its own tokens', (tester) async {
     final other = _withSpace(set, 'catalog-test', StratumDimension.fixed(12));
 
     await _pump(tester, set, ThemeMode.light);
@@ -183,9 +176,7 @@ void main() {
     expect(_label('space', 'catalog-test'), findsOneWidget);
   });
 
-  testWidgets('fo11/us05/fr01: the page holds no copy of a value', (
-    tester,
-  ) async {
+  testWidgets('the page holds no copy of a value', (tester) async {
     final other = _withSpace(set, 'catalog-test', StratumDimension.fixed(12));
 
     await _pump(tester, set, ThemeMode.light);
@@ -196,25 +187,22 @@ void main() {
     expect(_label('space', 'catalog-test'), findsOneWidget);
   });
 
-  testWidgets(
-    'fo11/us05/fr01: a percent token draws against the window width',
-    (tester) async {
-      final themes = _withSpace(
-        set,
-        'catalog-half',
-        StratumDimension.percent(.5),
-      );
+  testWidgets('a percent token draws against the window width', (tester) async {
+    final themes = _withSpace(
+      set,
+      'catalog-half',
+      StratumDimension.percent(.5),
+    );
 
-      await _pump(tester, themes, ThemeMode.light);
+    await _pump(tester, themes, ThemeMode.light);
 
-      expect(
-        tester.getSize(find.byKey(const ValueKey('tokens.space.catalog-half'))),
-        const Size(400, 8),
-      );
-    },
-  );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('tokens.space.catalog-half'))),
+      const Size(400, 8),
+    );
+  });
 
-  testWidgets('fo11/us05/fr01: a fixed space bar and a radius bar draw the '
+  testWidgets('a fixed space bar and a radius bar draw the '
       'token width', (tester) async {
     await _pump(tester, set, ThemeMode.light);
 
@@ -228,7 +216,7 @@ void main() {
     );
   });
 
-  test('fo11/us01/fr02: the Tokens page sits under Foundation', () {
+  test('the Tokens page sits under Foundation', () {
     final pages = [
       for (final component in components)
         if (component.name == 'Tokens') component,
@@ -239,9 +227,7 @@ void main() {
     expect([for (final story in pages.single.stories) story.name], ['Tokens']);
   });
 
-  testWidgets('fo11/us01/fr02: the Tokens story opens in the catalog', (
-    tester,
-  ) async {
+  testWidgets('the Tokens story opens in the catalog', (tester) async {
     await openStory<TokensPage>(tester, 'Foundation/Tokens/Tokens');
 
     expect(find.text('Typography'), findsOneWidget);

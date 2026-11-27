@@ -43,7 +43,7 @@ Color? _paintedColor(WidgetTester tester) => tester
     ?.backgroundColor;
 
 void main() {
-  testWidgets('fo11/us04/fr04, fo11/us04/s4: a style preset restyles the '
+  testWidgets('a style preset restyles the '
       'probe', (tester) async {
     final arg = PresetArg<WidgetStyle>(_presets.first, values: _presets);
 
@@ -57,7 +57,7 @@ void main() {
     expect(_paintedColor(tester), _filled);
   });
 
-  testWidgets('fo11/us04/fr04/e01: another preset renders again with its '
+  testWidgets('another preset renders again with its '
       'style', (tester) async {
     await _pump(tester, _presets[1]);
     expect(_paintedColor(tester), _filled);
@@ -67,7 +67,7 @@ void main() {
     expect(_paintedColor(tester), _outlined);
   });
 
-  test('fo11/us04/fr04: the query value of a preset is its name', () {
+  test('the query value of a preset is its name', () {
     final arg = PresetArg<WidgetStyle>(_presets.first, values: _presets);
     final field = arg.fields.single as ObjectDropdownField<Preset<WidgetStyle>>;
 
@@ -75,7 +75,7 @@ void main() {
     expect(arg.valueToQueryGroup(_presets[2]).toParam(), contains('Outlined'));
   });
 
-  test('fo11/us04/fr04: two presets with the same name are rejected', () {
+  test('two presets with the same name are rejected', () {
     final dup = <Preset<WidgetStyle>>[
       const Preset('Filled', _none),
       const Preset('Filled', _none),
@@ -87,7 +87,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us04/fr04: Preset.none is named None and builds no '
+  testWidgets('Preset.none is named None and builds no '
       'value', (tester) async {
     const none = Preset<WidgetStyle>.none();
     late WidgetStyle? built;
@@ -106,7 +106,7 @@ void main() {
     expect(built, isNull);
   });
 
-  testWidgets('fo11/us04/fr05: a preset reads the locale through its '
+  testWidgets('a preset reads the locale through its '
       'context', (tester) async {
     final preset = Preset<String>(
       'Label',
@@ -128,7 +128,7 @@ void main() {
     expect(shown, SampleTexts.label.th);
   });
 
-  testWidgets('fo11/us04/fr04: a required preset builds its value through '
+  testWidgets('a required preset builds its value through '
       'valueOf', (tester) async {
     const preset = RequiredPreset<String>('Fixed', _fixed);
     late String built;
@@ -147,7 +147,7 @@ void main() {
     expect(preset, isA<Preset<String>>());
   });
 
-  test('fo11/us04/fr04: a required knob offers its presets by name', () {
+  test('a required knob offers its presets by name', () {
     final presets = <RequiredPreset<String>>[
       const RequiredPreset('One', _fixed),
       const RequiredPreset('Two', _fixed),

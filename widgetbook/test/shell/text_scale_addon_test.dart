@@ -12,7 +12,7 @@ void main() {
   double read(String factor) =>
       addon.valueFromQueryGroup(QueryGroup({'factor': factor}));
 
-  test('fo11/us02/fr01: a text scale outside the toolbar range in the link '
+  test('a text scale outside the toolbar range in the link '
       'clamps to it', () {
     expect(read('-1'), CatalogTextScaleAddon.minFactor);
     expect(read('0'), CatalogTextScaleAddon.minFactor);
@@ -20,17 +20,17 @@ void main() {
     expect(read('2'), 2);
   });
 
-  test('fo11/us02/fr01: a text scale that is no finite number reads as 1', () {
+  test('a text scale that is no finite number reads as 1', () {
     expect(read('NaN'), 1);
     expect(read('Infinity'), 1);
     expect(read('-Infinity'), 1);
   });
 
-  test('fo11/us02/fr01: a link with no text scale reads as 1', () {
+  test('a link with no text scale reads as 1', () {
     expect(addon.valueFromQueryGroup(null), 1);
   });
 
-  test('fo11/us02/fr01: a viewport or language the toolbar does not list falls '
+  test('a viewport or language the toolbar does not list falls '
       'back to its default', () async {
     final addons = catalogAddons({'default': await loadDefaultThemeSet()});
     final viewport = addons.whereType<WindowSizeAddon>().single;

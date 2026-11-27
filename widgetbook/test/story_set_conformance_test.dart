@@ -10,14 +10,11 @@ bool _isFoundation(Component component) =>
     component.path.split('/').first == CatalogSection.foundation.label;
 
 void main() {
-  test(
-    'fo11/us03/fr02: the catalog holds component pages besides Foundation',
-    () {
-      expect(components.where((c) => !_isFoundation(c)), isNotEmpty);
-    },
-  );
+  test('the catalog holds component pages besides Foundation', () {
+    expect(components.where((c) => !_isFoundation(c)), isNotEmpty);
+  });
 
-  test('fo11/us03/fr02: every catalog page keeps the story set', () {
+  test('every catalog page keeps the story set', () {
     final problems = {
       for (final component in components)
         if (!_isFoundation(component))
@@ -31,7 +28,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01: only the Playground shows knobs', () {
+  test('only the Playground shows knobs', () {
     // The Icons page has no Playground: its one Grid story shows the knobs.
     final shown = {
       for (final component in components)
@@ -51,7 +48,7 @@ void main() {
     );
   });
 
-  test('fo11/us03/fr01: every catalog page has a description', () {
+  test('every catalog page has a description', () {
     final missing = [
       for (final component in components)
         if (!_isFoundation(component) && component.docComment == null)

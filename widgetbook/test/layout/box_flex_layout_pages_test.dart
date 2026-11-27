@@ -297,11 +297,11 @@ Finder get _anySlot => find.textContaining('❖', skipOffstage: false);
 void main() {
   for (final page in _pages) {
     group(page.name, () {
-      test('fo11/us04/fr01: one knob per constructor param', () {
+      test('one knob per constructor param', () {
         expect(page.knobs, page.expectedKnobs);
       });
 
-      test('fo11/us03/fr01: the docs follow INV-3 with no Figma node', () {
+      test('the docs open in the standard block order with no Figma node', () {
         final blocks = page.component.docsBuilder!([]);
 
         expect(blocks.map((b) => b.runtimeType), [
@@ -315,7 +315,7 @@ void main() {
         expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
       });
 
-      test('fo11/us01/fr02: the page sits under Layout with the layout '
+      test('the page sits under Layout with the layout '
           'story set', () {
         expect(page.component.path, 'Layout');
         expect(components, contains(page.component));
@@ -332,7 +332,7 @@ void main() {
         expect(storySetProblems(page.component), isEmpty);
       });
 
-      testWidgets('fo11/us06/fr01, fo11/us06/s1: the Playground children '
+      testWidgets('the Playground children '
           'are named slots', (tester) async {
         await page.open(tester, page.playground);
 
@@ -343,9 +343,7 @@ void main() {
         expect(_anySlot, findsNWidgets(page.slots.length));
       });
 
-      testWidgets('fo11/us06/fr01/e01: a knob change keeps the slot names', (
-        tester,
-      ) async {
+      testWidgets('a knob change keeps the slot names', (tester) async {
         await page.open(
           tester,
           page.playground,
@@ -361,7 +359,7 @@ void main() {
       });
 
       if (page.countKnob.isNotEmpty) {
-        testWidgets('fo11/us06/fr01/e01: the count knob arranges the slots '
+        testWidgets('the count knob arranges the slots '
             'again', (tester) async {
           await page.open(
             tester,
@@ -376,7 +374,7 @@ void main() {
         });
       }
 
-      testWidgets('fo11/us06/fr02/e01: a recipe renders again at a new '
+      testWidgets('a recipe renders again at a new '
           'window size', (tester) async {
         for (final size in [WindowSize.mobile, WindowSize.desktop]) {
           await page.open(
@@ -399,7 +397,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: every ${page.name} story opens without an '
+      testWidgets('every ${page.name} story opens without an '
           'error', (tester) async {
         for (final story in page.component.stories) {
           await page.open(tester, 'Layout/${page.name}/${story.name}');
@@ -407,7 +405,7 @@ void main() {
         }
       });
 
-      testWidgets('fo11/us03/fr02: Responsive shows one frame per window '
+      testWidgets('Responsive shows one frame per window '
           'size and Accessibility shows no Disabled frame', (tester) async {
         await page.open(tester, 'Layout/${page.name}/Responsive');
         for (final size in WindowSize.values) {
@@ -422,9 +420,7 @@ void main() {
     });
   }
 
-  testWidgets('fo11/us06/fr01: an indexed stack paints the shown child only', (
-    tester,
-  ) async {
+  testWidgets('an indexed stack paints the shown child only', (tester) async {
     final page = _pages.firstWhere((page) => page.hidesSlots);
     await page.open(tester, page.playground);
 
@@ -437,7 +433,7 @@ void main() {
     expect(find.text('❖ child 2'), findsOneWidget);
   });
 
-  testWidgets('fo11/us06/fr02: the page with drawer recipe shows its drawer '
+  testWidgets('the page with drawer recipe shows its drawer '
       'slot from the tablet window size up', (tester) async {
     await openStory<StratumSlot>(
       tester,

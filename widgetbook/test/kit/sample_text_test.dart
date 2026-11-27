@@ -36,7 +36,7 @@ class _LabelOf extends StatelessWidget {
 final _thai = RegExp('[฀-๿]');
 
 void main() {
-  testWidgets('fo11/us04/fr05, fo11/us04/s5: sample text follows the toolbar '
+  testWidgets('sample text follows the toolbar '
       'language', (tester) async {
     await tester.pumpWidget(
       probeApp(locale: const Locale('th'), child: const _AllTexts()),
@@ -52,7 +52,7 @@ void main() {
     expect(find.text('ปิด'), findsOneWidget);
   });
 
-  testWidgets('fo11/us04/fr05/e01: switching the language switches every '
+  testWidgets('switching the language switches every '
       'sample text', (tester) async {
     await tester.pumpWidget(
       probeApp(locale: const Locale('th'), child: const _AllTexts()),
@@ -78,13 +78,11 @@ void main() {
     expect(shown, isNot(matches(_thai)));
   });
 
-  test('fo11/us04/fr05: a locale other than Thai resolves to English', () {
+  test('a locale other than Thai resolves to English', () {
     expect(SampleTexts.title.resolve(const Locale('fr')), 'Title');
   });
 
-  testWidgets('fo11/us04/fr05: of reads the language the story sees', (
-    tester,
-  ) async {
+  testWidgets('of reads the language the story sees', (tester) async {
     await tester.pumpWidget(
       probeApp(locale: const Locale('th'), child: const _LabelOf()),
     );

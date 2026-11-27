@@ -22,7 +22,7 @@ final _glyphBox = find.descendant(
 );
 
 void main() {
-  test('fo11/us04/fr01: the Caret Playground has one knob per constructor '
+  test('the Caret Playground has one knob per constructor '
       'param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -40,7 +40,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e03: slot, callback, and style params take their kit '
+  test('slot, callback, and style params take their kit '
       'knobs', () {
     final arg = $Playground.args.customStyleArg;
 
@@ -51,9 +51,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us04/fr01/e01: the disabled knob disables the caret', (
-    tester,
-  ) async {
+  testWidgets('the disabled knob disables the caret', (tester) async {
     await openStory<StratumCaret>(
       tester,
       'Utility/Caret/Playground',
@@ -66,7 +64,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us04/s1: the size knob resizes the caret', (tester) async {
+  testWidgets('the size knob resizes the caret', (tester) async {
     await openStory<StratumCaret>(
       tester,
       'Utility/Caret/Playground',
@@ -85,7 +83,7 @@ void main() {
     expect(small.height, lessThan(large.height));
   });
 
-  testWidgets('fo11/us03/s2: the caret Variants show every glyph, direction, '
+  testWidgets('the caret Variants show every glyph, direction, '
       'size, and state', (tester) async {
     await openStory<StratumCaret>(tester, 'Utility/Caret/Variants');
 
@@ -104,9 +102,7 @@ void main() {
     expect(disabled, hasLength(3 * 4 * 7));
   });
 
-  testWidgets('fo11/us03/s2: the caret Variants follow the Figma page order', (
-    tester,
-  ) async {
+  testWidgets('the caret Variants follow the Figma page order', (tester) async {
     await openStory<StratumCaret>(tester, 'Utility/Caret/Variants');
 
     // Figma node 56236:100390 lays its glyph columns out Regular, Light,
@@ -133,7 +129,7 @@ void main() {
     ]);
   });
 
-  test('fo11/us03/fr01: the Caret docs follow INV-3', () {
+  test('the Caret docs open in the standard block order', () {
     final blocks = StratumCaretComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -147,14 +143,12 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, _figma);
   });
 
-  test('fo11/us01/fr02: the Caret page sits under Utility', () {
+  test('the Caret page sits under Utility', () {
     expect(StratumCaretComponent.path, 'Utility');
     expect(components, contains(StratumCaretComponent));
   });
 
-  testWidgets('fo11/us03/fr02: every Caret story opens without an error', (
-    tester,
-  ) async {
+  testWidgets('every Caret story opens without an error', (tester) async {
     expect(StratumCaretComponent.stories, hasLength(5));
 
     for (final story in StratumCaretComponent.stories) {

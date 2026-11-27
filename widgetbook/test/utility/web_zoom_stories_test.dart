@@ -11,7 +11,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/open_story.dart';
 
 void main() {
-  test('fo11/us04/fr01: the Web zoom Playground has one knob per constructor '
+  test('the Web zoom Playground has one knob per constructor '
       'param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
@@ -19,13 +19,13 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e03: slot, callback, and style params take their kit '
+  test('slot, callback, and style params take their kit '
       'knobs', () {
     expect($Playground.args.childArg, isA<EnumArg<SlotPreset>>());
     expect($Playground.args.childArg.value, SlotPreset.slot);
   });
 
-  test('fo11/us03/fr01: the Web zoom docs follow INV-3', () {
+  test('the Web zoom docs open in the standard block order', () {
     final blocks = StratumWebZoomComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -38,27 +38,25 @@ void main() {
     ]);
   });
 
-  test('fo11/us03/fr01/e03: Web zoom has no Figma node', () {
+  test('Web zoom has no Figma node', () {
     final blocks = StratumWebZoomComponent.docsBuilder!([]);
 
     expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
   });
 
-  test('fo11/us01/fr02: the Web zoom page sits under Utility', () {
+  test('the Web zoom page sits under Utility', () {
     expect(StratumWebZoomComponent.path, 'Utility');
     expect(components, contains(StratumWebZoomComponent));
   });
 
-  testWidgets('fo11/us04/s2: the Web zoom Playground shows the content '
+  testWidgets('the Web zoom Playground shows the content '
       'slot', (tester) async {
     await openStory<StratumWebZoom>(tester, 'Utility/Web zoom/Playground');
 
     expect(find.text('❖ content'), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/fr02: every Web zoom story opens without an error', (
-    tester,
-  ) async {
+  testWidgets('every Web zoom story opens without an error', (tester) async {
     expect(StratumWebZoomComponent.stories, hasLength(5));
 
     for (final story in StratumWebZoomComponent.stories) {

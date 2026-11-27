@@ -16,7 +16,7 @@ Future<void> _pump(WidgetTester tester, SlotPreset preset) => tester.pumpWidget(
 );
 
 void main() {
-  testWidgets('fo11/us04/fr02, fo11/us04/s2: the slot knob shows each '
+  testWidgets('the slot knob shows each '
       'preset', (tester) async {
     await _pump(tester, SlotPreset.icon);
     expect(find.byIcon(StratumIcons.star), findsOneWidget);
@@ -27,7 +27,7 @@ void main() {
     expect(find.byIcon(StratumIcons.star), findsNothing);
   });
 
-  testWidgets('fo11/us04/fr02/e01: none leaves the slot empty', (tester) async {
+  testWidgets('none leaves the slot empty', (tester) async {
     await _pump(tester, SlotPreset.none);
 
     expect(find.byType(KnobProbe), findsOneWidget);
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('Label'), findsNothing);
   });
 
-  testWidgets('fo11/us04/fr02/e02: slot placeholder shows a slot '
+  testWidgets('slot placeholder shows a slot '
       'placeholder', (tester) async {
     await _pump(tester, SlotPreset.slot);
 
@@ -46,9 +46,7 @@ void main() {
     expect(find.text('Label'), findsNothing);
   });
 
-  testWidgets('fo11/us04/fr05: the text preset follows the toolbar language', (
-    tester,
-  ) async {
+  testWidgets('the text preset follows the toolbar language', (tester) async {
     await tester.pumpWidget(
       probeApp(
         locale: const Locale('th'),

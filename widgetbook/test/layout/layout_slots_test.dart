@@ -24,7 +24,7 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets('fo11/us06/fr01: slotChildren names each place', (tester) async {
+  testWidgets('slotChildren names each place', (tester) async {
     final children = slotChildren(3);
 
     expect(children, hasLength(3));
@@ -36,9 +36,7 @@ void main() {
     expect(find.text('❖ child 4'), findsNothing);
   });
 
-  testWidgets('fo11/us06/fr01: slotChildren(count) paints count named slots', (
-    tester,
-  ) async {
+  testWidgets('slotChildren(count) paints count named slots', (tester) async {
     await _pump(tester, ColumnLayout(children: slotChildren(2)));
     expect(find.byType(StratumSlot), findsNWidgets(2));
 

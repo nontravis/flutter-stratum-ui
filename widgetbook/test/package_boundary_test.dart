@@ -23,7 +23,7 @@ Set<String> _dependencyNames(String source) {
 bool _isWidgetbook(String name) => name.startsWith('widgetbook');
 
 void main() {
-  test('fo11/us01/fr01: the catalog depends on stratum_ui by path', () {
+  test('the catalog depends on stratum_ui by path', () {
     final catalog =
         loadYaml(File('pubspec.yaml').readAsStringSync()) as YamlMap;
     expect(catalog['name'], 'stratum_ui_widgetbook');
@@ -32,22 +32,19 @@ void main() {
     });
     expect((catalog['dependencies'] as YamlMap)['widgetbook'], '4.0.0-beta.15');
   });
-  test('fo11/us01/fr01/e01: the package depends on no catalog code', () {
+  test('the package depends on no catalog code', () {
     final package = File('../pubspec.yaml').readAsStringSync();
     expect(package, isNot(contains('stratum_ui_widgetbook')));
     expect(_dependencyNames(package).where(_isWidgetbook), isEmpty);
   });
-  test('fo11/us01/fr01: the catalog has no widgetbook generator or '
+  test('the catalog has no widgetbook generator or '
       'annotation', () {
     final names = _dependencyNames(File('pubspec.yaml').readAsStringSync());
     expect(names, isNot(contains('widgetbook_generator')));
     expect(names, isNot(contains('widgetbook_annotation')));
     expect(names, contains('widgetbook'));
   });
-  test(
-    'fo11/us01/fr01: loadDefaultThemeSet reads the package default theme',
-    () async {
-      expect((await loadDefaultThemeSet()).dark, isNotNull);
-    },
-  );
+  test('loadDefaultThemeSet reads the package default theme', () async {
+    expect((await loadDefaultThemeSet()).dark, isNotNull);
+  });
 }

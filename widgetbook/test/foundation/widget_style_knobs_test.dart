@@ -46,11 +46,11 @@ StratumTheme _theme(WidgetTester tester) =>
     tester.element(find.byKey(_sampleKey)).theme;
 
 void main() {
-  test('fo11/us05/fr02: one knob per WidgetStyle field', () {
+  test('one knob per WidgetStyle field', () {
     expect([for (final arg in $Playground.args.list) arg?.name], _fieldNames);
   });
 
-  testWidgets('fo11/us05/fr02, fo11/us05/s3: fill, border, radius, and '
+  testWidgets('fill, border, radius, and '
       'shadow knobs restyle the sample box', (tester) async {
     await openStory<ContainerLayout>(
       tester,
@@ -76,9 +76,7 @@ void main() {
     expect(style.width, 200);
   });
 
-  testWidgets('fo11/us05/fr02/e01: a shadow knob casts that shadow', (
-    tester,
-  ) async {
+  testWidgets('a shadow knob casts that shadow', (tester) async {
     await openStory<ContainerLayout>(
       tester,
       _playground,
@@ -91,7 +89,7 @@ void main() {
     expect(style.innerShadow, theme.shadow.level1);
   });
 
-  testWidgets('fo11/us05/fr02: a preset knob set to None leaves its field '
+  testWidgets('a preset knob set to None leaves its field '
       'unset', (tester) async {
     await openStory<ContainerLayout>(tester, _playground);
     final style = _sampleStyle(tester)!;
@@ -108,7 +106,7 @@ void main() {
     expect(style.padding, isNull);
   });
 
-  testWidgets('fo11/us05/fr02: the preset knobs build the gradient, image, '
+  testWidgets('the preset knobs build the gradient, image, '
       'and alignment', (tester) async {
     await openStory<ContainerLayout>(
       tester,
@@ -135,7 +133,7 @@ void main() {
     expect(style.backgroundBlur, const ImageBlurFilter(sigmaX: 6, sigmaY: 6));
   });
 
-  testWidgets('fo11/us05/fr02, fo11/us05/s3: every remaining knob lands in '
+  testWidgets('every remaining knob lands in '
       'its own field', (tester) async {
     await openStory<ContainerLayout>(
       tester,
@@ -178,7 +176,7 @@ void main() {
     expect(style.clipBehavior, Clip.hardEdge);
   });
 
-  testWidgets('fo11/us05/fr02: the animation knob sets a sine-curve '
+  testWidgets('the animation knob sets a sine-curve '
       'animation style', (tester) async {
     await openStory<ContainerLayout>(tester, _playground);
     final context = tester.element(find.byKey(_sampleKey));
@@ -212,7 +210,7 @@ void main() {
     );
   });
 
-  testWidgets('fo11/us05/fr02: a knob change keeps the sample box, so its '
+  testWidgets('a knob change keeps the sample box, so its '
       'animation style plays the change', (tester) async {
     await openStory<ContainerLayout>(tester, _playground);
     final before = tester.element(find.byKey(_sampleKey));
@@ -229,7 +227,7 @@ void main() {
     expect(tester.element(find.byKey(_sampleKey)), same(before));
   });
 
-  test('fo11/us01/fr02: the WidgetStyle page sits under Foundation', () {
+  test('the WidgetStyle page sits under Foundation', () {
     expect(ContainerLayoutComponent.path, 'Foundation');
     expect(ContainerLayoutComponent.name, 'WidgetStyle');
     expect(components, contains(ContainerLayoutComponent));

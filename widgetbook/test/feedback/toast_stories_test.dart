@@ -36,7 +36,7 @@ Future<void> _closeStory(WidgetTester tester) async {
 }
 
 void main() {
-  test('fo11/us04/fr01: one knob per host param and showToast param', () {
+  test('one knob per host param and showToast param', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
       [
@@ -55,7 +55,7 @@ void main() {
     );
   });
 
-  test('fo11/us04/fr01/e02: a widget without size or disabled shows neither '
+  test('a widget without size or disabled shows neither '
       'knob', () {
     final names = [for (final arg in $Playground.args.list) arg?.name];
 
@@ -63,7 +63,7 @@ void main() {
     expect(names, isNot(contains('disabled')));
   });
 
-  test('fo11/us04/fr01/e03: each knob takes its kit knob', () {
+  test('each knob takes its kit knob', () {
     final args = $Playground.args;
 
     expect(args.childArg, isA<EnumArg<SlotPreset>>());
@@ -93,7 +93,7 @@ void main() {
     );
   });
 
-  test('fo11/us03/fr01: the Toast docs follow INV-3', () {
+  test('the Toast docs open in the standard block order', () {
     final blocks = StratumToastHostComponent.docsBuilder!([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -107,15 +107,13 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, _figma);
   });
 
-  test('fo11/us01/fr02: the Toast page sits under Feedback', () {
+  test('the Toast page sits under Feedback', () {
     expect(StratumToastHostComponent.path, 'Feedback');
     expect(StratumToastHostComponent.name, 'Toast');
     expect(components, contains(StratumToastHostComponent));
   });
 
-  testWidgets('fo11/us04/fr03: the action reports onPressed called', (
-    tester,
-  ) async {
+  testWidgets('the action reports onPressed called', (tester) async {
     await openStory<StratumToastHost>(
       tester,
       _playground,
@@ -131,9 +129,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us04/fr04: a style preset restyles the notice', (
-    tester,
-  ) async {
+  testWidgets('a style preset restyles the notice', (tester) async {
     BoxBorder? noticeBorder() => tester
         .widget<ContainerLayout>(
           find
@@ -163,7 +159,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us03/fr03/e01: the toast\'s own close button is built, '
+  testWidgets('the toast\'s own close button is built, '
       'never stood in', (tester) async {
     await openStory<StratumToastHost>(tester, _playground);
     await _showToast(tester);
@@ -175,7 +171,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us02/fr02: Review Focus 3: a notice follows dark mode and '
+  testWidgets('a notice follows dark mode and '
       'right-to-left', (tester) async {
     await openStory<StratumToastHost>(
       tester,
@@ -193,7 +189,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us02/fr01/e01: Review Focus 4: a notice reads the dark '
+  testWidgets('a notice reads the dark '
       'data after the theme switches', (tester) async {
     await openStory<StratumToastHost>(tester, _playground);
     await _showToast(tester);
@@ -219,9 +215,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us03/fr02: every Toast story opens without an error', (
-    tester,
-  ) async {
+  testWidgets('every Toast story opens without an error', (tester) async {
     expect(StratumToastHostComponent.stories, isNotEmpty);
 
     for (final story in StratumToastHostComponent.stories) {
@@ -235,7 +229,7 @@ void main() {
     }
   });
 
-  testWidgets('fo11/us03/fr02: the Toast Responsive frames each show a '
+  testWidgets('the Toast Responsive frames each show a '
       'trigger under one root host', (tester) async {
     await openStory<StratumToastHost>(tester, 'Feedback/Toast/Responsive');
 
@@ -243,7 +237,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fo11/us03/fr02: the Toast Variants paint all eight notices, '
+  testWidgets('the Toast Variants paint all eight notices, '
       'each with its kind label, and none disappears', (tester) async {
     final semantics = tester.ensureSemantics();
     await openStory<StratumToastPlainLook>(tester, 'Feedback/Toast/Variants');
@@ -282,7 +276,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('fo11/us04/fr03: the Variants close button reports close '
+  testWidgets('the Variants close button reports close '
       'called', (tester) async {
     await openStory<StratumToastPlainLook>(tester, 'Feedback/Toast/Variants');
     expect(find.text('close called'), findsNothing);
@@ -293,7 +287,7 @@ void main() {
     expect(find.text('close called'), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/fr02: the Accessibility 200% text frame draws its '
+  testWidgets('the Accessibility 200% text frame draws its '
       'notice at twice the text scale', (tester) async {
     await openStory<StratumToastHost>(tester, 'Feedback/Toast/Accessibility');
 
@@ -307,7 +301,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us03/fr02: the Accessibility 200% text frame draws its '
+  testWidgets('the Accessibility 200% text frame draws its '
       'notice wider than zero', (tester) async {
     await openStory<StratumToastHost>(
       tester,
@@ -328,7 +322,7 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('fo11/us03/fr02: the Accessibility right-to-left frame draws '
+  testWidgets('the Accessibility right-to-left frame draws '
       'its notice right to left', (tester) async {
     await openStory<StratumToastHost>(tester, 'Feedback/Toast/Accessibility');
 

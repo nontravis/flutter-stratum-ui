@@ -39,7 +39,7 @@ class _StubStory extends Story<_Stub, _NoArgs> {
 }
 
 void main() {
-  test('fo11/us03/fr01: the docs open in the INV-3 order', () {
+  test('the docs open in the standard block order', () {
     final blocks = stratumDocs(_docs)([]);
 
     expect(blocks.map((b) => b.runtimeType), [
@@ -52,7 +52,7 @@ void main() {
     ]);
   });
 
-  test('fo11/us03/fr01: the page args reach the args block', () {
+  test('the page args reach the args block', () {
     final args = <Arg<dynamic>>[StringArg('hello', name: 'label')];
 
     final blocks = stratumDocs(_docs, args: args)([]);
@@ -61,7 +61,7 @@ void main() {
     expect((blocks.last as ArgsDocBlock).args, args);
   });
 
-  testWidgets('fo11/us03/fr01/e03: a stub page shows "No Figma design" in the '
+  testWidgets('a stub page shows "No Figma design" in the '
       'toolbar language', (tester) async {
     await _openDocs(tester, _docs, 'th');
 
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('No Figma design'), findsNothing);
   });
 
-  testWidgets('fo11/us03/s1: the page shows the name, the Figma link, and the '
+  testWidgets('the page shows the name, the Figma link, and the '
       'doc-comment fallback', (tester) async {
     final withFigma = CatalogDocs(
       figma: Uri.parse('https://www.figma.com/design/key/file'),

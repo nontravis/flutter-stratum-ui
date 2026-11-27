@@ -8,9 +8,7 @@ import '../../support/knob_probe.dart';
 final _figma = Uri.parse('https://www.figma.com/design/key/file?node-id=1-2');
 
 void main() {
-  testWidgets('fo11/us03/fr01/e02: the Figma link opens the component page', (
-    tester,
-  ) async {
+  testWidgets('the Figma link opens the component page', (tester) async {
     await tester.pumpWidget(probeApp(child: FigmaLinkDocBlock(_figma)));
 
     expect(find.text('Open in Figma'), findsOneWidget);
@@ -19,7 +17,7 @@ void main() {
     expect(link.target, LinkTarget.blank);
   });
 
-  testWidgets('fo11/us03/fr01/e03: a widget with no Figma node shows "No Figma '
+  testWidgets('a widget with no Figma node shows "No Figma '
       'design" in the toolbar language', (tester) async {
     await tester.pumpWidget(
       probeApp(

@@ -21,7 +21,7 @@ final _playgrounds = [
 const _needsBrowser = {'Utility/Web view/Playground'};
 
 void main() {
-  test('fo11/us04/fr04: the guard reaches the preset knobs of the catalog', () {
+  test('the guard reaches the preset knobs of the catalog', () {
     expect(_playgrounds, isNotEmpty);
     expect(
       _playgrounds.where(
@@ -33,7 +33,7 @@ void main() {
 
   for (final story in _playgrounds) {
     testWidgets(
-      'fo11/us04/fr04: ${story.path} builds with each preset of each preset '
+      '${story.path} builds with each preset of each preset '
       'knob picked',
       skip: _needsBrowser.contains(story.path),
       (tester) async {

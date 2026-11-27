@@ -36,7 +36,7 @@ CatalogDocs _docs(String usage) => CatalogDocs(
 );
 
 void main() {
-  testWidgets('fo11/us03/fr01/e01: the copy action puts the shown code on the '
+  testWidgets('the copy action puts the shown code on the '
       'clipboard', (tester) async {
     final copied = _recordClipboard(tester);
     await tester.pumpWidget(
@@ -50,7 +50,9 @@ void main() {
     expect(copied, ['Stub(label: 1)']);
   });
 
-  testWidgets('fo11/us03/fr01/e01: Review Focus 5', (tester) async {
+  testWidgets('the copy action keeps a multi-line Thai usage sample whole', (
+    tester,
+  ) async {
     const usage = "StratumPlaceholderPage(\n  title: 'หน้านี้ยังไม่พร้อม',\n)";
     final copied = _recordClipboard(tester);
     await tester.pumpWidget(probeApp(child: UsageDocBlock(_docs(usage))));
@@ -61,7 +63,7 @@ void main() {
     expect(copied, [usage]);
   });
 
-  testWidgets('fo11/us03/s1: the docs show every part', (tester) async {
+  testWidgets('the docs show every part', (tester) async {
     await tester.pumpWidget(
       probeApp(
         child: ColumnLayout(
@@ -86,9 +88,7 @@ void main() {
     expect(find.text('hello'), findsOneWidget);
   });
 
-  testWidgets('fo11/us03/s1: under Thai the labels read in Thai', (
-    tester,
-  ) async {
+  testWidgets('under Thai the labels read in Thai', (tester) async {
     await tester.pumpWidget(
       probeApp(
         locale: const Locale('th'),

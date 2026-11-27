@@ -46,7 +46,7 @@ Widget _chain(
 }
 
 void main() {
-  test('fo11/us02/fr01: every window size maps to its class', () {
+  test('every window size maps to its class', () {
     for (final MapEntry(:key, :value) in catalogWindowSizes.entries) {
       expect(WindowSize.fromSize(value), key, reason: '$value');
     }
@@ -60,7 +60,7 @@ void main() {
     expect(addon.showFrame, isFalse);
   });
 
-  testWidgets('fo11/us02/fr01/e01: a window size change renders the story '
+  testWidgets('a window size change renders the story '
       'again', (tester) async {
     final set = await loadDefaultThemeSet();
     final addon = WindowSizeAddon();
@@ -77,7 +77,7 @@ void main() {
     expect(seen.last, WindowSize.tablet);
   });
 
-  testWidgets('fo11/us02/fr01: Review Focus 1: bigDesktop on a 1280 x 800 '
+  testWidgets('bigDesktop on a 1280 x 800 '
       'surface throws nothing', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
