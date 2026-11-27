@@ -13,7 +13,7 @@ void main() {
     recordRemoteGoogleFonts();
   });
 
-  test('d3 seam 1: the controller reads through an overlay over the app '
+  test('the controller reads through an overlay over the app '
       'bundle, and a bundled theme reads from its folder', () async {
     final bundle = RemoteFakeBundle(
       themes: {'brand': '$remoteSchemaLine\nname: brand'},

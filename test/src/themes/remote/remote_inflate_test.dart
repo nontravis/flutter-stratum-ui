@@ -188,7 +188,7 @@ void _overSubscribedEmptyBlock(_Bits bits, {required bool last}) {
 
 /// The cheapest valid dynamic block that fills three full 512-entry root
 /// tables (the code-length, length, and distance codes): 92 bits, 11.5
-/// bytes (review m3-t7c security, worst per byte). One literal length
+/// bytes, the worst case per byte). One literal length
 /// code (symbol 0) and the end-of-block code (symbol 256) at length 1,
 /// both distance codes at length 1, each pair filling its table; then
 /// [literals] literal zero bytes, one bit each, and the end-of-block code.
@@ -222,7 +222,7 @@ void _maxFillBlock(_Bits bits, {required bool last, int literals = 0}) {
 
 /// The length codes of [_longLiteralBlock]: literal 0 at 15 bits, past
 /// the 9-bit root, symbols 1 to 6 at 10 to 15 bits, then 8 and 9 bits, a
-/// complete code over 286 symbols (review m3-t7e, Important 2).
+/// complete code over 286 symbols.
 final List<int> _longLiteralLengths = [
   15, 10, 11, 12, 13, 14, 15, //
   for (var i = 7; i < 239; i++) 8,
@@ -297,7 +297,7 @@ void main() {
     }
   }
 
-  group('fo04/us01/fr02/e10, rz11: well-formed streams inflate', () {
+  group('well-formed streams inflate', () {
     for (final (label, data) in [
       ('nothing', Uint8List(0)),
       ('one byte', Uint8List.fromList([7])),
@@ -329,8 +329,7 @@ void main() {
     });
   });
 
-  group('fo04/us01/fr02/e10, rz11 (m3-t7 security W1 to W6, P2 v10, v11, v14): '
-      'malformed streams are refused', () {
+  group('malformed streams are refused', () {
     final b3 = _Bits()
       ..stored(small, last: false)
       ..put(1, 1)
@@ -407,12 +406,12 @@ void main() {
 
     for (final (label, bytes, reason) in [
       (
-        'W1: an empty stored block with NLEN 0x4241 before the data',
+        'an empty stored block with NLEN 0x4241 before the data',
         [0x00, 0x00, 0x00, 0x41, 0x42, ...stream],
         'NLEN is not the complement of its LEN',
       ),
       (
-        'W2: 1,000 empty stored blocks carrying 2,000 chosen bytes, then '
+        '1,000 empty stored blocks carrying 2,000 chosen bytes, then '
             '03 00',
         [
           for (var i = 0; i < 1000; i++) ...[0, 0, 0, 0x48, 0x49],
@@ -422,32 +421,32 @@ void main() {
         'NLEN is not the complement of its LEN',
       ),
       (
-        'W3: after the output, a final fixed block whose first symbol is 286',
+        'after the output, a final fixed block whose first symbol is 286',
         b3.done(),
         'uses a length symbol past 285',
       ),
       (
-        'W4: after the output, a match 32,768 back',
+        'after the output, a match 32,768 back',
         b4.done(),
         'reaches back past the start of its output',
       ),
       (
-        'W5: after the output, an over-subscribed final dynamic block',
+        'after the output, an over-subscribed final dynamic block',
         b5.done(),
         'has an over-subscribed Huffman code',
       ),
       (
-        'W6: an over-subscribed empty dynamic block before the data',
+        'an over-subscribed empty dynamic block before the data',
         b6.done(),
         'has an over-subscribed Huffman code',
       ),
       (
-        'v10: after the output, a block of the reserved type',
+        'after the output, a block of the reserved type',
         [...(_Bits()..stored(small, last: false)).done(), 0x07],
         'has a deflate block of the reserved type',
       ),
       (
-        'v11: after the output, a stored LEN and NLEN that disagree',
+        'after the output, a stored LEN and NLEN that disagree',
         [
           ...(_Bits()..stored(small, last: false)).done(),
           0x01,
@@ -459,7 +458,7 @@ void main() {
         'NLEN is not the complement of its LEN',
       ),
       (
-        'v14: an empty final stored block with a wrong NLEN',
+        'an empty final stored block with a wrong NLEN',
         [1, 0, 0, 0x12, 0x34],
         'NLEN is not the complement of its LEN',
       ),
@@ -511,7 +510,7 @@ void main() {
     }
   });
 
-  group('fo04/us01/fr02/e07, rz11: the output limit and its buffer', () {
+  group('the output limit and its buffer', () {
     final stored = (_Bits()..stored(Uint8List(100), last: true)).done();
 
     test('an output of exactly the limit inflates, and one byte past it '
@@ -563,8 +562,7 @@ void main() {
     });
   });
 
-  group('rz11, rz13 (m3-t7 security I2, m3-t7c security Important 1): the '
-      'cost stays in proportion to the output', () {
+  group('the cost stays in proportion to the output', () {
     test('1,000 over-subscribed empty dynamic blocks, which archive 4.3.0 '
         'read for about 5 s, are refused in under 1 s', () {
       final bits = _Bits();
@@ -600,7 +598,7 @@ void main() {
     // VM only: flutter test runs Chrome through the debug compiler, whose
     // speed is no measure of the web build's. Max-fill blocks that each pay
     // for themselves with 520 one-bit literals build three tables per 520
-    // output bytes; amend-rz13b measure: 343 to 446 ms AOT under load. The
+    // output bytes; measured 343 to 446 ms AOT under load. The
     // costlier shape, the largest tables with 15-bit literals, is the next
     // test.
     test('40,000 max-fill dynamic blocks, each paying with 520 output '
@@ -620,8 +618,8 @@ void main() {
     // VM only, as above. The costliest stream per output byte the budget
     // admits: blocks with the largest tables, each paying with 512 bytes of
     // literals whose 15-bit codes decode through a second-level table
-    // (review m3-t7e, Important 2: 1.8 to 2.0 s AOT before the two-level
-    // tables; amend-rz13b measure: 590 to 840 ms AOT under load).
+    // (1.8 to 2.0 s AOT before the two-level tables; measured 590 to
+    // 840 ms AOT under load).
     test('40,960 largest-table dynamic blocks, each paying with 512 '
         'literals of a 15-bit code, 20 MiB, inflate in under 4 s', () {
       final bits = _Bits();
@@ -640,7 +638,7 @@ void main() {
     }, testOn: 'vm');
   });
 
-  group('fo04/us01/fr02/e10, rz13: one budget per zip, 16 Huffman blocks plus '
+  group('one budget per zip, 16 Huffman blocks plus '
       'one per deflate entry plus one per 512 output bytes', () {
     Uint8List emptyFixed(int count, {List<int> before = const []}) {
       final bits = _Bits();
@@ -740,9 +738,8 @@ void main() {
       }
     });
 
-    test('1,000 streams of 16 max-fill blocks each, the review m3-t7e '
-        "shape, are refused at the second stream's third block when they "
-        'share one budget', () {
+    test('1,000 streams of 16 max-fill blocks each are refused at the '
+        "second stream's third block when they share one budget", () {
       final bits = _Bits();
       for (var i = 0; i < 16; i++) {
         _maxFillBlock(bits, last: false);

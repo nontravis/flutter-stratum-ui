@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('every code keys as its s05 catalog row', () {
+  test('every code keys as its snake_case name', () {
     expect(StratumRemoteThemeErrorCode.values.map((code) => code.key), [
       'invalid_id',
       'invalid_checksum',

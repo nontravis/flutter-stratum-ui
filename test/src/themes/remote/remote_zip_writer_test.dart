@@ -41,8 +41,8 @@ Matcher _failure(
 }
 
 void main() {
-  group('fo04/us02/fr01, s03 packed zip: writeRemoteZip', () {
-    test('fo04/us02/s2, fo04/us02/fr01/e05: the same files give the same bytes in any '
+  group('packed zip: writeRemoteZip', () {
+    test('the same files give the same bytes in any '
         'order', () {
       expect(
         writeRemoteZip(_files),
@@ -50,7 +50,7 @@ void main() {
       );
     });
 
-    test('fo04/us02/fr02/e05: the reader the app installs with gets every file '
+    test('the reader the app installs with gets every file '
         'back byte for byte', () {
       final read = readRemoteZip(
         writeRemoteZip(_files),
@@ -64,7 +64,7 @@ void main() {
       }
     });
 
-    test('s03 packed zip: another zip reader reads it, names byte-sorted, '
+    test('another zip reader reads it, names byte-sorted, '
         'every time 1980-01-01', () {
       final zip = ZipDecoder().decodeBytes(writeRemoteZip(_files));
 
@@ -74,7 +74,7 @@ void main() {
       }
     });
 
-    test('s03 packed zip: each central header is deflate, 00:00 on '
+    test('each central header is deflate, 00:00 on '
         '1980-01-01, a regular file 0644, with no extra field or comment, '
         'and flags 0, every name being printable ASCII', () {
       final bytes = writeRemoteZip(_files);
@@ -151,25 +151,22 @@ void main() {
       );
     });
 
-    test(
-      'fo04/us02/fr01/e10, rz2: a key outside printable ASCII, in a file or a '
-      'folder name, is unsafe_entry_path with the path',
-      () {
-        for (final name in [
-          'é.txt',
-          'imagés/logo.svg',
-          'fonts/ไทย.ttf',
-          'images/😀.svg',
-          'a${String.fromCharCode(0xD800)}.txt',
-        ]) {
-          expect(
-            () => writeRemoteZip({'theme.yaml': <int>[], name: <int>[]}),
-            _failure(StratumRemoteThemeErrorCode.unsafeEntryPath, path: name),
-            reason: name,
-          );
-        }
-      },
-    );
+    test('a key outside printable ASCII, in a file or a '
+        'folder name, is unsafe_entry_path with the path', () {
+      for (final name in [
+        'é.txt',
+        'imagés/logo.svg',
+        'fonts/ไทย.ttf',
+        'images/😀.svg',
+        'a${String.fromCharCode(0xD800)}.txt',
+      ]) {
+        expect(
+          () => writeRemoteZip({'theme.yaml': <int>[], name: <int>[]}),
+          _failure(StratumRemoteThemeErrorCode.unsafeEntryPath, path: name),
+          reason: name,
+        );
+      }
+    });
 
     test('a name that encodes past 0xFFFF UTF-8 bytes, as '
         'archive_too_large with the encoded length', () {
@@ -204,7 +201,7 @@ void main() {
       );
     });
 
-    test('fo04/us02/fr01/e10, r15: a key holding a control character, through '
+    test('a key holding a control character, through '
         "checkEntryPath's own exception", () {
       const name = 'images/a\nb.svg';
       expect(

@@ -72,7 +72,7 @@ public class MakeZip {
 JAVA
 java "$work/MakeZip.java" "$src/brand" "$work/java-level0.zip" 0
 java "$work/MakeZip.java" "$src/brand" "$work/java-default.zip" -1
-# 7-Zip at each setting the follow-ups design measured (FU1, RZF1).
+# 7-Zip at each compression setting measured.
 (cd "$src" && 7zz a -tzip -mx=5 -bso0 -bsp0 "$work/7zip-mx5.zip" brand)
 (cd "$src" && 7zz a -tzip -mx=7 -bso0 -bsp0 "$work/7zip-mx7.zip" brand)
 (cd "$src" && 7zz a -tzip -mx=9 -bso0 -bsp0 "$work/7zip-mx9.zip" brand)

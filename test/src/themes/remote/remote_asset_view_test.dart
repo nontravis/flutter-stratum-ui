@@ -71,25 +71,23 @@ void main() {
     return controller;
   }
 
-  testWidgets(
-    'd3 seam 3: a remote image slot reads through the overlay bundle',
-    (tester) async {
-      final controller = await controllerOn(tester, 'brand');
-      await tester.pumpWidget(
-        _host(
-          const StratumThemeAssetView.loading(placeholder: _placeholder),
-          controller: controller,
-        ),
-      );
+  testWidgets('a remote image slot reads through the overlay bundle', (
+    tester,
+  ) async {
+    final controller = await controllerOn(tester, 'brand');
+    await tester.pumpWidget(
+      _host(
+        const StratumThemeAssetView.loading(placeholder: _placeholder),
+        controller: controller,
+      ),
+    );
 
-      final image =
-          tester.widget<Image>(find.byType(Image)).image as AssetImage;
-      expect(image.assetName, 'stratum-remote/brand/1/images/loading.png');
-      expect(image.bundle, same(controller.remoteBundle));
-    },
-  );
+    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
+    expect(image.assetName, 'stratum-remote/brand/1/images/loading.png');
+    expect(image.bundle, same(controller.remoteBundle));
+  });
 
-  testWidgets('d3 seam 3: a remote svg slot reads through the overlay bundle', (
+  testWidgets('a remote svg slot reads through the overlay bundle', (
     tester,
   ) async {
     final controller = await controllerOn(
@@ -111,7 +109,7 @@ void main() {
     expect(loader.assetBundle, same(controller.remoteBundle));
   });
 
-  testWidgets('r10/oq3, fo03/us07/fr02/e04: a bundled slot keeps the default '
+  testWidgets('a bundled slot keeps the default '
       'asset bundle', (tester) async {
     final controller = await controllerOn(tester, 'bundled');
     await tester.pumpWidget(
@@ -126,7 +124,7 @@ void main() {
     expect(image.bundle, isNull);
   });
 
-  testWidgets('review focus 5: a remote slot with no controller above shows '
+  testWidgets('a remote slot with no controller above shows '
       'the placeholder', (tester) async {
     final controller = await controllerOn(tester, 'brand');
     // The web test harness never answers a root-bundle miss, so the test
@@ -145,7 +143,7 @@ void main() {
     expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
   });
 
-  testWidgets('q11/minor4: a remote splash-screen slot reads through the '
+  testWidgets('a remote splash-screen slot reads through the '
       'overlay bundle', (tester) async {
     final controller = await controllerOn(
       tester,
@@ -165,7 +163,7 @@ void main() {
     expect(image.bundle, same(controller.remoteBundle));
   });
 
-  testWidgets('q11/minor4: a remote Lottie slot reads through the overlay '
+  testWidgets('a remote Lottie slot reads through the overlay '
       'bundle', (tester) async {
     final controller = await controllerOn(
       tester,

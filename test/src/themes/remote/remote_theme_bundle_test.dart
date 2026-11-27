@@ -24,7 +24,7 @@ class _Parent extends AssetBundle {
 }
 
 void main() {
-  test('d3: an installed folder serves its entries from memory', () async {
+  test('an installed folder serves its entries from memory', () async {
     final parent = _Parent();
     final bundle = RemoteThemeBundle(parent)
       ..add(RemoteThemeBundle.folderOf('brand', 1), {
@@ -44,7 +44,7 @@ void main() {
     expect(parent.reads, isEmpty);
   });
 
-  test('r12: an entry read as text takes the strict decode of install step '
+  test('an entry read as text takes the strict decode of install step '
       '9, failing at the byte where it stops', () async {
     final latin1 = Uint8List.fromList([
       ...utf8.encode('# caf'),
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('r12: valid UTF-8 text reads back unchanged', () async {
+  test('valid UTF-8 text reads back unchanged', () async {
     const thai = 'name: สงกรานต์';
     final bundle = RemoteThemeBundle(_Parent())
       ..add('stratum-remote/brand/1', {
@@ -76,7 +76,7 @@ void main() {
     expect(await bundle.loadString('stratum-remote/brand/1/theme.yaml'), thai);
   });
 
-  test('d3: every other key goes to the app bundle', () async {
+  test('every other key goes to the app bundle', () async {
     final parent = _Parent();
     final bundle = RemoteThemeBundle(parent);
 
@@ -84,7 +84,7 @@ void main() {
     expect(parent.reads, ['assets/a.txt']);
   });
 
-  test('d3: a dropped folder serves nothing', () async {
+  test('a dropped folder serves nothing', () async {
     final bundle = RemoteThemeBundle(_Parent())
       ..add('stratum-remote/brand/1', {'theme.yaml': Uint8List(1)})
       ..remove('stratum-remote/brand/1');
@@ -96,7 +96,7 @@ void main() {
     );
   });
 
-  test('d3: a missing entry under a held folder fails, never reaching the '
+  test('a missing entry under a held folder fails, never reaching the '
       'app bundle', () async {
     final parent = _Parent();
     final bundle = RemoteThemeBundle(parent)..add('stratum-remote/brand/1', {});
