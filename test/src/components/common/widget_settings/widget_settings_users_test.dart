@@ -6,7 +6,7 @@ import 'support/captured_reports.dart';
 import 'support/counting_setting_store.dart';
 
 void main() {
-  test('fo10/us04/fr01/e04: users and the device box stay apart', () async {
+  test('users and the device box stay apart', () async {
     final store = CountingSettingStore();
     final settings = await StratumWidgetSettingsController.preload(
       store: store,
@@ -29,7 +29,7 @@ void main() {
     );
   });
 
-  test('fo10/us04/fr01/e01: until the swap the old user shows, then one '
+  test('until the swap the old user shows, then one '
       'notify', () async {
     final store = CountingSettingStore({
       'stratum/u/a/n/g/w': 4.0,
@@ -56,7 +56,7 @@ void main() {
     expect(part.getDouble('w'), 3);
   });
 
-  test('fo10/us04/s2: fo10/us04/fr01/e02: of two quick switches the last one '
+  test('of two quick switches the last one '
       'wins', () async {
     final store = CountingSettingStore({
       'stratum/u/b/n/g/w': 3.0,
@@ -88,29 +88,26 @@ void main() {
     expect(seen, isNot(contains(3.0)));
   });
 
-  test(
-    'fo10/us04/fr01/e05: a write during a load goes to the current user',
-    () async {
-      final store = CountingSettingStore({'stratum/u/b/n/g/w': 3.0});
-      final settings = await StratumWidgetSettingsController.preload(
-        store: store,
-      );
-      await settings.switchUser('a');
-      final part = settings.box('n').global;
-      final hold = store.holdNextRead();
+  test('a write during a load goes to the current user', () async {
+    final store = CountingSettingStore({'stratum/u/b/n/g/w': 3.0});
+    final settings = await StratumWidgetSettingsController.preload(
+      store: store,
+    );
+    await settings.switchUser('a');
+    final part = settings.box('n').global;
+    final hold = store.holdNextRead();
 
-      final switching = settings.switchUser('b');
-      final write = part.setDouble('w', 5);
-      hold.complete();
-      await switching;
-      await write;
+    final switching = settings.switchUser('b');
+    final write = part.setDouble('w', 5);
+    hold.complete();
+    await switching;
+    await write;
 
-      expect(store.values['stratum/u/a/n/g/w'], 5.0);
-      expect(part.getDouble('w'), 3.0);
-    },
-  );
+    expect(store.values['stratum/u/a/n/g/w'], 5.0);
+    expect(part.getDouble('w'), 3.0);
+  });
 
-  test('fo10/us04/fr01/e06: a failed read on a switch swaps to defaults and '
+  test('a failed read on a switch swaps to defaults and '
       'reports once', () async {
     final reported = captureErrorReports();
     final store = CountingSettingStore({'stratum/u/b/n/g/w': 3.0});
@@ -126,7 +123,7 @@ void main() {
     expect(reported, hasLength(1));
   });
 
-  test('fo10/us04/fr01: a switch to the current user reads nothing', () async {
+  test('a switch to the current user reads nothing', () async {
     final store = CountingSettingStore();
     final settings = await StratumWidgetSettingsController.preload(
       store: store,
@@ -138,25 +135,22 @@ void main() {
     expect(store.reads, reads);
   });
 
-  test(
-    'fo10/us04/fr01: a disposed controller swaps and notifies nothing',
-    () async {
-      final store = CountingSettingStore({'stratum/u/b/n/g/w': 3.0});
-      final settings = await StratumWidgetSettingsController.preload(
-        store: store,
-      );
-      var notifies = 0;
-      settings
-        ..addListener(() => notifies++)
-        ..dispose();
+  test('a disposed controller swaps and notifies nothing', () async {
+    final store = CountingSettingStore({'stratum/u/b/n/g/w': 3.0});
+    final settings = await StratumWidgetSettingsController.preload(
+      store: store,
+    );
+    var notifies = 0;
+    settings
+      ..addListener(() => notifies++)
+      ..dispose();
 
-      await settings.switchUser('b');
+    await settings.switchUser('b');
 
-      expect(notifies, 0);
-    },
-  );
+    expect(notifies, 0);
+  });
 
-  test('fo10/us04/fr02/e01: clearing a user removes only that user', () async {
+  test('clearing a user removes only that user', () async {
     final backing = StratumMemorySettingStore(
       values: {
         'stratum/d/n/g/w': 1.0,
@@ -173,7 +167,7 @@ void main() {
     expect(backing.values, {'stratum/d/n/g/w': 1.0, 'stratum/u/a/n/g/w': 2.0});
   });
 
-  test('fo10/us04/fr02: a clear pending at dispose notifies nothing and '
+  test('a clear pending at dispose notifies nothing and '
       'throws nothing', () async {
     final backing = StratumMemorySettingStore(
       values: {'stratum/u/a/n/g/w': 2.0},
@@ -192,7 +186,7 @@ void main() {
     expect(notifies, 0);
   });
 
-  test('fo10/us04/fr02: clearing the current user clears the shown values and '
+  test('clearing the current user clears the shown values and '
       'notifies once', () async {
     final backing = StratumMemorySettingStore(
       values: {'stratum/u/a/n/g/w': 2.0},

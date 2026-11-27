@@ -125,22 +125,19 @@ void main() {
       double.negativeInfinity,
       double.nan,
     ]) {
-      test(
-        'fo02/us01/fr01/e06: a custom size of $size fails the assertion',
-        () {
-          expect(() => StratumTextStyle.body.size(size), throwsAssertionError);
-        },
-      );
+      test('a custom size of $size fails the assertion', () {
+        expect(() => StratumTextStyle.body.size(size), throwsAssertionError);
+      });
     }
 
-    test('fo02/us01/fr01: a custom size above 0 sets it, however small', () {
+    test('a custom size above 0 sets it, however small', () {
       expect(StratumTextStyle.body.size(0.5).customSize, 0.5);
       expect(StratumTextStyle.body.size(15).customSize, 15);
     });
   });
 
   group('StratumTextStyle immutability', () {
-    test('fo02/us01/s2: a stored style is not changed by a later getter', () {
+    test('a stored style is not changed by a later getter', () {
       final caption = StratumTextStyle.body.s12.colorTertiary;
       final medium = caption.medium;
 
@@ -194,8 +191,8 @@ void main() {
     });
   });
 
-  group('5.3, P2: StratumTextStyle as a freezed value', () {
-    test('5.3: copyWith sets one field and keeps the rest', () {
+  group('StratumTextStyle as a freezed value', () {
+    test('copyWith sets one field and keeps the rest', () {
       final copy = StratumTextStyle.body.s12.copyWith(isMono: true);
 
       expect(copy.isMono, isTrue);
@@ -203,7 +200,7 @@ void main() {
       expect(copy.fontType, FontType.body);
     });
 
-    test('fo02/us01/fr02/e02: two recipes built apart with the same fields are '
+    test('two recipes built apart with the same fields are '
         'equal', () {
       // Built at run time from a parameter, so the check reads `==`.
       StratumTextStyle make(double size) =>
@@ -213,7 +210,7 @@ void main() {
       expect(make(13).hashCode, make(13).hashCode);
     });
 
-    test('Review Focus 3: the last size or color call wins', () {
+    test('the last size or color call wins', () {
       final sized = StratumTextStyle.body.size(13).s12;
       expect(sized.customSize, isNull);
       expect(sized.fontSize, FontSize.s12);
@@ -229,7 +226,7 @@ void main() {
       );
     });
 
-    test("R4 Q2: StratumTextStyle takes freezed's toString", () {
+    test("StratumTextStyle takes freezed's toString", () {
       expect(
         StratumTextStyle.body.toString(),
         startsWith('StratumTextStyle(fontType: FontType.body'),

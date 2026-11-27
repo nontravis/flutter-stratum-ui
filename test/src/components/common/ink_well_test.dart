@@ -1,7 +1,7 @@
-// NFR-U04 n/a: the surface paints no text of its own; the child owns any
-// text and scales on its own (FO-06-02 US-01 gate block).
-// NFR-U09 n/a: every gesture the surface offers is a single tap, and Enter
-// runs the same action (FO-06-02 US-01 gate block).
+// Text scale n/a: the surface paints no text of its own; the child owns any
+// text and scales on its own.
+// Pointer and drag n/a: every gesture the surface offers is a single tap, and
+// Enter runs the same action.
 
 import 'dart:io';
 
@@ -14,10 +14,10 @@ import 'fakes/fake_stratum_theme.dart';
 
 const _box = SizedBox(width: 40, height: 20);
 
-/// Smaller than every platform's minimum tap target (NFR-U05).
+/// Smaller than every platform's minimum tap target.
 const _small = SizedBox(width: 20, height: 20);
 
-/// Larger than every platform's minimum tap target (NFR-U05).
+/// Larger than every platform's minimum tap target.
 const _large = SizedBox(width: 60, height: 60);
 
 void _noop() {}
@@ -63,8 +63,7 @@ class _Component extends StratumStatelessWidget {
 /// A component on the stateless base that resolves its own [WidgetStyle]
 /// (own default, then the app-wide default) and passes the resolved
 /// radius to its tap surface, as a real button would stand on
-/// [StratumInkWell] and share its app-wide shape (base s03 INV-5;
-/// FO-03 US-06 FR-01).
+/// [StratumInkWell] and share its app-wide shape.
 class _ButtonStandIn extends StratumStatelessWidget {
   const new();
 
@@ -278,8 +277,8 @@ void _expectNoteKept(WidgetTester tester, State before) {
 }
 
 /// [_surfaceChain]'s types on the plain tap path, with the ring inside the
-/// tap-target padding so it hugs the real child, not the grown hit box
-/// (NFR-U05): an activation callback, empty shortcuts, and no
+/// tap-target padding so it hugs the real child, not the grown hit box:
+/// an activation callback, empty shortcuts, and no
 /// onSecondaryTap.
 const _plainTapPathTypes = [
   '_SurfaceSemantics',
@@ -302,9 +301,7 @@ void main() {
       expect((box.decoration as BoxDecoration).color, isNull);
     });
 
-    testWidgets('fo06_02/us01/fr01: a hovered state paints overlayHover', (
-      tester,
-    ) async {
+    testWidgets('a hovered state paints overlayHover', (tester) async {
       await tester.pumpWidget(
         themedHost(
           StratumInkWell(
@@ -397,9 +394,7 @@ void main() {
       expect(_overlayColor(tester), next);
     });
 
-    testWidgets("fo06_02/us01/fr01: fades over the theme's fast level", (
-      tester,
-    ) async {
+    testWidgets("fades over the theme's fast level", (tester) async {
       await tester.pumpWidget(
         themedHost(const StratumInkWell(onTap: _noop, child: _box)),
       );
@@ -422,93 +417,100 @@ void main() {
       expect(themed.curve, Curves.easeOut);
     });
 
-    testWidgets('NFR-U03: disableAnimations snaps the overlay to hover on '
-        'one pump', (tester) async {
-      final states = _states({});
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: themedHost(
+    testWidgets(
+      'reduced motion: disableAnimations snaps the overlay to hover on '
+      'one pump',
+      (tester) async {
+        final states = _states({});
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: themedHost(
+              StratumInkWell(
+                onTap: _noop,
+                statesController: states,
+                child: _box,
+              ),
+              theme: motionTheme(),
+            ),
+          ),
+        );
+
+        states.update(WidgetState.hovered, true);
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<TweenAnimationBuilder<Color?>>(
+                find.byType(TweenAnimationBuilder<Color?>),
+              )
+              .duration,
+          Duration.zero,
+        );
+        expect(_overlayColor(tester), fakeHover);
+      },
+    );
+
+    testWidgets(
+      'reduced motion: FakeAccessibilityFeatures.reduceMotion snaps the '
+      'overlay to hover on one pump',
+      (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final states = _states({});
+        await tester.pumpWidget(
+          themedHost(
             StratumInkWell(onTap: _noop, statesController: states, child: _box),
             theme: motionTheme(),
           ),
-        ),
-      );
-
-      states.update(WidgetState.hovered, true);
-      await tester.pump();
-
-      expect(
-        tester
-            .widget<TweenAnimationBuilder<Color?>>(
-              find.byType(TweenAnimationBuilder<Color?>),
-            )
-            .duration,
-        Duration.zero,
-      );
-      expect(_overlayColor(tester), fakeHover);
-    });
-
-    testWidgets('NFR-U03: FakeAccessibilityFeatures.reduceMotion snaps the '
-        'overlay to hover on one pump', (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(reduceMotion: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
-      final states = _states({});
-      await tester.pumpWidget(
-        themedHost(
-          StratumInkWell(onTap: _noop, statesController: states, child: _box),
-          theme: motionTheme(),
-        ),
-      );
-
-      states.update(WidgetState.hovered, true);
-      await tester.pump();
-
-      expect(
-        tester
-            .widget<TweenAnimationBuilder<Color?>>(
-              find.byType(TweenAnimationBuilder<Color?>),
-            )
-            .duration,
-        Duration.zero,
-      );
-      expect(_overlayColor(tester), fakeHover);
-    });
-
-    testWidgets(
-      'fo06_02/us01/fr01: a fast level with no duration or curve fades at '
-      'zero duration on easeInOutSine',
-      (tester) async {
-        final theme = fakeTheme.copyWith(
-          animation: StratumAnimation(
-            micro: StratumAnimation.packageDefault.micro,
-            veryFast: StratumAnimation.packageDefault.veryFast,
-            fast: const AnimationStyle(),
-            normal: StratumAnimation.packageDefault.normal,
-            slow: StratumAnimation.packageDefault.slow,
-            verySlow: StratumAnimation.packageDefault.verySlow,
-            appear: StratumAnimation.packageDefault.appear,
-            defaultLevel: StratumMotionLevel.fast,
-          ),
         );
 
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(onTap: _noop, child: _box),
-            theme: theme,
-          ),
-        );
+        states.update(WidgetState.hovered, true);
+        await tester.pump();
 
-        final builder = tester.widget<TweenAnimationBuilder<Color?>>(
-          find.byType(TweenAnimationBuilder<Color?>),
+        expect(
+          tester
+              .widget<TweenAnimationBuilder<Color?>>(
+                find.byType(TweenAnimationBuilder<Color?>),
+              )
+              .duration,
+          Duration.zero,
         );
-        expect(builder.duration, Duration.zero);
-        expect(builder.curve, Curves.easeInOutSine);
+        expect(_overlayColor(tester), fakeHover);
       },
     );
+
+    testWidgets('a fast level with no duration or curve fades at '
+        'zero duration on easeInOutSine', (tester) async {
+      final theme = fakeTheme.copyWith(
+        animation: StratumAnimation(
+          micro: StratumAnimation.packageDefault.micro,
+          veryFast: StratumAnimation.packageDefault.veryFast,
+          fast: const AnimationStyle(),
+          normal: StratumAnimation.packageDefault.normal,
+          slow: StratumAnimation.packageDefault.slow,
+          verySlow: StratumAnimation.packageDefault.verySlow,
+          appear: StratumAnimation.packageDefault.appear,
+          defaultLevel: StratumMotionLevel.fast,
+        ),
+      );
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(onTap: _noop, child: _box),
+          theme: theme,
+        ),
+      );
+
+      final builder = tester.widget<TweenAnimationBuilder<Color?>>(
+        find.byType(TweenAnimationBuilder<Color?>),
+      );
+      expect(builder.duration, Duration.zero);
+      expect(builder.curve, Curves.easeInOutSine);
+    });
 
     testWidgets('paints over the child, inside InkWell', (tester) async {
       await tester.pumpWidget(
@@ -668,42 +670,34 @@ void main() {
   });
 
   group('StratumInkWell focus', () {
-    testWidgets(
-      'fo06_02/us01/fr03/e01: unmounting leaves a caller focusNode usable',
-      (tester) async {
-        final node = _node();
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(onTap: _noop, focusNode: node, child: _box),
-          ),
-        );
-        await tester.pumpWidget(themedHost(_box));
+    testWidgets('unmounting leaves a caller focusNode usable', (tester) async {
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(StratumInkWell(onTap: _noop, focusNode: node, child: _box)),
+      );
+      await tester.pumpWidget(themedHost(_box));
 
-        expect(() => node.addListener(_noop), returnsNormally);
-      },
-    );
+      expect(() => node.addListener(_noop), returnsNormally);
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr03/e02: the focus node swaps between internal and '
-      'caller',
-      (tester) async {
-        final node = _node();
-        Widget build(FocusNode? focusNode) => themedHost(
-          StratumInkWell(onTap: _noop, focusNode: focusNode, child: _box),
-        );
+    testWidgets('the focus node swaps between internal and '
+        'caller', (tester) async {
+      final node = _node();
+      Widget build(FocusNode? focusNode) => themedHost(
+        StratumInkWell(onTap: _noop, focusNode: focusNode, child: _box),
+      );
 
-        await tester.pumpWidget(build(null));
-        await tester.pumpWidget(build(node));
-        node.requestFocus();
-        await tester.pump();
-        expect(node.hasFocus, isTrue);
+      await tester.pumpWidget(build(null));
+      await tester.pumpWidget(build(node));
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isTrue);
 
-        await tester.pumpWidget(build(null));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(node.hasFocus, isFalse);
-      },
-    );
+      await tester.pumpWidget(build(null));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(node.hasFocus, isFalse);
+    });
 
     testWidgets('unmounting while the ring is mid-fade throws nothing', (
       tester,
@@ -764,34 +758,31 @@ void main() {
       expect(_ring(tester), isTrue);
     });
 
-    testWidgets(
-      'fo06_02/us01/fr03/e04: focusedVisible leaves focus on another node '
-      'after a tap',
-      (tester) async {
-        final other = _node();
-        await tester.pumpWidget(
-          themedHost(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Focus(
-                  focusNode: other,
-                  child: const SizedBox(width: 10, height: 10),
-                ),
-                const StratumInkWell(onTap: _noop, child: _box),
-              ],
-            ),
+    testWidgets('focusedVisible leaves focus on another node '
+        'after a tap', (tester) async {
+      final other = _node();
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 10, height: 10),
+              ),
+              const StratumInkWell(onTap: _noop, child: _box),
+            ],
           ),
-        );
-        other.requestFocus();
-        await tester.pump();
+        ),
+      );
+      other.requestFocus();
+      await tester.pump();
 
-        await tester.tap(find.byType(StratumInkWell));
-        await tester.pump();
+      await tester.tap(find.byType(StratumInkWell));
+      await tester.pump();
 
-        expect(other.hasFocus, isTrue);
-      },
-    );
+      expect(other.hasFocus, isTrue);
+    });
 
     testWidgets('none cannot take focus and has no ring', (tester) async {
       final node = _node();
@@ -854,7 +845,7 @@ void main() {
       expect(_ring(tester), isFalse);
     });
 
-    testWidgets('fo06_02/us01/nf01: the ring is the outside style at the surface radius, in '
+    testWidgets('the ring is the outside style at the surface radius, in '
         "the theme's border.subtle.blue while focused", (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       const radius = BorderRadius.all(Radius.circular(8));
@@ -886,32 +877,27 @@ void main() {
       );
     });
 
-    testWidgets(
-      'fo06_02/us01/fr03/e05: a hovered and focused surface shows the '
-      'focused look',
-      (tester) async {
-        _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
-        final node = _node();
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(onTap: _noop, focusNode: node, child: _box),
-          ),
-        );
-        node.requestFocus();
-        final mouse = await _mouse(tester);
-        await mouse.moveTo(tester.getCenter(find.byType(StratumInkWell)));
-        await tester.pumpAndSettle();
+    testWidgets('a hovered and focused surface shows the '
+        'focused look', (tester) async {
+      _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(StratumInkWell(onTap: _noop, focusNode: node, child: _box)),
+      );
+      node.requestFocus();
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(find.byType(StratumInkWell)));
+      await tester.pumpAndSettle();
 
-        expect(_overlayColor(tester), fakeHover);
-        expect(_ring(tester), isTrue);
-        expect(
-          _ringSide(tester).color,
-          isSameColorAs(fakeTheme.color.border.subtle.blue),
-        );
-      },
-    );
+      expect(_overlayColor(tester), fakeHover);
+      expect(_ring(tester), isTrue);
+      expect(
+        _ringSide(tester).color,
+        isSameColorAs(fakeTheme.color.border.subtle.blue),
+      );
+    });
 
-    testWidgets('fo06_02/us01/fr03/e12: a focused surface in another state still shows the '
+    testWidgets('a focused surface in another state still shows the '
         'ring; a disabled one takes no focus and shows none', (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       final node = _node();
@@ -940,7 +926,7 @@ void main() {
       expect(_ringSide(tester).color.a, 0);
     });
 
-    testWidgets('fo06_02/us01/fr03/e03: a focused surface that turns disabled loses focus and '
+    testWidgets('a focused surface that turns disabled loses focus and '
         'its ring', (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       final node = _node();
@@ -988,7 +974,7 @@ void main() {
     // autofocus has no activation callback and no shortcuts, so it never
     // satisfies tapSurfaceTakesFocus's activation check. autofocus still
     // honors a directional NavigationMode (542001a), which ignores that
-    // check (fo06_02/us01/fr03).
+    // check.
     testWidgets(
       '(pin) autofocus with no activation holds focus in directional mode',
       (tester) async {
@@ -1042,26 +1028,25 @@ void main() {
   });
 
   group('StratumInkWell semantics', () {
-    testWidgets(
-      'fo06_02/us01/s4: an activation callback gives an enabled button',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(const StratumInkWell(onTap: _noop, child: _box)),
-        );
+    testWidgets('an activation callback gives an enabled button', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(const StratumInkWell(onTap: _noop, child: _box)),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
 
     testWidgets('disabled gives a dimmed button with no action', (
       tester,
@@ -1098,238 +1083,212 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e01: semantics hands the role to the caller',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(checked: true),
-              child: _box,
-            ),
+    testWidgets('semantics hands the role to the caller', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(checked: true),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            isButton: false,
-            hasCheckedState: true,
-            isChecked: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: false,
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a label-only semantics keeps the button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(label: 'Open settings'),
+            child: _box,
           ),
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02: a label-only semantics keeps the button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(label: 'Open settings'),
-              child: _box,
-            ),
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Open settings',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('button false opts out even with a label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(button: false, label: 'Close'),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Open settings',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Close',
+          isButton: false,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('an image semantics keeps the button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(image: true, label: 'Avatar'),
+            child: _box,
           ),
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02/e06: button false opts out even with a label',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(button: false, label: 'Close'),
-              child: _box,
-            ),
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Avatar',
+          isImage: true,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a header semantics keeps the button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(header: true, label: 'Recent'),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Close',
-            isButton: false,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Recent',
+          isHeader: true,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a selected semantics keeps the button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(selected: true, label: 'Week'),
+            child: _box,
           ),
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02/e07: an image semantics keeps the button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(image: true, label: 'Avatar'),
-              child: _box,
-            ),
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Week',
+          hasSelectedState: true,
+          isSelected: true,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('an enabled semantics keeps the button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(enabled: true, label: 'Save'),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Avatar',
-            isImage: true,
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a caller enabled false wins over the surface', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(enabled: false, label: 'Save'),
+            child: _box,
           ),
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02/e07: a header semantics keeps the button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(header: true, label: 'Recent'),
-              child: _box,
-            ),
-          ),
-        );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Recent',
-            isHeader: true,
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e07: a selected semantics keeps the button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(selected: true, label: 'Week'),
-              child: _box,
-            ),
-          ),
-        );
-
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Week',
-            hasSelectedState: true,
-            isSelected: true,
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e07: an enabled semantics keeps the button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(enabled: true, label: 'Save'),
-              child: _box,
-            ),
-          ),
-        );
-
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Save',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e07: a caller enabled false wins over the surface',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(enabled: false, label: 'Save'),
-              child: _box,
-            ),
-          ),
-        );
-
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Save',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: false,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets('fo06_02/us01/fr02/e08: a none role keeps the button role', (
-      tester,
-    ) async {
+    testWidgets('a none role keeps the button role', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
@@ -1357,7 +1316,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e02: a label-only semantics with no activation callback '
+    testWidgets('a label-only semantics with no activation callback '
         'adds no button', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -1382,66 +1341,60 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e01: a false-valued role field still removes the '
-      'button role',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              semantics: SemanticsProperties(checked: false, label: 'Mute'),
-              child: _box,
-            ),
+    testWidgets('a false-valued role field still removes the '
+        'button role', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            semantics: SemanticsProperties(checked: false, label: 'Mute'),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Mute',
-            isButton: false,
-            hasCheckedState: true,
-            isChecked: false,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Mute',
+          isButton: false,
+          hasCheckedState: true,
+          isChecked: false,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02: a disabled label-only semantics reads as a dimmed '
-      'button',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              disabled: true,
-              semantics: SemanticsProperties(label: 'Open settings'),
-              child: _box,
-            ),
+    testWidgets('a disabled label-only semantics reads as a dimmed '
+        'button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
+            onTap: _noop,
+            disabled: true,
+            semantics: SemanticsProperties(label: 'Open settings'),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            label: 'Open settings',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: false,
-            hasTapAction: false,
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          label: 'Open settings',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      handle.dispose();
+    });
 
     testWidgets('excludeFromSemantics adds nothing', (tester) async {
       final handle = tester.ensureSemantics();
@@ -1481,77 +1434,68 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      "fo06_02/us01/fr02: a caller identifier sits on the surface's one "
-      'node',
-      (tester) async {
-        tester.platformDispatcher.localeTestValue = const Locale('en');
-        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const StratumInkWell(
-              onTap: _noop,
-              onSecondaryTap: _noop,
-              semantics: SemanticsProperties(
-                identifier: 'surface',
-                label: 'Open',
-              ),
-              child: _box,
-            ),
-          ),
-        );
-
-        final node = tester.getSemantics(find.byType(StratumInkWell));
-        expect(
-          node,
-          isSemantics(
-            identifier: 'surface',
-            label: 'Open',
-            isButton: true,
-            hasTapAction: true,
-            customActions: [const CustomSemanticsAction(label: 'Show menu')],
-          ),
-        );
-        expect(node.childrenCount, 0);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02: a caller identifier set after the first build '
-      "still sits on the surface's one node",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget host(String? identifier) => themedHost(
-          StratumInkWell(
+    testWidgets("a caller identifier sits on the surface's one "
+        'node', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumInkWell(
             onTap: _noop,
+            onSecondaryTap: _noop,
             semantics: SemanticsProperties(
-              identifier: identifier,
+              identifier: 'surface',
               label: 'Open',
             ),
             child: _box,
           ),
-        );
-        await tester.pumpWidget(host(null));
-        await tester.pumpWidget(host('surface'));
+        ),
+      );
 
-        final node = tester.getSemantics(find.byType(StratumInkWell));
-        expect(
-          node,
-          isSemantics(
-            identifier: 'surface',
-            label: 'Open',
-            isButton: true,
-            hasTapAction: true,
-          ),
-        );
-        expect(node.childrenCount, 0);
-        handle.dispose();
-      },
-    );
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(
+        node,
+        isSemantics(
+          identifier: 'surface',
+          label: 'Open',
+          isButton: true,
+          hasTapAction: true,
+          customActions: [const CustomSemanticsAction(label: 'Show menu')],
+        ),
+      );
+      expect(node.childrenCount, 0);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e03: with excludeFromSemantics a caller '
+    testWidgets('a caller identifier set after the first build '
+        "still sits on the surface's one node", (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget host(String? identifier) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          semantics: SemanticsProperties(identifier: identifier, label: 'Open'),
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(host(null));
+      await tester.pumpWidget(host('surface'));
+
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(
+        node,
+        isSemantics(
+          identifier: 'surface',
+          label: 'Open',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(node.childrenCount, 0);
+      handle.dispose();
+    });
+
+    testWidgets('with excludeFromSemantics a caller '
         'identifier keeps its own node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -1575,48 +1519,45 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      "fo06_02/us01/fr02: a caller's custom actions share the surface "
-      'node with its secondary action',
-      (tester) async {
-        tester.platformDispatcher.localeTestValue = const Locale('en');
-        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-        final handle = tester.ensureSemantics();
-        final log = <String>[];
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(
-              onTap: () => log.add('tap'),
-              onSecondaryTap: () => log.add('secondary'),
-              semantics: SemanticsProperties(
-                label: 'Row',
-                customSemanticsActions: {
-                  const CustomSemanticsAction(label: 'Archive'): () =>
-                      log.add('archive'),
-                },
-              ),
-              child: _box,
+    testWidgets("a caller's custom actions share the surface "
+        'node with its secondary action', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onTap: () => log.add('tap'),
+            onSecondaryTap: () => log.add('secondary'),
+            semantics: SemanticsProperties(
+              label: 'Row',
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'Archive'): () =>
+                    log.add('archive'),
+              },
             ),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        final node = tester.getSemantics(find.byType(StratumInkWell));
-        expect(
-          node,
-          isSemantics(label: 'Row', isButton: true, hasTapAction: true),
-        );
-        expect(_customLabels(node), {'Archive', 'Show menu'});
-        expect(node.childrenCount, 0);
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(
+        node,
+        isSemantics(label: 'Row', isButton: true, hasTapAction: true),
+      );
+      expect(_customLabels(node), {'Archive', 'Show menu'});
+      expect(node.childrenCount, 0);
 
-        _performCustom(node, 'Archive');
-        expect(log, ['archive']);
-        _performCustom(node, 'Show menu');
-        expect(log, ['archive', 'secondary']);
-        handle.dispose();
-      },
-    );
+      _performCustom(node, 'Archive');
+      expect(log, ['archive']);
+      _performCustom(node, 'Show menu');
+      expect(log, ['archive', 'secondary']);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02: a caller action with the secondary '
+    testWidgets('a caller action with the secondary '
         "action's label wins", (tester) async {
       final handle = tester.ensureSemantics();
       final log = <String>[];
@@ -1646,35 +1587,32 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e03: with excludeFromSemantics the caller keeps '
-      'its custom actions',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(
-              onTap: _noop,
-              excludeFromSemantics: true,
-              semantics: SemanticsProperties(
-                label: 'Row',
-                customSemanticsActions: {
-                  const CustomSemanticsAction(label: 'Archive'): _noop,
-                },
-              ),
-              child: _box,
+    testWidgets('with excludeFromSemantics the caller keeps '
+        'its custom actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onTap: _noop,
+            excludeFromSemantics: true,
+            semantics: SemanticsProperties(
+              label: 'Row',
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'Archive'): _noop,
+              },
             ),
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        final node = tester.getSemantics(find.byType(StratumInkWell));
-        expect(_customLabels(node), contains('Archive'));
-        expect(node.rect.size, tester.getSize(find.byType(StratumInkWell)));
-        handle.dispose();
-      },
-    );
+      final node = tester.getSemantics(find.byType(StratumInkWell));
+      expect(_customLabels(node), contains('Archive'));
+      expect(node.rect.size, tester.getSize(find.byType(StratumInkWell)));
+      handle.dispose();
+    });
 
-    test('fo06_02/us01/fr02: _withoutCustomActions copies every field of '
+    test('_withoutCustomActions copies every field of '
         'SemanticsProperties but the custom actions', () {
       // `flutter test` disables `Isolate.resolvePackageUri`, so read the
       // package config the project resolved against.
@@ -1710,7 +1648,7 @@ void main() {
     });
   });
 
-  group('fo06_02/us01/fr02, fo06_02/inv8: tapSurfaceHeadingLevel', () {
+  group('tapSurfaceHeadingLevel', () {
     int? level(
       SemanticsProperties? semantics, {
       bool isWeb = true,
@@ -1723,22 +1661,19 @@ void main() {
       semantics: semantics,
     );
 
-    test('fo06_02/us01/fr02/e07: a header button on web takes level 2', () {
+    test('a header button on web takes level 2', () {
       expect(
         level(const SemanticsProperties(header: true, label: 'Recent')),
         2,
       );
     });
 
-    test(
-      'fo06_02/us01/fr02/e07: a caller button true splits with no callback',
-      () {
-        const semantics = SemanticsProperties(button: true, header: true);
-        expect(level(semantics, hasActivation: false), 2);
-      },
-    );
+    test('a caller button true splits with no callback', () {
+      const semantics = SemanticsProperties(button: true, header: true);
+      expect(level(semantics, hasActivation: false), 2);
+    });
 
-    test('fo06_02/us01/fr02/e07: a caller button true wins over a link', () {
+    test('a caller button true wins over a link', () {
       const semantics = SemanticsProperties(
         button: true,
         link: true,
@@ -1747,7 +1682,7 @@ void main() {
       expect(level(semantics, hasActivation: false), 2);
     });
 
-    test('fo06_02/us01/fr02/e07: native platforms never split', () {
+    test('native platforms never split', () {
       expect(
         level(const SemanticsProperties(header: true), isWeb: false),
         isNull,
@@ -1758,39 +1693,33 @@ void main() {
       );
     });
 
-    test(
-      'fo06_02/us01/fr02/e07: no header and no headingLevel gives no split',
-      () {
-        expect(level(null), isNull);
-        expect(level(const SemanticsProperties(label: 'Recent')), isNull);
-        expect(
-          level(const SemanticsProperties(header: false, label: 'Recent')),
-          isNull,
-        );
-        expect(
-          level(const SemanticsProperties(image: true, label: 'Avatar')),
-          isNull,
-        );
-      },
-    );
+    test('no header and no headingLevel gives no split', () {
+      expect(level(null), isNull);
+      expect(level(const SemanticsProperties(label: 'Recent')), isNull);
+      expect(
+        level(const SemanticsProperties(header: false, label: 'Recent')),
+        isNull,
+      );
+      expect(
+        level(const SemanticsProperties(image: true, label: 'Avatar')),
+        isNull,
+      );
+    });
 
-    test(
-      'fo06_02/us01/fr02/e09: a headingLevel from 1 to 6 sets the level',
-      () {
-        for (var value = 1; value <= 6; value++) {
-          expect(level(SemanticsProperties(headingLevel: value)), value);
-        }
-      },
-    );
+    test('a headingLevel from 1 to 6 sets the level', () {
+      for (var value = 1; value <= 6; value++) {
+        expect(level(SemanticsProperties(headingLevel: value)), value);
+      }
+    });
 
-    test('fo06_02/us01/fr02/e09: a headingLevel wins over header', () {
+    test('a headingLevel wins over header', () {
       expect(
         level(const SemanticsProperties(header: true, headingLevel: 4)),
         4,
       );
     });
 
-    test('fo06_02/us01/fr02/e08: a role of none still splits', () {
+    test('a role of none still splits', () {
       expect(
         level(
           const SemanticsProperties(role: SemanticsRole.none, header: true),
@@ -1799,7 +1728,7 @@ void main() {
       );
     });
 
-    test('fo06_02/us01/fr02/e01: a node that is no button gives no split', () {
+    test('a node that is no button gives no split', () {
       expect(
         level(const SemanticsProperties(header: true), hasActivation: false),
         isNull,
@@ -1814,14 +1743,14 @@ void main() {
       );
     });
 
-    test('fo06_02/us01/fr02/e06: a caller button false gives no split', () {
+    test('a caller button false gives no split', () {
       expect(
         level(const SemanticsProperties(button: false, header: true)),
         isNull,
       );
     });
 
-    test('fo06_02/us01/fr02/e03: excludeFromSemantics gives no split', () {
+    test('excludeFromSemantics gives no split', () {
       expect(
         level(
           const SemanticsProperties(header: true),
@@ -1839,7 +1768,7 @@ void main() {
     });
   });
 
-  group('fo06_02/us01/fr02, fo06_02/inv8: tapSurfaceCallerSemantics', () {
+  group('tapSurfaceCallerSemantics', () {
     /// A caller semantics with many fields set besides `header` and
     /// `headingLevel`, so the tripwire sees any field the subclass drops.
     SemanticsProperties properties({
@@ -1879,7 +1808,7 @@ void main() {
       return tester.getSemantics(find.byWidget(node)).getSemanticsData();
     }
 
-    testWidgets('fo06_02/us01/fr02/e07: drops header and headingLevel and keeps every other '
+    testWidgets('drops header and headingLevel and keeps every other '
         'field', (tester) async {
       final handle = tester.ensureSemantics();
       final plain = await dataOf(
@@ -1911,71 +1840,62 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e07: takes the ambient direction like Semantics',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final stripped = await dataOf(
-          tester,
-          tapSurfaceCallerSemantics(
-            withoutHeading: true,
-            underSurface: false,
-            properties: properties(
-              header: true,
-              headingLevel: 3,
-              textDirection: null,
-            ),
-            child: _box,
+    testWidgets('takes the ambient direction like Semantics', (tester) async {
+      final handle = tester.ensureSemantics();
+      final stripped = await dataOf(
+        tester,
+        tapSurfaceCallerSemantics(
+          withoutHeading: true,
+          underSurface: false,
+          properties: properties(
+            header: true,
+            headingLevel: 3,
+            textDirection: null,
           ),
-          direction: TextDirection.rtl,
-        );
-        final expected = await dataOf(
-          tester,
-          Semantics.fromProperties(
-            properties: properties(textDirection: null),
-            child: _box,
-          ),
-          direction: TextDirection.rtl,
-        );
+          child: _box,
+        ),
+        direction: TextDirection.rtl,
+      );
+      final expected = await dataOf(
+        tester,
+        Semantics.fromProperties(
+          properties: properties(textDirection: null),
+          child: _box,
+        ),
+        direction: TextDirection.rtl,
+      );
 
-        expect(stripped.textDirection, TextDirection.rtl);
-        expect(stripped, expected);
-        handle.dispose();
-      },
-    );
+      expect(stripped.textDirection, TextDirection.rtl);
+      expect(stripped, expected);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e07: an update keeps header and headingLevel off',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await dataOf(
-          tester,
-          tapSurfaceCallerSemantics(
-            withoutHeading: true,
-            underSurface: false,
-            properties: const SemanticsProperties(header: true, label: 'Old'),
-            child: _box,
-          ),
-        );
-        final updated = await dataOf(
-          tester,
-          tapSurfaceCallerSemantics(
-            withoutHeading: true,
-            underSurface: false,
-            properties: const SemanticsProperties(
-              headingLevel: 4,
-              label: 'New',
-            ),
-            child: _box,
-          ),
-        );
+    testWidgets('an update keeps header and headingLevel off', (tester) async {
+      final handle = tester.ensureSemantics();
+      await dataOf(
+        tester,
+        tapSurfaceCallerSemantics(
+          withoutHeading: true,
+          underSurface: false,
+          properties: const SemanticsProperties(header: true, label: 'Old'),
+          child: _box,
+        ),
+      );
+      final updated = await dataOf(
+        tester,
+        tapSurfaceCallerSemantics(
+          withoutHeading: true,
+          underSurface: false,
+          properties: const SemanticsProperties(headingLevel: 4, label: 'New'),
+          child: _box,
+        ),
+      );
 
-        expect(updated.label, 'New');
-        expect(updated.flagsCollection.isHeader, isFalse);
-        expect(updated.headingLevel, 0);
-        handle.dispose();
-      },
-    );
+      expect(updated.label, 'New');
+      expect(updated.flagsCollection.isHeader, isFalse);
+      expect(updated.headingLevel, 0);
+      handle.dispose();
+    });
   });
 
   group('StratumInkWell gestures', () {
@@ -2043,9 +1963,7 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    testWidgets('fo06_02/us01/s3: Enter calls onTap on a focused widget', (
-      tester,
-    ) async {
+    testWidgets('Enter calls onTap on a focused widget', (tester) async {
       var taps = 0;
       final node = _node();
       await tester.pumpWidget(
@@ -2089,7 +2007,7 @@ void main() {
   });
 
   group('StratumInkWell inside a disabled component', () {
-    testWidgets('fo06_02/us01/fr02/e10, fo08/us07/s12: a press already down is '
+    testWidgets('a press already down is '
         'cancelled when the component turns disabled and runs no tap', (
       tester,
     ) async {
@@ -2119,65 +2037,54 @@ void main() {
       expect(taps, 0);
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e10: a long press already down never fires once '
-      'the component turns disabled',
-      (tester) async {
-        var longPresses = 0;
-        Widget build({required bool disabled}) => themedHost(
-          _Component(
-            disabled: disabled,
-            child: StratumInkWell(
-              onLongPress: () => longPresses++,
-              child: _box,
-            ),
+    testWidgets('a long press already down never fires once '
+        'the component turns disabled', (tester) async {
+      var longPresses = 0;
+      Widget build({required bool disabled}) => themedHost(
+        _Component(
+          disabled: disabled,
+          child: StratumInkWell(onLongPress: () => longPresses++, child: _box),
+        ),
+      );
+      await tester.pumpWidget(build(disabled: false));
+      final press = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kPressTimeout);
+
+      await tester.pumpWidget(build(disabled: true));
+      await tester.pump(kLongPressTimeout);
+      await press.up();
+      await tester.pumpAndSettle();
+
+      expect(longPresses, 0);
+    });
+
+    testWidgets('it reads as a dimmed button with no action, '
+        'as its own disabled gives', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const _Component(
+            disabled: true,
+            child: StratumInkWell(onTap: _noop, child: _box),
           ),
-        );
-        await tester.pumpWidget(build(disabled: false));
-        final press = await tester.startGesture(
-          tester.getCenter(find.byType(StratumInkWell)),
-        );
-        await tester.pump(kPressTimeout);
+        ),
+      );
 
-        await tester.pumpWidget(build(disabled: true));
-        await tester.pump(kLongPressTimeout);
-        await press.up();
-        await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      handle.dispose();
+    });
 
-        expect(longPresses, 0);
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e10: it reads as a dimmed button with no action, '
-      'as its own disabled gives',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            const _Component(
-              disabled: true,
-              child: StratumInkWell(onTap: _noop, child: _box),
-            ),
-          ),
-        );
-
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: false,
-            hasTapAction: false,
-          ),
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets('fo06_02/us01/fr02/e10: enabled again, it takes taps', (
-      tester,
-    ) async {
+    testWidgets('enabled again, it takes taps', (tester) async {
       var taps = 0;
       Widget build({required bool disabled}) => themedHost(
         _Component(
@@ -2203,30 +2110,27 @@ void main() {
       return mouse;
     }
 
-    testWidgets(
-      'fo06_02/us01/fr04/e05: turning disabled under the pointer calls '
-      'onHover(false) once',
-      (tester) async {
-        final hovers = <bool>[];
-        Widget build({required bool disabled}) => themedHost(
-          StratumInkWell(
-            onTap: _noop,
-            onHover: hovers.add,
-            disabled: disabled,
-            child: _box,
-          ),
-        );
-        await tester.pumpWidget(build(disabled: false));
-        await hoverOver(tester);
+    testWidgets('turning disabled under the pointer calls '
+        'onHover(false) once', (tester) async {
+      final hovers = <bool>[];
+      Widget build({required bool disabled}) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          onHover: hovers.add,
+          disabled: disabled,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(build(disabled: false));
+      await hoverOver(tester);
 
-        await tester.pumpWidget(build(disabled: true));
-        await tester.pump();
+      await tester.pumpWidget(build(disabled: true));
+      await tester.pump();
 
-        expect(hovers, [true, false]);
-      },
-    );
+      expect(hovers, [true, false]);
+    });
 
-    testWidgets('fo06_02/us01/fr04/e05: a component turning disabled under the '
+    testWidgets('a component turning disabled under the '
         'pointer calls onHover(false) once', (tester) async {
       final hovers = <bool>[];
       // One instance across the pumps, so only the disabled scope tells
@@ -2247,34 +2151,31 @@ void main() {
       expect(hovers, [true, false]);
     });
 
-    testWidgets(
-      'fo06_02/us01/fr04/e05: while disabled, the pointer leaving and '
-      'coming back calls nothing',
-      (tester) async {
-        final hovers = <bool>[];
-        Widget build({required bool disabled}) => themedHost(
-          StratumInkWell(
-            onTap: _noop,
-            onHover: hovers.add,
-            disabled: disabled,
-            child: _box,
-          ),
-        );
-        await tester.pumpWidget(build(disabled: false));
-        final mouse = await hoverOver(tester);
-        await tester.pumpWidget(build(disabled: true));
-        await tester.pump();
+    testWidgets('while disabled, the pointer leaving and '
+        'coming back calls nothing', (tester) async {
+      final hovers = <bool>[];
+      Widget build({required bool disabled}) => themedHost(
+        StratumInkWell(
+          onTap: _noop,
+          onHover: hovers.add,
+          disabled: disabled,
+          child: _box,
+        ),
+      );
+      await tester.pumpWidget(build(disabled: false));
+      final mouse = await hoverOver(tester);
+      await tester.pumpWidget(build(disabled: true));
+      await tester.pump();
 
-        await mouse.moveTo(Offset.zero);
-        await tester.pump();
-        await mouse.moveTo(tester.getCenter(find.byType(StratumInkWell)));
-        await tester.pump();
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      await mouse.moveTo(tester.getCenter(find.byType(StratumInkWell)));
+      await tester.pump();
 
-        expect(hovers, [true, false]);
-      },
-    );
+      expect(hovers, [true, false]);
+    });
 
-    testWidgets('fo06_02/us01/fr04/e06: enabled again under a still pointer, '
+    testWidgets('enabled again under a still pointer, '
         'onHover(true) fires once within one frame', (tester) async {
       final hovers = <bool>[];
       Widget build({required bool disabled}) => themedHost(
@@ -2296,31 +2197,28 @@ void main() {
       expect(hovers, [true, false, true]);
     });
 
-    testWidgets(
-      'fo06_02/us01/fr04/e06: a component enabled again under a still '
-      'pointer calls onHover(true) once within one frame',
-      (tester) async {
-        final hovers = <bool>[];
-        final surface = StratumInkWell(
-          onTap: _noop,
-          onHover: hovers.add,
-          child: _box,
-        );
-        Widget build({required bool disabled}) =>
-            themedHost(_Component(disabled: disabled, child: surface));
-        await tester.pumpWidget(build(disabled: false));
-        await hoverOver(tester);
-        await tester.pumpWidget(build(disabled: true));
-        await tester.pump();
+    testWidgets('a component enabled again under a still '
+        'pointer calls onHover(true) once within one frame', (tester) async {
+      final hovers = <bool>[];
+      final surface = StratumInkWell(
+        onTap: _noop,
+        onHover: hovers.add,
+        child: _box,
+      );
+      Widget build({required bool disabled}) =>
+          themedHost(_Component(disabled: disabled, child: surface));
+      await tester.pumpWidget(build(disabled: false));
+      await hoverOver(tester);
+      await tester.pumpWidget(build(disabled: true));
+      await tester.pump();
 
-        await tester.pumpWidget(build(disabled: false));
-        await tester.pump();
+      await tester.pumpWidget(build(disabled: false));
+      await tester.pump();
 
-        expect(hovers, [true, false, true]);
-      },
-    );
+      expect(hovers, [true, false, true]);
+    });
 
-    testWidgets('fo06_02/us01/fr04/e06: enabled again after the pointer left, '
+    testWidgets('enabled again after the pointer left, '
         'onHover is not called', (tester) async {
       final hovers = <bool>[];
       Widget build({required bool disabled}) => themedHost(
@@ -2344,88 +2242,79 @@ void main() {
       expect(hovers, [true, false]);
     });
 
-    testWidgets(
-      'fo06_02/us01/fr04/e03, fo06_02/us01/fr04/e05, fo06_02/us01/fr04/e06: with no '
-      'activation callback, onHover follows the flip both ways',
-      (tester) async {
-        final hovers = <bool>[];
-        Widget build({required bool disabled}) => themedHost(
-          StratumInkWell(onHover: hovers.add, disabled: disabled, child: _box),
-        );
-        await tester.pumpWidget(build(disabled: false));
-        await hoverOver(tester);
+    testWidgets('with no '
+        'activation callback, onHover follows the flip both ways', (
+      tester,
+    ) async {
+      final hovers = <bool>[];
+      Widget build({required bool disabled}) => themedHost(
+        StratumInkWell(onHover: hovers.add, disabled: disabled, child: _box),
+      );
+      await tester.pumpWidget(build(disabled: false));
+      await hoverOver(tester);
 
-        await tester.pumpWidget(build(disabled: true));
-        await tester.pump();
-        await tester.pumpWidget(build(disabled: false));
-        await tester.pump();
+      await tester.pumpWidget(build(disabled: true));
+      await tester.pump();
+      await tester.pumpWidget(build(disabled: false));
+      await tester.pump();
 
-        expect(hovers, [true, false, true]);
-      },
-    );
+      expect(hovers, [true, false, true]);
+    });
 
-    testWidgets(
-      "fo06_02/us01/fr04/e05: an onHover that sets an ancestor's state on "
-      'the flip runs after the frame, with no build error',
-      (tester) async {
-        final hovers = <bool>[];
-        var disabled = false;
-        late StateSetter setHost;
-        await tester.pumpWidget(
-          themedHost(
-            StatefulBuilder(
-              builder: (context, setState) {
-                setHost = setState;
-                return StratumInkWell(
-                  onTap: _noop,
-                  disabled: disabled,
-                  onHover: (value) => setState(() => hovers.add(value)),
-                  child: _box,
-                );
-              },
-            ),
+    testWidgets("an onHover that sets an ancestor's state on "
+        'the flip runs after the frame, with no build error', (tester) async {
+      final hovers = <bool>[];
+      var disabled = false;
+      late StateSetter setHost;
+      await tester.pumpWidget(
+        themedHost(
+          StatefulBuilder(
+            builder: (context, setState) {
+              setHost = setState;
+              return StratumInkWell(
+                onTap: _noop,
+                disabled: disabled,
+                onHover: (value) => setState(() => hovers.add(value)),
+                child: _box,
+              );
+            },
           ),
-        );
-        await hoverOver(tester);
+        ),
+      );
+      await hoverOver(tester);
 
-        setHost(() => disabled = true);
-        await tester.pump();
-        await tester.pump();
+      setHost(() => disabled = true);
+      await tester.pump();
+      await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(hovers, [true, false]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(hovers, [true, false]);
+    });
   });
 
   group('StratumInkWell context-menu key', () {
-    testWidgets(
-      'fo06_02/us02/fr01, fo06_02/us02/s1: the context-menu key calls '
-      'onSecondaryTap',
-      (tester) async {
-        var calls = 0;
-        final node = _node();
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(
-              onSecondaryTap: () => calls++,
-              focusNode: node,
-              child: _box,
-            ),
+    testWidgets('the context-menu key calls '
+        'onSecondaryTap', (tester) async {
+      var calls = 0;
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          StratumInkWell(
+            onSecondaryTap: () => calls++,
+            focusNode: node,
+            child: _box,
           ),
-        );
-        node.requestFocus();
-        await tester.pump();
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
 
-        expect(calls, 1);
-      },
-    );
+      expect(calls, 1);
+    });
 
-    testWidgets('fo06_02/us02/s2: Shift+F10 calls onSecondaryTap', (
-      tester,
-    ) async {
+    testWidgets('Shift+F10 calls onSecondaryTap', (tester) async {
       var calls = 0;
       final node = _node();
       await tester.pumpWidget(
@@ -2533,7 +2422,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us02/fr04/e01: under th the action reads the Thai '
+    testWidgets('under th the action reads the Thai '
         'built-in label', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -2552,7 +2441,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us02/fr04/e02: under ja the action reads the English '
+    testWidgets('under ja the action reads the English '
         'built-in label', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -2571,7 +2460,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo09/us01/fr02: under th secondaryTapSemanticsLabel wins '
+    testWidgets('under th secondaryTapSemanticsLabel wins '
         'over the built-in label', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -2594,59 +2483,53 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us02/fr04: under th the material showMenuTooltip wins over '
-      'the built-in label',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          Localizations(
-            locale: const Locale('th'),
-            delegates: const [
-              _MenuLocalizationsDelegate(),
-              DefaultWidgetsLocalizations.delegate,
-            ],
-            child: themedHost(
-              const StratumInkWell(onSecondaryTap: _noop, child: _box),
-            ),
+    testWidgets('under th the material showMenuTooltip wins over '
+        'the built-in label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale('th'),
+          delegates: const [
+            _MenuLocalizationsDelegate(),
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: themedHost(
+            const StratumInkWell(onSecondaryTap: _noop, child: _box),
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            customActions: [const CustomSemanticsAction(label: 'Open menu')],
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          customActions: [const CustomSemanticsAction(label: 'Open menu')],
+        ),
+      );
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us02/s3: the action label follows the app language from '
-      'English to Thai',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        const surface = StratumInkWell(onSecondaryTap: _noop, child: _box);
-        await tester.pumpWidget(_localeHost(const Locale('en'), surface));
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            customActions: [const CustomSemanticsAction(label: 'Show menu')],
-          ),
-        );
+    testWidgets('the action label follows the app language from '
+        'English to Thai', (tester) async {
+      final handle = tester.ensureSemantics();
+      const surface = StratumInkWell(onSecondaryTap: _noop, child: _box);
+      await tester.pumpWidget(_localeHost(const Locale('en'), surface));
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          customActions: [const CustomSemanticsAction(label: 'Show menu')],
+        ),
+      );
 
-        await tester.pumpWidget(_localeHost(const Locale('th'), surface));
+      await tester.pumpWidget(_localeHost(const Locale('th'), surface));
 
-        expect(
-          tester.getSemantics(find.byType(StratumInkWell)),
-          isSemantics(
-            customActions: [const CustomSemanticsAction(label: 'แสดงเมนู')],
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumInkWell)),
+        isSemantics(
+          customActions: [const CustomSemanticsAction(label: 'แสดงเมนู')],
+        ),
+      );
+      handle.dispose();
+    });
 
     testWidgets('toggling disabled keeps the child State', (tester) async {
       Widget build({required bool disabled}) => themedHost(
@@ -2685,7 +2568,7 @@ void main() {
   });
 
   group('StratumInkWell shortcuts', () {
-    testWidgets('fo06_02/us02/fr02, fo06_02/us02/s4: a binding fires only while the surface '
+    testWidgets('a binding fires only while the surface '
         'has focus', (tester) async {
       var calls = 0;
       final node = _node();
@@ -2748,36 +2631,32 @@ void main() {
       expect(find.byType(CallbackShortcuts), findsOneWidget);
     });
 
-    testWidgets(
-      'fo06_02/us02/s5: an unmodified binding is skipped inside a TextField',
-      (tester) async {
-        var letters = 0;
-        var commands = 0;
-        final field = _node();
-        await tester.pumpWidget(
-          _appHost(
-            StratumInkWell(
-              onTap: _noop,
-              shortcuts: {
-                _keyA: () => letters++,
-                _controlKey: () => commands++,
-              },
-              child: SizedBox(width: 200, child: TextField(focusNode: field)),
-            ),
+    testWidgets('an unmodified binding is skipped inside a TextField', (
+      tester,
+    ) async {
+      var letters = 0;
+      var commands = 0;
+      final field = _node();
+      await tester.pumpWidget(
+        _appHost(
+          StratumInkWell(
+            onTap: _noop,
+            shortcuts: {_keyA: () => letters++, _controlKey: () => commands++},
+            child: SizedBox(width: 200, child: TextField(focusNode: field)),
           ),
-        );
-        field.requestFocus();
-        await tester.pump();
+        ),
+      );
+      field.requestFocus();
+      await tester.pump();
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-        await _controlK(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await _controlK(tester);
 
-        expect(letters, 0);
-        expect(commands, 1);
-      },
-    );
+      expect(letters, 0);
+      expect(commands, 1);
+    });
 
-    testWidgets('fo06_02/us02/s6: a binding does not fire while focus rests on '
+    testWidgets('a binding does not fire while focus rests on '
         'another surface', (tester) async {
       var calls = 0;
       final rowNode = _node();
@@ -3005,45 +2884,42 @@ void main() {
       ),
     };
     for (final MapEntry(key: name, value: surface) in surfaces.entries) {
-      testWidgets(
-        'fo06_02/us01/fr05: $name survives scrolling past the cache extent in '
-        'touch mode',
-        (tester) async {
-          _useHighlightStrategy(FocusHighlightStrategy.alwaysTouch);
-          final node = _node();
-          final controller = ScrollController();
-          addTearDown(controller.dispose);
-          await tester.pumpWidget(
-            themedHost(
-              SizedBox(
-                height: 300,
-                child: ListView.builder(
-                  controller: controller,
-                  itemCount: 100,
-                  itemBuilder: (context, index) =>
-                      index == 0 ? surface(node) : const SizedBox(height: 100),
-                ),
+      testWidgets('$name survives scrolling past the cache extent in '
+          'touch mode', (tester) async {
+        _useHighlightStrategy(FocusHighlightStrategy.alwaysTouch);
+        final node = _node();
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              height: 300,
+              child: ListView.builder(
+                controller: controller,
+                itemCount: 100,
+                itemBuilder: (context, index) =>
+                    index == 0 ? surface(node) : const SizedBox(height: 100),
               ),
             ),
-          );
-          node.requestFocus();
-          await tester.pump();
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
 
-          controller.jumpTo(5000);
-          await tester.pump();
+        controller.jumpTo(5000);
+        await tester.pump();
 
-          expect(node.hasFocus, isTrue);
-          expect(
-            find.byType(StratumInkWell, skipOffstage: false),
-            findsOneWidget,
-          );
-        },
-      );
+        expect(node.hasFocus, isTrue);
+        expect(
+          find.byType(StratumInkWell, skipOffstage: false),
+          findsOneWidget,
+        );
+      });
     }
   });
 
-  group('StratumInkWell FO-06-02 US-01 scenarios', () {
-    testWidgets('fo06_02/us01/s1: pressing a card covers it with the pressed overlay, and '
+  group('StratumInkWell on a card', () {
+    testWidgets('pressing a card covers it with the pressed overlay, and '
         'releasing it runs its action', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
@@ -3063,7 +2939,7 @@ void main() {
       expect(_overlayColor(tester), isNull);
     });
 
-    testWidgets('fo06_02/us01/s2: a pointer entering a card fades the hover overlay in over '
+    testWidgets('a pointer entering a card fades the hover overlay in over '
         "the theme's fast level", (tester) async {
       await tester.pumpWidget(
         themedHost(
@@ -3085,9 +2961,7 @@ void main() {
       expect(_overlayColor(tester), fakeHover);
     });
 
-    testWidgets('fo06_02/us01/s5: tabbing to a card shows the ring around it', (
-      tester,
-    ) async {
+    testWidgets('tabbing to a card shows the ring around it', (tester) async {
       await tester.pumpWidget(
         _appHost(const StratumInkWell(onTap: _noop, child: _box)),
       );
@@ -3103,7 +2977,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_02/us01/s6: a tap on a card leaves focus and the on-screen keyboard on a '
+    testWidgets('a tap on a card leaves focus and the on-screen keyboard on a '
         'text field', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
@@ -3129,7 +3003,7 @@ void main() {
       expect(tester.testTextInput.isVisible, isTrue);
     });
 
-    testWidgets('fo06_02/us01/s7: a disabled card runs nothing on a tap or Enter, shows no '
+    testWidgets('a disabled card runs nothing on a tap or Enter, shows no '
         'overlay, and reads as a dimmed button', (tester) async {
       final handle = tester.ensureSemantics();
       var taps = 0;
@@ -3167,7 +3041,7 @@ void main() {
   });
 
   group('StratumInkWell tap target', () {
-    testWidgets('fo06_02/us01/fr06: NFR-U05: pads a 20x20 child to 44x44 on '
+    testWidgets('target size: pads a 20x20 child to 44x44 on '
         'iOS', (tester) async {
       await _withTargetPlatform(TargetPlatform.iOS, () async {
         await tester.pumpWidget(
@@ -3178,7 +3052,7 @@ void main() {
       });
     });
 
-    testWidgets('NFR-U05: pads a 20x20 child to 48x48 on android', (
+    testWidgets('target size: pads a 20x20 child to 48x48 on android', (
       tester,
     ) async {
       await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3190,7 +3064,7 @@ void main() {
       });
     });
 
-    testWidgets('NFR-U05: pads a 20x20 child to 24x24 on macOS', (
+    testWidgets('target size: pads a 20x20 child to 24x24 on macOS', (
       tester,
     ) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
@@ -3203,7 +3077,7 @@ void main() {
     });
 
     testWidgets(
-      'NFR-U05: a tap 2px outside the child but inside the padded box '
+      'target size: a tap 2px outside the child but inside the padded box '
       'still fires onTap',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3220,7 +3094,7 @@ void main() {
       },
     );
 
-    testWidgets('NFR-U05: shrinkWrap keeps the child its own 20x20 size', (
+    testWidgets('target size: shrinkWrap keeps the child its own 20x20 size', (
       tester,
     ) async {
       await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3238,7 +3112,7 @@ void main() {
       });
     });
 
-    testWidgets('NFR-U05: a child larger than the minimum keeps its own '
+    testWidgets('target size: a child larger than the minimum keeps its own '
         'size', (tester) async {
       await _withTargetPlatform(TargetPlatform.android, () async {
         await tester.pumpWidget(
@@ -3250,7 +3124,7 @@ void main() {
     });
 
     testWidgets(
-      'NFR-U05: meets androidTapTargetGuideline on a labeled 20x20 child',
+      'target size: meets androidTapTargetGuideline on a labeled 20x20 child',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
           final handle = tester.ensureSemantics();
@@ -3271,7 +3145,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U05: meets iOSTapTargetGuideline on a labeled 20x20 child',
+      'target size: meets iOSTapTargetGuideline on a labeled 20x20 child',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.iOS, () async {
           final handle = tester.ensureSemantics();
@@ -3291,7 +3165,7 @@ void main() {
       },
     );
 
-    testWidgets('NFR-U05: the padding adds no semantics node, so the '
+    testWidgets('target size: the padding adds no semantics node, so the '
         "child's semantics read unchanged", (tester) async {
       await _withTargetPlatform(TargetPlatform.android, () async {
         final handle = tester.ensureSemantics();
@@ -3320,7 +3194,7 @@ void main() {
     });
 
     testWidgets(
-      'NFR-U05: an IntrinsicWidth ancestor still reserves the platform '
+      'target size: an IntrinsicWidth ancestor still reserves the platform '
       'minimum',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3338,7 +3212,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U05: an IntrinsicHeight ancestor still reserves the platform '
+      'target size: an IntrinsicHeight ancestor still reserves the platform '
       'minimum',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3356,7 +3230,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U05: the dry baseline carries the centering offset once the '
+      'target size: the dry baseline carries the centering offset once the '
       "box grows past the child's own size",
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3387,7 +3261,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U05: the focus ring hugs the real 20x20 child, not the grown '
+      'target size: the focus ring hugs the real 20x20 child, not the grown '
       'hit box',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -3433,7 +3307,7 @@ void main() {
           ),
         );
 
-    testWidgets('fo06_02/us01/fr03/e15, fo03/us06/fr01/e04: the tap surface '
+    testWidgets('the tap surface '
         "style's focus wins field by field over the every-ring style", (
       tester,
     ) async {
@@ -3463,7 +3337,7 @@ void main() {
       expect(side.width, 5);
     });
 
-    testWidgets("fo06_02/us01/fr03/e16: one surface's customStyle restyles its "
+    testWidgets("one surface's customStyle restyles its "
         'own ring and no other', (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       final mine = _node();
@@ -3517,7 +3391,7 @@ void main() {
   });
 
   group('StratumInkWell app-wide shape default', () {
-    testWidgets('fo03/us06/s1: radius 0 as the app-wide default restyles every '
+    testWidgets('radius 0 as the app-wide default restyles every '
         "instance that sets no radius of its own to the surface's actual "
         'painted square corners', (tester) async {
       await tester.pumpWidget(
@@ -3539,87 +3413,93 @@ void main() {
   });
 
   group('StratumInkWell accessibility gate', () {
-    testWidgets('NFR-U06: a surface with an activation callback reads as an '
-        'enabled button with its label', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        themedHost(
-          const StratumInkWell(
-            onTap: _noop,
-            semantics: SemanticsProperties(label: 'Save'),
-            child: _box,
-          ),
-        ),
-      );
-      expect(
-        tester.getSemantics(find.byType(StratumInkWell)),
-        isSemantics(
-          label: 'Save',
-          isButton: true,
-          hasEnabledState: true,
-          isEnabled: true,
-        ),
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('NFR-U02: Tab reaches the surface and its focused look '
-        'differs from idle', (tester) async {
-      await tester.pumpWidget(
-        _appHost(const StratumInkWell(onTap: _noop, child: _box)),
-      );
-      expect(_ring(tester), isFalse);
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(_ring(tester), isTrue);
-      expect(_ringSide(tester).color.a, greaterThan(0));
-    });
-
-    testWidgets('NFR-U01: a labeled surface passes the labeled tap target '
-        'guideline', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        themedHost(
-          const StratumInkWell(
-            onTap: _noop,
-            semantics: SemanticsProperties(label: 'Save'),
-            child: _box,
-          ),
-        ),
-      );
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      semantics.dispose();
-    });
-
     testWidgets(
-      'NFR-U01 exception, fo06_02/us01/nf01: the app-wide tap surface style '
-      'replaces the ring token that fails 3:1',
+      'screen reader: a surface with an activation callback reads as an '
+      'enabled button with its label',
       (tester) async {
-        _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
-        const strong = Color(0xFF1D4ED8);
-        final node = _node();
+        final semantics = tester.ensureSemantics();
         await tester.pumpWidget(
           themedHost(
-            StratumComponentDefaults(
-              styles: const {},
-              parts: const {
-                StratumInkWell: StratumInkWellStyle(
-                  focus: StratumFocusBorderStyle(
-                    color: WidgetStatePropertyAll(strong),
-                  ),
-                ),
-              },
-              child: StratumInkWell(onTap: _noop, focusNode: node, child: _box),
+            const StratumInkWell(
+              onTap: _noop,
+              semantics: SemanticsProperties(label: 'Save'),
+              child: _box,
             ),
-            theme: defaultThemeSet.light,
           ),
         );
-        node.requestFocus();
-        await tester.pumpAndSettle();
-        expect(_ringSide(tester).color, isSameColorAs(strong));
+        expect(
+          tester.getSemantics(find.byType(StratumInkWell)),
+          isSemantics(
+            label: 'Save',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+          ),
+        );
+        semantics.dispose();
       },
     );
+
+    testWidgets(
+      'keyboard and focus: Tab reaches the surface and its focused look '
+      'differs from idle',
+      (tester) async {
+        await tester.pumpWidget(
+          _appHost(const StratumInkWell(onTap: _noop, child: _box)),
+        );
+        expect(_ring(tester), isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(_ring(tester), isTrue);
+        expect(_ringSide(tester).color.a, greaterThan(0));
+      },
+    );
+
+    testWidgets(
+      'contrast and labels: a labeled surface passes the labeled tap target '
+      'guideline',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(
+            const StratumInkWell(
+              onTap: _noop,
+              semantics: SemanticsProperties(label: 'Save'),
+              child: _box,
+            ),
+          ),
+        );
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('contrast and labels: the app-wide tap surface style '
+        'replaces the ring token that fails 3:1', (tester) async {
+      _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
+      const strong = Color(0xFF1D4ED8);
+      final node = _node();
+      await tester.pumpWidget(
+        themedHost(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumInkWell: StratumInkWellStyle(
+                focus: StratumFocusBorderStyle(
+                  color: WidgetStatePropertyAll(strong),
+                ),
+              ),
+            },
+            child: StratumInkWell(onTap: _noop, focusNode: node, child: _box),
+          ),
+          theme: defaultThemeSet.light,
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(_ringSide(tester).color, isSameColorAs(strong));
+    });
 
     Widget highContrast(Widget child) => StratumThemeApplication(
       themes: defaultThemeSet,
@@ -3631,7 +3511,7 @@ void main() {
       ),
     );
 
-    testWidgets('NFR-U07, NFR-U08: under high contrast the focused surface '
+    testWidgets('color-only meaning: under high contrast the focused surface '
         'shows the ring shape in the high-contrast token', (tester) async {
       _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
       final node = _node();
@@ -3651,69 +3531,80 @@ void main() {
       );
     });
 
-    testWidgets('NFR-U08: a disabled surface announces disabled, not a '
-        'color change alone', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        themedHost(
-          const StratumInkWell(onTap: _noop, disabled: true, child: _box),
-        ),
-      );
-      expect(
-        tester.getSemantics(find.byType(StratumInkWell)),
-        isSemantics(hasEnabledState: true, isEnabled: false),
-      );
-      semantics.dispose();
-    });
-
-    testWidgets("NFR-E01: the hover overlay follows the theme's state.hover", (
-      tester,
-    ) async {
-      Future<Color?> hovered(StratumThemeData theme) async {
-        final states = _states({});
+    testWidgets(
+      'color-only meaning: a disabled surface announces disabled, not a '
+      'color change alone',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
         await tester.pumpWidget(
           themedHost(
-            StratumInkWell(onTap: _noop, statesController: states, child: _box),
-            theme: theme,
+            const StratumInkWell(onTap: _noop, disabled: true, child: _box),
           ),
         );
-        states.update(WidgetState.hovered, true);
-        await tester.pumpAndSettle();
-        return _overlayColor(tester);
-      }
+        expect(
+          tester.getSemantics(find.byType(StratumInkWell)),
+          isSemantics(hasEnabledState: true, isEnabled: false),
+        );
+        semantics.dispose();
+      },
+    );
 
-      expect(await hovered(fakeTheme), fakeHover);
-      expect(
-        await hovered(fakeStratumTheme(hover: const Color(0x33000000))),
-        const Color(0x33000000),
-      );
-    });
-
-    testWidgets("NFR-E02: focus, the tap surface style's one field, shows on "
-        'its ring, and the ring width keeps the theme default', (tester) async {
-      _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
-      const red = Color(0xFFFF0000);
-      final node = _node();
-      await tester.pumpWidget(
-        themedHost(
-          StratumInkWell(
-            onTap: _noop,
-            focusNode: node,
-            customStyle: const StratumInkWellStyle(
-              focus: StratumFocusBorderStyle(
-                color: WidgetStatePropertyAll(red),
+    testWidgets(
+      "theme look: the hover overlay follows the theme's state.hover",
+      (tester) async {
+        Future<Color?> hovered(StratumThemeData theme) async {
+          final states = _states({});
+          await tester.pumpWidget(
+            themedHost(
+              StratumInkWell(
+                onTap: _noop,
+                statesController: states,
+                child: _box,
               ),
+              theme: theme,
             ),
-            child: _box,
-          ),
-        ),
-      );
-      node.requestFocus();
-      await tester.pumpAndSettle();
+          );
+          states.update(WidgetState.hovered, true);
+          await tester.pumpAndSettle();
+          return _overlayColor(tester);
+        }
 
-      final side = _ringSide(tester);
-      expect(side.color, isSameColorAs(red));
-      expect(side.width, fakeTheme.focus.outsideWidth);
-    });
+        expect(await hovered(fakeTheme), fakeHover);
+        expect(
+          await hovered(fakeStratumTheme(hover: const Color(0x33000000))),
+          const Color(0x33000000),
+        );
+      },
+    );
+
+    testWidgets(
+      "custom style: focus, the tap surface style's one field, shows on "
+      'its ring, and the ring width keeps the theme default',
+      (tester) async {
+        _useHighlightStrategy(FocusHighlightStrategy.alwaysTraditional);
+        const red = Color(0xFFFF0000);
+        final node = _node();
+        await tester.pumpWidget(
+          themedHost(
+            StratumInkWell(
+              onTap: _noop,
+              focusNode: node,
+              customStyle: const StratumInkWellStyle(
+                focus: StratumFocusBorderStyle(
+                  color: WidgetStatePropertyAll(red),
+                ),
+              ),
+              child: _box,
+            ),
+          ),
+        );
+        node.requestFocus();
+        await tester.pumpAndSettle();
+
+        final side = _ringSide(tester);
+        expect(side.color, isSameColorAs(red));
+        expect(side.width, fakeTheme.focus.outsideWidth);
+      },
+    );
   });
 }

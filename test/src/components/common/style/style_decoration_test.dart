@@ -151,30 +151,27 @@ void main() {
   });
 
   group('StyleDecoration painting', () {
-    testWidgets(
-      'fo05/us02/fr01: paints the shadow, then the fill, with no clip '
-      'when opaque',
-      (tester) async {
-        await tester.pumpWidget(
-          _box(
-            const StyleDecoration(
-              color: Color(0xFFFFFFFF),
-              borderRadius: _radius,
-              dropShadow: _shadow,
-            ),
+    testWidgets('paints the shadow, then the fill, with no clip '
+        'when opaque', (tester) async {
+      await tester.pumpWidget(
+        _box(
+          const StyleDecoration(
+            color: Color(0xFFFFFFFF),
+            borderRadius: _radius,
+            dropShadow: _shadow,
           ),
-        );
+        ),
+      );
 
-        final box = find.byType(DecoratedBox);
-        expect(
-          box,
-          paints
-            ..rrect(color: _shadowColor)
-            ..rrect(color: const Color(0xFFFFFFFF)),
-        );
-        expect(box, paintsExactlyCountTimes(#clipPath, 0));
-      },
-    );
+      final box = find.byType(DecoratedBox);
+      expect(
+        box,
+        paints
+          ..rrect(color: _shadowColor)
+          ..rrect(color: const Color(0xFFFFFFFF)),
+      );
+      expect(box, paintsExactlyCountTimes(#clipPath, 0));
+    });
 
     testWidgets(
       'clips the shadow to the outside when the fill is translucent',
@@ -201,7 +198,7 @@ void main() {
       },
     );
 
-    testWidgets('s03/inv6: paints inset shadows inside the box, above the '
+    testWidgets('paints inset shadows inside the box, above the '
         'fill', (tester) async {
       debugDisableShadows = false;
       try {
@@ -229,7 +226,7 @@ void main() {
       }
     });
 
-    testWidgets('fo05/us02/s1: a gradient fill with an inner shadow paints the '
+    testWidgets('a gradient fill with an inner shadow paints the '
         'shadow inside the box edge, on top of the gradient', (tester) async {
       debugDisableShadows = false;
       try {
@@ -284,9 +281,7 @@ void main() {
       );
     });
 
-    testWidgets('s03/inv6: an inner shadow honors its blurStyle', (
-      tester,
-    ) async {
+    testWidgets('an inner shadow honors its blurStyle', (tester) async {
       debugDisableShadows = false;
       try {
         await tester.pumpWidget(
@@ -319,7 +314,7 @@ void main() {
       }
     });
 
-    testWidgets('s03/inv6: an inner shadow drops its blur under '
+    testWidgets('an inner shadow drops its blur under '
         'debugDisableShadows', (tester) async {
       expect(debugDisableShadows, isTrue);
       await tester.pumpWidget(

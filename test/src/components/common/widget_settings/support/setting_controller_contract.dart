@@ -2,17 +2,16 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Runs the [StratumWidgetSettingStore] contract (US-06 FR-01, FR-02) that
+/// Runs the [StratumWidgetSettingStore] contract that
 /// both the default store and the in-memory store must meet, over [make]'s
 /// store seeded with raw storage entries.
 ///
-/// [tag] and [store] name the group; each store under test runs this once.
+/// [store] names the group; each store under test runs this once.
 void settingControllerContract(
-  String tag,
   String store,
   StratumWidgetSettingStore Function(Map<String, Object> seed) make,
 ) {
-  group('$tag: $store contract', () {
+  group('$store contract', () {
     test('read after write: the five types read back equal', () async {
       final backing = make({});
       final writer = await StratumWidgetSettingsController.preload(
@@ -36,27 +35,24 @@ void settingControllerContract(
       expect(readerPart.getStringList('tags'), ['a', 'b']);
     });
 
-    test(
-      'fo10/us02/s2: fo10/us02/fr03/e01: another type reads as none',
-      () async {
-        final controller = await StratumWidgetSettingsController.preload(
-          store: make({}),
-        );
-        final part = controller.box('acme.inbox').global;
+    test('another type reads as none', () async {
+      final controller = await StratumWidgetSettingsController.preload(
+        store: make({}),
+      );
+      final part = controller.box('acme.inbox').global;
 
-        await part.setString('w', 'x');
-        expect(part.getDouble('w'), isNull);
+      await part.setString('w', 'x');
+      expect(part.getDouble('w'), isNull);
 
-        await part.setInt('w', 1);
-        expect(part.getBool('w'), isNull);
+      await part.setInt('w', 1);
+      expect(part.getBool('w'), isNull);
 
-        await part.setString('w', 'x');
-        expect(part.getStringList('w'), isNull);
+      await part.setString('w', 'x');
+      expect(part.getStringList('w'), isNull);
 
-        await part.setStringList('w', ['a']);
-        expect(part.getString('w'), isNull);
-      },
-    );
+      await part.setStringList('w', ['a']);
+      expect(part.getString('w'), isNull);
+    });
 
     test(
       'prefix isolation: a host key and another user key stay put',

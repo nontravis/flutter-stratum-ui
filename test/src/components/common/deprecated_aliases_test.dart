@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// The 12 names of ruling R4 (focus-style-cleanup design, 2026-10-15),
+/// The 12 names of the focus-style cleanup,
 /// each removed outright before the first release tag, with the name that
 /// replaces it.
 const _removed = <String, String>{
@@ -41,7 +41,7 @@ String _code(String source) => source
     .join('\n');
 
 void main() {
-  test('R4: no @Deprecated declaration is left in lib/src', () {
+  test('no @Deprecated declaration is left in lib/src', () {
     for (final file in _sources()) {
       expect(
         _code(file.readAsStringSync()),
@@ -52,7 +52,7 @@ void main() {
   });
 
   for (final MapEntry(key: old, value: renamed) in _removed.entries) {
-    test('R4: $old is gone, $renamed stays', () {
+    test('$old is gone, $renamed stays', () {
       final declares = RegExp(
         '(typedef $old\\b|class $old\\b|\\b$old\\(BuildContext)',
       );

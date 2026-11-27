@@ -216,7 +216,7 @@ bool f(ProbeSize a, ProbeSize b) => a >= b;
 ''';
 
 void main() {
-  test('fo08/us08/fr02/e02, s03/inv23: no component code compares window sizes by order', () async {
+  test('no component code compares window sizes by order', () async {
     final hits = await _componentTreeHits;
     final orderOrCatchAll = hits
         .where((hit) => hit.contains('(order rule)'))
@@ -230,7 +230,7 @@ void main() {
     );
   });
 
-  test('fo08/us08/fr01, s03/inv22: no component maps a window or widget size to a number', () async {
+  test('no component maps a window or widget size to a number', () async {
     final hits = await _componentTreeHits;
     final tables = hits
         .where((hit) => hit.contains('(size table rule)'))
@@ -266,19 +266,22 @@ void main() {
     },
   );
 
-  test('fo08/us08/s4: a component that compares window sizes by order fails the rule', () async {
-    final hits = await _checker.windowSizeRuleHits(
-      root: 'lib/src/components',
-      overlays: {'lib/src/components/policy_probe.dart': _orderProbe},
-    );
-    final order = hits
-        .where((hit) => hit.contains('order comparison'))
-        .toList();
-    expect(order, hasLength(1));
-    expect(order.single, contains('lib/src/components/policy_probe.dart:3'));
-  });
+  test(
+    'a component that compares window sizes by order fails the rule',
+    () async {
+      final hits = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': _orderProbe},
+      );
+      final order = hits
+          .where((hit) => hit.contains('order comparison'))
+          .toList();
+      expect(order, hasLength(1));
+      expect(order.single, contains('lib/src/components/policy_probe.dart:3'));
+    },
+  );
 
-  test('fo08/us08/s3, fo08/us08/fr02/e01: a switch over WindowSize with a catch-all fails the rule', () async {
+  test('a switch over WindowSize with a catch-all fails the rule', () async {
     final hits = await _checker.windowSizeRuleHits(
       root: 'lib/src/components',
       overlays: {'lib/src/components/policy_probe.dart': _catchAllProbe},
@@ -290,41 +293,40 @@ void main() {
     expect(catchAll.single, contains('lib/src/components/policy_probe.dart:3'));
   });
 
-  test(
-    'fo08/us08/s6, fo08/us08/fr02/e04: a widget-size comparison passes',
-    () async {
-      final hits = await _checker.windowSizeRuleHits(
-        root: 'lib/src/components',
-        overlays: {'lib/src/components/policy_probe.dart': _widgetOrderProbe},
-      );
-      expect(hits.where((hit) => hit.contains('policy_probe.dart')), isEmpty);
-    },
-  );
-
-  test(
-    'fo08/us08/s5, fo08/us08/fr02/e03: app code may compare window sizes',
-    () async {
-      final hits = await _checker.windowSizeRuleHits(
-        root: 'lib/src/components',
-        overlays: {'lib/src/application/policy_probe.dart': _appOrderProbe},
-      );
-      expect(hits.where((hit) => hit.contains('policy_probe.dart')), isEmpty);
-      expect(WindowSize.desktop >= WindowSize.tablet, isTrue);
-    },
-  );
-
-  test('s03/inv22: a widget-size switch that maps every size to a number fails the rule', () async {
+  test('a widget-size comparison passes', () async {
     final hits = await _checker.windowSizeRuleHits(
       root: 'lib/src/components',
-      overlays: {'lib/src/components/policy_probe.dart': _widgetTableProbe},
+      overlays: {'lib/src/components/policy_probe.dart': _widgetOrderProbe},
     );
-    final tables = hits.where((hit) => hit.contains('size-to-number')).toList();
-    expect(tables, hasLength(1));
-    expect(tables.single, contains('lib/src/components/policy_probe.dart:3'));
+    expect(hits.where((hit) => hit.contains('policy_probe.dart')), isEmpty);
+  });
+
+  test('app code may compare window sizes', () async {
+    final hits = await _checker.windowSizeRuleHits(
+      root: 'lib/src/components',
+      overlays: {'lib/src/application/policy_probe.dart': _appOrderProbe},
+    );
+    expect(hits.where((hit) => hit.contains('policy_probe.dart')), isEmpty);
+    expect(WindowSize.desktop >= WindowSize.tablet, isTrue);
   });
 
   test(
-    's03/inv22: a window-size conditional that yields a number fails the rule',
+    'a widget-size switch that maps every size to a number fails the rule',
+    () async {
+      final hits = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': _widgetTableProbe},
+      );
+      final tables = hits
+          .where((hit) => hit.contains('size-to-number'))
+          .toList();
+      expect(tables, hasLength(1));
+      expect(tables.single, contains('lib/src/components/policy_probe.dart:3'));
+    },
+  );
+
+  test(
+    'a window-size conditional that yields a number fails the rule',
     () async {
       final hits = await _checker.windowSizeRuleHits(
         root: 'lib/src/components',
@@ -340,7 +342,7 @@ void main() {
     },
   );
 
-  test('fo07/us03/s4, fo07/us03/fr02/e01: a responsive value on a prop the docs do not name does not compile', () async {
+  test('a responsive value on a bool prop does not compile', () async {
     final errors = await _checker.compileErrors({
       'lib/src/components/policy_probe.dart': _responsivePropProbe,
     });
@@ -352,7 +354,7 @@ void main() {
   });
 
   test(
-    's03/inv23: an order comparison through the barrel import fails the rule',
+    'an order comparison through the barrel import fails the rule',
     () async {
       final hits = await _checker.windowSizeRuleHits(
         root: 'lib/src/components',
@@ -366,72 +368,69 @@ void main() {
     },
   );
 
+  test('a catch-all switch through the barrel import fails the rule', () async {
+    final hits = await _checker.windowSizeRuleHits(
+      root: 'lib/src/components',
+      overlays: {'lib/src/components/policy_probe.dart': _barrelCatchAllProbe},
+    );
+    final catchAll = hits
+        .where((hit) => hit.contains('catch-all switch'))
+        .toList();
+    expect(catchAll, hasLength(1));
+    expect(catchAll.single, contains('lib/src/components/policy_probe.dart:3'));
+  });
+
   test(
-    's03/inv23: a catch-all switch through the barrel import fails the rule',
+    'a size-to-number conditional through the barrel import fails the rule',
     () async {
       final hits = await _checker.windowSizeRuleHits(
         root: 'lib/src/components',
         overlays: {
-          'lib/src/components/policy_probe.dart': _barrelCatchAllProbe,
+          'lib/src/components/policy_probe.dart': _barrelConditionalProbe,
         },
       );
-      final catchAll = hits
-          .where((hit) => hit.contains('catch-all switch'))
+      final tables = hits
+          .where((hit) => hit.contains('size-to-number'))
           .toList();
-      expect(catchAll, hasLength(1));
-      expect(
-        catchAll.single,
-        contains('lib/src/components/policy_probe.dart:3'),
-      );
+      expect(tables, hasLength(1));
+      expect(tables.single, contains('lib/src/components/policy_probe.dart:3'));
     },
   );
 
-  test('s03/inv22: a size-to-number conditional through the barrel import fails the rule', () async {
-    final hits = await _checker.windowSizeRuleHits(
-      root: 'lib/src/components',
-      overlays: {
-        'lib/src/components/policy_probe.dart': _barrelConditionalProbe,
-      },
-    );
-    final tables = hits.where((hit) => hit.contains('size-to-number')).toList();
-    expect(tables, hasLength(1));
-    expect(tables.single, contains('lib/src/components/policy_probe.dart:3'));
-  });
-
-  test('fo08/us08/fr02/e02, s03/inv23: an order comparison of window sizes by .index fails the rule', () async {
-    final hits = await _checker.windowSizeRuleHits(
-      root: 'lib/src/components',
-      overlays: {'lib/src/components/policy_probe.dart': _indexOrderProbe},
-    );
-    final order = hits
-        .where((hit) => hit.contains('order comparison'))
-        .toList();
-    expect(order, hasLength(1));
-    expect(order.single, contains('lib/src/components/policy_probe.dart:3'));
-  });
+  test(
+    'an order comparison of window sizes by .index fails the rule',
+    () async {
+      final hits = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': _indexOrderProbe},
+      );
+      final order = hits
+          .where((hit) => hit.contains('order comparison'))
+          .toList();
+      expect(order, hasLength(1));
+      expect(order.single, contains('lib/src/components/policy_probe.dart:3'));
+    },
+  );
 
   for (final (form, probe, line) in [
     ('a switch statement', _switchStatementTableProbe, 4),
     ('a map literal', _mapTableProbe, 3),
     ('an if chain', _ifChainTableProbe, 4),
   ]) {
-    test(
-      'fo08/us08/fr01, s03/inv22: $form that maps a window size to a number fails the rule',
-      () async {
-        final hits = await _checker.windowSizeRuleHits(
-          root: 'lib/src/components',
-          overlays: {'lib/src/components/policy_probe.dart': probe},
-        );
-        final tables = hits
-            .where((hit) => hit.contains('size-to-number'))
-            .toList();
-        expect(tables, hasLength(1));
-        expect(
-          tables.single,
-          contains('lib/src/components/policy_probe.dart:$line'),
-        );
-      },
-    );
+    test('$form that maps a window size to a number fails the rule', () async {
+      final hits = await _checker.windowSizeRuleHits(
+        root: 'lib/src/components',
+        overlays: {'lib/src/components/policy_probe.dart': probe},
+      );
+      final tables = hits
+          .where((hit) => hit.contains('size-to-number'))
+          .toList();
+      expect(tables, hasLength(1));
+      expect(
+        tables.single,
+        contains('lib/src/components/policy_probe.dart:$line'),
+      );
+    });
   }
 
   test(
@@ -454,7 +453,8 @@ void main() {
     },
   );
 
-  test('fo08/us08/fr01, s03/inv22: a map literal, switch statement, or if chain that maps a size to text passes', () async {
+  test('a map literal, switch statement, or if chain that maps a size to text '
+      'passes', () async {
     final hits = await _checker.windowSizeRuleHits(
       root: 'lib/src/components',
       overlays: {'lib/src/components/policy_probe.dart': _textTableProbe},

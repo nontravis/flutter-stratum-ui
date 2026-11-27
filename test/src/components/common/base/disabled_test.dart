@@ -67,7 +67,7 @@ void main() {
       },
     );
 
-    testWidgets('fo08/us07/fr03: a disabled component inside another disabled '
+    testWidgets('a disabled component inside another disabled '
         'one reports one node each, unmerged', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -104,7 +104,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo08/us07/fr03: a component node of its own sits inside the '
+    testWidgets('a component node of its own sits inside the '
         'disabled node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -131,30 +131,27 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo08/us07/fr03/e01, fo08/us07/s6: a disabled component that declares '
-      'no semantics adds no node and no flag',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _host(
-            const StratumDisabled(
-              disabled: true,
-              contributesSemantics: false,
-              child: _box,
-            ),
+    testWidgets('a disabled component that declares '
+        'no semantics adds no node and no flag', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const StratumDisabled(
+            disabled: true,
+            contributesSemantics: false,
+            child: _box,
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumDisabled)),
-          isSemantics(label: 'host', hasEnabledState: false),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumDisabled)),
+        isSemantics(label: 'host', hasEnabledState: false),
+      );
+      handle.dispose();
+    });
 
-    testWidgets('fo08/us07/fr03/e02: an enabled component gets no node and no '
+    testWidgets('an enabled component gets no node and no '
         'flag from the wrapper', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -182,29 +179,26 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo08/us07/fr03/e03: with dims off it still reads as disabled',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _host(
-            StratumDisabled(
-              disabled: true,
-              dims: false,
-              child: Semantics(button: true, label: 'Save', child: _box),
-            ),
+    testWidgets('with dims off it still reads as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            dims: false,
+            child: Semantics(button: true, label: 'Save', child: _box),
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumDisabled)),
-          isSemantics(label: 'Save', hasEnabledState: true, isEnabled: false),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumDisabled)),
+        isSemantics(label: 'Save', hasEnabledState: true, isEnabled: false),
+      );
+      handle.dispose();
+    });
 
-    testWidgets('fo08/us07/fr03/e04: the flag stays on the component, never on '
+    testWidgets('the flag stays on the component, never on '
         'the card around it', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -234,37 +228,34 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo08/us07/fr03: a first mount with a layer between the wrapper '
-      "and the component's node is right after one pump",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_host(_box));
+    testWidgets('a first mount with a layer between the wrapper '
+        "and the component's node is right after one pump", (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_box));
 
-        await tester.pumpWidget(
-          _host(
-            StratumDisabled(
-              disabled: true,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Semantics(button: true, label: 'Save', child: _box),
-              ),
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Semantics(button: true, label: 'Save', child: _box),
             ),
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester.getSemantics(find.byType(StratumDisabled)),
-          isSemantics(
-            label: 'Save',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: false,
-          ),
-        );
-        handle.dispose();
-      },
-    );
+      expect(
+        tester.getSemantics(find.byType(StratumDisabled)),
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
 
     testWidgets('a semantics-only change under a disabled component is right '
         'after one pump', (tester) async {
@@ -296,7 +287,7 @@ void main() {
   });
 
   group('StratumDisabled structure', () {
-    testWidgets('fo08/us07/fr01/e01, base s03 INV-13: a toggle changes '
+    testWidgets('a toggle changes '
         'values only; the semantics layer, the elements, and the State '
         'stay', (tester) async {
       final handle = tester.ensureSemantics();
@@ -333,7 +324,7 @@ void main() {
     bool scopeAt(WidgetTester tester) =>
         StratumDisabledScope.of(tester.element(find.byType(_Kept)));
 
-    testWidgets('base s03 INV-14: true inside a disabled component, '
+    testWidgets('true inside a disabled component, '
         'false inside an enabled one and outside every component', (
       tester,
     ) async {
@@ -351,22 +342,19 @@ void main() {
       expect(scopeAt(tester), isTrue);
     });
 
-    testWidgets(
-      'fo08/us07/fr02/e07: an enabled component inside a disabled one '
-      'passes the disabled scope on',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const StratumDisabled(
-              disabled: true,
-              child: StratumDisabled(disabled: false, child: _Kept()),
-            ),
+    testWidgets('an enabled component inside a disabled one '
+        'passes the disabled scope on', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumDisabled(
+            disabled: true,
+            child: StratumDisabled(disabled: false, child: _Kept()),
           ),
-        );
+        ),
+      );
 
-        expect(scopeAt(tester), isTrue);
-      },
-    );
+      expect(scopeAt(tester), isTrue);
+    });
   });
 
   group('StratumDisabled look and input', () {
@@ -452,9 +440,7 @@ void main() {
       expect(opacityOf(tester), 1.0);
     });
 
-    testWidgets('fo08/us07/fr01/e01: every layer stays across a toggle', (
-      tester,
-    ) async {
+    testWidgets('every layer stays across a toggle', (tester) async {
       Widget build({required bool disabled}) =>
           themedHost(StratumDisabled(disabled: disabled, child: const _Kept()));
       await tester.pumpWidget(build(disabled: false));
@@ -515,29 +501,26 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo08/us07/fr02/e02, fo08/us07/s2: a mouse over a disabled component '
-      'shows the forbidden cursor and no hover look',
-      (tester) async {
-        var entered = 0;
-        await tester.pumpWidget(
-          themedHost(
-            StratumDisabled(
-              disabled: true,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                onEnter: (_) => entered++,
-                child: _box,
-              ),
+    testWidgets('a mouse over a disabled component '
+        'shows the forbidden cursor and no hover look', (tester) async {
+      var entered = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => entered++,
+              child: _box,
             ),
           ),
-        );
-        await hover(tester);
+        ),
+      );
+      await hover(tester);
 
-        expect(cursor(tester), SystemMouseCursors.forbidden);
-        expect(entered, 0);
-      },
-    );
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+      expect(entered, 0);
+    });
 
     testWidgets('color-only meaning: under high contrast a disabled component '
         'shows the forbidden cursor and reads as disabled', (tester) async {
@@ -668,7 +651,7 @@ void main() {
       );
     }
 
-    testWidgets('fo08/us07/fr02/e07: a drag that a gesture detector of the app '
+    testWidgets('a drag that a gesture detector of the app '
         'already runs finishes after the flip; a new one is refused', (
       tester,
     ) async {
@@ -704,56 +687,53 @@ void main() {
       expect(log, isEmpty);
     });
 
-    testWidgets(
-      'fo08/us07/fr02/e07, fo08/us07/s12: a scroll that already took the '
-      'finger on a tap surface inside keeps going after the flip',
-      (tester) async {
-        var taps = 0;
-        final controller = ScrollController();
-        addTearDown(controller.dispose);
-        Widget build({required bool disabled}) => themedHost(
-          SizedBox(
-            width: 200,
-            height: 200,
-            child: ListView(
-              controller: controller,
-              children: [
-                StratumDisabled(
-                  disabled: disabled,
-                  child: StratumInkWell(
-                    onTap: () => taps++,
-                    child: const SizedBox(height: 100),
-                  ),
-                ),
-                const SizedBox(height: 1000),
-              ],
-            ),
-          ),
-        );
-        await tester.pumpWidget(build(disabled: false));
-        final drag = await tester.startGesture(
-          tester.getCenter(find.byType(StratumInkWell)),
-        );
-        await drag.moveBy(const Offset(0, -30));
-        await drag.moveBy(const Offset(0, -10));
-        await tester.pump();
-        final before = controller.offset;
-        expect(before, greaterThan(0));
-
-        await tester.pumpWidget(build(disabled: true));
-        await drag.moveBy(const Offset(0, -20));
-        await tester.pump();
-        expect(controller.offset, before + 20);
-
-        await drag.up();
-        await tester.pumpAndSettle();
-        expect(taps, 0);
-      },
-    );
-
-    testWidgets('fo08/us07/fr02/e06: enabled again, it takes taps', (
+    testWidgets('a scroll that already took the '
+        'finger on a tap surface inside keeps going after the flip', (
       tester,
     ) async {
+      var taps = 0;
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget build({required bool disabled}) => themedHost(
+        SizedBox(
+          width: 200,
+          height: 200,
+          child: ListView(
+            controller: controller,
+            children: [
+              StratumDisabled(
+                disabled: disabled,
+                child: StratumInkWell(
+                  onTap: () => taps++,
+                  child: const SizedBox(height: 100),
+                ),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(disabled: false));
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await drag.moveBy(const Offset(0, -30));
+      await drag.moveBy(const Offset(0, -10));
+      await tester.pump();
+      final before = controller.offset;
+      expect(before, greaterThan(0));
+
+      await tester.pumpWidget(build(disabled: true));
+      await drag.moveBy(const Offset(0, -20));
+      await tester.pump();
+      expect(controller.offset, before + 20);
+
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(taps, 0);
+    });
+
+    testWidgets('enabled again, it takes taps', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
         target(

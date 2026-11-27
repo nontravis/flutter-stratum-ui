@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('D6: the three stubs are gone and unexported', () {
+  test('the three stubs are gone and unexported', () {
     const deletedPaths = [
       'lib/src/components/common/in_app_update.dart',
       'lib/src/components/common/utility/todo.dart',
@@ -26,7 +26,7 @@ void main() {
     expect(utility, isNot(contains('todo.dart')));
   });
 
-  test('fo06_01/us01/fr01, fo08/us01/fr01: the debug prop and the performance '
+  test('the debug prop and the performance '
       'monitor are gone', () {
     expect(
       File('lib/src/components/common/widget_performance_monitor.dart')
@@ -73,7 +73,7 @@ void main() {
     expect(const StratumWebZoom(child: SizedBox()), isA<StatelessWidget>());
   });
 
-  test('us12/fr01: the package exports StratumSplashScreen and its four '
+  test('the package exports StratumSplashScreen and its four '
       'states, which a switch covers', () {
     String nameOf(StratumSplashState<int> state) => switch (state) {
       StratumSplashLoadingTheme() => 'loading theme',
@@ -96,14 +96,14 @@ void main() {
     ]);
   });
 
-  test('R7, (g): layout.dart exports ScrollFocus and ScrollFocusMode, so an '
+  test('layout.dart exports ScrollFocus and ScrollFocusMode, so an '
       'app names the scrolling area level 2 key', () {
     const key = ScrollFocus;
     expect(key, ScrollFocus);
     expect(ScrollFocusMode.values, hasLength(2));
   });
 
-  test('fo10/us02/fr01: fo10/us06/fr01: the package exports the widget '
+  test('the package exports the widget '
       'setting API', () {
     const key = WidgetSettingKey.id('a');
     expect(key, isA<WidgetSettingKey>());
@@ -128,18 +128,15 @@ void main() {
     expect(source, isNot(contains('setting_binding')));
   });
 
-  test(
-    'fo06_03/inv81: the barrel hides the item root marker and the pass node',
-    () {
-      final source = File('lib/src/components/common/common.dart')
-          .readAsStringSync();
-      final hidden = RegExp(r"export 'ink_well\.dart'\s+hide([^;]*);")
-          .firstMatch(source)!
-          .group(1)!;
-      expect(
-        hidden,
-        allOf(contains('ItemRootPassSemantics'), contains('ReorderItemRoot')),
-      );
-    },
-  );
+  test('the barrel hides the item root marker and the pass node', () {
+    final source = File('lib/src/components/common/common.dart')
+        .readAsStringSync();
+    final hidden = RegExp(r"export 'ink_well\.dart'\s+hide([^;]*);")
+        .firstMatch(source)!
+        .group(1)!;
+    expect(
+      hidden,
+      allOf(contains('ItemRootPassSemantics'), contains('ReorderItemRoot')),
+    );
+  });
 }

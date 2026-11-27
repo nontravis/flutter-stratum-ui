@@ -197,7 +197,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/fr02: resolves a style that carries overrides '
+    testWidgets('resolves a style that carries overrides '
         'for the published window size', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
@@ -222,7 +222,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/fr02: retargets when only the window size scope '
+    testWidgets('retargets when only the window size scope '
         'changes, with no new widget from above', (tester) async {
       tester.view
         ..physicalSize = const Size(400, 800)
@@ -251,7 +251,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/fr02: a retarget across a breakpoint tweens '
+    testWidgets('a retarget across a breakpoint tweens '
         "with the override size's animation style", (tester) async {
       tester.view
         ..physicalSize = const Size(400, 800)
@@ -284,7 +284,7 @@ void main() {
       expect(color.b, moreOrLessEquals(0.5, epsilon: 0.01));
     });
 
-    testWidgets('fo05/us04/fr02/e01, fo06_01/inv84: a style with no overrides '
+    testWidgets('a style with no overrides '
         'builds with no WindowSizeScope above', (tester) async {
       await tester.pumpWidget(
         _host(const WidgetStyle(padding: EdgeInsets.all(16))),
@@ -306,29 +306,26 @@ void main() {
       expect(find.byType(DecoratedBox), findsNothing);
     });
 
-    testWidgets(
-      'fo05/us01/fr02/e02: an override with an empty drop shadow list '
-      'builds no decoration',
-      (tester) async {
-        const base = WidgetStyle(
-          dropShadow: [BoxShadow(blurRadius: 4), BoxShadow(blurRadius: 8)],
-        );
-        await tester.pumpWidget(
-          _host(base.merge(const WidgetStyle(dropShadow: []))),
-        );
+    testWidgets('an override with an empty drop shadow list '
+        'builds no decoration', (tester) async {
+      const base = WidgetStyle(
+        dropShadow: [BoxShadow(blurRadius: 4), BoxShadow(blurRadius: 8)],
+      );
+      await tester.pumpWidget(
+        _host(base.merge(const WidgetStyle(dropShadow: []))),
+      );
 
-        expect(find.byType(DecoratedBox), findsNothing);
-      },
-    );
+      expect(find.byType(DecoratedBox), findsNothing);
+    });
 
-    testWidgets('fo05/us01/fr02/e02: an empty inner shadow list builds no '
+    testWidgets('an empty inner shadow list builds no '
         'decoration', (tester) async {
       await tester.pumpWidget(_host(const WidgetStyle(innerShadow: [])));
 
       expect(find.byType(DecoratedBox), findsNothing);
     });
 
-    testWidgets('fo05/us01/fr02/e02: an empty drop shadow list adds no shadow '
+    testWidgets('an empty drop shadow list adds no shadow '
         'layer over a blur', (tester) async {
       await tester.pumpWidget(
         _host(const WidgetStyle(backgroundBlur: _blur, dropShadow: [])),
@@ -338,7 +335,7 @@ void main() {
       expect(find.byType(DecoratedBox), findsOneWidget);
     });
 
-    testWidgets('fo05/us01/fr02/e02: the child keeps its State when a shadow list toggles '
+    testWidgets('the child keeps its State when a shadow list toggles '
         'empty and back', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -548,28 +545,23 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
-    testWidgets(
-      'fo05/us03/s1, fo05/us03/fr02: a set duration interpolates half-way',
-      (tester) async {
-        const linear = AnimationStyle(
-          duration: Duration(milliseconds: 100),
-          curve: Curves.linear,
-        );
-        await tester.pumpWidget(
-          _host(
-            const WidgetStyle(backgroundColor: _red, animationStyle: linear),
-          ),
-        );
-        await tester.pumpWidget(
-          _host(
-            const WidgetStyle(backgroundColor: _blue, animationStyle: linear),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
+    testWidgets('a set duration interpolates half-way', (tester) async {
+      const linear = AnimationStyle(
+        duration: Duration(milliseconds: 100),
+        curve: Curves.linear,
+      );
+      await tester.pumpWidget(
+        _host(const WidgetStyle(backgroundColor: _red, animationStyle: linear)),
+      );
+      await tester.pumpWidget(
+        _host(
+          const WidgetStyle(backgroundColor: _blue, animationStyle: linear),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
 
-        expect(_fillColor(tester), Color.lerp(_red, _blue, 0.5));
-      },
-    );
+      expect(_fillColor(tester), Color.lerp(_red, _blue, 0.5));
+    });
 
     testWidgets('a missing curve defaults to easeInOutSine', (tester) async {
       await tester.pumpWidget(
@@ -586,7 +578,7 @@ void main() {
       );
     });
 
-    testWidgets("us11/fr02: a missing curve takes the theme's standard "
+    testWidgets("a missing curve takes the theme's standard "
         'curve', (tester) async {
       final theme = motionTheme(standard: const StratumNamedCurve('linear'));
       Widget host(Color color) => themedHost(
@@ -603,7 +595,7 @@ void main() {
       expect(_fillColor(tester), Color.lerp(_red, _blue, 0.25));
     });
 
-    testWidgets('us11/fr02: with no theme a missing curve is easeInOutSine '
+    testWidgets('with no theme a missing curve is easeInOutSine '
         'at a quarter of the way', (tester) async {
       await tester.pumpWidget(
         _host(const WidgetStyle(backgroundColor: _red, animationStyle: _slow)),
@@ -811,7 +803,7 @@ void main() {
       expect(tester.getSize(_decorated()), const Size(40, 20));
     });
 
-    testWidgets("fo05/us03/fr03: the app's MediaQuery disableAnimations makes "
+    testWidgets("the app's MediaQuery disableAnimations makes "
         'geometry jump', (tester) async {
       Widget build(WidgetStyle style) => MediaQuery(
         data: const MediaQueryData(disableAnimations: true),
@@ -1093,7 +1085,7 @@ void main() {
   });
 
   group('AnimatedStyledBox fading glass', () {
-    testWidgets('fo05/us02/fr02: a blurred box at half opacity shows its glass '
+    testWidgets('a blurred box at half opacity shows its glass '
         'at half strength', (tester) async {
       const glass = WidgetStyle(
         backgroundBlur: ImageBlurFilter(sigmaX: 8, sigmaY: 8),

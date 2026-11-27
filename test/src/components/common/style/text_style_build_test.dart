@@ -86,7 +86,7 @@ void main() {
     expect(styles.single.fontFamily, 'Font A');
   });
 
-  testWidgets('fo05/us01/s1: body 16 in medium weight draws in the theme body '
+  testWidgets('body 16 in medium weight draws in the theme body '
       'font at the body 16 line height, in medium, or, for a Google body '
       'font the theme loads in no medium weight, in the nearest loaded '
       'weight', (tester) async {
@@ -161,21 +161,20 @@ void main() {
     expect(styles.single.fontSize, 18);
   });
 
-  testWidgets(
-    'fo05/us01/s4: without a StratumThemeApplication it throws a FlutterError',
-    (tester) async {
-      await tester.pumpWidget(_probe(<TextStyle>[]));
+  testWidgets('without a StratumThemeApplication it throws a FlutterError', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_probe(<TextStyle>[]));
 
-      expect(
-        tester.takeException(),
-        isA<FlutterError>().having(
-          (error) => error.message,
-          'message',
-          contains('StratumThemeApplication'),
-        ),
-      );
-    },
-  );
+    expect(
+      tester.takeException(),
+      isA<FlutterError>().having(
+        (error) => error.message,
+        'message',
+        contains('StratumThemeApplication'),
+      ),
+    );
+  });
 
   testWidgets('the themeMode override reads the theme of that mode', (
     tester,

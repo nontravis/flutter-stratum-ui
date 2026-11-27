@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo08/us01/fr01/e04: neither base nor StratumWidgetProps declares '
+  test('neither base nor StratumWidgetProps declares '
       'customStyle; each component that takes one declares its own', () {
     for (final path in const [
       'lib/src/components/common/base/widget_props.dart',
@@ -28,7 +28,7 @@ void main() {
     }
   });
 
-  test('R1, R10(1), co01_03/us01/fr04: the caret forwards no state, '
+  test('the caret forwards no state, '
       'feedback tone, loading value, or window size', () {
     final source = File('lib/src/components/common/utility/caret.dart')
         .readAsStringSync();
@@ -42,7 +42,7 @@ void main() {
     }
   });
 
-  test('fo03/us06/fr01/e05: (j), base s03 INV-21, the ring reads no '
+  test('the ring reads no '
       'styles-map entry', () {
     final source = File('lib/src/components/common/utility/focus_border.dart')
         .readAsStringSync();
@@ -51,7 +51,7 @@ void main() {
     expect(source, contains('debugCheckNoComponentStyle('));
   });
 
-  test('fo03/us06/fr01/e05: (j), caret s03 INV-14, the caret reads no '
+  test('the caret reads no '
       'styles-map entry', () {
     final source = File('lib/src/components/common/utility/caret.dart')
         .readAsStringSync();
@@ -60,7 +60,7 @@ void main() {
     expect(source, contains('debugCheckNoComponentStyle('));
   });
 
-  test('R1, (g): NestedScrollViewLayout takes no scrollFocusStyle, since its '
+  test('NestedScrollViewLayout takes no scrollFocusStyle, since its '
       'box is never focusable and shows no ring', () {
     expect(
       File('lib/src/components/common/layout/nested_scroll_view_layout.dart')

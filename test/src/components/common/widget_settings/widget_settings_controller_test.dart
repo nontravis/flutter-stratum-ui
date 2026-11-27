@@ -14,17 +14,16 @@ import 'support/setting_controller_contract.dart';
 
 void main() {
   settingControllerContract(
-    'fo10/us06/fr02/e01',
     'memory',
     (seed) => StratumMemorySettingStore(values: seed),
   );
-  settingControllerContract('fo10/us06/fr01/e01', 'shared_preferences', (seed) {
+  settingControllerContract('shared_preferences', (seed) {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData(seed);
     return StratumSharedPreferencesSettingStore();
   });
 
-  test('fo10/us05/s1: fo10/us05/fr01/e01: reset-all keeps the host key and '
+  test('reset-all keeps the host key and '
       'another user', () async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({
@@ -44,7 +43,7 @@ void main() {
     });
   });
 
-  test('fo10/us05/fr01/e02: reset by id clears only that id', () async {
+  test('reset by id clears only that id', () async {
     final backing = StratumMemorySettingStore(
       values: {
         'stratum/d/stratum.page_layout/g/left_width': 400.0,
@@ -62,7 +61,7 @@ void main() {
     });
   });
 
-  test('fo10/us05/fr01/e03: reset by type clears only that type', () async {
+  test('reset by type clears only that type', () async {
     final backing = StratumMemorySettingStore(
       values: {
         'stratum/d/stratum.page_layout/g/left_width': 400.0,
@@ -79,24 +78,21 @@ void main() {
     expect(backing.values, {'stratum/d/acme.inbox/g/unread_only': true});
   });
 
-  test(
-    'fo10/us02/fr01/e03: the global part and an id part stay apart',
-    () async {
-      final settings = await StratumWidgetSettingsController.preload(
-        store: StratumMemorySettingStore(),
-      );
-      final box = settings.box('acme.inbox');
+  test('the global part and an id part stay apart', () async {
+    final settings = await StratumWidgetSettingsController.preload(
+      store: StratumMemorySettingStore(),
+    );
+    final box = settings.box('acme.inbox');
 
-      await box.global.setDouble('w', 1);
-      expect(box.id('mail').getDouble('w'), isNull);
+    await box.global.setDouble('w', 1);
+    expect(box.id('mail').getDouble('w'), isNull);
 
-      await box.id('mail').setDouble('w', 2);
-      expect(box.global.getDouble('w'), 1);
-      expect(box.id('mail').getDouble('w'), 2);
-    },
-  );
+    await box.id('mail').setDouble('w', 2);
+    expect(box.global.getDouble('w'), 1);
+    expect(box.id('mail').getDouble('w'), 2);
+  });
 
-  test('RF2: fo10/us02/fr03/e02: a whole number reads as a double', () async {
+  test('a whole number reads as a double', () async {
     final settings = await StratumWidgetSettingsController.preload(
       store: StratumMemorySettingStore(
         values: {'stratum/d/acme.inbox/g/w': 400},
@@ -110,7 +106,7 @@ void main() {
     expect(part.getInt('w'), isNull);
   });
 
-  test('fo10/us03/fr03/e01: a failed write keeps the session value and '
+  test('a failed write keeps the session value and '
       'reports once', () async {
     final reported = captureErrorReports();
     final store = CountingSettingStore();
@@ -126,7 +122,7 @@ void main() {
     expect(reported.single.library, 'flutter_stratum_ui');
   });
 
-  test('fo10/us03/s2: fo10/us03/fr03/e02: a failed read at load gives '
+  test('a failed read at load gives '
       'defaults and one report', () async {
     final reported = captureErrorReports();
     final store = CountingSettingStore({'stratum/d/acme.inbox/g/w': 1.0})
@@ -141,7 +137,7 @@ void main() {
     expect(reported, hasLength(1));
   });
 
-  test('fo10/us06/s2: fo10/us06/fr01/e02: no platform store gives defaults '
+  test('no platform store gives defaults '
       'and one report', () async {
     final reported = captureErrorReports();
     SharedPreferencesAsyncPlatform.instance = null;
@@ -152,7 +148,7 @@ void main() {
     expect(reported.single.exception, isA<StateError>());
   });
 
-  test('fo10/us05/s2: fo10/us05/fr01/e04: a failed removal keeps the reset '
+  test('a failed removal keeps the reset '
       'and reports once', () async {
     final reported = captureErrorReports();
     final store = CountingSettingStore({'stratum/d/acme.inbox/g/w': 1.0});
@@ -167,7 +163,7 @@ void main() {
     expect(reported, hasLength(1));
   });
 
-  test('fo10/us03/fr02/e01: a read before load fails a debug assert', () {
+  test('a read before load fails a debug assert', () {
     final settings = StratumWidgetSettingsController(
       store: StratumMemorySettingStore(),
     );
@@ -184,7 +180,7 @@ void main() {
     );
   });
 
-  test('fo10/us02/fr03: an equal write neither notifies nor writes', () async {
+  test('an equal write neither notifies nor writes', () async {
     final store = CountingSettingStore();
     final settings = await StratumWidgetSettingsController.preload(
       store: store,
@@ -200,7 +196,7 @@ void main() {
     expect(notifies, 1);
   });
 
-  test('fo10/us02/fr03: the cache holds a list by an unmodifiable copy, so a '
+  test('the cache holds a list by an unmodifiable copy, so a '
       'caller never aliases it', () async {
     final backing = StratumMemorySettingStore();
     final settings = await StratumWidgetSettingsController.preload(
@@ -224,7 +220,7 @@ void main() {
     expect(backing.values['stratum/d/acme.inbox/g/tags'], ['a', 'b']);
   });
 
-  test('fo10/us03/fr01: load() memoizes so a concurrent call never reverts a '
+  test('load() memoizes so a concurrent call never reverts a '
       'write made meanwhile', () async {
     final store = CountingSettingStore({'stratum/d/acme.inbox/g/w': 1.0});
     final hold1 = store.holdNextRead();
@@ -248,22 +244,19 @@ void main() {
     await writing;
   });
 
-  test(
-    'fo10/us02/fr04: a write marks exactly its logical key changed',
-    () async {
-      final settings = await StratumWidgetSettingsController.preload(
-        store: StratumMemorySettingStore(),
-      );
-      Set<String>? changed;
-      settings.addListener(() => changed = settings.changedKeys);
+  test('a write marks exactly its logical key changed', () async {
+    final settings = await StratumWidgetSettingsController.preload(
+      store: StratumMemorySettingStore(),
+    );
+    Set<String>? changed;
+    settings.addListener(() => changed = settings.changedKeys);
 
-      await settings.box('acme.inbox').global.setDouble('w', 1);
+    await settings.box('acme.inbox').global.setDouble('w', 1);
 
-      expect(changed, {'acme.inbox/g/w'});
-    },
-  );
+    expect(changed, {'acme.inbox/g/w'});
+  });
 
-  test('fo10/us02/fr01: a write pending at dispose notifies nothing and '
+  test('a write pending at dispose notifies nothing and '
       'throws nothing', () async {
     final settings = await StratumWidgetSettingsController.preload(
       store: StratumMemorySettingStore(),
@@ -279,18 +272,15 @@ void main() {
     expect(notifies, 0);
   });
 
-  test(
-    'fo10/us05/fr01: a reset after a write removes it from the store',
-    () async {
-      final backing = StratumMemorySettingStore();
-      final settings = await StratumWidgetSettingsController.preload(
-        store: backing,
-      );
+  test('a reset after a write removes it from the store', () async {
+    final backing = StratumMemorySettingStore();
+    final settings = await StratumWidgetSettingsController.preload(
+      store: backing,
+    );
 
-      unawaited(settings.box('acme.inbox').global.setDouble('w', 1));
-      await settings.resetAll();
+    unawaited(settings.box('acme.inbox').global.setDouble('w', 1));
+    await settings.resetAll();
 
-      expect(backing.values, isEmpty);
-    },
-  );
+    expect(backing.values, isEmpty);
+  });
 }

@@ -29,7 +29,7 @@ class _StatelessProbe extends StratumStatelessWidget {
   });
 
   /// The probe's own instance style, declared on the component as every
-  /// component that takes one declares it (FO-08 US-01 FR-01 E04).
+  /// component that takes one declares it.
   final WidgetStyle? customStyle;
 
   @override
@@ -49,7 +49,7 @@ class _StatefulProbeState extends State<_StatefulProbe> {
 }
 
 /// Overrides [StratumWidgetProps.resolveTheme] to prove [resolveDefaultSize]
-/// reads through it (FO-08 US-01 FR-02).
+/// reads through it.
 class _StatelessThemeOverrideProbe extends StratumStatelessWidget {
   const new({required this.overrideTheme});
 
@@ -196,7 +196,7 @@ Future<List<WidgetSize>> _pumpSized(
 }
 
 void main() {
-  test('fo08/us01/fr01: StratumStatelessWidget holds the eight shared props '
+  test('StratumStatelessWidget holds the eight shared props '
       'at their defaults', () {
     expect(_props(const _StatelessProbe()), [
       null,
@@ -232,20 +232,17 @@ void main() {
       expect(size, WidgetSize.small);
     });
 
-    testWidgets(
-      'fo08/us01/fr02/e04: a dark themeMode reads the dark default size',
-      (tester) async {
-        final size = await _readInBuild(
-          tester,
-          const _StatelessProbe(themeMode: ThemeMode.dark).resolveDefaultSize,
-          wrap: _themed,
-        );
+    testWidgets('a dark themeMode reads the dark default size', (tester) async {
+      final size = await _readInBuild(
+        tester,
+        const _StatelessProbe(themeMode: ThemeMode.dark).resolveDefaultSize,
+        wrap: _themed,
+      );
 
-        expect(size, WidgetSize.large);
-      },
-    );
+      expect(size, WidgetSize.large);
+    });
 
-    testWidgets('fo08/us01/fr02: a subclass that overrides resolveTheme sets '
+    testWidgets('a subclass that overrides resolveTheme sets '
         'the default size', (tester) async {
       final override = fakeTheme.copyWith(
         defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
@@ -265,15 +262,10 @@ void main() {
   group('resolveDefaultSize per window size', () {
     final data = _sizedData('{ mobile: medium, desktop: large }');
     final cases = <(String, double, double, WidgetSize)>[
-      ('fo03/us15/s1, fo03/us15/fr01: desktop', 1300, 800, WidgetSize.large),
-      (
-        'fo03/us15/s2, fo03/us15/fr01/e01: tablet',
-        900,
-        1000,
-        WidgetSize.medium,
-      ),
-      ('fo03/us15/s3, fo03/us15/fr01/e02: watch', 200, 200, WidgetSize.medium),
-      ('fo03/us15/fr01/e03: big desktop', 1700, 900, WidgetSize.large),
+      ('desktop', 1300, 800, WidgetSize.large),
+      ('tablet', 900, 1000, WidgetSize.medium),
+      ('watch', 200, 200, WidgetSize.medium),
+      ('big desktop', 1700, 900, WidgetSize.large),
     ];
     for (final (name, width, height, expected) in cases) {
       testWidgets('$name gives $expected', (tester) async {
@@ -285,7 +277,7 @@ void main() {
       });
     }
 
-    testWidgets('fo03/us15/fr01/e04: a single default size reads no '
+    testWidgets('a single default size reads no '
         'WindowSizeScope and does not throw', (tester) async {
       final sizes = await _pumpSized(
         tester,
@@ -298,7 +290,7 @@ void main() {
       expect(sizes, [WidgetSize.small]);
     });
 
-    testWidgets('fo03/us15/s4, fo03/us15/fr01/e05: a passed size wins on '
+    testWidgets('a passed size wins on '
         'desktop', (tester) async {
       _setView(tester, 1300, 800);
 
@@ -323,7 +315,7 @@ void main() {
       expect(sizes, [WidgetSize.medium]);
     });
 
-    testWidgets('fo03/us15/fr01/e06: a resize from 1100 to 1300 px wide '
+    testWidgets('a resize from 1100 to 1300 px wide '
         'rebuilds the probe once, at large', (tester) async {
       _setView(tester, 1100, 800);
       final sizes = await _pumpSized(tester, const _StatelessProbe(), data);
@@ -394,7 +386,7 @@ void main() {
       dropShadow: [BoxShadow(blurRadius: 4)],
     );
 
-    testWidgets('fo08/us02/fr01/e01: returns the defaults when the instance '
+    testWidgets('returns the defaults when the instance '
         'style is null', (tester) async {
       const probe = _StatelessProbe();
       final style = await _readInBuild(
@@ -405,7 +397,7 @@ void main() {
       expect(style, same(defaults));
     });
 
-    testWidgets('fo08/us02/fr01: applies each non-null field of the instance '
+    testWidgets('applies each non-null field of the instance '
         'style the component passes in over the defaults', (tester) async {
       const probe = _StatelessProbe(customStyle: WidgetStyle(opacity: 1));
       final style = await _readInBuild(
@@ -418,7 +410,7 @@ void main() {
       expect(style.dropShadow, defaults.dropShadow);
     });
 
-    testWidgets('fo08/us02/fr01: an empty shadow list in the instance style '
+    testWidgets('an empty shadow list in the instance style '
         'clears the default shadows', (tester) async {
       const probe = _StatelessProbe(customStyle: WidgetStyle(dropShadow: []));
       final style = await _readInBuild(
@@ -517,7 +509,7 @@ void main() {
   });
 
   group('resolveColor', () {
-    testWidgets('fo08/us01/fr03/e01: a null color gives the fallback and reads '
+    testWidgets('a null color gives the fallback and reads '
         'no theme', (tester) async {
       final color = await _readInBuild(
         tester,
@@ -528,7 +520,7 @@ void main() {
       expect(color, _fallback);
     });
 
-    testWidgets('fo08/us01/fr03/e01: StratumStatefulWidget with a null color '
+    testWidgets('StratumStatefulWidget with a null color '
         'gives the fallback and reads no theme', (tester) async {
       final color = await _readInBuild(
         tester,
@@ -539,88 +531,76 @@ void main() {
       expect(color, _fallback);
     });
 
-    testWidgets(
-      'fo08/us01/fr03/e02, fo08/us01/s5: blue in the icon group gives the '
-      "theme's icon.color.blue",
-      (tester) async {
+    testWidgets('blue in the icon group gives the '
+        "theme's icon.color.blue", (tester) async {
+      final color = await _readInBuild(
+        tester,
+        (context) =>
+            const _StatelessProbe(color: ColorEnum.blue)
+                .resolveColor(context, _icon, _fallback),
+        wrap: _themed,
+      );
+
+      expect(color, _light.color.icon.color.blue);
+    });
+
+    testWidgets('red, which the icon group lacks, '
+        'gives the fallback', (tester) async {
+      final color = await _readInBuild(
+        tester,
+        (context) =>
+            const _StatelessProbe(color: ColorEnum.red)
+                .resolveColor(context, _icon, _fallback),
+        wrap: _themed,
+      );
+
+      expect(color, _fallback);
+    });
+
+    testWidgets('a group that gains a name resolves it with '
+        'no change to the resolver', (tester) async {
+      final color = await _readInBuild(
+        tester,
+        (context) =>
+            const _StatelessProbe(color: ColorEnum.red)
+                .resolveColor(context, (_) => const _RedOnly(), _fallback),
+        wrap: _themed,
+      );
+
+      expect(color, _RedOnly.red);
+    });
+
+    testWidgets('each group answers from its own tokens: gray in '
+        'background and border, the fallback in icon and text', (tester) async {
+      final groups =
+          <
+            String,
+            (StratumColorEnumTokens Function(StratumColorTokens), Color)
+          >{
+            'background': (
+              (c) => c.background.color,
+              _light.color.background.color.gray,
+            ),
+            'border': ((c) => c.border.color, _light.color.border.color.gray),
+            'icon': (_icon, _fallback),
+            'text': ((c) => c.text.color, _fallback),
+          };
+
+      for (final MapEntry(key: name, value: (group, expected))
+          in groups.entries) {
         final color = await _readInBuild(
           tester,
           (context) =>
-              const _StatelessProbe(color: ColorEnum.blue)
-                  .resolveColor(context, _icon, _fallback),
+              const _StatelessProbe(color: ColorEnum.gray)
+                  .resolveColor(context, group, _fallback),
           wrap: _themed,
         );
 
-        expect(color, _light.color.icon.color.blue);
-      },
-    );
+        expect(color, expected, reason: name);
+      }
+    });
 
-    testWidgets(
-      'fo08/us01/fr03/e03, fo08/us01/s6: red, which the icon group lacks, '
-      'gives the fallback',
-      (tester) async {
-        final color = await _readInBuild(
-          tester,
-          (context) =>
-              const _StatelessProbe(color: ColorEnum.red)
-                  .resolveColor(context, _icon, _fallback),
-          wrap: _themed,
-        );
-
-        expect(color, _fallback);
-      },
-    );
-
-    testWidgets(
-      'fo08/us01/fr03/e04: a group that gains a name resolves it with '
-      'no change to the resolver',
-      (tester) async {
-        final color = await _readInBuild(
-          tester,
-          (context) =>
-              const _StatelessProbe(color: ColorEnum.red)
-                  .resolveColor(context, (_) => const _RedOnly(), _fallback),
-          wrap: _themed,
-        );
-
-        expect(color, _RedOnly.red);
-      },
-    );
-
-    testWidgets(
-      'fo08/us01/fr03: each group answers from its own tokens: gray in '
-      'background and border, the fallback in icon and text',
-      (tester) async {
-        final groups =
-            <
-              String,
-              (StratumColorEnumTokens Function(StratumColorTokens), Color)
-            >{
-              'background': (
-                (c) => c.background.color,
-                _light.color.background.color.gray,
-              ),
-              'border': ((c) => c.border.color, _light.color.border.color.gray),
-              'icon': (_icon, _fallback),
-              'text': ((c) => c.text.color, _fallback),
-            };
-
-        for (final MapEntry(key: name, value: (group, expected))
-            in groups.entries) {
-          final color = await _readInBuild(
-            tester,
-            (context) =>
-                const _StatelessProbe(color: ColorEnum.gray)
-                    .resolveColor(context, group, _fallback),
-            wrap: _themed,
-          );
-
-          expect(color, expected, reason: name);
-        }
-      },
-    );
-
-    testWidgets("fo08/us01/fr03: the component's themeMode picks the dark "
+    testWidgets("the component's themeMode picks the dark "
         'token', (tester) async {
       final color = await _readInBuild(
         tester,
@@ -640,20 +620,19 @@ void main() {
       expect(color, dark);
     });
 
-    testWidgets(
-      'fo08/us01/fr03: StratumStatefulWidget resolves the same token',
-      (tester) async {
-        final color = await _readInBuild(
-          tester,
-          (context) =>
-              const _StatefulProbe(color: ColorEnum.blue)
-                  .resolveColor(context, _icon, _fallback),
-          wrap: _themed,
-        );
+    testWidgets('StratumStatefulWidget resolves the same token', (
+      tester,
+    ) async {
+      final color = await _readInBuild(
+        tester,
+        (context) =>
+            const _StatefulProbe(color: ColorEnum.blue)
+                .resolveColor(context, _icon, _fallback),
+        wrap: _themed,
+      );
 
-        expect(color, _light.color.icon.color.blue);
-      },
-    );
+      expect(color, _light.color.icon.color.blue);
+    });
   });
 
   group('StratumStatefulWidget', () {
@@ -683,7 +662,7 @@ void main() {
       },
     );
 
-    testWidgets('fo08/us01/fr02: a subclass that overrides resolveTheme sets '
+    testWidgets('a subclass that overrides resolveTheme sets '
         'the default size', (tester) async {
       final override = fakeTheme.copyWith(
         defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
