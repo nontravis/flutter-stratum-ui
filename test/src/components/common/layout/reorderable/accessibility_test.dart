@@ -1111,9 +1111,19 @@ void main() {
         harnessOf(tester).remove(100);
       }
       await tester.pump();
+      // The item's size and its place in the list's own extent, so the
+      // reveal scroll that follows a move does not move the probe.
+      final probed = find.byKey(ValueKey(move ? 100 : 101));
+      final scroll = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      Rect inContent() =>
+          tester.getRect(probed).shift(Offset(0, scroll.pixels));
+      final afterOnePump = inContent();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(inContent(), afterOnePump);
       handle.dispose();
     }, variant: reducedOps);
 
@@ -1828,19 +1838,17 @@ void main() {
 
       expect(statesOf(tester, 100), [same(state)]);
       expect(state.expanded, isTrue);
+
+      await tester.pumpWidget(host(reduced: true));
+      final item = find.byKey(const ValueKey(100));
+      final afterOnePump = tester.getRect(item);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(item), afterOnePump);
       handle.dispose();
     });
   });
 
   group('ReorderableListViewLayout accessibility gate', () {
-    // Contrast and labels n/a: the list draws no text and owns no tap target;
-    // its own node takes focus only, and each item's node carries move
-    // actions, not a tap; the app's items own their text and taps.
-    // Target size n/a: the list's own stop takes no pointer tap, the drag
-    // handle is the app's, and the long-press target is the app's item.
-    // Theme look and custom style n/a: a layout primitive, not a component
-    // (the reason container_layout_builder_test.dart gives).
-
     void useTraditionalHighlight() {
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.alwaysTraditional;
@@ -2142,6 +2150,26 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(ringColor(tester).a, greaterThan(0));
+        late RRect outer;
+        late RRect inner;
+        expect(
+          tester.renderObject(
+            find
+                .descendant(
+                  of: find.byType(StratumFocusBorder),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          ),
+          paints..something((method, arguments) {
+            if (method != #drawDRRect) return false;
+            outer = arguments[0] as RRect;
+            inner = arguments[1] as RRect;
+            return true;
+          }),
+        );
+        expect(inner.width, lessThan(outer.width));
+        expect(inner.height, lessThan(outer.height));
       },
     );
 
@@ -2176,15 +2204,6 @@ void main() {
     });
 
     group('item root', () {
-      // Item root build gate rows: keyboard and focus, target size, screen
-      // reader, color-only meaning, and pointer and drag below. Contrast and
-      // labels and contrast in every theme n/a: the join paints nothing; the
-      // surface's overlay and ring tokens are unchanged. Reduced motion n/a:
-      // the join runs no animation; it moves semantics flags between nodes
-      // only. Text scale n/a: the join adds and resizes no text; the row's
-      // text is the caller's child. Theme look and custom style n/a:
-      // semantics-only change, no look or style changes.
-
       tearDown(() {
         _rootLog.clear();
         _RootListState.ids = [0, 1, 2, 3, 4];

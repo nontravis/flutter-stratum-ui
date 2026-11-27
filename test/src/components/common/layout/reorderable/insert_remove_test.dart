@@ -2788,6 +2788,7 @@ void main() {
 
       await tester.pumpWidget(list(2));
 
+      expect(tester.takeException(), isNull);
       expect(offsetBetween(tester, 0, 1), 40);
     });
 
