@@ -27,9 +27,8 @@ Object? _pageOf(WidgetTester tester, Finder finder) =>
 
 void main() {
   testWidgets(
-    "f01/us10/fr01, f01/us10/fr01/e04: the page shows the tab bar, the theme's "
-    'transition and the nineteen types to pick, and checks 1 to 3, each '
-    'naming its step and its result',
+    "the page shows the tab bar, the theme's transition and the nineteen "
+    'types to pick, and checks 1 to 3, each naming its step and its result',
     (tester) async {
       await _start(tester);
 
@@ -57,7 +56,7 @@ void main() {
     },
   );
 
-  testWidgets("f01/us10/fr01: the tabs switch the shell's pages while the tab "
+  testWidgets("the tabs switch the shell's pages while the tab "
       'bar stays where it is', (tester) async {
     await _start(tester);
     final bar = tester.getTopLeft(_tabBar);
@@ -73,9 +72,8 @@ void main() {
   });
 
   testWidgets(
-    "f01/us10/s1, f01/us10/fr01/e01, f01/us10/fr01/e03: with the theme's "
-    'transition the page opens inside the shell as a plain Material page '
-    'while the tab bar stays where it is',
+    "with the theme's transition the page opens inside the shell as a plain "
+    'Material page while the tab bar stays where it is',
     (tester) async {
       await _start(tester);
       final bar = tester.getTopLeft(_tabBar);
@@ -94,9 +92,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us10/s2, f01/us10/fr01/e02: a picked transition opens the page '
-    'inside the shell as a StratumTransitionPage of that type while the '
-    'tab bar stays where it is',
+    'a picked transition opens the page inside the shell as a '
+    'StratumTransitionPage of that type while the tab bar stays where it is',
     (tester) async {
       await _start(tester);
       await _tap(tester, 'pick-rightToLeftJoined');
@@ -121,7 +118,7 @@ void main() {
     },
   );
 
-  testWidgets('f01/us10/s3: the full-screen page covers the shell, its tab bar '
+  testWidgets('the full-screen page covers the shell, its tab bar '
       'included, and the page inside the shell moves only with the shell', (
     tester,
   ) async {
@@ -144,7 +141,7 @@ void main() {
     expect(_inside, findsNothing);
   });
 
-  testWidgets('f01/us10/s4: back closes the opened page with its transition, '
+  testWidgets('back closes the opened page with its transition, '
       'and the page under it shows again', (tester) async {
     await _start(tester);
     await _tap(tester, 'openInside');

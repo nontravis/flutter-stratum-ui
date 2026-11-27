@@ -25,52 +25,46 @@ void main() {
 
   tearDown(() => debugStratumWebViewPlatformFactory = null);
 
-  testWidgets(
-    'f01/us01/fr01/e05: urlAddress unset, the URL tab loads https://flutter.dev',
-    (tester) async {
-      await tester.pumpWidget(const StratumWebViewExampleApp());
+  testWidgets('urlAddress unset, the URL tab loads https://flutter.dev', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const StratumWebViewExampleApp());
 
-      expect(
-        created.expand((fake) => fake.loads),
+    expect(
+      created.expand((fake) => fake.loads),
+      contains(StratumWebViewSource.url(Uri.parse('https://flutter.dev'))),
+    );
+  });
+
+  testWidgets('urlAddress set, the URL tab loads it instead', (tester) async {
+    final address = Uri.parse('http://127.0.0.1:9999/ok');
+
+    await tester.pumpWidget(StratumWebViewExampleApp(urlAddress: address));
+
+    final loads = created.expand((fake) => fake.loads);
+    expect(loads, contains(StratumWebViewSource.url(address)));
+    expect(
+      loads,
+      isNot(
         contains(StratumWebViewSource.url(Uri.parse('https://flutter.dev'))),
-      );
-    },
-  );
+      ),
+    );
+  });
 
-  testWidgets(
-    'f01/us01/fr01/e05: urlAddress set, the URL tab loads it instead',
-    (tester) async {
-      final address = Uri.parse('http://127.0.0.1:9999/ok');
+  testWidgets('tapping the app bar button with the speed icon and tooltip '
+      '"Performance overlay" flips showPerformanceOverlay from false to true', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const StratumWebViewExampleApp());
 
-      await tester.pumpWidget(StratumWebViewExampleApp(urlAddress: address));
+    MaterialApp app() => tester.widget(find.byType(MaterialApp));
+    expect(app().showPerformanceOverlay, isFalse);
 
-      final loads = created.expand((fake) => fake.loads);
-      expect(loads, contains(StratumWebViewSource.url(address)));
-      expect(
-        loads,
-        isNot(
-          contains(StratumWebViewSource.url(Uri.parse('https://flutter.dev'))),
-        ),
-      );
-    },
-  );
+    await tester.tap(find.byTooltip('Performance overlay'));
+    await tester.pump();
 
-  testWidgets(
-    'f01/us02/s1, f01/us02/fr01: tapping the app bar button with the speed '
-    'icon and tooltip "Performance overlay" flips showPerformanceOverlay '
-    'from false to true',
-    (tester) async {
-      await tester.pumpWidget(const StratumWebViewExampleApp());
-
-      MaterialApp app() => tester.widget(find.byType(MaterialApp));
-      expect(app().showPerformanceOverlay, isFalse);
-
-      await tester.tap(find.byTooltip('Performance overlay'));
-      await tester.pump();
-
-      expect(app().showPerformanceOverlay, isTrue);
-    },
-  );
+    expect(app().showPerformanceOverlay, isTrue);
+  });
 }
 
 /// Records every source a controller loads; `buildView` and the other calls

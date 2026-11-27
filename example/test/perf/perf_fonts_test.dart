@@ -14,8 +14,8 @@ void main() {
   setUpAll(loadPerfTheme);
 
   // Italic recipes stay out: the example bundles no italic file, and an
-  // italic face loads on first use (FO-03 US-05 FR-02 E07).
-  test('fo02/us08/fr02/e08, fo02/us08/fr02/e01, fo02/us08/s2: every type of '
+  // italic face loads on first use.
+  test('every type of '
       'the package default, with no weight and with each weight getter, mono '
       'too, and every Material text slot, loads only Google font files the '
       'example bundles, with fetching off', () async {

@@ -65,7 +65,10 @@ void main() {
       final renamed = renameAll(_row, {'RowLayout'});
       expect(renamed, contains('[GestureRowLayout]'));
       expect(renamed, contains('class _RowLayoutState {}'));
-      expect(renamed, contains("import 'package:flutter_stratum_ui/src/src.dart';"));
+      expect(
+        renamed,
+        contains("import 'package:flutter_stratum_ui/src/src.dart';"),
+      );
       expect(
         renameAll(_box, {'AnimatedStyledBox'}),
         contains('class _AnimatedStyledBoxState {}'),
@@ -82,7 +85,7 @@ void main() {
       },
     );
 
-    test('f02/us01/s1, f02/us01/fr01: writes one file per source and a '
+    test('writes one file per source and a '
         'barrel that exports them', () {
       expect(files.keys, [
         'row_layout.dart',
@@ -109,7 +112,9 @@ void main() {
       );
       expect(
         row.indexOf("import 'baseline.dart';"),
-        lessThan(row.indexOf("import 'package:flutter_stratum_ui/src/src.dart';")),
+        lessThan(
+          row.indexOf("import 'package:flutter_stratum_ui/src/src.dart';"),
+        ),
       );
       expect(row, contains('const BaselineAnimatedStyledBox()'));
     });
@@ -153,9 +158,15 @@ void main() {
         },
       );
       final box = withSibling['box_layout.dart']!;
-      expect(box, isNot(contains('package:flutter_stratum_ui/a/row_layout.dart')));
+      expect(
+        box,
+        isNot(contains('package:flutter_stratum_ui/a/row_layout.dart')),
+      );
       expect(RegExp("import 'row_layout.dart';").allMatches(box).length, 1);
-      expect(box, contains("import 'package:flutter_stratum_ui/src/src.dart';"));
+      expect(
+        box,
+        contains("import 'package:flutter_stratum_ui/src/src.dart';"),
+      );
       expect(
         box,
         contains(

@@ -101,9 +101,8 @@ void main() {
   });
 
   testWidgets(
-    'f01/us13/fr01, f01/us13/fr01/e01: shows the app bar, the seven checks in '
-    'page order, each with its steps and a sourced Expected speech line, and '
-    'an empty log',
+    'shows the app bar, the seven checks in page order, each with its steps '
+    'and a sourced Expected speech line, and an empty log',
     (tester) async {
       await _pumpDemo(tester);
       expect(find.text('Screen reader checks'), findsOneWidget);
@@ -125,8 +124,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/fr01/e02: on a Thai device the app resolves Thai for the '
-    'built-in labels while the page text stays English',
+    'on a Thai device the app resolves Thai for the built-in labels while '
+    'the page text stays English',
     (tester) async {
       tester.platformDispatcher.localeTestValue = const Locale('th');
       tester.platformDispatcher.localesTestValue = const [Locale('th')];
@@ -143,30 +142,23 @@ void main() {
     },
   );
 
-  test(
-    'f01/us13/fr01/e03: the page imports Stratum only through its barrel',
-    () {
-      final imports = File('lib/screen_reader_demo.dart')
-          .readAsLinesSync()
-          .where((line) => line.startsWith('import '));
-      expect(
-        imports,
-        contains(
-          "import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';",
-        ),
-      );
-      expect(
-        imports.where(
-          (line) => line.contains('package:flutter_stratum_ui/src/'),
-        ),
-        isEmpty,
-      );
-    },
-  );
+  test('the page imports Stratum only through its barrel', () {
+    final imports = File('lib/screen_reader_demo.dart')
+        .readAsLinesSync()
+        .where((line) => line.startsWith('import '));
+    expect(
+      imports,
+      contains("import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';"),
+    );
+    expect(
+      imports.where((line) => line.contains('package:flutter_stratum_ui/src/')),
+      isEmpty,
+    );
+  });
 
   testWidgets(
-    'f01/us13/s1, f01/us13/fr01: each row offers only its valid moves, and '
-    'moving Item 3 down speaks Moved to position 4 of 6',
+    'each row offers only its valid moves, and moving Item 3 down speaks '
+    'Moved to position 4 of 6',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -199,8 +191,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s1, f01/us13/fr01: a row that takes a tap reads at one stop as '
-    'a button with its moves, and activating Item 2 logs it',
+    'a row that takes a tap reads at one stop as a button with its moves, '
+    'and activating Item 2 logs it',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -225,8 +217,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s1, f01/us13/fr01: the disabled row reads at one stop as a '
-    'dimmed button with its valid moves and no tap',
+    'the disabled row reads at one stop as a dimmed button with its valid '
+    'moves and no tap',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -246,8 +238,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s1, f01/us13/fr01/e07: Alt+Up on the first row speaks Already '
-    'at the start of the list and moves nothing',
+    'Alt+Up on the first row speaks Already at the start of the list and '
+    'moves nothing',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -276,8 +268,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s2, f01/us13/fr01: Open modal shows a route named Dialog over a '
-    'Dismiss scrim with the page hidden, and Esc returns focus to Open modal',
+    'Open modal shows a route named Dialog over a Dismiss scrim with the '
+    'page hidden, and Esc returns focus to Open modal',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -303,9 +295,7 @@ void main() {
     },
   );
 
-  testWidgets('f01/us13/fr01: on Linux the modal scrim reads nothing', (
-    tester,
-  ) async {
+  testWidgets('on Linux the modal scrim reads nothing', (tester) async {
     final handle = tester.ensureSemantics();
     await _pumpDemo(tester);
     await _show(tester, find.text('Open modal'));
@@ -317,8 +307,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
-    'f01/us13/fr01/e02: on a Thai device the modal reads the Thai built-in '
-    'dialog label',
+    'on a Thai device the modal reads the Thai built-in dialog label',
     (tester) async {
       tester.platformDispatcher.localeTestValue = const Locale('th');
       tester.platformDispatcher.localesTestValue = const [Locale('th')];
@@ -335,8 +324,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s3, f01/us13/fr01: the menu button opens a route named '
-    'Navigation menu over a Dismiss scrim with the page hidden; Esc closes it',
+    'the menu button opens a route named Navigation menu over a Dismiss '
+    'scrim with the page hidden; Esc closes it',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -364,8 +353,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s8, f01/us13/fr01/e04: at 1600 logical px wide the start pane '
-    'sits inline and the menu button opens nothing',
+    'at 1600 logical px wide the start pane sits inline and the menu button '
+    'opens nothing',
     (tester) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1;
@@ -385,22 +374,20 @@ void main() {
     },
   );
 
-  testWidgets(
-    'f01/us13/fr01/e04: at 1599 logical px wide the menu button opens the '
-    'drawer',
-    (tester) async {
-      tester.view.physicalSize = const Size(1599, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await _pumpDemo(tester);
-      await _show(tester, find.byTooltip('Open the drawer'));
-      await tester.tap(find.byTooltip('Open the drawer'));
-      await tester.pumpAndSettle();
-      expect(find.text('Log: Drawer opened'), findsOneWidget);
-    },
-  );
+  testWidgets('at 1599 logical px wide the menu button opens the drawer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1599, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpDemo(tester);
+    await _show(tester, find.byTooltip('Open the drawer'));
+    await tester.tap(find.byTooltip('Open the drawer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log: Drawer opened'), findsOneWidget);
+  });
 
-  test('f01/us13/fr01: the log keeps the last six demo actions', () {
+  test('the log keeps the last six demo actions', () {
     var log = const <String>[];
     for (var i = 1; i <= 7; i++) {
       log = appendToLog(log, 'a$i');
@@ -409,8 +396,8 @@ void main() {
   });
 
   testWidgets(
-    'f01/us13/s4, f01/us13/fr01: the divider is a slider labeled Resize '
-    'panes at 30%, and increase then decrease read the new percent',
+    'the divider is a slider labeled Resize panes at 30%, and increase then '
+    'decrease read the new percent',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -442,8 +429,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s5, f01/us13/fr01: Set the page loading for 5 s reads Loading '
-    'as a live region, takes no tap, and ends after 5 s',
+    'Set the page loading for 5 s reads Loading as a live region, takes no '
+    'tap, and ends after 5 s',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -470,8 +457,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s6, f01/us13/fr01: the required screen replaces the page as its '
-    'own route scope, and Back to the checks returns',
+    'the required screen replaces the page as its own route scope, and '
+    'Back to the checks returns',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -501,44 +488,41 @@ void main() {
     },
   );
 
-  testWidgets(
-    'f01/us13/s7, f01/us13/fr01/e06: the replayed splash reads Loading as a '
-    'live region with frames flowing, and the checks come back as they were',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await _pumpDemo(tester);
-      _moveAction(tester, 'Item 3', 'Move down');
-      await tester.pumpAndSettle();
+  testWidgets('the replayed splash reads Loading as a live region with frames '
+      'flowing, and the checks come back as they were', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pumpDemo(tester);
+    _moveAction(tester, 'Item 3', 'Move down');
+    await tester.pumpAndSettle();
 
-      await _show(tester, find.text('Show the splash for 5 s'));
-      await tester.tap(find.text('Show the splash for 5 s'));
-      await _pumpUntil(tester, find.semantics.byLabel('Loading'));
-      expect(
-        find.semantics.byLabel('Loading').evaluate().single,
-        isSemantics(label: 'Loading', isLiveRegion: true),
-      );
-      expect(tester.binding.sendFramesToEngine, isTrue);
+    await _show(tester, find.text('Show the splash for 5 s'));
+    await tester.tap(find.text('Show the splash for 5 s'));
+    await _pumpUntil(tester, find.semantics.byLabel('Loading'));
+    expect(
+      find.semantics.byLabel('Loading').evaluate().single,
+      isSemantics(label: 'Loading', isLiveRegion: true),
+    );
+    expect(tester.binding.sendFramesToEngine, isTrue);
 
-      await tester.pump(splashReplayHold);
-      await _pumpUntil(tester, find.text('Screen reader checks'));
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(find.text('Item 4')).dy,
-        lessThan(tester.getTopLeft(find.text('Item 3')).dy),
-      );
-      expect(
-        find.text(
-          'Log: Item 3 moved to position 4; Splash shown for 5 s; Splash done',
-        ),
-        findsOneWidget,
-      );
-      handle.dispose();
-    },
-  );
+    await tester.pump(splashReplayHold);
+    await _pumpUntil(tester, find.text('Screen reader checks'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Item 4')).dy,
+      lessThan(tester.getTopLeft(find.text('Item 3')).dy),
+    );
+    expect(
+      find.text(
+        'Log: Item 3 moved to position 4; Splash shown for 5 s; Splash done',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 
   testWidgets(
-    'f01/us13/s6, f01/us13/fr01/e05: the optional dialog is read alone, Later '
-    'closes it, and a second press opens it again',
+    'the optional dialog is read alone, Later closes it, and a second press '
+    'opens it again',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -568,9 +552,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s6, f01/us13/fr01/e05, f01/us13/fr01/e06: the system back '
-    'route ends the gate like Later, so a splash replay does not reopen '
-    'the optional dialog',
+    'the system back route ends the gate like Later, so a splash replay '
+    'does not reopen the optional dialog',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);
@@ -596,8 +579,8 @@ void main() {
   );
 
   testWidgets(
-    'f01/us13/s6, f01/us13/fr01/e05, f01/us13/fr01/e06: Esc ends the gate '
-    'like Later, so a splash replay does not reopen the optional dialog',
+    'Esc ends the gate like Later, so a splash replay does not reopen the '
+    'optional dialog',
     (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpDemo(tester);

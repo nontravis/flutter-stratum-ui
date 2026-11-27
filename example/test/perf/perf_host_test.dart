@@ -50,7 +50,7 @@ void main() {
     );
   });
 
-  test('fo03/us05/fr02/e03: every bundled weight loads from the assets '
+  test('every bundled weight loads from the assets '
       'with fetching off', () async {
     for (final (family, weight, _) in _bundled) {
       GoogleFonts.getFont(family, fontWeight: weight);

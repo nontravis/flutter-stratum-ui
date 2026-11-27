@@ -15,7 +15,7 @@ const nullScene = 'S2-plain';
 
 /// S2-plain's blocks per run: at the start, before the first of
 /// [middleScenes], and at the end, after S5's cool-down, so the null gate
-/// sees drift across the whole run (phase 5 design, section 8.4).
+/// sees drift across the whole run.
 const nullBlocks = 3;
 
 /// The scenes before the first of which S2-plain's middle block runs.

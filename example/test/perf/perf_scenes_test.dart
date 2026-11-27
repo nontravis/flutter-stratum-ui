@@ -42,7 +42,7 @@ void main() {
   setUpAll(loadPerfTheme);
 
   group('perfScenes', () {
-    test('lists the scenes of spec section 9.1 in run order, the S2-plain '
+    test('lists the scenes in run order, the S2-plain '
         'null control first', () {
       expect(
         [for (final scene in perfScenes) scene.key],

@@ -77,7 +77,7 @@ List<Trace> _blocks(String scene, List<double> changes) {
   ];
 }
 
-/// The block changes of the phase 3 S4 RCA (12 values, median −10.1%).
+/// Twelve measured S4 block changes, median −10.1%.
 const _rcaS4 = [
   -46.1,
   -4.9,
@@ -94,7 +94,7 @@ const _rcaS4 = [
 ];
 
 /// A `Stdout` that buffers every write instead of reaching the real
-/// console, so `report f02/us02/fr06` can assert what `_writeReport`
+/// console, so the `report` test can assert what `_writeReport`
 /// prints without a real terminal. Only `write` carries the report text;
 /// the rest of the interface is present because `implements Stdout`
 /// demands it, not because the code under test calls it.
@@ -157,7 +157,7 @@ class _CapturingStdout implements Stdout {
 
 void main() {
   group('ciRank', () {
-    test('matches spec section 9.5', () {
+    test('ranks the interval bounds by run count, none below 6', () {
       expect(ciRank(5), isNull);
       expect(ciRank(6), 1);
       expect(ciRank(12), 3);
@@ -168,7 +168,7 @@ void main() {
   });
 
   group('medianInterval', () {
-    test('gives the RCA S4 interval', () {
+    test('gives the interval of twelve S4 block changes', () {
       expect(medianInterval(_rcaS4), (lower: -21.6, upper: -4.9));
     });
 
@@ -547,7 +547,7 @@ void main() {
       expect(result.text, contains('overall: INVALID'));
     });
 
-    test('f02/us02/s3, f02/us02/fr02: leaves an invalid run out and lists '
+    test('leaves an invalid run out and lists '
         'it with its reason', () {
       final result = judge(
         [
@@ -600,7 +600,7 @@ void main() {
       );
     });
 
-    test('f02/us02/fr03: gives each judged scene its verdict, S2-plain left '
+    test('gives each judged scene its verdict, S2-plain left '
         'out', () {
       final result = judge(
         [
@@ -625,7 +625,7 @@ void main() {
       expect(codeStateError(const {'r1': 'abc 111'}, 'abc 111'), isNull);
     });
 
-    test('f02/us02/fr05: refuses runs on another code state', () {
+    test('refuses runs on another code state', () {
       expect(
         codeStateError(const {'r1': 'abc 111', 'r2': 'abc 222'}, 'abc 111'),
         contains('r2'),
@@ -660,7 +660,7 @@ void main() {
   });
 
   group('one app', () {
-    test('f02/us02/fr01: builds one profile app for the runs and scenes '
+    test('builds one profile app for the runs and scenes '
         'of a call', () {
       expect(buildArgs(from: 13, runs: 12, scenes: const ['S2-plain', 'S4']), [
         'build',
@@ -857,54 +857,51 @@ void main() {
 
     Uint8List raw(String path) => Uint8List.fromList(utf8.encode(path));
 
-    test(
-      'f02/us02/fr06: report() prints one row per scene under a header to '
-      'stdout and writes the identical table to build/perf/abba/report.md',
-      () async {
-        final sandbox = Directory.systemTemp.createTempSync('abba-report');
-        addTearDown(() => sandbox.deleteSync(recursive: true));
-        addTearDown(() => exitCode = 0);
+    test('report() prints one row per scene under a header to stdout and '
+        'writes the identical table to build/perf/abba/report.md', () async {
+      final sandbox = Directory.systemTemp.createTempSync('abba-report');
+      addTearDown(() => sandbox.deleteSync(recursive: true));
+      addTearDown(() => exitCode = 0);
 
-        final summary = {
-          'average_frame_build_time_millis': 0.2,
-          '99th_percentile_frame_build_time_millis': 1,
-          '99th_percentile_frame_rasterizer_time_millis': 3,
-          'frame_begin_times': [for (var i = 0; i < 288; i++) i * 6940],
-        };
-        final console = _CapturingStdout();
+      final summary = {
+        'average_frame_build_time_millis': 0.2,
+        '99th_percentile_frame_build_time_millis': 1,
+        '99th_percentile_frame_rasterizer_time_millis': 3,
+        'frame_begin_times': [for (var i = 0; i < 288; i++) i * 6940],
+      };
+      final console = _CapturingStdout();
 
-        await IOOverrides.runZoned(
-          () async {
-            await recordDrive(
-              Stream.fromIterable([
-                'flutter: ${runLine(1)}',
-                'flutter: ${summaryLine('r1.S2-plain.base.1', summary)}',
-                'flutter: ${summaryLine('r1.S2-plain.cand.1', summary)}',
-                'flutter: ${summaryLine('r1.S2-plain.cand.2', summary)}',
-                'flutter: ${summaryLine('r1.S2-plain.base.2', summary)}',
-              ]),
-              root: Directory(abbaRoot),
-              code: 'abc 111',
-              load: () async => 'uptime fake',
-              echo: (_) {},
-            );
+      await IOOverrides.runZoned(
+        () async {
+          await recordDrive(
+            Stream.fromIterable([
+              'flutter: ${runLine(1)}',
+              'flutter: ${summaryLine('r1.S2-plain.base.1', summary)}',
+              'flutter: ${summaryLine('r1.S2-plain.cand.1', summary)}',
+              'flutter: ${summaryLine('r1.S2-plain.cand.2', summary)}',
+              'flutter: ${summaryLine('r1.S2-plain.base.2', summary)}',
+            ]),
+            root: Directory(abbaRoot),
+            code: 'abc 111',
+            load: () async => 'uptime fake',
+            echo: (_) {},
+          );
 
-            await abba.main(['report']);
-          },
-          createDirectory: (path) =>
-              Directory.fromRawPath(raw(under(sandbox, path))),
-          createFile: (path) => File.fromRawPath(raw(under(sandbox, path))),
-          stdout: () => console,
-        );
+          await abba.main(['report']);
+        },
+        createDirectory: (path) =>
+            Directory.fromRawPath(raw(under(sandbox, path))),
+        createFile: (path) => File.fromRawPath(raw(under(sandbox, path))),
+        stdout: () => console,
+      );
 
-        final written = File('${sandbox.path}/$abbaRoot/report.md')
-            .readAsStringSync();
-        final printed = console.buffer.toString();
-        expect(written, contains('| scene | blocks |'));
-        expect(written, contains('| S2-plain (null) | 1 |'));
-        expect(printed, written);
-      },
-    );
+      final written = File('${sandbox.path}/$abbaRoot/report.md')
+          .readAsStringSync();
+      final printed = console.buffer.toString();
+      expect(written, contains('| scene | blocks |'));
+      expect(written, contains('| S2-plain (null) | 1 |'));
+      expect(printed, written);
+    });
   });
 
   group('escalationScenes', () {
@@ -963,7 +960,7 @@ void main() {
       ));
     });
 
-    test('f02/us02/fr04: above run 12, measures the INCONCLUSIVE scenes plus '
+    test('above run 12, measures the INCONCLUSIVE scenes plus '
         'S2-plain, in catalog order', () {
       final stored = [
         ..._blocks('S2-plain', [-3, 2, -1, 4, 0.5, -2]),
@@ -1024,7 +1021,7 @@ void main() {
   });
 
   group('traceFullError', () {
-    test('f02/us03/s1, f02/us03/fr01: accepts one catalog scene for 1 to 4 '
+    test('accepts one catalog scene for 1 to 4 '
         'runs', () {
       expect(traceFullError(scene: 'S4', runs: 1), isNull);
       expect(traceFullError(scene: 'S4', runs: 4), isNull);

@@ -4,9 +4,8 @@ import 'package:stratum_ui_example/focus_demo.dart';
 
 void main() {
   testWidgets(
-    'f01/us04/s1, f01/us04/fr01: pumping FocusDemo shows four numbered '
-    'checks in a scrolling column, each exposing its written steps text '
-    'and the layout it exercises',
+    'pumping FocusDemo shows four numbered checks in a scrolling column, '
+    'each exposing its written steps text and the layout it exercises',
     (tester) async {
       final theme = await tester.runAsync(loadFocusDemoTheme);
 
