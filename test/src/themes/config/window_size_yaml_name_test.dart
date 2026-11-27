@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('fo01/us05/fr01: the yaml name of a window size', () {
+  group('the yaml name of a window size', () {
     test('yamlName is windowSizeNames at the size index, big-desktop last', () {
       for (final size in WindowSize.values) {
         expect(size.yamlName, windowSizeNames[size.index]);

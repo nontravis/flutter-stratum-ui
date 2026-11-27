@@ -140,7 +140,7 @@ void main() {
       expect(roots, hasLength(2));
     });
 
-    test('fo01/us01/fr01/e08: a v1.5.0 file is unsupported_schema and the '
+    test('a v1.5.0 file is unsupported_schema and the '
         'parse stops', () {
       final (_, errors) = _load([r'$schema: stratum-theme/v1.5.0']);
 

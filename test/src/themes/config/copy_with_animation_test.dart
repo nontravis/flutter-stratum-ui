@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('n1/q8: the animation models are freezed', () {
+  group('the animation models are freezed', () {
     test('StratumAnimationConfig gains copyWith and refuses map changes', () {
       final durations = {'fast': const Duration(milliseconds: 100)};
       final config = StratumAnimationConfig(
@@ -39,7 +39,7 @@ void main() {
       );
     });
 
-    test('s2: curve reads through the StratumCurveConvert extension', () {
+    test('curve reads through the StratumCurveConvert extension', () {
       const cubic = StratumCubicCurve(0.2, 0, 0.4, 1);
 
       expect(const StratumNamedCurve('easeIn').curve, same(Curves.easeIn));

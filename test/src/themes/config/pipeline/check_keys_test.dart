@@ -76,81 +76,50 @@ void main() {
   });
 
   group('checkThemeKeys unknown keys', () {
-    final cases = <(String, String, String, String)>[
-      ('fo01/us01/s3', 'at the root', 'spcae:\n  md: 12', 'spcae'),
-      ('fo01/us01/s3', 'in a group', 'space:\n  huge: 99', 'space.huge'),
+    final cases = <(String, String, String)>[
+      ('at the root', 'spcae:\n  md: 12', 'spcae'),
+      ('in a group', 'space:\n  huge: 99', 'space.huge'),
       (
-        'fo01/us01/s3',
         'in a color set',
         'color:\n  light:\n    brand:\n      pressed: "#000000"',
         'color.light.brand.pressed',
       ),
+      ('a ramp the default lacks', 'palette:\n  pink: {}', 'palette.pink'),
       (
-        'fo01/us01/s3',
-        'a ramp the default lacks',
-        'palette:\n  pink: {}',
-        'palette.pink',
-      ),
-      (
-        'fo01/us01/s3',
         'a shade the default lacks',
         'palette:\n  brand:\n    25: "#FFFFFF"',
         'palette.brand.25',
       ),
-      ('fo01/us01/s4', 'the Figma name layout', 'layout: {}', 'layout'),
-      ('fo01/us01/s4', 'the Figma name theme', 'theme: {}', 'theme'),
+      ('the Figma name layout', 'layout: {}', 'layout'),
+      ('the Figma name theme', 'theme: {}', 'theme'),
+      ('the Figma name base_color', 'base_color: {}', 'base_color'),
+      ('the Figma name font', 'font: {}', 'font'),
       (
-        'fo01/us01/s4',
-        'the Figma name base_color',
-        'base_color: {}',
-        'base_color',
-      ),
-      ('fo01/us01/s4', 'the Figma name font', 'font: {}', 'font'),
-      (
-        'fo01/us01/s3',
         'a root transparent',
         'transparent:\n  black:\n    3: "#00000008"',
         'transparent',
       ),
+      ('an asset slot', 'assets:\n  mascot: mascot.png', 'assets.mascot'),
+      ('an animation key', 'animation:\n  speed: 1', 'animation.speed'),
       (
-        'fo01/us01/s3',
-        'an asset slot',
-        'assets:\n  mascot: mascot.png',
-        'assets.mascot',
-      ),
-      (
-        'fo01/us01/s3',
-        'an animation key',
-        'animation:\n  speed: 1',
-        'animation.speed',
-      ),
-      (
-        'fo01/us01/s3',
         'an animation curve role',
         'animation:\n  curve:\n    bounce: bounceIn',
         'animation.curve.bounce',
       ),
       (
-        'fo01/us01/s3',
         'a high-contrast key that color.light lacks',
         'color:\n  highContrastLight:\n    brand:\n      pressed: "#000000"',
         'color.highContrastLight.brand.pressed',
       ),
       (
-        'fo01/us01/s3',
         'a sixth window size under animation.transition',
         'animation:\n  transition:\n    phablet: fade',
         'animation.transition.phablet',
       ),
-      (
-        'fo01/us01/s3',
-        'a second key under opacity',
-        'opacity:\n  hover: 0.4',
-        'opacity.hover',
-      ),
+      ('a second key under opacity', 'opacity:\n  hover: 0.4', 'opacity.hover'),
     ];
-    for (final (tag, name, body, path) in cases) {
-      test('$tag: reports $name', () {
+    for (final (name, body, path) in cases) {
+      test('reports $name', () {
         final key = path.split('.').last;
 
         expect(_problems(body), [
@@ -300,7 +269,7 @@ color:
       ('shadow:\n  "7": []', 'shadow.7'),
       ('blur:\n  "7": 96', 'blur.7'),
     ]) {
-      test('fo01/us01/fr03/e04: $path, a key the default lacks, is '
+      test('$path, a key the default lacks, is '
           'unknown_key', () {
         expect(_problems(body), [
           'layer1 $path: unknown key "${path.split('.').last}" [unknown_key]',
@@ -308,7 +277,7 @@ color:
       });
     }
 
-    test('fo01/us01/fr03/e04: a shadow list passes whole, of any length, '
+    test('a shadow list passes whole, of any length, '
         'its layer keys unchecked', () {
       final (checked, errors) = _check([
         layer('''
@@ -356,7 +325,7 @@ shadow:
       ),
       ('system:\n  sepia: {}', 'system.sepia'),
     ]) {
-      test('fo01/us01/fr03/e05, us14/fr01/e04, us14/s15: $path, a key the '
+      test('$path, a key the '
           'default lacks, is unknown_key', () {
         expect(_problems(body), [
           'layer1 $path: unknown key "${path.split('.').last}" [unknown_key]',
@@ -364,7 +333,7 @@ shadow:
       });
     }
 
-    test('fo01/us01/fr03/e05: a high-contrast set takes the keys of its '
+    test('a high-contrast set takes the keys of its '
         'base set', () {
       final (checked, errors) = _check([
         layer('system:\n  highContrastLight:\n    statusBarIcons: dark'),
@@ -392,7 +361,7 @@ shadow:
         'focus.highContrastLight.outside.dash',
       ),
     ]) {
-      test('fo01/us01/fr01: config s03 INV-19, $path, a key the '
+      test('$path, a key the '
           'default lacks, is unknown_key', () {
         expect(_problems(body), [
           'layer1 $path: unknown key "${path.split('.').last}" [unknown_key]',
@@ -400,7 +369,7 @@ shadow:
       });
     }
 
-    test('fo01/us01/fr01: config s03 INV-19, a high-contrast focus '
+    test('a high-contrast focus '
         'set takes the keys of its base set', () {
       final (_, errors) = _check([
         layer('focus:\n  highContrastDark:\n    outside:\n      width: 4'),
@@ -410,7 +379,7 @@ shadow:
     });
   });
   group('checkThemeKeys component', () {
-    test('fo01/us06/fr02: default-size is one leaf, so its map passes whole '
+    test('default-size is one leaf, so its map passes whole '
         'for stage 5 to judge', () {
       final (checked, errors) = _checkComponent([
         layer('component:\n  default-size: { laptop: large }'),
@@ -424,23 +393,23 @@ shadow:
 
     final cases = <(String, String, String)>[
       (
-        'fo01/us06/fr03/e06: a component the default lacks',
+        'a component the default lacks',
         'component:\n  badge:\n    side: { tiny: 1 }',
         'layer1 component.badge: unknown key "badge" [unknown_key]',
       ),
       (
-        'fo01/us06/fr03/e06: a property the default lacks',
+        'a property the default lacks',
         'component:\n  caret:\n    width: { tiny: 1 }',
         'layer1 component.caret.width: unknown key "width" [unknown_key]',
       ),
       (
-        'fo01/us06/fr03/e02: a window size as a ladder step',
+        'a window size as a ladder step',
         'component:\n  caret:\n    side: { desktop: 1 }',
         'layer1 component.caret.side.desktop: unknown key "desktop" '
             '[unknown_key]',
       ),
       (
-        'fo01/us06/fr03/e02: a name that is no widget size as a ladder step',
+        'a name that is no widget size as a ladder step',
         'component:\n  caret:\n    side: { giant: 1 }',
         'layer1 component.caret.side.giant: unknown key "giant" '
             '[unknown_key]',

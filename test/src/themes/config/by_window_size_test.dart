@@ -43,7 +43,7 @@ void main() {
   });
 
   group('StratumByWindowSize.names', () {
-    test('fo02/us04/fr02: a map names only the window sizes it declares', () {
+    test('a map names only the window sizes it declares', () {
       final value = StratumByWindowSize(const {
         WindowSize.mobile: 16,
         WindowSize.desktop: 32,
@@ -61,7 +61,7 @@ void main() {
       );
     });
 
-    test('fo02/us04/fr02: .all names every window size', () {
+    test('.all names every window size', () {
       const value = StratumByWindowSize.all(8);
 
       for (final size in WindowSize.values) {
@@ -96,7 +96,7 @@ void main() {
   });
 
   group('valueForWindow', () {
-    test('fo03/us15/fr01/e04: a uniform value reads no window', () {
+    test('a uniform value reads no window', () {
       var reads = 0;
       WindowSize window() {
         reads++;

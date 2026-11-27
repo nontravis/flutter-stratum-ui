@@ -19,7 +19,7 @@ StratumThemeSource _default() => StratumThemeSource(
 bool _exists(String name) => GoogleFontsLookup.exists(name);
 
 void main() {
-  group('s2/q9: stages 1 to 5 yield plain values and the convert is total', () {
+  group('stages 1 to 5 yield plain values and the convert is total', () {
     test('parseThemeValues gives ARGB ints, window-size names, and weight '
         'numbers', () {
       final plain = parseThemeValues(
@@ -53,7 +53,7 @@ void main() {
       expect(config.palette['brand.500'], Color(plain.palette['brand.500']!));
     });
 
-    test('q9: the stages refuse what the convert could not take', () {
+    test('the stages refuse what the convert could not take', () {
       const layer = StratumThemeSource(
         id: 'brand',
         folder: 'assets/themes/brand',
@@ -83,7 +83,7 @@ void main() {
     });
   });
 
-  group('us10/fr01: the shadow blur radius (ruling R10) and the blur '
+  group('the shadow blur radius and the blur '
       'sigma', () {
     double sigmaOf(double blur) =>
         BoxShadow(blurRadius: shadowBlurRadius(blur)).blurSigma;

@@ -197,7 +197,7 @@ ThemeErrors errorsFor(List<StratumThemeSource> sources) =>
     ThemeErrors([for (final source in sources) source.id]);
 
 /// Each error as `<source> <path>: <message> [<key>]`, in the order of
-/// spec section 7.4; the root path shows as `(root)`.
+/// `ThemeErrors.sorted`; the root path shows as `(root)`.
 List<String> problems(ThemeErrors errors) => [
   for (final error in errors.sorted) _describe(error),
 ];

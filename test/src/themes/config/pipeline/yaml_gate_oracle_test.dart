@@ -11,11 +11,11 @@ import 'package:yaml/yaml.dart' show ScalarStyle, YamlException;
 
 /// What package:yaml's own parser reads in [text]: whether any event is
 /// an alias or carries an anchor or a tag, whether a collection starts in
-/// a mapping's key position (design G9), the deepest nesting it opens,
-/// stopping past 200, and the keys it reads, in all and in the fullest
-/// mapping (design G10); when it refuses the text, `refused` and what it
-/// read before the [YamlException], since its loader has built those
-/// keys by then (review m4-t8b, Minor 1). An error other than
+/// a mapping's key position, the deepest nesting it opens, stopping past
+/// 200, and the keys it reads, in all and in the fullest mapping; when it
+/// refuses the text, `refused` and what it read before the
+/// [YamlException], since its loader has built those keys by then. An
+/// error other than
 /// [YamlException], such as the `ArgumentError` a malformed tag throws,
 /// counts as a property read. package:yaml gives every quoted
 /// or block scalar the non-specific tag `!` itself (`parser.dart:314`), so
@@ -127,14 +127,14 @@ _oracle(String text) {
   }
 }
 
-/// Expects, once for every [text], refused ones included (ruling C-8), the
+/// Expects, once for every [text], refused ones included, the
 /// gate's verdict to be sound: the gate refuses [text]; or package:yaml
 /// reads in it no property, no collection key, no nesting past 64, and no
-/// more keys, in all or in its fullest mapping, than the gate counted
-/// (design G10); or package:yaml refuses it, having read before the error
+/// more keys, in all or in its fullest mapping, than the gate counted;
+/// or package:yaml refuses it, having read before the error
 /// at most one key more than the gate counted, in all and in its fullest
 /// mapping: the key package:yaml inserts for a line's saved simple key
-/// before it finds the line malformed (review m4-t8b, Minor 1).
+/// before it finds the line malformed.
 void _expectSound(String text) {
   final gate = _passes(text);
   if (gate == null) return;
@@ -161,15 +161,15 @@ const _fragments = <String>[
   '|', '>', '|-', '>+2', '&a', '*a', '!x', '!!str', '!<x>', '& ', '* ',
   '! ', '&', '*', '!', '---', '...', '%TAG ! x', '%YAML 1.2',
   '"{a}"', '"a #b"', "'q'", 'x "y', "y' z", '\u{FEFF}', '@', '`',
-  // Flow-mapping entry positions (M1, C1): a whole entry with and
+  // Flow-mapping entry positions: a whole entry with and
   // without ":", so random concatenation can land a collection right
   // after a flow mapping's "{" or ",", the shape the old gate missed.
   '{a}', '{a}, ', '{a:b}', '{a:b}, ', '[a]', '[a], ',
-  // Key positions for the key count (G10): entries of a flow mapping with
+  // Key positions for the key count: entries of a flow mapping with
   // and without ":", JSON-style values, and single-pair mappings in a flow
   // sequence.
   '{a, b}', '"k":1', '[k: 1]', 'k: v\n', '- k: v\n',
-  // A byte-order mark starting a later line (C1 round 2): package:yaml
+  // A byte-order mark starting a later line: package:yaml
   // allows it there too, a shape plain '\n' and '\u{FEFF}' fragments
   // rarely land adjacent.
   '\n\u{FEFF}', '\r\n\u{FEFF}',
@@ -230,7 +230,7 @@ String _deepBlock(Random random) {
 }
 
 void main() {
-  group('fo01/us01/fr01/e07, g4, g9: no text the gate passes holds an '
+  group('no text the gate passes holds an '
       'anchor, alias, or tag, a collection key, or nests past 64, for '
       'package:yaml', () {
     test('hand-made attempts to hide a property, a collection key, or a '
@@ -254,18 +254,18 @@ void main() {
         'a: 1\n: b\n[c]: d',
         'a: 1\n: b\n? c\n: d',
         'a: 1\n...\n{[x]: y}: z',
-        // C1: a flow-mapping entry with no ":" reads as a key with an
+        // A flow-mapping entry with no ":" reads as a key with an
         // empty value (FLOW_MAPPING_EMPTY_VALUE), so a nested collection
         // right after "{" or "," is a collection key the old gate missed.
         '{{a}}',
         '{[a]}',
         '{a, [b]}',
-        // C1 round 2: package:yaml allows a byte-order mark to start any
+        // package:yaml allows a byte-order mark to start any
         // line (scanner.dart's _scanToNextToken), not just the text's
         // own first character, so one can hide a collection key the
         // same way.
         '{\n\u{FEFF}{a}}',
-        // G10: keys the count must never miss, in block and flow
+        // Keys the count must never miss, in block and flow
         // context, JSON style, in a flow sequence, and after the lock.
         'a: 1\nb: 2\nc:\n  d: 3\n  e: 4\nf: 5',
         '- a: 1\n  b: 2\n- c: 3',
@@ -280,7 +280,7 @@ void main() {
       ].forEach(_expectSound);
     });
 
-    test('g10 (review m4-t8b Minor 1): after 256 keys, `"j" x: 1` passes '
+    test('after 256 keys, `"j" x: 1` passes '
         'the gate at 256, and package:yaml reads one key more before it '
         'refuses the text, the one key the oracle allows a refused text', () {
       final text = [

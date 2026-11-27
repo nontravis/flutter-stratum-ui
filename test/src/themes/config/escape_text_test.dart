@@ -8,7 +8,7 @@ final _whole = RegExp(r'^(?:[\x20\x21\x23-\x5b\x5d-\x7e]|\\u[0-9a-f]{4})*$');
 final _marker = RegExp(r'\\\[cut (\d+) chars, id ([0-9a-f]{32})\]$');
 
 void main() {
-  group('fo04/us01/fr02/e12, fo01/us02/fr01/e05, minor7: escapeZipText', () {
+  group('escapeZipText', () {
     test('escapes each unit outside printable ASCII, each quote, and each '
         'backslash', () {
       expect(
@@ -21,7 +21,7 @@ void main() {
       expect(escapeZipText('a' * 200), 'a' * 200);
     });
 
-    test('rz4: cuts a longer text at 200 characters and ends it with the '
+    test('cuts a longer text at 200 characters and ends it with the '
         'marker of its length and id', () {
       expect(
         escapeZipText('a' * 201),
@@ -55,7 +55,7 @@ void main() {
       }
     });
 
-    test('rz4, r19 (t28): two names that share their first 200 escaped '
+    test('two names that share their first 200 escaped '
         'characters print distinct ids', () {
       expect(
         escapeZipText('${'b' * 200}.html'),
@@ -67,7 +67,7 @@ void main() {
       );
     });
 
-    test('rz4, r19 (t28): a 200-character text ending in ... prints whole, '
+    test('a 200-character text ending in ... prints whole, '
         'and one that ends in a letter the cut drops carries the marker', () {
       expect(escapeZipText('${'a' * 197}...'), '${'a' * 197}...');
       expect(
@@ -76,14 +76,14 @@ void main() {
       );
     });
 
-    test('rz4: the id is exact for a lone surrogate', () {
+    test('the id is exact for a lone surrogate', () {
       expect(
         escapeZipText('${'a' * 300}${String.fromCharCode(0xD800)}'),
         '${'a' * 200}\\[cut 301 chars, id 02f3479ecaf4534dfa1c7d9710e4c779]',
       );
     });
 
-    test('rz4: a text cannot forge the marker, since its backslash '
+    test('a text cannot forge the marker, since its backslash '
         'escapes', () {
       final forged = '${'a' * 10}\\[cut 5 chars, id ${'0' * 32}]';
 
@@ -93,7 +93,7 @@ void main() {
       );
     });
 
-    test('rz4, r19 (t28): an escaped text of exactly 200 characters prints '
+    test('an escaped text of exactly 200 characters prints '
         'whole, and one escaped character more is cut with the marker', () {
       final whole = '${'\u0007' * 33}ab';
       expect(whole.length, 35);
@@ -105,11 +105,11 @@ void main() {
       expect(marker!.group(1), '${overflowed.length}');
     });
 
-    test('rz4: the empty text returns empty', () {
+    test('the empty text returns empty', () {
       expect(escapeZipText(''), '');
     });
 
-    test('rz4: the id of a lone low surrogate past the cut matches the '
+    test('the id of a lone low surrogate past the cut matches the '
         'hash rule', () {
       // Expected id computed with Python hashlib.sha256 over the UTF-16
       // code units of 'a' * 300 + U+DC00, each as two big-endian bytes.
@@ -119,7 +119,7 @@ void main() {
       );
     });
 
-    test('rz4: a surrogate pair whose high half fits 200 and low half '
+    test('a surrogate pair whose high half fits 200 and low half '
         "does not keeps the high half's escape and drops the low half", () {
       expect(
         escapeZipText('${'a' * 194}${String.fromCharCode(0x1F600)}'),
@@ -127,7 +127,7 @@ void main() {
       );
     });
 
-    test('rz4: a quote or backslash that would cross the cut is dropped '
+    test('a quote or backslash that would cross the cut is dropped '
         'whole, not split', () {
       expect(
         escapeZipText('${'a' * 197}${'"' * 5}'),
@@ -158,7 +158,7 @@ void main() {
       ('printable ASCII', 0x61, 'a' * 200),
       ('units that each escape', 0xE9, escapedE9 * 33),
     ]) {
-      test('rzf5 (t3): one call on 1,048,576 code units of $label finishes '
+      test('one call on 1,048,576 code units of $label finishes '
           'within 5 s', () {
         final text = String.fromCharCodes(List<int>.filled(1048576, unit));
         final clock = Stopwatch()..start();

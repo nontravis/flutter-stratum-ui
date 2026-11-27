@@ -21,7 +21,7 @@ String _report(List<String> layers, {String base = baseYaml}) {
   return 'no exception';
 }
 
-/// The app theme `ocean` of spec section 9.
+/// The app theme `ocean`, which holds five problems.
 const _ocean = r'''
 $schema: stratum-theme/v2.0.0
 name: Ocean
@@ -47,7 +47,7 @@ StratumThemeSource _oceanSource(String yaml) =>
 
 void main() {
   group('StratumThemeConfig.parse reports', () {
-    test('the spec section 9 sample, text and order exactly', () {
+    test('five problems across the stages, text and order exactly', () {
       expect(
         () => StratumThemeConfig.parse(
           base: sources(const []).single,
@@ -93,7 +93,7 @@ void main() {
       );
     });
 
-    test('fo01/us02/s2, fo01/us02/fr01/e06: errors in file order, then by position, the unpositioned last', () {
+    test('errors in file order, then by position, the unpositioned last', () {
       final base = baseYaml
           .replaceFirst('name: base', 'name: 12')
           .replaceFirst('      code: inter\n', '');
@@ -122,7 +122,7 @@ void main() {
       );
     });
 
-    test('the spec section 8.4 sample over the package default, text and '
+    test('six problems over the package default, text and '
         'order exactly', () {
       const ocean = r'''
 $schema: stratum-theme/v2.0.0
@@ -267,7 +267,7 @@ color:
       expect(_parse(layers).hashCode, _parse(layers).hashCode);
     });
 
-    test('us07/fr01/e05: a font file keeps the folder and the id of the '
+    test('a font file keeps the folder and the id of the '
         'file that set it', () {
       final config = _parse([
         layer('''

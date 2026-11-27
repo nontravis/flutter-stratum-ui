@@ -41,22 +41,19 @@ const _figmaAlphas = {
 
 void main() {
   group('resolveThemeAliases values', () {
-    test(
-      'fo01/us03/s1: a palette alias takes the shade and records its chain',
-      () {
-        final (resolved, errors) = _resolve([]);
+    test('a palette alias takes the shade and records its chain', () {
+      final (resolved, errors) = _resolve([]);
 
-        expect(problems(errors), isEmpty);
-        expect(_at(resolved.tree, 'color.light.brand.normal'), '#3B82F6');
-        expect(resolved.chains['color.light.brand.normal'], [
-          'palette.brand.500',
-        ]);
-        expect(
-          resolved.aliases['color.light.brand.normal'],
-          '{palette.brand.500}',
-        );
-      },
-    );
+      expect(problems(errors), isEmpty);
+      expect(_at(resolved.tree, 'color.light.brand.normal'), '#3B82F6');
+      expect(resolved.chains['color.light.brand.normal'], [
+        'palette.brand.500',
+      ]);
+      expect(
+        resolved.aliases['color.light.brand.normal'],
+        '{palette.brand.500}',
+      );
+    });
 
     test('a two-hop chain reaches the palette through the color set', () {
       final (resolved, _) = _resolve([]);
@@ -312,7 +309,7 @@ color:
         'shadow:\n  "1":\n'
         '    - {x: 0, y: 1, blur: 2, spread: 0, color: "$color"}';
 
-    test('fo01/us03/fr01: a blur alias takes its target radius', () {
+    test('a blur alias takes its target radius', () {
       final (resolved, errors) = _resolve([layer('blur:\n  "4": "{blur.3}"')]);
 
       expect(problems(errors), isEmpty);
@@ -320,7 +317,7 @@ color:
       expect(resolved.chains['blur.4'], ['blur.3']);
     });
 
-    test('fo01/us03/fr01: a layer color takes a palette shade or a built-in '
+    test('a layer color takes a palette shade or a built-in '
         'step, and keeps a color set reference as written', () {
       final (resolved, errors) = _resolve([
         layer('''
@@ -343,9 +340,8 @@ shadow:
       expect(resolved.failed, isNot(contains('shadow.1.2.color')));
     });
 
-    final cases = <(String, String, String, String, String)>[
+    final cases = <(String, String, String, String)>[
       (
-        'fo01/us03/fr01/e05',
         'a border alias into space',
         'border:\n  md: "{space.md}"',
         'border.md',
@@ -353,7 +349,6 @@ shadow:
             'token',
       ),
       (
-        'fo01/us03/fr01/e05',
         'a blur alias into border',
         'blur:\n  "1": "{border.md}"',
         'blur.1',
@@ -361,71 +356,62 @@ shadow:
             'token',
       ),
       (
-        'fo01/us03/fr01/e01',
         'a blur alias with no target',
         'blur:\n  "2": "{blur.9}"',
         'blur.2',
         'unknown_alias: "{blur.9}" names no token',
       ),
       (
-        'fo01/us03/fr01/e04',
         'a border alias to its own group',
         'border:\n  sm: "{border}"',
         'border.sm',
         'alias_not_token: "{border}" names a group, not a token',
       ),
       (
-        'fo01/us03/fr01/e06',
         'a layer color set path no set holds',
         layerWith('{color.shadow.tertiary}'),
         'shadow.1.0.color',
         'unknown_alias: "{color.shadow.tertiary}" names no token',
       ),
       (
-        'fo01/us03/fr01/e06',
         'a layer color set path written with a set name',
         layerWith('{color.light.brand.normal}'),
         'shadow.1.0.color',
         'unknown_alias: "{color.light.brand.normal}" names no token',
       ),
       (
-        'fo01/us03/fr01/e04',
         'a layer color that names a color group',
         layerWith('{color.brand}'),
         'shadow.1.0.color',
         'alias_not_token: "{color.brand}" names a group, not a token',
       ),
       (
-        'fo01/us03/fr01/e04',
         'a layer color that names a palette ramp',
         layerWith('{palette.brand}'),
         'shadow.1.0.color',
         'alias_not_token: "{palette.brand}" names a group, not a token',
       ),
       (
-        'fo01/us03/fr01/e01',
         'a layer color step outside the 32',
         layerWith('{transparent.black.21}'),
         'shadow.1.0.color',
         'unknown_alias: "{transparent.black.21}" names no token',
       ),
       (
-        'fo01/us03/fr01/e05',
         'a layer color that names a space token',
         layerWith('{space.md}'),
         'shadow.1.0.color',
         'alias_not_token: "{space.md}" names a space token, not a color',
       ),
       (
-        'fo01/us03/fr01/e04',
         'a layer color outside the token groups',
         layerWith('{shadow.2}'),
         'shadow.1.0.color',
         'alias_not_token: "{shadow.2}" is outside the token groups',
       ),
     ];
-    for (final (tag, name, body, path, expected) in cases) {
-      test('$tag: reports $name at the holder, once', () {
+    for (final (name, body, path, expected) in cases) {
+      test('reports $name at the holder, once', () {
         final (resolved, errors) = _resolve([layer(body)]);
         final error = errors.sorted.single;
 
@@ -436,7 +422,7 @@ shadow:
       });
     }
 
-    test('fo01/us03/fr01/e03: reports a blur cycle once, at its first '
+    test('reports a blur cycle once, at its first '
         'member', () {
       final (resolved, errors) = _resolve([
         layer('blur:\n  "1": "{blur.2}"\n  "2": "{blur.1}"'),

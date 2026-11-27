@@ -15,7 +15,7 @@ StratumThemeConfig _parsed() => StratumThemeConfig.parse(
 );
 
 void main() {
-  group('n1/q8: a freezed map getter gives back the same instance on every '
+  group('a freezed map getter gives back the same instance on every '
       'read', () {
     test('StratumThemeConfig', () {
       final config = _parsed();

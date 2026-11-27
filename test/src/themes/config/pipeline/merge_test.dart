@@ -37,7 +37,7 @@ MergedTheme _mergeComponent(List<String> layers) {
 
 void main() {
   group('mergeThemes layers', () {
-    test('fo01/us04/s1: maps merge by key and values replace', () {
+    test('maps merge by key and values replace', () {
       final (merged, errors) = _merge([
         layer('color:\n  light:\n    brand:\n      normal: "#000000"'),
       ]);
@@ -64,8 +64,7 @@ void main() {
       expect(merged.origins['radius.sm']?.source, 0);
     });
 
-    test('a window-size token is one leaf: a map replaces the whole token '
-        '(fo01 Q12)', () {
+    test('a window-size token is one leaf: a map replaces the whole token', () {
       final (merged, _) = _merge([layer('space:\n  gutter: { mobile: 12 }')]);
 
       expect(_at(merged.tree, 'space.gutter'), {'mobile': 12});
@@ -138,7 +137,7 @@ color:
       expect(merged.inherited, contains('color.highContrastLight.brand.hover'));
     });
 
-    test('fo01/us04/fr01/e06: an inherited alias into the base set points into the overlay', () {
+    test('an inherited alias into the base set points into the overlay', () {
       final (merged, _) = _merge([]);
 
       expect(
@@ -184,7 +183,7 @@ color:
     });
   });
   group('mergeThemes component', () {
-    test('fo01/us06/fr02: a layer default-size map replaces the base value '
+    test('a layer default-size map replaces the base value '
         'whole', () {
       final merged = _mergeComponent([
         layer('component:\n  default-size: { desktop: large }'),
@@ -194,7 +193,7 @@ color:
       expect(merged.origins['component.default-size']?.source, 1);
     });
 
-    test('fo01/us06/fr02: a layer map replaces a base default-size map whole, '
+    test('a layer map replaces a base default-size map whole, '
         'not key by key', () {
       final all = sources(
         [layer('component:\n  default-size: { tablet: small }')],
@@ -211,7 +210,7 @@ color:
       expect(_at(merged.tree, 'component.default-size'), {'tablet': 'small'});
     });
 
-    test('fo01/us06/fr02: a layer scalar replaces a base default-size map '
+    test('a layer scalar replaces a base default-size map '
         'whole, dropping its per-size entries', () {
       final all = sources(
         [layer('component:\n  default-size: large')],
@@ -229,7 +228,7 @@ color:
       expect(merged.origins['component.default-size']?.source, 1);
     });
 
-    test('fo01/us06/fr03/e05: a ladder merges step by step', () {
+    test('a ladder merges step by step', () {
       final merged = _mergeComponent([
         layer('component:\n  caret:\n    side: { medium: 18 }'),
       ]);

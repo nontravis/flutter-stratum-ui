@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('n1/q8: the source models are freezed', () {
+  group('the source models are freezed', () {
     test('StratumThemeSource gains copyWith and keeps its toString', () {
       const source = StratumThemeSource(
         id: 'brand',

@@ -17,7 +17,7 @@ StratumThemeFormatException _report(String body) {
 }
 
 void main() {
-  group('fo01/us02/fr01/e05, minor8, r8: yaml-supplied text is escaped', () {
+  group('yaml-supplied text is escaped', () {
     test('a key with control and Thai characters: message and both texts '
         'escaped, the path field raw', () {
       final report = _report('space:\n  "md\\aไทย": 4');
@@ -78,7 +78,7 @@ void main() {
       expect(error.message, r'"{palette.brand.\u00e9}" names no token');
     });
 
-    test('m1-t6 fix-1 f1, rz6 (1): a tag is refused at its "!" before the '
+    test('a tag is refused at its "!" before the '
         'yaml package reads it, so nothing it would inject reaches the '
         'message', () {
       final report = _report('name: !!%1B%5B2J%0A%20%20forged x');
@@ -90,7 +90,7 @@ void main() {
       expect(report.toString().split('\n'), hasLength(2));
     });
 
-    test('m1-t6 fix-1 f2, rz6 (1): a malformed percent escape in a tag is '
+    test('a malformed percent escape in a tag is '
         'yaml_syntax at its "!", with no ArgumentError path left', () {
       final error = _report('name: !<%ZZ> x').errors.single;
 
@@ -98,7 +98,7 @@ void main() {
       expect(error.message, yamlPropertyMessage);
     });
 
-    test('sec f1, us02/fr03/e09: a percent escape that decodes to invalid '
+    test('a percent escape that decodes to invalid '
         'utf-8 in a tag is one yaml_syntax error, not a thrown '
         'FormatException', () {
       final error = _report('name: !<%FF> x').errors.single;

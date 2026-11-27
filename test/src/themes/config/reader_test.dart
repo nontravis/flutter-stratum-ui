@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ThemeReader length bound', () {
-    test('fo01/us01/fr01/e16: the bound is 10000 logical pixels', () {
+    test('the bound is 10000 logical pixels', () {
       expect(ThemeReader.maxLength, 10000);
     });
 
@@ -23,7 +23,7 @@ void main() {
       (null, false),
       (-9223372036854775808, false),
     ]) {
-      test('fo01/us01/fr01/e16: isLength($value) is $fits', () {
+      test('isLength($value) is $fits', () {
         expect(ThemeReader.isLength(value), fits);
       });
     }
@@ -36,12 +36,12 @@ void main() {
       (const StratumDimension.percent(100.01), false),
       (const StratumDimension.percent(double.infinity), false),
     ]) {
-      test('fo01/us01/fr01/e16: fitsLength($dimension) is $fits', () {
+      test('fitsLength($dimension) is $fits', () {
         expect(ThemeReader.fitsLength(dimension), fits);
       });
     }
 
-    test('fo01/us01/fr01/e16: parseLength reads a value within the bound '
+    test('parseLength reads a value within the bound '
         'and drops one past it or of another kind', () {
       expect(ThemeReader.parseLength(16), const StratumDimension.fixed(16));
       expect(
@@ -97,7 +97,7 @@ void main() {
         'a: expected a number or "N%" from -10000 to 10000, got Infinity',
       ),
     ]) {
-      test('fo01/us01/fr01/e16, fo02/us07/fr02/e16: $value with percent '
+      test('$value with percent '
           '$percent: not a number or "N%" first, then a percent where none '
           'is allowed, then the bound', () {
         final (dimension, errors) = read(value, percent: percent);
@@ -113,7 +113,7 @@ void main() {
           ('10000%', true, const StratumDimension.percent(100)),
           ('-12.5%', true, const StratumDimension.percent(-0.125)),
         ]) {
-      test('fo01/us01/fr01/e16, fo02/us07/fr01: $value at or within the '
+      test('$value at or within the '
           'bound reads, negatives included', () {
         final (dimension, errors) = read(value, percent: percent);
 

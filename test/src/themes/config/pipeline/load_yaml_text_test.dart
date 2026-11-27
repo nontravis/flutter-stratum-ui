@@ -54,13 +54,13 @@ String _blockThenFlow(int n) => [
 ].join('\n');
 
 /// [n] nested flow mappings, each opened on its own line behind a
-/// byte-order mark except the first (design G4; security review round 2
-/// C1): package:yaml allows a byte-order mark to start any line, a
-/// construct the depth and anchor rules do not refuse.
+/// byte-order mark except the first: package:yaml allows a byte-order
+/// mark to start any line, a construct the depth and anchor rules do not
+/// refuse.
 String _bomChain(int n) => '{${'\n\u{FEFF}{' * (n - 1)}a${'}' * n}';
 
 void main() {
-  group('sec f1, us02/fr03/e09: loadYamlText turns every package:yaml '
+  group('loadYamlText turns every package:yaml '
       'failure into one escaped YamlTextFailure', () {
     test('a YamlException carries the 1-based line and column of its '
         'span', () {
@@ -80,7 +80,7 @@ void main() {
     });
   });
 
-  group('fo01/us01/fr01/e07, rz1, g1: the size cap', () {
+  group('the size cap', () {
     test('a text of exactly 1,048,576 code units passes', () {
       expect(
         () => checkYamlGate('a: ${'x' * (yamlTextMaxUnits - 3)}'),
@@ -95,7 +95,7 @@ void main() {
       expect(failure.at, (line: 1, column: yamlTextMaxUnits + 1));
     });
 
-    test(r'review focus: the position counts \r\n as one break and a lone '
+    test(r'the position counts \r\n as one break and a lone '
         r'\r as one', () {
       expect(_gateFailure('ab\r\n' * (yamlTextMaxUnits ~/ 4 + 1)).at, (
         line: yamlTextMaxUnits ~/ 4 + 1,
@@ -108,7 +108,7 @@ void main() {
     });
   });
 
-  group('fo01/us01/fr01/e07, rz1, g2: nesting', () {
+  group('nesting', () {
     for (final (label, build, at) in [
       (
         'flow sequences',
@@ -141,7 +141,7 @@ void main() {
       });
     }
 
-    test('r16 (t25): 2,500 to 20,000 nested flow sequences refuse at '
+    test('2,500 to 20,000 nested flow sequences refuse at '
         'column 65', () {
       for (final n in [2500, 5000, 10000, 20000]) {
         expect(_gateFailure('[' * n).at, (line: 1, column: 65), reason: '$n');
@@ -149,7 +149,7 @@ void main() {
     });
   });
 
-  group('fo01/us01/fr01/e07, rz1, rz6 (1), g3, g7: anchors, aliases, and '
+  group('anchors, aliases, and '
       'tags', () {
     for (final (text, at) in [
       ('a: &x 1', (line: 1, column: 4)),
@@ -188,13 +188,13 @@ void main() {
       '# &x *y !z',
       'a: "x" # &y',
     ]) {
-      test('review focus: "$text" holds no anchor, alias, or tag and '
+      test('"$text" holds no anchor, alias, or tag and '
           'loads', () {
         expect(() => loadYamlText(text), returnsNormally);
       });
     }
 
-    test('g4: a "!" after a blank inside quotes is refused, an over-refusal '
+    test('a "!" after a blank inside quotes is refused, an over-refusal '
         'the gate allows', () {
       final failure = _gateFailure('name: "say !hi"');
 
@@ -207,8 +207,8 @@ void main() {
       ('note: *word*', (line: 1, column: 7)),
       ('x: &word', (line: 1, column: 4)),
     ]) {
-      test('g4: "$text" refuses a "*" or "&" with no trailing blank, an '
-          'over-refusal the gate allows (main: no gate change)', () {
+      test('"$text" refuses a "*" or "&" with no trailing blank, an '
+          'over-refusal the gate allows', () {
         final failure = _gateFailure(text);
 
         expect(failure.message, yamlPropertyMessage);
@@ -217,7 +217,7 @@ void main() {
     }
   });
 
-  group('fo01/us01/fr01/e07, rz7, g9: mapping keys that are collections', () {
+  group('mapping keys that are collections', () {
     for (final (text, at) in [
       ('[a]: x', (line: 1, column: 1)),
       ('{a: 1}: x', (line: 1, column: 1)),
@@ -268,10 +268,10 @@ void main() {
       });
     }
 
-    test('rz7 (rca-s5): one key chain 16 mappings deep, 92 bytes, which '
+    test('one key chain 16 mappings deep, 92 bytes, which '
         'package:yaml 3.1.4 hashes in time exponential in its depth, is '
         'refused fast at the outermost key, the first collection key the '
-        'linear scan reaches (c1 fix: no longer at the innermost "}:")', () {
+        'linear scan reaches', () {
       var key = '{a0: 1}';
       for (var d = 1; d < 16; d++) {
         key = '{$key: $d}';
@@ -279,7 +279,7 @@ void main() {
       final text = '$key: v\n';
       expect(text.length, 92);
 
-      // A gate that let it through would hang here, as P1's s5 did.
+      // A gate that let it through would hang here, as the old gate did.
       final watch = Stopwatch()..start();
       expect(
         () => loadYamlText(text),
@@ -292,7 +292,7 @@ void main() {
       expect(watch.elapsedMilliseconds, lessThan(1000));
     });
 
-    test('c1 (critical): a flow mapping whose entry holds no ":", `{a}`, '
+    test('a flow mapping whose entry holds no ":", `{a}`, '
         'nests a collection key just as `{a: b}` does for package:yaml '
         '(parser.dart FLOW_MAPPING_EMPTY_VALUE); a chain of "{" 16 then 64 '
         'deep, "a", then as many "}" is refused fast at the second "{", '
@@ -310,7 +310,7 @@ void main() {
     });
   });
 
-  group('fo01/us01/fr01/e07, g4: a byte-order mark past the first '
+  group('a byte-order mark past the first '
       'character', () {
     test(r'"{\n﻿{a}}" is refused at the byte-order mark on its '
         'second line, which package:yaml would otherwise let start a '
@@ -321,14 +321,14 @@ void main() {
       expect(failure.at, (line: 2, column: 1));
     });
 
-    test('review focus: a leading byte-order mark still loads', () {
+    test('a leading byte-order mark still loads', () {
       expect(
         () => checkYamlGate('\u{FEFF}a: 1\r\nb:\r\n  c: "{x}"\r\n'),
         returnsNormally,
       );
     });
 
-    test('c1 round 2 (critical): package:yaml allows a byte-order mark '
+    test('package:yaml allows a byte-order mark '
         "to start any line, not just the text's own first character; a "
         'chain of mappings each opened behind one on a later line is '
         'refused fast at the first such mark, never at a depth '
@@ -346,8 +346,8 @@ void main() {
     });
   });
 
-  group('fo01/us01/fr01/e07, g4: texts a theme file uses load', () {
-    test('review focus: a block scalar, a folded scalar, a two-line quoted '
+  group('texts a theme file uses load', () {
+    test('a block scalar, a folded scalar, a two-line quoted '
         'string, and a two-line plain scalar, then 200 quoted aliases', () {
       final text = [
         r'$schema: stratum-theme/v2.0.0',
@@ -371,7 +371,7 @@ void main() {
       expect(() => loadYamlNode(text), returnsNormally);
     });
 
-    test(r'review focus: a leading BOM passes the gate, and \r\n line '
+    test(r'a leading BOM passes the gate, and \r\n line '
         'ends load', () {
       expect(
         () => checkYamlGate('\u{FEFF}a: 1\r\nb:\r\n  c: "{x}"\r\n'),
@@ -392,7 +392,7 @@ void main() {
     });
   });
 
-  test('f1 (deferred minor 2), r9/fr03/e02: an unknown directive never prints '
+  test('an unknown directive never prints '
       "package:yaml's raw source line, control character included", () {
     final prints = <String>[];
 
@@ -406,7 +406,7 @@ void main() {
     expect(prints, isEmpty);
   });
 
-  group('fo01/us01/fr01/e07, rz10, g10: the key caps', () {
+  group('the key caps', () {
     test('256 keys in one block mapping pass, and the 257th is refused at '
         'its first character', () {
       expect(() => checkYamlGate(_blockKeys(256)), returnsNormally);
@@ -459,7 +459,7 @@ void main() {
       expect(failure.at, (line: 257, column: 3));
     });
 
-    test('rzf6 (t8b 2): a key cap under the locked count names the line '
+    test('a key cap under the locked count names the line '
         'and column where that count began, not the key, and no count', () {
       // "  : x" has no key on its line, so the pass locks at its ":", line
       // 3, column 3; the commas after it then count as keys.
@@ -472,7 +472,7 @@ void main() {
       expect(failure.at, (line: 4, column: 766));
     });
 
-    test('rzf6 (review-a d1): the lock falls on its own ":", so the '
+    test('the lock falls on its own ":", so the '
         'locked message and the breach position coincide', () {
       final failure = _gateFailure('${_blockKeys(256)}\n: x');
 
@@ -480,7 +480,7 @@ void main() {
       expect(failure.at, (line: 257, column: 1));
     });
 
-    test('rzf6 (review-a d2): the lock falls with only a sequence open, '
+    test('the lock falls with only a sequence open, '
         'never a mapping, so the locked count starts at 0', () {
       final commas = List.filled(300, 'x').join(', ');
       final failure = _gateFailure('- a\n- : x\n  $commas');
@@ -489,7 +489,7 @@ void main() {
       expect(failure.at, (line: 3, column: 769));
     });
 
-    test('rzf6 (review-a d3): the lock falls inside flow style', () {
+    test('the lock falls inside flow style', () {
       final commas = List.filled(300, 'x').join(', ');
       final failure = _gateFailure('{a: 1, b: `x, $commas}');
 
@@ -497,7 +497,7 @@ void main() {
       expect(failure.at, (line: 1, column: 775));
     });
 
-    test('rzf6: a refusal before the lock, and the walk, keep the key-cap '
+    test('a refusal before the lock, and the walk, keep the key-cap '
         'message', () {
       expect(_gateFailure(_blockKeys(257)).message, yamlKeyCountMessage);
       expect(
@@ -512,7 +512,7 @@ void main() {
       );
     });
 
-    test('rz10 (m4-t8 security C2): 2,040 integer keys that share one VM '
+    test('2,040 integer keys that share one VM '
         'hash, 255 to a mapping under 8 root keys, pass the gate and load', () {
       int colliding(int k) => k * 4294967297;
 
@@ -523,7 +523,7 @@ void main() {
     }, testOn: 'vm');
   });
 
-  group('fo01/us01/fr01/e07, rz5, g5: the walk after package:yaml', () {
+  group('the walk after package:yaml', () {
     test('a node reached twice, which only an alias makes, is refused', () {
       expect(
         () => checkYamlTree(loadYamlNode('a: &x [1]\nb: *x')),
@@ -552,7 +552,7 @@ void main() {
       );
     });
 
-    test('g10, rz10: a mapping of 256 keys passes, the 257th key is '
+    test('a mapping of 256 keys passes, the 257th key is '
         'refused, and so is a tree of 2,049 keys', () {
       expect(
         () => checkYamlTree(loadYamlNode(_blockKeys(256))),
@@ -578,7 +578,7 @@ void main() {
       );
     });
 
-    test('m4-t9 review: two null siblings and two "1" siblings, equal but '
+    test('two null siblings and two "1" siblings, equal but '
         'distinct scalar nodes, do not read as a node reached twice', () {
       expect(
         () => checkYamlTree(loadYamlNode('a: null\nb: null\nc: 1\nd: 1')),
@@ -586,7 +586,7 @@ void main() {
       );
     });
 
-    test('g9, rz7: a mapping whose key node is a collection is refused at '
+    test('a mapping whose key node is a collection is refused at '
         'the key', () {
       for (final (text, at) in [
         ('? [1]\n: v', (line: 1, column: 3)),

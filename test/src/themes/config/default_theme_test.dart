@@ -73,16 +73,13 @@ void main() {
     for (final px in pixels) StratumDimension.fixed(px),
   ];
 
-  test(
-    'fo01/us06/fr01/e05: page-space is 16, 16, 16, 32, 32 and page-space-half '
-    '8, 8, 8, 16, 16 from watch to big desktop',
-    () {
-      expect(bySize(config.space, 'page-space'), fixed([16, 16, 16, 32, 32]));
-      expect(bySize(config.space, 'page-space-half'), fixed([8, 8, 8, 16, 16]));
-    },
-  );
+  test('page-space is 16, 16, 16, 32, 32 and page-space-half '
+      '8, 8, 8, 16, 16 from watch to big desktop', () {
+    expect(bySize(config.space, 'page-space'), fixed([16, 16, 16, 32, 32]));
+    expect(bySize(config.space, 'page-space-half'), fixed([8, 8, 8, 16, 16]));
+  });
 
-  test('fo01/us06/fr01/e04: every other space token of the default theme '
+  test('every other space token of the default theme '
       'holds one value', () {
     for (final MapEntry(:key, :value) in config.space.entries) {
       if (key == 'page-space' || key == 'page-space-half') continue;
@@ -90,7 +87,7 @@ void main() {
     }
   });
 
-  test('fo01/us06/fr01: no space token name holds a window size name', () {
+  test('no space token name holds a window size name', () {
     for (final name in config.space.keys) {
       for (final size in windowSizeNames) {
         expect(name.contains(size), isFalse, reason: 'space.$name');
@@ -98,7 +95,7 @@ void main() {
     }
   });
 
-  test('fo01/us01/fr01: space holds 25 tokens and layouts 10, with '
+  test('space holds 25 tokens and layouts 10, with '
       'overlay-drawer-width 400, 400, 400, 400, 450, left-pane-width 260, '
       '260, 260, 260, 280, and right-pane-width 320, 320, 320, 320, 380', () {
     expect(config.space, hasLength(25));
@@ -157,8 +154,8 @@ void main() {
     expect(config.color.highContrastDark[ring], const Color(0xFF60A5FA));
   });
 
-  test('NFR-U07, fo06_02/us01/nf01, and fo06_03/us03/nf01: the focus ring holds 3:1 in both '
-      'high-contrast sets and keeps its exception in light and dark', () {
+  test('the focus ring holds 3:1 in both high-contrast sets and keeps its '
+      'exception in light and dark', () {
     const ring = 'border.subtle.blue';
 
     for (final contrastSet in [
@@ -243,7 +240,8 @@ void main() {
     );
   });
 
-  test('the raw yaml holds the spec section 11 counts', () {
+  test('the raw yaml holds its alias, literal, palette, transparent, and '
+      'color counts', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
     final light = <String, int>{};
     final dark = <String, int>{};
@@ -259,7 +257,7 @@ void main() {
     expect((light['color'] ?? 0) + (dark['color'] ?? 0), 16);
   });
 
-  test('the animation group reads the spec section 8.1 values', () {
+  test('the animation group reads its durations, curves, and transitions', () {
     expect(
       config.animation,
       const StratumAnimationConfig(
@@ -291,11 +289,11 @@ void main() {
     );
   });
 
-  test('fo01/us01/fr01: the opacity group reads disabled and scrim 0.5', () {
+  test('the opacity group reads disabled and scrim 0.5', () {
     expect(config.opacity, {'disabled': 0.5, 'scrim': 0.5});
   });
 
-  test('fo01/us01/fr01: border, shadow, and blur read the Figma values, '
+  test('border, shadow, and blur read the Figma values, '
       'each shadow level ambient then contact', () {
     expect(config.border, {'sm': 0.5, 'md': 1.0, 'lg': 1.5});
     expect(config.blur, {
@@ -330,7 +328,7 @@ void main() {
     });
   });
 
-  test('fo01/us01/fr01, us14/fr01: the system group reads auto icons, '
+  test('the system group reads auto icons, '
       'transparent bars, the Android scrim defaults, and the page '
       'background', () {
     SystemStyle look(Color appSwitcherColor) => SystemStyle(
@@ -360,7 +358,7 @@ void main() {
     });
   });
 
-  test('fo01/us01/fr01, fo06_02/us01/fr03: the focus group reads the Figma '
+  test('the focus group reads the Figma '
       'FocusBorder look in each set, from its own colors', () {
     StratumFocusTokens look(Map<String, Color> colors) => StratumFocusTokens(
       outsideColor: colors['border.subtle.blue']!,
@@ -380,14 +378,14 @@ void main() {
     });
   });
 
-  test('fo01/us06/fr02/e05: the default theme gives medium on all five window '
+  test('the default theme gives medium on all five window '
       'sizes', () {
     for (final size in WindowSize.values) {
       expect(config.defaultWidgetSize.valueFor(size), WidgetSize.medium);
     }
   });
 
-  test('fo01/us06/fr03/e07: the default caret side ladder reads 10, 12, 14, '
+  test('the default caret side ladder reads 10, 12, 14, '
       '16, 20, 24, 32 from tiny to huge', () {
     expect(
       [

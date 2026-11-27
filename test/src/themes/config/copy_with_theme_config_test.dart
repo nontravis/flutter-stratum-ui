@@ -15,7 +15,7 @@ StratumThemeConfig _packageDefault() => StratumThemeConfig.parse(
 );
 
 void main() {
-  group('n1/q8: the theme config is freezed', () {
+  group('the theme config is freezed', () {
     test('StratumThemeConfig gains copyWith and keeps value equality', () {
       final config = _packageDefault();
 

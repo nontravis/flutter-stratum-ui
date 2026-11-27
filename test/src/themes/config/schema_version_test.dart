@@ -26,7 +26,7 @@ void main() {
   });
 
   group('StratumSchemaVersion.isSupported', () {
-    test('fo01/us01/fr01/e08: every v1 version is unsupported', () {
+    test('every v1 version is unsupported', () {
       expect(const StratumSchemaVersion(1, 0, 0).isSupported, isFalse);
       expect(const StratumSchemaVersion(1, 5, 0).isSupported, isFalse);
       expect(const StratumSchemaVersion(1, 5, 9).isSupported, isFalse);

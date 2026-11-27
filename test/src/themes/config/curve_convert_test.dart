@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('s2, d-a: the curve names are a Flutter-free list', () {
+  group('the curve names are a Flutter-free list', () {
     test('names equals the keys the convert maps to Curves, in order', () {
       expect(StratumNamedCurve.names, hasLength(43));
       expect(

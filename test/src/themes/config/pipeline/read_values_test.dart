@@ -156,7 +156,7 @@ color:
       );
     });
 
-    test('fo01/us01/s5: an unquoted hex color reads as a yaml comment, so '
+    test('an unquoted hex color reads as a yaml comment, so '
         'the value is empty and the color path is reported required', () {
       expect(_problems('color:\n  light:\n    brand:\n      normal: #FFFFFF'), [
         'layer1 color.light.brand.normal: required [required]',
@@ -174,7 +174,7 @@ color:
       );
     });
 
-    test('fo01/us02/fr01/e07: reports a failed target once, at the target', () {
+    test('reports a failed target once, at the target', () {
       expect(_problems('palette:\n  brand:\n    500: "#XYZ"'), [
         'layer1 palette.brand.500: $_hex "#XYZ" [expected_color]',
       ]);
@@ -245,7 +245,7 @@ color:
   });
 
   group('readThemeValues dimensions', () {
-    test('fo01/us05/s1, fo01/us05/fr01: reads a scalar for every window size and a map per window size', () {
+    test('reads a scalar for every window size and a map per window size', () {
       final (config, _) = _read([]);
 
       expect(
@@ -266,7 +266,7 @@ color:
       );
     });
 
-    test('fo01/us05/fr01: big-desktop reads as the big desktop entry', () {
+    test('big-desktop reads as the big desktop entry', () {
       final (config, errors) = _read([
         layer('space:\n  md: { big-desktop: 20 }'),
       ]);
@@ -278,7 +278,7 @@ color:
       );
     });
 
-    test('fo01/us05/fr01/e05: bigDesktop is unknown_key, with no alias', () {
+    test('bigDesktop is unknown_key, with no alias', () {
       final (_, errors) = _read([layer('space:\n  md: { bigDesktop: 20 }')]);
 
       const unknown =
@@ -287,7 +287,7 @@ color:
       expect(problems(errors), [unknown]);
     });
 
-    test('fo01/us06/s1, fo01/us06/fr01: a semantic token per window size '
+    test('a semantic token per window size '
         'loads with both values', () {
       final (config, errors) = _read(
         [],
@@ -305,7 +305,7 @@ color:
       );
     });
 
-    test('fo01/us06/fr01/e01: a laptop entry is unknown_key at '
+    test('a laptop entry is unknown_key at '
         'space.page-space.laptop', () {
       const expected =
           'base space.page-space.laptop: unknown window size "laptop" '
@@ -314,7 +314,7 @@ color:
       expect(_baseProblems('{ mobile: 16, laptop: 32 }'), [expected]);
     });
 
-    test('fo01/us06/fr01/e02: a non-dimension entry is expected_dimension '
+    test('a non-dimension entry is expected_dimension '
         'at its path', () {
       const expected =
           'base space.page-space.mobile: expected a number or "N%", got '
@@ -323,7 +323,7 @@ color:
       expect(_baseProblems('{ mobile: "16px", desktop: 32 }'), [expected]);
     });
 
-    test('fo01/us06/fr01/e03: one value gives every window size', () {
+    test('one value gives every window size', () {
       final (config, errors) = _read([], base: _baseWithPageSpace('16'));
 
       expect(problems(errors), isEmpty);
@@ -509,12 +509,12 @@ color:
       ),
     ];
     for (final (name, body, expected) in cases) {
-      test('fo01/us01/fr01/e16: reports $name', () {
+      test('reports $name', () {
         expect(_problems(body), [expected]);
       });
     }
 
-    test('fo01/us01/fr01/e16: reports a layouts percent whose digits '
+    test('reports a layouts percent whose digits '
         'overflow to infinity', () {
       final found = _problems('layouts:\n  max-width-read: "${'9' * 400}%"');
 
@@ -526,7 +526,7 @@ color:
       expect(found.single, endsWith('[expected_dimension]'));
     });
 
-    test('fo01/us01/fr01/e16: values at the bound read in space, radius, '
+    test('values at the bound read in space, radius, '
         'and layouts', () {
       final (config, errors) = _read([
         layer(
@@ -558,14 +558,14 @@ color:
       );
     });
 
-    test('fo01/us01/fr01/e16: a space alias to a token past the bound '
+    test('a space alias to a token past the bound '
         'reports once, at the target', () {
       expect(_problems('space:\n  md: 10001\n  lg: "{space.md}"'), [
         'layer1 space.md: $fixed 10001 [expected_dimension]',
       ]);
     });
 
-    test('fo01/us01/fr01/e16: a space alias to a layouts percent past the '
+    test('a space alias to a layouts percent past the '
         'bound reports once, at the layouts token', () {
       const expected =
           'layer1 layouts.max-width-read: $layout "20000%" '
@@ -579,7 +579,7 @@ color:
       );
     });
 
-    test('fo02/us07/fr02/e16: a layer typography length past the bound is '
+    test('a layer typography length past the bound is '
         'expected_dimension at its path', () {
       const expected =
           'layer1 typography.scaleByWindowSize.tablet: expected a number or '
@@ -688,7 +688,7 @@ color:
   });
 
   group('readThemeValues extensions and typography', () {
-    test('fo01/us01/s2, fo01/us01/fr02: extensions read as plain values, '
+    test('extensions read as plain values, '
         'brace strings kept, unmodifiable', () {
       final (config, errors) = _read([
         layer('''
@@ -742,7 +742,7 @@ typography:
   });
 
   group('readThemeValues typography draw size', () {
-    test('fo02/us07/fr02/e17: an adjustSize a layer sets is checked on the '
+    test('an adjustSize a layer sets is checked on the '
         'font the base defines, at its layer position', () {
       const expected =
           'layer1 typography.fonts.inter.adjustSize: expected an adjustSize '
@@ -756,7 +756,7 @@ typography:
       expect(errors.sorted.single.line, 4);
     });
 
-    test("fo02/us07/fr02/e18: a layer's spaceHeight joins the base's sizes "
+    test("a layer's spaceHeight joins the base's sizes "
         'before the check', () {
       const expected =
           'layer1 typography.types.body.sizes.s10.spaceHeight: expected a '
@@ -813,7 +813,7 @@ typography:
       );
     });
 
-    test('fo01/us01/fr01: a layer that sets no micro keeps the base 30 ms', () {
+    test('a layer that sets no micro keeps the base 30 ms', () {
       final (config, errors) = _read([
         layer('animation:\n  duration:\n    veryFast: 60'),
       ]);
@@ -829,7 +829,7 @@ typography:
       );
     });
 
-    test('fo01/us01/fr01: a layer may name micro as the default', () {
+    test('a layer may name micro as the default', () {
       final (config, errors) = _read([
         layer('animation:\n  duration:\n    default: micro'),
       ]);
@@ -838,7 +838,7 @@ typography:
       expect(config.animation.defaultLevel, 'micro');
     });
 
-    test('fo01/us01/fr01: a layer may set its own micro value', () {
+    test('a layer may set its own micro value', () {
       final (config, errors) = _read([
         layer('animation:\n  duration:\n    micro: 20'),
       ]);
@@ -850,7 +850,7 @@ typography:
       );
     });
 
-    test('fo01/us01/fr01: reads animation.transition, platform for every '
+    test('reads animation.transition, platform for every '
         'window size in the base', () {
       final (config, errors) = _read([]);
 
@@ -1052,7 +1052,7 @@ typography:
       ),
     ];
     for (final (name, body, expected) in transitionCases) {
-      test('fo01/us01/fr01/e11: reports $name', () {
+      test('reports $name', () {
         expect(_problems(body), [expected]);
       });
     }
@@ -1128,7 +1128,7 @@ typography:
   });
 
   group('readThemeValues opacity', () {
-    test('fo01/us01/fr01: reads opacity.disabled and scrim 0.5 from the '
+    test('reads opacity.disabled and scrim 0.5 from the '
         'base', () {
       final (config, errors) = _read([]);
 
@@ -1136,14 +1136,14 @@ typography:
       expect(config.opacity, {'disabled': 0.5, 'scrim': 0.5});
     });
 
-    test('fo08/us07/fr01/e02: a layer that sets disabled to 0.3 wins', () {
+    test('a layer that sets disabled to 0.3 wins', () {
       final (config, errors) = _read([layer('opacity:\n  disabled: 0.3')]);
 
       expect(problems(errors), isEmpty);
       expect(config.opacity['disabled'], 0.3);
     });
 
-    test('fo08/us07/fr01/e03: a layer that leaves opacity out keeps the '
+    test('a layer that leaves opacity out keeps the '
         "base's 0.5", () {
       final (config, errors) = _read([layer('name: ocean')]);
 
@@ -1187,7 +1187,7 @@ typography:
       ),
     ];
     for (final (name, value, expected) in opacityCases) {
-      test('fo01/us01/fr01/e12: reports $name', () {
+      test('reports $name', () {
         expect(_problems('opacity:\n  disabled: $value'), [expected]);
       });
     }
@@ -1198,7 +1198,7 @@ typography:
       ]);
     });
 
-    test('fo01/us01/fr01/e12: a v2.0 file with scrim 1.2 reports '
+    test('a v2.0 file with scrim 1.2 reports '
         'expected_opacity', () {
       const scrimBadValue =
           'layer1 opacity.scrim: expected a number from 0 to 1, got 1.2 '
@@ -1212,7 +1212,7 @@ typography:
   });
 
   group('readThemeValues border, shadow, and blur', () {
-    test('fo01/us01/fr01: reads the three groups from the base', () {
+    test('reads the three groups from the base', () {
       final (config, errors) = _read([]);
 
       expect(problems(errors), isEmpty);
@@ -1245,7 +1245,7 @@ typography:
       expect(config.shadow['2'], isEmpty);
     });
 
-    test('fo01/us01/fr01: a layer that leaves the three groups out keeps '
+    test('a layer that leaves the three groups out keeps '
         "the base's values", () {
       final (config, errors) = _read([layer('name: ocean')]);
 
@@ -1255,7 +1255,7 @@ typography:
       expect(config.blur['3'], 16);
     });
 
-    test('fo01/us04/fr01: a layer that sets one border width keeps the '
+    test('a layer that sets one border width keeps the '
         'other two', () {
       final (config, errors) = _read([layer('border:\n  md: 2')]);
 
@@ -1263,7 +1263,7 @@ typography:
       expect(config.border, {'sm': 0.5, 'md': 2.0, 'lg': 1.5});
     });
 
-    test('fo01/us04/fr01/e05: a list of three layers replaces the default '
+    test('a list of three layers replaces the default '
         'list whole; x, y, and spread may be negative', () {
       final (config, errors) = _read([
         layer('''
@@ -1300,7 +1300,7 @@ shadow:
       ]);
     });
 
-    test('fo01/us04/fr01/e05: an empty list replaces the default list and '
+    test('an empty list replaces the default list and '
         'means no shadow', () {
       final (config, errors) = _read([layer('shadow:\n  "1": []')]);
 
@@ -1314,209 +1314,176 @@ shadow:
     const nonNegative = 'expected a number from 0 to 10000, got';
     const signed = 'expected a number from -10000 to 10000, got';
     const keys = 'expected the keys x, y, blur, spread, and color, got';
-    final cases = <(String, String, String, String)>[
+    final cases = <(String, String, String)>[
       (
-        'fo01/us01/fr01/e13',
         'a negative border width',
         'border:\n  sm: -1',
         'layer1 border.sm: $nonNegative -1 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a border width that is a word',
         'border:\n  md: thin',
         'layer1 border.md: $nonNegative "thin" [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a border width per window size',
         'border:\n  md: { mobile: 1 }',
         'layer1 border.md: $nonNegative {mobile: 1} [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'an infinite border width',
         'border:\n  lg: .inf',
         'layer1 border.lg: $nonNegative Infinity [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a negative blur radius',
         'blur:\n  "3": -4',
         'layer1 blur.3: $nonNegative -4 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a quoted blur radius',
         'blur:\n  "1": "4"',
         'layer1 blur.1: $nonNegative "4" [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a NaN blur radius',
         'blur:\n  "2": .nan',
         'layer1 blur.2: $nonNegative NaN [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a negative layer blur',
         level2(layerOf.replaceFirst('blur: 2', 'blur: -2')),
         'layer1 shadow.2.0.blur: $nonNegative -2 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a quoted layer x',
         level2(layerOf.replaceFirst('x: 0', 'x: "0"')),
         'layer1 shadow.2.0.x: $signed "0" [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a word for layer y',
         level2(layerOf.replaceFirst('y: 1', 'y: one')),
         'layer1 shadow.2.0.y: $signed "one" [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a boolean layer spread',
         level2(layerOf.replaceFirst('spread: 0', 'spread: true')),
         'layer1 shadow.2.0.spread: $signed true [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'an infinite layer x',
         level2(layerOf.replaceFirst('x: 0', 'x: -.inf')),
         'layer1 shadow.2.0.x: $signed -Infinity [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a shadow level that is a number',
         'shadow:\n  "2": 4',
         'layer1 shadow.2: expected a list of shadow layers, got 4 '
             '[expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a shadow level that is one layer, not a list',
         'shadow:\n  "2": $layerOf',
         'layer1 shadow.2: expected a list of shadow layers, got {x: 0, y: 1, '
             'blur: 2, spread: 0, color: #000000} [expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a layer that is a number',
         level2('4'),
         'layer1 shadow.2.0: expected a map of x, y, blur, spread, and color, '
             'got 4 [expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a layer without a color',
         level2('{x: 0, y: 1, blur: 2, spread: 0}'),
         'layer1 shadow.2.0: $keys "x", "y", "blur", "spread" '
             '[expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a layer with a sixth key',
         level2(layerOf.replaceFirst('}', ', z: 1}')),
         'layer1 shadow.2.0: $keys "x", "y", "blur", "spread", "color", "z" '
             '[expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'an empty layer',
         level2('{}'),
         'layer1 shadow.2.0: $keys none [expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e15',
         'a layer color that is a word',
         level2(layerOf.replaceFirst('"#000000"', 'red')),
         'layer1 shadow.2.0.color: $_hex "red" [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e15',
         'a layer color that is a number',
         level2(layerOf.replaceFirst('"#000000"', '12')),
         'layer1 shadow.2.0.color: $_hex 12 [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e15',
         'a bad color in the second layer, at its own index',
         'shadow:\n  "2":\n    - $layerOf\n'
             '    - ${layerOf.replaceFirst('"#000000"', 'nope')}',
         'layer1 shadow.2.1.color: $_hex "nope" [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e05',
         'an empty border width',
         'border:\n  sm:',
         'layer1 border.sm: required [required]',
       ),
       (
-        'fo01/us01/fr01/e05',
         'an empty shadow level',
         'shadow:\n  "2":',
         'layer1 shadow.2: required [required]',
       ),
       (
-        'fo01/us01/fr01/e05',
         'an empty layer x',
         level2(layerOf.replaceFirst('x: 0', 'x: null')),
         'layer1 shadow.2.0.x: required [required]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a border width past the length bound',
         'border:\n  md: 10001',
         'layer1 border.md: $nonNegative 10001 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a blur radius of 1e300',
         'blur:\n  "1": 1e300',
         'layer1 blur.1: $nonNegative 1e+300 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer blur past the length bound',
         level2(layerOf.replaceFirst('blur: 2', 'blur: 10000.5')),
         'layer1 shadow.2.0.blur: $nonNegative 10000.5 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer x of 1e200',
         level2(layerOf.replaceFirst('x: 0', 'x: 1e200')),
         'layer1 shadow.2.0.x: $signed 1e+200 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer spread below the length bound',
         level2(layerOf.replaceFirst('spread: 0', 'spread: -10001')),
         'layer1 shadow.2.0.spread: $signed -10001 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a NaN layer y',
         level2(layerOf.replaceFirst('y: 1', 'y: .nan')),
         'layer1 shadow.2.0.y: $signed NaN [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer x of int min',
         level2(layerOf.replaceFirst('x: 0', 'x: -9223372036854775808')),
         'layer1 shadow.2.0.x: $signed -9223372036854775808 '
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer y of int min',
         level2(layerOf.replaceFirst('y: 1', 'y: -9223372036854775808')),
         'layer1 shadow.2.0.y: $signed -9223372036854775808 '
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e13',
         'a layer spread of int min',
         level2(
           layerOf.replaceFirst('spread: 0', 'spread: -9223372036854775808'),
@@ -1525,27 +1492,25 @@ shadow:
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a shadow level of nine layers',
         'shadow:\n  "2":\n${'    - $layerOf\n' * 9}',
         'layer1 shadow.2: expected at most 8 shadow layers, got 9 '
             '[expected_shadow]',
       ),
       (
-        'fo01/us01/fr01/e14',
         'a nine-layer level once; stage 5 reads none of its layers',
         'shadow:\n  "2":\n${'    - {x: 0, color: red}\n' * 9}',
         'layer1 shadow.2: expected at most 8 shadow layers, got 9 '
             '[expected_shadow]',
       ),
     ];
-    for (final (tag, name, body, expected) in cases) {
-      test('$tag: reports $name', () {
+    for (final (name, body, expected) in cases) {
+      test('reports $name', () {
         expect(_problems(body), [expected]);
       });
     }
 
-    test('fo01/us01/fr01/e14: a level of eight layers reads all eight', () {
+    test('a level of eight layers reads all eight', () {
       final (config, errors) = _read([
         layer('shadow:\n  "2":\n${'    - $layerOf\n' * 8}'),
       ]);
@@ -1554,7 +1519,7 @@ shadow:
       expect(config.shadow['2'], hasLength(8));
     });
 
-    test('fo01/us01/fr01/e13: a width, a radius, and a layer at the length '
+    test('a width, a radius, and a layer at the length '
         'bound read', () {
       final (config, errors) = _read([
         layer('''
@@ -1583,7 +1548,7 @@ shadow:
   });
 
   group('readThemeValues border, blur, and shadow color aliases', () {
-    test('fo01/us01/fr01: a layer reads a color set reference, a palette '
+    test('a layer reads a color set reference, a palette '
         'alias, a transparent alias, and a hex', () {
       final (config, errors) = _read([
         layer('''
@@ -1607,7 +1572,7 @@ shadow:
       );
     });
 
-    test('fo01/us03/fr01: an app theme that sets blur."4" to "{blur.3}" '
+    test('an app theme that sets blur."4" to "{blur.3}" '
         'reads radius 16', () {
       final (config, errors) = _read([layer('blur:\n  "4": "{blur.3}"')]);
 
@@ -1615,7 +1580,7 @@ shadow:
       expect(config.blur['4'], 16);
     });
 
-    test("fo01/us03/fr01: a border alias inside its group reads its target's "
+    test("a border alias inside its group reads its target's "
         'width', () {
       final (config, errors) = _read([layer('border:\n  lg: "{border.md}"')]);
 
@@ -1623,7 +1588,7 @@ shadow:
       expect(config.border['lg'], 1);
     });
 
-    test('fo01/us01/fr01/e13: a blur alias to a negative radius reports '
+    test('a blur alias to a negative radius reports '
         'once, at the target', () {
       const expected =
           'layer1 blur.3: expected a number from 0 to 10000, got -1 '
@@ -1631,7 +1596,7 @@ shadow:
       expect(_problems('blur:\n  "3": -1\n  "4": "{blur.3}"'), [expected]);
     });
 
-    test('fo01/us01/fr01/e13: a border alias to a width past the length '
+    test('a border alias to a width past the length '
         'bound reports once, at the target', () {
       const expected =
           'layer1 border.md: expected a number from 0 to 10000, got 10001 '
@@ -1641,7 +1606,7 @@ shadow:
       ]);
     });
 
-    test('fo01/us01/fr01/e04: a layer color alias to a bad shade reports '
+    test('a layer color alias to a bad shade reports '
         'once, at the shade', () {
       const layer =
           'palette:\n  brand:\n    600: red\nshadow:\n  "1":\n'
@@ -1652,7 +1617,7 @@ shadow:
       ]);
     });
 
-    test('fo01/us03/fr01/e05: a layer color alias that fails in stage 4 '
+    test('a layer color alias that fails in stage 4 '
         'reports nothing in stage 5', () {
       const expected =
           'layer1 shadow.1.0.color: "{space.md}" names a space token, not a '
@@ -1679,7 +1644,7 @@ shadow:
       appSwitcherColor: Color(0xFF3B82F6),
     );
 
-    test('fo01/us01/fr01: reads the four sets of the base, each alias '
+    test('reads the four sets of the base, each alias '
         'resolved', () {
       final (config, errors) = _read([]);
 
@@ -1694,7 +1659,7 @@ shadow:
       });
     });
 
-    test('us14/fr01/e03: a high-contrast set lays its keys over its base '
+    test('a high-contrast set lays its keys over its base '
         'set and leaves the base alone', () {
       final (config, errors) = _read([
         layer('system:\n  highContrastDark:\n    statusBarIcons: light'),
@@ -1712,7 +1677,7 @@ shadow:
       );
     });
 
-    test('us14/fr01/e03: a high-contrast set reads its color aliases in '
+    test('a high-contrast set reads its color aliases in '
         'its own color set', () {
       final (config, errors) = _read([
         layer(
@@ -1729,7 +1694,7 @@ shadow:
       expect(config.system['light']!.appSwitcherColor, const Color(0xFF3B82F6));
     });
 
-    test('fo01/us01/fr01: a layer sets a color by hex or by a palette '
+    test('a layer sets a color by hex or by a palette '
         'alias', () {
       final (config, errors) = _read([
         layer(
@@ -1748,55 +1713,55 @@ shadow:
 
     final cases = <(String, String, String)>[
       (
-        'fo01/us01/fr01/e17: a number for a color',
+        'a number for a color',
         'system:\n  light:\n    statusBarColor: 12',
         'layer1 system.light.statusBarColor: $_hex 12 [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e17: an alias to a space token',
+        'an alias to a space token',
         'system:\n  dark:\n    appSwitcherColor: "{space.md}"',
         'layer1 system.dark.appSwitcherColor: $_hex 16 (from "{space.md}") '
             '[expected_color]',
       ),
       (
-        'fo01/us01/fr01/e17: an alias into the system group',
+        'an alias into the system group',
         'system:\n  light:\n    statusBarColor: '
             '"{system.dark.statusBarColor}"',
         'layer1 system.light.statusBarColor: "{system.dark.statusBarColor}" '
             'is outside the token groups [alias_not_token]',
       ),
       (
-        'config s03 INV-16: an alias elsewhere names the system group',
+        'an alias elsewhere names the system group',
         'space:\n  md: "{system.light.statusBarColor}"',
         'layer1 space.md: "{system.light.statusBarColor}" is outside the '
             'token groups [alias_not_token]',
       ),
       (
-        'fo01/us01/fr01/e18: an icons value outside auto, light, dark',
+        'an icons value outside auto, light, dark',
         'system:\n  light:\n    statusBarIcons: bright',
         'layer1 system.light.statusBarIcons: expected one of auto, light, '
             'dark, got "bright" [expected_bar_icons]',
       ),
       (
-        'fo01/us01/fr01/e18: an icons value in another case',
+        'an icons value in another case',
         'system:\n  dark:\n    navigationBarIcons: Auto',
         'layer1 system.dark.navigationBarIcons: expected one of auto, light, '
             'dark, got "Auto" [expected_bar_icons]',
       ),
       (
-        'fo01/us01/fr01/e19: a quoted boolean',
+        'a quoted boolean',
         'system:\n  light:\n    navigationBarContrast: "true"',
         'layer1 system.light.navigationBarContrast: expected true or false, '
             'got "true" [expected_boolean]',
       ),
       (
-        'fo01/us01/fr01/e19: a number for a contrast flag',
+        'a number for a contrast flag',
         'system:\n  dark:\n    statusBarContrast: 1',
         'layer1 system.dark.statusBarContrast: expected true or false, got 1 '
             '[expected_boolean]',
       ),
       (
-        'fo01/us01/fr01/e05: an empty icons value',
+        'an empty icons value',
         'system:\n  light:\n    statusBarIcons:',
         'layer1 system.light.statusBarIcons: required [required]',
       ),
@@ -1832,7 +1797,7 @@ shadow:
       'inside.width.focused': 2.0,
     };
 
-    test('fo01/us01/fr01: reads the four focus sets of the base, each alias '
+    test('reads the four focus sets of the base, each alias '
         'resolved', () {
       final (plain, errors) = _plain([]);
 
@@ -1845,7 +1810,7 @@ shadow:
       });
     });
 
-    test('fo01/us01/fr01: a layer sets one focus value and keeps the rest', () {
+    test('a layer sets one focus value and keeps the rest', () {
       final (plain, errors) = _plain([
         layer('focus:\n  light:\n    outside:\n      width: 4'),
       ]);
@@ -1859,7 +1824,7 @@ shadow:
       expect(plain.focus['dark'], dark);
     });
 
-    test('fo01/us01/fr01: config s03 INV-19, a high-contrast focus '
+    test('a high-contrast focus '
         'set reads its color aliases in its own color set', () {
       final (plain, errors) = _plain([
         layer(
@@ -1873,7 +1838,7 @@ shadow:
       expect(plain.focus['light']!['outside.color'], 0xFF3B82F6);
     });
 
-    test('fo01/us01/fr01: a file that leaves the group out takes the base '
+    test('a file that leaves the group out takes the base '
         'values, so an older file still loads', () {
       const older =
           r'$schema: stratum-theme/v2.0.0'
@@ -1884,7 +1849,7 @@ shadow:
       expect(plain.focus['light'], light);
     });
 
-    test('fo01/us01/fr01: a v2.0.0 file loads', () {
+    test('a v2.0.0 file loads', () {
       const newer =
           r'$schema: stratum-theme/v2.0.0'
           '\nfocus:\n  dark:\n    inside:\n      width:\n        focused: 1.5';
@@ -1894,7 +1859,7 @@ shadow:
       expect(plain.focus['dark']!['inside.width.focused'], 1.5);
     });
 
-    test('fo01/us01/fr01/e20: a color that a high-contrast overlay makes '
+    test('a color that a high-contrast overlay makes '
         'fully transparent fails once, at the color token', () {
       final (plain, errors) = _plain([
         layer(
@@ -1913,7 +1878,7 @@ shadow:
       expect(plain.focus['highContrastLight']!['outside.color'], isNull);
     });
 
-    test('fo01/us01/fr01: a transparent base color fails once, not '
+    test('a transparent base color fails once, not '
         'again at its high-contrast inherited copy', () {
       final (plain, errors) = _plain([
         layer('color:\n  light:\n    brand:\n      normal: "#00000000"'),
@@ -1931,48 +1896,48 @@ shadow:
 
     final cases = <(String, String, String)>[
       (
-        'fo01/us01/fr01/e20: a width of 0',
+        'a width of 0',
         'focus:\n  light:\n    outside:\n      width: 0',
         'layer1 focus.light.outside.width: expected a number above 0 up to '
             '10000, since a width of 0 hides the focus ring, got 0 '
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e20: a negative inside width',
+        'a negative inside width',
         'focus:\n  dark:\n    inside:\n      width:\n        focused: -1',
         'layer1 focus.dark.inside.width.focused: expected a number above 0 '
             'up to 10000, since a width of 0 hides the focus ring, got -1 '
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e20: a width past the length bound',
+        'a width past the length bound',
         'focus:\n  light:\n    inside:\n      width:\n        hovered: 10001',
         'layer1 focus.light.inside.width.hovered: expected a number above 0 '
             'up to 10000, since a width of 0 hides the focus ring, got 10001 '
             '[expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e20: a negative gap',
+        'a negative gap',
         'focus:\n  light:\n    outside:\n      gap: -1',
         'layer1 focus.light.outside.gap: expected a number from 0 to 10000, '
             'got -1 [expected_dimension]',
       ),
       (
-        'fo01/us01/fr01/e20: a fully transparent color',
+        'a fully transparent color',
         'focus:\n  light:\n    outside:\n      color: "#00000000"',
         'layer1 focus.light.outside.color: expected a color with an alpha '
             'above 0, since a fully transparent color hides the focus ring, '
             'got "#00000000" [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e20: an alias to a fully transparent step',
+        'an alias to a fully transparent step',
         'focus:\n  dark:\n    inside:\n      color: "{transparent.black.0}"',
         'layer1 focus.dark.inside.color: expected a color with an alpha above '
             '0, since a fully transparent color hides the focus ring, got '
             '"#00000000" (from "{transparent.black.0}") [expected_color]',
       ),
       (
-        'fo01/us01/fr01/e20: a number for a color',
+        'a number for a color',
         'focus:\n  light:\n    inside:\n      color: 12',
         'layer1 focus.light.inside.color: $_hex 12 [expected_color]',
       ),
@@ -1983,7 +1948,7 @@ shadow:
       });
     }
 
-    test('fo01/us01/fr01: a gap of 0 loads', () {
+    test('a gap of 0 loads', () {
       final (plain, errors) = _plain([
         layer('focus:\n  light:\n    outside:\n      gap: 0'),
       ]);
@@ -1993,7 +1958,7 @@ shadow:
     });
   });
   group('readThemeValues component', () {
-    test('fo01/us06/s2, fo01/us06/fr02: a default-size map loads with both '
+    test('a default-size map loads with both '
         'window sizes', () {
       final (config, errors) = _read([
         layer('component:\n  default-size: { mobile: medium, desktop: large }'),
@@ -2010,7 +1975,7 @@ shadow:
       );
     });
 
-    test('fo01/us06/s3, fo01/us06/fr02/e03: a scalar default-size gives that '
+    test('a scalar default-size gives that '
         'size on all five window sizes', () {
       final (config, errors) = _read([
         layer('component:\n  default-size: small'),
@@ -2022,7 +1987,7 @@ shadow:
       }
     });
 
-    test('fo01/us06/fr02/e05: the base default-size gives medium on all five '
+    test('the base default-size gives medium on all five '
         'window sizes', () {
       final (config, errors) = _read([], base: componentBaseYaml);
 
@@ -2032,50 +1997,47 @@ shadow:
       }
     });
 
-    test(
-      'fo01/us06/fr02: a layer map replaces the base default-size whole',
-      () {
-        final (config, _) = _read([
-          layer('component:\n  default-size: { desktop: large }'),
-        ], base: componentBaseYaml);
+    test('a layer map replaces the base default-size whole', () {
+      final (config, _) = _read([
+        layer('component:\n  default-size: { desktop: large }'),
+      ], base: componentBaseYaml);
 
-        expect(
-          config.defaultWidgetSize.valueFor(WindowSize.watch),
-          WidgetSize.large,
-        );
-        expect(
-          config.defaultWidgetSize.valueFor(WindowSize.desktop),
-          WidgetSize.large,
-        );
-      },
-    );
+      expect(
+        config.defaultWidgetSize.valueFor(WindowSize.watch),
+        WidgetSize.large,
+      );
+      expect(
+        config.defaultWidgetSize.valueFor(WindowSize.desktop),
+        WidgetSize.large,
+      );
+    });
 
     final defaultSizeCases = <(String, String, String)>[
       (
-        'fo01/us06/s5, fo01/us06/fr02/e01: a window size outside the five',
+        'a window size outside the five',
         'component:\n  default-size: { laptop: large }',
         'layer1 component.default-size.laptop: unknown window size "laptop" '
             '[unknown_key]',
       ),
       (
-        'fo01/us06/fr02/e02: an empty map',
+        'an empty map',
         'component:\n  default-size: {}',
         'layer1 component.default-size: required [required]',
       ),
       (
-        'fo01/us06/fr02/e04: a widget size as a key',
+        'a widget size as a key',
         'component:\n  default-size: { large: medium }',
         'layer1 component.default-size.large: unknown window size "large" '
             '[unknown_key]',
       ),
       (
-        'fo01/us06/fr02/e06: a name that is no widget size',
+        'a name that is no widget size',
         'component:\n  default-size: giant',
         'layer1 component.default-size: $_widgetSizes "giant" '
             '[expected_widget_size]',
       ),
       (
-        'fo01/us06/fr02/e06: a name that is no widget size at desktop',
+        'a name that is no widget size at desktop',
         'component:\n  default-size: { desktop: giant }',
         'layer1 component.default-size.desktop: $_widgetSizes "giant" '
             '[expected_widget_size]',
@@ -2087,7 +2049,7 @@ shadow:
       });
     }
 
-    test('fo01/us06/s4, fo01/us06/fr03: a step reads as its fixed px', () {
+    test('a step reads as its fixed px', () {
       final (config, errors) = _read([
         layer('component:\n  caret:\n    side: { large: 20 }'),
       ], base: componentBaseYaml);
@@ -2098,31 +2060,31 @@ shadow:
 
     final stepCases = <(String, String, String)>[
       (
-        'fo01/us06/fr03/e01: a percent step',
+        'a percent step',
         'tiny: "50%"',
         'layer1 component.caret.side.tiny: expected a number, got "50%"; '
             'a percent is allowed only in layouts [expected_dimension]',
       ),
       (
-        'fo01/us06/fr03/e01: a text step',
+        'a text step',
         'small: "a"',
         'layer1 component.caret.side.small: expected a number or "N%", got '
             '"a" [expected_dimension]',
       ),
       (
-        'fo01/us06/fr03/e01: a step past the length bound',
+        'a step past the length bound',
         'huge: 10001',
         'layer1 component.caret.side.huge: expected a number from -10000 '
             'to 10000, got 10001 [expected_dimension]',
       ),
       (
-        'fo01/us06/fr03/e02: a window size as a step',
+        'a window size as a step',
         'desktop: 20',
         'layer1 component.caret.side.desktop: unknown key "desktop" '
             '[unknown_key]',
       ),
       (
-        'fo01/us06/fr03/e02: a name that is no widget size as a step',
+        'a name that is no widget size as a step',
         'giant: 20',
         'layer1 component.caret.side.giant: unknown key "giant" '
             '[unknown_key]',
@@ -2137,7 +2099,7 @@ shadow:
       });
     }
 
-    test('fo01/us06/fr03/e04: a base ladder without huge is required at the '
+    test('a base ladder without huge is required at the '
         'missing step', () {
       final base = componentBaseYaml.replaceFirst(', huge: 32', '');
       final (_, errors) = _read([], base: base);
@@ -2147,7 +2109,7 @@ shadow:
       ]);
     });
 
-    test('fo01/us06/fr03/e05: a layer step merges over the other six', () {
+    test('a layer step merges over the other six', () {
       final (config, errors) = _read([
         layer('component:\n  caret:\n    side: { medium: 18 }'),
       ], base: componentBaseYaml);
@@ -2164,7 +2126,7 @@ shadow:
       });
     });
 
-    test('fo01/us06/fr03/e06: an unknown component or property is an unknown '
+    test('an unknown component or property is an unknown '
         'key', () {
       expect(
         _componentProblems(
@@ -2178,7 +2140,7 @@ shadow:
       );
     });
 
-    test('fo01/us06/fr03/e07: the default ladder reads 10 to 32 from tiny to '
+    test('the default ladder reads 10 to 32 from tiny to '
         'huge', () {
       final (config, errors) = _read([], base: componentBaseYaml);
 
@@ -2192,7 +2154,7 @@ shadow:
       );
     });
 
-    test('fo01/us06/fr03: the ladders are unmodifiable', () {
+    test('the ladders are unmodifiable', () {
       final (config, _) = _read([], base: componentBaseYaml);
 
       expect(() => config.ladders.clear(), throwsUnsupportedError);
