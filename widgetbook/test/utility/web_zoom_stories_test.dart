@@ -57,7 +57,7 @@ void main() {
   });
 
   testWidgets('every Web zoom story opens without an error', (tester) async {
-    expect(StratumWebZoomComponent.stories, hasLength(5));
+    expect(StratumWebZoomComponent.stories, hasLength(4));
 
     for (final story in StratumWebZoomComponent.stories) {
       await openStory<StratumWebZoom>(tester, 'Utility/Web zoom/${story.name}');

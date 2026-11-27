@@ -33,9 +33,8 @@ column fills the height it is given. `gap` becomes [Flex.spacing].''',
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleStyledColumn..$generatedName = 'ExampleStyledColumn',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef ColumnLayoutScenario = Scenario<ColumnLayout, FlexAxisKnobsArgs>;

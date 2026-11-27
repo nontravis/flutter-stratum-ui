@@ -33,9 +33,8 @@ when the app is up to date, and after a failed check.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleAvailableDialog..$generatedName = 'ExampleAvailableDialog',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumUpdateGateScenario =

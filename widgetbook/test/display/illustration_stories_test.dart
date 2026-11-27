@@ -8,12 +8,13 @@ import 'package:stratum_ui_widgetbook/display/illustration.stories.dart';
 import 'package:stratum_ui_widgetbook/display/illustration_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_themes.dart';
 import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import 'package:yaml/yaml.dart';
 
-const _page = 'Display/Illustration';
+final _page = '${CatalogSection.display.label}/Illustration';
 const _artFolder = 'assets/themes/default/illustrations';
 const _placeholderFiles = {
   'flat.svg',
@@ -137,10 +138,13 @@ void main() {
       [
         StoryNames.playground,
         StoryNames.variants,
-        StoryNames.responsive,
         StoryNames.accessibility,
-        StoryNames.example('empty state'),
+        StoryNames.example,
       ],
+    );
+    expect(
+      [for (final scenario in component.stories.last.scenarios) scenario.name],
+      ['Empty state'],
     );
   });
 

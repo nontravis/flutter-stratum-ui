@@ -157,12 +157,6 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames((context) => _variantOf(context)),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -170,8 +164,8 @@ final $Accessibility = _Story(
       accessibilityFrames(build: (context) => _boxed(_variantOf(context))),
 );
 
-final $ExampleNotBuiltScreen = _Story(
-  name: StoryNames.example('not-built screen'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Not-built screen')],
   args: _fixedKnobs(),
   builder: (context, args) => StratumPlaceholderPage(
     title: SampleTexts.title.of(context),

@@ -8,9 +8,12 @@ import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/sample_text.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+
+final _page = '${CatalogSection.feedback.label}/Placeholder page';
 
 void main() {
   test('the Placeholder page Playground has one knob per '
@@ -59,7 +62,7 @@ void main() {
       'toolbar language', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
-      'Feedback/Placeholder page/Playground',
+      '$_page/Playground',
       knobs: {'title': 'Title'},
       toolbar: {
         'locale': {'name': 'th'},
@@ -73,7 +76,7 @@ void main() {
       'holds 200% text in its Accessibility frames', (tester) async {
     await openStory<StratumPlaceholderPage>(
       tester,
-      'Feedback/Placeholder page/Accessibility',
+      '$_page/Accessibility',
       toolbar: {
         'locale': {'name': 'th'},
       },
@@ -85,10 +88,7 @@ void main() {
 
   testWidgets('the Variants story shows seven frames, each '
       'with the params its label names', (tester) async {
-    await openStory<StratumPlaceholderPage>(
-      tester,
-      'Feedback/Placeholder page/Variants',
-    );
+    await openStory<StratumPlaceholderPage>(tester, '$_page/Variants');
 
     const labels = [
       'title + message + icon',
@@ -123,19 +123,16 @@ void main() {
   });
 
   test('the Placeholder page sits under Feedback', () {
-    expect(StratumPlaceholderPageComponent.path, 'Feedback');
+    expect(StratumPlaceholderPageComponent.path, CatalogSection.feedback.label);
     expect(components, contains(StratumPlaceholderPageComponent));
   });
 
   testWidgets('every Placeholder page story opens without '
       'an error', (tester) async {
-    expect(StratumPlaceholderPageComponent.stories, hasLength(5));
+    expect(StratumPlaceholderPageComponent.stories, hasLength(4));
 
     for (final story in StratumPlaceholderPageComponent.stories) {
-      await openStory<StratumPlaceholderPage>(
-        tester,
-        'Feedback/Placeholder page/${story.name}',
-      );
+      await openStory<StratumPlaceholderPage>(tester, '$_page/${story.name}');
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });

@@ -179,20 +179,14 @@ final $RecipePageWithDrawer = _BuilderStory(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
-final $Responsive = _BuilderStory(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(_sample),
-);
-
 final $Accessibility = _BuilderStory(
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $ExamplePagedSections = _BuilderStory(
-  name: StoryNames.example('paged sections'),
+final $Example = _BuilderStory(
+  scenarios: [Scenario(name: 'Paged sections')],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (context, _, _) => SizedBox(

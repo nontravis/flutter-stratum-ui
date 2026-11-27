@@ -33,9 +33,8 @@ scrolls horizontally unless its `direction` says otherwise.''',
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExamplePlainRow..$generatedName = 'ExamplePlainRow',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef RowLayoutScenario = Scenario<RowLayout, FlexAxisKnobsArgs>;

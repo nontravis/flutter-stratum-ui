@@ -31,14 +31,16 @@ List<Addon<dynamic>> catalogAddons(Map<String, StratumThemeSet> setsById) => [
   StageAddon(),
 ];
 
-/// The catalog's [Config]: [components] in section order, under the toolbar
-/// built from [themes], opening at [initialRoute].
+/// The catalog's [Config]: [components] in section order with every folder
+/// collapsed, under the toolbar built from [themes], opening at
+/// [initialRoute].
 Config catalogConfig({
   required List<Component> components,
   required Map<String, StratumThemeSet> themes,
   String initialRoute = '/',
 }) => Config(
   initialRoute: initialRoute,
+  foldersExpandedByDefault: false,
   components: orderBySection(components),
   addons: catalogAddons(themes),
 );

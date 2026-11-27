@@ -160,14 +160,6 @@ final $Variants = _Story(
   ),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(
-    (context) => _boxedView(_sources.first.valueOf(context)),
-  ),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -176,8 +168,8 @@ final $Accessibility = _Story(
   ),
 );
 
-final $ExampleHelpPage = _Story(
-  name: StoryNames.example('embedded help page'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Embedded help page')],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => Builder(

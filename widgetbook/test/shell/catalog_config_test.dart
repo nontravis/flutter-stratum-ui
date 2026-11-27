@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/grid_overlay_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/rtl_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/stage_addon.dart';
@@ -73,7 +74,13 @@ class _OpenerStory extends Story<_Probe, _NoArgs> {
 
 Component _page(String name, ValueChanged<_Reading> onRead) => Component(
   name: name,
-  path: 'Foundation',
+  path: CatalogSection.foundation.label,
+  stories: [_ProbeStory('${name}Story', onRead)],
+);
+
+Component _controlPage(String name, ValueChanged<_Reading> onRead) => Component(
+  name: name,
+  path: CatalogSection.control.label,
   stories: [_ProbeStory('${name}Story', onRead)],
 );
 
@@ -126,12 +133,80 @@ void main() {
     );
 
     final config = catalogConfig(
-      components: [stub('Overlay'), stub('Foundation')],
+      components: [
+        stub(CatalogSection.overlay.label),
+        stub(CatalogSection.foundation.label),
+      ],
       themes: {'default': set},
     );
 
-    expect(config.components.map((c) => c.path), ['Foundation', 'Overlay']);
+    expect(config.components.map((c) => c.path), [
+      CatalogSection.foundation.label,
+      CatalogSection.overlay.label,
+    ]);
     expect(config.addons, hasLength(8));
+  });
+
+  test('catalogConfig starts every folder collapsed', () async {
+    final set = await loadDefaultThemeSet();
+
+    final config = catalogConfig(components: [], themes: {'default': set});
+
+    expect(config.foldersExpandedByDefault, isFalse);
+  });
+
+  testWidgets('a section starts collapsed and opens '
+      'when tapped', (tester) async {
+    _desktopView(tester);
+    final set = await loadDefaultThemeSet();
+    final section = CatalogSection.control.label;
+
+    await tester.pumpWidget(
+      WidgetbookApp(
+        config: catalogConfig(
+          components: [_controlPage('Alpha', (_) {})],
+          themes: {'default': set},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(section), findsOneWidget);
+    expect(find.text('Alpha'), findsNothing);
+
+    await tester.tap(find.text(section));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('AlphaStory'), findsNothing);
+  });
+
+  testWidgets('a deep link opens the ancestors of its story and leaves '
+      'the other pages collapsed', (tester) async {
+    _desktopView(tester);
+    final set = await loadDefaultThemeSet();
+
+    await tester.pumpWidget(
+      WidgetbookApp(
+        config: catalogConfig(
+          components: [
+            _controlPage('Alpha', (_) {}),
+            _controlPage('Beta', (_) {}),
+          ],
+          themes: {'default': set},
+          initialRoute: _route(
+            '${CatalogSection.control.label}/Alpha/AlphaStory',
+            {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('AlphaStory'), findsOneWidget);
+    expect(find.text('Beta'), findsOneWidget);
+    expect(find.text('BetaStory'), findsNothing);
   });
 
   testWidgets('the settings follow the Developer '
@@ -162,6 +237,8 @@ void main() {
     expect(readings['Alpha']!.windowSize, WindowSize.tablet);
     expect(readings['Alpha']!.locale, const Locale('th'));
 
+    await tester.tap(find.text('Beta'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('BetaStory'));
     await tester.pumpAndSettle();
 

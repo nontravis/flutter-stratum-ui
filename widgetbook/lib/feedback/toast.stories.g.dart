@@ -41,9 +41,8 @@ none.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleErrorWithAction..$generatedName = 'ExampleErrorWithAction',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumToastHostScenario = Scenario<StratumToastHost, ToastKnobsArgs>;

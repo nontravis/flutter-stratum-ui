@@ -40,9 +40,8 @@ Up, Page Down, Home, and End scroll it.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExamplePinnedHeaderList..$generatedName = 'ExamplePinnedHeaderList',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef CustomScrollViewLayoutScenario =

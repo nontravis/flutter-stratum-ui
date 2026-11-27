@@ -143,20 +143,14 @@ final $RecipePageWithDrawer = _Story(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(_sample),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $ExampleBadgeOverAvatar = _Story(
-  name: StoryNames.example('badge over avatar'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Badge over avatar')],
   args: _fixedKnobs(),
   builder: (context, args) => const StackLayout(
     children: [

@@ -140,20 +140,14 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(_labelled),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => accessibilityFrames(build: _labelled),
 );
 
-final $ExampleEmptyState = _Story(
-  name: StoryNames.example('empty state'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Empty state')],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => Builder(

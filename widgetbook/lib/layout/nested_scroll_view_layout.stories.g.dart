@@ -50,9 +50,8 @@ while a tab swipe attaches two of them to the controller it watches.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleCollapsingHeader..$generatedName = 'ExampleCollapsingHeader',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef NestedScrollViewLayoutScenario =

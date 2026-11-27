@@ -36,9 +36,8 @@ stop whose arrows, Page Up, Page Down, Home, and End scroll it.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleStyledList..$generatedName = 'ExampleStyledList',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef ListViewLayoutBuilderScenario =

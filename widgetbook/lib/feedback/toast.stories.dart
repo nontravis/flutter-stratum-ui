@@ -302,20 +302,14 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => _underRootHost(responsiveFrames(_frame)),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => _underRootHost(accessibilityFrames(build: _frame)),
 );
 
-final $ExampleErrorWithAction = _Story(
-  name: StoryNames.example('error with action'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Error with action')],
   args: _fixedKnobs(kind: FeedbackState.negative, action: _withAction),
   setup: reportingSetup,
   builder: _hostOf,

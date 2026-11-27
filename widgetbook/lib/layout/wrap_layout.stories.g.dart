@@ -39,9 +39,8 @@ and cuts its children. A limit or [overflowBuilder] cannot go with
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleTagsCutToTwoRuns..$generatedName = 'ExampleTagsCutToTwoRuns',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef WrapLayoutScenario = Scenario<WrapLayout, WrapLayoutKnobsArgs>;

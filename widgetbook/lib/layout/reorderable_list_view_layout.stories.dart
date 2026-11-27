@@ -314,20 +314,14 @@ final $RecipePageWithDrawer = _BuilderStory(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
-final $Responsive = _BuilderStory(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(_sample),
-);
-
 final $Accessibility = _BuilderStory(
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $ExampleReorderableSettings = _BuilderStory(
-  name: StoryNames.example('reorderable settings'),
+final $Example = _BuilderStory(
+  scenarios: [Scenario(name: 'Reorderable settings')],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (_, _, _) =>

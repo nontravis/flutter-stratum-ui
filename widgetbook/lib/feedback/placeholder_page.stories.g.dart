@@ -35,9 +35,8 @@ overrides.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleNotBuiltScreen..$generatedName = 'ExampleNotBuiltScreen',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumPlaceholderPageScenario =

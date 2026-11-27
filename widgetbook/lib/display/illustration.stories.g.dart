@@ -31,9 +31,8 @@ skip, and a debug build reports the key.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleEmptyState..$generatedName = 'ExampleEmptyState',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumIllustrationScenario =
