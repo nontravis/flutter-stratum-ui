@@ -99,34 +99,31 @@ void main() {
       expect(find.text('page 0'), findsOneWidget);
     });
 
-    testWidgets(
-      'fo06_03/us04/fr03: style.padding insets the viewport and does not '
-      'scroll',
-      (tester) async {
-        final controller = PageController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          themedHost(
-            SizedBox(
-              width: 200,
-              height: 300,
-              child: PageViewLayout(
-                controller: controller,
-                style: const WidgetStyle(padding: EdgeInsets.all(10)),
-                children: const [Text('zero'), Text('one')],
-              ),
+    testWidgets('style.padding insets the viewport and does not '
+        'scroll', (tester) async {
+      final controller = PageController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 200,
+            height: 300,
+            child: PageViewLayout(
+              controller: controller,
+              style: const WidgetStyle(padding: EdgeInsets.all(10)),
+              children: const [Text('zero'), Text('one')],
             ),
           ),
-        );
-        final box = tester.getRect(find.byType(PageViewLayout));
+        ),
+      );
+      final box = tester.getRect(find.byType(PageViewLayout));
 
-        expect(tester.getRect(find.byType(Scrollable)), box.deflate(10));
-        controller.jumpToPage(1);
-        await tester.pump();
-        expect(tester.getRect(find.byType(Scrollable)), box.deflate(10));
-        expect(tester.getTopLeft(find.text('one')), box.deflate(10).topLeft);
-      },
-    );
+      expect(tester.getRect(find.byType(Scrollable)), box.deflate(10));
+      controller.jumpToPage(1);
+      await tester.pump();
+      expect(tester.getRect(find.byType(Scrollable)), box.deflate(10));
+      expect(tester.getTopLeft(find.text('one')), box.deflate(10).topLeft);
+    });
 
     testWidgets("the caller's PageController drives the keys", (tester) async {
       final controller = PageController();
@@ -151,7 +148,7 @@ void main() {
       expect(controller.page, 1);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('fo06_03/us04/fr02, fo06_03/us04/s5: Page Down from an item moves focus to '
+    testWidgets('Page Down from an item moves focus to '
         "the new page's first node", (tester) async {
       final before = _node('before');
       await tester.pumpWidget(
@@ -260,33 +257,31 @@ void main() {
       expect(_focused(), 'ScrollFocus');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets(
-      'fo06_03/us04/fr02/e02: with implicitScrolling, Tab visits every node of '
-      'page 0 before page 1, and Tab into page 1 shows it whole',
-      (tester) async {
-        final before = _node('before');
-        await tester.pumpWidget(
-          _keyboardHost(
-            PageViewLayout(
-              implicitScrolling: ImplicitScrolling(),
-              children: [_page(0), _page(1), _page(2)],
-            ),
-            before: before,
+    testWidgets('with implicitScrolling, Tab visits every node of '
+        'page 0 before page 1, and Tab into page 1 shows it whole', (
+      tester,
+    ) async {
+      final before = _node('before');
+      await tester.pumpWidget(
+        _keyboardHost(
+          PageViewLayout(
+            implicitScrolling: ImplicitScrolling(),
+            children: [_page(0), _page(1), _page(2)],
           ),
-        );
-        before.requestFocus();
-        await tester.pump();
+          before: before,
+        ),
+      );
+      before.requestFocus();
+      await tester.pump();
 
-        final path = <String?>[];
-        for (var i = 0; i < 4; i++) {
-          await _key(tester, LogicalKeyboardKey.tab);
-          path.add(_focused());
-        }
-        expect(path, ['ScrollFocus', 'p0.0', 'p0.1', 'p1.0']);
-        expect(_shown(tester), 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      final path = <String?>[];
+      for (var i = 0; i < 4; i++) {
+        await _key(tester, LogicalKeyboardKey.tab);
+        path.add(_focused());
+      }
+      expect(path, ['ScrollFocus', 'p0.0', 'p0.1', 'p1.0']);
+      expect(_shown(tester), 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('onPageChanged reports the new page', (tester) async {
       final pages = <int>[];
@@ -366,94 +361,87 @@ void main() {
       PageView pageViewOf(WidgetTester tester) =>
           tester.widget<PageView>(find.byType(PageView));
 
-      testWidgets(
-        'fo06_03/us04/fr03: null leaves implicit scrolling off and the extent '
-        'at zero, on both constructors',
-        (tester) async {
-          await tester.pumpWidget(
-            themedHost(PageViewLayout(children: [_page(0), _page(1)])),
-          );
-          expect(pageViewOf(tester).allowImplicitScrolling, isFalse);
-          expect(
-            pageViewOf(tester).scrollCacheExtent,
-            const ScrollCacheExtent.viewport(0),
-          );
+      testWidgets('null leaves implicit scrolling off and the extent '
+          'at zero, on both constructors', (tester) async {
+        await tester.pumpWidget(
+          themedHost(PageViewLayout(children: [_page(0), _page(1)])),
+        );
+        expect(pageViewOf(tester).allowImplicitScrolling, isFalse);
+        expect(
+          pageViewOf(tester).scrollCacheExtent,
+          const ScrollCacheExtent.viewport(0),
+        );
 
-          await tester.pumpWidget(
-            themedHost(
-              PageViewLayout.builder(
-                itemCount: 2,
-                itemBuilder: (context, index) => _page(index),
-              ),
+        await tester.pumpWidget(
+          themedHost(
+            PageViewLayout.builder(
+              itemCount: 2,
+              itemBuilder: (context, index) => _page(index),
             ),
-          );
-          expect(pageViewOf(tester).allowImplicitScrolling, isFalse);
-          expect(
-            pageViewOf(tester).scrollCacheExtent,
-            const ScrollCacheExtent.viewport(0),
-          );
-        },
-      );
+          ),
+        );
+        expect(pageViewOf(tester).allowImplicitScrolling, isFalse);
+        expect(
+          pageViewOf(tester).scrollCacheExtent,
+          const ScrollCacheExtent.viewport(0),
+        );
+      });
 
-      testWidgets(
-        'fo06_03/us04/fr03: a value turns implicit scrolling on with one '
-        'viewport of cache extent by default, on both constructors',
-        (tester) async {
-          await tester.pumpWidget(
-            themedHost(
-              PageViewLayout(
-                implicitScrolling: ImplicitScrolling(),
-                children: [_page(0), _page(1)],
-              ),
+      testWidgets('a value turns implicit scrolling on with one '
+          'viewport of cache extent by default, on both constructors', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            PageViewLayout(
+              implicitScrolling: ImplicitScrolling(),
+              children: [_page(0), _page(1)],
             ),
-          );
-          expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
-          expect(
-            pageViewOf(tester).scrollCacheExtent,
-            const ScrollCacheExtent.viewport(1),
-          );
+          ),
+        );
+        expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
+        expect(
+          pageViewOf(tester).scrollCacheExtent,
+          const ScrollCacheExtent.viewport(1),
+        );
 
-          await tester.pumpWidget(
-            themedHost(
-              PageViewLayout.builder(
-                implicitScrolling: ImplicitScrolling(),
-                itemCount: 2,
-                itemBuilder: (context, index) => _page(index),
-              ),
+        await tester.pumpWidget(
+          themedHost(
+            PageViewLayout.builder(
+              implicitScrolling: ImplicitScrolling(),
+              itemCount: 2,
+              itemBuilder: (context, index) => _page(index),
             ),
-          );
-          expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
-          expect(
-            pageViewOf(tester).scrollCacheExtent,
-            const ScrollCacheExtent.viewport(1),
-          );
-        },
-      );
+          ),
+        );
+        expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
+        expect(
+          pageViewOf(tester).scrollCacheExtent,
+          const ScrollCacheExtent.viewport(1),
+        );
+      });
 
-      testWidgets(
-        'fo06_03/us04/fr03: the value passes its scroll cache extent to the '
-        'page view',
-        (tester) async {
-          await tester.pumpWidget(
-            themedHost(
-              PageViewLayout(
-                implicitScrolling: ImplicitScrolling(
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(120),
-                ),
-                children: [_page(0), _page(1)],
+      testWidgets('the value passes its scroll cache extent to the '
+          'page view', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            PageViewLayout(
+              implicitScrolling: ImplicitScrolling(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(120),
               ),
+              children: [_page(0), _page(1)],
             ),
-          );
+          ),
+        );
 
-          expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
-          expect(
-            pageViewOf(tester).scrollCacheExtent,
-            const ScrollCacheExtent.pixels(120),
-          );
-        },
-      );
+        expect(pageViewOf(tester).allowImplicitScrolling, isTrue);
+        expect(
+          pageViewOf(tester).scrollCacheExtent,
+          const ScrollCacheExtent.pixels(120),
+        );
+      });
 
-      test('fo06_03/us04/fr03/e03: a cache extent of zero or below fails the '
+      test('a cache extent of zero or below fails the '
           'assertion with a message that names the extent', () {
         for (final extent in const [
           ScrollCacheExtent.viewport(0),

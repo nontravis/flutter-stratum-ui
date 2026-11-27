@@ -88,19 +88,15 @@ Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
 }
 
 void main() {
-  testWidgets(
-    'fo10/us01/fr02/e01: the first frame shows the stored left width',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({_mailLeft: 400.0});
-      final settings = await _settings(store);
-      await tester.pumpWidget(_host(settings, _page(setting: _mailKey)));
-      expect(_leftWidth(tester), 400);
-    },
-  );
+  testWidgets('the first frame shows the stored left width', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({_mailLeft: 400.0});
+    final settings = await _settings(store);
+    await tester.pumpWidget(_host(settings, _page(setting: _mailKey)));
+    expect(_leftWidth(tester), 400);
+  });
 
-  testWidgets('fo10/us01/fr03/e01: fo10/us01/fr03/e02: fo10/us01/fr03/e03: '
-      'fo10/us01/fr03/e04: fo10/us01/fr03/e05: a page writes once per '
+  testWidgets('a page writes once per '
       'settled resize and never on a window resize', (tester) async {
     _view(tester);
     final store = CountingSettingStore();
@@ -140,7 +136,7 @@ void main() {
     expect(store.writes, 4);
   });
 
-  testWidgets('fo10/us01/s3: fo10/us01/fr02/e04: a bad stored width reads '
+  testWidgets('a bad stored width reads '
       'as none', (tester) async {
     _view(tester);
     for (final bad in <Object>[double.nan, double.infinity, -1.0, 'wide']) {
@@ -153,7 +149,7 @@ void main() {
     }
   });
 
-  testWidgets('RF2: a stored whole number opens the pane at that width', (
+  testWidgets('a stored whole number opens the pane at that width', (
     tester,
   ) async {
     _view(tester);
@@ -163,9 +159,7 @@ void main() {
     expect(_leftWidth(tester), 400);
   });
 
-  testWidgets('fo10/us01/fr03/e06: the clamp draws while the store keeps', (
-    tester,
-  ) async {
+  testWidgets('the clamp draws while the store keeps', (tester) async {
     final store = CountingSettingStore({_mailLeft: 400.0});
     final settings = await _settings(store);
     _view(tester, const Size(700, 900));
@@ -179,9 +173,7 @@ void main() {
     expect(_leftWidth(tester), 400);
   });
 
-  testWidgets('fo10/us02/fr01/e01: two pages with one id share a width', (
-    tester,
-  ) async {
+  testWidgets('two pages with one id share a width', (tester) async {
     _view(tester);
     final store = CountingSettingStore({_mailLeft: 400.0});
     final settings = await _settings(store);
@@ -204,9 +196,7 @@ void main() {
     expect(_leftWidth(tester, '2'), 400);
   });
 
-  testWidgets('fo10/us02/fr01/e02: one id on a page and a split stays apart', (
-    tester,
-  ) async {
+  testWidgets('one id on a page and a split stays apart', (tester) async {
     _view(tester);
     final store = CountingSettingStore({_mailLeft: 400.0});
     final settings = await _settings(store);
@@ -233,120 +223,105 @@ void main() {
     expect(tester.getSize(find.text('List')).width, 300);
   });
 
-  testWidgets(
-    'fo10/us01/fr01/e01: a page with no setting reads and writes nothing',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({_globalLeft: 400.0});
-      final settings = await _settings(store);
-      await tester.pumpWidget(_host(settings, _page()));
-      expect(_leftWidth(tester), 260);
-
-      await _tab(tester);
-      await _press(tester, LogicalKeyboardKey.arrowRight);
-      expect(store.writes, 0);
-      final resized = _leftWidth(tester);
-
-      await settings
-          .box('stratum.page_layout')
-          .global
-          .setDouble('left_width', 380);
-      await tester.pump();
-      expect(_leftWidth(tester), resized);
-    },
-  );
-
-  testWidgets(
-    'fo10/us01/fr02/e02: a stored width wins over the app controller, '
-    'else the app width shows',
-    (tester) async {
-      _view(tester);
-      final stored = CountingSettingStore({_mailLeft: 400.0});
-      final controller = _appController(left: 300);
-      await tester.pumpWidget(
-        _host(
-          await _settings(stored),
-          _page(setting: _mailKey, controller: controller),
-        ),
-      );
-      expect(_leftWidth(tester), 400);
-      expect(controller.leftWidth, 400);
-
-      await tester.pumpWidget(const SizedBox());
-      final empty = CountingSettingStore();
-      final second = _appController(left: 300);
-      await tester.pumpWidget(
-        _host(
-          await _settings(empty),
-          _page(setting: _mailKey, controller: second),
-        ),
-      );
-      expect(_leftWidth(tester), 300);
-      expect(empty.writes, 0);
-
-      await tester.pumpWidget(const SizedBox());
-      final leftOnly = CountingSettingStore({_mailLeft: 400.0});
-      final third = _appController(right: 300);
-      await tester.pumpWidget(
-        _host(
-          await _settings(leftOnly),
-          _page(setting: _mailKey, controller: third),
-        ),
-      );
-      expect(third.rightWidth, 300);
-    },
-  );
-
-  testWidgets(
-    'fo10/us01/fr01/e02: fo10/us01/fr01/e03: a new key re-reads, an empty '
-    'key keeps the size, null stops saving',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({
-        _globalLeft: 400.0,
-        _mailLeft: 350.0,
-      });
-      final settings = await _settings(store);
-      final controller = _appController();
-      await tester.pumpWidget(
-        _host(
-          settings,
-          _page(
-            setting: const WidgetSettingKey.global(),
-            controller: controller,
-          ),
-        ),
-      );
-      expect(_leftWidth(tester), 400);
-
-      await tester.pumpWidget(
-        _host(settings, _page(setting: _mailKey, controller: controller)),
-      );
-      expect(_leftWidth(tester), 350);
-
-      await tester.pumpWidget(
-        _host(
-          settings,
-          _page(
-            setting: const WidgetSettingKey.id('none'),
-            controller: controller,
-          ),
-        ),
-      );
-      expect(_leftWidth(tester), 350);
-      expect(store.writes, 0);
-
-      await tester.pumpWidget(_host(settings, _page(controller: controller)));
-      controller.leftWidth = 320;
-      await tester.pump();
-      expect(_leftWidth(tester), 320);
-      expect(store.writes, 0);
-    },
-  );
-
-  testWidgets('fo10/us01/fr02: a new app controller takes the stored width', (
+  testWidgets('a page with no setting reads and writes nothing', (
     tester,
   ) async {
+    _view(tester);
+    final store = CountingSettingStore({_globalLeft: 400.0});
+    final settings = await _settings(store);
+    await tester.pumpWidget(_host(settings, _page()));
+    expect(_leftWidth(tester), 260);
+
+    await _tab(tester);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(store.writes, 0);
+    final resized = _leftWidth(tester);
+
+    await settings
+        .box('stratum.page_layout')
+        .global
+        .setDouble('left_width', 380);
+    await tester.pump();
+    expect(_leftWidth(tester), resized);
+  });
+
+  testWidgets('a stored width wins over the app controller, '
+      'else the app width shows', (tester) async {
+    _view(tester);
+    final stored = CountingSettingStore({_mailLeft: 400.0});
+    final controller = _appController(left: 300);
+    await tester.pumpWidget(
+      _host(
+        await _settings(stored),
+        _page(setting: _mailKey, controller: controller),
+      ),
+    );
+    expect(_leftWidth(tester), 400);
+    expect(controller.leftWidth, 400);
+
+    await tester.pumpWidget(const SizedBox());
+    final empty = CountingSettingStore();
+    final second = _appController(left: 300);
+    await tester.pumpWidget(
+      _host(
+        await _settings(empty),
+        _page(setting: _mailKey, controller: second),
+      ),
+    );
+    expect(_leftWidth(tester), 300);
+    expect(empty.writes, 0);
+
+    await tester.pumpWidget(const SizedBox());
+    final leftOnly = CountingSettingStore({_mailLeft: 400.0});
+    final third = _appController(right: 300);
+    await tester.pumpWidget(
+      _host(
+        await _settings(leftOnly),
+        _page(setting: _mailKey, controller: third),
+      ),
+    );
+    expect(third.rightWidth, 300);
+  });
+
+  testWidgets('a new key re-reads, an empty '
+      'key keeps the size, null stops saving', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({_globalLeft: 400.0, _mailLeft: 350.0});
+    final settings = await _settings(store);
+    final controller = _appController();
+    await tester.pumpWidget(
+      _host(
+        settings,
+        _page(setting: const WidgetSettingKey.global(), controller: controller),
+      ),
+    );
+    expect(_leftWidth(tester), 400);
+
+    await tester.pumpWidget(
+      _host(settings, _page(setting: _mailKey, controller: controller)),
+    );
+    expect(_leftWidth(tester), 350);
+
+    await tester.pumpWidget(
+      _host(
+        settings,
+        _page(
+          setting: const WidgetSettingKey.id('none'),
+          controller: controller,
+        ),
+      ),
+    );
+    expect(_leftWidth(tester), 350);
+    expect(store.writes, 0);
+
+    await tester.pumpWidget(_host(settings, _page(controller: controller)));
+    controller.leftWidth = 320;
+    await tester.pump();
+    expect(_leftWidth(tester), 320);
+    expect(store.writes, 0);
+  });
+
+  testWidgets('a new app controller takes the stored width', (tester) async {
     _view(tester);
     final store = CountingSettingStore({_mailLeft: 400.0});
     final settings = await _settings(store);
@@ -362,7 +337,7 @@ void main() {
   });
 
   testWidgets(
-    'RF3: an app listener on its own controller sees no build-time notify',
+    'an app listener on its own controller sees no build-time notify',
     (tester) async {
       _view(tester);
       final store = CountingSettingStore({_mailLeft: 400.0});

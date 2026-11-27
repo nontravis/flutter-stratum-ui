@@ -1,19 +1,20 @@
-// The system-style declarations of `PageLayout`, `Scrim`, and `ModalLayout`
-// (FO-06-04 US-01 FR-07; FO-06-04 US-02 FR-04 E08; FO-06-04 US-03 FR-06 E07,
-// E08; FO-06-04 INV-77 to INV-79): the page wraps a given system style, every
-// solid slot fill declares itself to the bar resolver, the scrim declares the
+// The system-style declarations of `PageLayout`, `Scrim`, and `ModalLayout`:
+// the page wraps a given system style, every solid slot fill declares itself
+// to the bar resolver, the scrim declares the
 // color it paints at this frame, and a modal layout's surface declares its own
 // fill.
 //
-// NFR-U02 n/a: the declarations hold no focusable node.
-// NFR-U03 n/a: the scrim's declaration follows the fade the route already
+// Accessibility rows that do not apply:
+// - keyboard: the declarations hold no focusable node.
+// - reduced motion: the scrim's declaration follows the fade the route already
 //   runs; it adds no animation of its own.
-// NFR-U04 n/a: no declaration draws text.
-// NFR-U05 n/a: no declaration holds a target.
-// NFR-U08 n/a: no declaration shows a state.
-// NFR-U09 n/a: no declaration handles a gesture.
+// - text scale: no declaration draws text.
+// - target size: no declaration holds a target.
+// - state without color: no declaration shows a state.
+// - pointer alternative: no declaration handles a gesture.
 import 'package:flutter/rendering.dart' show debugOnProfilePaint;
-import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart' show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
+    show Scrim;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,8 +64,8 @@ void _phoneView(WidgetTester tester) {
 
 /// Runs [body] with [defaultTargetPlatform] overridden to [platform],
 /// restored before this returns so a failed `expect` inside [body] never
-/// leaves the override set for a later test (edge review F3; correctness
-/// review Minor 3; `box_layout_test.dart`'s `_withTargetPlatform` pattern).
+/// leaves the override set for a later test; the same pattern as
+/// `_withTargetPlatform` in `box_layout_test.dart`.
 Future<void> _withTargetPlatform(
   TargetPlatform platform,
   Future<void> Function() body,
@@ -78,357 +79,280 @@ Future<void> _withTargetPlatform(
 }
 
 void main() {
-  testWidgets(
-    'fo06_04/us01/fr07/e01: a null systemStyle adds no scope; a set one '
-    'wins over the auto icons',
-    (tester) async {
-      systemBarsView(tester);
+  testWidgets('a null systemStyle adds no scope; a set one '
+      'wins over the auto icons', (tester) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(backgroundColor: _black),
+          ),
+        ),
+      ),
+    );
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+    expect(find.byType(SystemStyleScope), findsNothing);
+
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          systemStyle: const SystemStyle(statusBarIcons: SystemBarIcons.dark),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(backgroundColor: _black),
+          ),
+        ),
+      ),
+    );
+
+    // The page's dark icons beat the light ones the black fill picks.
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('with no slot at the bar point, the outer fill '
+      'declares itself', (tester) async {
+    systemBarsView(tester);
+    Widget page(Color fill) => systemStyleApp(
+      home: PageLayout(
+        customStyle: PageLayoutStyle(outer: WidgetStyle(backgroundColor: fill)),
+      ),
+    );
+    await tester.pumpWidget(page(_black));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+
+    await tester.pumpWidget(page(_white));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('with no header, an inline left pane covering '
+      'the status bar point declares its fill', (tester) async {
+    systemBarsView(tester);
+    Widget page(Color fill) => systemStyleApp(
+      home: PageLayout(
+        left: const SizedBox(),
+        body: const Text('Body'),
+        leftSide: const PageSide(minWidth: 500),
+        customStyle: PageLayoutStyle(left: WidgetStyle(backgroundColor: fill)),
+      ),
+    );
+    await tester.pumpWidget(page(_black));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+
+    await tester.pumpWidget(page(_white));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets("a page systemStyle nested in another page's "
+      'body merges over it, field by field', (tester) async {
+    systemBarsView(tester);
+    await _withTargetPlatform(TargetPlatform.android, () async {
       await tester.pumpWidget(
         systemStyleApp(
-          home: _page(
-            header: const SizedBox(),
-            customStyle: const PageLayoutStyle(
-              header: WidgetStyle(backgroundColor: _black),
+          home: const PageLayout(
+            body: PageLayout(
+              body: Text('Body'),
+              systemStyle: SystemStyle(statusBarIcons: SystemBarIcons.dark),
+            ),
+            systemStyle: SystemStyle(
+              statusBarIcons: SystemBarIcons.light,
+              navigationBarIcons: SystemBarIcons.light,
             ),
           ),
         ),
       );
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-      expect(find.byType(SystemStyleScope), findsNothing);
-
-      await tester.pumpWidget(
-        systemStyleApp(
-          home: _page(
-            header: const SizedBox(),
-            systemStyle: const SystemStyle(statusBarIcons: SystemBarIcons.dark),
-            customStyle: const PageLayoutStyle(
-              header: WidgetStyle(backgroundColor: _black),
-            ),
-          ),
-        ),
-      );
-
-      // The page's dark icons beat the light ones the black fill picks.
+      // The inner page's statusBarIcons wins; the outer's
+      // navigationBarIcons, which the inner page leaves null, still applies.
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,
         Brightness.dark,
       );
-    },
-  );
+      expect(
+        SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+        Brightness.light,
+      );
+    });
+  });
 
-  testWidgets(
-    'fo06_04/us01/fr07: with no slot at the bar point, the outer fill '
-    'declares itself (edge review F1)',
-    (tester) async {
-      systemBarsView(tester);
-      Widget page(Color fill) => systemStyleApp(
-        home: PageLayout(
+  testWidgets('a page with systemStyle set reads the same '
+      'semantics tree as one without', (tester) async {
+    systemBarsView(tester);
+    final handle = tester.ensureSemantics();
+    Widget page({SystemStyle? systemStyle}) => systemStyleApp(
+      home: PageLayout(
+        header: const Text('Head'),
+        body: const Text('Body'),
+        systemStyle: systemStyle,
+      ),
+    );
+    await tester.pumpWidget(page());
+    final bare = semanticsTree(tester);
+
+    await tester.pumpWidget(
+      page(systemStyle: const SystemStyle(statusBarIcons: SystemBarIcons.dark)),
+    );
+
+    expect(semanticsTree(tester), bare);
+    handle.dispose();
+  });
+
+  testWidgets('a dark, then a light header fill flips the '
+      'auto status icons', (tester) async {
+    systemBarsView(tester);
+    Widget page(Color fill) => systemStyleApp(
+      home: _page(
+        header: const SizedBox(),
+        customStyle: PageLayoutStyle(
+          header: WidgetStyle(backgroundColor: fill),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(_black));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+
+    await tester.pumpWidget(page(_white));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('with no header, a top slot fill at the top '
+      'edge declares itself', (tester) async {
+    systemBarsView(tester);
+    Widget page(Color fill) => systemStyleApp(
+      home: _page(
+        top: const SizedBox(),
+        customStyle: PageLayoutStyle(top: WidgetStyle(backgroundColor: fill)),
+      ),
+    );
+    // brief's S2: no header, then `top` at the top edge.
+    await tester.pumpWidget(page(_black));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+
+    await tester.pumpWidget(page(_white));
+
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('a top fill set in an .at() '
+      'override declares the color the slot paints at that window size', (
+    tester,
+  ) async {
+    // The 800 by 600 test view is a tablet window.
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          top: const SizedBox(),
           customStyle: PageLayoutStyle(
-            outer: WidgetStyle(backgroundColor: fill),
+            top: const WidgetStyle(backgroundColor: _white)
+                .at(tablet: const WidgetStyle(backgroundColor: _black)),
           ),
         ),
-      );
-      await tester.pumpWidget(page(_black));
+      ),
+    );
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+  });
 
-      await tester.pumpWidget(page(_white));
+  testWidgets('with no header, top, or tab, a body fill at '
+      'the top edge declares itself', (tester) async {
+    systemBarsView(tester);
+    Widget page(Color fill) => systemStyleApp(
+      home: _page(
+        customStyle: PageLayoutStyle(body: WidgetStyle(backgroundColor: fill)),
+      ),
+    );
+    await tester.pumpWidget(page(_black));
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
 
-  testWidgets(
-    'fo06_04/us01/fr07/e04: with no header, an inline left pane covering '
-    'the status bar point declares its fill (correctness review Minor 2)',
-    (tester) async {
-      systemBarsView(tester);
-      Widget page(Color fill) => systemStyleApp(
-        home: PageLayout(
-          left: const SizedBox(),
-          body: const Text('Body'),
-          leftSide: const PageSide(minWidth: 500),
-          customStyle: PageLayoutStyle(
-            left: WidgetStyle(backgroundColor: fill),
-          ),
-        ),
-      );
-      await tester.pumpWidget(page(_black));
+    await tester.pumpWidget(page(_white));
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
 
-      await tester.pumpWidget(page(_white));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
-
-  testWidgets(
-    "fo06_04/us01/fr07/e07: a page systemStyle nested in another page's "
-    'body merges over it, field by field (correctness review Minor 2)',
-    (tester) async {
-      systemBarsView(tester);
-      await _withTargetPlatform(TargetPlatform.android, () async {
-        await tester.pumpWidget(
+  testWidgets('a footer, bottom, and body fill under the '
+      'navigation bar flip the auto navigation icons (Android)', (
+    tester,
+  ) async {
+    systemBarsView(tester);
+    await _withTargetPlatform(TargetPlatform.android, () async {
+      // The footer step keeps no bottom; the bottom step keeps no footer;
+      // the body step keeps neither, so each tested slot is the one under
+      // the navigation bar (the geometry picks the slot).
+      Widget page(PageLayoutStyle style, {Widget? footer, Widget? bottom}) =>
           systemStyleApp(
-            home: const PageLayout(
-              body: PageLayout(
-                body: Text('Body'),
-                systemStyle: SystemStyle(statusBarIcons: SystemBarIcons.dark),
-              ),
-              systemStyle: SystemStyle(
-                statusBarIcons: SystemBarIcons.light,
-                navigationBarIcons: SystemBarIcons.light,
-              ),
-            ),
-          ),
-        );
-
-        // The inner page's statusBarIcons wins; the outer's
-        // navigationBarIcons, which the inner page leaves null, still applies.
-        expect(
-          SystemChrome.latestStyle?.statusBarIconBrightness,
-          Brightness.dark,
-        );
-        expect(
-          SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
-          Brightness.light,
-        );
-      });
-    },
-  );
-
-  testWidgets(
-    'fo06_04/us01/fr07/e09: a page with systemStyle set reads the same '
-    'semantics tree as one without (correctness review Minor 2)',
-    (tester) async {
-      systemBarsView(tester);
-      final handle = tester.ensureSemantics();
-      Widget page({SystemStyle? systemStyle}) => systemStyleApp(
-        home: PageLayout(
-          header: const Text('Head'),
-          body: const Text('Body'),
-          systemStyle: systemStyle,
+            home: _page(footer: footer, bottom: bottom, customStyle: style),
+          );
+      await tester.pumpWidget(
+        page(
+          const PageLayoutStyle(footer: WidgetStyle(backgroundColor: _black)),
+          footer: const SizedBox(),
         ),
       );
-      await tester.pumpWidget(page());
-      final bare = semanticsTree(tester);
+      expect(
+        SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+        Brightness.light,
+      );
 
       await tester.pumpWidget(
         page(
-          systemStyle: const SystemStyle(statusBarIcons: SystemBarIcons.dark),
+          const PageLayoutStyle(bottom: WidgetStyle(backgroundColor: _white)),
+          bottom: const Text('Bottom'),
         ),
       );
 
-      expect(semanticsTree(tester), bare);
-      handle.dispose();
-    },
-  );
+      expect(
+        SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+        Brightness.dark,
+      );
 
-  testWidgets(
-    'fo06_04/us01/fr07/e02: a dark, then a light header fill flips the '
-    'auto status icons',
-    (tester) async {
-      systemBarsView(tester);
-      Widget page(Color fill) => systemStyleApp(
+      await tester.pumpWidget(
+        page(const PageLayoutStyle(body: WidgetStyle(backgroundColor: _black))),
+      );
+
+      expect(
+        SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+        Brightness.light,
+      );
+    });
+  });
+
+  testWidgets('a gradient header fill declares nothing, so '
+      'the icons follow the theme page background', (tester) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
         home: _page(
           header: const SizedBox(),
-          customStyle: PageLayoutStyle(
-            header: WidgetStyle(backgroundColor: fill),
-          ),
-        ),
-      );
-      await tester.pumpWidget(page(_black));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      await tester.pumpWidget(page(_white));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
-
-  testWidgets(
-    'fo06_04/us01/fr07/e02: with no header, a top slot fill at the top '
-    'edge declares itself',
-    (tester) async {
-      systemBarsView(tester);
-      Widget page(Color fill) => systemStyleApp(
-        home: _page(
-          top: const SizedBox(),
-          customStyle: PageLayoutStyle(top: WidgetStyle(backgroundColor: fill)),
-        ),
-      );
-      // brief's S2: no header, then `top` at the top edge.
-      await tester.pumpWidget(page(_black));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      await tester.pumpWidget(page(_white));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
-
-  testWidgets(
-    'fo05/us04/fr02, fo06_04/us01/fr07/e02: a top fill set in an .at() '
-    'override declares the color the slot paints at that window size',
-    (tester) async {
-      // The 800 by 600 test view is a tablet window.
-      systemBarsView(tester);
-      await tester.pumpWidget(
-        systemStyleApp(
-          home: _page(
-            top: const SizedBox(),
-            customStyle: PageLayoutStyle(
-              top: const WidgetStyle(backgroundColor: _white)
-                  .at(tablet: const WidgetStyle(backgroundColor: _black)),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(
+              backgroundGradient: LinearGradient(colors: [_black, _white]),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-    },
-  );
+    expect(
+      SystemChrome.latestStyle?.statusBarIconBrightness,
+      pickLightIcons(_pageBackground) ? Brightness.light : Brightness.dark,
+    );
+  });
 
-  testWidgets(
-    'fo06_04/us01/fr07/e02: with no header, top, or tab, a body fill at '
-    'the top edge declares itself',
-    (tester) async {
-      systemBarsView(tester);
-      Widget page(Color fill) => systemStyleApp(
-        home: _page(
-          customStyle: PageLayoutStyle(
-            body: WidgetStyle(backgroundColor: fill),
-          ),
-        ),
-      );
-      await tester.pumpWidget(page(_black));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      await tester.pumpWidget(page(_white));
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
-
-  testWidgets(
-    'fo06_04/us01/fr07/e02: a footer, bottom, and body fill under the '
-    'navigation bar flip the auto navigation icons (Android)',
-    (tester) async {
-      systemBarsView(tester);
-      await _withTargetPlatform(TargetPlatform.android, () async {
-        // The footer step keeps no bottom; the bottom step keeps no footer;
-        // the body step keeps neither, so each tested slot is the one under
-        // the navigation bar (US-14 FR-05 E01: the geometry picks the slot).
-        Widget page(PageLayoutStyle style, {Widget? footer, Widget? bottom}) =>
-            systemStyleApp(
-              home: _page(footer: footer, bottom: bottom, customStyle: style),
-            );
-        await tester.pumpWidget(
-          page(
-            const PageLayoutStyle(footer: WidgetStyle(backgroundColor: _black)),
-            footer: const SizedBox(),
-          ),
-        );
-        expect(
-          SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
-          Brightness.light,
-        );
-
-        await tester.pumpWidget(
-          page(
-            const PageLayoutStyle(bottom: WidgetStyle(backgroundColor: _white)),
-            bottom: const Text('Bottom'),
-          ),
-        );
-
-        expect(
-          SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
-          Brightness.dark,
-        );
-
-        await tester.pumpWidget(
-          page(
-            const PageLayoutStyle(body: WidgetStyle(backgroundColor: _black)),
-          ),
-        );
-
-        expect(
-          SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
-          Brightness.light,
-        );
-      });
-    },
-  );
-
-  testWidgets(
-    'fo06_04/us01/fr07/e03: a gradient header fill declares nothing, so '
-    'the icons follow the theme page background',
-    (tester) async {
-      systemBarsView(tester);
-      await tester.pumpWidget(
-        systemStyleApp(
-          home: _page(
-            header: const SizedBox(),
-            customStyle: const PageLayoutStyle(
-              header: WidgetStyle(
-                backgroundGradient: LinearGradient(colors: [_black, _white]),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        pickLightIcons(_pageBackground) ? Brightness.light : Brightness.dark,
-      );
-    },
-  );
-
-  testWidgets('fo06_04/us01/fr07/e03: a header fill with both a color and a '
-      'gradient declares nothing, so the icons follow the fill beneath '
-      '(edge review F2)', (tester) async {
+  testWidgets('a header fill with both a color and a '
+      'gradient declares nothing, so the icons follow the fill beneath', (
+    tester,
+  ) async {
     systemBarsView(tester);
     await tester.pumpWidget(
       systemStyleApp(
@@ -450,33 +374,28 @@ void main() {
     );
   });
 
-  testWidgets(
-    "fo06_04/us01/fr07 correctness: a header fill's opacity folds into "
-    'the declared alpha, so the icons match what the eye sees '
-    '(correctness review Minor 1)',
-    (tester) async {
-      systemBarsView(tester);
-      await tester.pumpWidget(
-        systemStyleApp(
-          home: _page(
-            header: const SizedBox(),
-            customStyle: const PageLayoutStyle(
-              header: WidgetStyle(backgroundColor: _black, opacity: 0.5),
-            ),
+  testWidgets("a header fill's opacity folds into "
+      'the declared alpha, so the icons match what the eye sees', (
+    tester,
+  ) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(backgroundColor: _black, opacity: 0.5),
           ),
         ),
-      );
+      ),
+    );
 
-      // Black at half opacity over the white page background blends to a
-      // mid gray the same way _flipGray does, where dark icons win bare.
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
+    // Black at half opacity over the white page background blends to a
+    // mid gray the same way _flipGray does, where dark icons win bare.
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
 
-  testWidgets('fo06_04/us02/fr04/e08, fo06_04/us03/fr06/e07: an open modal blends the scrim '
+  testWidgets('an open modal blends the scrim '
       'over the header; the mid-fade fill tracks the fade; icons restore '
       'after close', (tester) async {
     systemBarsView(tester);
@@ -517,7 +436,7 @@ void main() {
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
   });
 
-  testWidgets('performance review I1: a RepaintBoundary isolates the '
+  testWidgets('a RepaintBoundary isolates the '
       "scrim's blurred box from its per-frame fill declaration", (
     tester,
   ) async {
@@ -566,7 +485,7 @@ void main() {
     );
   });
 
-  testWidgets('fo06_04/us02/fr04/e08: an open drawer blends the scrim over the '
+  testWidgets('an open drawer blends the scrim over the '
       'header', (tester) async {
     systemBarsView(tester);
     _phoneView(tester);
@@ -591,42 +510,36 @@ void main() {
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
   });
 
-  testWidgets(
-    'fo06_04/us03/fr06/e07: a scrim with showBackground false declares '
-    'nothing',
-    (tester) async {
-      systemBarsView(tester);
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        systemStyleApp(
-          navigatorKey: navigator,
-          home: _page(
-            header: const SizedBox(),
-            customStyle: const PageLayoutStyle(
-              header: WidgetStyle(backgroundColor: _flipGray),
-            ),
+  testWidgets('a scrim with showBackground false declares '
+      'nothing', (tester) async {
+    systemBarsView(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      systemStyleApp(
+        navigatorKey: navigator,
+        home: _page(
+          header: const SizedBox(),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(backgroundColor: _flipGray),
           ),
         ),
-      );
+      ),
+    );
 
-      unawaited(
-        showModalLayout<void>(
-          navigator.currentContext!,
-          type: ModalLayoutType.modal,
-          showBackground: false,
-          builder: (context) => const ModalLayout(body: SizedBox()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    unawaited(
+      showModalLayout<void>(
+        navigator.currentContext!,
+        type: ModalLayoutType.modal,
+        showBackground: false,
+        builder: (context) => const ModalLayout(body: SizedBox()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    },
-  );
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
 
-  testWidgets('fo06_04/us03/fr06/e08: a bottom sheet surface runs under the '
+  testWidgets('a bottom sheet surface runs under the '
       'navigation bar and declares its fill', (tester) async {
     systemBarsView(tester);
     _phoneView(tester);
@@ -663,42 +576,40 @@ void main() {
     });
   });
 
-  testWidgets(
-    'fo06_04/us03/fr06/e08: a bottom sheet surface with both a color and '
-    'a gradient declares nothing, so the icons follow the fill beneath '
-    '(edge review F2)',
-    (tester) async {
-      systemBarsView(tester);
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        systemStyleApp(navigatorKey: navigator, home: _page()),
-      );
+  testWidgets('a bottom sheet surface with both a color and '
+      'a gradient declares nothing, so the icons follow the fill beneath', (
+    tester,
+  ) async {
+    systemBarsView(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      systemStyleApp(navigatorKey: navigator, home: _page()),
+    );
 
-      unawaited(
-        showModalLayout<void>(
-          navigator.currentContext!,
-          type: ModalLayoutType.bottomSheet,
-          builder: (context) => const ModalLayout(
-            body: SizedBox(height: 600),
-            customStyle: ModalLayoutStyle(
-              surface: WidgetStyle(
-                backgroundColor: _black,
-                backgroundGradient: LinearGradient(colors: [_black, _white]),
-              ),
+    unawaited(
+      showModalLayout<void>(
+        navigator.currentContext!,
+        type: ModalLayoutType.bottomSheet,
+        builder: (context) => const ModalLayout(
+          body: SizedBox(height: 600),
+          customStyle: ModalLayoutStyle(
+            surface: WidgetStyle(
+              backgroundColor: _black,
+              backgroundGradient: LinearGradient(colors: [_black, _white]),
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        pickLightIcons(_pageBackground) ? Brightness.light : Brightness.dark,
-      );
-    },
-  );
+    expect(
+      SystemChrome.latestStyle?.statusBarIconBrightness,
+      pickLightIcons(_pageBackground) ? Brightness.light : Brightness.dark,
+    );
+  });
 
-  testWidgets('performance review Minor: a header fill crossing the '
+  testWidgets('a header fill crossing the '
       "solid/gradient line keeps the slot's State", (tester) async {
     Widget page(WidgetStyle? header) => systemStyleApp(
       home: PageLayout(
@@ -724,37 +635,34 @@ void main() {
     expect(tester.state(find.byType(_StateProbe)), same(before));
   });
 
-  testWidgets(
-    'fo06_04/us01/fr07/e06: a declared fill and an undeclared gradient '
-    'read the same semantics tree',
-    (tester) async {
-      systemBarsView(tester);
-      final handle = tester.ensureSemantics();
-      Widget page(WidgetStyle fill) => systemStyleApp(
-        home: _page(
-          header: const Text('Head'),
-          customStyle: PageLayoutStyle(header: fill),
-        ),
-      );
-      await tester.pumpWidget(page(const WidgetStyle(backgroundColor: _black)));
-      final declared = semanticsTree(tester);
+  testWidgets('a declared fill and an undeclared gradient '
+      'read the same semantics tree', (tester) async {
+    systemBarsView(tester);
+    final handle = tester.ensureSemantics();
+    Widget page(WidgetStyle fill) => systemStyleApp(
+      home: _page(
+        header: const Text('Head'),
+        customStyle: PageLayoutStyle(header: fill),
+      ),
+    );
+    await tester.pumpWidget(page(const WidgetStyle(backgroundColor: _black)));
+    final declared = semanticsTree(tester);
 
-      await tester.pumpWidget(
-        page(
-          const WidgetStyle(
-            backgroundGradient: LinearGradient(colors: [_black, _white]),
-          ),
+    await tester.pumpWidget(
+      page(
+        const WidgetStyle(
+          backgroundGradient: LinearGradient(colors: [_black, _white]),
         ),
-      );
+      ),
+    );
 
-      expect(semanticsTree(tester), declared);
-      handle.dispose();
-    },
-  );
+    expect(semanticsTree(tester), declared);
+    handle.dispose();
+  });
 }
 
 /// A stateful slot content probe: its `State` identity proves whether a
-/// slot's wrapper changing shape remounted it (performance review Minor).
+/// slot's wrapper changing shape remounted it.
 class _StateProbe extends StatefulWidget {
   const new();
 

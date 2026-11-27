@@ -21,7 +21,7 @@ class _Counter extends StatelessWidget {
 /// Sizes the test view to [size], reset after the test: a mid-test resize
 /// sets `tester.view.physicalSize` again and pumps, with no second
 /// `pumpWidget`, so the render surface and `MediaQuery.sizeOf` agree and no
-/// slot widget is rebuilt from scratch (Q2).
+/// slot widget is rebuilt from scratch.
 void _view(WidgetTester tester, Size size) {
   tester.view
     ..physicalSize = size
@@ -31,7 +31,7 @@ void _view(WidgetTester tester, Size size) {
 
 /// [header], [left], [body], and [footer] in one [PageLayout], under a
 /// theme and direction only: no ambient `MediaQuery` override, since the
-/// view's own size is read directly (Q2).
+/// view's own size is read directly.
 Widget _page({
   Widget? header,
   Widget? left,
@@ -56,92 +56,82 @@ Widget _page({
 );
 
 void main() {
-  group('PageLayout build counts (FO-06-04 US-01 FR-02; FO-06-04 INV-63)', () {
-    testWidgets(
-      'fo06_04/us01/fr02/e01: a drawer opens and closes, no slot builds '
-      'again',
-      (tester) async {
-        _view(tester, const Size(390, 844));
-        final counts = <String, int>{};
-        final controller = PageLayoutController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            left: _Counter('left', counts),
-            body: _Counter('body', counts),
-            footer: _Counter('footer', counts),
-            controller: controller,
-          ),
-        );
-        counts.clear();
-        controller.openLeft();
-        await tester.pumpAndSettle();
-        controller.close();
-        await tester.pumpAndSettle();
-        // 'left' builds once when the drawer shows its content; every other
-        // slot builds zero times.
-        expect(counts.keys.where((key) => key != 'left'), isEmpty);
-        expect(counts['left'], 1);
-      },
-    );
+  group('PageLayout build counts', () {
+    testWidgets('a drawer opens and closes, no slot builds '
+        'again', (tester) async {
+      _view(tester, const Size(390, 844));
+      final counts = <String, int>{};
+      final controller = PageLayoutController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          left: _Counter('left', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+          controller: controller,
+        ),
+      );
+      counts.clear();
+      controller.openLeft();
+      await tester.pumpAndSettle();
+      controller.close();
+      await tester.pumpAndSettle();
+      // 'left' builds once when the drawer shows its content; every other
+      // slot builds zero times.
+      expect(counts.keys.where((key) => key != 'left'), isEmpty);
+      expect(counts['left'], 1);
+    });
 
-    testWidgets(
-      'fo06_04/us01/fr02/e01: the iOS slide drawer opens and closes, no slot '
-      'builds again',
-      (tester) async {
-        _view(tester, const Size(390, 844));
-        final counts = <String, int>{};
-        final controller = PageLayoutController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            left: _Counter('left', counts),
-            body: _Counter('body', counts),
-            footer: _Counter('footer', counts),
-            controller: controller,
-          ),
-        );
-        counts.clear();
-        controller.openLeft();
-        await tester.pumpAndSettle();
-        controller.close();
-        await tester.pumpAndSettle();
-        expect(counts.keys.where((key) => key != 'left'), isEmpty);
-        expect(counts['left'], 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-    );
+    testWidgets('the iOS slide drawer opens and closes, no slot '
+        'builds again', (tester) async {
+      _view(tester, const Size(390, 844));
+      final counts = <String, int>{};
+      final controller = PageLayoutController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          left: _Counter('left', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+          controller: controller,
+        ),
+      );
+      counts.clear();
+      controller.openLeft();
+      await tester.pumpAndSettle();
+      controller.close();
+      await tester.pumpAndSettle();
+      expect(counts.keys.where((key) => key != 'left'), isEmpty);
+      expect(counts['left'], 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-    testWidgets(
-      'fo06_04/us01/fr02/e02: fo06_04/us02/fr06/e04: a 60-frame pane drag builds no slot',
-      (tester) async {
-        _view(tester, const Size(1300, 800));
-        final counts = <String, int>{};
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            left: _Counter('left', counts),
-            body: _Counter('body', counts),
-            footer: _Counter('footer', counts),
-          ),
-        );
-        counts.clear();
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.bySemanticsLabel('Resize panes').first),
-        );
-        for (var i = 0; i < 60; i++) {
-          await gesture.moveBy(const Offset(1, 0));
-          await tester.pump();
-        }
-        await gesture.up();
+    testWidgets('a 60-frame pane drag builds no slot', (tester) async {
+      _view(tester, const Size(1300, 800));
+      final counts = <String, int>{};
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          left: _Counter('left', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+        ),
+      );
+      counts.clear();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.bySemanticsLabel('Resize panes').first),
+      );
+      for (var i = 0; i < 60; i++) {
+        await gesture.moveBy(const Offset(1, 0));
         await tester.pump();
-        expect(counts, isEmpty);
-      },
-    );
+      }
+      await gesture.up();
+      await tester.pump();
+      expect(counts, isEmpty);
+    });
 
-    testWidgets('fo06_04/us01/fr02/e03: a tablet-to-desktop resize, both above the drawer '
+    testWidgets('a tablet-to-desktop resize, both above the drawer '
         'cut, builds no slot', (tester) async {
       _view(tester, const Size(1000, 800)); // tablet
       final counts = <String, int>{};
@@ -159,52 +149,50 @@ void main() {
       expect(counts, isEmpty);
     });
 
-    testWidgets(
-      'fo06_04/us02/fr01/e05: a drawer-cut crossing remounts no center slot',
-      (tester) async {
-        _view(tester, const Size(390, 844)); // mobile: left is a closed
-        // drawer, never built.
-        final counts = <String, int>{};
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            left: _Counter('left', counts),
-            body: _Counter('body', counts),
-            footer: _Counter('footer', counts),
-          ),
-        );
-        counts.clear();
-        tester.view.physicalSize = const Size(1000, 800); // tablet: left
-        // becomes an inline pane in the same SplitLayout tree.
-        await tester.pump();
-        expect(counts.keys.where((key) => key != 'left'), isEmpty);
-        expect(counts['left'], 1);
-      },
-    );
+    testWidgets('a drawer-cut crossing remounts no center slot', (
+      tester,
+    ) async {
+      _view(tester, const Size(390, 844)); // mobile: left is a closed
+      // drawer, never built.
+      final counts = <String, int>{};
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          left: _Counter('left', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+        ),
+      );
+      counts.clear();
+      tester.view.physicalSize = const Size(1000, 800); // tablet: left
+      // becomes an inline pane in the same SplitLayout tree.
+      await tester.pump();
+      expect(counts.keys.where((key) => key != 'left'), isEmpty);
+      expect(counts['left'], 1);
+    });
 
-    testWidgets(
-      'fo06_04/us02/fr01/e05: a drawer-cut crossing down remounts no center slot',
-      (tester) async {
-        _view(tester, const Size(1000, 800)); // tablet: left is an inline
-        // pane, already built.
-        final counts = <String, int>{};
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            left: _Counter('left', counts),
-            body: _Counter('body', counts),
-            footer: _Counter('footer', counts),
-          ),
-        );
-        counts.clear();
-        tester.view.physicalSize = const Size(390, 844); // mobile: left
-        // becomes a closed drawer again; a teardown builds nothing.
-        await tester.pump();
-        expect(counts, isEmpty);
-      },
-    );
+    testWidgets('a drawer-cut crossing down remounts no center slot', (
+      tester,
+    ) async {
+      _view(tester, const Size(1000, 800)); // tablet: left is an inline
+      // pane, already built.
+      final counts = <String, int>{};
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          left: _Counter('left', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+        ),
+      );
+      counts.clear();
+      tester.view.physicalSize = const Size(390, 844); // mobile: left
+      // becomes a closed drawer again; a teardown builds nothing.
+      await tester.pump();
+      expect(counts, isEmpty);
+    });
 
-    testWidgets('R22: a controller width set in code builds no slot', (
+    testWidgets('a controller width set in code builds no slot', (
       tester,
     ) async {
       _view(tester, const Size(1300, 800));
@@ -226,7 +214,7 @@ void main() {
       expect(counts, isEmpty);
     });
 
-    testWidgets('R19: toggling loading rebuilds only the loading layer', (
+    testWidgets('toggling loading rebuilds only the loading layer', (
       tester,
     ) async {
       _view(tester, const Size(390, 844));
@@ -239,7 +227,7 @@ void main() {
         _page(header: header, left: left, body: body, footer: footer),
       );
       counts.clear();
-      // Same slot instances both pumps (Q6): only `loading` changes.
+      // Same slot instances both pumps: only `loading` changes.
       await tester.pumpWidget(
         _page(
           header: header,
@@ -249,58 +237,56 @@ void main() {
           loading: true,
         ),
       );
-      // Not pumpAndSettle (Q3): the default spinner is indeterminate and
+      // Not pumpAndSettle: the default spinner is indeterminate and
       // never settles while loading stays true.
       await tester.pump(const Duration(milliseconds: 100));
       expect(counts, isEmpty);
     });
 
-    testWidgets(
-      'fo06_04/us01/fr02/e04: the app wraps only body, only its listener rebuilds',
-      (tester) async {
-        _view(tester, const Size(390, 844));
-        final counts = <String, int>{};
-        final state = ValueNotifier(0);
-        addTearDown(state.dispose);
-        await tester.pumpWidget(
-          _page(
-            header: _Counter('header', counts),
-            body: ValueListenableBuilder<int>(
-              valueListenable: state,
-              builder: (context, value, _) => _Counter('body $value', counts),
-            ),
-          ),
-        );
-        counts.clear();
-        state.value = 1;
-        await tester.pump();
-        expect(counts, {'body 1': 1});
-      },
-    );
-
-    testWidgets(
-      'fo06_04/us01/fr02/e05: the app wraps the whole page, every slot rebuilds',
-      (tester) async {
-        final counts = <String, int>{};
-        final state = ValueNotifier(0);
-        addTearDown(state.dispose);
-        _view(tester, const Size(390, 844));
-        await tester.pumpWidget(
-          ValueListenableBuilder<int>(
+    testWidgets('the app wraps only body, only its listener rebuilds', (
+      tester,
+    ) async {
+      _view(tester, const Size(390, 844));
+      final counts = <String, int>{};
+      final state = ValueNotifier(0);
+      addTearDown(state.dispose);
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          body: ValueListenableBuilder<int>(
             valueListenable: state,
-            builder: (context, value, _) => _page(
-              header: _Counter('header', counts),
-              body: _Counter('body', counts),
-            ),
+            builder: (context, value, _) => _Counter('body $value', counts),
           ),
-        );
-        counts.clear();
-        state.value = 1;
-        await tester.pump();
-        // The app's own choice of scope: both slots it rebuilds build
-        // again, since it passed a new widget for each.
-        expect(counts, {'header': 1, 'body': 1});
-      },
-    );
+        ),
+      );
+      counts.clear();
+      state.value = 1;
+      await tester.pump();
+      expect(counts, {'body 1': 1});
+    });
+
+    testWidgets('the app wraps the whole page, every slot rebuilds', (
+      tester,
+    ) async {
+      final counts = <String, int>{};
+      final state = ValueNotifier(0);
+      addTearDown(state.dispose);
+      _view(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        ValueListenableBuilder<int>(
+          valueListenable: state,
+          builder: (context, value, _) => _page(
+            header: _Counter('header', counts),
+            body: _Counter('body', counts),
+          ),
+        ),
+      );
+      counts.clear();
+      state.value = 1;
+      await tester.pump();
+      // The app's own choice of scope: both slots it rebuilds build
+      // again, since it passed a new widget for each.
+      expect(counts, {'header': 1, 'body': 1});
+    });
   });
 }

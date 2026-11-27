@@ -90,199 +90,181 @@ Widget _applicationWith(
 );
 
 void main() {
-  testWidgets(
-    'fo10/us01/s1: fo10/us01/fr04/e01: fo10/us01/fr04/e02: a page under a '
-    'route follows a save and a reset',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore();
-      final settings = await _settings(store);
-      late BuildContext inboxContext;
-      late BuildContext contactsContext;
-      final navigator = GlobalKey<NavigatorState>();
+  testWidgets('a page under a '
+      'route follows a save and a reset', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore();
+    final settings = await _settings(store);
+    late BuildContext inboxContext;
+    late BuildContext contactsContext;
+    final navigator = GlobalKey<NavigatorState>();
 
-      await tester.pumpWidget(
-        _host(
-          settings,
-          Navigator(
-            key: navigator,
-            onGenerateRoute: (_) => MaterialPageRoute<void>(
-              builder: (_) => _page(
-                setting: _mailKey,
-                id: '-inbox',
-                capture: (context) => inboxContext = context,
-              ),
+    await tester.pumpWidget(
+      _host(
+        settings,
+        Navigator(
+          key: navigator,
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => _page(
+              setting: _mailKey,
+              id: '-inbox',
+              capture: (context) => inboxContext = context,
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      navigator.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => _page(
-            setting: _mailKey,
-            id: '-contacts',
-            capture: (context) => contactsContext = context,
-          ),
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => _page(
+          setting: _mailKey,
+          id: '-contacts',
+          capture: (context) => contactsContext = context,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      PageLayout.of(contactsContext).leftWidth = 300;
-      await tester.pump();
-      expect(store.writes, 1);
+    PageLayout.of(contactsContext).leftWidth = 300;
+    await tester.pump();
+    expect(store.writes, 1);
 
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(_leftWidth(tester, '-inbox'), 300);
-      expect(store.writes, 1);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(_leftWidth(tester, '-inbox'), 300);
+    expect(store.writes, 1);
 
-      navigator.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => _page(
-            setting: _mailKey,
-            id: '-contacts',
-            capture: (context) => contactsContext = context,
-          ),
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => _page(
+          setting: _mailKey,
+          id: '-contacts',
+          capture: (context) => contactsContext = context,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await settings.resetId('stratum.page_layout', 'mail');
+    await settings.resetId('stratum.page_layout', 'mail');
+    await tester.pump();
+    expect(PageLayout.of(contactsContext).leftWidth, isNull);
+    expect(PageLayout.of(inboxContext).leftWidth, isNull);
+    expect(_leftWidth(tester, '-contacts'), 260);
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(_leftWidth(tester, '-inbox'), 260);
+  });
+
+  testWidgets('a reset returns an app controller to its own '
+      'starting width', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({_mailLeft: 400.0});
+    final settings = await _settings(store);
+    final controller = _appController(left: 320);
+    await tester.pumpWidget(
+      _host(settings, _page(setting: _mailKey, controller: controller)),
+    );
+    expect(_leftWidth(tester), 400);
+
+    await settings.resetId('stratum.page_layout', 'mail');
+    await tester.pump();
+    expect(controller.leftWidth, 320);
+    expect(_leftWidth(tester), 320);
+  });
+
+  testWidgets('no frame shows the default during a '
+      'user switch', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({
+      'stratum/u/a/stratum.page_layout/i/mail/left_width': 400.0,
+      'stratum/u/b/stratum.page_layout/i/mail/left_width': 300.0,
+    });
+    final settings = await _settings(store);
+    await settings.switchUser('a');
+    await tester.pumpWidget(_host(settings, _page(setting: _mailKey)));
+    expect(_leftWidth(tester), 400);
+
+    final hold = store.holdNextRead();
+    final switching = settings.switchUser('b');
+    for (var i = 0; i < 3; i++) {
       await tester.pump();
-      expect(PageLayout.of(contactsContext).leftWidth, isNull);
-      expect(PageLayout.of(inboxContext).leftWidth, isNull);
-      expect(_leftWidth(tester, '-contacts'), 260);
-
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(_leftWidth(tester, '-inbox'), 260);
-    },
-  );
-
-  testWidgets(
-    'fo10/us01/fr04/e02: a reset returns an app controller to its own '
-    'starting width',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({_mailLeft: 400.0});
-      final settings = await _settings(store);
-      final controller = _appController(left: 320);
-      await tester.pumpWidget(
-        _host(settings, _page(setting: _mailKey, controller: controller)),
-      );
       expect(_leftWidth(tester), 400);
+    }
+    hold.complete();
+    await switching;
+    await tester.pump();
+    expect(_leftWidth(tester), 300);
+  });
 
-      await settings.resetId('stratum.page_layout', 'mail');
-      await tester.pump();
-      expect(controller.leftWidth, 320);
-      expect(_leftWidth(tester), 320);
-    },
-  );
+  testWidgets('a route-replaced page stops writing after it leaves '
+      'while its app controller lives on', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore();
+    final settings = await _settings(store);
+    final shared = _appController();
+    final navigator = GlobalKey<NavigatorState>();
 
-  testWidgets(
-    'fo10/us04/s1: fo10/us04/fr01/e01: no frame shows the default during a '
-    'user switch',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({
-        'stratum/u/a/stratum.page_layout/i/mail/left_width': 400.0,
-        'stratum/u/b/stratum.page_layout/i/mail/left_width': 300.0,
-      });
-      final settings = await _settings(store);
-      await settings.switchUser('a');
-      await tester.pumpWidget(_host(settings, _page(setting: _mailKey)));
-      expect(_leftWidth(tester), 400);
-
-      final hold = store.holdNextRead();
-      final switching = settings.switchUser('b');
-      for (var i = 0; i < 3; i++) {
-        await tester.pump();
-        expect(_leftWidth(tester), 400);
-      }
-      hold.complete();
-      await switching;
-      await tester.pump();
-      expect(_leftWidth(tester), 300);
-    },
-  );
-
-  testWidgets(
-    'fo10/us04/fr01: a route-replaced page stops writing after it leaves '
-    'while its app controller lives on',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore();
-      final settings = await _settings(store);
-      final shared = _appController();
-      final navigator = GlobalKey<NavigatorState>();
-
-      await tester.pumpWidget(
-        _host(
-          settings,
-          Navigator(
-            key: navigator,
-            onGenerateRoute: (_) => MaterialPageRoute<void>(
-              builder: (_) => _page(
-                setting: const WidgetSettingKey.id('a'),
-                controller: shared,
-                id: '-a',
-              ),
+    await tester.pumpWidget(
+      _host(
+        settings,
+        Navigator(
+          key: navigator,
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => _page(
+              setting: const WidgetSettingKey.id('a'),
+              controller: shared,
+              id: '-a',
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      navigator.currentState!.pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => _page(
-            setting: const WidgetSettingKey.id('b'),
-            controller: shared,
-            id: '-b',
-          ),
+    navigator.currentState!.pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => _page(
+          setting: const WidgetSettingKey.id('b'),
+          controller: shared,
+          id: '-b',
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      shared.leftWidth = 350;
-      await tester.pump();
+    shared.leftWidth = 350;
+    await tester.pump();
 
-      expect(store.values['${_box}i/a/left_width'], isNull);
-      expect(store.values['${_box}i/b/left_width'], 350.0);
-    },
-  );
+    expect(store.values['${_box}i/a/left_width'], isNull);
+    expect(store.values['${_box}i/b/left_width'], 350.0);
+  });
 
-  testWidgets(
-    'fo10/us01/s2: fo10/us01/fr02/e01: under StratumApplication the first '
-    'frame with the page shows 400',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({_mailLeft: 400.0});
-      final settings = StratumWidgetSettingsController(store: store);
-      addTearDown(settings.dispose);
-      await tester.pumpWidget(
-        _applicationWith(_page(setting: _mailKey), settings),
-      );
-      while (find.byType(PageLayout).evaluate().isEmpty) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(_leftWidth(tester), 400);
-    },
-  );
+  testWidgets('under StratumApplication the first '
+      'frame with the page shows 400', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({_mailLeft: 400.0});
+    final settings = StratumWidgetSettingsController(store: store);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(
+      _applicationWith(_page(setting: _mailKey), settings),
+    );
+    while (find.byType(PageLayout).evaluate().isEmpty) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(_leftWidth(tester), 400);
+  });
 
-  testWidgets(
-    'fo10/us01/fr02/e01: under StratumSplashScreen the first frame with '
-    'the page shows 400',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({_mailLeft: 400.0});
-      final settings = StratumWidgetSettingsController(store: store);
-      addTearDown(settings.dispose);
-      await tester.pumpWidget(_splashWith(_page(setting: _mailKey), settings));
-      while (find.byType(PageLayout).evaluate().isEmpty) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(_leftWidth(tester), 400);
-    },
-  );
+  testWidgets('under StratumSplashScreen the first frame with '
+      'the page shows 400', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({_mailLeft: 400.0});
+    final settings = StratumWidgetSettingsController(store: store);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(_splashWith(_page(setting: _mailKey), settings));
+    while (find.byType(PageLayout).evaluate().isEmpty) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(_leftWidth(tester), 400);
+  });
 }
