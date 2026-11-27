@@ -22,7 +22,7 @@ const _red = Color(0xFFFF0000);
 const _blue = Color(0xFF0000FF);
 
 /// Whether every [_Harness] gives its list `findChildIndexCallback`, for the
-/// groups that rerun with an app index (D19).
+/// groups that rerun with an app index.
 var _appIndex = false;
 
 /// [child], 200 by 300, in an app with an overlay, localizations, and the
@@ -167,8 +167,7 @@ class _Harness extends StatefulWidget {
   final String? atEndAnnouncement;
 
   /// The id of the item whose focusable content [boundary] wraps, so the
-  /// moved or removed subtree holds its own semantics boundary (FR-05 E04,
-  /// FR-04 E05).
+  /// moved or removed subtree holds its own semantics boundary.
   final int? boundaryAt;
 
   /// Wraps item [boundaryAt]'s focusable content in a nested semantics
@@ -363,7 +362,7 @@ class _Item extends StatefulWidget {
   final bool plain;
 
   /// Wraps the item's focusable content in a nested semantics boundary, for
-  /// FR-05 E04 and FR-04 E05 pins; null keeps the plain content.
+  /// moved and removed item pins; null keeps the plain content.
   final Widget Function(Widget child)? boundary;
 
   @override
@@ -413,11 +412,10 @@ class _ItemState extends State<_Item> with AutomaticKeepAliveClientMixin {
     );
     final boundary = widget.boundary;
     // A plain RenderObject between the moved subtree's reparenting key and
-    // its semantics boundary, as the RCA probe's own SizedBox(key: id) ...
-    // boundary wrapper sits: `Semantics(container: true)` and
-    // `_innerInkWellBoundary`'s surface repro R1's bug only with one above
-    // them (fo06_03/us05/fr05/e04, fo06_03/us05/fr04/e05); a nested ListView's own RenderObjects
-    // stand in for it.
+    // its semantics boundary, as a SizedBox(key: id) ... boundary wrapper
+    // sits: `Semantics(container: true)` and `_innerInkWellBoundary`'s
+    // surface reproduce the bug only with one above them; a nested
+    // ListView's own RenderObjects stand in for it.
     if (boundary != null) {
       item = SizedBox(height: widget.height, child: boundary(item));
     }
@@ -738,12 +736,12 @@ Future<void> _altNow(WidgetTester tester, LogicalKeyboardKey key) async {
 
 /// The list's sliver: the widgets `SliverReorderableList` or a subtype of
 /// it. `find.byType` matches the exact runtime type, so it would miss a
-/// subtype (D11).
+/// subtype.
 Finder _reorderSliver() =>
     find.byWidgetPredicate((widget) => widget is SliverReorderableList);
 
 /// The size and fade transitions inside the list that are not at rest: at
-/// rest every item sits inside a completed transition (R48).
+/// rest every item sits inside a completed transition.
 List<Widget> _runningTransitions(WidgetTester tester) => [
   for (final widget in tester.widgetList(
     find.descendant(
@@ -764,7 +762,7 @@ List<Widget> _runningTransitions(WidgetTester tester) => [
 ];
 
 /// The ids among [ids] in the order the list composites them, back to
-/// front: each item paints into its own repaint boundary (R49), so the
+/// front: each item paints into its own repaint boundary, so the
 /// order of those layers is its paint order.
 List<int> _compositeOrder(WidgetTester tester, List<int> ids) {
   final byLayer = <Layer, int>{};
@@ -871,7 +869,7 @@ void _sendPointer(WidgetTester tester, PointerEvent event) {
 /// Whether a node labeled [label] sits in the live semantics tree, walked
 /// from the root. `find.bySemanticsLabel` reads `RenderObject.debugSemantics`
 /// instead, which keeps a stale node once its subtree stops rebuilding
-/// (`ExcludeSemantics`), so it answers the landing frame only (FR-04 E05).
+/// (`ExcludeSemantics`), so it answers the landing frame only.
 bool _liveSemanticsLabel(WidgetTester tester, String label) {
   var found = false;
   bool visit(SemanticsNode node) {
@@ -887,7 +885,7 @@ bool _liveSemanticsLabel(WidgetTester tester, String label) {
 }
 
 /// Wraps [child] in a nested horizontal [ListView], one child wide, so the
-/// moved or removed subtree holds its own semantics boundary (R1's base
+/// moved or removed subtree holds its own semantics boundary (the base
 /// case: a `RenderViewportBase` sets `isSemanticBoundary`).
 Widget _nestedListBoundary(Widget child) => SizedBox(
   width: 40,
@@ -901,13 +899,13 @@ Widget _semanticsContainerBoundary(Widget child) =>
 
 /// Wraps [child] in a tappable [StratumInkWell] that holds the whole item,
 /// so the surface is item 100's root and joins the item's node, not its
-/// own (FO-06-03 INV-81).
+/// own.
 Widget _inkWellBoundary(Widget child) =>
     StratumInkWell(onTap: () {}, child: child);
 
 /// Wraps [child] in a tappable [StratumInkWell] beside a spacer, so the
 /// surface does not hold the whole item and keeps its own container node
-/// (FO-06-03 INV-81).
+/// itself.
 Widget _innerInkWellBoundary(Widget child) => RowLayout(
   children: [
     const SizedBox(width: 4, height: 4),
@@ -931,7 +929,7 @@ final _rootLog = <String>[];
 /// Records a tap on the item-root pins' delete button.
 void _tapDelete() => _rootLog.add('delete');
 
-/// Whether R11's item 2 is disabled.
+/// Whether the base component at item 2 is disabled.
 final _tileDisabled = ValueNotifier<bool>(true);
 
 /// Whether a flip pin's sibling shows; reset in the item-root group's
@@ -942,18 +940,18 @@ final _extra = ValueNotifier<bool>(false);
 void _tapExtra() => _rootLog.add('extra');
 
 /// A `const` tap surface, the same instance across rebuilds, for a flip
-/// pin's sibling test (R6c, R6c2).
+/// pin's sibling test.
 Widget _constSurface() =>
     const StratumInkWell(onTap: _tapRow, child: Text('Item 2'));
 
 /// A sibling beside [surface] that shows [extra] while [_extra] is true,
 /// so a flip pin can join and split the item's root on the same item
-/// (FO-06-03 INV-81's one-frame window).
+/// (the one-frame window).
 class _Sibling extends StatelessWidget {
   const new({required this.surface, this.extra = const Text('Extra')});
 
   /// Builds the item's root surface; a closure, not a widget, so a
-  /// non-`const` caller (R6f) builds a fresh one on each rebuild.
+  /// non-`const` caller builds a fresh one on each rebuild.
   final Widget Function() surface;
 
   /// The sibling [surface] joins or splits from on each [_extra] flip.
@@ -1007,9 +1005,9 @@ SemanticsNode _rootNode(WidgetTester tester, String text) =>
 /// [text]'s own semantics node, walked from the live tree's root, the way
 /// [_liveSemanticsLabel] does: [WidgetTester.getSemantics] climbs
 /// `RenderObject.debugSemantics` instead, which still names a node a
-/// config-only merge conflict (I1, `ui/semantics.dart:1633@3.47.7`) split
+/// config-only merge conflict (`ui/semantics.dart:1633@3.47.7`) split
 /// off a frame or more after the conflict clears and the live tree has
-/// merged it back (final review M2's re-flag pin).
+/// merged it back (the re-flag pin).
 SemanticsNode _liveRootNode(WidgetTester tester, String text) {
   SemanticsNode? found;
   bool visit(SemanticsNode node) {
@@ -1035,7 +1033,7 @@ void _rootMove(SemanticsNode node, String label) => node.owner!.performAction(
 /// The item-root pins' list ids, in their current order.
 List<int> _rootIds(WidgetTester tester) => _RootListState.ids;
 
-/// R4's row for item [id]: its label and a delete button beside it.
+/// The row for item [id]: its label and a delete button beside it.
 Widget _row(int id) => RowLayout(
   children: [
     Text('Item $id'),
@@ -1047,12 +1045,12 @@ Widget _row(int id) => RowLayout(
 void _tapRow() => _rootLog.add('row');
 
 /// What a joined root row's node reads: label, tap, button, enabled, and
-/// the item's 4 move actions (fo06_03/inv81).
+/// the item's 4 move actions.
 const String _joined =
     'label=Item 2 tap=true button=true enabled=isTrue moves=4';
 
 /// What a root row's own, still-split node reads, with none of the item's
-/// moves: the target every D6 limit keeps split.
+/// moves: the target every kept-split case holds.
 const String _own = 'label=Item 2 tap=true button=true enabled=isTrue moves=0';
 
 /// Whether the run-time disable pin's root is disabled; reset in the
@@ -1105,7 +1103,7 @@ void _secondaryTapRow() => _rootLog.add('secondary');
 /// Expects the root labelled [label] to read as it did before the item
 /// node carried its actions: its own node holds the secondary-tap action,
 /// with none of the item's moves, the one node that carries it (the
-/// one-frame window, D6(e)).
+/// one-frame window).
 void _expectSecondarySplit(
   WidgetTester tester, {
   String label = 'Item 2',
@@ -1138,8 +1136,8 @@ List<SemanticsNode> _liveNodesWithAction(WidgetTester tester, String label) {
 
 /// Expects item 2 to read [shape] at one stop that also holds the root's
 /// secondary-tap action, one of the [carriers] nodes in the live tree
-/// that carry it, one per item with a secondary tap (D6(a),
-/// identity-sliver obligation (a)).
+/// that carry it, one per item with a secondary tap
+/// (the identity-sliver obligation).
 void _expectSecondaryJoined(
   WidgetTester tester, {
   String shape = _joined,
@@ -1185,11 +1183,11 @@ Future<void> _expectJoined(
 }
 
 /// Pumps a five-item [_RootList] of [item], then checks item 2's shape
-/// [frames] after the frame of each change, past the one-frame window
-/// (D6(e), Ruling 7): joined at mount, its own node once a sibling joins
+/// [frames] after the frame of each change, past the one-frame window:
+/// joined at mount, its own node once a sibling joins
 /// (with the sibling's own node holding the item's moves), joined again
 /// once the sibling leaves, then that "Move up" settles and its tap still
-/// runs the row (the item-root flip pins, M1-T3).
+/// runs the row (the item-root flip pins).
 Future<void> expectFlips(
   WidgetTester tester,
   Widget Function(int id) item, {
@@ -1339,7 +1337,8 @@ class _RenderDescribeCounter extends RenderProxyBox {
   }
 }
 
-/// A test-only component on the FO-08 base, so a toggle on it pins R11b.
+/// A test-only component on the stateless widget base, so a toggle on it pins
+/// the re-flag of the pass node.
 class _Tile extends StratumStatelessWidget {
   const new({required this.child, super.disabled});
 
@@ -1350,10 +1349,10 @@ class _Tile extends StratumStatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
-/// Records a tap on the I1 nested-list pin's inner row.
+/// Records a tap on the nested-list pin's inner row.
 void _tapInner() => _rootLog.add('inner');
 
-/// Which widget the M3 type-swap pin builds for item 2's root: 0 and 2 a
+/// Which widget the type-swap pin builds for item 2's root: 0 and 2 a
 /// `StratumInkWell`, 1 a bare `Text`, so the swap forces an attach and
 /// detach cycle rather than `updateRenderObject`; reset in the item-root
 /// group's `tearDown`.
@@ -1361,22 +1360,21 @@ final ValueNotifier<int> _rootShape = ValueNotifier<int>(0);
 
 void main() {
   void pointerTests() {
-    testWidgets(
-      'fo06_03/us05/fr01: every item finds one and the same list through '
-      'SliverReorderableList.maybeOf, as an app drag handle does',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 3)));
+    testWidgets('every item finds one and the same list through '
+        'SliverReorderableList.maybeOf, as an app drag handle does', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 3)));
 
-        final lists = {
-          for (final id in const [0, 1, 2])
-            SliverReorderableList.maybeOf(
-              tester.element(find.byKey(ValueKey(id))),
-            ),
-        };
-        expect(lists, hasLength(1));
-        expect(lists.single, isNotNull);
-      },
-    );
+      final lists = {
+        for (final id in const [0, 1, 2])
+          SliverReorderableList.maybeOf(
+            tester.element(find.byKey(ValueKey(id))),
+          ),
+      };
+      expect(lists, hasLength(1));
+      expect(lists.single, isNotNull);
+    });
 
     testWidgets('a drag on a handle reorders', (tester) async {
       await tester.pumpWidget(
@@ -1468,40 +1466,35 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo05/us04/fr02: a dragStyle with a desktop override lifts with no '
-      'assert and shows the override on desktop',
-      (tester) async {
-        tester.view
-          ..physicalSize = const Size(1300, 800)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final dragStyle = const WidgetStyle(backgroundColor: _red)
-            .at(desktop: const WidgetStyle(backgroundColor: _blue));
-        await tester.pumpWidget(_app(_Harness(count: 5, dragStyle: dragStyle)));
+    testWidgets('a dragStyle with a desktop override lifts with no '
+        'assert and shows the override on desktop', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1300, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dragStyle = const WidgetStyle(backgroundColor: _red)
+          .at(desktop: const WidgetStyle(backgroundColor: _blue));
+      await tester.pumpWidget(_app(_Harness(count: 5, dragStyle: dragStyle)));
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
-        await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await tester.pump();
 
-        final lifted = tester.widget<AnimatedStyledBox>(
-          find.byType(AnimatedStyledBox),
-        );
-        expect(lifted.style!.backgroundColor, _blue);
-        expect(lifted.style!.hasWindowOverrides, isFalse);
+      final lifted = tester.widget<AnimatedStyledBox>(
+        find.byType(AnimatedStyledBox),
+      );
+      expect(lifted.style!.backgroundColor, _blue);
+      expect(lifted.style!.hasWindowOverrides, isFalse);
 
-        await gesture.up();
-        await tester.pumpAndSettle();
-      },
-    );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
 
-    testWidgets("fo06_03/us05/fr01: the lift takes the theme's fast level", (
-      tester,
-    ) async {
+    testWidgets("the lift takes the theme's fast level", (tester) async {
       const dragStyle = WidgetStyle(backgroundColor: _red);
       await tester.pumpWidget(
         _app(
@@ -1530,7 +1523,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('NFR-U03 and C1: under reduced motion the lift still fades '
+    testWidgets('reduced motion: under reduced motion the lift still fades '
         "over the theme's duration", (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -1649,7 +1642,7 @@ void main() {
       expect(state.expanded, isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr03: a count change with no call during a drag ends the drag, '
+    testWidgets('a count change with no call during a drag ends the drag, '
         'the dragged item back in its slot with its State', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 5)));
       final state = _itemState(tester, 0)..expanded = true;
@@ -1684,71 +1677,66 @@ void main() {
     // Item 3 of the view, lifted by its center and held 10 px inside the
     // bottom edge at 0 px, or the top edge after a scroll to 800 px.
     final viewportEdges = ValueVariant<String>({'bottom edge', 'top edge'});
-    testWidgets(
-      'fo06_03/us05/fr01/e08: a drag held near a viewport edge scrolls the list '
-      'toward that edge, farther under a larger autoScrollerVelocityScalar',
-      (tester) async {
-        final bottom = viewportEdges.currentValue == 'bottom edge';
-        final start = bottom ? 0.0 : 800.0;
+    testWidgets('a drag held near a viewport edge scrolls the list '
+        'toward that edge, farther under a larger autoScrollerVelocityScalar', (
+      tester,
+    ) async {
+      final bottom = viewportEdges.currentValue == 'bottom edge';
+      final start = bottom ? 0.0 : 800.0;
 
-        // Pumps a fresh list at [start], holds the drag for 500 ms, and
-        // returns how far the list scrolled toward the edge.
-        Future<double> scrolledToward(double? scalar) async {
-          final ids = [for (var i = 0; i < 50; i++) i];
-          await tester.pumpWidget(
-            _app(
-              StatefulBuilder(
-                builder: (context, setState) =>
-                    ReorderableListViewLayout.builder(
-                      key: ValueKey(scalar),
-                      itemCount: ids.length,
-                      autoScrollerVelocityScalar: scalar,
-                      onReorderItem: (from, to) =>
-                          setState(() => ids.insert(to, ids.removeAt(from))),
-                      itemBuilder: (context, index) => _Item(
-                        key: ValueKey(ids[index]),
-                        id: ids[index],
-                        index: index,
-                      ),
-                    ),
+      // Pumps a fresh list at [start], holds the drag for 500 ms, and
+      // returns how far the list scrolled toward the edge.
+      Future<double> scrolledToward(double? scalar) async {
+        final ids = [for (var i = 0; i < 50; i++) i];
+        await tester.pumpWidget(
+          _app(
+            StatefulBuilder(
+              builder: (context, setState) => ReorderableListViewLayout.builder(
+                key: ValueKey(scalar),
+                itemCount: ids.length,
+                autoScrollerVelocityScalar: scalar,
+                onReorderItem: (from, to) =>
+                    setState(() => ids.insert(to, ids.removeAt(from))),
+                itemBuilder: (context, index) => _Item(
+                  key: ValueKey(ids[index]),
+                  id: ids[index],
+                  index: index,
+                ),
               ),
             ),
-          );
-          final position =
-              tester.state<ScrollableState>(find.byType(Scrollable)).position
-                ..jumpTo(start);
-          await tester.pump();
-          final view = tester.getRect(find.byType(Scrollable));
-          final from = tester.getCenter(find.byKey(ValueKey(start ~/ 40 + 3)));
-          final gesture = await tester.startGesture(from);
-          await tester.pump(
-            kLongPressTimeout + const Duration(milliseconds: 50),
-          );
-          // The lifted item, 40 px tall, passes the edge by 10 px.
-          await gesture.moveTo(
-            Offset(from.dx, bottom ? view.bottom - 10 : view.top + 10),
-          );
-          for (var i = 0; i < 50; i++) {
-            await tester.pump(const Duration(milliseconds: 10));
-          }
-          final scrolled = bottom
-              ? position.pixels - start
-              : start - position.pixels;
-          await gesture.up();
-          await tester.pumpAndSettle();
-          return scrolled;
+          ),
+        );
+        final position =
+            tester.state<ScrollableState>(find.byType(Scrollable)).position
+              ..jumpTo(start);
+        await tester.pump();
+        final view = tester.getRect(find.byType(Scrollable));
+        final from = tester.getCenter(find.byKey(ValueKey(start ~/ 40 + 3)));
+        final gesture = await tester.startGesture(from);
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+        // The lifted item, 40 px tall, passes the edge by 10 px.
+        await gesture.moveTo(
+          Offset(from.dx, bottom ? view.bottom - 10 : view.top + 10),
+        );
+        for (var i = 0; i < 50; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
         }
+        final scrolled = bottom
+            ? position.pixels - start
+            : start - position.pixels;
+        await gesture.up();
+        await tester.pumpAndSettle();
+        return scrolled;
+      }
 
-        // Flutter's default scalar, 50, then twice it.
-        final base = await scrolledToward(null);
-        final doubled = await scrolledToward(100);
-        expect(base, greaterThan(0));
-        expect(doubled, greaterThan(base));
-      },
-      variant: viewportEdges,
-    );
+      // Flutter's default scalar, 50, then twice it.
+      final base = await scrolledToward(null);
+      final doubled = await scrolledToward(100);
+      expect(base, greaterThan(0));
+      expect(doubled, greaterThan(base));
+    }, variant: viewportEdges);
 
-    testWidgets('fo06_03/us05/fr01 and fo06_03/us05/fr04/e02 (R48): under a caller transition that pads '
+    testWidgets('under a caller transition that pads '
         'each item, the drag gap takes the slot the lifted item fills, and the '
         'drop settles its image where the item lands', (tester) async {
       await tester.pumpWidget(
@@ -1801,8 +1789,8 @@ void main() {
       ),
     ]) {
       testWidgets(
-        'NFR-U09: $axis: Alt and the axis arrows, Home, and End move the '
-        'focused item',
+        'pointer and drag: $axis: Alt and the axis arrows, Home, and End move '
+        'the focused item',
         (tester) async {
           await tester.pumpWidget(_app(_Harness(count: 4, axis: axis)));
           await _focusItem(tester, 1);
@@ -1939,7 +1927,8 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U09: a "Move up" semantics action keeps the moved item\'s State',
+      'pointer and drag: a "Move up" semantics action keeps the moved '
+      "item's State",
       (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_app(const _Harness(count: 4)));
@@ -2130,24 +2119,21 @@ void main() {
   });
 
   void insertAndRemoveTests() {
-    testWidgets(
-      'fo06_03/us05/fr04/e07: an out-of-range index fails a debug assert',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 3, itemsController: controller)),
-        );
+    testWidgets('an out-of-range index fails a debug assert', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 3, itemsController: controller)),
+      );
 
-        expect(() => controller.insertItem(4), throwsAssertionError);
-        expect(() => controller.insertItem(-1), throwsAssertionError);
-        expect(() => controller.removeItem(3), throwsAssertionError);
-        expect(() => controller.removeItem(-1), throwsAssertionError);
-        await tester.pump();
-        expect(_harness(tester).ids, [0, 1, 2]);
-      },
-    );
+      expect(() => controller.insertItem(4), throwsAssertionError);
+      expect(() => controller.insertItem(-1), throwsAssertionError);
+      expect(() => controller.removeItem(3), throwsAssertionError);
+      expect(() => controller.removeItem(-1), throwsAssertionError);
+      await tester.pump();
+      expect(_harness(tester).ids, [0, 1, 2]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e08: one controller on two lists at once fails a debug '
+    testWidgets('one controller on two lists at once fails a debug '
         'assert', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2164,7 +2150,7 @@ void main() {
       expect(tester.takeException(), isAssertionError);
     });
 
-    testWidgets('fo06_03/us05/fr04/e09: a call on a controller attached to no list fails a '
+    testWidgets('a call on a controller attached to no list fails a '
         'debug assert', (tester) async {
       final controller = ReorderableItemsController();
       expect(() => controller.insertItem(0), throwsAssertionError);
@@ -2178,7 +2164,7 @@ void main() {
       expect(() => controller.insertItem(0), throwsAssertionError);
     });
 
-    testWidgets('fo06_03/us05/fr04/e09: a controller handed to another list detaches from the '
+    testWidgets('a controller handed to another list detaches from the '
         'first', (tester) async {
       final first = ReorderableItemsController();
       final second = ReorderableItemsController();
@@ -2194,21 +2180,20 @@ void main() {
       expect(_harness(tester).ids, [9, 0, 1, 2]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e10: without an itemsController an added item shows at once',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 3)));
+    testWidgets('without an itemsController an added item shows at once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 3)));
 
-        _harness(tester).insertData(1, 9);
-        await tester.pump();
+      _harness(tester).insertData(1, 9);
+      await tester.pump();
 
-        expect(_offsetBetween(tester, 0, 1), 80);
-        // R48: at rest every item sits inside a completed transition.
-        expect(_runningTransitions(tester), isEmpty);
-      },
-    );
+      expect(_offsetBetween(tester, 0, 1), 80);
+      // At rest every item sits inside a completed transition.
+      expect(_runningTransitions(tester), isEmpty);
+    });
 
-    testWidgets('fo06_03/us05/s8: an added item grows into its slot and fades in over the '
+    testWidgets('an added item grows into its slot and fades in over the '
         'normal level', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2231,129 +2216,126 @@ void main() {
       await tester.pump(const Duration(milliseconds: 125));
       expect(_offsetBetween(tester, 0, 1), 80);
       await tester.pumpAndSettle();
-      // R48: at rest every item sits inside a completed transition.
+      // At rest every item sits inside a completed transition.
       expect(_runningTransitions(tester), isEmpty);
     });
 
-    testWidgets(
-      'fo06_03/us05/s9: a removed item shrinks and fades out while its gap closes',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller), theme: theme),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+    testWidgets('a removed item shrinks and fades out while its gap closes', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller), theme: theme),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        expect(_offsetBetween(tester, 1, 3), 80);
-        expect(_opacity(tester, 2), 1);
+      _harness(tester).remove(2);
+      await tester.pump();
+      expect(_offsetBetween(tester, 1, 3), 80);
+      expect(_opacity(tester, 2), 1);
 
-        await tester.pump(_halfReverse(theme));
-        expect(_offsetBetween(tester, 1, 3), moreOrLessEquals(40 + 40 * mid));
-        expect(_opacity(tester, 2), moreOrLessEquals(mid));
+      await tester.pump(_halfReverse(theme));
+      expect(_offsetBetween(tester, 1, 3), moreOrLessEquals(40 + 40 * mid));
+      expect(_opacity(tester, 2), moreOrLessEquals(mid));
 
-        await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey(2)), findsNothing);
-        expect(_offsetBetween(tester, 1, 3), 40);
-        expect(_harness(tester).ids, [0, 1, 3, 4]);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(2)), findsNothing);
+      expect(_offsetBetween(tester, 1, 3), 40);
+      expect(_harness(tester).ids, [0, 1, 3, 4]);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e15: an insert or a remove the app defers from inside a '
-      'build to after the frame animates as calls made outside',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        final mid = Curves.easeInOutSine.transform(0.5);
-        // Which deferred call the next build schedules: the insert from the
-        // first build, the remove once the test asks for it after the
-        // insert has settled (E15).
-        var deferredInsert = false;
-        var deferredRemove = false;
-        Widget buildApp() => _app(
-          _Harness(
-            count: 3,
-            itemsController: controller,
-            onItemBuild: (context) {
-              if (!deferredInsert) {
-                deferredInsert = true;
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => _harness(tester).insert(1, 9),
-                );
-              } else if (deferredRemove) {
-                deferredRemove = false;
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => _harness(tester).remove(2),
-                );
-              }
-            },
-          ),
-          theme: theme,
-        );
-        await tester.pumpWidget(buildApp());
+    testWidgets('an insert or a remove the app defers from inside a '
+        'build to after the frame animates as calls made outside', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      final mid = Curves.easeInOutSine.transform(0.5);
+      // Which deferred call the next build schedules: the insert from the
+      // first build, the remove once the test asks for it after the
+      // insert has settled.
+      var deferredInsert = false;
+      var deferredRemove = false;
+      Widget buildApp() => _app(
+        _Harness(
+          count: 3,
+          itemsController: controller,
+          onItemBuild: (context) {
+            if (!deferredInsert) {
+              deferredInsert = true;
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _harness(tester).insert(1, 9),
+              );
+            } else if (deferredRemove) {
+              deferredRemove = false;
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _harness(tester).remove(2),
+              );
+            }
+          },
+        ),
+        theme: theme,
+      );
+      await tester.pumpWidget(buildApp());
 
-        // The deferred insert ran after the first frame, with its data
-        // change, and then grew and faded in as an outside call does.
-        await tester.pump();
-        expect(_offsetBetween(tester, 0, 1), 40);
-        expect(_opacity(tester, 9), 0);
+      // The deferred insert ran after the first frame, with its data
+      // change, and then grew and faded in as an outside call does.
+      await tester.pump();
+      expect(_offsetBetween(tester, 0, 1), 40);
+      expect(_opacity(tester, 9), 0);
 
-        await tester.pump(const Duration(milliseconds: 125));
-        expect(_offsetBetween(tester, 0, 1), moreOrLessEquals(40 + 40 * mid));
-        expect(_opacity(tester, 9), moreOrLessEquals(mid));
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(_offsetBetween(tester, 0, 1), moreOrLessEquals(40 + 40 * mid));
+      expect(_opacity(tester, 9), moreOrLessEquals(mid));
 
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 9, 1, 2]);
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 9, 1, 2]);
 
-        // A later build defers a remove the same way; ids now hold
-        // [0, 9, 1, 2], so index 2 is item 1, between items 9 and 2.
-        deferredRemove = true;
-        await tester.pumpWidget(buildApp());
-        await tester.pump();
-        expect(_offsetBetween(tester, 9, 2), 80);
-        expect(_opacity(tester, 1), 1);
+      // A later build defers a remove the same way; ids now hold
+      // [0, 9, 1, 2], so index 2 is item 1, between items 9 and 2.
+      deferredRemove = true;
+      await tester.pumpWidget(buildApp());
+      await tester.pump();
+      expect(_offsetBetween(tester, 9, 2), 80);
+      expect(_opacity(tester, 1), 1);
 
-        await tester.pump(_halfReverse(theme));
-        expect(_offsetBetween(tester, 9, 2), moreOrLessEquals(40 + 40 * mid));
-        expect(_opacity(tester, 1), moreOrLessEquals(mid));
+      await tester.pump(_halfReverse(theme));
+      expect(_offsetBetween(tester, 9, 2), moreOrLessEquals(40 + 40 * mid));
+      expect(_opacity(tester, 1), moreOrLessEquals(mid));
 
-        await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey(1)), findsNothing);
-        expect(_offsetBetween(tester, 9, 2), 40);
-        expect(_harness(tester).ids, [0, 9, 2]);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(1)), findsNothing);
+      expect(_offsetBetween(tester, 9, 2), 40);
+      expect(_harness(tester).ids, [0, 9, 2]);
+    });
 
-    testWidgets(
-      "fo06_03/us05/fr04: insert and remove take the theme's normal level",
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 3, itemsController: controller)),
-        );
+    testWidgets("insert and remove take the theme's normal level", (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 3, itemsController: controller)),
+      );
 
-        _harness(tester).insert(1, 9);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 199));
-        expect(_opacity(tester, 9), lessThan(1));
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_opacity(tester, 9), 1);
-        await tester.pumpAndSettle();
+      _harness(tester).insert(1, 9);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 199));
+      expect(_opacity(tester, 9), lessThan(1));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_opacity(tester, 9), 1);
+      await tester.pumpAndSettle();
 
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 127));
-        expect(_opacity(tester, 9), greaterThan(0));
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_opacity(tester, 9), 0);
-        await tester.pumpAndSettle();
-      },
-    );
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 127));
+      expect(_opacity(tester, 9), greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_opacity(tester, 9), 0);
+      await tester.pumpAndSettle();
+    });
 
-    testWidgets('fo06_03/us05/fr04/e03: a removed item keeps the look and State it had at '
+    testWidgets('a removed item keeps the look and State it had at '
         'removeItem', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2372,33 +2354,30 @@ void main() {
       expect(find.text('2'), findsNothing);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e03: a removeItem builder replaces the look',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('a removeItem builder replaces the look', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester).remove(
-          2,
-          builder: (context) => const SizedBox(
-            key: ValueKey('gone'),
-            height: 40,
-            child: Text('gone'),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+      _harness(tester).remove(
+        2,
+        builder: (context) => const SizedBox(
+          key: ValueKey('gone'),
+          height: 40,
+          child: Text('gone'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        expect(find.text('gone'), findsOneWidget);
-        expect(find.text('2'), findsNothing);
-        await tester.pumpAndSettle();
-        expect(find.text('gone'), findsNothing);
-      },
-    );
+      expect(find.text('gone'), findsOneWidget);
+      expect(find.text('2'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.text('gone'), findsNothing);
+    });
 
-    testWidgets('fo06_03/us05/fr04: adding back the key of a leaving item ends its old copy at '
+    testWidgets('adding back the key of a leaving item ends its old copy at '
         'once, and the new item takes the State', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2419,51 +2398,47 @@ void main() {
       expect(identical(_itemState(tester, 2), state), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04: a list unmounted mid-animation leaves no running ticker',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('a list unmounted mid-animation leaves no running ticker', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester)
-          ..insert(0, 9)
-          ..remove(3);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.pumpWidget(_app(const SizedBox()));
+      _harness(tester)
+        ..insert(0, 9)
+        ..remove(3);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(_app(const SizedBox()));
 
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e12: a count change with no call ends the running '
-      'animations and shows the data at once',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('a count change with no call ends the running '
+        'animations and shows the data at once', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(find.text('2'), findsOneWidget);
+      _harness(tester).remove(2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('2'), findsOneWidget);
 
-        _harness(tester).insertData(0, 9);
-        await tester.pump();
-        expect(find.text('2'), findsNothing);
-        expect(_offsetBetween(tester, 9, 0), 40);
-        // R48: at rest every item sits inside a completed transition.
-        expect(_runningTransitions(tester), isEmpty);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
+      _harness(tester).insertData(0, 9);
+      await tester.pump();
+      expect(find.text('2'), findsNothing);
+      expect(_offsetBetween(tester, 9, 0), 40);
+      // At rest every item sits inside a completed transition.
+      expect(_runningTransitions(tester), isEmpty);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e05: calls in one turn take indices of the data the calls '
+    testWidgets('calls in one turn take indices of the data the calls '
         'before them left', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2485,7 +2460,7 @@ void main() {
       expect(find.text('3'), findsNothing);
     });
 
-    testWidgets('fo06_03/us05/fr04: removing an item still growing in shrinks it from where it '
+    testWidgets('removing an item still growing in shrinks it from where it '
         'stands', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -2509,100 +2484,94 @@ void main() {
       expect(find.text('9'), findsNothing);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04: the last item left in a list shrinks out too',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(_Harness(count: 1, itemsController: controller), theme: theme),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+    testWidgets('the last item left in a list shrinks out too', (tester) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(_Harness(count: 1, itemsController: controller), theme: theme),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).remove(0);
-        await tester.pump();
-        expect(_sizeBox(tester, 0).size.height, 40);
-        await tester.pump(_halfReverse(theme));
-        expect(find.text('0'), findsOneWidget);
-        expect(_sizeBox(tester, 0).size.height, moreOrLessEquals(40 * mid));
+      _harness(tester).remove(0);
+      await tester.pump();
+      expect(_sizeBox(tester, 0).size.height, 40);
+      await tester.pump(_halfReverse(theme));
+      expect(find.text('0'), findsOneWidget);
+      expect(_sizeBox(tester, 0).size.height, moreOrLessEquals(40 * mid));
 
-        await tester.pumpAndSettle();
-        expect(find.text('0'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(find.text('0'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04: a horizontal list shrinks a removed item along its width',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 4,
-              axis: Axis.horizontal,
-              itemsController: controller,
-            ),
-            theme: theme,
+    testWidgets('a horizontal list shrinks a removed item along its width', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 4,
+            axis: Axis.horizontal,
+            itemsController: controller,
           ),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+          theme: theme,
+        ),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(_halfReverse(theme));
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(_halfReverse(theme));
 
-        final left = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
-        final right = tester.getTopLeft(find.byKey(const ValueKey(2))).dx;
-        expect(right - left, moreOrLessEquals(40 + 40 * mid));
-        await tester.pumpAndSettle();
-      },
-    );
+      final left = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
+      final right = tester.getTopLeft(find.byKey(const ValueKey(2))).dx;
+      expect(right - left, moreOrLessEquals(40 + 40 * mid));
+      await tester.pumpAndSettle();
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04: items removed bottom-up in two turns leave in list order',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('items removed bottom-up in two turns leave in list order', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 20));
+      _harness(tester).remove(2);
+      await tester.pump();
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
 
-        expect(_offsetBetween(tester, 1, 2), greaterThan(0));
-        expect(_offsetBetween(tester, 2, 3), greaterThan(0));
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 3, 4]);
-      },
-    );
+      expect(_offsetBetween(tester, 1, 2), greaterThan(0));
+      expect(_offsetBetween(tester, 2, 3), greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 3, 4]);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04: items removed bottom-up in one turn leave in list order',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('items removed bottom-up in one turn leave in list order', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester)
-          ..remove(2)
-          ..remove(1);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 20));
+      _harness(tester)
+        ..remove(2)
+        ..remove(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
 
-        expect(_offsetBetween(tester, 1, 2), greaterThan(0));
-        expect(_offsetBetween(tester, 2, 3), greaterThan(0));
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 3, 4]);
-      },
-    );
+      expect(_offsetBetween(tester, 1, 2), greaterThan(0));
+      expect(_offsetBetween(tester, 2, 3), greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 3, 4]);
+    });
 
-    testWidgets("fo06_03/us05/fr04: an item added at a leaving item's gap in a later turn "
+    testWidgets("an item added at a leaving item's gap in a later turn "
         'lands after it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2621,7 +2590,7 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 9, 3, 4]);
     });
 
-    testWidgets('fo06_03/us05/fr04: adding back a GlobalKey item while its old copy leaves '
+    testWidgets('adding back a GlobalKey item while its old copy leaves '
         'raises no duplicate key', (tester) async {
       final controller = ReorderableItemsController();
       final keys = [
@@ -2663,7 +2632,7 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
-    testWidgets("NFR-U03 and fo06_03/us05/s10: under the app's reduced motion the gap closes "
+    testWidgets("reduced motion: under the app's reduced motion the gap closes "
         'at once and the removed item fades out', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -2691,7 +2660,7 @@ void main() {
       expect(find.byKey(const ValueKey(2)), findsNothing);
     });
 
-    testWidgets("NFR-U03 and fo06_03/us05/fr04/e01: under the platform's reduced motion an "
+    testWidgets("reduced motion: under the platform's reduced motion an "
         'added item takes its size at once and fades in', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
@@ -2717,7 +2686,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('fo06_03/us05/fr04/e02: an itemTransitionBuilder replaces the size and fade on '
+    testWidgets('an itemTransitionBuilder replaces the size and fade on '
         'insert and remove', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -2728,7 +2697,7 @@ void main() {
             count: 3,
             itemsController: controller,
             itemTransitionBuilder: (context, animation, child) {
-              // R48: the builder wraps every item, at rest with a
+              // The builder wraps every item, at rest with a
               // completed animation; the entering or leaving one runs.
               if (animation != kAlwaysCompleteAnimation) received = animation;
               return ScaleTransition(scale: animation, child: child);
@@ -2743,7 +2712,7 @@ void main() {
         of: _reorderSliver(),
         matching: find.byWidgetPredicate((widget) => widget is T),
       );
-      // The caller's own transition around the item that moves (R48).
+      // The caller's own transition around the item that moves.
       final running = find.descendant(
         of: _reorderSliver(),
         matching: find.byWidgetPredicate(
@@ -2777,7 +2746,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('fo06_03/us05/fr04/e02: under reduced motion an itemTransitionBuilder gets the '
+    testWidgets('under reduced motion an itemTransitionBuilder gets the '
         'animation unchanged', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
@@ -2792,7 +2761,7 @@ void main() {
             count: 3,
             itemsController: controller,
             itemTransitionBuilder: (context, animation, child) {
-              // R48: the builder wraps every item, at rest with a
+              // The builder wraps every item, at rest with a
               // completed animation; the entering or leaving one runs.
               if (animation != kAlwaysCompleteAnimation) received = animation;
               return SizeTransition(sizeFactor: animation, child: child);
@@ -2812,7 +2781,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('fo06_03/us05/fr04/e11: with a fixed item extent the size jumps and the fade '
+    testWidgets('with a fixed item extent the size jumps and the fade '
         'plays', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -2840,79 +2809,77 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e01: under reduced motion a removed item paints over the '
-      'item that takes its place, and a removed last item just past it',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        final painted = <int>[];
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: controller, paintLog: painted),
-          ),
-        );
+    testWidgets('under reduced motion a removed item paints over the '
+        'item that takes its place, and a removed last item just past it', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      final painted = <int>[];
+      await tester.pumpWidget(
+        _app(
+          _Harness(count: 5, itemsController: controller, paintLog: painted),
+        ),
+      );
 
-        _harness(tester)
-          ..remove(2)
-          ..remove(3);
-        painted.clear();
-        await tester.pump();
+      _harness(tester)
+        ..remove(2)
+        ..remove(3);
+      painted.clear();
+      await tester.pump();
 
-        // Each item composites in its own repaint boundary (R49), so the
-        // order of their layers is the paint order.
-        expect(_compositeOrder(tester, [2, 3, 4]), [3, 2, 4]);
-        final host = tester.getRect(find.byKey(const ValueKey(3)));
-        expect(tester.getRect(find.byKey(const ValueKey(2))), host);
-        expect(
-          tester.getRect(find.byKey(const ValueKey(4))),
-          host.translate(0, 40),
-        );
-        expect(_offsetBetween(tester, 1, 3), 40);
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 1, 3]);
-      },
-    );
+      // Each item composites in its own repaint boundary, so the
+      // order of their layers is the paint order.
+      expect(_compositeOrder(tester, [2, 3, 4]), [3, 2, 4]);
+      final host = tester.getRect(find.byKey(const ValueKey(3)));
+      expect(tester.getRect(find.byKey(const ValueKey(2))), host);
+      expect(
+        tester.getRect(find.byKey(const ValueKey(4))),
+        host.translate(0, 40),
+      );
+      expect(_offsetBetween(tester, 1, 3), 40);
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 1, 3]);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e01: in a reversed list under reduced motion a removed item '
-      "lies over its host from the host's edge nearest index 0",
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller, reverse: true)),
-        );
+    testWidgets('in a reversed list under reduced motion a removed item '
+        "lies over its host from the host's edge nearest index 0", (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller, reverse: true)),
+      );
 
-        _harness(tester).remove(
-          2,
-          builder: (context) => const SizedBox(
-            key: ValueKey('gone'),
-            height: 20,
-            child: Text('gone'),
-          ),
-        );
-        await tester.pump();
+      _harness(tester).remove(
+        2,
+        builder: (context) => const SizedBox(
+          key: ValueKey('gone'),
+          height: 20,
+          child: Text('gone'),
+        ),
+      );
+      await tester.pump();
 
-        final host = tester.getRect(find.byKey(const ValueKey(3)));
-        final gone = tester.getRect(find.byKey(const ValueKey('gone')));
-        expect(gone.bottom, host.bottom);
-        expect(gone.height, 20);
-        expect(_offsetBetween(tester, 3, 1), 40);
-        await tester.pumpAndSettle();
-        expect(find.text('gone'), findsNothing);
-      },
-    );
+      final host = tester.getRect(find.byKey(const ValueKey(3)));
+      final gone = tester.getRect(find.byKey(const ValueKey('gone')));
+      expect(gone.bottom, host.bottom);
+      expect(gone.height, 20);
+      expect(_offsetBetween(tester, 3, 1), 40);
+      await tester.pumpAndSettle();
+      expect(find.text('gone'), findsNothing);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e11: with a fixed item extent a removed last item leaves at '
+    testWidgets('with a fixed item extent a removed last item leaves at '
         'once and a quick insert never shows it again', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -2939,37 +2906,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e11: with a fixed item extent a removed item takes no room '
-      'under a caller transition, along a horizontal list too',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 4,
-              axis: Axis.horizontal,
-              itemsController: controller,
-              itemExtent: 40,
-              itemTransitionBuilder: (context, animation, child) =>
-                  ScaleTransition(scale: animation, child: child),
-            ),
+    testWidgets('with a fixed item extent a removed item takes no room '
+        'under a caller transition, along a horizontal list too', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 4,
+            axis: Axis.horizontal,
+            itemsController: controller,
+            itemExtent: 40,
+            itemTransitionBuilder: (context, animation, child) =>
+                ScaleTransition(scale: animation, child: child),
           ),
-        );
+        ),
+      );
 
-        _harness(tester).remove(1);
-        await tester.pump();
+      _harness(tester).remove(1);
+      await tester.pump();
 
-        final host = tester.getRect(find.byKey(const ValueKey(2)));
-        final left = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
-        expect(host.left - left, 40);
-        expect(tester.getRect(find.byKey(const ValueKey(1))), host);
-        await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey(1)), findsNothing);
-      },
-    );
+      final host = tester.getRect(find.byKey(const ValueKey(2)));
+      final left = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
+      expect(host.left - left, 40);
+      expect(tester.getRect(find.byKey(const ValueKey(1))), host);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(1)), findsNothing);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e11: with a fixed item extent a removed item lays out at '
+    testWidgets('with a fixed item extent a removed item lays out at '
         'the extent of the slot it fills', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3000,7 +2966,7 @@ void main() {
       'itemExtentBuilder',
       'prototypeItem',
     });
-    testWidgets('fo06_03/us05/fr04/e11: a shrink-wrapped list with a fixed item extent in '
+    testWidgets('a shrink-wrapped list with a fixed item extent in '
         'an unbounded scroll view lays out through a move, an insert, and a '
         'remove', (tester) async {
       final shape = shrinkWrapExtents.currentValue!;
@@ -3095,7 +3061,7 @@ void main() {
     }
 
     testWidgets(
-      'fo06_03/us05/fr04/e11: an empty shrink-wrapped list with a fixed item '
+      'an empty shrink-wrapped list with a fixed item '
       'extent in an unbounded scroll view lays out, and then takes an insert',
       (tester) async {
         await tester.pumpWidget(shrinkWrapped(count: 0));
@@ -3109,26 +3075,22 @@ void main() {
       variant: shrinkWrapExtents,
     );
 
-    testWidgets(
-      'fo06_03/us05/fr04/e11: a shrink-wrapped list with a fixed item extent '
-      'of one item in an unbounded scroll view lays out through a remove '
-      'and an insert',
-      (tester) async {
-        await tester.pumpWidget(shrinkWrapped(count: 1));
-        expect(tester.takeException(), isNull);
+    testWidgets('a shrink-wrapped list with a fixed item extent '
+        'of one item in an unbounded scroll view lays out through a remove '
+        'and an insert', (tester) async {
+      await tester.pumpWidget(shrinkWrapped(count: 1));
+      expect(tester.takeException(), isNull);
 
-        _harness(tester).remove(0);
-        await settleClean(tester);
-        expect(_harness(tester).ids, isEmpty);
-        _harness(tester).insert(0, 9);
-        await settleClean(tester);
-        expect(_harness(tester).ids, [9]);
-      },
-      variant: shrinkWrapExtents,
-    );
+      _harness(tester).remove(0);
+      await settleClean(tester);
+      expect(_harness(tester).ids, isEmpty);
+      _harness(tester).insert(0, 9);
+      await settleClean(tester);
+      expect(_harness(tester).ids, [9]);
+    }, variant: shrinkWrapExtents);
 
     testWidgets(
-      'fo06_03/us05/fr04/e11: a shrink-wrapped list with a fixed item extent '
+      'a shrink-wrapped list with a fixed item extent '
       'in an unbounded scroll view lays out while every item leaves at once',
       (tester) async {
         await tester.pumpWidget(shrinkWrapped(count: 3));
@@ -3147,64 +3109,56 @@ void main() {
       variant: shrinkWrapExtents,
     );
 
-    testWidgets(
-      'fo06_03/us05/fr04/e11: a reversed shrink-wrapped list with a fixed item '
-      'extent in an unbounded scroll view lays out through a move, an '
-      'insert, and a remove',
-      (tester) async {
-        await tester.pumpWidget(shrinkWrapped(count: 6, reverse: true));
-        expect(tester.takeException(), isNull);
+    testWidgets('a reversed shrink-wrapped list with a fixed item '
+        'extent in an unbounded scroll view lays out through a move, an '
+        'insert, and a remove', (tester) async {
+      await tester.pumpWidget(shrinkWrapped(count: 6, reverse: true));
+      expect(tester.takeException(), isNull);
 
-        _harness(tester)
-          ..move(0, 3)
-          ..insert(1, 9)
-          ..remove(5);
-        await settleClean(tester);
-        final ids = _harness(tester).ids;
-        expect(ids, [1, 9, 2, 3, 0, 5]);
-        // Index 0 sits at the bottom, each later index 40 above it.
-        for (var index = 1; index < ids.length; index += 1) {
-          expect(
-            tester.getTopLeft(find.byKey(ValueKey(ids[index - 1]))).dy -
-                tester.getTopLeft(find.byKey(ValueKey(ids[index]))).dy,
-            40,
-          );
-        }
-      },
-      variant: shrinkWrapExtents,
-    );
+      _harness(tester)
+        ..move(0, 3)
+        ..insert(1, 9)
+        ..remove(5);
+      await settleClean(tester);
+      final ids = _harness(tester).ids;
+      expect(ids, [1, 9, 2, 3, 0, 5]);
+      // Index 0 sits at the bottom, each later index 40 above it.
+      for (var index = 1; index < ids.length; index += 1) {
+        expect(
+          tester.getTopLeft(find.byKey(ValueKey(ids[index - 1]))).dy -
+              tester.getTopLeft(find.byKey(ValueKey(ids[index]))).dy,
+          40,
+        );
+      }
+    }, variant: shrinkWrapExtents);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e11: a horizontal shrink-wrapped list with a fixed '
-      'item extent in an unbounded scroll view lays out through a move, an '
-      'insert, and a remove',
-      (tester) async {
-        await tester.pumpWidget(shrinkWrapped(count: 6, axis: Axis.horizontal));
-        expect(tester.takeException(), isNull);
-        final start = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
+    testWidgets('a horizontal shrink-wrapped list with a fixed '
+        'item extent in an unbounded scroll view lays out through a move, an '
+        'insert, and a remove', (tester) async {
+      await tester.pumpWidget(shrinkWrapped(count: 6, axis: Axis.horizontal));
+      expect(tester.takeException(), isNull);
+      final start = tester.getTopLeft(find.byKey(const ValueKey(0))).dx;
 
-        _harness(tester)
-          ..move(0, 3)
-          ..insert(1, 9)
-          ..remove(5);
-        await settleClean(tester);
-        final ids = _harness(tester).ids;
-        expect(ids, [1, 9, 2, 3, 0, 5]);
-        for (var index = 0; index < ids.length; index += 1) {
-          expect(
-            tester.getTopLeft(find.byKey(ValueKey(ids[index]))).dx - start,
-            index * 40,
-          );
-        }
-      },
-      variant: shrinkWrapExtents,
-    );
+      _harness(tester)
+        ..move(0, 3)
+        ..insert(1, 9)
+        ..remove(5);
+      await settleClean(tester);
+      final ids = _harness(tester).ids;
+      expect(ids, [1, 9, 2, 3, 0, 5]);
+      for (var index = 0; index < ids.length; index += 1) {
+        expect(
+          tester.getTopLeft(find.byKey(ValueKey(ids[index]))).dx - start,
+          index * 40,
+        );
+      }
+    }, variant: shrinkWrapExtents);
 
     final fixedBy = ValueVariant<String>({
       'itemExtentBuilder',
       'prototypeItem',
     });
-    testWidgets('fo06_03/us05/fr04/e11: itemExtentBuilder and prototypeItem fix the extent as '
+    testWidgets('itemExtentBuilder and prototypeItem fix the extent as '
         'itemExtent does', (tester) async {
       final byBuilder = fixedBy.currentValue == 'itemExtentBuilder';
       final controller = ReorderableItemsController();
@@ -3238,89 +3192,87 @@ void main() {
       expect(find.byKey(const ValueKey(2)), findsNothing);
     }, variant: fixedBy);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e02: under reduced motion a removed item keeps its room '
-      'under a caller transition, which gets the animation unchanged',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        Animation<double>? received;
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 3,
-              itemsController: controller,
-              itemTransitionBuilder: (context, animation, child) {
-                // R48: the builder wraps every item, at rest with a
-                // completed animation; the entering or leaving one runs.
-                if (animation != kAlwaysCompleteAnimation) received = animation;
-                return SizeTransition(sizeFactor: animation, child: child);
-              },
-            ),
-            theme: theme,
+    testWidgets('under reduced motion a removed item keeps its room '
+        'under a caller transition, which gets the animation unchanged', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      Animation<double>? received;
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 3,
+            itemsController: controller,
+            itemTransitionBuilder: (context, animation, child) {
+              // The builder wraps every item, at rest with a
+              // completed animation; the entering or leaving one runs.
+              if (animation != kAlwaysCompleteAnimation) received = animation;
+              return SizeTransition(sizeFactor: animation, child: child);
+            },
           ),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+          theme: theme,
+        ),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).remove(1);
-        await tester.pump();
-        expect(received!.value, 1);
-        expect(_offsetBetween(tester, 0, 2), 80);
-        await tester.pump(_halfReverse(theme));
+      _harness(tester).remove(1);
+      await tester.pump();
+      expect(received!.value, 1);
+      expect(_offsetBetween(tester, 0, 2), 80);
+      await tester.pump(_halfReverse(theme));
 
-        expect(received!.value, moreOrLessEquals(mid));
-        expect(_offsetBetween(tester, 0, 2), moreOrLessEquals(40 + 40 * mid));
-        await tester.pumpAndSettle();
-        expect(_offsetBetween(tester, 0, 2), 40);
-      },
-    );
+      expect(received!.value, moreOrLessEquals(mid));
+      expect(_offsetBetween(tester, 0, 2), moreOrLessEquals(40 + 40 * mid));
+      await tester.pumpAndSettle();
+      expect(_offsetBetween(tester, 0, 2), 40);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e05: a leaving item takes no pointer and starts no drag',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              handles: true,
-              longPressDrag: false,
-              itemsController: controller,
-            ),
-            theme: _normalTheme(const Duration(seconds: 2)),
+    testWidgets('a leaving item takes no pointer and starts no drag', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            handles: true,
+            longPressDrag: false,
+            itemsController: controller,
           ),
-        );
+          theme: _normalTheme(const Duration(seconds: 2)),
+        ),
+      );
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(
-          find.byKey(const ValueKey('handle 2')).hitTestable(),
-          findsNothing,
-        );
+      _harness(tester).remove(2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.byKey(const ValueKey('handle 2')).hitTestable(),
+        findsNothing,
+      );
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byKey(const ValueKey('handle 2'))),
-        );
-        await tester.pump();
-        for (var i = 0; i < 5; i++) {
-          await gesture.moveBy(const Offset(0, 10));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('handle 2'))),
+      );
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).starts, isEmpty);
-        expect(_harness(tester).moves, isEmpty);
-      },
-    );
+      expect(_harness(tester).starts, isEmpty);
+      expect(_harness(tester).moves, isEmpty);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e05: a leaving item takes no focus and has no screen-reader '
+    testWidgets('a leaving item takes no focus and has no screen-reader '
         'node from its first frame', (tester) async {
       final handle = tester.ensureSemantics();
       final controller = ReorderableItemsController();
@@ -3334,8 +3286,8 @@ void main() {
 
       _harness(tester).remove(2);
       await tester.pump();
-      // The removeItem frame: the leaving item keeps its own sliver child
-      // (R47), so no subtree moves and no landing frame is needed.
+      // The removeItem frame: the leaving item keeps its own sliver child,
+      // so no subtree moves and no landing frame is needed.
       expect(_liveSemanticsLabel(tester, '2'), isFalse);
       await tester.pump(const Duration(milliseconds: 16));
       // `find.bySemanticsLabel` would still match here: it reads a
@@ -3353,36 +3305,35 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e05: removeItem and a reorder key skip a leaving item',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: controller),
-            theme: _normalTheme(const Duration(seconds: 2)),
-          ),
-        );
+    testWidgets('removeItem and a reorder key skip a leaving item', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(count: 5, itemsController: controller),
+          theme: _normalTheme(const Duration(seconds: 2)),
+        ),
+      );
 
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('1'), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
-        expect(_harness(tester).ids, [0, 3, 4]);
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(_harness(tester).ids, [0, 3, 4]);
 
-        await _focusItem(tester, 0);
-        await _alt(tester, LogicalKeyboardKey.arrowDown);
+      await _focusItem(tester, 0);
+      await _alt(tester, LogicalKeyboardKey.arrowDown);
 
-        expect(_harness(tester).moves, [(0, 1)]);
-        expect(_harness(tester).ids, [3, 0, 4]);
-      },
-    );
+      expect(_harness(tester).moves, [(0, 1)]);
+      expect(_harness(tester).ids, [3, 0, 4]);
+    });
 
-    testWidgets('fo06_03/us05/s11: focus on a removed item moves to the first control of the '
+    testWidgets('focus on a removed item moves to the first control of the '
         'item after it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3396,23 +3347,22 @@ void main() {
       expect(_itemState(tester, 3).node.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: with no item after it, focus moves to the item before',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        await _focusItem(tester, 4);
+    testWidgets('with no item after it, focus moves to the item before', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      await _focusItem(tester, 4);
 
-        _harness(tester).remove(4);
-        await tester.pumpAndSettle();
+      _harness(tester).remove(4);
+      await tester.pumpAndSettle();
 
-        expect(_itemState(tester, 3).node.hasPrimaryFocus, isTrue);
-      },
-    );
+      expect(_itemState(tester, 3).node.hasPrimaryFocus, isTrue);
+    });
 
-    testWidgets("fo06_03/us05/fr04/e04: with no other item, focus moves to the list's own Tab "
+    testWidgets("with no other item, focus moves to the list's own Tab "
         'stop', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3426,7 +3376,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'ScrollFocus');
     });
 
-    testWidgets('fo06_03/us05/fr04/e04: the item that takes focus from a removed item shows on '
+    testWidgets('the item that takes focus from a removed item shows on '
         'screen', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3444,7 +3394,7 @@ void main() {
       expect(_itemInView(tester, 8), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e05: a tap on a fixed-extent slot reaches the item under a '
+    testWidgets('a tap on a fixed-extent slot reaches the item under a '
         'leaving item, past the caller transition', (tester) async {
       final controller = ReorderableItemsController();
       var transitionTaps = 0;
@@ -3457,7 +3407,7 @@ void main() {
             itemTransitionBuilder: (context, animation, child) =>
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  // R48: the caller wraps the host too; count the leaving
+                  // The caller wraps the host too; count the leaving
                   // item's wrapper only.
                   onTap: () {
                     if (animation != kAlwaysCompleteAnimation) {
@@ -3496,7 +3446,7 @@ void main() {
       'insert at the gap': 9,
     };
     final secondCall = ValueVariant<String>(takesFocus.keys.toSet());
-    testWidgets('fo06_03/us05/fr04/e04: focus goes to the item after a removed one as the '
+    testWidgets('focus goes to the item after a removed one as the '
         'later calls of the same turn leave it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3521,7 +3471,7 @@ void main() {
       expect(_itemState(tester, id).node.hasPrimaryFocus, isTrue);
     }, variant: secondCall);
 
-    testWidgets('fo06_03/us05/s12: a removal during a drag ends the drag with the dragged item '
+    testWidgets('a removal during a drag ends the drag with the dragged item '
         'back in its slot', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3549,34 +3499,31 @@ void main() {
       expect(tester.getTopLeft(find.byKey(const ValueKey(0))).dy, top);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: an insert during a drag ends the drag first',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('an insert during a drag ends the drag first', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
 
-        _harness(tester).insert(1, 9);
-        expect(_harness(tester).ends, [0]);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      _harness(tester).insert(1, 9);
+      expect(_harness(tester).ends, [0]);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ends, [0]);
-        expect(_harness(tester).ids, [0, 9, 1, 2, 3, 4]);
-      },
-    );
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ends, [0]);
+      expect(_harness(tester).ids, [0, 9, 1, 2, 3, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: a drag its gesture canceled fires one onReorderEnd, '
+    testWidgets('a drag its gesture canceled fires one onReorderEnd, '
         'and none at a later removal', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3601,39 +3548,38 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 2, 4]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: a count change with no call ends a drag with one '
-      'onReorderEnd, and a removal while the pointer stays down fires none',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
-        // The app drops the dragged item with no call: the SDK cancels the
-        // drag on the count change, and the list reports its end.
-        _harness(tester).removeData(0);
-        await tester.pump();
-        expect(_harness(tester).starts, [0]);
-        expect(_harness(tester).ends, [0]);
+    testWidgets('a count change with no call ends a drag with one '
+        'onReorderEnd, and a removal while the pointer stays down fires none', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      // The app drops the dragged item with no call: the SDK cancels the
+      // drag on the count change, and the list reports its end.
+      _harness(tester).removeData(0);
+      await tester.pump();
+      expect(_harness(tester).starts, [0]);
+      expect(_harness(tester).ends, [0]);
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      _harness(tester).remove(2);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).ends, [0]);
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ids, [1, 2, 4]);
-      },
-    );
+      expect(_harness(tester).ends, [0]);
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ids, [1, 2, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: a removal while a dropped item settles ends the drop '
+    testWidgets('a removal while a dropped item settles ends the drop '
         'with no onReorderItem and no second onReorderEnd', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3662,39 +3608,36 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 2, 4]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: a count change with no call while a dropped item '
-      'settles fires no second onReorderEnd',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 100));
-        await tester.pump(const Duration(milliseconds: 300));
-        await gesture.up();
-        await tester.pump();
-        final ends = [..._harness(tester).ends];
-        expect(ends, hasLength(1));
-        await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('a count change with no call while a dropped item '
+        'settles fires no second onReorderEnd', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.up();
+      await tester.pump();
+      final ends = [..._harness(tester).ends];
+      expect(ends, hasLength(1));
+      await tester.pump(const Duration(milliseconds: 100));
 
-        // With no call, the build of the next frame ends the drop: that frame
-        // must come before the settle does.
-        _harness(tester).removeData(3);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      // With no call, the build of the next frame ends the drop: that frame
+      // must come before the settle does.
+      _harness(tester).removeData(3);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ends, ends);
-        expect(_harness(tester).ids, [0, 1, 2, 4]);
-      },
-    );
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ends, ends);
+      expect(_harness(tester).ids, [0, 1, 2, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: drag chrome that the app hides in onReorderEnd goes '
+    testWidgets('drag chrome that the app hides in onReorderEnd goes '
         'after a count change with no call', (tester) async {
       final ids = [0, 1, 2, 3, 4];
       final ends = <int>[];
@@ -3749,7 +3692,7 @@ void main() {
       expect(ends, [1]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: removing the dragged item ends the drag, then the item '
+    testWidgets('removing the dragged item ends the drag, then the item '
         'leaves from its slot', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3779,38 +3722,37 @@ void main() {
       expect(_harness(tester).ids, [1, 2, 3, 4]);
     });
 
-    testWidgets(
-      "NFR-U03 and fo06_03/us05/fr04/e01: under the platform's disableAnimations "
-      "flag an insert and a remove still fade over the theme's durations",
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(_Harness(count: 3, itemsController: controller), theme: theme),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+    testWidgets("reduced motion: under the platform's disableAnimations "
+        "flag an insert and a remove still fade over the theme's durations", (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(_Harness(count: 3, itemsController: controller), theme: theme),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).insert(1, 9);
-        await tester.pump();
-        await tester.pump(_halfForward(theme));
-        expect(_opacity(tester, 9), moreOrLessEquals(mid));
-        await tester.pumpAndSettle();
+      _harness(tester).insert(1, 9);
+      await tester.pump();
+      await tester.pump(_halfForward(theme));
+      expect(_opacity(tester, 9), moreOrLessEquals(mid));
+      await tester.pumpAndSettle();
 
-        _harness(tester).remove(1);
-        await tester.pump();
-        await tester.pump(_halfReverse(theme));
-        expect(_opacity(tester, 9), moreOrLessEquals(mid));
-        await tester.pumpAndSettle();
-        expect(find.text('9'), findsNothing);
-      },
-    );
+      _harness(tester).remove(1);
+      await tester.pump();
+      await tester.pump(_halfReverse(theme));
+      expect(_opacity(tester, 9), moreOrLessEquals(mid));
+      await tester.pumpAndSettle();
+      expect(find.text('9'), findsNothing);
+    });
 
-    testWidgets('fo06_03/us05/fr04: a removal in the turn of a move with no call ends the '
+    testWidgets('a removal in the turn of a move with no call ends the '
         'leaving copy of an item the data still holds', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3831,7 +3773,7 @@ void main() {
       expect(_harness(tester).ids, [3, 0, 2]);
     });
 
-    testWidgets('fo06_03/us05/fr04: adding back an item whose look holds an app GlobalKey ends '
+    testWidgets('adding back an item whose look holds an app GlobalKey ends '
         'its leaving copy at once', (tester) async {
       final controller = ReorderableItemsController();
       final rows = [
@@ -3877,37 +3819,34 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e03: adding back the key of an item that leaves in a '
-      'builder look keeps that look leaving',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('adding back the key of an item that leaves in a '
+        'builder look keeps that look leaving', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester).remove(
-          2,
-          builder: (context) => const SizedBox(
-            key: ValueKey('gone'),
-            height: 40,
-            child: Text('gone'),
-          ),
-        );
-        await tester.pump();
-        _harness(tester).insert(0, 2);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+      _harness(tester).remove(
+        2,
+        builder: (context) => const SizedBox(
+          key: ValueKey('gone'),
+          height: 40,
+          child: Text('gone'),
+        ),
+      );
+      await tester.pump();
+      _harness(tester).insert(0, 2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('gone'), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
-        await tester.pumpAndSettle();
-        expect(find.text('gone'), findsNothing);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(find.text('gone'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('gone'), findsNothing);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e13: a leaving key the data holds again with no insertItem '
+    testWidgets('a leaving key the data holds again with no insertItem '
         'fails a debug assert when its item builds', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3932,7 +3871,7 @@ void main() {
       expect(tester.takeException(), isAssertionError);
     });
 
-    testWidgets('fo06_03/us05/fr04/e04: focus the app moves in the turn of a removal stays '
+    testWidgets('focus the app moves in the turn of a removal stays '
         'where the app put it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3948,7 +3887,7 @@ void main() {
       expect(field.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e16: a focused item removed and inserted back at its index '
+    testWidgets('a focused item removed and inserted back at its index '
         'with its key in one turn keeps its State and focus', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -3967,7 +3906,7 @@ void main() {
     });
 
     testWidgets(
-      'fo06_03/us05/fr04/e16: a focused item removed in a builder look and inserted '
+      'a focused item removed in a builder look and inserted '
       'back at its index with its key in one turn keeps its State and focus',
       (tester) async {
         final controller = ReorderableItemsController();
@@ -3996,56 +3935,53 @@ void main() {
 
     // Where focused item 2 of five goes back, after its removal leaves four.
     final returnsAt = ValueVariant<int>({0, 4});
-    testWidgets(
-      'fo06_03/us05/fr04/e16: a focused item removed and inserted back at another '
-      'index with its key in one turn keeps its State and focus',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final state = _itemState(tester, 2);
-        final focused = await _focusItem(tester, 2);
+    testWidgets('a focused item removed and inserted back at another '
+        'index with its key in one turn keeps its State and focus', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final state = _itemState(tester, 2);
+      final focused = await _focusItem(tester, 2);
 
-        _harness(tester)
-          ..remove(2)
-          ..insert(returnsAt.currentValue!, 2);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..remove(2)
+        ..insert(returnsAt.currentValue!, 2);
+      await tester.pumpAndSettle();
 
-        expect(_itemState(tester, 2), same(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-      variant: returnsAt,
-    );
+      expect(_itemState(tester, 2), same(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    }, variant: returnsAt);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e16: a focused node inside an item removed and inserted '
-      'back at its index with its key in one turn keeps focus',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller, innerAt: 2)),
-        );
-        final state = _itemState(tester, 2);
-        final focused = state.inner..requestFocus();
-        await tester.pump();
-        expect(focused.hasPrimaryFocus, isTrue);
+    testWidgets('a focused node inside an item removed and inserted '
+        'back at its index with its key in one turn keeps focus', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller, innerAt: 2)),
+      );
+      final state = _itemState(tester, 2);
+      final focused = state.inner..requestFocus();
+      await tester.pump();
+      expect(focused.hasPrimaryFocus, isTrue);
 
-        _harness(tester)
-          ..remove(2)
-          ..insert(2, 2);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..remove(2)
+        ..insert(2, 2);
+      await tester.pumpAndSettle();
 
-        expect(_itemState(tester, 2), same(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(_itemState(tester, 2), same(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
     // Where focused item 100 of 200 goes back once the list shows it at its
     // top: slot 0 and slot 40 lie far before the viewport and its cache
     // extent, so the list has not built them.
     final returnsUnbuilt = ValueVariant<int>({0, 40});
-    testWidgets('fo06_03/us05/fr04/e17: a focused item removed and inserted back with its key '
+    testWidgets('a focused item removed and inserted back with its key '
         'in one turn at a slot the list has not built takes focus on its first '
         'control and shows on screen', (tester) async {
       final controller = ReorderableItemsController();
@@ -4068,7 +4004,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     }, variant: returnsUnbuilt);
 
-    testWidgets('fo06_03/us05/fr04/e16: a focused item removed and inserted back with its key '
+    testWidgets('a focused item removed and inserted back with its key '
         'in one turn at a slot built past the viewport keeps its State and '
         'focus and shows on screen', (tester) async {
       final controller = ReorderableItemsController();
@@ -4090,7 +4026,7 @@ void main() {
       expect(_itemInView(tester, 2), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e18: a focused node inside an item removed and inserted '
+    testWidgets('a focused node inside an item removed and inserted '
         'back with its key in one turn, gone while the item keeps its State, '
         "hands focus to the item's first node", (tester) async {
       final controller = ReorderableItemsController();
@@ -4113,7 +4049,7 @@ void main() {
       expect(_itemInView(tester, 2), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e16: focus the app moves in the turn it removes a focused '
+    testWidgets('focus the app moves in the turn it removes a focused '
         'item and inserts it back stays where the app put it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4131,7 +4067,7 @@ void main() {
       expect(field.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets('fo06_03/us05/s13: a button inside an item the app takes out and puts back at '
+    testWidgets('a button inside an item the app takes out and puts back at '
         'the fifth slot keeps focus, and the item shows there', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4151,77 +4087,70 @@ void main() {
       expect(_itemInView(tester, 2), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e17: in a reversed list a focused item inserted back at a '
-      'slot the list has not built takes focus and shows on screen',
-      (tester) async {
-        await _returnFocused(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            reverse: true,
-          ),
-          offset: 4000,
-          id: 100,
-          slot: returnsUnbuilt.currentValue!,
-        );
-        await tester.pumpAndSettle();
+    testWidgets('in a reversed list a focused item inserted back at a '
+        'slot the list has not built takes focus and shows on screen', (
+      tester,
+    ) async {
+      await _returnFocused(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          reverse: true,
+        ),
+        offset: 4000,
+        id: 100,
+        slot: returnsUnbuilt.currentValue!,
+      );
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-        expect(_itemInView(tester, 100), isTrue);
-      },
-      variant: returnsUnbuilt,
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
+      expect(_itemInView(tester, 100), isTrue);
+    }, variant: returnsUnbuilt);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e17: in a horizontal list a focused item inserted back at '
-      'a slot the list has not built takes focus and shows on screen',
-      (tester) async {
-        await _returnFocused(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            axis: Axis.horizontal,
-          ),
-          offset: 4000,
-          id: 100,
-          slot: returnsUnbuilt.currentValue!,
-        );
-        await tester.pumpAndSettle();
+    testWidgets('in a horizontal list a focused item inserted back at '
+        'a slot the list has not built takes focus and shows on screen', (
+      tester,
+    ) async {
+      await _returnFocused(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          axis: Axis.horizontal,
+        ),
+        offset: 4000,
+        id: 100,
+        slot: returnsUnbuilt.currentValue!,
+      );
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-        expect(_itemInView(tester, 100), isTrue);
-      },
-      variant: returnsUnbuilt,
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
+      expect(_itemInView(tester, 100), isTrue);
+    }, variant: returnsUnbuilt);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e17: in a horizontal list under right-to-left text a '
-      'focused item inserted back at an unbuilt slot takes focus and shows '
-      'on screen',
-      (tester) async {
-        await _returnFocused(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            axis: Axis.horizontal,
-          ),
-          offset: 4000,
-          id: 100,
-          slot: 40,
-          textDirection: TextDirection.rtl,
-        );
-        await tester.pumpAndSettle();
+    testWidgets('in a horizontal list under right-to-left text a '
+        'focused item inserted back at an unbuilt slot takes focus and shows '
+        'on screen', (tester) async {
+      await _returnFocused(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          axis: Axis.horizontal,
+        ),
+        offset: 4000,
+        id: 100,
+        slot: 40,
+        textDirection: TextDirection.rtl,
+      );
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-        expect(_itemInView(tester, 100), isTrue);
-      },
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
+      expect(_itemInView(tester, 100), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e17: in a list of varied item extents the list jumps again '
+    testWidgets('in a list of varied item extents the list jumps again '
         'after a missed estimate and reaches the slot', (tester) async {
       // Slots before index 100 are 80 px and the rest 40 px, so the items
       // built around index 100 put slot 40 too far down; the items built
@@ -4243,7 +4172,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: the list calls itemBuilder only inside a build while '
+    testWidgets('the list calls itemBuilder only inside a build while '
         'it reaches an unbuilt slot', (tester) async {
       var outside = 0;
       await _returnFocused(
@@ -4265,7 +4194,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: a node that takes focus while the list reaches a slot '
+    testWidgets('a node that takes focus while the list reaches a slot '
         'ends the reach and keeps that focus', (tester) async {
       await _returnFocused(
         tester,
@@ -4282,7 +4211,7 @@ void main() {
       expect(other.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: an insert while the list reaches a slot puts another '
+    testWidgets('an insert while the list reaches a slot puts another '
         'key there, so the list returns to its offset and hands focus to the '
         'item after the gap', (tester) async {
       await _returnFocused(
@@ -4304,14 +4233,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // The reach jumped to slot 0, found item 500 there, and returned to
-      // 4000 (R5). The insert at index 0 moved the gap from index 101 to
+      // 4000. The insert at index 0 moved the gap from index 101 to
       // 102, where item 101 still follows it.
       expect(lowest, 0);
       expect(position.pixels, 4000);
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: a slot the list does not reach in 4 frames hands focus '
+    testWidgets('a slot the list does not reach in 4 frames hands focus '
         'on from the gap', (tester) async {
       var jumps = 0;
       await _returnFocused(
@@ -4329,7 +4258,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: focus Flutter hands back to an item focused earlier '
+    testWidgets('focus Flutter hands back to an item focused earlier '
         'does not end the reach', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4353,7 +4282,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: a list taken out of the tree while it reaches a slot '
+    testWidgets('a list taken out of the tree while it reaches a slot '
         'stops reaching', (tester) async {
       await _returnFocused(
         tester,
@@ -4374,7 +4303,7 @@ void main() {
     // position the reach in flight still holds.
     const swapPhysics = NeverScrollableScrollPhysics();
 
-    testWidgets("fo06_03/us05/fr04/e17: a reach that gives up after the app swaps the list's "
+    testWidgets("a reach that gives up after the app swaps the list's "
         'scroll physics returns on the live position and hands focus off with '
         'no exception', (tester) async {
       // Slots before index 100 are 80 px and the rest 40 px, so the jump in
@@ -4432,7 +4361,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The list returned to its offset from before the move on the live
-      // position (R5 for moves) and handed focus on from the gap.
+      // position and handed focus on from the gap.
       expect(tester.takeException(), isNull);
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable))
@@ -4441,31 +4370,28 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets(
-      'fo06_03/us05/s14: a button inside the first item of a long list the app '
-      'takes out and puts back at the last slot: the list scrolls there, the '
-      'button keeps focus, and the item shows on screen',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 200, itemsController: controller, innerAt: 0)),
-        );
-        final state = _itemState(tester, 0);
-        state.inner.requestFocus();
-        await tester.pump();
+    testWidgets('a button inside the first item of a long list the app '
+        'takes out and puts back at the last slot: the list scrolls there, the '
+        'button keeps focus, and the item shows on screen', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 200, itemsController: controller, innerAt: 0)),
+      );
+      final state = _itemState(tester, 0);
+      state.inner.requestFocus();
+      await tester.pump();
 
-        _harness(tester)
-          ..remove(0)
-          ..insert(199, 0);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..remove(0)
+        ..insert(199, 0);
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'inner 0');
-        expect(_statesOf(tester, 0), [same(state)]);
-        expect(_itemInView(tester, 0), isTrue);
-      },
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'inner 0');
+      expect(_statesOf(tester, 0), [same(state)]);
+      expect(_itemInView(tester, 0), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e14: a reorder key on the item a leaving item is drawn beside '
+    testWidgets('a reorder key on the item a leaving item is drawn beside '
         'ends that leaving item at once', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4490,7 +4416,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('fo06_03/us05/fr04/e11: under an itemExtentBuilder a removed item keeps its '
+    testWidgets('under an itemExtentBuilder a removed item keeps its '
         'own extent, clipped to the slot it fades over', (tester) async {
       final controller = ReorderableItemsController();
       final ids = [0, 1, 2, 3];
@@ -4532,7 +4458,7 @@ void main() {
       expect(find.byKey(const ValueKey(1)), findsNothing);
     });
 
-    testWidgets('fo06_03/us05/fr04: in a reversed list a removed item shrinks out below the '
+    testWidgets('in a reversed list a removed item shrinks out below the '
         'item after it', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4550,52 +4476,49 @@ void main() {
       expect(find.byKey(const ValueKey(2)), findsNothing);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e01: in a horizontal right-to-left list under reduced '
-      "motion a removed item lies from its host's right edge, and a removed "
-      'last item just left of it',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              axis: Axis.horizontal,
-              itemsController: controller,
-            ),
-            textDirection: TextDirection.rtl,
+    testWidgets('in a horizontal right-to-left list under reduced '
+        "motion a removed item lies from its host's right edge, and a removed "
+        'last item just left of it', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            axis: Axis.horizontal,
+            itemsController: controller,
           ),
-        );
+          textDirection: TextDirection.rtl,
+        ),
+      );
 
-        _harness(tester)
-          ..remove(
-            2,
-            builder: (context) => const SizedBox(
-              key: ValueKey('gone'),
-              width: 20,
-              child: Text('gone'),
-            ),
-          )
-          ..remove(3);
-        await tester.pump();
+      _harness(tester)
+        ..remove(
+          2,
+          builder: (context) => const SizedBox(
+            key: ValueKey('gone'),
+            width: 20,
+            child: Text('gone'),
+          ),
+        )
+        ..remove(3);
+      await tester.pump();
 
-        final host = tester.getRect(find.byKey(const ValueKey(3)));
-        final gone = tester.getRect(find.byKey(const ValueKey('gone')));
-        expect(tester.getRect(find.byKey(const ValueKey(1))).left, host.right);
-        expect(gone.right, host.right);
-        expect(gone.width, 20);
-        expect(tester.getRect(find.byKey(const ValueKey(4))).right, host.left);
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 1, 3]);
-      },
-    );
+      final host = tester.getRect(find.byKey(const ValueKey(3)));
+      final gone = tester.getRect(find.byKey(const ValueKey('gone')));
+      expect(tester.getRect(find.byKey(const ValueKey(1))).left, host.right);
+      expect(gone.right, host.right);
+      expect(gone.width, 20);
+      expect(tester.getRect(find.byKey(const ValueKey(4))).right, host.left);
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 1, 3]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: an insert from onReorderStart ends the drag it starts, '
+    testWidgets('an insert from onReorderStart ends the drag it starts, '
         'the dragged item keeping its State', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4621,7 +4544,7 @@ void main() {
       expect(state.expanded, isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: a remove and an insert from onReorderStart end the drag '
+    testWidgets('a remove and an insert from onReorderStart end the drag '
         'they start, so the drop moves nothing', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4647,67 +4570,65 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 2, 3, 9]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: a drag that starts between a call and its frame ends '
-      'at once, and a later removal fires no second onReorderEnd',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout - const Duration(milliseconds: 50));
-        // The long press starts a drag after the call and before the frame.
-        _harness(tester).insert(4, 9);
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(_harness(tester).starts, [0]);
-        expect(_harness(tester).ends, [0]);
+    testWidgets('a drag that starts between a call and its frame ends '
+        'at once, and a later removal fires no second onReorderEnd', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout - const Duration(milliseconds: 50));
+      // The long press starts a drag after the call and before the frame.
+      _harness(tester).insert(4, 9);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_harness(tester).starts, [0]);
+      expect(_harness(tester).ends, [0]);
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      _harness(tester).remove(2);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).ends, [0]);
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ids, [0, 1, 3, 9, 4]);
-      },
-    );
+      expect(_harness(tester).ends, [0]);
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ids, [0, 1, 3, 9, 4]);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: a drag that starts between the removal of its item and '
-      'the frame ends at once, the item leaving from its slot',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('2')),
-        );
-        await tester.pump(kLongPressTimeout - const Duration(milliseconds: 50));
-        // The long press lifts item 2 after its removal and before the frame
-        // that builds its leaving copy.
-        _harness(tester).remove(2);
-        await tester.pump(const Duration(milliseconds: 100));
+    testWidgets('a drag that starts between the removal of its item and '
+        'the frame ends at once, the item leaving from its slot', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('2')),
+      );
+      await tester.pump(kLongPressTimeout - const Duration(milliseconds: 50));
+      // The long press lifts item 2 after its removal and before the frame
+      // that builds its leaving copy.
+      _harness(tester).remove(2);
+      await tester.pump(const Duration(milliseconds: 100));
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).starts, [2]);
-        expect(_harness(tester).ends, [2]);
-        expect(find.text('2'), findsOneWidget);
-        await gesture.up();
-        await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).starts, [2]);
+      expect(_harness(tester).ends, [2]);
+      expect(find.text('2'), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(find.text('2'), findsNothing);
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ends, [2]);
-        expect(_harness(tester).ids, [0, 1, 3, 4]);
-      },
-    );
+      expect(find.text('2'), findsNothing);
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ends, [2]);
+      expect(_harness(tester).ids, [0, 1, 3, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: a drag that starts between an insert and the frame ends '
+    testWidgets('a drag that starts between an insert and the frame ends '
         'at once when its slot holds a leaving item', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -4746,7 +4667,7 @@ void main() {
 
   void moveItemTests() {
     testWidgets(
-      'fo06_03/us05/s15: the app moves the third item to the first slot: the third '
+      'the app moves the third item to the first slot: the third '
       'slot closes, the item grows and fades in, and its button keeps focus',
       (tester) async {
         final controller = ReorderableItemsController();
@@ -4785,34 +4706,33 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo06_03/us05/fr05: a move down closes the old slot as the item grows into '
-      'its new one, and the items past both slots hold still',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller), theme: theme),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+    testWidgets('a move down closes the old slot as the item grows into '
+        'its new one, and the items past both slots hold still', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller), theme: theme),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).move(0, 3);
-        await tester.pump();
-        expect(_top(tester, 1), 40);
-        expect(_top(tester, 4), 160);
+      _harness(tester).move(0, 3);
+      await tester.pump();
+      expect(_top(tester, 1), 40);
+      expect(_top(tester, 4), 160);
 
-        await tester.pump(_halfForward(theme));
-        expect(_top(tester, 1), moreOrLessEquals(40 * (1 - mid)));
-        expect(_top(tester, 4), moreOrLessEquals(160));
+      await tester.pump(_halfForward(theme));
+      expect(_top(tester, 1), moreOrLessEquals(40 * (1 - mid)));
+      expect(_top(tester, 4), moreOrLessEquals(160));
 
-        await tester.pumpAndSettle();
-        expect(_top(tester, 0), 120);
-        expect(_top(tester, 4), 160);
-        expect(_harness(tester).ids, [1, 2, 3, 0, 4]);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_top(tester, 0), 120);
+      expect(_top(tester, 4), 160);
+      expect(_harness(tester).ids, [1, 2, 3, 0, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr05: in a reversed list a move to an earlier index closes the '
+    testWidgets('in a reversed list a move to an earlier index closes the '
         "old slot at the data's last slot as the item grows into its new one, "
         'and the items past both slots hold still', (tester) async {
       final controller = ReorderableItemsController();
@@ -4840,55 +4760,51 @@ void main() {
       expect(_harness(tester).ids, [0, 4, 1, 2, 3]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e01: a move to the same index does nothing',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
-        final state = _itemState(tester, 2);
+    testWidgets('a move to the same index does nothing', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
+      final state = _itemState(tester, 2);
 
-        _harness(tester).move(2, 2);
-        await tester.pump();
+      _harness(tester).move(2, 2);
+      await tester.pump();
 
-        // R48: at rest every item sits inside a completed transition.
-        expect(_runningTransitions(tester), isEmpty);
-        expect(_itemState(tester, 2), same(state));
-        expect(_harness(tester).ids, [0, 1, 2, 3, 4]);
-      },
-    );
+      // At rest every item sits inside a completed transition.
+      expect(_runningTransitions(tester), isEmpty);
+      expect(_itemState(tester, 2), same(state));
+      expect(_harness(tester).ids, [0, 1, 2, 3, 4]);
+    });
 
-    testWidgets(
-      'NFR-U03 and fo06_03/us05/fr05/e02: under reduced motion the old slot closes '
-      'at once and the moved item fades in over the full forward duration',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller), theme: theme),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+    testWidgets('reduced motion: under reduced motion the old slot closes '
+        'at once and the moved item fades in over the full forward duration', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller), theme: theme),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        _harness(tester).move(2, 0);
-        await tester.pump();
-        expect(_top(tester, 0), 40);
-        expect(_top(tester, 3), 120);
-        expect(_opacity(tester, 2), 0);
+      _harness(tester).move(2, 0);
+      await tester.pump();
+      expect(_top(tester, 0), 40);
+      expect(_top(tester, 3), 120);
+      expect(_opacity(tester, 2), 0);
 
-        await tester.pump(_halfForward(theme));
-        expect(_opacity(tester, 2), moreOrLessEquals(mid));
-        await tester.pumpAndSettle();
-        expect(_top(tester, 3), 120);
-      },
-    );
+      await tester.pump(_halfForward(theme));
+      expect(_opacity(tester, 2), moreOrLessEquals(mid));
+      await tester.pumpAndSettle();
+      expect(_top(tester, 3), 120);
+    });
 
-    testWidgets("NFR-U03 and fo06_03/us05/fr05/e02: under the platform's disableAnimations "
+    testWidgets("reduced motion: under the platform's disableAnimations "
         'flag the old slot closes at once and the moved item fades in over '
         'the full forward duration', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -4915,7 +4831,7 @@ void main() {
       expect(_top(tester, 3), 120);
     });
 
-    testWidgets('fo06_03/us05/fr05/e02: reduced motion switched on mid-move leaves the running '
+    testWidgets('reduced motion switched on mid-move leaves the running '
         'fade to finish and settles the list right', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -4924,8 +4840,8 @@ void main() {
       );
       final mid = Curves.easeInOutSine.transform(0.5);
 
-      // Motion on at the call, so the move books its closing gap (E02
-      // fixes the state at the call): the items past both slots hold
+      // Motion on at the call, so the move books its closing gap (the
+      // state is fixed at the call): the items past both slots hold
       // still while the item grows in and the gap closes.
       _harness(tester).move(2, 0);
       await tester.pump();
@@ -4958,9 +4874,10 @@ void main() {
       expect(_top(tester, 2), 0);
       expect(_top(tester, 3), 120);
 
-      // A move called under the flag the frame reads: E02 applies, so the
-      // old slot is already closed, with no closing gap's size transition,
-      // and the moved item takes its full extent at once, only fading in.
+      // A move called under the flag the frame reads: reduced motion
+      // applies, so the old slot is already closed, with no closing gap's
+      // size transition, and the moved item takes its full extent at once,
+      // only fading in.
       _harness(tester).move(0, 3);
       await tester.pump();
       expect(
@@ -4979,7 +4896,7 @@ void main() {
       expect(_top(tester, 4), 160);
     });
 
-    testWidgets('fo06_03/us05/fr05/e02: with a fixed item extent the old slot closes at once '
+    testWidgets('with a fixed item extent the old slot closes at once '
         'and the moved item fades in', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5004,7 +4921,7 @@ void main() {
       expect(_sizeBox(tester, 2).size.height, 40);
     });
 
-    testWidgets('fo06_03/us05/fr05/e03: a caller itemTransitionBuilder wraps the entering '
+    testWidgets('a caller itemTransitionBuilder wraps the entering '
         'item and never the slot it left', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5023,7 +4940,7 @@ void main() {
       _harness(tester).move(2, 0);
       await tester.pump();
 
-      // R48: the caller wraps every item; only the entering one runs.
+      // The caller wraps every item; only the entering one runs.
       expect(
         find.byWidgetPredicate(
           (widget) =>
@@ -5045,34 +4962,31 @@ void main() {
       expect(_offsetBetween(tester, 1, 3), 80);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e06: a move during a drag ends the drag first',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('a move during a drag ends the drag first', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('0')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('0')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
 
-        _harness(tester).move(3, 1);
-        expect(_harness(tester).ends, [0]);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      _harness(tester).move(3, 1);
+      expect(_harness(tester).ends, [0]);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).moves, isEmpty);
-        expect(_harness(tester).ends, [0]);
-        expect(_harness(tester).ids, [0, 3, 1, 2, 4]);
-      },
-    );
+      expect(_harness(tester).moves, isEmpty);
+      expect(_harness(tester).ends, [0]);
+      expect(_harness(tester).ids, [0, 3, 1, 2, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e07: an out-of-range index or a controller attached to no '
+    testWidgets('an out-of-range index or a controller attached to no '
         'list fails a debug assert', (tester) async {
       final controller = ReorderableItemsController();
       expect(() => controller.moveItem(0, 1), throwsAssertionError);
@@ -5089,7 +5003,7 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 2]);
     });
 
-    testWidgets('fo06_03/us05/fr05/e08: a move the app defers to after the frame animates as '
+    testWidgets('a move the app defers to after the frame animates as '
         'a move made outside a build', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5108,52 +5022,49 @@ void main() {
       expect(_harness(tester).ids, [2, 0, 1, 3, 4]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e08: a moveItem the app defers from inside a build to '
-      'after the frame animates as a call made outside',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        var armed = false;
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              itemsController: controller,
-              onItemBuild: (context) {
-                if (armed) return;
-                armed = true;
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => _harness(tester).move(2, 0),
-                );
-              },
-            ),
-            theme: theme,
+    testWidgets('a moveItem the app defers from inside a build to '
+        'after the frame animates as a call made outside', (tester) async {
+      final controller = ReorderableItemsController();
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      var armed = false;
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            itemsController: controller,
+            onItemBuild: (context) {
+              if (armed) return;
+              armed = true;
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _harness(tester).move(2, 0),
+              );
+            },
           ),
-        );
-        final mid = Curves.easeInOutSine.transform(0.5);
+          theme: theme,
+        ),
+      );
+      final mid = Curves.easeInOutSine.transform(0.5);
 
-        // The deferred move ran after the frame that armed it, with its
-        // data change, and then closed the old slot as the item grew in.
-        await tester.pump();
-        expect(_top(tester, 0), 0);
-        expect(_top(tester, 3), 120);
-        expect(_enteringOpacity(tester, 2), 0);
+      // The deferred move ran after the frame that armed it, with its
+      // data change, and then closed the old slot as the item grew in.
+      await tester.pump();
+      expect(_top(tester, 0), 0);
+      expect(_top(tester, 3), 120);
+      expect(_enteringOpacity(tester, 2), 0);
 
-        await tester.pump(_halfForward(theme));
-        expect(_top(tester, 0), moreOrLessEquals(40 * mid));
-        expect(_top(tester, 3), moreOrLessEquals(120));
-        expect(_enteringOpacity(tester, 2), moreOrLessEquals(mid));
+      await tester.pump(_halfForward(theme));
+      expect(_top(tester, 0), moreOrLessEquals(40 * mid));
+      expect(_top(tester, 3), moreOrLessEquals(120));
+      expect(_enteringOpacity(tester, 2), moreOrLessEquals(mid));
 
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [2, 0, 1, 3, 4]);
-        expect(_top(tester, 2), 0);
-        expect(_top(tester, 0), 40);
-        expect(_top(tester, 3), 120);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [2, 0, 1, 3, 4]);
+      expect(_top(tester, 2), 0);
+      expect(_top(tester, 0), 40);
+      expect(_top(tester, 3), 120);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e09: a move ends at once the leaving item drawn beside the '
+    testWidgets('a move ends at once the leaving item drawn beside the '
         'moved item', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5171,7 +5082,7 @@ void main() {
       expect(_harness(tester).ids, [4, 0, 1, 2]);
     });
 
-    testWidgets('fo06_03/us05/fr05/e10: a moved item still growing in starts its entry again '
+    testWidgets('a moved item still growing in starts its entry again '
         'at its new slot', (tester) async {
       final controller = ReorderableItemsController();
       final theme = _normalTheme(const Duration(milliseconds: 250));
@@ -5193,7 +5104,7 @@ void main() {
       expect(_top(tester, 9), 120);
     });
 
-    testWidgets('fo06_03/us05/fr04/e05: an item playing its remove animation counts in no '
+    testWidgets('an item playing its remove animation counts in no '
         'index of moveItem', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5210,7 +5121,7 @@ void main() {
       expect(find.byKey(const ValueKey(1)), findsNothing);
     });
 
-    testWidgets('fo06_03/us05/fr05: a remove and a move in one turn read the move against the '
+    testWidgets('a remove and a move in one turn read the move against the '
         'data after the remove', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5228,7 +5139,7 @@ void main() {
       expect(find.byKey(const ValueKey(0)), findsNothing);
     });
 
-    testWidgets('fo06_03/us05/fr05: an item moved from beyond the built slots grows in at its '
+    testWidgets('an item moved from beyond the built slots grows in at its '
         'new slot with no closing slot and no scroll', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5249,7 +5160,7 @@ void main() {
       expect(position.pixels, 0);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused item moved to the unbuilt last slot keeps '
+    testWidgets('a focused item moved to the unbuilt last slot keeps '
         'its State and focus, and shows on screen', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5266,7 +5177,7 @@ void main() {
       expect(_itemInView(tester, 0), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused item moved to the unbuilt first slot keeps '
+    testWidgets('a focused item moved to the unbuilt first slot keeps '
         'its State and focus, and shows on screen', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5290,7 +5201,7 @@ void main() {
 
     // The axis of a list whose focused item moves to an unbuilt middle slot.
     final moveAxes = ValueVariant<Axis>({Axis.vertical, Axis.horizontal});
-    testWidgets('fo06_03/us05/fr05/e04: a focused item moved to an unbuilt middle slot keeps '
+    testWidgets('a focused item moved to an unbuilt middle slot keeps '
         'its State and focus, and the list calls itemBuilder only inside a '
         'build', (tester) async {
       var outside = 0;
@@ -5324,7 +5235,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     }, variant: moveAxes);
 
-    testWidgets('fo06_03/us05/fr05/e04: after a missed estimate the list reaches the moved '
+    testWidgets('after a missed estimate the list reaches the moved '
         "item's slot and focuses its first node", (tester) async {
       // Slots before index 100 are 80 px and the rest 40 px, so the jump
       // in the call turn lands short of slot 40 and the State is lost.
@@ -5352,7 +5263,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: when the reach after a move fails, the list returns to '
+    testWidgets('when the reach after a move fails, the list returns to '
         'its offset from before the move and hands focus on from the slot the '
         'item left', (tester) async {
       // As above, the jump at the next frame's start lands short of slot
@@ -5400,7 +5311,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused item moved to a slot built past the viewport '
+    testWidgets('a focused item moved to a slot built past the viewport '
         'shows on screen once it has grown in', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5419,7 +5330,7 @@ void main() {
       expect(_itemInView(tester, 2), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: an insert in the same turn as a focused move whose '
+    testWidgets('an insert in the same turn as a focused move whose '
         'estimate misses hands focus off from the shifted gap', (tester) async {
       // Slots before index 100 are 80 px and the rest 40 px, so the jump in
       // the call turn lands short of slot 40 and the State is lost.
@@ -5444,7 +5355,7 @@ void main() {
         ..move(100, 40)
         ..insert(0, 500);
       // Each jump of the reach springs back to where the move's jump at
-      // the next frame's start landed, so the reach gives up and the E04
+      // the next frame's start landed, so the reach gives up and the
       // handoff runs.
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable))
@@ -5466,14 +5377,14 @@ void main() {
 
       // The reach never reaches the moved item, so the list returns to the
       // offset from before the move and hands focus on from the gap the
-      // insert shifted, the item after it (E04): the data now holds item
+      // insert shifted, the item after it: the data now holds item
       // 101 right after the gap.
       expect(springs, 4);
       expect(position.pixels, 8000);
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused item moved and then removed in one turn '
+    testWidgets('a focused item moved and then removed in one turn '
         'hands focus off, never to the scope', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5496,47 +5407,44 @@ void main() {
       expect(primary?.debugLabel, 'item 4');
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a focused move with a missed estimate and an '
-      'unexplained count change in one turn hands focus off, never to the '
-      'scope',
-      (tester) async {
-        // Slots before index 100 are 80 px and the rest 40 px, so the jump
-        // in the call turn lands short of slot 40 and the State is lost.
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 200,
-              itemsController: controller,
-              itemExtentBuilder: (index, dimensions) => index < 100 ? 80 : 40,
-            ),
+    testWidgets('a focused move with a missed estimate and an '
+        'unexplained count change in one turn hands focus off, never to the '
+        'scope', (tester) async {
+      // Slots before index 100 are 80 px and the rest 40 px, so the jump
+      // in the call turn lands short of slot 40 and the State is lost.
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 200,
+            itemsController: controller,
+            itemExtentBuilder: (index, dimensions) => index < 100 ? 80 : 40,
           ),
-        );
-        tester
-            .state<ScrollableState>(find.byType(Scrollable))
-            .position
-            .jumpTo(8000);
-        await tester.pump();
-        await _focusItem(tester, 100);
+        ),
+      );
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(8000);
+      await tester.pump();
+      await _focusItem(tester, 100);
 
-        // The count change no call explains resets the motion (E12), so the
-        // settling build records no slot for the moved item; the list still
-        // returns and hands focus on from the gap.
-        _harness(tester)
-          ..move(100, 40)
-          ..insertData(0, 500);
-        await tester.pumpAndSettle();
-        final primary = FocusManager.instance.primaryFocus;
+      // The count change no call explains resets the motion, so the
+      // settling build records no slot for the moved item; the list still
+      // returns and hands focus on from the gap.
+      _harness(tester)
+        ..move(100, 40)
+        ..insertData(0, 500);
+      await tester.pumpAndSettle();
+      final primary = FocusManager.instance.primaryFocus;
 
-        expect(tester.takeException(), isNull);
-        expect(primary, isA<FocusNode>());
-        expect(primary, isNot(isA<FocusScopeNode>()));
-        expect(primary?.debugLabel, startsWith('item'));
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(primary, isA<FocusNode>());
+      expect(primary, isNot(isA<FocusScopeNode>()));
+      expect(primary?.debugLabel, startsWith('item'));
+    });
 
-    testWidgets('fo06_03/us05/fr05/e05: the list never scrolls for a moved item that does not '
+    testWidgets('the list never scrolls for a moved item that does not '
         'hold focus', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5556,7 +5464,7 @@ void main() {
       expect(find.byKey(const ValueKey(100)), findsNothing);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: handing the controller to a second list in the turn '
+    testWidgets('handing the controller to a second list in the turn '
         'of a focused move to an unbuilt slot keeps focus on a live item of '
         'the first list, never on the second list', (tester) async {
       final controller = ReorderableItemsController();
@@ -5664,7 +5572,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
     }
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused move down past the built slots after an '
+    testWidgets('a focused move down past the built slots after an '
         'insertItem in the same turn scrolls nothing in the call turn and '
         'keeps its State', (tester) async {
       final position = await pumpAt4000(tester);
@@ -5686,29 +5594,28 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a focused move up into a built slot after an '
-      'insertItem in the same turn does not scroll in the call turn',
-      (tester) async {
-        final position = await pumpAt4000(tester);
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
+    testWidgets('a focused move up into a built slot after an '
+        'insertItem in the same turn does not scroll in the call turn', (
+      tester,
+    ) async {
+      final position = await pumpAt4000(tester);
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
 
-        // Slot 95, the slot item 100 enters, is built.
-        _harness(tester)
-          ..insert(0, 1000)
-          ..insert(0, 1001)
-          ..insert(0, 1002)
-          ..move(103, 95);
-        expect(position.pixels, 4000);
-        await tester.pumpAndSettle();
+      // Slot 95, the slot item 100 enters, is built.
+      _harness(tester)
+        ..insert(0, 1000)
+        ..insert(0, 1001)
+        ..insert(0, 1002)
+        ..move(103, 95);
+      expect(position.pixels, 4000);
+      await tester.pumpAndSettle();
 
-        expect(statesOf(tester, 100), contains(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(statesOf(tester, 100), contains(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
-    testWidgets('fo06_03/us05/fr05/e04: a focused move down to the last built slot scrolls '
+    testWidgets('a focused move down to the last built slot scrolls '
         'nothing in the call turn, since the item enters the slot after it, '
         'and keeps its State', (tester) async {
       final position = await pumpAt4000(tester);
@@ -5730,7 +5637,7 @@ void main() {
       LogicalKeyboardKey.arrowUp,
       LogicalKeyboardKey.end,
     });
-    testWidgets('fo06_03/us05/fr02/e07: a reorder key between an insertItem call and its frame '
+    testWidgets('a reorder key between an insertItem call and its frame '
         "moves the focused item by indices of the app's data", (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5765,84 +5672,73 @@ void main() {
       ),
     };
     final windowAction = ValueVariant<String>(windowActions.keys.toSet());
-    testWidgets(
-      'fo06_03/us05/fr03/e07: a screen-reader move between an insertItem call and '
-      "its frame moves the item it names by indices of the app's data",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
+    testWidgets('a screen-reader move between an insertItem call and '
+        "its frame moves the item it names by indices of the app's data", (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
 
-        final (label, insertAt, move) =
-            windowActions[windowAction.currentValue]!;
-        final harness = _harness(tester)..insert(insertAt, 500);
-        await _moveAction(tester, 5, label);
+      final (label, insertAt, move) = windowActions[windowAction.currentValue]!;
+      final harness = _harness(tester)..insert(insertAt, 500);
+      await _moveAction(tester, 5, label);
 
-        expect(harness.moves, [move]);
-        handle.dispose();
-      },
-      variant: windowAction,
-    );
+      expect(harness.moves, [move]);
+      handle.dispose();
+    }, variant: windowAction);
 
     // The input that tries to move an item the app removed in that turn.
     final removedInput = ValueVariant<String>({'Alt+Up', 'Move up'});
-    testWidgets(
-      'fo06_03/us05/fr03/e07: a key or screen-reader move on an item the app '
-      'removed in the same turn moves nothing',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('a key or screen-reader move on an item the app '
+        'removed in the same turn moves nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        final harness = _harness(tester)..remove(5);
-        if (removedInput.currentValue == 'Alt+Up') {
-          expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
-        } else {
-          await _moveAction(tester, 5, 'Move up');
-        }
+      final harness = _harness(tester)..remove(5);
+      if (removedInput.currentValue == 'Alt+Up') {
+        expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
+      } else {
+        await _moveAction(tester, 5, 'Move up');
+      }
 
-        expect(harness.moves, isEmpty);
-        expect(harness.ids, [
-          for (var id = 0; id < 20; id++)
-            if (id != 5) id,
-        ]);
-        handle.dispose();
-      },
-      variant: removedInput,
-    );
+      expect(harness.moves, isEmpty);
+      expect(harness.ids, [
+        for (var id = 0; id < 20; id++)
+          if (id != 5) id,
+      ]);
+      handle.dispose();
+    }, variant: removedInput);
 
     // The input that moves an item the app moved in that turn.
     final movedInput = ValueVariant<String>({'Alt+Up', 'Move up'});
-    testWidgets(
-      'fo06_03/us05/fr03/e07: a key or screen-reader move on an item the app '
-      'moved in the same turn moves it from its new index',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('a key or screen-reader move on an item the app '
+        'moved in the same turn moves it from its new index', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        // The app's move puts item 5 at index 10 of its data before the frame.
-        final harness = _harness(tester)..move(5, 10);
-        if (movedInput.currentValue == 'Alt+Up') {
-          expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
-        } else {
-          await _moveAction(tester, 5, 'Move up');
-        }
+      // The app's move puts item 5 at index 10 of its data before the frame.
+      final harness = _harness(tester)..move(5, 10);
+      if (movedInput.currentValue == 'Alt+Up') {
+        expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
+      } else {
+        await _moveAction(tester, 5, 'Move up');
+      }
 
-        expect(harness.moves, [(10, 9)]);
-        expect(harness.ids.indexOf(5), 9);
-        handle.dispose();
-      },
-      variant: movedInput,
-    );
+      expect(harness.moves, [(10, 9)]);
+      expect(harness.ids.indexOf(5), 9);
+      handle.dispose();
+    }, variant: movedInput);
 
     // An app call, then an input on item 5 before the call's frame: whether
     // the call is a move of item 5 (else an insert of item 500 at 5), the
@@ -5853,48 +5749,44 @@ void main() {
       'Alt+Up on an item the app moved': (true, 'Alt+Up', 5, 10),
     };
     final growIn = ValueVariant<String>(growIns.keys.toSet());
-    testWidgets(
-      'fo06_03/inv29: a key or screen-reader move between a call and its frame '
-      'leaves each grow-in on its own item',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
+    testWidgets('a key or screen-reader move between a call and its frame '
+        'leaves each grow-in on its own item', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
+
+      final (moved, input, grows, still) = growIns[growIn.currentValue]!;
+      final harness = _harness(tester);
+      if (moved) {
+        harness.move(5, 10);
+      } else {
+        harness.insert(5, 500);
+      }
+      if (input == 'Alt+Up') {
+        await altUpNow(tester);
+      } else {
+        final node = tester.getSemantics(find.byKey(const ValueKey(5)));
+        node.owner!.performAction(
+          node.id,
+          SemanticsAction.customAction,
+          CustomSemanticsAction.getIdentifier(
+            const CustomSemanticsAction(label: 'Move up'),
+          ),
         );
-        await _focusItem(tester, 5);
+      }
+      await tester.pump();
 
-        final (moved, input, grows, still) = growIns[growIn.currentValue]!;
-        final harness = _harness(tester);
-        if (moved) {
-          harness.move(5, 10);
-        } else {
-          harness.insert(5, 500);
-        }
-        if (input == 'Alt+Up') {
-          await altUpNow(tester);
-        } else {
-          final node = tester.getSemantics(find.byKey(const ValueKey(5)));
-          node.owner!.performAction(
-            node.id,
-            SemanticsAction.customAction,
-            CustomSemanticsAction.getIdentifier(
-              const CustomSemanticsAction(label: 'Move up'),
-            ),
-          );
-        }
-        await tester.pump();
+      expect(_enteringOpacity(tester, grows), 0);
+      expect(_enteringOpacity(tester, still), 1);
+      await tester.pumpAndSettle();
+      expect(harness.ids.indexOf(5), moved ? 9 : 5);
+      handle.dispose();
+    }, variant: growIn);
 
-        expect(_enteringOpacity(tester, grows), 0);
-        expect(_enteringOpacity(tester, still), 1);
-        await tester.pumpAndSettle();
-        expect(harness.ids.indexOf(5), moved ? 9 : 5);
-        handle.dispose();
-      },
-      variant: growIn,
-    );
-
-    testWidgets('fo06_03/us05/fr04/e06: a drag that starts between a reorder key and its frame '
+    testWidgets('a drag that starts between a reorder key and its frame '
         'ends at once, and the key move stands', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -5920,33 +5812,29 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 3, 2, 4]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: a focused item a reorder key moved and the app then '
-      'removed in the same turn leaves from there and hands focus on',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('a focused item a reorder key moved and the app then '
+        'removed in the same turn leaves from there and hands focus on', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        // Alt+Up puts item 5 at index 4; the app removes it from there
-        // before the key's frame.
-        await altUpNow(tester);
-        _harness(tester).remove(4);
-        await tester.pump();
+      // Alt+Up puts item 5 at index 4; the app removes it from there
+      // before the key's frame.
+      await altUpNow(tester);
+      _harness(tester).remove(4);
+      await tester.pump();
 
-        expect(find.byKey(const ValueKey(5), skipOffstage: false), findsOne);
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey(5), skipOffstage: false),
-          findsNothing,
-        );
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 4');
-      },
-    );
+      expect(find.byKey(const ValueKey(5), skipOffstage: false), findsOne);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey(5), skipOffstage: false), findsNothing);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 4');
+    });
 
-    testWidgets('fo06_03/us05/fr05: a moveItem of an item a reorder key moved in the same turn '
+    testWidgets('a moveItem of an item a reorder key moved in the same turn '
         'closes the slot the key moved it to, and the items past both slots '
         'hold still', (tester) async {
       final controller = ReorderableItemsController();
@@ -5973,7 +5861,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 5');
     });
 
-    testWidgets('fo06_03/us05/fr02: a reorder key the app does not apply leaves the next key '
+    testWidgets('a reorder key the app does not apply leaves the next key '
         'on the indices the frame shows', (tester) async {
       final moves = <(int, int)>[];
       await tester.pumpWidget(
@@ -5995,100 +5883,89 @@ void main() {
       expect(moves, [(3, 2), (3, 2)]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: an app call earlier in the same post-frame batch '
-      'leaves focus on the item after a removed one',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('an app call earlier in the same post-frame batch '
+        'leaves focus on the item after a removed one', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        // The app's own post-frame insert runs before the handoff.
-        final harness = _harness(tester);
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => harness.insert(0, 500),
-        );
-        harness.remove(5);
-        await tester.pumpAndSettle();
+      // The app's own post-frame insert runs before the handoff.
+      final harness = _harness(tester);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => harness.insert(0, 500),
+      );
+      harness.remove(5);
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
-      },
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: the handoff skips an item an insertItem call after '
-      'the frame adds at the gap and goes to the next item the frame shows',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('the handoff skips an item an insertItem call after '
+        'the frame adds at the gap and goes to the next item the frame shows', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        // The app's own post-frame calls run before the handoff: the insert
-        // at the start moves the gap to 6, and the insert at 6 puts an item
-        // the frame has not built at the gap.
-        final harness = _harness(tester);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          harness
-            ..insert(0, 500)
-            ..insert(6, 501);
-        });
-        harness.remove(5);
-        await tester.pumpAndSettle();
+      // The app's own post-frame calls run before the handoff: the insert
+      // at the start moves the gap to 6, and the insert at 6 puts an item
+      // the frame has not built at the gap.
+      final harness = _harness(tester);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        harness
+          ..insert(0, 500)
+          ..insert(6, 501);
+      });
+      harness.remove(5);
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
-      },
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: the handoff skips an item a moveItem call after the '
-      'frame brings to the gap and goes to the next item the frame shows',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        await _focusItem(tester, 5);
+    testWidgets('the handoff skips an item a moveItem call after the '
+        'frame brings to the gap and goes to the next item the frame shows', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      await _focusItem(tester, 5);
 
-        // The app's own post-frame move runs before the handoff and puts
-        // item 8, which the frame drew two slots past the gap, at the gap.
-        final harness = _harness(tester);
-        WidgetsBinding.instance.addPostFrameCallback((_) => harness.move(7, 5));
-        harness.remove(5);
-        await tester.pumpAndSettle();
+      // The app's own post-frame move runs before the handoff and puts
+      // item 8, which the frame drew two slots past the gap, at the gap.
+      final harness = _harness(tester);
+      WidgetsBinding.instance.addPostFrameCallback((_) => harness.move(7, 5));
+      harness.remove(5);
+      await tester.pumpAndSettle();
 
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
-      },
-    );
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr05: an item moved and then removed in one turn shows no '
-      'leaving copy at its new index',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 5, itemsController: controller)),
-        );
+    testWidgets('an item moved and then removed in one turn shows no '
+        'leaving copy at its new index', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: controller)),
+      );
 
-        _harness(tester)
-          ..move(3, 1)
-          ..remove(1);
-        await tester.pump();
+      _harness(tester)
+        ..move(3, 1)
+        ..remove(1);
+      await tester.pump();
 
-        expect(
-          find.byKey(const ValueKey(3), skipOffstage: false),
-          findsNothing,
-        );
-        await tester.pumpAndSettle();
-        expect(_harness(tester).ids, [0, 1, 2, 4]);
-        expect(_top(tester, 4), 120);
-      },
-    );
+      expect(find.byKey(const ValueKey(3), skipOffstage: false), findsNothing);
+      await tester.pumpAndSettle();
+      expect(_harness(tester).ids, [0, 1, 2, 4]);
+      expect(_top(tester, 4), 120);
+    });
 
-    testWidgets('fo06_03/us05/fr05: a second moveItem of an item in the same turn closes only '
+    testWidgets('a second moveItem of an item in the same turn closes only '
         'the slot the frame drew it in, and the items past both slots hold '
         'still', (tester) async {
       final controller = ReorderableItemsController();
@@ -6112,7 +5989,7 @@ void main() {
       expect(_itemState(tester, 0), same(state));
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: a reach that gives up where it started hands focus on '
+    testWidgets('a reach that gives up where it started hands focus on '
         'from the gap an app call in its last frame moved', (tester) async {
       final controller = ReorderableItemsController();
       await _returnFocused(
@@ -6145,7 +6022,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
     });
 
-    testWidgets('fo06_03/us05/fr03: an insert the app defers from onReorderItem leaves the '
+    testWidgets('an insert the app defers from onReorderItem leaves the '
         'reveal on the moved item', (tester) async {
       final handle = tester.ensureSemantics();
       final controller = ReorderableItemsController();
@@ -6155,7 +6032,7 @@ void main() {
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position;
-      // The app defers its insert from inside onReorderItem (FR-04 E15),
+      // The app defers its insert from inside onReorderItem,
       // so it runs before the move's reveal, in the same post-frame batch.
       final harness = _harness(tester)
         ..onMove = (from, to) => WidgetsBinding.instance.addPostFrameCallback(
@@ -6174,8 +6051,7 @@ void main() {
       await tester.pump();
 
       expect(harness.ids.indexOf(6), 8);
-      // R56: the list commits its scroll at the next frame's start
-      // (D13 frame shift).
+      // The list commits its scroll at the next frame's start.
       await tester.pump();
       expect(position.pixels, 20);
       await tester.pumpAndSettle();
@@ -6189,71 +6065,69 @@ void main() {
       'while the list jumps back',
       'after the jump back frame',
     });
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a reach that gives up away from where it started hands '
-      'focus on from the gap an app call before the handoff moved',
-      (tester) async {
-        // Slots before index 100 are 80 px and the rest 40 px, so the jump in
-        // the call turn lands short of slot 40 and the State is lost.
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 200,
-              itemsController: controller,
-              itemExtentBuilder: (index, dimensions) => index < 100 ? 80 : 40,
-            ),
+    testWidgets('a reach that gives up away from where it started hands '
+        'focus on from the gap an app call before the handoff moved', (
+      tester,
+    ) async {
+      // Slots before index 100 are 80 px and the rest 40 px, so the jump in
+      // the call turn lands short of slot 40 and the State is lost.
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 200,
+            itemsController: controller,
+            itemExtentBuilder: (index, dimensions) => index < 100 ? 80 : 40,
           ),
-        );
-        final position =
-            tester.state<ScrollableState>(find.byType(Scrollable)).position
-              ..jumpTo(8000);
-        await tester.pump();
-        await _focusItem(tester, 100);
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(8000);
+      await tester.pump();
+      await _focusItem(tester, 100);
 
-        final harness = _harness(tester)
-          ..move(100, 40)
-          ..insert(0, 500);
-        // Each jump of the reach springs back to where the move's jump at
-        // the next frame's start landed, so after four the reach gives up
-        // and the list jumps back to 8000, the offset before the move; the
-        // app then inserts again.
-        expect(position.pixels, 8000);
-        double? landing;
-        var springs = 0;
-        var called = false;
-        position.addListener(() {
-          final at = landing;
-          if (at == null) {
-            landing = position.pixels;
-            return;
-          }
-          if (springs < 4) {
-            if (position.pixels == at) return;
-            springs += 1;
-            position.jumpTo(at);
-            return;
-          }
-          if (called || position.pixels != 8000) return;
-          called = true;
-          if (lateCall.currentValue == 'while the list jumps back') {
-            harness.insert(0, 900);
-          } else {
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => harness.insert(0, 900),
-            );
-          }
-        });
-        await tester.pumpAndSettle();
+      final harness = _harness(tester)
+        ..move(100, 40)
+        ..insert(0, 500);
+      // Each jump of the reach springs back to where the move's jump at
+      // the next frame's start landed, so after four the reach gives up
+      // and the list jumps back to 8000, the offset before the move; the
+      // app then inserts again.
+      expect(position.pixels, 8000);
+      double? landing;
+      var springs = 0;
+      var called = false;
+      position.addListener(() {
+        final at = landing;
+        if (at == null) {
+          landing = position.pixels;
+          return;
+        }
+        if (springs < 4) {
+          if (position.pixels == at) return;
+          springs += 1;
+          position.jumpTo(at);
+          return;
+        }
+        if (called || position.pixels != 8000) return;
+        called = true;
+        if (lateCall.currentValue == 'while the list jumps back') {
+          harness.insert(0, 900);
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => harness.insert(0, 900),
+          );
+        }
+      });
+      await tester.pumpAndSettle();
 
-        // The data holds item 101 right after the gap item 100 left.
-        expect(springs, 4);
-        expect(called, isTrue);
-        expect(harness.ids[harness.ids.indexOf(99) + 1], 101);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
-      },
-      variant: lateCall,
-    );
+      // The data holds item 101 right after the gap item 100 left.
+      expect(springs, 4);
+      expect(called, isTrue);
+      expect(harness.ids[harness.ids.indexOf(99) + 1], 101);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
+    }, variant: lateCall);
 
     // The item a call removes before item 100 moves down to 112: one the
     // frame built, whose leaving copy keeps its size, or one it did not.
@@ -6261,7 +6135,7 @@ void main() {
       'a built item',
       'an item the frame did not build',
     });
-    testWidgets('fo06_03/inv35: a focused move down past the leaving copy of a built item '
+    testWidgets('a focused move down past the leaving copy of a built item '
         'removed in the same turn scrolls nothing in the call turn and keeps '
         'its State', (tester) async {
       final position = await pumpAt4000(tester);
@@ -6290,7 +6164,7 @@ void main() {
       'a fixed item extent',
       'reduced motion',
     });
-    testWidgets('fo06_03/inv35: a focused move down to the last built slot with no closing '
+    testWidgets('a focused move down to the last built slot with no closing '
         'slot keeps the list still and the item its State', (tester) async {
       final fixed = noClosingSlot.currentValue == 'a fixed item extent';
       if (!fixed) {
@@ -6315,34 +6189,31 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     }, variant: noClosingSlot);
 
-    testWidgets(
-      'fo06_03/inv35: a focused move up past the leaving copy of a built item '
-      'removed in the same turn scrolls nothing in the call turn and keeps '
-      'its State',
-      (tester) async {
-        final position = await pumpAt4000(tester);
-        final state = _itemState(tester, 106);
-        final focused = await _focusItem(tester, 106);
+    testWidgets('a focused move up past the leaving copy of a built item '
+        'removed in the same turn scrolls nothing in the call turn and keeps '
+        'its State', (tester) async {
+      final position = await pumpAt4000(tester);
+      final state = _itemState(tester, 106);
+      final focused = await _focusItem(tester, 106);
 
-        // The remove and nine inserts at the start, which the frame did not
-        // build, put item 106 at index 114. Its move up to 113 enters slot
-        // 114, past the built 93 to 113, since the leaving copy of item 95
-        // sits before it.
-        final harness = _harness(tester)..remove(95);
-        for (var id = 1000; id < 1009; id++) {
-          harness.insert(0, id);
-        }
-        harness.move(114, 113);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      // The remove and nine inserts at the start, which the frame did not
+      // build, put item 106 at index 114. Its move up to 113 enters slot
+      // 114, past the built 93 to 113, since the leaving copy of item 95
+      // sits before it.
+      final harness = _harness(tester)..remove(95);
+      for (var id = 1000; id < 1009; id++) {
+        harness.insert(0, id);
+      }
+      harness.move(114, 113);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(statesOf(tester, 106), contains(state));
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(statesOf(tester, 106), contains(state));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
-    testWidgets('fo06_03/inv35: a focused move up to a slot before the first one the frame '
+    testWidgets('a focused move up to a slot before the first one the frame '
         'built scrolls nothing in the call turn and keeps its State, '
         'though a leaving copy sits before the target', (tester) async {
       final position = await pumpAt4000(tester);
@@ -6365,28 +6236,27 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
-    testWidgets(
-      'fo06_03/inv35: a focused move down past an item inserted in view in the '
-      'same turn keeps the list still when the slot it enters is built',
-      (tester) async {
-        final position = await pumpAt4000(tester);
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
+    testWidgets('a focused move down past an item inserted in view in the '
+        'same turn keeps the list still when the slot it enters is built', (
+      tester,
+    ) async {
+      final position = await pumpAt4000(tester);
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
 
-        // The insert at 95 puts item 100 at index 101 and grows in from
-        // 0 px, so it counts nothing, while the closing slot counts one:
-        // item 100 enters slot 113, which the frame built.
-        _harness(tester)
-          ..insert(95, 900)
-          ..move(101, 113);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      // The insert at 95 puts item 100 at index 101 and grows in from
+      // 0 px, so it counts nothing, while the closing slot counts one:
+      // item 100 enters slot 113, which the frame built.
+      _harness(tester)
+        ..insert(95, 900)
+        ..move(101, 113);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(statesOf(tester, 100), contains(state));
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(statesOf(tester, 100), contains(state));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
     // Alt+Up on item 1 of a list of two, before the frame of the app's
     // remove: on the item removed, or on the item left.
@@ -6394,7 +6264,7 @@ void main() {
       'the item removed',
       'the item left',
     });
-    testWidgets('fo06_03/us05/fr02/e02: a reorder key on an item the app removed in the same '
+    testWidgets('a reorder key on an item the app removed in the same '
         'turn is handled with no move even with one item left, and a key on '
         'that item left is not handled', (tester) async {
       final controller = ReorderableItemsController();
@@ -6412,7 +6282,7 @@ void main() {
       expect(harness.ids, [if (removed) 0 else 1]);
     }, variant: removedOfTwo);
 
-    testWidgets('fo06_03/us05/fr03/e07: a screen-reader move on an item the app removed in the '
+    testWidgets('a screen-reader move on an item the app removed in the '
         'same turn moves nothing even with one item left', (tester) async {
       final handle = tester.ensureSemantics();
       final controller = ReorderableItemsController();
@@ -6467,7 +6337,7 @@ void main() {
     }
 
     // After the input moved item 2: a drag ended as a call ends it, or a
-    // settling drop completed first (R52).
+    // settling drop completed first.
     void expectDragEndedFirst(
       WidgetTester tester,
       List<int> ends,
@@ -6481,7 +6351,7 @@ void main() {
         expect(harness.ends, [3]);
         expect(harness.ids, [0, 1, 3, 2, 4]);
       } else {
-        // While a drop settles: the input completes the drop at once (R52),
+        // While a drop settles: the input completes the drop at once,
         // then moves item 2.
         expect(harness.moves, [(3, 4), (2, 3)]);
         expect(harness.ends, ends);
@@ -6490,30 +6360,26 @@ void main() {
       expect(_itemState(tester, 2), same(state));
     }
 
-    testWidgets(
-      'fo06_03/us05/fr02/e08 (R52): a reorder key during a pointer drag ends it first, '
-      'or while a drop settles completes it first, and then moves the focused '
-      'item',
-      (tester) async {
-        final (gesture, ends) = await holdThree(tester);
-        final state = _itemState(tester, 2);
+    testWidgets('a reorder key during a pointer drag ends it first, '
+        'or while a drop settles completes it first, and then moves the '
+        'focused item', (tester) async {
+      final (gesture, ends) = await holdThree(tester);
+      final state = _itemState(tester, 2);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-        final handled = await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      final handled = await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        await gesture?.up();
-        await tester.pumpAndSettle();
-        expect(handled, isTrue);
-        expectDragEndedFirst(tester, ends, state);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 2');
-      },
-      variant: dragPhase,
-    );
+      expect(tester.takeException(), isNull);
+      await gesture?.up();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expectDragEndedFirst(tester, ends, state);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 2');
+    }, variant: dragPhase);
 
-    testWidgets('fo06_03/us05/fr03/e08 (R52): a screen-reader move during a pointer drag ends it '
+    testWidgets('a screen-reader move during a pointer drag ends it '
         'first, or while a drop settles completes it first, and then moves the '
         'item', (tester) async {
       final handle = tester.ensureSemantics();
@@ -6540,67 +6406,63 @@ void main() {
     // The input that moves the focused item 4 up while the drop that
     // carried item 3 past it still settles.
     final crossedInput = ValueVariant<String>({'Alt+Up', 'Move up'});
-    testWidgets(
-      'fo06_03/us05/fr02/e08 and fo06_03/us05/fr03/e08 (R52): a key or screen-reader move of '
-      'the focused item a settling drop carried an item past reads the data '
-      "after the drop's move, so the item moves up from its new slot",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: ReorderableItemsController()),
+    testWidgets('a key or screen-reader move of '
+        'the focused item a settling drop carried an item past reads the data '
+        "after the drop's move, so the item moves up from its new slot", (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
+      );
+      await _focusItem(tester, 4);
+      final state = _itemState(tester, 4);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('3')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      // Left alone, the drop reports the move (3, 4) once it settles.
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      final harness = _harness(tester);
+      expect(harness.moves, isEmpty);
+      expect(harness.ends, hasLength(1));
+
+      if (crossedInput.currentValue == 'Alt+Up') {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp), isTrue);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      } else {
+        final node = tester.getSemantics(find.byKey(const ValueKey(4)));
+        node.owner!.performAction(
+          node.id,
+          SemanticsAction.customAction,
+          CustomSemanticsAction.getIdentifier(
+            const CustomSemanticsAction(label: 'Move up'),
           ),
         );
-        await _focusItem(tester, 4);
-        final state = _itemState(tester, 4);
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('3')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        // Left alone, the drop reports the move (3, 4) once it settles.
-        await gesture.moveBy(const Offset(0, 100));
-        await tester.pump(const Duration(milliseconds: 300));
-        await gesture.up();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 150));
-        final harness = _harness(tester);
-        expect(harness.moves, isEmpty);
-        expect(harness.ends, hasLength(1));
+      }
+      await tester.pumpAndSettle();
 
-        if (crossedInput.currentValue == 'Alt+Up') {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-          expect(await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp), isTrue);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        } else {
-          final node = tester.getSemantics(find.byKey(const ValueKey(4)));
-          node.owner!.performAction(
-            node.id,
-            SemanticsAction.customAction,
-            CustomSemanticsAction.getIdentifier(
-              const CustomSemanticsAction(label: 'Move up'),
-            ),
-          );
-        }
-        await tester.pumpAndSettle();
-
-        // The drop completes first, item 4 then sits at 3, and the input
-        // moves it from there.
-        expect(tester.takeException(), isNull);
-        expect(harness.moves, [(3, 4), (3, 2)]);
-        expect(harness.ids, [0, 1, 4, 2, 3]);
-        expect(harness.ends, hasLength(1));
-        expect(_itemState(tester, 4), same(state));
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 4');
-        handle.dispose();
-      },
-      variant: crossedInput,
-    );
+      // The drop completes first, item 4 then sits at 3, and the input
+      // moves it from there.
+      expect(tester.takeException(), isNull);
+      expect(harness.moves, [(3, 4), (3, 2)]);
+      expect(harness.ids, [0, 1, 4, 2, 3]);
+      expect(harness.ends, hasLength(1));
+      expect(_itemState(tester, 4), same(state));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 4');
+      handle.dispose();
+    }, variant: crossedInput);
 
     // The input that moves item 5 to the end right after the app inserts
     // an item at the end of its data.
     final endInput = ValueVariant<String>({'Alt+End', 'Move to the end'});
     testWidgets(
-      'fo06_03/us05/fr03/e07: a key or screen-reader move to the end past an item a '
+      'a key or screen-reader move to the end past an item a '
       'call of its turn grows in shows the moved item once that grow-in ends',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -6627,46 +6489,40 @@ void main() {
       variant: endInput,
     );
 
-    testWidgets(
-      'fo06_03/inv29: a moved item the app removes before a grow-in before it '
-      'ends takes no second reveal',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
+    testWidgets('a moved item the app removes before a grow-in before it '
+        'ends takes no second reveal', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
 
-        // A screen-reader move of item 5 in the turn of an insert at the
-        // start, which grows in before the item's new place.
-        final harness = _harness(tester)..insert(0, 500);
-        final node = tester.getSemantics(find.byKey(const ValueKey(5)));
-        node.owner!.performAction(
-          node.id,
-          SemanticsAction.customAction,
-          CustomSemanticsAction.getIdentifier(
-            const CustomSemanticsAction(label: 'Move down'),
-          ),
-        );
-        await tester.pump();
-        expect(harness.ids.indexOf(5), 7);
-        // The app removes the moved item; its exit ends before the grow-in.
-        harness.remove(7);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 140));
-        await tester.pump();
-        expect(
-          find.byKey(const ValueKey(5), skipOffstage: false),
-          findsNothing,
-        );
-        await tester.pumpAndSettle();
+      // A screen-reader move of item 5 in the turn of an insert at the
+      // start, which grows in before the item's new place.
+      final harness = _harness(tester)..insert(0, 500);
+      final node = tester.getSemantics(find.byKey(const ValueKey(5)));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move down'),
+        ),
+      );
+      await tester.pump();
+      expect(harness.ids.indexOf(5), 7);
+      // The app removes the moved item; its exit ends before the grow-in.
+      harness.remove(7);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      await tester.pump();
+      expect(find.byKey(const ValueKey(5), skipOffstage: false), findsNothing);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr05/e04: an app insert from the scroll listener of a focused '
+    testWidgets('an app insert from the scroll listener of a focused '
         "move's jump at the next frame's start leaves the give-up handoff on "
         'the item after the gap', (tester) async {
       // Slots before index 100 are 80 px and the rest 40 px, so the jump at
@@ -6736,59 +6592,53 @@ void main() {
 
     // Slots past the last laid-out one that item 100 enters.
     final pastLast = ValueVariant<int>({1, 2, 5});
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a focused move to a near slot past the last laid-out '
-      'one scrolls nothing in the call turn and keeps State and focus',
-      (tester) async {
-        final position = await _pumpScrolled(tester, list());
-        expect(_laidOut(tester), (first: 93, last: 113, count: 21));
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
-        final k = pastLast.currentValue!;
+    testWidgets('a focused move to a near slot past the last laid-out '
+        'one scrolls nothing in the call turn and keeps State and focus', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(tester, list());
+      expect(_laidOut(tester), (first: 93, last: 113, count: 21));
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
+      final k = pastLast.currentValue!;
 
-        _harness(tester).move(100, 112 + k);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester).move(100, 112 + k);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(_laidOut(tester).last, greaterThanOrEqualTo(113 + k));
-        expect(_statesOf(tester, 100), contains(state));
-        await tester.pumpAndSettle();
-        expect(_statesOf(tester, 100), contains(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_builtInView(tester, 100), isTrue);
-      },
-      variant: pastLast,
-    );
+      expect(_laidOut(tester).last, greaterThanOrEqualTo(113 + k));
+      expect(_statesOf(tester, 100), contains(state));
+      await tester.pumpAndSettle();
+      expect(_statesOf(tester, 100), contains(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_builtInView(tester, 100), isTrue);
+    }, variant: pastLast);
 
     // Slots before the first laid-out one that item 100 enters.
     final beforeFirst = ValueVariant<int>({1, 2});
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a focused move to a near slot before the first '
-      'laid-out one scrolls nothing in the call turn and keeps State '
-      'and focus',
-      (tester) async {
-        final position = await _pumpScrolled(tester, list());
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
-        final d = beforeFirst.currentValue!;
+    testWidgets('a focused move to a near slot before the first '
+        'laid-out one scrolls nothing in the call turn and keeps State '
+        'and focus', (tester) async {
+      final position = await _pumpScrolled(tester, list());
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
+      final d = beforeFirst.currentValue!;
 
-        _harness(tester).move(100, 93 - d);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester).move(100, 93 - d);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(_laidOut(tester).first, lessThanOrEqualTo(93 - d));
-        expect(_statesOf(tester, 100), contains(state));
-        await tester.pumpAndSettle();
-        expect(_statesOf(tester, 100), contains(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_builtInView(tester, 100), isTrue);
-      },
-      variant: beforeFirst,
-    );
+      expect(_laidOut(tester).first, lessThanOrEqualTo(93 - d));
+      expect(_statesOf(tester, 100), contains(state));
+      await tester.pumpAndSettle();
+      expect(_statesOf(tester, 100), contains(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_builtInView(tester, 100), isTrue);
+    }, variant: beforeFirst);
 
     // (k + 1) x 40 px past one 300 px viewport: k = 7 is the first far one.
     final farPast = ValueVariant<int>({7, 10, 30});
-    testWidgets('fo06_03/us05/fr05/e04: a focused move to a slot whose distance plus one slot '
+    testWidgets('a focused move to a slot whose distance plus one slot '
         'exceeds one viewport scrolls nothing in the call turn, jumps at the '
         "next frame's start, and keeps State and focus", (tester) async {
       final position = await _pumpScrolled(tester, list());
@@ -6806,7 +6656,7 @@ void main() {
       expect(_builtInView(tester, 100), isTrue);
     }, variant: farPast);
 
-    testWidgets('fo06_03/us05/fr05/e04: a near move whose unbuilt items run taller than the '
+    testWidgets('a near move whose unbuilt items run taller than the '
         'laid-out average falls back to the reach, and the item keeps its '
         'State and focus off screen and shows on screen', (tester) async {
       // Items 114 and 115 are 200 px, so slot 117, which item 100 enters,
@@ -6827,7 +6677,7 @@ void main() {
       expect(_builtInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: under a fixed item extent the estimate is exact, so '
+    testWidgets('under a fixed item extent the estimate is exact, so '
         'the same tall items never make the move miss', (tester) async {
       final position = await _pumpScrolled(
         tester,
@@ -6847,7 +6697,7 @@ void main() {
       expect(_builtInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/inv35: a same-turn removeItem and insertItem of one key before a '
+    testWidgets('a same-turn removeItem and insertItem of one key before a '
         "focused near move books one unneeded jump at the next frame's start, "
         'with State and focus kept', (tester) async {
       final position = await _pumpScrolled(tester, list());
@@ -6869,7 +6719,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
-    testWidgets('fo06_03/inv35: when two average extents exceed one viewport, the same-turn '
+    testWidgets('when two average extents exceed one viewport, the same-turn '
         'remove and insert over-count can still book one jump for the '
         "next frame's start, with State and focus kept", (tester) async {
       // 200 px items: the sliver lays out 18 to 22 at 4000 px, and one slot
@@ -6897,7 +6747,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: a viewport-relative scrollCacheExtent reaches the '
+    testWidgets('a viewport-relative scrollCacheExtent reaches the '
         'viewport unchanged: a focused move just past the laid-out slots lays '
         'out no more slots and keeps State and focus', (tester) async {
       // Half a 300 px viewport, 150 px: the sliver lays out 96 to 111.
@@ -6925,7 +6775,7 @@ void main() {
       'reversed',
       'right-to-left',
     });
-    testWidgets('fo06_03/us05/fr05/e04: a focused move past the last laid-out slot scrolls '
+    testWidgets('a focused move past the last laid-out slot scrolls '
         'nothing in the call turn and keeps State and focus on a horizontal, '
         'reversed, or right-to-left list', (tester) async {
       final variant = axes.currentValue!;
@@ -6954,42 +6804,40 @@ void main() {
     }, variant: axes);
 
     final motion = ValueVariant<String>({'motion', 'reduced motion'});
-    testWidgets(
-      'fo06_03/inv35: a focused move to a near unbuilt slot lays out the base '
-      "cache extent in the move's frame and after it, never a wider one",
-      (tester) async {
-        if (motion.currentValue == 'reduced motion') {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
+    testWidgets('a focused move to a near unbuilt slot lays out the base '
+        "cache extent in the move's frame and after it, never a wider one", (
+      tester,
+    ) async {
+      if (motion.currentValue == 'reduced motion') {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
         );
-        expect(_laidOut(tester).count, 21);
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
+      }
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      expect(_laidOut(tester).count, 21);
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
 
-        _harness(tester).move(100, 114);
-        expect(position.pixels, 4000);
-        await tester.pump();
-        expect(_laidOut(tester).count, lessThanOrEqualTo(22));
-        expect(_statesOf(tester, 100), contains(state));
+      _harness(tester).move(100, 114);
+      expect(position.pixels, 4000);
+      await tester.pump();
+      expect(_laidOut(tester).count, lessThanOrEqualTo(22));
+      expect(_statesOf(tester, 100), contains(state));
 
-        await tester.pump();
-        expect(_laidOut(tester).count, lessThanOrEqualTo(22));
-        await tester.pumpAndSettle();
-        expect(_laidOut(tester).count, 21);
-        expect(_statesOf(tester, 100), contains(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-      variant: motion,
-    );
+      await tester.pump();
+      expect(_laidOut(tester).count, lessThanOrEqualTo(22));
+      await tester.pumpAndSettle();
+      expect(_laidOut(tester).count, 21);
+      expect(_statesOf(tester, 100), contains(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    }, variant: motion);
 
-    testWidgets('fo06_03/us05/fr05/e08: a second focused move the app defers into the first '
+    testWidgets('a second focused move the app defers into the first '
         "move's post-frame batch keeps its own State, as the first move kept "
         'its own', (tester) async {
       await _pumpScrolled(tester, list());
@@ -6998,7 +6846,7 @@ void main() {
 
       // The first move books its jump for the frame this pump builds.
       _harness(tester).move(100, 114);
-      // The app's own deferred call (FR-05 E08): item 120, a different
+      // The app's own deferred call: item 120, a different
       // item that frame 1 lays out, takes focus and moves far, but only
       // once frame 1's post-frame batch runs, so its jump is booked for
       // frame 2.
@@ -7028,41 +6876,36 @@ void main() {
     // Alt+Up from the first laid-out item, 93, or Alt+Down from the last,
     // 113, at 4000 px.
     final edges = ValueVariant<String>({'Alt+Up from 93', 'Alt+Down from 113'});
-    testWidgets(
-      'fo06_03/us05/fr03/e09: Alt and an arrow to a near unbuilt slot scrolls '
-      'nothing in the turn of the key and keeps State and focus',
-      (tester) async {
-        final up = edges.currentValue == 'Alt+Up from 93';
-        final id = up ? 93 : 113;
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200),
-        );
-        final state = _itemState(tester, id);
-        final focused = await _focusItem(tester, id);
+    testWidgets('Alt and an arrow to a near unbuilt slot scrolls '
+        'nothing in the turn of the key and keeps State and focus', (
+      tester,
+    ) async {
+      final up = edges.currentValue == 'Alt+Up from 93';
+      final id = up ? 93 : 113;
+      final position = await _pumpScrolled(tester, const _Harness(count: 200));
+      final state = _itemState(tester, id);
+      final focused = await _focusItem(tester, id);
 
-        await _altNow(
-          tester,
-          up ? LogicalKeyboardKey.arrowUp : LogicalKeyboardKey.arrowDown,
-        );
-        expect(position.pixels, 4000);
-        await tester.pump();
+      await _altNow(
+        tester,
+        up ? LogicalKeyboardKey.arrowUp : LogicalKeyboardKey.arrowDown,
+      );
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(_statesOf(tester, id), contains(state));
-        await tester.pump();
-        // The list lays out the base extent: it never widens it.
-        expect(_laidOut(tester).count, lessThanOrEqualTo(22));
-        await tester.pumpAndSettle();
-        expect(_statesOf(tester, id), contains(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_builtInView(tester, id), isTrue);
-      },
-      variant: edges,
-    );
+      expect(_statesOf(tester, id), contains(state));
+      await tester.pump();
+      // The list lays out the base extent: it never widens it.
+      expect(_laidOut(tester).count, lessThanOrEqualTo(22));
+      await tester.pumpAndSettle();
+      expect(_statesOf(tester, id), contains(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_builtInView(tester, id), isTrue);
+    }, variant: edges);
 
     // With no cache extent the sliver lays out 100 to 107 at 4020 px.
     final actions = ValueVariant<String>({'Move up', 'Move down'});
-    testWidgets('fo06_03/us05/fr03/e09: a screen-reader move of one slot to a near unbuilt '
+    testWidgets('a screen-reader move of one slot to a near unbuilt '
         'slot scrolls nothing in the turn of the action and keeps State and '
         'focus', (tester) async {
       final handle = tester.ensureSemantics();
@@ -7099,7 +6942,7 @@ void main() {
       handle.dispose();
     }, variant: actions);
 
-    testWidgets('fo06_03/us05/fr03/e09: Alt and an arrow to a far unbuilt slot scrolls nothing '
+    testWidgets('Alt and an arrow to a far unbuilt slot scrolls nothing '
         "in the turn of the key, jumps at the next frame's start, and keeps "
         'State and focus', (tester) async {
       // 200 px items: one slot plus the margin, 400 px, exceeds the 300 px
@@ -7126,7 +6969,7 @@ void main() {
       expect(_builtInView(tester, 22), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr03/e09: Alt and an arrow past an unbuilt item taller than the '
+    testWidgets('Alt and an arrow past an unbuilt item taller than the '
         'laid-out average falls back to the reach, and the item keeps its '
         'State and focus off screen and shows on screen', (tester) async {
       // Item 114 is 400 px, so after Alt+Down item 113 sits past the frame
@@ -7147,77 +6990,71 @@ void main() {
       expect(_builtInView(tester, 113), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e09: Alt and an arrow to an unbuilt edge slot far off '
-      "jumps exactly to that edge at the next frame's start and keeps State "
-      'and focus',
-      (tester) async {
-        // Item 0 is 2000 px and the rest 200 px. At 2300 px the sliver lays
-        // out from slot 1, whose 200 px average puts slot 0 at 1800 px, short
-        // of the start, where the exact jump lands.
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: {
-              for (var id = 0; id < 200; id++) id: id == 0 ? 2000 : 200,
-            },
-          ),
-          offset: 2300,
-        );
-        expect(_laidOut(tester).first, 1);
-        final state = _itemState(tester, 1);
-        final focused = await _focusItem(tester, 1);
+    testWidgets('Alt and an arrow to an unbuilt edge slot far off '
+        "jumps exactly to that edge at the next frame's start and keeps State "
+        'and focus', (tester) async {
+      // Item 0 is 2000 px and the rest 200 px. At 2300 px the sliver lays
+      // out from slot 1, whose 200 px average puts slot 0 at 1800 px, short
+      // of the start, where the exact jump lands.
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: {for (var id = 0; id < 200; id++) id: id == 0 ? 2000 : 200},
+        ),
+        offset: 2300,
+      );
+      expect(_laidOut(tester).first, 1);
+      final state = _itemState(tester, 1);
+      final focused = await _focusItem(tester, 1);
 
-        await _altNow(tester, LogicalKeyboardKey.arrowUp);
-        expect(position.pixels, 2300);
-        await tester.pump();
-        expect(position.pixels, 0);
+      await _altNow(tester, LogicalKeyboardKey.arrowUp);
+      expect(position.pixels, 2300);
+      await tester.pump();
+      expect(position.pixels, 0);
 
-        expect(_statesOf(tester, 1), contains(state));
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_builtInView(tester, 1), isTrue);
-      },
-    );
+      expect(_statesOf(tester, 1), contains(state));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_builtInView(tester, 1), isTrue);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e09: a screen-reader step action a same-turn removeItem '
-      'shifts to data slot 0 does not edge-jump in the turn of the action',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        // With no cache extent the built range is the viewport exactly, so
-        // scrolling to item 2's own top excludes slots 0 and 1 from it.
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            scrollCacheExtent: const ScrollCacheExtent.pixels(0),
-            itemsController: ReorderableItemsController(),
-          ),
-          offset: 90,
-        );
-        expect(_laidOut(tester).first, 2);
+    testWidgets('a screen-reader step action a same-turn removeItem '
+        'shifts to data slot 0 does not edge-jump in the turn of the action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      // With no cache extent the built range is the viewport exactly, so
+      // scrolling to item 2's own top excludes slots 0 and 1 from it.
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+          itemsController: ReorderableItemsController(),
+        ),
+        offset: 90,
+      );
+      expect(_laidOut(tester).first, 2);
 
-        // Same turn: removing data slot 0 shifts item 2 to data slot 1, so
-        // its "Move up" (a step, not a start action by D2's own reading of
-        // the frame indices) targets data slot 0.
-        _harness(tester).remove(0);
-        final node = tester.getSemantics(find.byKey(const ValueKey(2)));
-        node.owner!.performAction(
-          node.id,
-          SemanticsAction.customAction,
-          CustomSemanticsAction.getIdentifier(
-            const CustomSemanticsAction(label: 'Move up'),
-          ),
-        );
+      // Same turn: removing data slot 0 shifts item 2 to data slot 1, so
+      // its "Move up" (a step, not a start action, reading the
+      // frame indices) targets data slot 0.
+      _harness(tester).remove(0);
+      final node = tester.getSemantics(find.byKey(const ValueKey(2)));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move up'),
+        ),
+      );
 
-        expect(position.pixels, 90);
-        handle.dispose();
-      },
-    );
+      expect(position.pixels, 90);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr03/e09: when the reach after a far key move gives up, the list '
+    testWidgets('when the reach after a far key move gives up, the list '
         "returns to the offset before the jump at the next frame's start and "
         'hands focus on from the slot the item left', (tester) async {
       // 200 px items and item 23 at 1200 px: the sliver lays out 18 to 22
@@ -7252,41 +7089,39 @@ void main() {
     // A later call of the key's turn: none, or an insert at index 0, before
     // the slot the item leaves, which that slot follows.
     final laterCall = ValueVariant<String>({'none', 'an insert before'});
-    testWidgets(
-      'fo06_03/us05/fr03/e09: when the reach after a key move gives up, focus goes on '
-      'from the slot the item left, as a later call of the turn moved it',
-      (tester) async {
-        // Item 112 is 400 px, laid out at 4000 px: after Alt+Down on item
-        // 111 it fills slot 111, so the moved item's slot, laid out before
-        // the move, lies past the frame. With the list held at 4000, each
-        // jump of the reach springs back and the reach gives up.
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            heights: const {112: 400},
-          ),
-        );
-        await _focusItem(tester, 111);
+    testWidgets('when the reach after a key move gives up, focus goes on '
+        'from the slot the item left, as a later call of the turn moved it', (
+      tester,
+    ) async {
+      // Item 112 is 400 px, laid out at 4000 px: after Alt+Down on item
+      // 111 it fills slot 111, so the moved item's slot, laid out before
+      // the move, lies past the frame. With the list held at 4000, each
+      // jump of the reach springs back and the reach gives up.
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          heights: const {112: 400},
+        ),
+      );
+      await _focusItem(tester, 111);
 
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        if (laterCall.currentValue != 'none') _harness(tester).insert(0, 500);
-        var springs = 0;
-        _pinScroll(tester, 4000, onSpringBack: () => springs += 1);
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      if (laterCall.currentValue != 'none') _harness(tester).insert(0, 500);
+      var springs = 0;
+      _pinScroll(tester, 4000, onSpringBack: () => springs += 1);
+      await tester.pumpAndSettle();
 
-        // Four jumps of the reach and the handoff's reveal sprang back. The
-        // item after the slot item 111 left is item 112, at index 111, or at
-        // 112 after the insert.
-        expect(position.pixels, 4000);
-        expect(springs, 5);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 112');
-      },
-      variant: laterCall,
-    );
+      // Four jumps of the reach and the handoff's reveal sprang back. The
+      // item after the slot item 111 left is item 112, at index 111, or at
+      // 112 after the insert.
+      expect(position.pixels, 4000);
+      expect(springs, 5);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 112');
+    }, variant: laterCall);
 
-    testWidgets('fo06_03/us05/fr03/e09 and fo06_03/inv32: Alt+Down from item 113 at 4000 lands '
+    testWidgets('Alt+Down from item 113 at 4000 lands '
         'item 114 at the bottom edge', (tester) async {
       final position = await _pumpScrolled(tester, const _Harness(count: 1000));
       await _focusItem(tester, 113);
@@ -7299,7 +7134,7 @@ void main() {
       expect(_builtInView(tester, 113), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05/e04 and fo06_03/inv32: a moveItem far down lands the item at '
+    testWidgets('a moveItem far down lands the item at '
         'the bottom edge', (tester) async {
       await _pumpScrolled(
         tester,
@@ -7323,13 +7158,13 @@ void main() {
 
     // The same three landings, run over a list whose items from id 110 on
     // are 60 px: Alt+Down from item 113, a far moveItem of item 100, and
-    // an insertItem that shifts item 107 past the laid-out slots (D29, G5).
+    // an insertItem that shifts item 107 past the laid-out slots.
     final tallerScenes = ValueVariant<String>({
       'Alt+Down',
       'moveItem',
       'insertItem',
     });
-    testWidgets('fo06_03/us05/fr05/e04 and fo06_03/inv32: with taller items past the built ones, '
+    testWidgets('with taller items past the built ones, '
         'the landing still ends at the bottom edge', (tester) async {
       final heights = {for (var id = 110; id < 1000; id++) id: 60.0};
       late int id;
@@ -7416,7 +7251,7 @@ void main() {
       return position;
     }
 
-    testWidgets('fo06_03/us05/fr03/e10: an app insert from the scroll listener of the jump of '
+    testWidgets('an app insert from the scroll listener of the jump of '
         'Alt+Home lands the moved item right after the inserted one, with its '
         'State and focus', (tester) async {
       final position = await _pumpScrolled(
@@ -7436,7 +7271,7 @@ void main() {
       expect(_builtInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr03/e10: an app insert from the scroll listener of the jump of '
+    testWidgets('an app insert from the scroll listener of the jump of '
         'a "Move to the start" action lands the moved item right after the '
         'inserted one, with its State and focus', (tester) async {
       final handle = tester.ensureSemantics();
@@ -7457,7 +7292,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr03/e10: an app insert from the scroll listener of the far '
+    testWidgets('an app insert from the scroll listener of the far '
         'jump of Alt+Down lands the moved item right after the item it '
         'passed, with its State and focus', (tester) async {
       final position = await pumpTall(tester);
@@ -7476,7 +7311,7 @@ void main() {
       expect(_builtInView(tester, 21), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr03/e10: an app insert from the scroll listener of the far '
+    testWidgets('an app insert from the scroll listener of the far '
         'jump of a "Move down" action lands the moved item right after '
         'the item it passed, with its State and focus', (tester) async {
       final handle = tester.ensureSemantics();
@@ -7496,7 +7331,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr03/e02: an app that takes the moved item out of the data and '
+    testWidgets('an app that takes the moved item out of the data and '
         'the controller from onReorderItem of Alt+End leaves no jump and '
         'throws nothing after the frame', (tester) async {
       final position = await _pumpScrolled(
@@ -7536,26 +7371,25 @@ void main() {
       return position;
     }
 
-    testWidgets(
-      'fo06_03/us05/fr05/e12: a kept-alive item never counts as built, so a far move '
-      "into its slot jumps at the next frame's start and keeps its State",
-      (tester) async {
-        final position = await pumpKeptAlive(tester);
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
+    testWidgets('a kept-alive item never counts as built, so a far move '
+        "into its slot jumps at the next frame's start and keeps its State", (
+      tester,
+    ) async {
+      final position = await pumpKeptAlive(tester);
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
 
-        _harness(tester).move(100, 50);
-        expect(position.pixels, 4000);
-        await tester.pump();
-        expect(position.pixels, isNot(4000));
+      _harness(tester).move(100, 50);
+      expect(position.pixels, 4000);
+      await tester.pump();
+      expect(position.pixels, isNot(4000));
 
-        expect(_statesOf(tester, 100), contains(state));
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(_statesOf(tester, 100), contains(state));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
-    testWidgets('fo06_03/us05/fr05/e12: a kept-alive item never counts as built, so it never '
+    testWidgets('a kept-alive item never counts as built, so it never '
         "stops a near move's jump at the next frame's start", (tester) async {
       final position = await pumpKeptAlive(tester);
       final state = _itemState(tester, 100);
@@ -7580,61 +7414,57 @@ void main() {
   );
 
   group('ReorderableListViewLayout unbuilt slot and a focus the app moves', () {
-    testWidgets(
-      'fo06_03/us05/fr05/e11: a focus the app moves in the turn of a near move '
-      "stays, the list skips the move's jump, and the moved item is not kept "
-      'alive',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 100);
-        await _focusItem(tester, 100);
-        final other = _itemState(tester, 101).node;
+    testWidgets('a focus the app moves in the turn of a near move '
+        "stays, the list skips the move's jump, and the moved item is not kept "
+        'alive', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 100);
+      await _focusItem(tester, 100);
+      final other = _itemState(tester, 101).node;
 
-        _harness(tester).move(100, 114);
-        other.requestFocus();
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester).move(100, 114);
+      other.requestFocus();
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        // Counted as unfocused, item 100 keeps no State in slot 115.
-        expect(_laidOut(tester).last, lessThanOrEqualTo(113));
-        expect(_statesOf(tester, 100), isNot(contains(state)));
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(_builtInView(tester, 101), isTrue);
-        expect(position.pixels, 4000);
-      },
-    );
+      // Counted as unfocused, item 100 keeps no State in slot 115.
+      expect(_laidOut(tester).last, lessThanOrEqualTo(113));
+      expect(_statesOf(tester, 100), isNot(contains(state)));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(_builtInView(tester, 101), isTrue);
+      expect(position.pixels, 4000);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e11: a focus the app moves in the turn of a far move stays, '
-      "and the list skips the move's jump at the next frame's start",
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        await _focusItem(tester, 100);
-        final other = _itemState(tester, 101).node;
-        final moves = <double>[];
-        position.addListener(() => moves.add(position.pixels));
+    testWidgets('a focus the app moves in the turn of a far move stays, '
+        "and the list skips the move's jump at the next frame's start", (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      await _focusItem(tester, 100);
+      final other = _itemState(tester, 101).node;
+      final moves = <double>[];
+      position.addListener(() => moves.add(position.pixels));
 
-        _harness(tester).move(100, 150);
-        other.requestFocus();
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester).move(100, 150);
+      other.requestFocus();
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(moves, isEmpty);
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(_builtInView(tester, 101), isTrue);
-        expect(position.pixels, 4000);
-      },
-    );
+      expect(moves, isEmpty);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(_builtInView(tester, 101), isTrue);
+      expect(position.pixels, 4000);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e11: a far move of a second item the app focuses in the '
+    testWidgets('a far move of a second item the app focuses in the '
         "same turn as a first item's far move keeps the second item's own "
         "jump, not the first's offset", (tester) async {
       final position = await _pumpScrolled(
@@ -7663,8 +7493,7 @@ void main() {
       // 101 back off screen. The landing reveal that follows the jump
       // commits at the next frame's start and clamps the estimate to the
       // least scroll from item 101's own origin, 20 px short of it.
-      // R56: the list commits its scroll at the next frame's start
-      // (D13 frame shift).
+      // The list commits its scroll at the next frame's start.
       await tester.pump();
       expect(position.pixels, 6160.0);
       await tester.pumpAndSettle();
@@ -7673,42 +7502,41 @@ void main() {
       expect(_builtInView(tester, 101), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e11: a far move of a first item the app refocuses after a '
-      "second item's far move in the same turn runs only the first item's "
-      "jump at the next frame's start, toward its slot after both calls",
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final aState = _itemState(tester, 100);
-        final a = await _focusItem(tester, 100);
-        final b = _itemState(tester, 101).node;
+    testWidgets('a far move of a first item the app refocuses after a '
+        "second item's far move in the same turn runs only the first item's "
+        "jump at the next frame's start, toward its slot after both calls", (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final aState = _itemState(tester, 100);
+      final a = await _focusItem(tester, 100);
+      final b = _itemState(tester, 101).node;
 
-        // Both far moves run before any frame and each books a jump; the
-        // app then puts focus back on item 100 before the frame runs.
-        _harness(tester).move(100, 150);
-        b.requestFocus();
-        FocusManager.instance.applyFocusChangesIfNeeded();
-        _harness(tester).move(_harness(tester).ids.indexOf(101), 160);
-        a.requestFocus();
-        FocusManager.instance.applyFocusChangesIfNeeded();
-        expect(position.pixels, 4000);
-        await tester.pump();
+      // Both far moves run before any frame and each books a jump; the
+      // app then puts focus back on item 100 before the frame runs.
+      _harness(tester).move(100, 150);
+      b.requestFocus();
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      _harness(tester).move(_harness(tester).ids.indexOf(101), 160);
+      a.requestFocus();
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        // Item 101's jump is skipped, since the app took its focus; item
-        // 100's probe runs toward index 149, where item 101's move from
-        // before it left it, by the 40 px average.
-        expect(position.pixels, 149 * 40.0);
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(a));
-        expect(_statesOf(tester, 100), contains(aState));
-        expect(_builtInView(tester, 100), isTrue);
-      },
-    );
+      // Item 101's jump is skipped, since the app took its focus; item
+      // 100's probe runs toward index 149, where item 101's move from
+      // before it left it, by the 40 px average.
+      expect(position.pixels, 149 * 40.0);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(a));
+      expect(_statesOf(tester, 100), contains(aState));
+      expect(_builtInView(tester, 100), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e11: three far moves in one turn, with the app refocusing '
+    testWidgets('three far moves in one turn, with the app refocusing '
         "the middle item, run only the middle item's jump at the next frame's "
         'start', (tester) async {
       final position = await _pumpScrolled(
@@ -7744,7 +7572,7 @@ void main() {
       expect(_builtInView(tester, 101), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr03/e09: a focus the app moves in the turn of Alt+Down to a '
+    testWidgets('a focus the app moves in the turn of Alt+Down to a '
         "near unbuilt slot stays, the list skips the move's jump, and the "
         'moved item is not kept alive', (tester) async {
       final position = await _pumpScrolled(tester, const _Harness(count: 200));
@@ -7764,36 +7592,35 @@ void main() {
       expect(position.pixels, 4000);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e09: a focus the app moves in the turn of a far Alt+Down '
-      "stays, and the list skips the move's jump at the next frame's start",
-      (tester) async {
-        // 200 px items: the sliver lays out 18 to 22 at 4000 px, and one slot
-        // plus the margin exceeds the viewport, so Alt+Down on 22 jumps.
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: {for (var id = 0; id < 200; id++) id: 200},
-          ),
-        );
-        await _focusItem(tester, 22);
-        final other = _itemState(tester, 20).node;
-        _harness(tester).onMove = (_, _) => other.requestFocus();
+    testWidgets('a focus the app moves in the turn of a far Alt+Down '
+        "stays, and the list skips the move's jump at the next frame's start", (
+      tester,
+    ) async {
+      // 200 px items: the sliver lays out 18 to 22 at 4000 px, and one slot
+      // plus the margin exceeds the viewport, so Alt+Down on 22 jumps.
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: {for (var id = 0; id < 200; id++) id: 200},
+        ),
+      );
+      await _focusItem(tester, 22);
+      final other = _itemState(tester, 20).node;
+      _harness(tester).onMove = (_, _) => other.requestFocus();
 
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        expect(position.pixels, 4000);
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(_builtInView(tester, 20), isTrue);
-        expect(position.pixels, 4000);
-      },
-    );
+      expect(position.pixels, 4000);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(_builtInView(tester, 20), isTrue);
+      expect(position.pixels, 4000);
+    });
 
-    testWidgets('fo06_03/us05/fr03/e09: a focus the app moves in the turn of a screen-reader '
+    testWidgets('a focus the app moves in the turn of a screen-reader '
         "move to a near unbuilt slot stays, the list skips the move's jump, "
         'and the moved item is not kept alive', (tester) async {
       final handle = tester.ensureSemantics();
@@ -7830,100 +7657,95 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e09: a focus the app moves in the turn of a far '
-      "screen-reader move stays, and the list skips the move's jump at the "
-      "next frame's start",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        // 200 px items with no cache extent: the sliver lays out 20 and 21
-        // at 4050 px, the built range the viewport itself, so the first
-        // built item has a semantics node, and one slot plus the margin
-        // past it exceeds the viewport, the far path the Alt+Down case
-        // above proves (D2).
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: {for (var id = 0; id < 200; id++) id: 200},
-            scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+    testWidgets('a focus the app moves in the turn of a far '
+        "screen-reader move stays, and the list skips the move's jump at the "
+        "next frame's start", (tester) async {
+      final handle = tester.ensureSemantics();
+      // 200 px items with no cache extent: the sliver lays out 20 and 21
+      // at 4050 px, the built range the viewport itself, so the first
+      // built item has a semantics node, and one slot plus the margin
+      // past it exceeds the viewport, the far path the Alt+Down case
+      // above proves.
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: {for (var id = 0; id < 200; id++) id: 200},
+          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+        ),
+        offset: 4050,
+      );
+      await _focusItem(tester, 20);
+      final other = _itemState(tester, 21).node;
+      _harness(tester).onMove = (_, _) => other.requestFocus();
+
+      final node = tester.getSemantics(find.byKey(const ValueKey(20)));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move up'),
+        ),
+      );
+      expect(position.pixels, 4050);
+      await tester.pump();
+
+      expect(position.pixels, 4050);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(position.pixels, 4050);
+      handle.dispose();
+    });
+
+    testWidgets('a focus the app moves outside the list in the turn of '
+        'Alt+Down to a built slot stays, and the list never pulls it back', (
+      tester,
+    ) async {
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              Focus(focusNode: outside, child: const SizedBox()),
+              const Expanded(child: _Harness(count: 5)),
+            ],
           ),
-          offset: 4050,
-        );
-        await _focusItem(tester, 20);
-        final other = _itemState(tester, 21).node;
-        _harness(tester).onMove = (_, _) => other.requestFocus();
+        ),
+      );
+      await _focusItem(tester, 2);
+      _harnessA(tester).onMove = (_, _) => outside.requestFocus();
 
-        final node = tester.getSemantics(find.byKey(const ValueKey(20)));
-        node.owner!.performAction(
-          node.id,
-          SemanticsAction.customAction,
-          CustomSemanticsAction.getIdentifier(
-            const CustomSemanticsAction(label: 'Move up'),
+      await _alt(tester, LogicalKeyboardKey.arrowDown);
+
+      expect(FocusManager.instance.primaryFocus, same(outside));
+    });
+
+    testWidgets('the app focuses a bare FocusScopeNode outside the '
+        'list in the turn of Alt+Down to a built slot, and that focus stays', (
+      tester,
+    ) async {
+      final outsideScope = FocusScopeNode(debugLabel: 'outside scope');
+      addTearDown(outsideScope.dispose);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              FocusScope(node: outsideScope, child: const SizedBox()),
+              const Expanded(child: _Harness(count: 5)),
+            ],
           ),
-        );
-        expect(position.pixels, 4050);
-        await tester.pump();
+        ),
+      );
+      await _focusItem(tester, 2);
+      _harnessA(tester).onMove = (_, _) => outsideScope.requestFocus();
 
-        expect(position.pixels, 4050);
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(position.pixels, 4050);
-        handle.dispose();
-      },
-    );
+      await _alt(tester, LogicalKeyboardKey.arrowDown);
 
-    testWidgets(
-      'fo06_03/us05/fr03/e09: a focus the app moves outside the list in the turn of '
-      'Alt+Down to a built slot stays, and the list never pulls it back',
-      (tester) async {
-        final outside = FocusNode(debugLabel: 'outside');
-        addTearDown(outside.dispose);
-        await tester.pumpWidget(
-          _app(
-            Column(
-              children: [
-                Focus(focusNode: outside, child: const SizedBox()),
-                const Expanded(child: _Harness(count: 5)),
-              ],
-            ),
-          ),
-        );
-        await _focusItem(tester, 2);
-        _harnessA(tester).onMove = (_, _) => outside.requestFocus();
+      expect(FocusManager.instance.primaryFocus, same(outsideScope));
+    });
 
-        await _alt(tester, LogicalKeyboardKey.arrowDown);
-
-        expect(FocusManager.instance.primaryFocus, same(outside));
-      },
-    );
-
-    testWidgets(
-      'fo06_03/us05/fr03/e09: the app focuses a bare FocusScopeNode outside the '
-      'list in the turn of Alt+Down to a built slot, and that focus stays',
-      (tester) async {
-        final outsideScope = FocusScopeNode(debugLabel: 'outside scope');
-        addTearDown(outsideScope.dispose);
-        await tester.pumpWidget(
-          _app(
-            Column(
-              children: [
-                FocusScope(node: outsideScope, child: const SizedBox()),
-                const Expanded(child: _Harness(count: 5)),
-              ],
-            ),
-          ),
-        );
-        await _focusItem(tester, 2);
-        _harnessA(tester).onMove = (_, _) => outsideScope.requestFocus();
-
-        await _alt(tester, LogicalKeyboardKey.arrowDown);
-
-        expect(FocusManager.instance.primaryFocus, same(outsideScope));
-      },
-    );
-
-    testWidgets('fo06_03/us05/fr03/e09: a focus the app moves outside the list in the turn of '
+    testWidgets('a focus the app moves outside the list in the turn of '
         'Alt+Down to a near unbuilt slot stays, and the list never pulls it '
         'back', (tester) async {
       final outside = FocusNode(debugLabel: 'outside');
@@ -7958,39 +7780,35 @@ void main() {
   });
 
   group('ReorderableListViewLayout two or more moveItem calls on one focused '
-      "key in one turn re-aim the move's jump (R4)", () {
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a second moveItem call on the key the first call '
-      "moved re-aims the frame-start jump to the second call's slot, "
-      "laid out in the move's own frame, with no reach a later frame "
-      'corrects',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        await _focusItem(tester, 100);
+      "key in one turn re-aim the move's jump", () {
+    testWidgets('a second moveItem call on the key the first call '
+        "moved re-aims the frame-start jump to the second call's slot, "
+        "laid out in the move's own frame, with no reach a later frame "
+        'corrects', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      await _focusItem(tester, 100);
 
-        _harness(tester)
-          ..move(100, 150)
-          ..move(150, 160);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester)
+        ..move(100, 150)
+        ..move(150, 160);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        // The second call's own slot by the built items' average extent,
-        // not the first call's 150, and not left at 4000 for a later
-        // frame's reach to correct: a later move re-aims the booked
-        // target (D8), so the one frame-start jump already lands the
-        // item in view.
-        // R56: the list commits its scroll at the next frame's start
-        // (D13 frame shift).
-        await tester.pump();
-        expect(position.pixels, 6160.0);
-        expect(_builtInView(tester, 100), isTrue);
-      },
-    );
+      // The second call's own slot by the built items' average extent,
+      // not the first call's 150, and not left at 4000 for a later
+      // frame's reach to correct: a later move re-aims the booked
+      // target, so the one frame-start jump already lands the
+      // item in view.
+      // The list commits its scroll at the next frame's start.
+      await tester.pump();
+      expect(position.pixels, 6160.0);
+      expect(_builtInView(tester, 100), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e04: a third moveItem call on the same key re-aims the '
+    testWidgets('a third moveItem call on the same key re-aims the '
         "frame-start jump again, to the third call's slot, in the move's "
         'own frame', (tester) async {
       final position = await _pumpScrolled(
@@ -8006,8 +7824,7 @@ void main() {
       expect(position.pixels, 4000);
       await tester.pump();
 
-      // R56: the list commits its scroll at the next frame's start
-      // (D13 frame shift).
+      // The list commits its scroll at the next frame's start.
       await tester.pump();
       expect(position.pixels, 6560.0);
       expect(_builtInView(tester, 100), isTrue);
@@ -8015,38 +7832,37 @@ void main() {
   });
 
   void dragEndsTests() {
-    testWidgets(
-      'fo06_03/us05/fr04/e06: a second pointer that takes a long-press drag over '
-      'ends it with one onReorderEnd, in the microtask after its down',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, itemsController: controller)),
-        );
-        final gesture = await _liftItem(tester, 2);
-        final harness = _harness(tester);
-        final second = TestPointer(await _nextPointerId(tester));
+    testWidgets('a second pointer that takes a long-press drag over '
+        'ends it with one onReorderEnd, in the microtask after its down', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, itemsController: controller)),
+      );
+      final gesture = await _liftItem(tester, 2);
+      final harness = _harness(tester);
+      final second = TestPointer(await _nextPointerId(tester));
 
-        _sendPointer(tester, second.down(tester.getCenter(find.text('5'))));
-        expect(harness.ends, isEmpty);
-        await tester.idle();
-        expect(harness.ends, [2]);
-        _sendPointer(tester, second.up());
-        await tester.pump();
-        harness.insert(0, 100);
-        expect(harness.ends, [2]);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      _sendPointer(tester, second.down(tester.getCenter(find.text('5'))));
+      expect(harness.ends, isEmpty);
+      await tester.idle();
+      expect(harness.ends, [2]);
+      _sendPointer(tester, second.up());
+      await tester.pump();
+      harness.insert(0, 100);
+      expect(harness.ends, [2]);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [2]);
-        expect(harness.moves, isEmpty);
-        expect(harness.starts, [2]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [2]);
+      expect(harness.moves, isEmpty);
+      expect(harness.starts, [2]);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: a second long press that starts a second drag ends '
+    testWidgets('a second long press that starts a second drag ends '
         'the first drag before the second one starts', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
       final gesture = await _liftItem(tester, 2);
@@ -8070,7 +7886,7 @@ void main() {
       ]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: a pointer cancel ends the drag with one onReorderEnd, '
+    testWidgets('a pointer cancel ends the drag with one onReorderEnd, '
         'and a later insertItem reports none', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -8091,7 +7907,7 @@ void main() {
       expect(harness.starts, [2]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: a pointer cancel reports onReorderEnd in a microtask '
+    testWidgets('a pointer cancel reports onReorderEnd in a microtask '
         'after the cancel, not inside its dispatch', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
       final harness = _harness(tester);
@@ -8112,7 +7928,7 @@ void main() {
       expect(harness.ends, [2]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: a drop reports onReorderEnd once, at the pointer up, '
+    testWidgets('a drop reports onReorderEnd once, at the pointer up, '
         "with the index Flutter's list gives the drop", (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
       final gesture = await _liftItem(tester, 2, by: 100);
@@ -8127,26 +7943,23 @@ void main() {
       expect(harness.moves, [(2, 3)]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e06: disposing the list during a drag reports no '
-      'onReorderEnd',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 20)));
-        final gesture = await _liftItem(tester, 2);
-        final harness = _harness(tester);
+    testWidgets('disposing the list during a drag reports no '
+        'onReorderEnd', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 20)));
+      final gesture = await _liftItem(tester, 2);
+      final harness = _harness(tester);
 
-        await tester.pumpWidget(_app(const SizedBox()));
-        await tester.idle();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.idle();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.starts, [2]);
-        expect(harness.ends, isEmpty);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.starts, [2]);
+      expect(harness.ends, isEmpty);
+    });
 
-    testWidgets('fo06_03/us05/fr01/e01: a second pointer on a handle takes the handle drag '
+    testWidgets('a second pointer on a handle takes the handle drag '
         'over and ends it with one onReorderEnd, in the microtask after its '
         'down', (tester) async {
       final controller = ReorderableItemsController();
@@ -8185,7 +7998,7 @@ void main() {
     });
 
     final firstReleases = ValueVariant<String>({'up', 'cancel'});
-    testWidgets('fo06_03/us05/fr01/e01: with long-press dragging too, a second pointer on a '
+    testWidgets('with long-press dragging too, a second pointer on a '
         'handle takes the first one over, and releasing the first pointer '
         'afterward raises no exception, with one onReorderEnd', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20, handles: true)));
@@ -8214,7 +8027,7 @@ void main() {
       expect(harness.ends, [2]);
     }, variant: firstReleases);
 
-    testWidgets('fo06_03/us05/fr01/e01: a second handle drag ends the first one before it '
+    testWidgets('a second handle drag ends the first one before it '
         'starts', (tester) async {
       await tester.pumpWidget(
         _app(const _Harness(count: 20, handles: true, longPressDrag: false)),
@@ -8234,7 +8047,7 @@ void main() {
       expect(harness.ends, hasLength(2));
     });
 
-    testWidgets('fo06_03/us05/fr01/e01: a pointer cancel on a handle drag ends it with one '
+    testWidgets('a pointer cancel on a handle drag ends it with one '
         'onReorderEnd', (tester) async {
       await tester.pumpWidget(
         _app(const _Harness(count: 20, handles: true, longPressDrag: false)),
@@ -8248,7 +8061,7 @@ void main() {
       expect(_harness(tester).ends, [2]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: an app that calls removeItem from the onReorderEnd of '
+    testWidgets('an app that calls removeItem from the onReorderEnd of '
         "a second pointer's takeover fails no assert", (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -8271,7 +8084,7 @@ void main() {
       expect(harness.ids.take(3), [1, 2, 3]);
     });
 
-    testWidgets('fo06_03/us05/fr04/e06: an app that calls removeItem from the onReorderEnd of '
+    testWidgets('an app that calls removeItem from the onReorderEnd of '
         'a pointer cancel fails no assert', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -8296,7 +8109,7 @@ void main() {
       'zero settle duration',
       'release before the second tick',
     });
-    testWidgets('fo06_03/us05/fr04/e06 (R52): a drop whose settle ends inside its pointer-up '
+    testWidgets('a drop whose settle ends inside its pointer-up '
         'reports onReorderEnd before onReorderItem, and the next drag still '
         'ends with its own onReorderEnd', (tester) async {
       final zero = quickDrops.currentValue == 'zero settle duration';
@@ -8336,121 +8149,113 @@ void main() {
       expect(harness.events.skip(3), ['start 2', 'end 2', 'move 1 2']);
     }, variant: quickDrops);
 
-    testWidgets(
-      'fo06_03/us05/fr01 (D7): under a zero settle duration a drag reflows its '
-      'neighbors at once and reports no error',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(const _Harness(count: 5), theme: _normalTheme(Duration.zero)),
-        );
-        final gesture = await _liftItem(tester, 0);
-        await _dragPastNeighbor(tester, gesture);
+    testWidgets('under a zero settle duration a drag reflows its '
+        'neighbors at once and reports no error', (tester) async {
+      await tester.pumpWidget(
+        _app(const _Harness(count: 5), theme: _normalTheme(Duration.zero)),
+      );
+      final gesture = await _liftItem(tester, 0);
+      await _dragPastNeighbor(tester, gesture);
 
-        expect(tester.takeException(), isNull);
-        expect(_top(tester, 1), 0);
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).moves, [(0, 1)]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_top(tester, 1), 0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).moves, [(0, 1)]);
+    });
 
-    testWidgets(
-      'matrix I01xT03 (R52): a mouse drag whose down and slop land before '
-      'the next frame, while a drop settles, completes the drop and lifts '
-      'the new item',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
-        final harness = _harness(tester);
-        final first = await _grabHandle(tester, 0);
-        await _dragPastNeighbor(tester, first);
-        await tester.pumpAndSettle();
-        await first.up();
-        await tester.pump();
-        expect(harness.moves, isEmpty);
-        expect(harness.ends, hasLength(1));
+    testWidgets('a mouse drag whose down and slop land before '
+        'the next frame, while a drop settles, completes the drop and lifts '
+        'the new item', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
+      final harness = _harness(tester);
+      final first = await _grabHandle(tester, 0);
+      await _dragPastNeighbor(tester, first);
+      await tester.pumpAndSettle();
+      await first.up();
+      await tester.pump();
+      expect(harness.moves, isEmpty);
+      expect(harness.ends, hasLength(1));
 
-        // No frame runs between the down, which completes the drop, and
-        // the move past the mouse's 1 px slop.
-        final second = await tester.startGesture(
-          tester.getCenter(find.byKey(const ValueKey('handle 3'))),
-          kind: PointerDeviceKind.mouse,
-        );
-        await second.moveBy(const Offset(0, 20));
+      // No frame runs between the down, which completes the drop, and
+      // the move past the mouse's 1 px slop.
+      final second = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('handle 3'))),
+        kind: PointerDeviceKind.mouse,
+      );
+      await second.moveBy(const Offset(0, 20));
 
-        expect(harness.moves, [(0, 1)]);
-        expect(harness.starts, [0, 3]);
-        expect(harness.ends, hasLength(1));
-        await tester.pump();
-        expect(harness.ends, hasLength(1));
-        await second.up();
-        await tester.pumpAndSettle();
-        expect(harness.ends, hasLength(2));
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(harness.moves, [(0, 1)]);
+      expect(harness.starts, [0, 3]);
+      expect(harness.ends, hasLength(1));
+      await tester.pump();
+      expect(harness.ends, hasLength(1));
+      await second.up();
+      await tester.pumpAndSettle();
+      expect(harness.ends, hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   group('ReorderableListViewLayout drag ends', dragEndsTests);
 
   void sameCountDragTests() {
-    testWidgets(
-      'fo06_03/us05/fr03/e06: a same-count change that moves the dragged item to a '
-      'built slot cancels the drag after the frame, with one onReorderEnd '
-      'at its start index, no onReorderItem, and its State kept',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 20)));
-        final gesture = await _liftItem(tester, 3);
-        final harness = _harness(tester);
-        final state = _itemState(tester, 3);
+    testWidgets('a same-count change that moves the dragged item to a '
+        'built slot cancels the drag after the frame, with one onReorderEnd '
+        'at its start index, no onReorderItem, and its State kept', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 20)));
+      final gesture = await _liftItem(tester, 3);
+      final harness = _harness(tester);
+      final state = _itemState(tester, 3);
 
-        harness.moveData(3, 7);
-        expect(harness.ends, isEmpty);
-        await tester.pump();
-        expect(harness.ends, [3]);
-        await tester.pump();
-        expect(_itemState(tester, 3), same(state));
-        expect(state.widget.index, 7);
-        await gesture.moveBy(const Offset(0, 100));
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      harness.moveData(3, 7);
+      expect(harness.ends, isEmpty);
+      await tester.pump();
+      expect(harness.ends, [3]);
+      await tester.pump();
+      expect(_itemState(tester, 3), same(state));
+      expect(state.widget.index, 7);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [3]);
-        expect(harness.moves, isEmpty);
-        expect(harness.ids.take(8), [0, 1, 2, 4, 5, 6, 7, 3]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [3]);
+      expect(harness.moves, isEmpty);
+      expect(harness.ids.take(8), [0, 1, 2, 4, 5, 6, 7, 3]);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr01/e07: a same-count change that moves the unfocused dragged '
-      'item to a slot the frame does not build cancels the drag with no '
-      'error, and the item loses its State, never kept alive',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 400)));
-        final gesture = await _liftItem(tester, 3);
-        final harness = _harness(tester);
-        final state = _itemState(tester, 3);
+    testWidgets('a same-count change that moves the unfocused dragged '
+        'item to a slot the frame does not build cancels the drag with no '
+        'error, and the item loses its State, never kept alive', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 400)));
+      final gesture = await _liftItem(tester, 3);
+      final harness = _harness(tester);
+      final state = _itemState(tester, 3);
 
-        harness.moveData(3, 300);
-        await tester.pump();
-        expect(harness.ends, [3]);
-        await tester.pump();
-        expect(state.mounted, isFalse);
-        await gesture.moveBy(const Offset(0, 100));
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      harness.moveData(3, 300);
+      await tester.pump();
+      expect(harness.ends, [3]);
+      await tester.pump();
+      expect(state.mounted, isFalse);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [3]);
-        expect(harness.moves, isEmpty);
-        expect(harness.ids[300], 3);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [3]);
+      expect(harness.moves, isEmpty);
+      expect(harness.ids[300], 3);
+    });
 
-    testWidgets('fo06_03/us05/fr04/e06: a same-count change that moves a dropped item while it '
+    testWidgets('a same-count change that moves a dropped item while it '
         'settles ends the drop with no onReorderItem and no second '
         'onReorderEnd, and the item keeps its State', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
@@ -8484,33 +8289,32 @@ void main() {
       expect(harness.ids[7], 3);
     });
 
-    testWidgets(
-      "fo06_03/us05/fr04/e12: a same-count change that replaces the dragged item's "
-      'key cancels the drag after the frame, and the item leaves',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 20)));
-        final gesture = await _liftItem(tester, 3);
-        final harness = _harness(tester);
-        final state = _itemState(tester, 3);
+    testWidgets("a same-count change that replaces the dragged item's "
+        'key cancels the drag after the frame, and the item leaves', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 20)));
+      final gesture = await _liftItem(tester, 3);
+      final harness = _harness(tester);
+      final state = _itemState(tester, 3);
 
-        harness.replaceData(3, 99);
-        await tester.pump();
-        expect(harness.ends, [3]);
-        await tester.pump();
-        expect(state.mounted, isFalse);
-        await gesture.moveBy(const Offset(0, 100));
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      harness.replaceData(3, 99);
+      await tester.pump();
+      expect(harness.ends, [3]);
+      await tester.pump();
+      expect(state.mounted, isFalse);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [3]);
-        expect(harness.moves, isEmpty);
-        expect(harness.ids.take(5), [0, 1, 2, 99, 4]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [3]);
+      expect(harness.moves, isEmpty);
+      expect(harness.ids.take(5), [0, 1, 2, 99, 4]);
+    });
 
-    testWidgets('fo06_03/us05/fr01/e07: a same-count change that moves only other items keeps '
+    testWidgets('a same-count change that moves only other items keeps '
         'the drag', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
       final gesture = await _liftItem(tester, 3);
@@ -8529,32 +8333,31 @@ void main() {
       expect(harness.ids[harness.moves.single.$2], 3);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr01/e07: the dragged-key check costs one itemBuilder call per '
-      'build while an item is lifted, and none on an idle frame',
-      (tester) async {
-        var builds = 0;
-        await tester.pumpWidget(
-          _app(_Harness(count: 20, onItemBuild: (_) => builds += 1)),
-        );
-        final gesture = await _liftItem(tester, 3);
+    testWidgets('the dragged-key check costs one itemBuilder call per '
+        'build while an item is lifted, and none on an idle frame', (
+      tester,
+    ) async {
+      var builds = 0;
+      await tester.pumpWidget(
+        _app(_Harness(count: 20, onItemBuild: (_) => builds += 1)),
+      );
+      final gesture = await _liftItem(tester, 3);
 
-        builds = 0;
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(builds, 0);
-        await gesture.moveBy(const Offset(0, 5));
-        await tester.pump();
-        final update = builds;
-        builds = 0;
-        _harness(tester).moveData(15, 16);
-        await tester.pump();
-        expect(builds - update, 1);
-        await gesture.up();
-        await tester.pumpAndSettle();
+      builds = 0;
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(builds, 0);
+      await gesture.moveBy(const Offset(0, 5));
+      await tester.pump();
+      final update = builds;
+      builds = 0;
+      _harness(tester).moveData(15, 16);
+      await tester.pump();
+      expect(builds - update, 1);
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+    });
   }
 
   group(
@@ -8563,7 +8366,7 @@ void main() {
   );
 
   group('ReorderableListViewLayout items framed by key', () {
-    testWidgets('fo06_03/us05/fr05/e12: two items moved in one turn to slots the frame does not '
+    testWidgets('two items moved in one turn to slots the frame does not '
         'build, a focused one and one the app keeps alive, both keep their '
         'State', (tester) async {
       final controller = ReorderableItemsController();
@@ -8594,7 +8397,7 @@ void main() {
       expect(focusedState.expanded, isTrue);
     });
 
-    testWidgets('fo06_03/inv35: under each extent, none, itemExtent, itemExtentBuilder, and '
+    testWidgets('under each extent, none, itemExtent, itemExtentBuilder, and '
         'prototypeItem, the list lays every slot out at that extent and a '
         'focused item a raw move takes far keeps its State', (tester) async {
       final harnesses = [
@@ -8633,7 +8436,7 @@ void main() {
       }
     });
 
-    testWidgets('fo06_03/us05/fr05/e05: an unfocused item the app keeps alive keeps its State '
+    testWidgets('an unfocused item the app keeps alive keeps its State '
         'through a moveItem to a slot the frame does not build: its keep-alive '
         'follows it to its new slot', (tester) async {
       final controller = ReorderableItemsController();
@@ -8662,7 +8465,7 @@ void main() {
   });
 
   void parkedItemTests() {
-    testWidgets('fo06_03/us05/fr04/e17: a node that takes focus while a focused item waits off '
+    testWidgets('a node that takes focus while a focused item waits off '
         'screen ends its park, so the item, never laid out, leaves with its '
         'State', (tester) async {
       final controller = ReorderableItemsController();
@@ -8698,7 +8501,7 @@ void main() {
       'horizontal',
       'right-to-left',
     });
-    testWidgets('fo06_03/us05/fr04/e17: a focused item the app takes out and puts back far down '
+    testWidgets('a focused item the app takes out and puts back far down '
         'keeps its State and focus off screen under a fixed, built, or '
         'prototype extent, and on a reversed, horizontal, or right-to-left '
         'list', (tester) async {
@@ -8738,7 +8541,7 @@ void main() {
       expect(_builtInView(tester, 0), isTrue);
     }, variant: shapes);
 
-    testWidgets('fo06_03/us05/fr04/e17: an insertItem before an item that waits off screen '
+    testWidgets('an insertItem before an item that waits off screen '
         'carries its kept-alive State to its new index, until the reach gives '
         'up and hands focus on', (tester) async {
       final controller = ReorderableItemsController();
@@ -8766,7 +8569,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 900');
     });
 
-    testWidgets('fo06_03/us05/fr04/e17: a focused item the app takes out and puts back far '
+    testWidgets('a focused item the app takes out and puts back far '
         'down waits off screen with its State and the node that holds focus, '
         'then shows on screen', (tester) async {
       final controller = ReorderableItemsController();
@@ -8792,7 +8595,7 @@ void main() {
       expect(_builtInView(tester, 0), isTrue);
     });
 
-    testWidgets('fo06_03/us05/s04: on a lazy list whose unbuilt items run taller than the '
+    testWidgets('on a lazy list whose unbuilt items run taller than the '
         'built ones, Alt+End moves the focused item to the last slot with its '
         'State and focus, and shows it', (tester) async {
       final position = await _pumpScrolled(
@@ -8817,44 +8620,43 @@ void main() {
       expect(_builtInView(tester, 105), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e12: an item-count change with no call while a focused '
-      'item waits off screen for its slot ends its State and hands focus '
-      'on, and with the app index follows the item by its key',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(_Harness(count: 200, itemsController: controller)),
-        );
-        final state = _itemState(tester, 0);
-        await _focusItem(tester, 0);
-        _harness(tester)
-          ..remove(0)
-          ..insert(199, 0);
-        await tester.pump();
+    testWidgets('an item-count change with no call while a focused '
+        'item waits off screen for its slot ends its State and hands focus '
+        'on, and with the app index follows the item by its key', (
+      tester,
+    ) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 200, itemsController: controller)),
+      );
+      final state = _itemState(tester, 0);
+      await _focusItem(tester, 0);
+      _harness(tester)
+        ..remove(0)
+        ..insert(199, 0);
+      await tester.pump();
+      expect(_statesOf(tester, 0), [same(state)]);
+
+      _harness(tester).removeData(5);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      if (_appIndex) {
+        // Rerun with the app's index: the count change ends no follow, so
+        // the item shows at its slot with its State and focus.
         expect(_statesOf(tester, 0), [same(state)]);
-
-        _harness(tester).removeData(5);
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        if (_appIndex) {
-          // Rerun with the app's index: the count change ends no follow
-          // (R25), so the item shows at its slot with its State and focus.
-          expect(_statesOf(tester, 0), [same(state)]);
-          expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 0');
-          expect(_builtInView(tester, 0), isTrue);
-          return;
-        }
-        expect(state.mounted, isFalse);
-        final primary = FocusManager.instance.primaryFocus;
-        expect(primary?.debugLabel, startsWith('item '));
-        expect(primary?.debugLabel, isNot('item 0'));
-      },
-    );
+        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 0');
+        expect(_builtInView(tester, 0), isTrue);
+        return;
+      }
+      expect(state.mounted, isFalse);
+      final primary = FocusManager.instance.primaryFocus;
+      expect(primary?.debugLabel, startsWith('item '));
+      expect(primary?.debugLabel, isNot('item 0'));
+    });
 
     testWidgets(
-      'fo06_03/us05/fr04/e17: a moveItem of the item that waits off screen keeps it '
+      'a moveItem of the item that waits off screen keeps it '
       'alive for its new slot, with its State and focus, and shows it there',
       (tester) async {
         final controller = ReorderableItemsController();
@@ -8903,54 +8705,47 @@ void main() {
 
     // A move to the end: by Alt+End, or by the "Move to the end" action.
     final endMove = ValueVariant<String>({'Alt+End', 'Move to the end'});
-    testWidgets(
-      'fo06_03/us05/fr03/e01: a focus the app moves to another item in '
-      'onReorderItem of a move to the end stays where the app put it, in '
-      'view, and the list never scrolls',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final moves = <double>[];
-        await pumpFocused(tester, moves);
-        final other = _itemState(tester, 110).node;
-        _harness(tester).onMove = (_, _) => other.requestFocus();
+    testWidgets('a focus the app moves to another item in '
+        'onReorderItem of a move to the end stays where the app put it, in '
+        'view, and the list never scrolls', (tester) async {
+      final handle = tester.ensureSemantics();
+      final moves = <double>[];
+      await pumpFocused(tester, moves);
+      final other = _itemState(tester, 110).node;
+      _harness(tester).onMove = (_, _) => other.requestFocus();
 
-        if (endMove.currentValue == 'Alt+End') {
-          await _alt(tester, LogicalKeyboardKey.end);
-        } else {
-          await _moveAction(tester, 105, 'Move to the end');
-        }
+      if (endMove.currentValue == 'Alt+End') {
+        await _alt(tester, LogicalKeyboardKey.end);
+      } else {
+        await _moveAction(tester, 105, 'Move to the end');
+      }
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids.last, 105);
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(_builtInView(tester, 110), isTrue);
-        expect(moves, isEmpty);
-        handle.dispose();
-      },
-      variant: endMove,
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids.last, 105);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(_builtInView(tester, 110), isTrue);
+      expect(moves, isEmpty);
+      handle.dispose();
+    }, variant: endMove);
 
-    testWidgets(
-      'fo06_03/us05/fr03/e01: a focus the app moves to another item in '
-      'onReorderItem of Alt+Home stays where the app put it, in view, and '
-      'the list never scrolls',
-      (tester) async {
-        final moves = <double>[];
-        await pumpFocused(tester, moves);
-        final other = _itemState(tester, 110).node;
-        _harness(tester).onMove = (_, _) => other.requestFocus();
+    testWidgets('a focus the app moves to another item in '
+        'onReorderItem of Alt+Home stays where the app put it, in view, and '
+        'the list never scrolls', (tester) async {
+      final moves = <double>[];
+      await pumpFocused(tester, moves);
+      final other = _itemState(tester, 110).node;
+      _harness(tester).onMove = (_, _) => other.requestFocus();
 
-        await _alt(tester, LogicalKeyboardKey.home);
+      await _alt(tester, LogicalKeyboardKey.home);
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids.first, 105);
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(_builtInView(tester, 110), isTrue);
-        expect(moves, isEmpty);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids.first, 105);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(_builtInView(tester, 110), isTrue);
+      expect(moves, isEmpty);
+    });
 
-    testWidgets('fo06_03/us05/fr03/e02: the scroll offset read in onReorderItem of Alt+End has '
+    testWidgets('the scroll offset read in onReorderItem of Alt+End has '
         "not moved; the list jumps to the end at the next frame's start and "
         'keeps the item State and focus', (tester) async {
       final moves = <double>[];
@@ -8973,109 +8768,105 @@ void main() {
       expect(_builtInView(tester, 105), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/inv32: the scroll offset read right after a '
-      "far moveItem has not moved; the probe moves it at the next frame's "
-      'start, before that frame builds, and the landing reveal then '
-      "corrects it to the least scroll at the following frame's start",
-      (tester) async {
-        double? atBuild;
-        var armed = false;
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            // The first build of an item inside the list, past the body's
-            // own reads of the data.
-            onItemBuild: (context) {
-              final pixels = Scrollable.maybeOf(context)?.position.pixels;
-              if (armed && pixels != null) atBuild ??= pixels;
-            },
-          ),
-        );
-        await _focusItem(tester, 100);
-        armed = true;
+    testWidgets('the scroll offset read right after a '
+        "far moveItem has not moved; the probe moves it at the next frame's "
+        'start, before that frame builds, and the landing reveal then '
+        "corrects it to the least scroll at the following frame's start", (
+      tester,
+    ) async {
+      double? atBuild;
+      var armed = false;
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          // The first build of an item inside the list, past the body's
+          // own reads of the data.
+          onItemBuild: (context) {
+            final pixels = Scrollable.maybeOf(context)?.position.pixels;
+            if (armed && pixels != null) atBuild ??= pixels;
+          },
+        ),
+      );
+      await _focusItem(tester, 100);
+      armed = true;
 
-        _harness(tester).move(100, 150);
-        expect(position.pixels, 4000);
-        await tester.pump();
+      _harness(tester).move(100, 150);
+      expect(position.pixels, 4000);
+      await tester.pump();
 
-        // The probe's plain-edge jump moves the list before the frame
-        // builds slot 150, landing at its leading edge, 6000 (D29, G5): the
-        // build sees it there, not at 4000. The landing reveal then commits
-        // at the following frame's start, clamping to the least scroll
-        // from 4000, the trailing edge, so the offset read after that frame
-        // has moved again, past where the build saw it.
-        expect(atBuild, 6000.0);
-        // R56: the list commits its scroll at the next frame's start
-        // (D13 frame shift).
-        await tester.pump();
-        expect(position.pixels, 5760.0);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(_builtInView(tester, 100), isTrue);
-      },
-    );
+      // The probe's plain-edge jump moves the list before the frame
+      // builds slot 150, landing at its leading edge, 6000: the
+      // build sees it there, not at 4000. The landing reveal then commits
+      // at the following frame's start, clamping to the least scroll
+      // from 4000, the trailing edge, so the offset read after that frame
+      // has moved again, past where the build saw it.
+      expect(atBuild, 6000.0);
+      // The list commits its scroll at the next frame's start.
+      await tester.pump();
+      expect(position.pixels, 5760.0);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_builtInView(tester, 100), isTrue);
+    });
   });
 
   group('ReorderableListViewLayout handoff away from the laid-out items', () {
-    testWidgets(
-      'fo06_03/us05/fr04/e04: when the app takes a moved item out before the frame '
-      'whose jump would reach its slot, the list reaches toward the gap and '
-      'hands focus to an item laid out there, so focus is never lost',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-          offset: 4200,
-        );
-        await _focusItem(tester, 105);
+    testWidgets('when the app takes a moved item out before the frame '
+        'whose jump would reach its slot, the list reaches toward the gap and '
+        'hands focus to an item laid out there, so focus is never lost', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 4200,
+      );
+      await _focusItem(tester, 105);
 
-        await _altNow(tester, LogicalKeyboardKey.end);
-        _harness(tester).remove(199);
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.end);
+      _harness(tester).remove(199);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids.contains(105), isFalse);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 199');
-        expect(_builtInView(tester, 199), isTrue);
-        expect(position.pixels, greaterThan(4200));
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids.contains(105), isFalse);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 199');
+      expect(_builtInView(tester, 199), isTrue);
+      expect(position.pixels, greaterThan(4200));
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04: an item the app keeps alive off screen beside the gap '
-      'of a removed focused item is never the handoff target: the list '
-      'reaches the gap and focus goes to an item laid out there',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            itemsController: ReorderableItemsController(),
-            keepAliveIds: const {30, 31},
-          ),
-          offset: 1100,
-        );
-        await _focusItem(tester, 31);
-        position.jumpTo(4000);
-        await tester.pump();
-        expect(_laidOut(tester).first, greaterThan(31));
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 31');
+    testWidgets('an item the app keeps alive off screen beside the gap '
+        'of a removed focused item is never the handoff target: the list '
+        'reaches the gap and focus goes to an item laid out there', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          keepAliveIds: const {30, 31},
+        ),
+        offset: 1100,
+      );
+      await _focusItem(tester, 31);
+      position.jumpTo(4000);
+      await tester.pump();
+      expect(_laidOut(tester).first, greaterThan(31));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 31');
 
-        _harness(tester).remove(31);
-        await tester.pumpAndSettle();
+      _harness(tester).remove(31);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 32');
-        final laid = _laidOut(tester);
-        expect(laid.first, lessThanOrEqualTo(31));
-        expect(laid.last, greaterThanOrEqualTo(31));
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 32');
+      final laid = _laidOut(tester);
+      expect(laid.first, lessThanOrEqualTo(31));
+      expect(laid.last, greaterThanOrEqualTo(31));
+    });
 
-    testWidgets('fo06_03/us05/fr04/e04: when the reach toward the gap gives up, focus goes to '
+    testWidgets('when the reach toward the gap gives up, focus goes to '
         'the laid-out item nearest the gap, on a list with no Tab stop of its '
         'own', (tester) async {
       final position = await _pumpScrolled(
@@ -9108,7 +8899,7 @@ void main() {
   });
 
   group('ReorderableListViewLayout reorders the app makes alone', () {
-    testWidgets('fo06_03/us05/fr05/e13: an item the app keeps alive follows a reorder of its '
+    testWidgets('an item the app keeps alive follows a reorder of its '
         'data with no call to a slot the frame does not build', (tester) async {
       final position = await _pumpScrolled(
         tester,
@@ -9127,52 +8918,48 @@ void main() {
       expect(_builtInView(tester, 103), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr01/input-output: an app index past the data counts as no '
-      'answer, with no error',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
-        final harness = _harness(tester)..answer = (key) => 1000;
-        final state = _itemState(tester, 104);
+    testWidgets('an app index past the data counts as no '
+        'answer, with no error', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
+      final harness = _harness(tester)..answer = (key) => 1000;
+      final state = _itemState(tester, 104);
 
-        harness.moveData(103, 600);
-        await tester.pumpAndSettle();
+      harness.moveData(103, 600);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 104), [same(state)]);
-        expect(_statesOf(tester, 103), isEmpty);
-        expect(position.pixels, 4000);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 104), [same(state)]);
+      expect(_statesOf(tester, 103), isEmpty);
+      expect(position.pixels, 4000);
+    });
 
-    testWidgets(
-      'fo06_03/inv35: an item the app keeps alive off screen, shifted by an '
-      'insertItem, moves in place by the app index and keeps its State',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 1000,
-            appIndex: true,
-            itemsController: ReorderableItemsController(),
-            keepAliveIds: const {5},
-          ),
-        );
-        final state = _itemState(tester, 5);
+    testWidgets('an item the app keeps alive off screen, shifted by an '
+        'insertItem, moves in place by the app index and keeps its State', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 1000,
+          appIndex: true,
+          itemsController: ReorderableItemsController(),
+          keepAliveIds: const {5},
+        ),
+      );
+      final state = _itemState(tester, 5);
 
-        _harness(tester).insert(0, 5000);
-        await tester.pumpAndSettle();
-        position.jumpTo(0);
-        await tester.pumpAndSettle();
+      _harness(tester).insert(0, 5000);
+      await tester.pumpAndSettle();
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids[6], 5);
-        expect(_statesOf(tester, 5), [same(state)]);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids[6], 5);
+      expect(_statesOf(tester, 5), [same(state)]);
+    });
 
     /// Pumps [harness] scrolled to [offset], focuses item [id] unless
     /// [focus] is false, and returns its State and the list's position.
@@ -9193,7 +8980,7 @@ void main() {
     // and the list reaches the slot over several frames.
     final taller = {for (var id = 300; id < 1000; id += 1) id: 120.0};
 
-    testWidgets('fo06_03/us05/fr05/e13 and fo06_03/us05/fr04/e19: with no callback, a focused item the '
+    testWidgets('with no callback, a focused item the '
         'app moves in its data with no call to a slot the frame does not build '
         'loses its State, and focus moves to the next item', (tester) async {
       final (state, position) = await pumpItem(
@@ -9211,7 +8998,7 @@ void main() {
     });
 
     final farTargets = ValueVariant<int>({600, 5, 999});
-    testWidgets('fo06_03/us05/fr05/e13 and fo06_03/us05/fr03/e11: a focused item the app moves in its '
+    testWidgets('a focused item the app moves in its '
         'data with no call to a slot the frame does not build keeps its State '
         'and focus, shows one frame after the build that learns of it, and '
         'stays alive once scrolled out of view', (tester) async {
@@ -9241,28 +9028,27 @@ void main() {
       expect(_builtInView(tester, 103), isFalse);
     }, variant: farTargets);
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13: a focused item the app moves to a laid-out slot out of '
-      'view keeps its State and focus, and the list reveals it',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
+    testWidgets('a focused item the app moves to a laid-out slot out of '
+        'view keeps its State and focus, and the list reveals it', (
+      tester,
+    ) async {
+      final (state, position) = await pumpItem(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
 
-        _harness(tester).moveData(103, 111);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 111);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).moves, isEmpty);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-        expect(position.pixels, 4180);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).moves, isEmpty);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+      expect(position.pixels, 4180);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e13: a focused item the app moves within the viewport keeps '
+    testWidgets('a focused item the app moves within the viewport keeps '
         'its State and focus, and the list does not scroll', (tester) async {
       final (state, position) = await pumpItem(
         tester,
@@ -9278,24 +9064,23 @@ void main() {
       expect(position.pixels, 4000);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13: an item that does not hold focus, moved by the app to '
-      'a slot the frame does not build, is never kept alive or followed',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-          focus: false,
-        );
+    testWidgets('an item that does not hold focus, moved by the app to '
+        'a slot the frame does not build, is never kept alive or followed', (
+      tester,
+    ) async {
+      final (state, position) = await pumpItem(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+        focus: false,
+      );
 
-        _harness(tester).moveData(103, 600);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 600);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        expect(position.pixels, 4000);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      expect(position.pixels, 4000);
+    });
 
     // The dragged item: focused or not, to a slot the frame does not build
     // or to a laid-out one out of view; unfocused, and kept alive by the app.
@@ -9305,91 +9090,87 @@ void main() {
       (false, 600, false),
       (false, 600, true),
     });
-    testWidgets(
-      'fo06_03/us05/fr01/e07 and fo06_03/us05/fr03/e06: the app moves the dragged item in its '
-      'data with no call: the drag ends with one onReorderEnd, and a focused '
-      'item keeps its State and focus and shows once the proxy lets it go',
-      (tester) async {
-        final (focused, to, keptAlive) = dragged.currentValue!;
-        final (state, position) = await pumpItem(
-          tester,
-          _Harness(
-            count: 1000,
-            appIndex: true,
-            keepAliveIds: keptAlive ? const {103} : null,
-          ),
-          focus: focused,
-        );
-        final gesture = await _liftItem(tester, 103);
-        final harness = _harness(tester)..moveData(103, to);
-        await tester.pump();
-        expect(harness.ends, [103]);
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+    testWidgets('the app moves the dragged item in its '
+        'data with no call: the drag ends with one onReorderEnd, and a focused '
+        'item keeps its State and focus and shows once the proxy lets it go', (
+      tester,
+    ) async {
+      final (focused, to, keptAlive) = dragged.currentValue!;
+      final (state, position) = await pumpItem(
+        tester,
+        _Harness(
+          count: 1000,
+          appIndex: true,
+          keepAliveIds: keptAlive ? const {103} : null,
+        ),
+        focus: focused,
+      );
+      final gesture = await _liftItem(tester, 103);
+      final harness = _harness(tester)..moveData(103, to);
+      await tester.pump();
+      expect(harness.ends, [103]);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [103]);
-        expect(harness.moves, isEmpty);
-        if (!focused) {
-          // Never parked or followed. The lifted item stays in its slot
-          // (R49), so the app's own keep-alive keeps it (L4 closed).
-          expect(state.mounted, keptAlive);
-          expect(position.pixels, 4000);
-          return;
-        }
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-      variant: dragged,
-    );
-
-    testWidgets(
-      'fo06_03/us05/fr05/e13: a focus the app moves to another item in the turn of '
-      'its reorder stays, and the moved item is neither kept nor followed',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
-        final other = _itemState(tester, 105).node;
-
-        _harness(tester).moveData(103, 600);
-        other.requestFocus();
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        expect(FocusManager.instance.primaryFocus, same(other));
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [103]);
+      expect(harness.moves, isEmpty);
+      if (!focused) {
+        // Never parked or followed. The lifted item stays in its slot, so
+        // the app's own keep-alive keeps it.
+        expect(state.mounted, keptAlive);
         expect(position.pixels, 4000);
-      },
-    );
+        return;
+      }
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    }, variant: dragged);
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13: a focus the app moves to another item after the build '
-      "that books the jump, before the next frame's start, skips the jump",
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
-        final other = _itemState(tester, 105).node;
+    testWidgets('a focus the app moves to another item in the turn of '
+        'its reorder stays, and the moved item is neither kept nor followed', (
+      tester,
+    ) async {
+      final (state, position) = await pumpItem(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
+      final other = _itemState(tester, 105).node;
 
-        _harness(tester).moveData(103, 600);
-        await tester.pump();
-        expect(_statesOf(tester, 103), [same(state)]);
-        other.requestFocus();
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 600);
+      other.requestFocus();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(position.pixels, 4000);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(position.pixels, 4000);
+    });
+
+    testWidgets('a focus the app moves to another item after the build '
+        "that books the jump, before the next frame's start, skips the jump", (
+      tester,
+    ) async {
+      final (state, position) = await pumpItem(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
+      final other = _itemState(tester, 105).node;
+
+      _harness(tester).moveData(103, 600);
+      await tester.pump();
+      expect(_statesOf(tester, 103), [same(state)]);
+      other.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(position.pixels, 4000);
+    });
 
     final answers = ValueVariant<int?>({null, 1000, -1});
-    testWidgets('fo06_03/us05/fr05/e13: a null app answer for the focused item, or one outside '
+    testWidgets('a null app answer for the focused item, or one outside '
         'the data, counts as no move, as with no callback', (tester) async {
       final answer = answers.currentValue;
       final (state, position) = await pumpItem(
@@ -9416,53 +9197,50 @@ void main() {
       (600, 300),
       (105, 101),
     });
-    testWidgets(
-      'fo06_03/inv35: a reorder with an insertItem in the same turn reads where '
-      'the calls put the focused item, which keeps its State and shows',
-      (tester) async {
-        final (to, insertAt) = withInsert.currentValue!;
-        final (state, _) = await pumpItem(
-          tester,
-          _Harness(
-            count: 1000,
-            appIndex: true,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
+    testWidgets('a reorder with an insertItem in the same turn reads where '
+        'the calls put the focused item, which keeps its State and shows', (
+      tester,
+    ) async {
+      final (to, insertAt) = withInsert.currentValue!;
+      final (state, _) = await pumpItem(
+        tester,
+        _Harness(
+          count: 1000,
+          appIndex: true,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
 
-        _harness(tester)
-          ..moveData(103, to)
-          ..insert(insertAt, 5000);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..moveData(103, to)
+        ..insert(insertAt, 5000);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-      variant: withInsert,
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    }, variant: withInsert);
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13: on a lazy extent whose unbuilt items run taller, a '
-      'focused item moved to a middle slot keeps its State and shows',
-      (tester) async {
-        final (state, _) = await pumpItem(
-          tester,
-          _Harness(count: 1000, appIndex: true, heights: taller),
-        );
+    testWidgets('on a lazy extent whose unbuilt items run taller, a '
+        'focused item moved to a middle slot keeps its State and shows', (
+      tester,
+    ) async {
+      final (state, _) = await pumpItem(
+        tester,
+        _Harness(count: 1000, appIndex: true, heights: taller),
+      );
 
-        _harness(tester).moveData(103, 800);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 800);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e13: on a lazy extent whose unbuilt items run taller, a '
+    testWidgets('on a lazy extent whose unbuilt items run taller, a '
         'focused item moved to the last slot is reached by an exact jump to '
         'the end and settles within 20 frames', (tester) async {
       final (state, position) = await pumpItem(
@@ -9491,58 +9269,53 @@ void main() {
     // The first reorder's slot lies where the jump lands; the later one is
     // far, past the taller items, or near.
     final again = ValueVariant<int>({800, 105});
-    testWidgets(
-      'fo06_03/us05/fr05/e13: a later reorder of the item kept alive off screen aims '
-      'the follow at its newest slot, with its State and focus',
-      (tester) async {
-        final to = again.currentValue!;
-        final (state, _) = await pumpItem(
-          tester,
-          _Harness(count: 1000, appIndex: true, heights: taller),
-        );
+    testWidgets('a later reorder of the item kept alive off screen aims '
+        'the follow at its newest slot, with its State and focus', (
+      tester,
+    ) async {
+      final to = again.currentValue!;
+      final (state, _) = await pumpItem(
+        tester,
+        _Harness(count: 1000, appIndex: true, heights: taller),
+      );
 
-        _harness(tester).moveData(103, 200);
-        await tester.pump();
-        expect(_statesOf(tester, 103), [same(state)]);
-        _harness(tester).moveData(200, to);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 200);
+      await tester.pump();
+      expect(_statesOf(tester, 103), [same(state)]);
+      _harness(tester).moveData(200, to);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids[to], 103);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-      variant: again,
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids[to], 103);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    }, variant: again);
 
-    testWidgets(
-      'fo06_03/inv32: a reorder of the item the list reaches for re-aims the '
-      'reach, and the item keeps its State and focus',
-      (tester) async {
-        final (state, _) = await pumpItem(
-          tester,
-          _Harness(count: 1000, appIndex: true, heights: taller),
-        );
+    testWidgets('a reorder of the item the list reaches for re-aims the '
+        'reach, and the item keeps its State and focus', (tester) async {
+      final (state, _) = await pumpItem(
+        tester,
+        _Harness(count: 1000, appIndex: true, heights: taller),
+      );
 
-        // The jump at the next frame's start misses the taller items, so
-        // after that frame the list reaches the slot.
-        _harness(tester).moveData(103, 800);
-        await tester.pump();
-        await tester.pump();
-        expect(_builtInView(tester, 103), isFalse);
-        _harness(tester).moveData(800, 400);
-        await tester.pumpAndSettle();
+      // The jump at the next frame's start misses the taller items, so
+      // after that frame the list reaches the slot.
+      _harness(tester).moveData(103, 800);
+      await tester.pump();
+      await tester.pump();
+      expect(_builtInView(tester, 103), isFalse);
+      _harness(tester).moveData(800, 400);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids[400], 103);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids[400], 103);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    });
 
-    testWidgets('fo06_03/inv35 and fo06_03/us05/fr05/e13: an insertItem that shifts the shown '
+    testWidgets('an insertItem that shifts the shown '
         'focused item into the cache band reveals it whole', (tester) async {
       final (state, position) = await pumpItem(
         tester,
@@ -9564,29 +9337,26 @@ void main() {
       expect(_itemInView(tester, 107), isTrue);
     });
 
-    testWidgets(
-      'fo06_03/inv35: with no app index, two inserts that shift a fully shown '
-      'focused item into the cache band reveal it',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          _Harness(count: 1000, itemsController: ReorderableItemsController()),
-          id: 106,
-        );
-        final focused = FocusManager.instance.primaryFocus;
-        expect(_itemInView(tester, 106), isTrue);
+    testWidgets('with no app index, two inserts that shift a fully shown '
+        'focused item into the cache band reveal it', (tester) async {
+      final (state, position) = await pumpItem(
+        tester,
+        _Harness(count: 1000, itemsController: ReorderableItemsController()),
+        id: 106,
+      );
+      final focused = FocusManager.instance.primaryFocus;
+      expect(_itemInView(tester, 106), isTrue);
 
-        _harness(tester)
-          ..insert(101, 5000)
-          ..insert(101, 5001);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..insert(101, 5000)
+        ..insert(101, 5001);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 106), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(position.pixels, 4060);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 106), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(position.pixels, 4060);
+    });
 
     // Whether the list gets the app index, and the call that shifts.
     final outerShifts = ValueVariant<({bool appIndex, String call})>({
@@ -9594,7 +9364,7 @@ void main() {
         for (final call in ['insertItem', 'removeItem'])
           (appIndex: appIndex, call: call),
     });
-    testWidgets('fo06_03/inv35 and fo06_03/us05/fr03/e11: a call that shifts a shown focused item '
+    testWidgets('a call that shifts a shown focused item '
         'that stays whole scrolls neither the list nor the page the app '
         'scrolled the list out of', (tester) async {
       final (:appIndex, :call) = outerShifts.currentValue!;
@@ -9648,92 +9418,86 @@ void main() {
 
     // Whether the list gets the app index.
     final foldShifts = ValueVariant<bool>({false, true});
-    testWidgets(
-      'fo06_03/inv35 and fo06_03/us05/fr03/e11: calls that push a shown focused item '
-      "past the fold of the app's page scroll the page to keep it shown",
-      (tester) async {
-        final appIndex = foldShifts.currentValue!;
-        await tester.pumpWidget(
-          _app(
-            SingleChildScrollView(
-              child: _Harness(
-                count: 20,
-                shrinkWrap: true,
-                appIndex: appIndex,
-                itemsController: ReorderableItemsController(),
-              ),
+    testWidgets('calls that push a shown focused item '
+        "past the fold of the app's page scroll the page to keep it shown", (
+      tester,
+    ) async {
+      final appIndex = foldShifts.currentValue!;
+      await tester.pumpWidget(
+        _app(
+          SingleChildScrollView(
+            child: _Harness(
+              count: 20,
+              shrinkWrap: true,
+              appIndex: appIndex,
+              itemsController: ReorderableItemsController(),
             ),
           ),
-        );
-        final state = _itemState(tester, 6);
-        await _focusItem(tester, 6);
-        final pageView = find.byType(Scrollable).first;
-        final page = tester.state<ScrollableState>(pageView).position;
+        ),
+      );
+      final state = _itemState(tester, 6);
+      await _focusItem(tester, 6);
+      final pageView = find.byType(Scrollable).first;
+      final page = tester.state<ScrollableState>(pageView).position;
 
-        // Item 6 runs from 240 to 280, whole above the page's 300 px fold.
-        _harness(tester)
-          ..insert(0, 97)
-          ..insert(0, 98)
-          ..insert(0, 99);
-        await tester.pumpAndSettle();
+      // Item 6 runs from 240 to 280, whole above the page's 300 px fold.
+      _harness(tester)
+        ..insert(0, 97)
+        ..insert(0, 98)
+        ..insert(0, 99);
+      await tester.pumpAndSettle();
 
-        final view = tester.getRect(pageView);
-        final item = tester.getRect(find.byKey(const ValueKey(6)));
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 6), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(view.intersect(item), item);
-        expect(page.pixels, 100);
-      },
-      variant: foldShifts,
-    );
+      final view = tester.getRect(pageView);
+      final item = tester.getRect(find.byKey(const ValueKey(6)));
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 6), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(view.intersect(item), item);
+      expect(page.pixels, 100);
+    }, variant: foldShifts);
 
-    testWidgets(
-      'fo06_03/inv35 and fo06_03/us05/fr05/e13: with the app index, a data move of a '
-      'focused item laid out but not shown follows it silently',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
-        final focused = FocusManager.instance.primaryFocus;
-        position.jumpTo(4200);
-        await tester.pump();
+    testWidgets('with the app index, a data move of a '
+        'focused item laid out but not shown follows it silently', (
+      tester,
+    ) async {
+      final (state, position) = await pumpItem(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
+      final focused = FocusManager.instance.primaryFocus;
+      position.jumpTo(4200);
+      await tester.pump();
 
-        _harness(tester).moveData(103, 100);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 100);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(position.pixels, 4200);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_builtInView(tester, 103), isFalse);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, 4200);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_builtInView(tester, 103), isFalse);
+    });
 
-    testWidgets(
-      'fo06_03/inv35: with no app index, a moveItem of another item past a '
-      'focused item laid out but not shown scrolls nothing',
-      (tester) async {
-        final (state, position) = await pumpItem(
-          tester,
-          _Harness(count: 1000, itemsController: ReorderableItemsController()),
-        );
-        final focused = FocusManager.instance.primaryFocus;
-        position.jumpTo(4200);
-        await tester.pump();
+    testWidgets('with no app index, a moveItem of another item past a '
+        'focused item laid out but not shown scrolls nothing', (tester) async {
+      final (state, position) = await pumpItem(
+        tester,
+        _Harness(count: 1000, itemsController: ReorderableItemsController()),
+      );
+      final focused = FocusManager.instance.primaryFocus;
+      position.jumpTo(4200);
+      await tester.pump();
 
-        _harness(tester).move(90, 120);
-        await tester.pumpAndSettle();
+      _harness(tester).move(90, 120);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(position.pixels, 4200);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(focused));
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, 4200);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
 
-    testWidgets('fo06_03/us05/fr01/input-output: the list asks the app once per built item on '
+    testWidgets('the list asks the app once per built item on '
         'each build, plus once for the focused item, and never while it only '
         'scrolls', (tester) async {
       final (_, position) = await pumpItem(
@@ -9777,7 +9541,7 @@ void main() {
       ('horizontal', 600),
       ('horizontal', 5),
     });
-    testWidgets('fo06_03/us05/fr05/e13: on a reversed or horizontal list, a focused item the '
+    testWidgets('on a reversed or horizontal list, a focused item the '
         'app moves far keeps its State and focus and shows', (tester) async {
       final (shape, to) = shapes.currentValue!;
       final (state, _) = await pumpItem(
@@ -9805,7 +9569,7 @@ void main() {
       (103, 4000, 4000),
       (100, 4020, 3960),
     });
-    testWidgets('fo06_03/us05/fr05/e13: a shift of the focused item, when the app moves another '
+    testWidgets('a shift of the focused item, when the app moves another '
         'item past it, counts as its move', (tester) async {
       final (id, offset, revealed) = shifted.currentValue!;
       final (state, position) = await pumpItem(
@@ -9828,13 +9592,13 @@ void main() {
     // An item-count change with no call, with the app's index: in the
     // reorder's own turn, in the turn after the build that parks the item,
     // and while the item is dragged. The list keeps following the item by
-    // its key (R25).
+    // its key.
     final countChange = ValueVariant<String>({
       'in the same turn',
       'after the build',
       'while dragged',
     });
-    testWidgets('fo06_03/us05/fr04/e12: with the app index, an item-count change with no call '
+    testWidgets('with the app index, an item-count change with no call '
         'keeps following the focused item by its key: State and focus stay, '
         'and the list shows the item at its slot', (tester) async {
       final timing = countChange.currentValue!;
@@ -9866,40 +9630,38 @@ void main() {
     }, variant: countChange);
 
     // An item-count change with no call in the turn of a moveItem that
-    // leaves the moved item's index as the call put it (F2).
+    // leaves the moved item's index as the call put it.
     final unshifting = ValueVariant<String>({'an append', 'a remove past it'});
-    testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/us05/fr04/e12: with the app index, a moveItem of '
-      'the focused item far into taller items and an item-count change with '
-      'no call that leaves its index in one turn still reach and show it',
-      (tester) async {
-        final (state, _) = await pumpItem(
-          tester,
-          _Harness(
-            count: 1000,
-            appIndex: true,
-            heights: taller,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
-        final harness = _harness(tester)..move(103, 800);
-        if (unshifting.currentValue == 'an append') {
-          harness.insertData(harness.ids.length, 5000);
-        } else {
-          harness.removeData(900);
-        }
-        await tester.pumpAndSettle();
+    testWidgets('with the app index, a moveItem of '
+        'the focused item far into taller items and an item-count change with '
+        'no call that leaves its index in one turn still reach and show it', (
+      tester,
+    ) async {
+      final (state, _) = await pumpItem(
+        tester,
+        _Harness(
+          count: 1000,
+          appIndex: true,
+          heights: taller,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
+      final harness = _harness(tester)..move(103, 800);
+      if (unshifting.currentValue == 'an append') {
+        harness.insertData(harness.ids.length, 5000);
+      } else {
+        harness.removeData(900);
+      }
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ids[800], 103);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isTrue);
-      },
-      variant: unshifting,
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ids[800], 103);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isTrue);
+    }, variant: unshifting);
 
-    testWidgets('fo06_03/us05/fr01/e07 and fo06_03/inv28 (L4 closed, R49): an unfocused dragged '
+    testWidgets('an unfocused dragged '
         'item the app keeps alive keeps its State when an item-count change '
         'ends the drag and its new slot is not laid out', (tester) async {
       final (state, position) = await pumpItem(
@@ -9926,7 +9688,7 @@ void main() {
     // The park the count change meets: a moveItem's, or a raw move's, while
     // the reach runs into taller unbuilt items.
     final parkedBy = ValueVariant<String>({'moveItem', 'a raw move'});
-    testWidgets('fo06_03/us05/fr04/e17 and fo06_03/inv32: with the app index, an item-count change '
+    testWidgets('with the app index, an item-count change '
         'during the retry frames re-aims the reach, and the parked item keeps '
         'its State and focus and shows', (tester) async {
       final (state, _) = await pumpItem(
@@ -9970,7 +9732,7 @@ void main() {
       ('remove and insert', 'removed'),
     });
     testWidgets(
-      'fo06_03/us05/fr04/e12 and fo06_03/inv35: with the app index, a null answer for the '
+      'with the app index, a null answer for the '
       'item kept alive off screen, its key gone from the data at any item '
       'count, ends its State and hands focus to a neighbor from its last slot',
       (tester) async {
@@ -10015,7 +9777,7 @@ void main() {
     );
 
     final countDrag = ValueVariant<bool>({false, true});
-    testWidgets('fo06_03/us05/fr01/e07, fo06_03/us05/fr03/e06, fo06_03/us05/fr04/e06, and fo06_03/inv28: an '
+    testWidgets('an '
         'item-count change during a drag that shifts the focused dragged item '
         'to a slot the frame does not lay out ends the drag; with no callback '
         'the item loses its State and focus moves to the item at the stand-in '
@@ -10055,7 +9817,7 @@ void main() {
     // by an item-count change with no call before the drag proxy lets it go:
     // by one slot, still laid out, or by twenty, past the laid-out slots.
     final liftedShift = ValueVariant<int>({1, 20});
-    testWidgets('fo06_03/us05/fr04/e06 and fo06_03/inv35: with the app index, an item-count change '
+    testWidgets('with the app index, an item-count change '
         'before the drag proxy lets go of a focused item a raw move took to a '
         'laid-out slot keeps following the item by its key', (tester) async {
       final shift = liftedShift.currentValue!;
@@ -10095,7 +9857,7 @@ void main() {
       ('a remove before', 998),
       ('an insert after', 999),
     });
-    testWidgets('fo06_03/us05/fr04/e12 and fo06_03/inv35: with the app index, an item-count change '
+    testWidgets('with the app index, an item-count change '
         'with no call in the turn of a key move drops the booked target, and '
         'the list follows the focused item by its key', (tester) async {
       final (change, at) = staleTarget.currentValue!;
@@ -10136,7 +9898,7 @@ void main() {
       (false, true),
       (true, true),
     });
-    testWidgets('fo06_03/us05/fr05/e05 and fo06_03/inv28: a moveItem that ends a drag moves the '
+    testWidgets('a moveItem that ends a drag moves the '
         'unfocused dragged item to a slot the frame does not lay out, and the '
         'item keeps its State only when the app keeps it alive, with or '
         'without the app index', (tester) async {
@@ -10172,7 +9934,7 @@ void main() {
   });
 
   group('ReorderableListViewLayout reparents an item holding its own semantics '
-      'boundary into a hidden branch (R1)', () {
+      'boundary into a hidden branch', () {
     /// Pumps a 200-item [_Harness] whose item [boundaryAt] wraps in
     /// [boundary], scrolled to 4000 px, with item 100 focused unless [focus]
     /// is false.
@@ -10205,39 +9967,37 @@ void main() {
       if (focus) await _focusItem(tester, 100);
     }
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a far move of an item whose first Tab stop sits in '
-      'a nested horizontal ListView lands in semantics with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await pumpBoundary(tester, boundary: _nestedListBoundary);
+    testWidgets('a far move of an item whose first Tab stop sits in '
+        'a nested horizontal ListView lands in semantics with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBoundary(tester, boundary: _nestedListBoundary);
 
-        _harness(tester).move(100, 150);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      _harness(tester).move(100, 150);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04: a near move of an item whose first Tab stop sits in '
-      'a nested horizontal ListView lands in semantics with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await pumpBoundary(tester, boundary: _nestedListBoundary);
+    testWidgets('a near move of an item whose first Tab stop sits in '
+        'a nested horizontal ListView lands in semantics with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBoundary(tester, boundary: _nestedListBoundary);
 
-        _harness(tester).move(100, 103);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      _harness(tester).move(100, 103);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr05/e04: a far move of an item under a nested '
+    testWidgets('a far move of an item under a nested '
         'Semantics(container: true) lands in semantics with no assert', (
       tester,
     ) async {
@@ -10252,7 +10012,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr05/e04, fo06_02/us01/fr02/e11: a far move of an item under '
+    testWidgets('a far move of an item under '
         'a root StratumInkWell lands in semantics with no assert, split by '
         "the item's own Focus", (tester) async {
       final handle = tester.ensureSemantics();
@@ -10263,7 +10023,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // fo06_03/inv81: the root StratumInkWell joins at its new slot, but
+      // The root StratumInkWell joins at its new slot, but
       // `_Item`'s own per-item Focus and the surface's Focus both set the
       // focused tristate, which Flutter refuses to merge
       // (hasConflictingFlags, ui/semantics.dart:1630-1633@3.47.7): the row
@@ -10277,7 +10037,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr04/e05, fo06_02/us01/fr02/e11: removeItem of an item under '
+    testWidgets('removeItem of an item under '
         'a root StratumInkWell exits with no assert', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: _inkWellBoundary, focus: false);
@@ -10290,7 +10050,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr05/e04, fo06_02/us01/fr02/e11: a far move of an item whose '
+    testWidgets('a far move of an item whose '
         'StratumInkWell sits inside the row lands in semantics with no '
         "assert, on the surface's own node", (tester) async {
       final handle = tester.ensureSemantics();
@@ -10313,27 +10073,22 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e05, fo06_02/us01/fr02/e11: removeItem of an item whose '
-      'StratumInkWell sits inside the row exits with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await pumpBoundary(
-          tester,
-          boundary: _innerInkWellBoundary,
-          focus: false,
-        );
+    testWidgets('removeItem of an item whose '
+        'StratumInkWell sits inside the row exits with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBoundary(tester, boundary: _innerInkWellBoundary, focus: false);
 
-        _harness(tester).remove(100);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      _harness(tester).remove(100);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr04/e05: removeItem then insertItem of the same id, around an '
+    testWidgets('removeItem then insertItem of the same id, around an '
         'item whose first Tab stop sits in a nested horizontal ListView, '
         'exits with no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -10349,7 +10104,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr05/e04: two moveItem calls on one key in one turn, around an '
+    testWidgets('two moveItem calls on one key in one turn, around an '
         'item whose first Tab stop sits in a nested horizontal ListView, land '
         'it in semantics with no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -10366,15 +10121,15 @@ void main() {
       handle.dispose();
     });
 
-    // L6 closed (R44, R47): the identity sliver lands a parked item with no
+    // The identity sliver lands a parked item with no
     // global-key retake.
-    testWidgets('fo06_03/us05/fr05/e04 (L6 closed): a far move whose jump misses the new slot, '
+    testWidgets('a far move whose jump misses the new slot, '
         'past taller items, of an item whose first Tab stop sits in a nested '
         'horizontal ListView lands with no assert', (tester) async {
       final handle = tester.ensureSemantics();
       // Items past 100 are three times as tall as the ones the list laid
       // out, so the frame-start jump estimate falls short of slot 150 and
-      // the move's frame parks the item (D7).
+      // the move's frame parks the item.
       await pumpBoundary(
         tester,
         boundary: _nestedListBoundary,
@@ -10389,9 +10144,9 @@ void main() {
       handle.dispose();
     });
 
-    // L6 closed (R44, R47): the identity sliver lands a parked item with no
+    // The identity sliver lands a parked item with no
     // global-key retake.
-    testWidgets('fo06_03/us05/fr05/e04 (L6 closed): a far move while the app holds the scroll, '
+    testWidgets('a far move while the app holds the scroll, '
         'of an item whose first Tab stop sits in a nested horizontal ListView, '
         'lands with no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -10410,7 +10165,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr05/e04 and fo06_03/us05/fr04/e05: moveItem then removeItem of one key in '
+    testWidgets('moveItem then removeItem of one key in '
         'one turn, around an item whose first Tab stop sits in a nested '
         'horizontal ListView, leaves with no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -10427,60 +10182,57 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e05 and fo06_03/us05/fr05/e04: removeItem of an item whose first Tab '
-      'stop sits in a nested horizontal ListView, then a far moveItem of '
-      'the neighbor it leaves beside, in one turn, settles with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await pumpBoundary(tester, boundary: _nestedListBoundary, focus: false);
+    testWidgets('removeItem of an item whose first Tab '
+        'stop sits in a nested horizontal ListView, then a far moveItem of '
+        'the neighbor it leaves beside, in one turn, settles with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpBoundary(tester, boundary: _nestedListBoundary, focus: false);
 
-        // Item 100 leaves before item 101, which hosts its exit; the move
-        // of 101 ends the exits beside it (`_endExitsBeside`).
-        _harness(tester)
-          ..remove(100)
-          ..move(100, 150);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      // Item 100 leaves before item 101, which hosts its exit; the move
+      // of 101 ends the exits beside it (`_endExitsBeside`).
+      _harness(tester)
+        ..remove(100)
+        ..move(100, 150);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ids[150], 101);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ids[150], 101);
+      handle.dispose();
+    });
 
     final reducedOps = ValueVariant<String>({'far move', 'removeItem'});
-    testWidgets(
-      "NFR-U03, fo06_03/us05/fr05/e04 and fo06_03/us05/fr04/e05: under the platform's "
-      'disableAnimations flag, an item whose first Tab stop sits in a '
-      'nested horizontal ListView lands in semantics with no assert',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final handle = tester.ensureSemantics();
-        final move = reducedOps.currentValue == 'far move';
-        await pumpBoundary(tester, boundary: _nestedListBoundary, focus: move);
+    testWidgets("reduced motion: under the platform's "
+        'disableAnimations flag, an item whose first Tab stop sits in a '
+        'nested horizontal ListView lands in semantics with no assert', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final handle = tester.ensureSemantics();
+      final move = reducedOps.currentValue == 'far move';
+      await pumpBoundary(tester, boundary: _nestedListBoundary, focus: move);
 
-        if (move) {
-          _harness(tester).move(100, 150);
-        } else {
-          _harness(tester).remove(100);
-        }
-        await tester.pump();
-        await tester.pumpAndSettle();
+      if (move) {
+        _harness(tester).move(100, 150);
+      } else {
+        _harness(tester).remove(100);
+      }
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-      variant: reducedOps,
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    }, variant: reducedOps);
 
     final midOps = ValueVariant<String>({'far move', 'removeItem'});
     testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/us05/fr04/e05: semantics that turns on after the '
+      'semantics that turns on after the '
       'landing frame, mid-animation, finds an item whose first Tab stop '
       'sits in a nested horizontal ListView with no assert',
       semanticsEnabled: false,
@@ -10505,9 +10257,9 @@ void main() {
       variant: midOps,
     );
 
-    // L5 closed (R48): the chain never re-parents the item, so a caller fade
+    // The chain never re-parents the item, so a caller fade
     // through 0 asserts nothing.
-    testWidgets('fo06_03/us05/fr04 and fr05 (L5 closed): a caller '
+    testWidgets('a caller '
         'itemTransitionBuilder that fades through 0, around an item holding '
         'its own semantics boundary, lands with no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -10526,29 +10278,26 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e02 (R48): an insertItem grow-in under a caller '
-      'itemTransitionBuilder that fades through 0, of an item holding its '
-      'own semantics boundary, lands with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await pumpBoundary(
-          tester,
-          boundary: _nestedListBoundary,
-          boundaryAt: 1000,
-          focus: false,
-          itemTransitionBuilder: (context, animation, child) =>
-              FadeTransition(opacity: animation, child: child),
-        );
+    testWidgets('an insertItem grow-in under a caller '
+        'itemTransitionBuilder that fades through 0, of an item holding its '
+        'own semantics boundary, lands with no assert', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpBoundary(
+        tester,
+        boundary: _nestedListBoundary,
+        boundaryAt: 1000,
+        focus: false,
+        itemTransitionBuilder: (context, animation, child) =>
+            FadeTransition(opacity: animation, child: child),
+      );
 
-        _harness(tester).insert(102, 1000);
-        await tester.pump();
-        await tester.pumpAndSettle();
+      _harness(tester).insert(102, 1000);
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
   });
 
   group('ReorderableListViewLayout given findChildIndexCallback', () {
@@ -10640,7 +10389,7 @@ void main() {
     /// and [outside] first when [outsideFirst], and in one turn removes it
     /// and inserts it back at slot 199 with the app index, then pumps one
     /// frame: the item waits off screen while the list reaches toward a
-    /// slot past its first jump (FR-04 E17).
+    /// slot past its first jump.
     Future<_ItemState> parkMidReach(
       WidgetTester tester, {
       FocusNode? outside,
@@ -10673,7 +10422,7 @@ void main() {
     }
 
     final appIndex = ValueVariant<bool>({false, true});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a focused item the app removes from its '
+    testWidgets('a focused item the app removes from its '
         'data with no call hands focus to the next item, with or without the '
         'app index', (tester) async {
       final (state, position) = await pumpFocused(
@@ -10692,7 +10441,7 @@ void main() {
       expect(position.pixels, 4000);
     }, variant: appIndex);
 
-    testWidgets('fo06_03/us05/fr04/e19: a focused item the app replaces at the same count with '
+    testWidgets('a focused item the app replaces at the same count with '
         'no call hands focus to the item now at its slot', (tester) async {
       final (state, _) = await pumpFocused(
         tester,
@@ -10708,7 +10457,7 @@ void main() {
     }, variant: appIndex);
 
     final earlier = ValueVariant<String>({'item 102', 'outside'});
-    testWidgets('fo06_03/us05/fr04/e19: the handoff wins over the node that held focus before '
+    testWidgets('the handoff wins over the node that held focus before '
         'the removed item', (tester) async {
       final outside = outsideNode();
       await pumpOutside(tester, const _Harness(count: 1000), outside);
@@ -10726,27 +10475,26 @@ void main() {
       expect(focused(), 'item 104');
     }, variant: earlier);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e19: the only item, focused and removed with no call, hands '
-      "focus to the list's own Tab stop when the list is focusable",
-      (tester) async {
-        final (state, _) = await pumpFocused(
-          tester,
-          const _Harness(count: 1, focusable: true),
-          id: 0,
-          offset: 0,
-        );
+    testWidgets('the only item, focused and removed with no call, hands '
+        "focus to the list's own Tab stop when the list is focusable", (
+      tester,
+    ) async {
+      final (state, _) = await pumpFocused(
+        tester,
+        const _Harness(count: 1, focusable: true),
+        id: 0,
+        offset: 0,
+      );
 
-        _harness(tester).removeData(0);
-        await tester.pumpAndSettle();
+      _harness(tester).removeData(0);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        expect(focused(), 'ScrollFocus');
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      expect(focused(), 'ScrollFocus');
+    });
 
-    testWidgets('fo06_03/us05/fr04/e19: the last item, focused and removed with no call, hands '
+    testWidgets('the last item, focused and removed with no call, hands '
         'focus to the item before it', (tester) async {
       await pumpFocused(tester, const _Harness(count: 20), id: 19, offset: 500);
 
@@ -10758,14 +10506,14 @@ void main() {
       expect(_builtInView(tester, 18), isTrue);
     });
 
-    // How the focused item leaves, and where it was then (R37).
+    // How the focused item leaves, and where it was then.
     final plainNeighbors = ValueVariant<(String, String)>({
       ('a raw remove', 'in view'),
       ('a raw remove', 'kept alive off screen'),
       ('removeItem', 'in view'),
       ('removeItem', 'kept alive off screen'),
     });
-    testWidgets('fo06_03/us05/fr04/e19, fo06_03/us05/fr04/e04, and fo06_03/inv26: a focused item that leaves '
+    testWidgets('a focused item that leaves '
         'between neighbors with no focusable node hands focus to the nearest '
         "item that has one, before the list's own Tab stop and Flutter's "
         'fallback', (tester) async {
@@ -10798,7 +10546,7 @@ void main() {
     }, variant: plainNeighbors);
 
     final resized = ValueVariant<bool>({false, true});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: the slot counts the calls of the turn: an '
+    testWidgets('the slot counts the calls of the turn: an '
         'insertItem before the focused item and its raw remove hand focus to '
         'the item after it, also when a LayoutBuilder above resizes in that '
         'turn', (tester) async {
@@ -10844,7 +10592,7 @@ void main() {
     }, variant: resized);
 
     final appFocus = ValueVariant<String>({'unfocus', 'item 105'});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a focus the app drops or moves in the '
+    testWidgets('a focus the app drops or moves in the '
         'turn of the raw remove stays where the app put it', (tester) async {
       final (state, _) = await pumpFocused(tester, const _Harness(count: 1000));
       if (appFocus.currentValue == 'unfocus') {
@@ -10865,21 +10613,18 @@ void main() {
       }
     }, variant: appFocus);
 
-    testWidgets(
-      'fo06_03/inv26: a list that leaves the tree with focus inside hands no '
-      'focus on and throws nothing',
-      (tester) async {
-        await pumpFocused(tester, const _Harness(count: 1000));
+    testWidgets('a list that leaves the tree with focus inside hands no '
+        'focus on and throws nothing', (tester) async {
+      await pumpFocused(tester, const _Harness(count: 1000));
 
-        await tester.pumpWidget(_app(const SizedBox()));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    });
 
-    testWidgets('fo06_03/us05/fr04/e17 and fo06_03/inv32: a parked item whose key the app removes '
+    testWidgets('a parked item whose key the app removes '
         'during the reach is left to the reach, which returns to its origin '
         'and hands focus on from the gap', (tester) async {
       final position = await _pumpScrolled(
@@ -10908,7 +10653,7 @@ void main() {
       expect(position.pixels, 0);
     });
 
-    testWidgets('fo06_03/us05/fr04/e17, fo06_03/us05/fr03/e11, and fo06_03/inv32: Tab from a parked item '
+    testWidgets('Tab from a parked item '
         'during the retry frames brings it back, then moves focus from its '
         'slot, and that focus move ends the reach', (tester) async {
       await _pumpScrolled(
@@ -10938,35 +10683,34 @@ void main() {
       expect(_statesOf(tester, 0), [same(state)]);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/inv26: a moveItem whose item the app removes in '
-      'the same turn with no call hands focus on once, through the follow',
-      (tester) async {
-        await pumpFocused(
-          tester,
-          _Harness(count: 1000, itemsController: ReorderableItemsController()),
-        );
-        final log = focusLog();
+    testWidgets('a moveItem whose item the app removes in '
+        'the same turn with no call hands focus on once, through the follow', (
+      tester,
+    ) async {
+      await pumpFocused(
+        tester,
+        _Harness(count: 1000, itemsController: ReorderableItemsController()),
+      );
+      final log = focusLog();
 
-        _harness(tester)
-          ..move(103, 600)
-          ..removeData(600);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..move(103, 600)
+        ..removeData(600);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(focused(), 'item 104');
-        expect(
-          [
-            for (final label in log)
-              if (label != null && label.startsWith('item ')) label,
-          ],
-          ['item 104'],
-        );
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(focused(), 'item 104');
+      expect(
+        [
+          for (final label in log)
+            if (label != null && label.startsWith('item ')) label,
+        ],
+        ['item 104'],
+      );
+    });
 
     final before = ValueVariant<int?>({null, 3});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a parked item whose key the app replaces '
+    testWidgets('a parked item whose key the app replaces '
         'short of the reach hands focus to the hold node, and the reach then '
         'to the item at the slot', (tester) async {
       final state = await parkMidReach(tester, before: before.currentValue);
@@ -10981,7 +10725,7 @@ void main() {
       expect(_builtInView(tester, 5000), isTrue);
     }, variant: before);
 
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a focus the app requests after the frame '
+    testWidgets('a focus the app requests after the frame '
         'stays while the list would reach toward the gap', (tester) async {
       final outside = outsideNode();
       await parkMidReach(tester, outside: outside);
@@ -10996,28 +10740,25 @@ void main() {
       expect(focused(), 'outside');
     });
 
-    testWidgets(
-      'fo06_03/inv26: a focus the app moves off the hold node during the reach '
-      'ends the reach',
-      (tester) async {
-        final outside = outsideNode();
-        await parkMidReach(tester, outside: outside);
-        final log = focusLog();
+    testWidgets('a focus the app moves off the hold node during the reach '
+        'ends the reach', (tester) async {
+      final outside = outsideNode();
+      await parkMidReach(tester, outside: outside);
+      final log = focusLog();
 
-        _harness(tester).replaceData(199, 5000);
-        await tester.pump();
-        expect(focused(), hold);
-        outside.requestFocus();
-        await tester.pumpAndSettle();
+      _harness(tester).replaceData(199, 5000);
+      await tester.pump();
+      expect(focused(), hold);
+      outside.requestFocus();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(focused(), 'outside');
-        expect(log, [hold, 'outside']);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(focused(), 'outside');
+      expect(log, [hold, 'outside']);
+    });
 
     final appTarget = ValueVariant<String>({'item 105', 'outside'});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a focus the app requests after the frame '
+    testWidgets('a focus the app requests after the frame '
         'of a raw remove stays', (tester) async {
       final outside = outsideNode();
       await pumpOutside(tester, const _Harness(count: 1000), outside);
@@ -11036,7 +10777,7 @@ void main() {
       expect(focused(), appTarget.currentValue);
     }, variant: appTarget);
 
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: the list reveals a handoff target only '
+    testWidgets('the list reveals a handoff target only '
         'while that target holds focus', (tester) async {
       final (_, position) = await pumpFocused(
         tester,
@@ -11060,36 +10801,35 @@ void main() {
       'outside before the call',
       'outside after the call',
     });
-    testWidgets(
-      'fo06_03/us05/fr04/e04 and fo06_03/inv26: a focus the app requests after the frame '
-      'of a removeItem stays, registered before the call or after it',
-      (tester) async {
-        final request = requests.currentValue!;
-        final outside = outsideNode();
-        await pumpOutside(
-          tester,
-          _Harness(count: 1000, itemsController: ReorderableItemsController()),
-          outside,
-        );
-        await _focusItem(tester, 103);
-        final target = request.startsWith('outside')
-            ? outside
-            : _itemState(tester, 105).node;
-        void requestAfterFrame() => WidgetsBinding.instance
-            .addPostFrameCallback((_) => target.requestFocus());
+    testWidgets('a focus the app requests after the frame '
+        'of a removeItem stays, registered before the call or after it', (
+      tester,
+    ) async {
+      final request = requests.currentValue!;
+      final outside = outsideNode();
+      await pumpOutside(
+        tester,
+        _Harness(count: 1000, itemsController: ReorderableItemsController()),
+        outside,
+      );
+      await _focusItem(tester, 103);
+      final target = request.startsWith('outside')
+          ? outside
+          : _itemState(tester, 105).node;
+      void requestAfterFrame() => WidgetsBinding.instance.addPostFrameCallback(
+        (_) => target.requestFocus(),
+      );
 
-        if (request.endsWith('before the call')) requestAfterFrame();
-        _harness(tester).remove(103);
-        if (request.endsWith('after the call')) requestAfterFrame();
-        await tester.pumpAndSettle();
+      if (request.endsWith('before the call')) requestAfterFrame();
+      _harness(tester).remove(103);
+      if (request.endsWith('after the call')) requestAfterFrame();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(focused(), target.debugLabel);
-      },
-      variant: requests,
-    );
+      expect(tester.takeException(), isNull);
+      expect(focused(), target.debugLabel);
+    }, variant: requests);
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv35: a focused item scrolled out of view stays '
+    testWidgets('a focused item scrolled out of view stays '
         'alive off screen with its State and focus, and the list scrolls '
         'nothing for it', (tester) async {
       final (state, position) = await pumpFocused(
@@ -11108,13 +10848,13 @@ void main() {
     });
 
     // A call of the app's controller that shifts the item kept alive off
-    // screen, with no app index, and the item's index after it (R35).
+    // screen, with no app index, and the item's index after it.
     final shiftingCalls = ValueVariant<(String, int)>({
       ('insertItem', 104),
       ('removeItem', 102),
       ('moveItem of another item', 104),
     });
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv35: with no app index, a call that shifts the '
+    testWidgets('with no app index, a call that shifts the '
         'focused item kept alive off screen keeps its State and focus, and the '
         'list scrolls nothing for it', (tester) async {
       final (call, shiftedTo) = shiftingCalls.currentValue!;
@@ -11157,7 +10897,7 @@ void main() {
         (100, 4000, 'removeItem twice', withIndex),
       },
     });
-    testWidgets('fo06_03/us05/fr05/e04 and fo06_03/inv35: a call that shifts the focused item from '
+    testWidgets('a call that shifts the focused item from '
         'a laid-out slot to one the frame does not lay out keeps its State and '
         'focus, and the list reveals it at its new slot', (tester) async {
       final (id, offset, call, withIndex) = shiftedOut.currentValue!;
@@ -11196,29 +10936,28 @@ void main() {
       if (call == 'insertItem') expect(position.pixels, 4060);
     }, variant: shiftedOut);
 
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv35: a focused item the frame builds anew, '
-      'with no focus move, stays alive when scrolled out of view',
-      (tester) async {
-        final (state, position) = await pumpFocused(
-          tester,
-          const _Harness(count: 1000),
-        );
-        _harness(tester).moveData(103, 105);
-        await tester.pump();
-        expect(FocusManager.instance.primaryFocus, same(state.node));
+    testWidgets('a focused item the frame builds anew, '
+        'with no focus move, stays alive when scrolled out of view', (
+      tester,
+    ) async {
+      final (state, position) = await pumpFocused(
+        tester,
+        const _Harness(count: 1000),
+      );
+      _harness(tester).moveData(103, 105);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, same(state.node));
 
-        position.jumpTo(20000);
-        await tester.pumpAndSettle();
+      position.jumpTo(20000);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(position.pixels, 20000);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(position.pixels, 20000);
+    });
 
-    testWidgets('fo06_03/us05/fr03/e11: Alt with an arrow moves the focused item kept alive off '
+    testWidgets('Alt with an arrow moves the focused item kept alive off '
         'screen and reveals it', (tester) async {
       final (state, position) = await pumpFocused(
         tester,
@@ -11237,26 +10976,25 @@ void main() {
       expect(position.pixels, 4160);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv35: a focus the app moves to another item '
-      'lets the item kept alive off screen go, with no handoff',
-      (tester) async {
-        final (state, position) = await pumpFocused(
-          tester,
-          const _Harness(count: 1000),
-        );
-        position.jumpTo(20000);
-        await tester.pump();
-        final log = focusLog();
+    testWidgets('a focus the app moves to another item '
+        'lets the item kept alive off screen go, with no handoff', (
+      tester,
+    ) async {
+      final (state, position) = await pumpFocused(
+        tester,
+        const _Harness(count: 1000),
+      );
+      position.jumpTo(20000);
+      await tester.pump();
+      final log = focusLog();
 
-        _itemState(tester, 500).node.requestFocus();
-        await tester.pumpAndSettle();
+      _itemState(tester, 500).node.requestFocus();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        expect(log, ['item 500']);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      expect(log, ['item 500']);
+    });
 
     final letGo = ValueVariant<String>({'canceled', 'dropped'});
     final traversals = ValueVariant<String>({
@@ -11264,7 +11002,7 @@ void main() {
       'Shift+Tab',
       'Tab at the list end',
     });
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: Tab or Shift+Tab from the focused item '
+    testWidgets('Tab or Shift+Tab from the focused item '
         'kept alive off screen brings it back, then moves focus from its place '
         'and reveals the target', (tester) async {
       final traversal = traversals.currentValue!;
@@ -11295,27 +11033,25 @@ void main() {
       ('Up', LogicalKeyboardKey.arrowUp, 102),
       ('Down', LogicalKeyboardKey.arrowDown, 104),
     ]) {
-      testWidgets(
-        'fo06_03/us05/fr03/e11 and fo06_03/inv21: $name from the focused item kept alive '
-        'off screen brings it back, then moves focus to item $target',
-        (tester) async {
-          final (state, position) = await pumpFocused(
-            tester,
-            const _Harness(count: 1000),
-          );
-          position.jumpTo(20000);
-          await tester.pump();
+      testWidgets('$name from the focused item kept alive '
+          'off screen brings it back, then moves focus to item $target', (
+        tester,
+      ) async {
+        final (state, position) = await pumpFocused(
+          tester,
+          const _Harness(count: 1000),
+        );
+        position.jumpTo(20000);
+        await tester.pump();
 
-          await tester.sendKeyEvent(key);
-          await tester.pumpAndSettle();
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
 
-          expect(tester.takeException(), isNull);
-          expect(focused(), 'item $target');
-          expect(_builtInView(tester, target), isTrue);
-          expect(_statesOf(tester, 103), [same(state)]);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
+        expect(tester.takeException(), isNull);
+        expect(focused(), 'item $target');
+        expect(_builtInView(tester, target), isTrue);
+        expect(_statesOf(tester, 103), [same(state)]);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
     }
 
     /// Pumps 1000 items on a list of [shape], `reversed`, `horizontal`, or
@@ -11343,31 +11079,29 @@ void main() {
       return (state, position);
     }
 
-    // A list shape other than a plain vertical one (D21 to D24).
+    // A list shape other than a plain vertical one.
     final listShapes = ValueVariant<String>({
       'reversed',
       'horizontal',
       'right-to-left',
     });
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv35: a focused item on a reversed, horizontal, '
-      'or right-to-left list scrolled out of view stays alive off screen with '
-      'its State and focus, and the list scrolls nothing',
-      (tester) async {
-        final shape = listShapes.currentValue!;
-        final (state, position) = await pumpShaped(tester, shape);
+    testWidgets('a focused item on a reversed, horizontal, '
+        'or right-to-left list scrolled out of view stays alive off screen '
+        'with its State and focus, and the list scrolls nothing', (
+      tester,
+    ) async {
+      final shape = listShapes.currentValue!;
+      final (state, position) = await pumpShaped(tester, shape);
 
-        position.jumpTo(20000);
-        await tester.pumpAndSettle();
+      position.jumpTo(20000);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isFalse);
-        expect(position.pixels, 20000);
-      },
-      variant: listShapes,
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isFalse);
+      expect(position.pixels, 20000);
+    }, variant: listShapes);
 
     // Where the focused item was when the app dropped it, on each shape.
     final shapedDrops = ValueVariant<(String, String)>({
@@ -11375,31 +11109,29 @@ void main() {
         for (final place in ['in view', 'kept alive off screen'])
           (shape, place),
     });
-    testWidgets(
-      'fo06_03/us05/fr04/e19 and fo06_03/inv26: a focused item on a reversed, horizontal, '
-      'or right-to-left list that the app drops with no call hands focus to '
-      'the next item, which the list reaches back to and shows',
-      (tester) async {
-        final (shape, place) = shapedDrops.currentValue!;
-        final (state, position) = await pumpShaped(tester, shape);
-        if (place == 'kept alive off screen') {
-          position.jumpTo(20000);
-          await tester.pump();
-        }
+    testWidgets('a focused item on a reversed, horizontal, '
+        'or right-to-left list that the app drops with no call hands focus to '
+        'the next item, which the list reaches back to and shows', (
+      tester,
+    ) async {
+      final (shape, place) = shapedDrops.currentValue!;
+      final (state, position) = await pumpShaped(tester, shape);
+      if (place == 'kept alive off screen') {
+        position.jumpTo(20000);
+        await tester.pump();
+      }
 
-        _harness(tester).removeData(103);
-        await tester.pumpAndSettle();
+      _harness(tester).removeData(103);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        expect(focused(), 'item 104');
-        expect(_builtInView(tester, 104), isTrue);
-      },
-      variant: shapedDrops,
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      expect(focused(), 'item 104');
+      expect(_builtInView(tester, 104), isTrue);
+    }, variant: shapedDrops);
 
     testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv21: Tab from the focused item kept alive off '
+      'Tab from the focused item kept alive off '
       'screen on a reversed, horizontal, or right-to-left list brings it back, '
       'then moves focus as Tab from the item in view does and shows the target',
       (tester) async {
@@ -11428,25 +11160,21 @@ void main() {
       ('horizontal', 'Right', LogicalKeyboardKey.arrowRight),
       ('right-to-left', 'Left', LogicalKeyboardKey.arrowLeft),
     ]) {
-      testWidgets(
-        'fo06_03/us05/fr03/e11 and fo06_03/inv21: on a $shape list, $name from the '
-        'focused item kept alive off screen brings it back, then moves focus '
-        'to item 104',
-        (tester) async {
-          final (state, position) = await pumpShaped(tester, shape);
-          position.jumpTo(20000);
-          await tester.pump();
+      testWidgets('on a $shape list, $name from the '
+          'focused item kept alive off screen brings it back, then moves focus '
+          'to item 104', (tester) async {
+        final (state, position) = await pumpShaped(tester, shape);
+        position.jumpTo(20000);
+        await tester.pump();
 
-          await tester.sendKeyEvent(key);
-          await tester.pumpAndSettle();
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
 
-          expect(tester.takeException(), isNull);
-          expect(focused(), 'item 104');
-          expect(_builtInView(tester, 104), isTrue);
-          expect(_statesOf(tester, 103), [same(state)]);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
+        expect(tester.takeException(), isNull);
+        expect(focused(), 'item 104');
+        expect(_builtInView(tester, 104), isTrue);
+        expect(_statesOf(tester, 103), [same(state)]);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
     }
 
     final removals = ValueVariant<String>({
@@ -11454,7 +11182,7 @@ void main() {
       'item 103 under reduced motion',
       'the last item',
     });
-    testWidgets('fo06_03/us05/fr04/e04 and fo06_03/inv26: removeItem of the focused item kept alive '
+    testWidgets('removeItem of the focused item kept alive '
         'off screen hands focus to its neighbor, which the list reaches and '
         'shows whole once the remove motion ends', (tester) async {
       final removal = removals.currentValue!;
@@ -11495,7 +11223,7 @@ void main() {
       'a turn after the scroll',
       'in the turn of the scroll',
     });
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: a raw remove of the focused item kept '
+    testWidgets('a raw remove of the focused item kept '
         'alive off screen hands focus to the next item, which the list reaches '
         'back to', (tester) async {
       final (state, position) = await pumpFocused(
@@ -11516,7 +11244,7 @@ void main() {
       expect(position.pixels, 4120);
     }, variant: scrollTurn);
 
-    testWidgets('fo06_03/us05/fr05/e13 and fo06_03/us05/fr04/e19: a raw move of the focused item kept '
+    testWidgets('a raw move of the focused item kept '
         'alive off screen follows it in place with the app index, scrolling '
         'nothing, and with none hands focus to the next item, which the list '
         'reaches back to', (tester) async {
@@ -11538,7 +11266,7 @@ void main() {
         expect(_builtInView(tester, 103), isFalse);
         expect(position.pixels, 20000);
 
-        // The next focus move brings it back from its new slot (D24).
+        // The next focus move brings it back from its new slot.
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(focused(), 'item 801');
@@ -11551,51 +11279,49 @@ void main() {
     }, variant: appIndex);
 
     // A data change with no call that shifts the item kept alive off
-    // screen, and the item's index after it (R36).
+    // screen, and the item's index after it.
     final rawShifts = ValueVariant<(String, int)>({
       ('an insert before it', 104),
       ('a remove before it', 102),
       ('a move of another item past it', 104),
     });
-    testWidgets(
-      'fo06_03/us05/fr05/e13 and fo06_03/us05/fr03/e11: with the app index, a raw shift of '
-      'the focused item kept alive off screen follows it in place, keeping '
-      'its State and focus, and the list scrolls nothing for it',
-      (tester) async {
-        final (change, shiftedTo) = rawShifts.currentValue!;
-        final (state, position) = await pumpFocused(
-          tester,
-          const _Harness(count: 1000, appIndex: true),
-        );
-        position.jumpTo(20000);
-        await tester.pump();
-        final log = focusLog();
+    testWidgets('with the app index, a raw shift of '
+        'the focused item kept alive off screen follows it in place, keeping '
+        'its State and focus, and the list scrolls nothing for it', (
+      tester,
+    ) async {
+      final (change, shiftedTo) = rawShifts.currentValue!;
+      final (state, position) = await pumpFocused(
+        tester,
+        const _Harness(count: 1000, appIndex: true),
+      );
+      position.jumpTo(20000);
+      await tester.pump();
+      final log = focusLog();
 
-        final harness = _harness(tester);
-        switch (change) {
-          case 'an insert before it':
-            harness.insertData(0, 5000);
-          case 'a remove before it':
-            harness.removeData(0);
-          default:
-            harness.moveData(900, 0);
-        }
-        await tester.pumpAndSettle();
+      final harness = _harness(tester);
+      switch (change) {
+        case 'an insert before it':
+          harness.insertData(0, 5000);
+        case 'a remove before it':
+          harness.removeData(0);
+        default:
+          harness.moveData(900, 0);
+      }
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ids.indexOf(103), shiftedTo);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(log, isEmpty);
-        expect(_builtInView(tester, 103), isFalse);
-        expect(position.pixels, 20000);
-      },
-      variant: rawShifts,
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ids.indexOf(103), shiftedTo);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(log, isEmpty);
+      expect(_builtInView(tester, 103), isFalse);
+      expect(position.pixels, 20000);
+    }, variant: rawShifts);
 
     final ownMoves = ValueVariant<String>({'moveItem', 'Alt+Down'});
     testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/us05/fr03/e11: with the app index, a moveItem or a '
+      'with the app index, a moveItem or a '
       'reorder key of the focused item kept alive off screen still reveals it',
       (tester) async {
         final (state, position) = await pumpFocused(
@@ -11627,38 +11353,36 @@ void main() {
       variant: ownMoves,
     );
 
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv35: a focused item lifted, scrolled out of '
-      'view, and let go stays alive off screen with its State and focus',
-      (tester) async {
-        final (state, position) = await pumpFocused(
-          tester,
-          const _Harness(count: 1000),
-        );
-        final gesture = await _liftItem(tester, 103);
-        position.jumpTo(20000);
-        await tester.pump();
+    testWidgets('a focused item lifted, scrolled out of '
+        'view, and let go stays alive off screen with its State and focus', (
+      tester,
+    ) async {
+      final (state, position) = await pumpFocused(
+        tester,
+        const _Harness(count: 1000),
+      );
+      final gesture = await _liftItem(tester, 103);
+      position.jumpTo(20000);
+      await tester.pump();
 
-        if (letGo.currentValue == 'canceled') {
-          await gesture.cancel();
-        } else {
-          await gesture.up();
-        }
-        await tester.pumpAndSettle();
+      if (letGo.currentValue == 'canceled') {
+        await gesture.cancel();
+      } else {
+        await gesture.up();
+      }
+      await tester.pumpAndSettle();
 
-        final harness = _harness(tester);
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, [103]);
-        expect(harness.moves, isEmpty);
-        expect(_statesOf(tester, 103), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        expect(_builtInView(tester, 103), isFalse);
-        expect(position.pixels, 20000);
-      },
-      variant: letGo,
-    );
+      final harness = _harness(tester);
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, [103]);
+      expect(harness.moves, isEmpty);
+      expect(_statesOf(tester, 103), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      expect(_builtInView(tester, 103), isFalse);
+      expect(position.pixels, 20000);
+    }, variant: letGo);
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: when a list the app holds in place never '
+    testWidgets('when a list the app holds in place never '
         'lays out the focused item kept alive off screen, Tab lands on the '
         'first item that shows', (tester) async {
       final (state, position) = await pumpFocused(
@@ -11679,7 +11403,7 @@ void main() {
       expect(state.mounted, isFalse);
     });
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: a nextFocus the app calls on the focused '
+    testWidgets('a nextFocus the app calls on the focused '
         'item kept alive off screen brings it back first and lands on the next '
         'item', (tester) async {
       final (state, position) = await pumpFocused(
@@ -11699,29 +11423,28 @@ void main() {
       expect(position.pixels, 4120);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv21: a previousFocus the app calls on the '
-      'focused item kept alive off screen lands on the item before it',
-      (tester) async {
-        final (state, position) = await pumpFocused(
-          tester,
-          const _Harness(count: 1000),
-        );
-        position.jumpTo(20000);
-        await tester.pump();
+    testWidgets('a previousFocus the app calls on the '
+        'focused item kept alive off screen lands on the item before it', (
+      tester,
+    ) async {
+      final (state, position) = await pumpFocused(
+        tester,
+        const _Harness(count: 1000),
+      );
+      position.jumpTo(20000);
+      await tester.pump();
 
-        final moved = state.node.previousFocus();
-        await tester.pumpAndSettle();
+      final moved = state.node.previousFocus();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(moved, isTrue);
-        expect(focused(), 'item 102');
-        expect(_builtInView(tester, 102), isTrue);
-        expect(position.pixels, 4080);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(moved, isTrue);
+      expect(focused(), 'item 102');
+      expect(_builtInView(tester, 102), isTrue);
+      expect(position.pixels, 4080);
+    });
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: a focus the app moves while the list '
+    testWidgets('a focus the app moves while the list '
         'brings the item back stays where the app put it', (tester) async {
       final (state, position) = await pumpFocused(
         tester,
@@ -11740,7 +11463,7 @@ void main() {
       expect(log, ['item 500']);
     });
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: when a list the app holds in place never '
+    testWidgets('when a list the app holds in place never '
         'lays out the focused item kept alive off screen, Shift+Tab lands on '
         'the last item that shows', (tester) async {
       final (state, position) = await pumpFocused(
@@ -11772,71 +11495,69 @@ void main() {
         for (final key in ['Tab', 'Shift+Tab'])
           (focusable: focusable, key: key),
     });
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv21: when a list the app holds in place never '
-      'lays out the focused text field kept alive off screen and no other '
-      'node in it shows, Tab or Shift+Tab leaves the list in its direction',
-      (tester) async {
-        final (:focusable, :key) = leaves.currentValue!;
-        final before = FocusNode(debugLabel: 'before');
-        final after = FocusNode(debugLabel: 'after');
-        addTearDown(before.dispose);
-        addTearDown(after.dispose);
-        await tester.pumpWidget(
-          _app(
-            Column(
-              children: [
-                Focus(
-                  focusNode: before,
-                  child: const SizedBox(width: 40, height: 20),
+    testWidgets('when a list the app holds in place never '
+        'lays out the focused text field kept alive off screen and no other '
+        'node in it shows, Tab or Shift+Tab leaves the list in its direction', (
+      tester,
+    ) async {
+      final (:focusable, :key) = leaves.currentValue!;
+      final before = FocusNode(debugLabel: 'before');
+      final after = FocusNode(debugLabel: 'after');
+      addTearDown(before.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              Focus(
+                focusNode: before,
+                child: const SizedBox(width: 40, height: 20),
+              ),
+              Expanded(
+                child: _Harness(
+                  count: 1000,
+                  fieldAt: 103,
+                  plainIds: {for (var id = 0; id < 1000; id += 1) id},
+                  focusable: focusable,
                 ),
-                Expanded(
-                  child: _Harness(
-                    count: 1000,
-                    fieldAt: 103,
-                    plainIds: {for (var id = 0; id < 1000; id += 1) id},
-                    focusable: focusable,
-                  ),
-                ),
-                Focus(
-                  focusNode: after,
-                  child: const SizedBox(width: 40, height: 20),
-                ),
-              ],
-            ),
+              ),
+              Focus(
+                focusNode: after,
+                child: const SizedBox(width: 40, height: 20),
+              ),
+            ],
           ),
-        );
-        final position =
-            tester.state<ScrollableState>(find.byType(Scrollable)).position
-              ..jumpTo(4000);
-        await tester.pump();
-        final state = _itemState(tester, 103);
-        await _focusItem(tester, 103);
-        position.jumpTo(20000);
-        await tester.pump();
-        _pinScroll(tester, 20000);
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(4000);
+      await tester.pump();
+      final state = _itemState(tester, 103);
+      await _focusItem(tester, 103);
+      position.jumpTo(20000);
+      await tester.pump();
+      _pinScroll(tester, 20000);
 
-        final back = key == 'Shift+Tab';
-        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pumpAndSettle();
+      final back = key == 'Shift+Tab';
+      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
 
-        // Backward, the list's own Tab stop comes before its content.
-        final target = !back
-            ? 'after'
-            : focusable
-            ? 'ScrollFocus'
-            : 'before';
-        expect(tester.takeException(), isNull);
-        expect(focused(), target);
-        expect(position.pixels, 20000);
-        expect(state.mounted, isFalse);
-      },
-      variant: leaves,
-    );
+      // Backward, the list's own Tab stop comes before its content.
+      final target = !back
+          ? 'after'
+          : focusable
+          ? 'ScrollFocus'
+          : 'before';
+      expect(tester.takeException(), isNull);
+      expect(focused(), target);
+      expect(position.pixels, 20000);
+      expect(state.mounted, isFalse);
+    }, variant: leaves);
 
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: an action the app binds to Tab inside the '
+    testWidgets('an action the app binds to Tab inside the '
         'focused item kept alive off screen runs in place of the move, and the '
         'list scrolls nothing', (tester) async {
       var runs = 0;
@@ -11877,70 +11598,68 @@ void main() {
     });
 
     final groupMoves = ValueVariant<String>({'Tab', 'Shift+Tab'});
-    testWidgets(
-      'fo06_03/us05/fr03/e11 and fo06_03/inv21: Tab or Shift+Tab from a focus group '
-      'inside the focused item kept alive off screen brings the item back, '
-      'then leaves the group for the item next in order and shows it',
-      (tester) async {
-        final nodes = <String, FocusNode>{};
-        addTearDown(() {
-          for (final node in nodes.values) {
-            node.dispose();
-          }
-        });
-        FocusNode node(String label) =>
-            nodes.putIfAbsent(label, () => FocusNode(debugLabel: label));
-        await tester.pumpWidget(
-          _app(
-            ReorderableListViewLayout.builder(
-              itemCount: 1000,
-              onReorderItem: (from, to) {},
-              itemBuilder: (context, index) => SizedBox(
-                key: ValueKey(index),
-                height: 40,
-                child: RowLayout(
-                  focusGroup: const FocusGroup(),
-                  children: [
-                    for (final side in ['a', 'b'])
-                      Focus(
-                        focusNode: node('$side $index'),
-                        child: const SizedBox(width: 40, height: 40),
-                      ),
-                  ],
-                ),
+    testWidgets('Tab or Shift+Tab from a focus group '
+        'inside the focused item kept alive off screen brings the item back, '
+        'then leaves the group for the item next in order and shows it', (
+      tester,
+    ) async {
+      final nodes = <String, FocusNode>{};
+      addTearDown(() {
+        for (final node in nodes.values) {
+          node.dispose();
+        }
+      });
+      FocusNode node(String label) =>
+          nodes.putIfAbsent(label, () => FocusNode(debugLabel: label));
+      await tester.pumpWidget(
+        _app(
+          ReorderableListViewLayout.builder(
+            itemCount: 1000,
+            onReorderItem: (from, to) {},
+            itemBuilder: (context, index) => SizedBox(
+              key: ValueKey(index),
+              height: 40,
+              child: RowLayout(
+                focusGroup: const FocusGroup(),
+                children: [
+                  for (final side in ['a', 'b'])
+                    Focus(
+                      focusNode: node('$side $index'),
+                      child: const SizedBox(width: 40, height: 40),
+                    ),
+                ],
               ),
             ),
           ),
-        );
-        final position =
-            tester.state<ScrollableState>(find.byType(Scrollable)).position
-              ..jumpTo(4000);
-        await tester.pump();
-        node('a 103').requestFocus();
-        await tester.pump();
-        position.jumpTo(20000);
-        await tester.pump();
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(4000);
+      await tester.pump();
+      node('a 103').requestFocus();
+      await tester.pump();
+      position.jumpTo(20000);
+      await tester.pump();
 
-        final back = groupMoves.currentValue == 'Shift+Tab';
-        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pumpAndSettle();
+      final back = groupMoves.currentValue == 'Shift+Tab';
+      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
 
-        final target = back ? 102 : 104;
-        expect(tester.takeException(), isNull);
-        expect(focused(), 'a $target');
-        expect(_builtInView(tester, target), isTrue);
-      },
-      variant: groupMoves,
-    );
+      final target = back ? 102 : 104;
+      expect(tester.takeException(), isNull);
+      expect(focused(), 'a $target');
+      expect(_builtInView(tester, target), isTrue);
+    }, variant: groupMoves);
 
     // Where the item that holds the row stands when Tab is pressed.
     final rowPlaces = ValueVariant<String>({
       'in view',
       'kept alive off screen',
     });
-    testWidgets('fo06_03/us05/fr03/e11 and fo06_03/inv21: Tab from a text field that a row inside '
+    testWidgets('Tab from a text field that a row inside '
         'an item scrolled out of view brings the item and then the field back, '
         'then moves to the next field and shows it', (tester) async {
       final fields = [
@@ -12010,7 +11729,7 @@ void main() {
       expect(tester.getRect(listView).intersect(field), field);
     }, variant: rowPlaces);
 
-    testWidgets('fo06_03/inv21: Tab from a text field that a row scrolled out of view, at '
+    testWidgets('Tab from a text field that a row scrolled out of view, at '
         'the bottom of a laid-out item taller than the list, brings only the '
         'field back and scrolls the list nothing', (tester) async {
       final fields = [
@@ -12091,7 +11810,7 @@ void main() {
     });
 
     final fallback = ValueVariant<String>({'route scope', 'outside'});
-    testWidgets('fo06_03/us05/fr04/e19 and fo06_03/inv26: when the reach toward the gap finds no '
+    testWidgets('when the reach toward the gap finds no '
         'target, the list emptied and no Tab stop of its own, the hold node '
         'lets go and focus falls back as Flutter does: to the node focused '
         'before, else to the route scope', (tester) async {
@@ -12124,7 +11843,7 @@ void main() {
   });
 
   group('ReorderableListViewLayout screen reader', () {
-    testWidgets('fo06_03/us05/fr06 and fo06_03/inv58: a screen reader reads the item count, also '
+    testWidgets('a screen reader reads the item count, also '
         'after an insert and a remove', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -12154,7 +11873,7 @@ void main() {
     });
 
     final moveWays = ValueVariant<String>({'key', 'action', 'drop'});
-    testWidgets('fo06_03/us05/fr06/e01 and fo06_03/inv60: a reorder key, a screen-reader action, '
+    testWidgets('a reorder key, a screen-reader action, '
         'and a drop each announce the new position', (tester) async {
       final handle = moveWays.currentValue == 'action'
           ? tester.ensureSemantics()
@@ -12185,7 +11904,7 @@ void main() {
     }, variant: moveWays);
 
     final layouts = ValueVariant<String>({'vertical', 'horizontal rtl'});
-    testWidgets('fo06_03/us05/fr06/e02 and fo06_03/us05/fr02/e01: a reorder key past either end '
+    testWidgets('a reorder key past either end '
         'announces the end the item holds', (tester) async {
       final horizontal = layouts.currentValue == 'horizontal rtl';
       await tester.pumpWidget(
@@ -12217,30 +11936,27 @@ void main() {
       expect(_harness(tester).moves, isEmpty);
     }, variant: layouts);
 
-    testWidgets(
-      'fo06_03/us05/fr06/e08 and fo06_03/inv60: a reorder key held past an end '
-      'announces once, on its key-down',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 5)));
-        final log = _announcements(tester);
-        await _focusItem(tester, 0);
+    testWidgets('a reorder key held past an end '
+        'announces once, on its key-down', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 5)));
+      final log = _announcements(tester);
+      await _focusItem(tester, 0);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
-        for (var repeat = 0; repeat < 3; repeat += 1) {
-          await tester.pump(const Duration(milliseconds: 33));
-          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowUp);
-        }
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+      for (var repeat = 0; repeat < 3; repeat += 1) {
+        await tester.pump(const Duration(milliseconds: 33));
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowUp);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
 
-        expect(log, ['Already at the start of the list']);
-        expect(_harness(tester).moves, isEmpty);
-      },
-    );
+      expect(log, ['Already at the start of the list']);
+      expect(_harness(tester).moves, isEmpty);
+    });
 
-    testWidgets('fo06_03/us05/fr06/e08 and fo06_03/inv60: a reorder key held down announces once, '
+    testWidgets('a reorder key held down announces once, '
         'where the item ends, when the key is let go', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 10)));
       final log = _announcements(tester);
@@ -12270,7 +11986,7 @@ void main() {
         for (final moves in ['two actions', 'a key and an action', 'two items'])
           (live: live, moves: moves),
     });
-    testWidgets('fo06_03/us05/fr06/e09 and fo06_03/inv60: two moves that land in one frame '
+    testWidgets('two moves that land in one frame '
         'announce once, where the last one put its item', (tester) async {
       final (:live, :moves) = frameMoves.currentValue!;
       final handle = tester.ensureSemantics();
@@ -12334,56 +12050,54 @@ void main() {
       'Down let go first',
       'insert while held',
     });
-    testWidgets(
-      'fo06_03/us05/fr06/e08 and fo06_03/inv60: reorder keys held over each other, or a '
-      'call during a hold, announce once where the item ends',
-      (tester) async {
-        final overlap = overlaps.currentValue!;
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 10, itemsController: ReorderableItemsController()),
-          ),
-        );
-        final log = _announcements(tester);
-        await _focusItem(tester, 3);
+    testWidgets('reorder keys held over each other, or a '
+        'call during a hold, announce once where the item ends', (
+      tester,
+    ) async {
+      final overlap = overlaps.currentValue!;
+      await tester.pumpWidget(
+        _app(
+          _Harness(count: 10, itemsController: ReorderableItemsController()),
+        ),
+      );
+      final log = _announcements(tester);
+      await _focusItem(tester, 3);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      if (overlap == 'insert while held') {
+        _harness(tester).insert(0, 99);
         await tester.pump();
-        if (overlap == 'insert while held') {
-          _harness(tester).insert(0, 99);
-          await tester.pump();
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
-        } else {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
-          await tester.pump();
-          final (first, second) = overlap == 'Up let go first'
-              ? (LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown)
-              : (LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp);
-          await tester.sendKeyUpEvent(first);
-          await tester.pump();
-          await tester.sendKeyUpEvent(second);
-        }
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        await tester.pumpAndSettle();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+      } else {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pump();
+        final (first, second) = overlap == 'Up let go first'
+            ? (LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown)
+            : (LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp);
+        await tester.sendKeyUpEvent(first);
+        await tester.pump();
+        await tester.sendKeyUpEvent(second);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
 
-        if (overlap == 'insert while held') {
-          expect(_harness(tester).moves, [(3, 4)]);
-          expect(log, ['Moved to position 6 of 11']);
-        } else {
-          expect(_harness(tester).moves, [(3, 4), (4, 3)]);
-          expect(log, ['Moved to position 4 of 10']);
-        }
-      },
-      variant: overlaps,
-    );
+      if (overlap == 'insert while held') {
+        expect(_harness(tester).moves, [(3, 4)]);
+        expect(log, ['Moved to position 6 of 11']);
+      } else {
+        expect(_harness(tester).moves, [(3, 4), (4, 3)]);
+        expect(log, ['Moved to position 4 of 10']);
+      }
+    }, variant: overlaps);
 
     final appMoves = ValueVariant<String>({
       'moveItem',
       'data move',
       'drag ended',
     });
-    testWidgets('fo06_03/us05/fr06/e03: a moveItem, a data move the app index reports, and a '
+    testWidgets('a moveItem, a data move the app index reports, and a '
         'drag a data change ends announce nothing', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
@@ -12412,7 +12126,7 @@ void main() {
       await gesture?.up();
     }, variant: appMoves);
 
-    testWidgets('fo06_03/us05/fr06/e04: a drop that leaves the item at its slot announces '
+    testWidgets('a drop that leaves the item at its slot announces '
         'nothing', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 5)));
       final log = _announcements(tester);
@@ -12425,7 +12139,7 @@ void main() {
       expect(_harness(tester).moves, isEmpty);
     });
 
-    testWidgets('fo06_03/us05/fr06/e05 and NFR-L01: each override replaces its text, and an '
+    testWidgets('each override replaces its text, and an '
         'empty one announces nothing', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -12449,7 +12163,7 @@ void main() {
       expect(log, ['Top', 'Row 2 of 5']);
     });
 
-    testWidgets('fo06_03/us05/fr06/e06: where the platform discourages announcements, each one '
+    testWidgets('where the platform discourages announcements, each one '
         'is a new live-region node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -12487,61 +12201,59 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr06/e06 and fo06_03/inv60: the live-region node leaves the tree '
-      '4 s after its announcement, so a later swipe never reads it',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _app(
-            Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(supportsAnnounce: false),
-                child: const _Harness(count: 5),
-              ),
+    testWidgets('the live-region node leaves the tree '
+        '4 s after its announcement, so a later swipe never reads it', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(supportsAnnounce: false),
+              child: const _Harness(count: 5),
             ),
           ),
-        );
-        const atStart = 'Already at the start of the list';
-        final state = _itemState(tester, 0);
-        await _focusItem(tester, 0);
+        ),
+      );
+      const atStart = 'Already at the start of the list';
+      final state = _itemState(tester, 0);
+      await _focusItem(tester, 0);
 
-        await _alt(tester, LogicalKeyboardKey.arrowUp);
-        await tester.pump(const Duration(seconds: 3));
-        expect(find.semantics.byLabel(atStart), findsOne);
+      await _alt(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.semantics.byLabel(atStart), findsOne);
 
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.semantics.byLabel(atStart), findsNothing);
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 0), [same(state)]);
-        expect(FocusManager.instance.primaryFocus, same(state.node));
-        handle.dispose();
-      },
-    );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.semantics.byLabel(atStart), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 0), [same(state)]);
+      expect(FocusManager.instance.primaryFocus, same(state.node));
+      handle.dispose();
+    });
 
-    testWidgets(
-      "fo06_03/us05/fr06/e06: under the platform's reduced motion, which reports no "
-      'announce support, a key move speaks through one live node',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_app(const _Harness(count: 5)));
-        final log = _announcements(tester);
+    testWidgets("under the platform's reduced motion, which reports no "
+        'announce support, a key move speaks through one live node', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(const _Harness(count: 5)));
+      final log = _announcements(tester);
 
-        await _focusItem(tester, 1);
-        await _alt(tester, LogicalKeyboardKey.arrowDown);
+      await _focusItem(tester, 1);
+      await _alt(tester, LogicalKeyboardKey.arrowDown);
 
-        expect(log, isEmpty);
-        expect(find.semantics.byLabel(RegExp('^Moved to position')), findsOne);
-        handle.dispose();
-      },
-    );
+      expect(log, isEmpty);
+      expect(find.semantics.byLabel(RegExp('^Moved to position')), findsOne);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr06/e07 and NFR-L01: under th the announcement reads the Thai '
+    testWidgets('under th the announcement reads the Thai '
         'entry', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -12563,7 +12275,7 @@ void main() {
     });
   });
 
-  group('ReorderableListViewLayout acceptance matrix (R45, D13)', () {
+  group('ReorderableListViewLayout far moves, drops, and focus by input', () {
     /// The list's own position: the first [Scrollable], even when an item
     /// nests a ListView of its own.
     ScrollPosition positionOf(WidgetTester tester) =>
@@ -12693,7 +12405,7 @@ void main() {
     }
 
     // d: slots from the item's slot to its target; with the app index or
-    // not (probe group A, matrix section 8).
+    // not.
     final distances = ValueVariant<(int, bool)>({
       (1, false),
       (10, false),
@@ -12703,127 +12415,113 @@ void main() {
       (100, true),
     });
 
-    testWidgets(
-      'matrix I13xT09/T10: a focused far moveItem keeps the item at d = 1, '
-      '10, and 100 slots',
-      (tester) async {
-        final (d, appIndex) = distances.currentValue!;
-        final state = await pumpAt(
-          tester,
-          _Harness(
-            count: 1000,
-            appIndex: appIndex,
-            itemsController: ReorderableItemsController(),
-          ),
-          id: 500,
-        );
-        final position = positionOf(tester);
-        final from = position.pixels;
+    testWidgets('a focused far moveItem keeps the item at d = 1, '
+        '10, and 100 slots', (tester) async {
+      final (d, appIndex) = distances.currentValue!;
+      final state = await pumpAt(
+        tester,
+        _Harness(
+          count: 1000,
+          appIndex: appIndex,
+          itemsController: ReorderableItemsController(),
+        ),
+        id: 500,
+      );
+      final position = positionOf(tester);
+      final from = position.pixels;
 
-        _harness(tester).move(500, 500 + d);
-        expect(position.pixels, from);
-        await tester.pumpAndSettle();
+      _harness(tester).move(500, 500 + d);
+      expect(position.pixels, from);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 500, state, node: state.node);
-        expect(shown(tester, 500), isTrue);
-        expect(_harness(tester).moves, isEmpty);
-      },
-      variant: distances,
-    );
+      expectKept(tester, 500, state, node: state.node);
+      expect(shown(tester, 500), isTrue);
+      expect(_harness(tester).moves, isEmpty);
+    }, variant: distances);
 
-    testWidgets(
-      'matrix I07xT09: Alt+End keeps the item at d = 1, 10, and 100 slots',
-      (tester) async {
-        final (d, appIndex) = distances.currentValue!;
-        final id = 999 - d;
-        final state = await pumpAt(
-          tester,
-          _Harness(count: 1000, appIndex: appIndex),
-          id: id,
-        );
-        final position = positionOf(tester);
-        final from = position.pixels;
+    testWidgets('Alt+End keeps the item at d = 1, 10, and 100 slots', (
+      tester,
+    ) async {
+      final (d, appIndex) = distances.currentValue!;
+      final id = 999 - d;
+      final state = await pumpAt(
+        tester,
+        _Harness(count: 1000, appIndex: appIndex),
+        id: id,
+      );
+      final position = positionOf(tester);
+      final from = position.pixels;
 
-        await _altNow(tester, LogicalKeyboardKey.end);
-        expect(position.pixels, from);
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.end);
+      expect(position.pixels, from);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, id, state, node: state.node);
-        expect(shown(tester, id), isTrue);
-        expect(_harness(tester).moves, [(id, 999)]);
-      },
-      variant: distances,
-    );
+      expectKept(tester, id, state, node: state.node);
+      expect(shown(tester, id), isTrue);
+      expect(_harness(tester).moves, [(id, 999)]);
+    }, variant: distances);
 
     final edgeActions = ValueVariant<(int, bool, bool)>({
       for (final d in const [1, 10, 100])
         for (final appIndex in const [false, true])
           for (final focused in const [true, false]) (d, appIndex, focused),
     });
-    testWidgets(
-      'matrix I09xT09 and I09.M1: "Move to the end" keeps a focused or an '
-      'unfocused item at d = 1, 10, and 100 slots',
-      (tester) async {
-        final (d, appIndex, focused) = edgeActions.currentValue!;
-        final handle = tester.ensureSemantics();
-        final id = 999 - d;
-        final state = await pumpAt(
-          tester,
-          _Harness(count: 1000, appIndex: appIndex),
-          id: id,
-          focus: focused,
-        );
-        final position = positionOf(tester);
-        final from = position.pixels;
+    testWidgets('"Move to the end" keeps a focused or an '
+        'unfocused item at d = 1, 10, and 100 slots', (tester) async {
+      final (d, appIndex, focused) = edgeActions.currentValue!;
+      final handle = tester.ensureSemantics();
+      final id = 999 - d;
+      final state = await pumpAt(
+        tester,
+        _Harness(count: 1000, appIndex: appIndex),
+        id: id,
+        focus: focused,
+      );
+      final position = positionOf(tester);
+      final from = position.pixels;
 
-        moveActionNow(tester, id, 'Move to the end');
-        expect(position.pixels, from);
-        await tester.pumpAndSettle();
+      moveActionNow(tester, id, 'Move to the end');
+      expect(position.pixels, from);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, id, state, node: focused ? state.node : null);
-        expect(shown(tester, id), isTrue);
-        expect(_harness(tester).moves, [(id, 999)]);
-        handle.dispose();
-      },
-      variant: edgeActions,
-    );
+      expectKept(tester, id, state, node: focused ? state.node : null);
+      expect(shown(tester, id), isTrue);
+      expect(_harness(tester).moves, [(id, 999)]);
+      handle.dispose();
+    }, variant: edgeActions);
 
-    testWidgets(
-      'matrix I03xT01, I02xT02, and I01xT12: a lift, an edge scroll of d = '
-      '1, 10, and 100 slots, and a drop keep the item',
-      (tester) async {
-        final (d, appIndex) = distances.currentValue!;
-        final state = await pumpAt(
-          tester,
-          _Harness(count: 1000, appIndex: appIndex, handles: true),
-          id: 500,
-          visible: true,
-        );
-        final start = positionOf(tester).pixels;
+    testWidgets('a lift, an edge scroll of d = '
+        '1, 10, and 100 slots, and a drop keep the item', (tester) async {
+      final (d, appIndex) = distances.currentValue!;
+      final state = await pumpAt(
+        tester,
+        _Harness(count: 1000, appIndex: appIndex, handles: true),
+        id: 500,
+        visible: true,
+      );
+      final start = positionOf(tester).pixels;
 
-        final gesture = await _grabHandle(tester, 500);
-        if (d == 1) {
-          for (var i = 0; i < 3; i++) {
-            await gesture.moveBy(const Offset(0, 10));
-            await tester.pump(const Duration(milliseconds: 16));
-          }
-        } else {
-          await edgeScroll(tester, gesture, start: start, slots: d);
+      final gesture = await _grabHandle(tester, 500);
+      if (d == 1) {
+        for (var i = 0; i < 3; i++) {
+          await gesture.moveBy(const Offset(0, 10));
+          await tester.pump(const Duration(milliseconds: 16));
         }
-        await gesture.up();
-        await tester.pumpAndSettle();
+      } else {
+        await edgeScroll(tester, gesture, start: start, slots: d);
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        final harness = _harness(tester);
-        expect(harness.moves, hasLength(1));
-        final (moved, to) = harness.moves.single;
-        expect(moved, 500);
-        expect((to - (500 + d)).abs(), lessThanOrEqualTo(1));
-        expect(harness.ends, hasLength(1));
-        expectKept(tester, 500, state, node: state.node);
-        expect(shown(tester, 500), isTrue);
-      },
-      variant: distances,
-    );
+      final harness = _harness(tester);
+      expect(harness.moves, hasLength(1));
+      final (moved, to) = harness.moves.single;
+      expect(moved, 500);
+      expect((to - (500 + d)).abs(), lessThanOrEqualTo(1));
+      expect(harness.ends, hasLength(1));
+      expectKept(tester, 500, state, node: state.node);
+      expect(shown(tester, 500), isTrue);
+    }, variant: distances);
 
     final rawRuns = ValueVariant<(int, bool)>({
       (1, true),
@@ -12831,82 +12529,76 @@ void main() {
       (100, true),
       (100, false),
     });
-    testWidgets(
-      'matrix I14cxT09/T10 and I14nxT09 (L2): a raw reorder of a shown, '
-      'focused item d slots on keeps it with the app index and loses it with '
-      'none',
-      (tester) async {
-        final (d, appIndex) = rawRuns.currentValue!;
-        final state = await pumpAt(
-          tester,
-          _Harness(count: 1000, appIndex: appIndex),
-          id: 500,
-          visible: true,
-        );
-        final position = positionOf(tester);
-        final from = position.pixels;
+    testWidgets('a raw reorder of a shown, '
+        'focused item d slots on keeps it with the app index and loses it with '
+        'none', (tester) async {
+      final (d, appIndex) = rawRuns.currentValue!;
+      final state = await pumpAt(
+        tester,
+        _Harness(count: 1000, appIndex: appIndex),
+        id: 500,
+        visible: true,
+      );
+      final position = positionOf(tester);
+      final from = position.pixels;
 
-        _harness(tester).moveData(500, 500 + d);
-        expect(position.pixels, from);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(500, 500 + d);
+      expect(position.pixels, from);
+      await tester.pumpAndSettle();
 
-        expect(_harness(tester).moves, isEmpty);
-        if (!appIndex) {
-          expect(tester.takeException(), isNull);
-          expect(state.mounted, isFalse);
-          return;
-        }
-        expectKept(tester, 500, state, node: state.node);
-        expect(shown(tester, 500), isTrue);
-      },
-      variant: rawRuns,
-    );
+      expect(_harness(tester).moves, isEmpty);
+      if (!appIndex) {
+        expect(tester.takeException(), isNull);
+        expect(state.mounted, isFalse);
+        return;
+      }
+      expectKept(tester, 500, state, node: state.node);
+      expect(shown(tester, 500), isTrue);
+    }, variant: rawRuns);
 
-    testWidgets(
-      'matrix I07.M3: Alt+End of an item whose first Tab stop sits in a '
-      'nested horizontal ListView lands 100 slots on with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final state = await pumpAt(
-          tester,
-          const _Harness(
-            count: 1000,
-            boundaryAt: 899,
-            boundary: _nestedListBoundary,
-          ),
-          id: 899,
-        );
+    testWidgets('Alt+End of an item whose first Tab stop sits in a '
+        'nested horizontal ListView lands 100 slots on with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final state = await pumpAt(
+        tester,
+        const _Harness(
+          count: 1000,
+          boundaryAt: 899,
+          boundary: _nestedListBoundary,
+        ),
+        id: 899,
+      );
 
-        await _altNow(tester, LogicalKeyboardKey.end);
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 899, state, node: state.node);
-        handle.dispose();
-      },
-    );
+      expectKept(tester, 899, state, node: state.node);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'matrix I09.M3: "Move to the end" of an item whose first Tab stop sits '
-      'in a nested horizontal ListView lands 100 slots on with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final state = await pumpAt(
-          tester,
-          const _Harness(
-            count: 1000,
-            boundaryAt: 899,
-            boundary: _nestedListBoundary,
-          ),
-          id: 899,
-        );
+    testWidgets('"Move to the end" of an item whose first Tab stop sits '
+        'in a nested horizontal ListView lands 100 slots on with no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final state = await pumpAt(
+        tester,
+        const _Harness(
+          count: 1000,
+          boundaryAt: 899,
+          boundary: _nestedListBoundary,
+        ),
+        id: 899,
+      );
 
-        moveActionNow(tester, 899, 'Move to the end');
-        await tester.pumpAndSettle();
+      moveActionNow(tester, 899, 'Move to the end');
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 899, state, node: state.node);
-        handle.dispose();
-      },
-    );
+      expectKept(tester, 899, state, node: state.node);
+      handle.dispose();
+    });
 
     final boundarySteps = ValueVariant<(String, bool)>({
       ('Alt+Down', false),
@@ -12914,41 +12606,37 @@ void main() {
       ('Move down', false),
       ('Move down', true),
     });
-    testWidgets(
-      'matrix I06.M3 and I08.M3: a one-slot <Alt+Down, "Move down"> of a '
-      'focused item whose first Tab stop sits in a nested horizontal '
-      'ListView, to a slot <laid out, past the laid-out edge>, lands with no '
-      'assert',
-      (tester) async {
-        final (input, past) = boundarySteps.currentValue!;
-        final handle = tester.ensureSemantics();
-        // At 4000 px the list lays out items 93 to 113 (test:4985).
-        final id = past ? 113 : 103;
-        await _pumpScrolled(
-          tester,
-          _Harness(count: 200, boundaryAt: id, boundary: _nestedListBoundary),
-        );
-        final state = _itemState(tester, id)..expanded = true;
-        final node = await _focusItem(tester, id);
+    testWidgets('a one-slot <Alt+Down, "Move down"> of a '
+        'focused item whose first Tab stop sits in a nested horizontal '
+        'ListView, to a slot <laid out, past the laid-out edge>, lands with no '
+        'assert', (tester) async {
+      final (input, past) = boundarySteps.currentValue!;
+      final handle = tester.ensureSemantics();
+      // At 4000 px the list lays out items 93 to 113 (test:4985).
+      final id = past ? 113 : 103;
+      await _pumpScrolled(
+        tester,
+        _Harness(count: 200, boundaryAt: id, boundary: _nestedListBoundary),
+      );
+      final state = _itemState(tester, id)..expanded = true;
+      final node = await _focusItem(tester, id);
 
-        if (input == 'Alt+Down') {
-          await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        } else {
-          moveActionNow(tester, id, 'Move down');
-        }
-        await tester.pumpAndSettle();
+      if (input == 'Alt+Down') {
+        await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      } else {
+        moveActionNow(tester, id, 'Move down');
+      }
+      await tester.pumpAndSettle();
 
-        expectKept(tester, id, state, node: node);
-        expect(shown(tester, id), isTrue);
-        expect(_harness(tester).moves, [(id, id + 1)]);
-        handle.dispose();
-      },
-      variant: boundarySteps,
-    );
+      expectKept(tester, id, state, node: node);
+      expect(shown(tester, id), isTrue);
+      expect(_harness(tester).moves, [(id, id + 1)]);
+      handle.dispose();
+    }, variant: boundarySteps);
 
     final boundaryDrags = ValueVariant<String>({'drop', 'cancel', 'far drop'});
     testWidgets(
-      'matrix I01.M3 (D13): a <drop, cancel, far drop> of an item whose '
+      'a <drop, cancel, far drop> of an item whose '
       'first Tab stop sits in a nested horizontal ListView raises no assert',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -12991,94 +12679,86 @@ void main() {
       variant: boundaryDrags,
     );
 
-    testWidgets(
-      'matrix I14c.M3: a raw reorder with the app index, 100 slots on, of an '
-      'item whose first Tab stop sits in a nested horizontal ListView lands '
-      'with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final state = await pumpAt(
-          tester,
-          const _Harness(
-            count: 1000,
-            appIndex: true,
-            boundaryAt: 500,
-            boundary: _nestedListBoundary,
-          ),
-          id: 500,
-        );
+    testWidgets('a raw reorder with the app index, 100 slots on, of an '
+        'item whose first Tab stop sits in a nested horizontal ListView lands '
+        'with no assert', (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await pumpAt(
+        tester,
+        const _Harness(
+          count: 1000,
+          appIndex: true,
+          boundaryAt: 500,
+          boundary: _nestedListBoundary,
+        ),
+        id: 500,
+      );
 
-        _harness(tester).moveData(500, 600);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(500, 600);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 500, state, node: state.node);
-        handle.dispose();
-      },
-    );
+      expectKept(tester, 500, state, node: state.node);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'matrix I17.M3 and I18.M3: an item whose first Tab stop sits in a '
-      'nested horizontal ListView, scrolled away and held, comes back on Tab '
-      'with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final state = await pumpAt(
-          tester,
-          const _Harness(
-            count: 1000,
-            boundaryAt: 500,
-            boundary: _nestedListBoundary,
-          ),
-          id: 500,
-        );
+    testWidgets('an item whose first Tab stop sits in a '
+        'nested horizontal ListView, scrolled away and held, comes back on Tab '
+        'with no assert', (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await pumpAt(
+        tester,
+        const _Harness(
+          count: 1000,
+          boundaryAt: 500,
+          boundary: _nestedListBoundary,
+        ),
+        id: 500,
+      );
 
-        positionOf(tester).jumpTo(600 * 40.0);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 500), [same(state)]);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
+      positionOf(tester).jumpTo(600 * 40.0);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 500), [same(state)]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 500), [same(state)]);
-        expect(shown(tester, 500), isTrue);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 500), [same(state)]);
+      expect(shown(tester, 500), isTrue);
+      handle.dispose();
+    });
 
     final parkedKeys = ValueVariant<LogicalKeyboardKey>({
       LogicalKeyboardKey.arrowDown,
       LogicalKeyboardKey.end,
     });
-    testWidgets(
-      'matrix I06xT11 and I07xT11: a reorder key on a parked item while its '
-      'reach runs parks it again at the new slot and re-aims the reach',
-      (tester) async {
-        // Item 114 is 400 px, so after Alt+Down item 113 sits past the frame
-        // the 40 px average lays out, and the reach runs (test:6486).
-        await _pumpScrolled(
-          tester,
-          const _Harness(count: 200, heights: {114: 400}),
-        );
-        final state = _itemState(tester, 113)..expanded = true;
-        final node = await _focusItem(tester, 113);
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        await tester.pump();
-        expect(_builtInView(tester, 113), isFalse);
+    testWidgets('a reorder key on a parked item while its '
+        'reach runs parks it again at the new slot and re-aims the reach', (
+      tester,
+    ) async {
+      // Item 114 is 400 px, so after Alt+Down item 113 sits past the frame
+      // the 40 px average lays out, and the reach runs (test:6486).
+      await _pumpScrolled(
+        tester,
+        const _Harness(count: 200, heights: {114: 400}),
+      );
+      final state = _itemState(tester, 113)..expanded = true;
+      final node = await _focusItem(tester, 113);
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_builtInView(tester, 113), isFalse);
 
-        final key = parkedKeys.currentValue!;
-        await _altNow(tester, key);
-        await tester.pumpAndSettle();
+      final key = parkedKeys.currentValue!;
+      await _altNow(tester, key);
+      await tester.pumpAndSettle();
 
-        final last = key == LogicalKeyboardKey.end ? 199 : 115;
-        expectKept(tester, 113, state, node: node);
-        expect(_builtInView(tester, 113), isTrue);
-        expect(_harness(tester).moves, [(113, 114), (114, last)]);
-      },
-      variant: parkedKeys,
-    );
+      final last = key == LogicalKeyboardKey.end ? 199 : 115;
+      expectKept(tester, 113, state, node: node);
+      expect(_builtInView(tester, 113), isTrue);
+      expect(_harness(tester).moves, [(113, 114), (114, last)]);
+    }, variant: parkedKeys);
 
-    testWidgets('matrix I11xT11 and fo06_03/us05/fr04/e17: a removeItem call during the retry '
+    testWidgets('a removeItem call during the retry '
         'frames leaves another key in the target slot, so the list returns to '
         'its offset and hands focus on from the gap', (tester) async {
       await _returnFocused(
@@ -13102,81 +12782,72 @@ void main() {
       expect(_statesOf(tester, 100), isEmpty);
     });
 
-    testWidgets(
-      'matrix I12xT12: a held item the app removes and inserts back in one '
-      'turn at a slot the frame does not build keeps its State and focus '
-      'and shows there',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
+    testWidgets('a held item the app removes and inserts back in one '
+        'turn at a slot the frame does not build keeps its State and focus '
+        'and shows there', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 103)..expanded = true;
+      final node = await _focusItem(tester, 103);
+      position.jumpTo(0);
+      await tester.pump();
+      expect(_statesOf(tester, 103), [same(state)]);
+
+      _harness(tester)
+        ..remove(103)
+        ..insert(150, 103);
+      await tester.pumpAndSettle();
+
+      expectKept(tester, 103, state, node: node);
+      expect(_builtInView(tester, 103), isTrue);
+      expect(_harness(tester).ids[150], 103);
+    });
+
+    testWidgets('with no callback a focused item a raw move takes '
+        'to a laid-out slot keeps its State and focus', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 20)));
+      final state = _itemState(tester, 2)..expanded = true;
+      final node = await _focusItem(tester, 2);
+
+      _harness(tester).moveData(2, 4);
+      await tester.pumpAndSettle();
+
+      expectKept(tester, 2, state, node: node);
+      expect(_harness(tester).ids.sublist(0, 5), [0, 1, 3, 4, 2]);
+    });
+
+    testWidgets('an insert the app defers from a '
+        "drop's onReorderItem grows in as a call from outside does", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
+      );
+      final harness = _harness(tester)
+        ..onMove = (_, _) => WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _harness(tester).insert(0, 9),
         );
-        final state = _itemState(tester, 103)..expanded = true;
-        final node = await _focusItem(tester, 103);
-        position.jumpTo(0);
-        await tester.pump();
-        expect(_statesOf(tester, 103), [same(state)]);
+      final gesture = await _liftItem(tester, 0);
+      await _dragPastNeighbor(tester, gesture);
+      await gesture.up();
+      var frames = 0;
+      while (harness.moves.isEmpty && frames < 100) {
+        await tester.pump(const Duration(milliseconds: 16));
+        frames += 1;
+      }
+      expect(harness.moves, [(0, 1)]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-        _harness(tester)
-          ..remove(103)
-          ..insert(150, 103);
-        await tester.pumpAndSettle();
+      expect(_enteringOpacity(tester, 9), allOf(greaterThan(0), lessThan(1)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(harness.ids, [9, 1, 0, 2, 3, 4]);
+    });
 
-        expectKept(tester, 103, state, node: node);
-        expect(_builtInView(tester, 103), isTrue);
-        expect(_harness(tester).ids[150], 103);
-      },
-    );
-
-    testWidgets(
-      'matrix I14nxT01 (D9): with no callback a focused item a raw move takes '
-      'to a laid-out slot keeps its State and focus',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 20)));
-        final state = _itemState(tester, 2)..expanded = true;
-        final node = await _focusItem(tester, 2);
-
-        _harness(tester).moveData(2, 4);
-        await tester.pumpAndSettle();
-
-        expectKept(tester, 2, state, node: node);
-        expect(_harness(tester).ids.sublist(0, 5), [0, 1, 3, 4, 2]);
-      },
-    );
-
-    testWidgets(
-      'matrix I03xT06 and fo06_03/us05/fr04/e15: an insert the app defers from a '
-      "drop's onReorderItem grows in as a call from outside does",
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: ReorderableItemsController()),
-          ),
-        );
-        final harness = _harness(tester)
-          ..onMove = (_, _) => WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _harness(tester).insert(0, 9),
-          );
-        final gesture = await _liftItem(tester, 0);
-        await _dragPastNeighbor(tester, gesture);
-        await gesture.up();
-        var frames = 0;
-        while (harness.moves.isEmpty && frames < 100) {
-          await tester.pump(const Duration(milliseconds: 16));
-          frames += 1;
-        }
-        expect(harness.moves, [(0, 1)]);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-
-        expect(_enteringOpacity(tester, 9), allOf(greaterThan(0), lessThan(1)));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(harness.ids, [9, 1, 0, 2, 3, 4]);
-      },
-    );
-
-    testWidgets('matrix I03xT07 and fo06_03/us05/fr03/e07: a drop past an item a call grows in '
+    testWidgets('a drop past an item a call grows in '
         'shows the dropped item again once that grow-in ends', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -13201,49 +12872,45 @@ void main() {
       expect(_itemInView(tester, 5), isTrue);
     });
 
-    testWidgets(
-      'matrix I03xT19: disposing the list while a drop settles reports no '
-      'second onReorderEnd and leaves no ticker running',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 5)));
-        final harness = _harness(tester);
-        final gesture = await _liftItem(tester, 0);
-        await _dragPastNeighbor(tester, gesture);
-        await gesture.up();
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(harness.ends, hasLength(1));
+    testWidgets('disposing the list while a drop settles reports no '
+        'second onReorderEnd and leaves no ticker running', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 5)));
+      final harness = _harness(tester);
+      final gesture = await _liftItem(tester, 0);
+      await _dragPastNeighbor(tester, gesture);
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(harness.ends, hasLength(1));
 
-        await tester.pumpWidget(_app(const SizedBox()));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+    });
 
-    testWidgets(
-      'matrix I03xT18 and fo06_03/us05/fr01/e13: a drop whose onReorderItem the app '
-      "does not apply leaves the list showing the app's data",
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 5)));
-        final harness = _harness(tester)
-          ..onMove = (from, to) {
-            final ids = _harness(tester).ids;
-            ids.insert(from, ids.removeAt(to));
-          };
-        final gesture = await _liftItem(tester, 0);
-        await _dragPastNeighbor(tester, gesture);
-        await gesture.up();
-        await tester.pumpAndSettle();
+    testWidgets('a drop whose onReorderItem the app '
+        "does not apply leaves the list showing the app's data", (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 5)));
+      final harness = _harness(tester)
+        ..onMove = (from, to) {
+          final ids = _harness(tester).ids;
+          ids.insert(from, ids.removeAt(to));
+        };
+      final gesture = await _liftItem(tester, 0);
+      await _dragPastNeighbor(tester, gesture);
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.moves, [(0, 1)]);
-        expect(harness.ids, [0, 1, 2, 3, 4]);
-        expect(_offsetBetween(tester, 0, 1), 40);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.moves, [(0, 1)]);
+      expect(harness.ids, [0, 1, 2, 3, 4]);
+      expect(_offsetBetween(tester, 0, 1), 40);
+    });
 
-    testWidgets("matrix I06xT15 and fo06_03/us05/fr02/e04: the item's own shortcut on the same "
+    testWidgets("the item's own shortcut on the same "
         'Alt key wins over the reorder key', (tester) async {
       var hits = 0;
       await tester.pumpWidget(
@@ -13273,7 +12940,7 @@ void main() {
       expect(_harness(tester).ids, [0, 1, 2, 3, 4]);
     });
 
-    testWidgets('matrix I06.M5 and fo06_03/us05/fr02: in a reversed list Alt+Up moves the '
+    testWidgets('in a reversed list Alt+Up moves the '
         'focused item up on screen, to the next index', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 5, reverse: true)));
       await _focusItem(tester, 2);
@@ -13290,7 +12957,7 @@ void main() {
       (TextDirection.ltr, true),
       (TextDirection.rtl, true),
     });
-    testWidgets('matrix I08.M5 and fo06_03/us05/fr03/e03: in a horizontal list "Move left" and '
+    testWidgets('in a horizontal list "Move left" and '
         '"Move right" move the item by screen direction', (tester) async {
       final handle = tester.ensureSemantics();
       final (direction, reverse) = directions.currentValue!;
@@ -13317,7 +12984,7 @@ void main() {
       handle.dispose();
     }, variant: directions);
 
-    testWidgets('matrix I08.M5 and fo06_03/us05/fr03/e03: in a reversed list "Move up" and '
+    testWidgets('in a reversed list "Move up" and '
         '"Move down" move the item by screen direction', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_app(const _Harness(count: 5, reverse: true)));
@@ -13333,73 +13000,59 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'matrix I09xT14: a focus the app moves in the turn of "Move to the end" '
-      "stays, and the list skips the move's jump",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200),
-        );
-        await _focusItem(tester, 103);
-        final other = _itemState(tester, 104).node;
-        final harness = _harness(tester)
-          ..onMove = (_, _) => other.requestFocus();
+    testWidgets('a focus the app moves in the turn of "Move to the end" '
+        "stays, and the list skips the move's jump", (tester) async {
+      final handle = tester.ensureSemantics();
+      final position = await _pumpScrolled(tester, const _Harness(count: 200));
+      await _focusItem(tester, 103);
+      final other = _itemState(tester, 104).node;
+      final harness = _harness(tester)..onMove = (_, _) => other.requestFocus();
 
-        moveActionNow(tester, 103, 'Move to the end');
-        expect(position.pixels, 4000);
-        await tester.pump();
-        expect(position.pixels, 4000);
-        await tester.pumpAndSettle();
+      moveActionNow(tester, 103, 'Move to the end');
+      expect(position.pixels, 4000);
+      await tester.pump();
+      expect(position.pixels, 4000);
+      await tester.pumpAndSettle();
 
-        expect(harness.moves, [(103, 199)]);
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(position.pixels, 4000);
-        handle.dispose();
-      },
-    );
+      expect(harness.moves, [(103, 199)]);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(position.pixels, 4000);
+      handle.dispose();
+    });
 
     final heldKeys = ValueVariant<LogicalKeyboardKey>({
       LogicalKeyboardKey.arrowDown,
       LogicalKeyboardKey.end,
     });
-    testWidgets(
-      'matrix I06xT16 and I07xT16: a reorder key while the app holds the '
-      'scroll gives the reach up, returns, and hands focus on from the slot '
-      'the item left',
-      (tester) async {
-        final key = heldKeys.currentValue!;
-        final down = key == LogicalKeyboardKey.arrowDown;
-        // Alt+Down from the trailing laid-out item 113 past a 400 px item
-        // (test:6486); Alt+End from item 103.
-        final id = down ? 113 : 103;
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200, heights: {114: 400}),
-        );
-        await _focusItem(tester, id);
-        _pinScroll(tester, 4000);
+    testWidgets('a reorder key while the app holds the '
+        'scroll gives the reach up, returns, and hands focus on from the slot '
+        'the item left', (tester) async {
+      final key = heldKeys.currentValue!;
+      final down = key == LogicalKeyboardKey.arrowDown;
+      // Alt+Down from the trailing laid-out item 113 past a 400 px item
+      // (test:6486); Alt+End from item 103.
+      final id = down ? 113 : 103;
+      final position = await _pumpScrolled(
+        tester,
+        const _Harness(count: 200, heights: {114: 400}),
+      );
+      await _focusItem(tester, id);
+      _pinScroll(tester, 4000);
 
-        await _altNow(tester, key);
-        await tester.pumpAndSettle();
+      await _altNow(tester, key);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(position.pixels, 4000);
-        expect(_statesOf(tester, id), isEmpty);
-        expect(
-          FocusManager.instance.primaryFocus?.debugLabel,
-          'item ${id + 1}',
-        );
-        expect(_harness(tester).moves, [(id, down ? 114 : 199)]);
-      },
-      variant: heldKeys,
-    );
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, 4000);
+      expect(_statesOf(tester, id), isEmpty);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item ${id + 1}');
+      expect(_harness(tester).moves, [(id, down ? 114 : 199)]);
+    }, variant: heldKeys);
 
     // Whether the app lets the move's jump through and holds the offset it
     // reached, so the reach gives up away from where it started.
     final jumpThrough = ValueVariant<bool>({false, true});
-    testWidgets('matrix I08xT16 and fo06_03/us05/fr03/e12 (R46, R13): an unfocused "Move down" '
+    testWidgets('an unfocused "Move down" '
         'while the app holds the scroll gives the reach up and hands no focus '
         'on: the text field outside the list keeps it', (tester) async {
       final handle = tester.ensureSemantics();
@@ -13449,7 +13102,7 @@ void main() {
       handle.dispose();
     }, variant: jumpThrough);
 
-    testWidgets('matrix I12xT16 and fo06_03/us05/fr04/e17: a focused item removed and inserted '
+    testWidgets('a focused item removed and inserted '
         'back far off while the app holds the scroll gives the reach up and '
         'hands focus on from the gap', (tester) async {
       final position = await _pumpScrolled(
@@ -13470,7 +13123,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('matrix I13xT16 and fo06_03/us05/fr05/e04: a focused far moveItem while the '
+    testWidgets('a focused far moveItem while the '
         'app holds the scroll gives the reach up and hands focus on from the '
         'slot the item left', (tester) async {
       final position = await _pumpScrolled(
@@ -13489,7 +13142,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     });
 
-    testWidgets('matrix I14cxT16 and fo06_03/us05/fr05/e13: a raw move the app index follows, '
+    testWidgets('a raw move the app index follows, '
         'while the app holds the scroll, gives the reach up and hands focus on '
         'from the slot the item left', (tester) async {
       final position = await _pumpScrolled(
@@ -13508,245 +13161,216 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 104');
     });
 
-    testWidgets(
-      'matrix I10xT07: an insert beside an item still growing in counts the '
-      'growing item in its index',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: ReorderableItemsController()),
-          ),
-        );
-        final harness = _harness(tester)..insert(1, 9);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+    testWidgets('an insert beside an item still growing in counts the '
+        'growing item in its index', (tester) async {
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
+      );
+      final harness = _harness(tester)..insert(1, 9);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        harness.insert(2, 10);
-        await tester.pumpAndSettle();
+      harness.insert(2, 10);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ids, [0, 9, 10, 1, 2, 3, 4]);
-        expect(_offsetBetween(tester, 0, 9), 40);
-        expect(_offsetBetween(tester, 9, 10), 40);
-        expect(_offsetBetween(tester, 10, 1), 40);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ids, [0, 9, 10, 1, 2, 3, 4]);
+      expect(_offsetBetween(tester, 0, 9), 40);
+      expect(_offsetBetween(tester, 9, 10), 40);
+      expect(_offsetBetween(tester, 10, 1), 40);
+    });
 
-    testWidgets(
-      'matrix I14nxT05 and fo06_03/inv35: with no callback, a raw reorder of '
-      "other items in the turn of a call keeps the held item's State and "
-      'focus through the call',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 1000, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 103)..expanded = true;
-        final node = await _focusItem(tester, 103);
-        position.jumpTo(20000);
-        await tester.pump();
+    testWidgets('with no callback, a raw reorder of '
+        "other items in the turn of a call keeps the held item's State and "
+        'focus through the call', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 1000, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 103)..expanded = true;
+      final node = await _focusItem(tester, 103);
+      position.jumpTo(20000);
+      await tester.pump();
 
-        _harness(tester)
-          ..insert(0, 2000)
-          ..moveData(500, 501);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..insert(0, 2000)
+        ..moveData(500, 501);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 103, state, node: node);
-        expect(_builtInView(tester, 103), isFalse);
-        expect(_harness(tester).ids[104], 103);
-      },
-    );
+      expectKept(tester, 103, state, node: node);
+      expect(_builtInView(tester, 103), isFalse);
+      expect(_harness(tester).ids[104], 103);
+    });
 
     final appFocus = ValueVariant<String>({'moves', 'clears'});
-    testWidgets(
-      'matrix I14nxT14 and fo06_03/us05/fr04/e19: with no callback, a focus the app '
-      '<moves, clears> in the turn of a raw move keeps that outcome',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 1000),
-        );
-        await _focusItem(tester, 103);
-        final other = _itemState(tester, 105).node;
-        final moves = appFocus.currentValue == 'moves';
+    testWidgets('with no callback, a focus the app '
+        '<moves, clears> in the turn of a raw move keeps that outcome', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(tester, const _Harness(count: 1000));
+      await _focusItem(tester, 103);
+      final other = _itemState(tester, 105).node;
+      final moves = appFocus.currentValue == 'moves';
 
-        _harness(tester).moveData(103, 600);
-        if (moves) {
-          other.requestFocus();
-        } else {
-          FocusManager.instance.primaryFocus!.unfocus();
-        }
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(103, 600);
+      if (moves) {
+        other.requestFocus();
+      } else {
+        FocusManager.instance.primaryFocus!.unfocus();
+      }
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_statesOf(tester, 103), isEmpty);
-        expect(position.pixels, 4000);
-        if (moves) {
-          expect(FocusManager.instance.primaryFocus, same(other));
-        } else {
-          final label = FocusManager.instance.primaryFocus?.debugLabel;
-          expect(label ?? '', isNot(startsWith('item ')));
-        }
-      },
-      variant: appFocus,
-    );
+      expect(tester.takeException(), isNull);
+      expect(_statesOf(tester, 103), isEmpty);
+      expect(position.pixels, 4000);
+      if (moves) {
+        expect(FocusManager.instance.primaryFocus, same(other));
+      } else {
+        final label = FocusManager.instance.primaryFocus?.debugLabel;
+        expect(label ?? '', isNot(startsWith('item ')));
+      }
+    }, variant: appFocus);
 
-    testWidgets(
-      'matrix I16xT09 and fo06_03/us05/fr04/e19 (L2): with no callback, an undragged '
-      'focused item a count change shifts to an unbuilt slot loses its State, '
-      'and focus moves to an item the list shows',
-      (tester) async {
-        await _pumpScrolled(tester, const _Harness(count: 200));
-        final state = _itemState(tester, 113);
-        await _focusItem(tester, 113);
+    testWidgets('with no callback, an undragged '
+        'focused item a count change shifts to an unbuilt slot loses its '
+        'State, and focus moves to an item the list shows', (tester) async {
+      await _pumpScrolled(tester, const _Harness(count: 200));
+      final state = _itemState(tester, 113);
+      await _focusItem(tester, 113);
 
-        _harness(tester).insertData(0, 900);
-        await tester.pumpAndSettle();
+      _harness(tester).insertData(0, 900);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        final focused = FocusManager.instance.primaryFocus!.debugLabel!;
-        expect(focused, startsWith('item '));
-        expect(focused, isNot('item 113'));
-        expect(_builtInView(tester, int.parse(focused.substring(5))), isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      final focused = FocusManager.instance.primaryFocus!.debugLabel!;
+      expect(focused, startsWith('item '));
+      expect(focused, isNot('item 113'));
+      expect(_builtInView(tester, int.parse(focused.substring(5))), isTrue);
+    });
 
     final appGroupMoves = ValueVariant<String>({'Tab', 'nextFocus'});
-    testWidgets(
-      'matrix I18xT15 (L7, R43): from an item held off screen inside an app '
-      'FocusTraversalGroup with its own policy, Tab brings the item back, '
-      "and the app's own nextFocus is the app's to reveal",
-      (tester) async {
-        final second = FocusNode(debugLabel: 'second 103');
-        addTearDown(second.dispose);
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 1000,
-            boundaryAt: 103,
-            boundary: (child) => FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: Row(
-                children: [
-                  child,
-                  Focus(
-                    focusNode: second,
-                    child: const SizedBox(width: 40, height: 40),
-                  ),
-                ],
-              ),
+    testWidgets('from an item held off screen inside an app '
+        'FocusTraversalGroup with its own policy, Tab brings the item back, '
+        "and the app's own nextFocus is the app's to reveal", (tester) async {
+      final second = FocusNode(debugLabel: 'second 103');
+      addTearDown(second.dispose);
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 1000,
+          boundaryAt: 103,
+          boundary: (child) => FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Row(
+              children: [
+                child,
+                Focus(
+                  focusNode: second,
+                  child: const SizedBox(width: 40, height: 40),
+                ),
+              ],
             ),
           ),
-        );
-        final node = await _focusItem(tester, 103);
-        position.jumpTo(20000);
-        await tester.pump();
+        ),
+      );
+      final node = await _focusItem(tester, 103);
+      position.jumpTo(20000);
+      await tester.pump();
 
-        final tab = appGroupMoves.currentValue == 'Tab';
-        if (tab) {
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        } else {
-          node.nextFocus();
-        }
-        await tester.pumpAndSettle();
+      final tab = appGroupMoves.currentValue == 'Tab';
+      if (tab) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      } else {
+        node.nextFocus();
+      }
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus, same(second));
-        // Keys bring the item back first; the app's own focus move inside its
-        // own policy stays the app's to reveal, the stated limit L7.
-        expect(_builtInView(tester, 103), tab);
-        if (!tab) expect(position.pixels, 20000);
-      },
-      variant: appGroupMoves,
-    );
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus, same(second));
+      // Keys bring the item back first; the app's own focus move inside its
+      // own policy stays the app's to reveal, a stated limit.
+      expect(_builtInView(tester, 103), tab);
+      if (!tab) expect(position.pixels, 20000);
+    }, variant: appGroupMoves);
 
     final stops = ValueVariant<String>({'back inside', 'drag ends'});
-    testWidgets(
-      'matrix I02xT02 and fo06_03/us05/fr01/e08: the edge scroll steps at most 20 px '
-      'a step and stops when <the item is back inside, the drag ends>',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(const _Harness(count: 1000, handles: true)),
-        );
-        final position = positionOf(tester);
-        final view = tester.getRect(find.byType(Scrollable));
-        final gesture = await _grabHandle(tester, 3);
+    testWidgets('the edge scroll steps at most 20 px '
+        'a step and stops when <the item is back inside, the drag ends>', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 1000, handles: true)));
+      final position = positionOf(tester);
+      final view = tester.getRect(find.byType(Scrollable));
+      final gesture = await _grabHandle(tester, 3);
 
-        await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
-        final start = position.pixels;
-        var last = start;
-        var step = 0.0;
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          step = math.max(step, position.pixels - last);
-          last = position.pixels;
-        }
-        expect(position.pixels, greaterThan(start));
-        expect(step, lessThanOrEqualTo(20));
+      await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
+      final start = position.pixels;
+      var last = start;
+      var step = 0.0;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        step = math.max(step, position.pixels - last);
+        last = position.pixels;
+      }
+      expect(position.pixels, greaterThan(start));
+      expect(step, lessThanOrEqualTo(20));
 
-        if (stops.currentValue == 'back inside') {
-          await gesture.moveTo(view.center);
-        } else {
-          await gesture.up();
-        }
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        final stopped = position.pixels;
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        expect(position.pixels, stopped);
-        if (stops.currentValue == 'back inside') await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-      variant: stops,
-    );
-
-    testWidgets(
-      'matrix I02.M4 (L1): under reduced motion the edge scroll keeps its '
-      'steps',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        await tester.pumpWidget(
-          _app(const _Harness(count: 1000, handles: true)),
-        );
-        final position = positionOf(tester);
-        final view = tester.getRect(find.byType(Scrollable));
-        final gesture = await _grabHandle(tester, 3);
-
-        await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
-        final start = position.pixels;
-        var last = start;
-        var step = 0.0;
-        for (var i = 0; i < 25; i++) {
-          await tester.pump(const Duration(milliseconds: 10));
-          step = math.max(step, position.pixels - last);
-          last = position.pixels;
-        }
-        final half = position.pixels;
-        for (var i = 0; i < 25; i++) {
-          await tester.pump(const Duration(milliseconds: 10));
-          step = math.max(step, position.pixels - last);
-          last = position.pixels;
-        }
-
-        expect(half, greaterThan(start));
-        expect(position.pixels, greaterThan(half));
-        expect(step, lessThanOrEqualTo(20));
+      if (stops.currentValue == 'back inside') {
+        await gesture.moveTo(view.center);
+      } else {
         await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
+      }
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final stopped = position.pixels;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(position.pixels, stopped);
+      if (stops.currentValue == 'back inside') await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: stops);
 
-    testWidgets('fo06_03/us05/fr01 and fo06_03/inv28 (R49): a lifted item keeps its screen-reader '
+    testWidgets('under reduced motion the edge scroll keeps its '
+        'steps', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(_app(const _Harness(count: 1000, handles: true)));
+      final position = positionOf(tester);
+      final view = tester.getRect(find.byType(Scrollable));
+      final gesture = await _grabHandle(tester, 3);
+
+      await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
+      final start = position.pixels;
+      var last = start;
+      var step = 0.0;
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        step = math.max(step, position.pixels - last);
+        last = position.pixels;
+      }
+      final half = position.pixels;
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        step = math.max(step, position.pixels - last);
+        last = position.pixels;
+      }
+
+      expect(half, greaterThan(start));
+      expect(position.pixels, greaterThan(half));
+      expect(step, lessThanOrEqualTo(20));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a lifted item keeps its screen-reader '
         'node in the list, at its slot, for the whole drag', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_app(const _Harness(count: 5)));
@@ -13771,46 +13395,42 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_03/us05/fr01/e14 (R49): an item holding a text field drags with no '
-      'Material of its own, as a still image under the pointer',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              handles: true,
-              boundaryAt: 1,
-              boundary: (child) => Row(
-                children: [
-                  child,
-                  const SizedBox(width: 100, height: 40, child: TextField()),
-                ],
-              ),
+    testWidgets('an item holding a text field drags with no '
+        'Material of its own, as a still image under the pointer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            handles: true,
+            boundaryAt: 1,
+            boundary: (child) => Row(
+              children: [
+                child,
+                const SizedBox(width: 100, height: 40, child: TextField()),
+              ],
             ),
           ),
-        );
+        ),
+      );
 
-        final gesture = await _grabHandle(tester, 1);
-        final image = tester.widget<RawImage>(find.byType(RawImage)).image;
-        for (var i = 0; i < 3; i++) {
-          await gesture.moveBy(const Offset(0, 5));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
+      final gesture = await _grabHandle(tester, 1);
+      final image = tester.widget<RawImage>(find.byType(RawImage)).image;
+      for (var i = 0; i < 3; i++) {
+        await gesture.moveBy(const Offset(0, 5));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
 
-        expect(tester.takeException(), isNull);
-        expect(
-          tester.widget<RawImage>(find.byType(RawImage)).image,
-          same(image),
-        );
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<RawImage>(find.byType(RawImage)).image, same(image));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
 
     final liftEnds = ValueVariant<String>({'drop', 'cancel'});
-    testWidgets('fo06_03/us05/fr01 (R49): after a <drop, cancel> the lifted item paints in its '
+    testWidgets('after a <drop, cancel> the lifted item paints in its '
         'slot again and lifts again', (tester) async {
       final painted = <int>[];
       await tester.pumpWidget(_app(_Harness(count: 5, paintLog: painted)));
@@ -13837,70 +13457,66 @@ void main() {
     }, variant: liftEnds);
 
     final placements = ValueVariant<String>({'offset page', 'horizontal RTL'});
-    testWidgets(
-      'fo06_03/us05/fr01 (R49): the image under the pointer sits where the item sat, '
-      'plus the drag, in a list <offset in the page, horizontal under RTL>',
-      (tester) async {
-        final horizontal = placements.currentValue == 'horizontal RTL';
-        await tester.pumpWidget(
-          _app(
-            horizontal
-                ? const _Harness(count: 5, axis: Axis.horizontal)
-                : const Padding(
-                    padding: EdgeInsets.only(top: 50, left: 30),
-                    child: _Harness(count: 5),
-                  ),
-            textDirection: horizontal ? TextDirection.rtl : TextDirection.ltr,
-          ),
-        );
-        final topLeft = tester.getTopLeft(find.byKey(const ValueKey(1)));
-        final delta = horizontal ? const Offset(-30, 0) : const Offset(0, 30);
+    testWidgets('the image under the pointer sits where the item sat, '
+        'plus the drag, in a list <offset in the page, horizontal under RTL>', (
+      tester,
+    ) async {
+      final horizontal = placements.currentValue == 'horizontal RTL';
+      await tester.pumpWidget(
+        _app(
+          horizontal
+              ? const _Harness(count: 5, axis: Axis.horizontal)
+              : const Padding(
+                  padding: EdgeInsets.only(top: 50, left: 30),
+                  child: _Harness(count: 5),
+                ),
+          textDirection: horizontal ? TextDirection.rtl : TextDirection.ltr,
+        ),
+      );
+      final topLeft = tester.getTopLeft(find.byKey(const ValueKey(1)));
+      final delta = horizontal ? const Offset(-30, 0) : const Offset(0, 30);
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('1')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(delta);
-        await tester.pump();
-        await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('1')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(delta);
+      await tester.pump();
+      await tester.pump();
 
-        expect(tester.getTopLeft(find.byType(RawImage)), topLeft + delta);
-        await gesture.up();
-        await tester.pumpAndSettle();
-      },
-      variant: placements,
-    );
+      expect(tester.getTopLeft(find.byType(RawImage)), topLeft + delta);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }, variant: placements);
 
     final turnAppIndex = ValueVariant<bool>({false, true});
-    testWidgets(
-      'fo06_03/inv35 (D3): a raw move and an insert call in one turn keep every '
-      "item's State, the app's index answering before the calls",
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 11,
-              appIndex: turnAppIndex.currentValue!,
-              itemsController: ReorderableItemsController(),
-            ),
+    testWidgets('a raw move and an insert call in one turn keep every '
+        "item's State, the app's index answering before the calls", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 11,
+            appIndex: turnAppIndex.currentValue!,
+            itemsController: ReorderableItemsController(),
           ),
-        );
-        final zero = _itemState(tester, 0)..expanded = true;
-        final three = _itemState(tester, 3)..expanded = true;
+        ),
+      );
+      final zero = _itemState(tester, 0)..expanded = true;
+      final three = _itemState(tester, 3)..expanded = true;
 
-        _harness(tester)
-          ..moveData(0, 3)
-          ..insert(2, 99);
-        await tester.pumpAndSettle();
+      _harness(tester)
+        ..moveData(0, 3)
+        ..insert(2, 99);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expectKept(tester, 0, zero);
-        expectKept(tester, 3, three);
-      },
-      variant: turnAppIndex,
-    );
+      expect(tester.takeException(), isNull);
+      expectKept(tester, 0, zero);
+      expectKept(tester, 3, three);
+    }, variant: turnAppIndex);
 
-    testWidgets('fo06_03/us05/fr01 (R44): a drop in a reversed list scrolled far from its '
+    testWidgets('a drop in a reversed list scrolled far from its '
         'start settles the image on the slot it drops into', (tester) async {
       await _pumpScrolled(
         tester,
@@ -13927,35 +13543,32 @@ void main() {
       expect(_harness(tester).moves, [(50, 48)]);
     });
 
-    testWidgets(
-      'matrix I06.M3 (L6 closed): Alt+Down past an unbuilt item taller than '
-      'the laid-out average, of an item whose first Tab stop sits in a '
-      'nested horizontal ListView, lands with no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(
-            count: 200,
-            heights: {114: 400},
-            boundaryAt: 113,
-            boundary: _nestedListBoundary,
-          ),
-        );
-        final state = _itemState(tester, 113)..expanded = true;
-        final node = await _focusItem(tester, 113);
+    testWidgets('Alt+Down past an unbuilt item taller than '
+        'the laid-out average, of an item whose first Tab stop sits in a '
+        'nested horizontal ListView, lands with no assert', (tester) async {
+      final handle = tester.ensureSemantics();
+      final position = await _pumpScrolled(
+        tester,
+        const _Harness(
+          count: 200,
+          heights: {114: 400},
+          boundaryAt: 113,
+          boundary: _nestedListBoundary,
+        ),
+      );
+      final state = _itemState(tester, 113)..expanded = true;
+      final node = await _focusItem(tester, 113);
 
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        expect(position.pixels, 4000);
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      expect(position.pixels, 4000);
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 113, state, node: node);
-        expect(shown(tester, 113), isTrue);
-        handle.dispose();
-      },
-    );
+      expectKept(tester, 113, state, node: node);
+      expect(shown(tester, 113), isTrue);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_03/us05/fr05/e03 and fo06_03/inv24 (R48): a moved item grows in with its '
+    testWidgets('a moved item grows in with its '
         'render object under the same parent as at rest', (tester) async {
       await tester.pumpWidget(
         _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
@@ -13973,7 +13586,7 @@ void main() {
       expect(box.parent, same(parent));
     });
 
-    testWidgets('fo06_03/us05/fr04/e02 (R48): a caller itemTransitionBuilder wraps every item, '
+    testWidgets('a caller itemTransitionBuilder wraps every item, '
         'an item at rest with a completed animation', (tester) async {
       final received = <Animation<double>>[];
       await tester.pumpWidget(
@@ -13999,7 +13612,7 @@ void main() {
     });
 
     testWidgets(
-      'fo06_03/us05/fr05 (R48): under a fixed extent, a moved item sits in the live '
+      'under a fixed extent, a moved item sits in the live '
       'screen-reader tree from the frame it lands, while its fade starts at 0',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -14025,7 +13638,7 @@ void main() {
     );
 
     final unfocusedStep = ValueVariant<bool>({false, true});
-    testWidgets('matrix I08.M1 and fo06_03/us05/fr03/e12 (R46): an unfocused "Move down" to the '
+    testWidgets('an unfocused "Move down" to the '
         'unbuilt slot past the trailing laid-out edge keeps the item and shows '
         'it', (tester) async {
       final handle = tester.ensureSemantics();
@@ -14055,60 +13668,58 @@ void main() {
       (false, false),
       (true, false),
     });
-    testWidgets(
-      'matrix I08.M1 and fo06_03/us05/fr03/e12 (R46, R13): an unfocused "Move down" '
-      'past an unbuilt item taller than the laid-out average reaches the '
-      'item and shows it, and primary focus stays where it was',
-      (tester) async {
-        final (appIndex, outsideHolds) = unfocusedReach.currentValue!;
-        final handle = tester.ensureSemantics();
-        final outside = FocusNode(debugLabel: 'outside');
-        addTearDown(outside.dispose);
-        // Item 108 is 400 px and the list has no cache extent: after the
-        // move, item 107 sits past the frame the 40 px average lays out,
-        // so the jump misses and the reach runs.
-        await tester.pumpWidget(
-          _app(
-            Column(
-              children: [
-                Expanded(
-                  child: _Harness(
-                    count: 200,
-                    heights: const {108: 400},
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(0),
-                    appIndex: appIndex,
-                  ),
+    testWidgets('an unfocused "Move down" '
+        'past an unbuilt item taller than the laid-out average reaches the '
+        'item and shows it, and primary focus stays where it was', (
+      tester,
+    ) async {
+      final (appIndex, outsideHolds) = unfocusedReach.currentValue!;
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      // Item 108 is 400 px and the list has no cache extent: after the
+      // move, item 107 sits past the frame the 40 px average lays out,
+      // so the jump misses and the reach runs.
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              Expanded(
+                child: _Harness(
+                  count: 200,
+                  heights: const {108: 400},
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                  appIndex: appIndex,
                 ),
-                SizedBox(height: 40, child: TextField(focusNode: outside)),
-              ],
-            ),
+              ),
+              SizedBox(height: 40, child: TextField(focusNode: outside)),
+            ],
           ),
-        );
-        final position = positionOf(tester)..jumpTo(4060);
+        ),
+      );
+      final position = positionOf(tester)..jumpTo(4060);
+      await tester.pump();
+      expect(lastLaidOut(tester), 107);
+      final state = _itemState(tester, 107)..expanded = true;
+      if (outsideHolds) {
+        outside.requestFocus();
         await tester.pump();
-        expect(lastLaidOut(tester), 107);
-        final state = _itemState(tester, 107)..expanded = true;
-        if (outsideHolds) {
-          outside.requestFocus();
-          await tester.pump();
-          expect(outside.hasPrimaryFocus, isTrue);
-        }
-        final focus = FocusManager.instance.primaryFocus;
+        expect(outside.hasPrimaryFocus, isTrue);
+      }
+      final focus = FocusManager.instance.primaryFocus;
 
-        moveActionNow(tester, 107, 'Move down');
-        expect(position.pixels, 4060);
-        await tester.pump();
-        expect(lastLaidOut(tester), lessThan(108));
-        await tester.pumpAndSettle();
+      moveActionNow(tester, 107, 'Move down');
+      expect(position.pixels, 4060);
+      await tester.pump();
+      expect(lastLaidOut(tester), lessThan(108));
+      await tester.pumpAndSettle();
 
-        expectKept(tester, 107, state);
-        expect(shown(tester, 107), isTrue);
-        expect(FocusManager.instance.primaryFocus, same(focus));
-        expect(_harness(tester).moves, [(107, 108)]);
-        handle.dispose();
-      },
-      variant: unfocusedReach,
-    );
+      expectKept(tester, 107, state);
+      expect(shown(tester, 107), isTrue);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      expect(_harness(tester).moves, [(107, 108)]);
+      handle.dispose();
+    }, variant: unfocusedReach);
 
     // How the app moves the parked item again: a moveItem call, or a raw
     // reorder its findChildIndexCallback answers.
@@ -14116,118 +13727,109 @@ void main() {
       'moveItem',
       'raw move with the callback',
     });
-    testWidgets(
-      'matrix I13xT11 and I14cxT11 (R46): an item a screen reader moved, '
-      'parked off screen once the EndUser stopped its reach, keeps its State '
-      "through the app's next move, which reaches and shows it, and primary "
-      'focus stays where it was',
-      (tester) async {
-        final call = parkedMoves.currentValue == 'moveItem';
-        final handle = tester.ensureSemantics();
-        final outside = FocusNode(debugLabel: 'outside');
-        addTearDown(outside.dispose);
-        // Item 108 is 400 px and the list has no cache extent: the move's
-        // jump misses and the reach runs, as in I08.M1.
-        await tester.pumpWidget(
-          _app(
-            Column(
-              children: [
-                Expanded(
-                  child: _Harness(
-                    count: 200,
-                    heights: const {108: 400},
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(0),
-                    appIndex: !call,
-                    itemsController: ReorderableItemsController(),
-                  ),
+    testWidgets('an item a screen reader moved, '
+        'parked off screen once the EndUser stopped its reach, keeps its State '
+        "through the app's next move, which reaches and shows it, and primary "
+        'focus stays where it was', (tester) async {
+      final call = parkedMoves.currentValue == 'moveItem';
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      // Item 108 is 400 px and the list has no cache extent: the move's
+      // jump misses and the reach runs, as in the unfocused far move above.
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              Expanded(
+                child: _Harness(
+                  count: 200,
+                  heights: const {108: 400},
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                  appIndex: !call,
+                  itemsController: ReorderableItemsController(),
                 ),
-                SizedBox(height: 40, child: TextField(focusNode: outside)),
-              ],
-            ),
+              ),
+              SizedBox(height: 40, child: TextField(focusNode: outside)),
+            ],
           ),
-        );
-        positionOf(tester).jumpTo(4060);
-        await tester.pump();
-        expect(lastLaidOut(tester), 107);
-        final state = _itemState(tester, 107)..expanded = true;
-        outside.requestFocus();
-        await tester.pump();
+        ),
+      );
+      positionOf(tester).jumpTo(4060);
+      await tester.pump();
+      expect(lastLaidOut(tester), 107);
+      final state = _itemState(tester, 107)..expanded = true;
+      outside.requestFocus();
+      await tester.pump();
 
-        moveActionNow(tester, 107, 'Move down');
-        await tester.pump();
-        // The EndUser drags the list while the reach runs: the reach stops,
-        // and the item stays parked (R29, R45).
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(Scrollable).first),
-        );
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expectKept(tester, 107, state);
-        expect(shown(tester, 107), isFalse);
+      moveActionNow(tester, 107, 'Move down');
+      await tester.pump();
+      // The EndUser drags the list while the reach runs: the reach stops,
+      // and the item stays parked.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(Scrollable).first),
+      );
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expectKept(tester, 107, state);
+      expect(shown(tester, 107), isFalse);
 
-        final harness = _harness(tester);
-        final at = harness.ids.indexOf(107);
-        if (call) {
-          harness.move(at, 150);
-        } else {
-          harness.moveData(at, 150);
+      final harness = _harness(tester);
+      final at = harness.ids.indexOf(107);
+      if (call) {
+        harness.move(at, 150);
+      } else {
+        harness.moveData(at, 150);
+      }
+      await tester.pumpAndSettle();
+
+      expect(harness.ids[150], 107);
+      expectKept(tester, 107, state);
+      expect(shown(tester, 107), isTrue);
+      expect(outside.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    }, variant: parkedMoves);
+
+    testWidgets('a removed item exits in a sliver '
+        'child of its own, its render object under the same sliver child', (
+      tester,
+    ) async {
+      // The sliver child that holds [box]: its ancestor whose parent is
+      // the list's sliver.
+      RenderObject sliverChildOf(RenderObject box) {
+        var node = box;
+        for (
+          var parent = node.parent;
+          parent != null && parent is! RenderSliverMultiBoxAdaptor;
+          parent = node.parent
+        ) {
+          node = parent;
         }
-        await tester.pumpAndSettle();
+        return node;
+      }
 
-        expect(harness.ids[150], 107);
-        expectKept(tester, 107, state);
-        expect(shown(tester, 107), isTrue);
-        expect(outside.hasPrimaryFocus, isTrue);
-        handle.dispose();
-      },
-      variant: parkedMoves,
-    );
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
+      );
+      final box = tester.renderObject(find.byKey(const ValueKey(2)));
+      final child = sliverChildOf(box);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e05 and fo06_03/inv58 (R47): a removed item exits in a sliver '
-      'child of its own, its render object under the same sliver child',
-      (tester) async {
-        // The sliver child that holds [box]: its ancestor whose parent is
-        // the list's sliver.
-        RenderObject sliverChildOf(RenderObject box) {
-          var node = box;
-          for (
-            var parent = node.parent;
-            parent != null && parent is! RenderSliverMultiBoxAdaptor;
-            parent = node.parent
-          ) {
-            node = parent;
-          }
-          return node;
-        }
+      _harness(tester).remove(2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: ReorderableItemsController()),
-          ),
-        );
-        final box = tester.renderObject(find.byKey(const ValueKey(2)));
-        final child = sliverChildOf(box);
+      expect(
+        tester.renderObject(find.byKey(const ValueKey(2), skipOffstage: false)),
+        same(box),
+      );
+      expect(sliverChildOf(box), same(child));
+    });
 
-        _harness(tester).remove(2);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-
-        expect(
-          tester.renderObject(
-            find.byKey(const ValueKey(2), skipOffstage: false),
-          ),
-          same(box),
-        );
-        expect(sliverChildOf(box), same(child));
-      },
-    );
-
-    testWidgets('fo06_03/us05/fr04/e11 and fo06_03/inv58: the sliver that measures prototypeItem '
+    testWidgets('the sliver that measures prototypeItem '
         'adds no Tab stop and no screen-reader node', (tester) async {
       final handle = tester.ensureSemantics();
       final prototype = FocusNode(debugLabel: 'prototype');
@@ -14254,58 +13856,52 @@ void main() {
     });
 
     final lastExits = ValueVariant<String>({'itemExtent', 'reduced motion'});
-    testWidgets(
-      'fo06_03/us05/fr04/e01 and e11: the only item removed <under itemExtent leaves '
-      'at once, under reduced motion keeps its size while it fades>',
-      (tester) async {
-        final fixed = lastExits.currentValue == 'itemExtent';
-        await tester.pumpWidget(
-          _app(
-            Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(disableAnimations: !fixed),
-                child: _Harness(
-                  count: 1,
-                  itemExtent: fixed ? 40 : null,
-                  itemsController: ReorderableItemsController(),
-                ),
+    testWidgets('the only item removed <under itemExtent leaves '
+        'at once, under reduced motion keeps its size while it fades>', (
+      tester,
+    ) async {
+      final fixed = lastExits.currentValue == 'itemExtent';
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: !fixed),
+              child: _Harness(
+                count: 1,
+                itemExtent: fixed ? 40 : null,
+                itemsController: ReorderableItemsController(),
               ),
             ),
           ),
+        ),
+      );
+
+      _harness(tester).remove(0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final sliver = tester.renderObject<RenderSliverMultiBoxAdaptor>(
+        find.byWidgetPredicate(
+          (widget) => widget is SliverMultiBoxAdaptorWidget,
+          skipOffstage: false,
+        ),
+      );
+      if (fixed) {
+        expect(
+          find.byKey(const ValueKey(0), skipOffstage: false),
+          findsNothing,
         );
+      } else {
+        expect(sliver.geometry!.scrollExtent, 40);
+        expect(_enteringOpacity(tester, 0), allOf(greaterThan(0), lessThan(1)));
+        // The exit keeps its room and paints: its layer is in the tree.
+        expect(_compositeOrder(tester, [0]), [0]);
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: lastExits);
 
-        _harness(tester).remove(0);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-
-        final sliver = tester.renderObject<RenderSliverMultiBoxAdaptor>(
-          find.byWidgetPredicate(
-            (widget) => widget is SliverMultiBoxAdaptorWidget,
-            skipOffstage: false,
-          ),
-        );
-        if (fixed) {
-          expect(
-            find.byKey(const ValueKey(0), skipOffstage: false),
-            findsNothing,
-          );
-        } else {
-          expect(sliver.geometry!.scrollExtent, 40);
-          expect(
-            _enteringOpacity(tester, 0),
-            allOf(greaterThan(0), lessThan(1)),
-          );
-          // The exit keeps its room and paints: its layer is in the tree.
-          expect(_compositeOrder(tester, [0]), [0]);
-        }
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-      variant: lastExits,
-    );
-
-    testWidgets('fo06_03/us05/fr01/input-output and fo06_03/inv29 (R47): findChildIndexCallback '
+    testWidgets('findChildIndexCallback '
         'gets only the keys itemBuilder gave, across a settled moveItem and a '
         'remove whose exit ends off screen', (tester) async {
       await tester.pumpWidget(
@@ -14350,7 +13946,7 @@ void main() {
       'itemExtent',
       'itemExtentBuilder',
     });
-    testWidgets('fo06_03/us05/fr04/e11 (R47): a new fixed extent lays the list out again in '
+    testWidgets('a new fixed extent lays the list out again in '
         'its own frame', (tester) async {
       final byBuilder = extentKinds.currentValue == 'itemExtentBuilder';
       Widget list(double extent) => _app(
@@ -14368,116 +13964,110 @@ void main() {
       expect(_offsetBetween(tester, 0, 1), 56);
     }, variant: extentKinds);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e11 and NFR-U04 (R47): a prototypeItem measured again at a '
-      'text scale of 2 lays the list out again in its own frame',
-      (tester) async {
-        Widget list(double scale) => _app(
-          Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(scale)),
-              child: const _Harness(
-                count: 5,
-                prototypeItem: Text(
-                  'P',
-                  style: TextStyle(fontSize: 20, height: 1),
-                ),
+    testWidgets('text scale: a prototypeItem measured again at a '
+        'text scale of 2 lays the list out again in its own frame', (
+      tester,
+    ) async {
+      Widget list(double scale) => _app(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: const _Harness(
+              count: 5,
+              prototypeItem: Text(
+                'P',
+                style: TextStyle(fontSize: 20, height: 1),
               ),
             ),
           ),
-        );
-        await tester.pumpWidget(list(1));
-        expect(_offsetBetween(tester, 0, 1), 20);
+        ),
+      );
+      await tester.pumpWidget(list(1));
+      expect(_offsetBetween(tester, 0, 1), 20);
 
-        await tester.pumpWidget(list(2));
+      await tester.pumpWidget(list(2));
 
-        expect(_offsetBetween(tester, 0, 1), 40);
-      },
-    );
+      expect(_offsetBetween(tester, 0, 1), 40);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr04/e14 and D9 (R47): a move of the first laid-out item ends the '
-      'leaving item above the cache origin with no item on screen moving',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 200, itemsController: ReorderableItemsController()),
-            theme: _normalTheme(const Duration(seconds: 2)),
+    testWidgets('a move of the first laid-out item ends the '
+        'leaving item above the cache origin with no item on screen moving', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          _Harness(count: 200, itemsController: ReorderableItemsController()),
+          theme: _normalTheme(const Duration(seconds: 2)),
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(4000);
+      await tester.pump();
+      // Item 93 sits at the cache origin, 3750; its exit shrinks there.
+      _harness(tester).remove(93);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // The exit now lies wholly above the cache origin, 3790, and item
+      // 94 is the first laid-out item.
+      position.jumpTo(4040);
+      await tester.pump();
+      expect(_laidOut(tester).first, 94);
+      final top = _top(tester, 102);
+
+      _harness(tester).move(93, 143);
+      await tester.pump();
+
+      expect(_top(tester, 102), top);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a raw change the app answers for, '
+        'in the frame a leaving item ends, puts each key in one slot', (
+      tester,
+    ) async {
+      final theme = _normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 20,
+            appIndex: true,
+            itemsController: ReorderableItemsController(),
           ),
-        );
-        final position =
-            tester.state<ScrollableState>(find.byType(Scrollable)).position
-              ..jumpTo(4000);
-        await tester.pump();
-        // Item 93 sits at the cache origin, 3750; its exit shrinks there.
-        _harness(tester).remove(93);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        // The exit now lies wholly above the cache origin, 3790, and item
-        // 94 is the first laid-out item.
-        position.jumpTo(4040);
-        await tester.pump();
-        expect(_laidOut(tester).first, 94);
-        final top = _top(tester, 102);
+          theme: theme,
+        ),
+      );
+      final harness = _harness(tester)..remove(2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-        _harness(tester).move(93, 143);
-        await tester.pump();
+      // In the frame the exit at gap 2 ends and drops: item 10 moves from
+      // index 9 into index 5, item 6 at 5 leaves, and item 99 fills 9.
+      harness
+        ..replaceData(5, 10)
+        ..replaceData(9, 99);
+      await tester.pump(const Duration(milliseconds: 100));
 
-        expect(_top(tester, 102), top);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey(6), skipOffstage: false), findsNothing);
+      for (final id in [10, 99]) {
+        expect(find.byKey(ValueKey(id), skipOffstage: false), findsOneWidget);
+      }
+      expect(_offsetBetween(tester, 5, 10), 40);
+      await tester.pumpAndSettle();
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+      position.jumpTo(0);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13 and fo06_03/inv35 (R47): a raw change the app answers for, '
-      'in the frame a leaving item ends, puts each key in one slot',
-      (tester) async {
-        final theme = _normalTheme(const Duration(milliseconds: 250));
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 20,
-              appIndex: true,
-              itemsController: ReorderableItemsController(),
-            ),
-            theme: theme,
-          ),
-        );
-        final harness = _harness(tester)..remove(2);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // In the frame the exit at gap 2 ends and drops: item 10 moves from
-        // index 9 into index 5, item 6 at 5 leaves, and item 99 fills 9.
-        harness
-          ..replaceData(5, 10)
-          ..replaceData(9, 99);
-        await tester.pump(const Duration(milliseconds: 100));
-
-        expect(tester.takeException(), isNull);
-        expect(
-          find.byKey(const ValueKey(6), skipOffstage: false),
-          findsNothing,
-        );
-        for (final id in [10, 99]) {
-          expect(find.byKey(ValueKey(id), skipOffstage: false), findsOneWidget);
-        }
-        expect(_offsetBetween(tester, 5, 10), 40);
-        await tester.pumpAndSettle();
-        final position = tester
-            .state<ScrollableState>(find.byType(Scrollable))
-            .position;
-        position.jumpTo(position.maxScrollExtent);
-        await tester.pump();
-        position.jumpTo(0);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets('fo06_03/us05/fr03 and fo06_03/inv15 (R47): no item carries a global key, at rest, '
+    testWidgets('no item carries a global key, at rest, '
         'while one grows in, or while one leaves', (tester) async {
       await tester.pumpWidget(
         _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
@@ -14510,58 +14100,54 @@ void main() {
     /// 100, so a far jump's estimate falls short and the reach runs.
     final tall = {for (var id = 101; id < 200; id++) id: 120.0};
 
-    testWidgets(
-      'matrix I14nxT11 and fo06_03/us05/fr05/e15 (L2): with no callback, a raw move of '
-      'the item parked for its slot ends its State and hands focus to an item '
-      'the list shows',
-      (tester) async {
-        await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: tall,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
-        final state = _itemState(tester, 100);
-        await _focusItem(tester, 100);
-        _harness(tester).move(100, 150);
-        await tester.pump();
-        expect(_statesOf(tester, 100), [same(state)]);
-        expect(_builtInView(tester, 100), isFalse);
+    testWidgets('with no callback, a raw move of '
+        'the item parked for its slot ends its State and hands focus to an '
+        'item the list shows', (tester) async {
+      await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: tall,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
+      final state = _itemState(tester, 100);
+      await _focusItem(tester, 100);
+      _harness(tester).move(100, 150);
+      await tester.pump();
+      expect(_statesOf(tester, 100), [same(state)]);
+      expect(_builtInView(tester, 100), isFalse);
 
-        _harness(tester).moveData(150, 160);
-        await tester.pumpAndSettle();
+      _harness(tester).moveData(150, 160);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(state.mounted, isFalse);
-        final focused = FocusManager.instance.primaryFocus!.debugLabel!;
-        expect(focused, startsWith('item '));
-        expect(focused, isNot('item 100'));
-        expect(_builtInView(tester, int.parse(focused.substring(5))), isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(state.mounted, isFalse);
+      final focused = FocusManager.instance.primaryFocus!.debugLabel!;
+      expect(focused, startsWith('item '));
+      expect(focused, isNot('item 100'));
+      expect(_builtInView(tester, int.parse(focused.substring(5))), isTrue);
+    });
 
-    testWidgets(
-      'fo06_03/us05/fr05/e13: the list asks findChildIndexCallback at most once per '
-      'registered key in a body build, and never on a scroll with no build',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200, appIndex: true),
-        );
-        final harness = _harness(tester)..indexCalls = 0;
+    testWidgets('the list asks findChildIndexCallback at most once per '
+        'registered key in a body build, and never on a scroll with no build', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        const _Harness(count: 200, appIndex: true),
+      );
+      final harness = _harness(tester)..indexCalls = 0;
 
-        position.jumpTo(4400);
-        await tester.pump();
-        expect(harness.indexCalls, 0);
+      position.jumpTo(4400);
+      await tester.pump();
+      expect(harness.indexCalls, 0);
 
-        final registered = _laidOut(tester).count;
-        harness.moveData(110, 111);
-        await tester.pump();
-        expect(harness.indexCalls, lessThanOrEqualTo(registered));
-      },
-    );
+      final registered = _laidOut(tester).count;
+      harness.moveData(110, 111);
+      await tester.pump();
+      expect(harness.indexCalls, lessThanOrEqualTo(registered));
+    });
 
     /// An insert with no controller at or before the last item a list laid
     /// out to its data's end: the scene, and the item it pushes past the
@@ -14571,7 +14157,7 @@ void main() {
       (count: 3, at: 1, id: 2),
     });
 
-    testWidgets('fo06_03/us05/fr04/e10 and D9 (L2): with no controller, an insert that pushes '
+    testWidgets('with no controller, an insert that pushes '
         'the last laid-out item into a slot the next frame lays out keeps its '
         'State', (tester) async {
       final (:count, :at, :id) = pushedPastEnd.currentValue!;
@@ -14586,7 +14172,7 @@ void main() {
     }, variant: pushedPastEnd);
 
     testWidgets(
-      'D9: with no controller and no callback, a short list the app swaps '
+      'with no controller and no callback, a short list the app swaps '
       'for a long one costs no itemBuilder call past the slots the next '
       'frame lays out',
       (tester) async {
@@ -14613,38 +14199,37 @@ void main() {
 
     /// Items 0 to 3 at 60 px and 9 to 15 at 10 px: seven short items put
     /// before the four tall ones push the last tall one past the slots the
-    /// room after them holds at the 60 px laid-out average (R54).
+    /// room after them holds at the 60 px laid-out average.
     final shortBeforeTall = {
       for (var id = 0; id < 4; id++) id: 60.0,
       for (var id = 9; id < 16; id++) id: 10.0,
     };
 
+    testWidgets('with no controller and no callback, '
+        'inserts of items shorter than the laid-out average that push the last '
+        'item of a list laid out to its end past the slots the room holds end '
+        "that item's State, though the next frame lays it out on screen", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_Harness(count: 4, heights: shortBeforeTall)),
+      );
+      final state = _itemState(tester, 3);
+
+      final harness = _harness(tester);
+      for (var i = 0; i < 7; i++) {
+        harness.insertData(0, 9 + i);
+      }
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(_top(tester, 3), 250);
+      expect(state.mounted, isFalse);
+      expect(_statesOf(tester, 3), [isNot(same(state))]);
+    });
+
     testWidgets(
-      'fo06_03/us05/fr04/e10 and D9 (L14, R54): with no controller and no callback, '
-      'inserts of items shorter than the laid-out average that push the last '
-      'item of a list laid out to its end past the slots the room holds end '
-      "that item's State, though the next frame lays it out on screen",
-      (tester) async {
-        await tester.pumpWidget(
-          _app(_Harness(count: 4, heights: shortBeforeTall)),
-        );
-        final state = _itemState(tester, 3);
-
-        final harness = _harness(tester);
-        for (var i = 0; i < 7; i++) {
-          harness.insertData(0, 9 + i);
-        }
-        await tester.pump();
-
-        expect(tester.takeException(), isNull);
-        expect(_top(tester, 3), 250);
-        expect(state.mounted, isFalse);
-        expect(_statesOf(tester, 3), [isNot(same(state))]);
-      },
-    );
-
-    testWidgets(
-      'fo06_03/us05/fr04/e10 and D9 (R54): under itemExtentBuilder, with no '
+      'under itemExtentBuilder, with no '
       'controller and no callback, the same inserts keep the pushed last '
       "item's State: the read counts the next layout at the builder's extents",
       (tester) async {
@@ -14680,61 +14265,56 @@ void main() {
       (10, 100, 95),
       (100, 10, 95),
     });
-    testWidgets(
-      'fo06_03/us05/fr05 and fo06_03/inv58 (D9): a moveItem whose closing gap or target '
-      'lies before the laid-out range moves no item on screen',
-      (tester) async {
-        final (from, to, still) = earlyMoves.currentValue!;
-        // The still item sits fourth on screen.
-        await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-          offset: (still - 3) * 40.0,
-        );
-        final top = _top(tester, still);
+    testWidgets('a moveItem whose closing gap or target '
+        'lies before the laid-out range moves no item on screen', (
+      tester,
+    ) async {
+      final (from, to, still) = earlyMoves.currentValue!;
+      // The still item sits fourth on screen.
+      await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: (still - 3) * 40.0,
+      );
+      final top = _top(tester, still);
 
-        _harness(tester).move(from, to);
-        await tester.pump();
-        expect(_top(tester, still), top);
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(_top(tester, still), top);
-        await tester.pumpAndSettle();
-        expect(_top(tester, still), top);
-      },
-      variant: earlyMoves,
-    );
+      _harness(tester).move(from, to);
+      await tester.pump();
+      expect(_top(tester, still), top);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_top(tester, still), top);
+      await tester.pumpAndSettle();
+      expect(_top(tester, still), top);
+    }, variant: earlyMoves);
 
-    testWidgets(
-      'fo06_03/us05/fr05/e04 and fo06_03/inv58 (D9): a focused item moved past the '
-      'laid-out range in a turn whose moveItem drops a slot before that range '
-      'shows on screen in the next frame',
-      (tester) async {
-        await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 100);
-        final focused = await _focusItem(tester, 100);
+    testWidgets('a focused item moved past the '
+        'laid-out range in a turn whose moveItem drops a slot before that '
+        'range shows on screen in the next frame', (tester) async {
+      await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 100);
+      final focused = await _focusItem(tester, 100);
 
-        // The frame laid out slots 93 to 113, and its cache ends at 4550.
-        // Item 10's move drops a slot before them and item 100's closing gap
-        // adds one among them, so index 112 starts at 4560: only the jump
-        // at the next frame's start lays it out.
-        _harness(tester)
-          ..move(10, 150)
-          ..move(99, 112);
-        await tester.pump();
-        expect(_builtInView(tester, 100), isTrue);
-        await tester.pumpAndSettle();
+      // The frame laid out slots 93 to 113, and its cache ends at 4550.
+      // Item 10's move drops a slot before them and item 100's closing gap
+      // adds one among them, so index 112 starts at 4560: only the jump
+      // at the next frame's start lays it out.
+      _harness(tester)
+        ..move(10, 150)
+        ..move(99, 112);
+      await tester.pump();
+      expect(_builtInView(tester, 100), isTrue);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(_itemState(tester, 100), same(state));
-        expect(FocusManager.instance.primaryFocus, same(focused));
-        expect(_itemInView(tester, 100), isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(_itemState(tester, 100), same(state));
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      expect(_itemInView(tester, 100), isTrue);
+    });
 
-    testWidgets('fo06_03/us05/fr05/e04 and fo06_03/inv58 (D9): a focused item moved to an unbuilt '
+    testWidgets('a focused item moved to an unbuilt '
         'slot in a turn whose later moveItem calls add slots before the '
         'laid-out range shows on screen in the next frame', (tester) async {
       await _pumpScrolled(
@@ -14762,7 +14342,7 @@ void main() {
       expect(_itemInView(tester, 100), isTrue);
     });
 
-    testWidgets('fo06_03/us05/fr05 and fo06_03/inv58 (D9): a moveItem past the laid-out range, in a '
+    testWidgets('a moveItem past the laid-out range, in a '
         'turn after one that moved an item before another range, moves no item '
         'on screen', (tester) async {
       final position = await _pumpScrolled(
@@ -14791,7 +14371,7 @@ void main() {
     // Whether reduced motion is on: a leaving item then takes no room and
     // sits after the item that takes its place.
     final earlyRemoves = ValueVariant<bool>({false, true});
-    testWidgets('fo06_03/us05/fr04 and fo06_03/inv58 (D9): many removeItem calls on kept-alive '
+    testWidgets('many removeItem calls on kept-alive '
         'items before the laid-out range leave no ended exit behind, and move '
         'no laid-out item on screen', (tester) async {
       if (earlyRemoves.currentValue!) {
@@ -14835,7 +14415,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: earlyRemoves);
 
-    testWidgets('fo06_03/us05/fr05 and fo06_03/inv58 (D9): after moveItem calls that drop slots '
+    testWidgets('after moveItem calls that drop slots '
         'before the laid-out range, moving the kept-alive item at slot 0 away '
         'moves no laid-out item on screen', (tester) async {
       await _pumpScrolled(
@@ -14850,7 +14430,7 @@ void main() {
       final top = _top(tester, 100);
 
       // Each move drops a slot before the laid-out range, so the frame
-      // keeps the laid-out items where they stand (D9 item 4).
+      // keeps the laid-out items where they stand.
       for (var i = 0; i < 5; i++) {
         harness.move(50, 150);
         await tester.pumpAndSettle();
@@ -14865,7 +14445,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fo06_03/us05/fr04/e01 and fo06_03/inv58 (D9): under reduced motion, removing the '
+    testWidgets('under reduced motion, removing the '
         'last kept-alive item before the laid-out range moves no laid-out item '
         'on screen', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -14904,150 +14484,141 @@ void main() {
       ('trailing edge', 20, 7, 8),
       ('last item', 5, 4, 3),
     });
-    testWidgets(
-      'fo06_03/us05/fr04/e01 and fo06_03/inv58 (D9): under reduced motion a removed item '
-      'still paints at <the trailing edge, past the last item>',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(reduceMotion: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final (_, count, id, host) = edgeExits.currentValue!;
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: count,
-              itemsController: ReorderableItemsController(),
-            ),
-          ),
-        );
+    testWidgets('under reduced motion a removed item '
+        'still paints at <the trailing edge, past the last item>', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final (_, count, id, host) = edgeExits.currentValue!;
+      await tester.pumpWidget(
+        _app(
+          _Harness(count: count, itemsController: ReorderableItemsController()),
+        ),
+      );
 
-        _harness(tester).remove(id);
-        await tester.pump();
+      _harness(tester).remove(id);
+      await tester.pump();
 
-        // Each item composites in its own repaint boundary, so an exit the
-        // sliver paints has its layer in the tree, after its host's
-        // (`_compositeOrder`, as pin 2240 reads it since Task 8). A paint log
-        // cannot tell: an exit that moves in place keeps its clean layer.
-        expect(_compositeOrder(tester, [host, id]), [host, id]);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-      variant: edgeExits,
-    );
+      // Each item composites in its own repaint boundary, so an exit the
+      // sliver paints has its layer in the tree, after its host's
+      // (`_compositeOrder`, as the pin reads it). A paint log
+      // cannot tell: an exit that moves in place keeps its clean layer.
+      expect(_compositeOrder(tester, [host, id]), [host, id]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: edgeExits);
 
-    testWidgets(
-      'fo06_03/us05/fr04/e02 and fo06_03/inv24 (D15): an item at rest costs one layer, '
-      'and the element and render-object counts the chain lands at',
-      (tester) async {
-        tester.view
-          ..physicalSize = const Size(200, 2000)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Material(
-              child: themedHost(
-                SizedBox(
-                  width: 200,
-                  height: 2000,
-                  child: ReorderableListViewLayout.builder(
-                    itemCount: 50,
-                    onReorderItem: (from, to) {},
-                    itemBuilder: (context, index) =>
-                        SizedBox(key: ValueKey(index), height: 40),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        final sliver = tester.element(
-          find
-              .byWidgetPredicate(
-                (widget) => widget is SliverMultiBoxAdaptorWidget,
-              )
-              .first,
-        );
-        var children = 0;
-        var elements = 0;
-        var renders = 0;
-        var layers = 0;
-        void count(Element element) {
-          elements += 1;
-          if (element is RenderObjectElement) {
-            renders += 1;
-            if (element.renderObject.debugLayer != null) layers += 1;
-          }
-          element.visitChildren(count);
-        }
-
-        sliver.visitChildren((child) {
-          children += 1;
-          count(child);
-        });
-        debugPrint(
-          'COST per item: elements ${elements / children}, render objects '
-          '${renders / children}, layers ${layers / children}',
-        );
-        expect(children, 50);
-        expect(layers / children, 1);
-        // The item root marker (FO-06-03 INV-81) adds three
-        // elements and one render object, no layer.
-        expect(elements / children, 31);
-        expect(renders / children, 15);
-      },
-    );
-
-    testWidgets(
-      'fix for task 11 review Important 1: with an itemExtent list, a '
-      'scroll that, with the cache extent, lands on an exact extent '
-      "multiple keeps the same first laid-out index as master's own "
-      'fixed-extent list',
-      (tester) async {
-        const itemExtent = 50.0;
-        const count = 200;
-        const offset = 2000.0;
-
-        Future<int> firstIndexAt(Widget app) async {
-          await tester.pumpWidget(app);
-          tester
-              .state<ScrollableState>(find.byType(Scrollable))
-              .position
-              .jumpTo(offset);
-          await tester.pump();
-          return _laidOut(tester).first;
-        }
-
-        final master = await firstIndexAt(
-          MaterialApp(
-            home: Material(
-              child: SizedBox(
+    testWidgets('an item at rest costs one layer, '
+        'and the element and render-object counts the chain lands at', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(200, 2000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: themedHost(
+              SizedBox(
                 width: 200,
-                height: 300,
-                child: ListView.builder(
-                  itemExtent: itemExtent,
-                  itemCount: count,
+                height: 2000,
+                child: ReorderableListViewLayout.builder(
+                  itemCount: 50,
+                  onReorderItem: (from, to) {},
                   itemBuilder: (context, index) =>
-                      SizedBox(key: ValueKey('master $index')),
+                      SizedBox(key: ValueKey(index), height: 40),
                 ),
               ),
             ),
           ),
-        );
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final reorder = await firstIndexAt(
-          _app(const _Harness(count: count, itemExtent: itemExtent)),
-        );
+      final sliver = tester.element(
+        find
+            .byWidgetPredicate(
+              (widget) => widget is SliverMultiBoxAdaptorWidget,
+            )
+            .first,
+      );
+      var children = 0;
+      var elements = 0;
+      var renders = 0;
+      var layers = 0;
+      void count(Element element) {
+        elements += 1;
+        if (element is RenderObjectElement) {
+          renders += 1;
+          if (element.renderObject.debugLayer != null) layers += 1;
+        }
+        element.visitChildren(count);
+      }
 
-        expect(reorder, master);
-      },
-    );
+      sliver.visitChildren((child) {
+        children += 1;
+        count(child);
+      });
+      debugPrint(
+        'COST per item: elements ${elements / children}, render objects '
+        '${renders / children}, layers ${layers / children}',
+      );
+      expect(children, 50);
+      expect(layers / children, 1);
+      // The item root marker adds three
+      // elements and one render object, no layer.
+      expect(elements / children, 31);
+      expect(renders / children, 15);
+    });
 
-    testWidgets('fo06_03/us05/fr01 and fo06_03/inv59 (D7): a neighbor a drag passes slides over the '
+    testWidgets('with an itemExtent list, a '
+        'scroll that, with the cache extent, lands on an exact extent '
+        "multiple keeps the same first laid-out index as master's own "
+        'fixed-extent list', (tester) async {
+      const itemExtent = 50.0;
+      const count = 200;
+      const offset = 2000.0;
+
+      Future<int> firstIndexAt(Widget app) async {
+        await tester.pumpWidget(app);
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .jumpTo(offset);
+        await tester.pump();
+        return _laidOut(tester).first;
+      }
+
+      final master = await firstIndexAt(
+        MaterialApp(
+          home: Material(
+            child: SizedBox(
+              width: 200,
+              height: 300,
+              child: ListView.builder(
+                itemExtent: itemExtent,
+                itemCount: count,
+                itemBuilder: (context, index) =>
+                    SizedBox(key: ValueKey('master $index')),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final reorder = await firstIndexAt(
+        _app(const _Harness(count: count, itemExtent: itemExtent)),
+      );
+
+      expect(reorder, master);
+    });
+
+    testWidgets('a neighbor a drag passes slides over the '
         "theme's normal level", (tester) async {
       await tester.pumpWidget(
         _app(
@@ -15068,7 +14639,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets("fo06_03/us05/fr01 and fo06_03/inv59 (D7): a dropped item settles over the theme's "
+    testWidgets("a dropped item settles over the theme's "
         'normal level', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -15092,91 +14663,88 @@ void main() {
     // Pinning the scroll keeps the reach's own jump from ever landing: a
     // spring-back the reach does not watch for, so it retries all four
     // frames and gives up, with the EndUser's input landing anywhere in
-    // that run, never racing the jump's own gap (FR-04 E20).
+    // that run, never racing the jump's own gap.
     final wall = {for (var id = 100; id < 150; id += 1) id: 250.0};
-    testWidgets(
-      'matrix I01xT11 and fo06_03/us05/fr04/e20: an immediate handle drag the '
-      'EndUser starts while the list reaches for a parked item ends the '
-      'reach at once with no exception, and the item stays alive off '
-      'screen with its State and focus',
-      (tester) async {
-        await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: wall,
-            handles: true,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
-        _harness(tester).move(100, 150);
-        await tester.pump();
-        expect(_builtInView(tester, 100), isFalse);
+    testWidgets('an immediate handle drag the '
+        'EndUser starts while the list reaches for a parked item ends the '
+        'reach at once with no exception, and the item stays alive off '
+        'screen with its State and focus', (tester) async {
+      await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: wall,
+          handles: true,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
+      _harness(tester).move(100, 150);
+      await tester.pump();
+      expect(_builtInView(tester, 100), isFalse);
 
-        // A handle of an item wholly inside the viewport (never one the
-        // cache alone built: its coordinate would read from a cache-only
-        // box, off screen), grabbed with no long-press timer: the lift
-        // lands in the same microtask-to-frame gap every reach jump
-        // opens, with no frame between the pointer down and this move.
-        final view = tester.getRect(find.byType(Scrollable));
-        final built = [
-          for (var id = 0; id < 200; id++)
-            if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
-                view.intersect(
-                      tester.getRect(find.byKey(ValueKey('handle $id'))),
-                    ) ==
-                    tester.getRect(find.byKey(ValueKey('handle $id'))))
-              id,
-        ];
-        expect(built, isNotEmpty);
-        final dragged = built.first;
-        final harness = _harness(tester);
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byKey(ValueKey('handle $dragged'))),
-        );
-        await gesture.moveBy(const Offset(0, 20));
-        expect(tester.takeException(), isNull);
-        // The touched item lifted: one onReorderStart, no onReorderEnd
-        // before the drop.
-        expect(harness.starts, hasLength(1));
-        expect(harness.ends, isEmpty);
-        // The touched item may have shifted index since the handle grab
-        // (a concurrent park reflow), so its id comes from the start the
-        // list itself reported, never the id this scene guessed first.
-        final liftedId = harness.ids[harness.starts.single];
-        await tester.pump();
-        // Its proxy shows, drawn over the list (R49).
-        expect(find.byType(RawImage), findsOne);
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        // The drop lands: visible and taking pointer input in its slot,
-        // with exactly the one onReorderEnd the drop itself reports. The
-        // old abort path's own defect (Critical 1, fix round 2) left
-        // `item.dragging` true forever, wrapping the item in a permanent
-        // `IgnorePointer(ignoring: true)`; this proves neither that nor
-        // a lingering drag proxy survives the drop.
-        expect(harness.ends, hasLength(1));
-        expect(find.byType(RawImage), findsNothing);
-        final liftedElement = find
-            .byKey(ValueKey(liftedId), skipOffstage: false)
-            .evaluate()
-            .single;
-        final liftedBox = liftedElement.renderObject! as RenderBox;
-        expect(liftedBox.attached, isTrue);
-        expect(liftedBox.hasSize, isTrue);
-        expect(_ignoringAncestors(liftedElement), isEmpty);
+      // A handle of an item wholly inside the viewport (never one the
+      // cache alone built: its coordinate would read from a cache-only
+      // box, off screen), grabbed with no long-press timer: the lift
+      // lands in the same microtask-to-frame gap every reach jump
+      // opens, with no frame between the pointer down and this move.
+      final view = tester.getRect(find.byType(Scrollable));
+      final built = [
+        for (var id = 0; id < 200; id++)
+          if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
+              view.intersect(
+                    tester.getRect(find.byKey(ValueKey('handle $id'))),
+                  ) ==
+                  tester.getRect(find.byKey(ValueKey('handle $id'))))
+            id,
+      ];
+      expect(built, isNotEmpty);
+      final dragged = built.first;
+      final harness = _harness(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey('handle $dragged'))),
+      );
+      await gesture.moveBy(const Offset(0, 20));
+      expect(tester.takeException(), isNull);
+      // The touched item lifted: one onReorderStart, no onReorderEnd
+      // before the drop.
+      expect(harness.starts, hasLength(1));
+      expect(harness.ends, isEmpty);
+      // The touched item may have shifted index since the handle grab
+      // (a concurrent park reflow), so its id comes from the start the
+      // list itself reported, never the id this scene guessed first.
+      final liftedId = harness.ids[harness.starts.single];
+      await tester.pump();
+      // Its proxy shows, drawn over the list.
+      expect(find.byType(RawImage), findsOne);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // The drop lands: visible and taking pointer input in its slot,
+      // with exactly the one onReorderEnd the drop itself reports. The
+      // old abort path's own defect left
+      // `item.dragging` true forever, wrapping the item in a permanent
+      // `IgnorePointer(ignoring: true)`; this proves neither that nor
+      // a lingering drag proxy survives the drop.
+      expect(harness.ends, hasLength(1));
+      expect(find.byType(RawImage), findsNothing);
+      final liftedElement = find
+          .byKey(ValueKey(liftedId), skipOffstage: false)
+          .evaluate()
+          .single;
+      final liftedBox = liftedElement.renderObject! as RenderBox;
+      expect(liftedBox.attached, isTrue);
+      expect(liftedBox.hasSize, isTrue);
+      expect(_ignoringAncestors(liftedElement), isEmpty);
 
-        expectKept(tester, 100, state, node: node);
-      },
-    );
+      expectKept(tester, 100, state, node: node);
+    });
 
-    testWidgets('matrix I17xT10 and fo06_03/us05/fr04/e20: a scroll the EndUser starts while '
+    testWidgets('a scroll the EndUser starts while '
         'the list reaches for a parked item ends the reach at once, and the '
         'item stays alive off screen with its State and focus', (tester) async {
       final position = await _pumpScrolled(
@@ -15209,30 +14777,29 @@ void main() {
       expectKept(tester, 100, state, node: node);
     });
 
-    testWidgets(
-      'matrix I17xT07 and fo06_03/inv26 (R45): a moved item a scroll takes out of '
-      'view during its grow-in is not revealed again when the grow-in ends',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 103)..expanded = true;
-        final node = await _focusItem(tester, 103);
+    testWidgets('a moved item a scroll takes out of '
+        'view during its grow-in is not revealed again when the grow-in ends', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 103)..expanded = true;
+      final node = await _focusItem(tester, 103);
 
-        _harness(tester).move(103, 106);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        position.jumpTo(0);
-        await tester.pumpAndSettle();
+      _harness(tester).move(103, 106);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, 0);
-        expectKept(tester, 103, state, node: node);
-        expect(_builtInView(tester, 103), isFalse);
-      },
-    );
+      expect(position.pixels, 0);
+      expectKept(tester, 103, state, node: node);
+      expect(_builtInView(tester, 103), isFalse);
+    });
 
-    testWidgets('matrix I02xT16 and fo06_03/us05/fr01/e11: the edge scroll does not scroll '
+    testWidgets('the edge scroll does not scroll '
         "against the app's hold", (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 1000, handles: true)));
       var springs = 0;
@@ -15252,7 +14819,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fo06_03/us05/fr01/e11: the edge scroll keeps stepping through a continuous '
+    testWidgets('the edge scroll keeps stepping through a continuous '
         'drag near the edge, with no app hold on the scroll', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 1000, handles: true)));
       final view = tester.getRect(find.byType(Scrollable));
@@ -15262,7 +14829,6 @@ void main() {
       // lets the running step's own animateTo tick forward some, so the
       // move that follows re-stamps mid-step, as a continuously moving
       // finger does, were the stamp not guarded to a new step alone
-      // (FR-01 E11).
       for (var i = 0; i < 150; i++) {
         await tester.pump(const Duration(milliseconds: 2));
         await gesture.moveTo(Offset(view.center.dx, view.bottom - 5 + i * 0.1));
@@ -15274,125 +14840,119 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'R45: an app jumpTo with no reach, then an immediate handle grab '
-      'before the next frame, lifts and drops the touched item with no '
-      'exception',
-      (tester) async {
-        final painted = <int>[];
-        await tester.pumpWidget(
-          _app(_Harness(count: 200, handles: true, paintLog: painted)),
-        );
-        final harness = _harness(tester);
-        final position = positionOf(tester);
-        final at = tester.getCenter(find.byKey(const ValueKey('handle 2')));
-        position.jumpTo(4000);
+    testWidgets('an app jumpTo with no reach, then an immediate handle grab '
+        'before the next frame, lifts and drops the touched item with no '
+        'exception', (tester) async {
+      final painted = <int>[];
+      await tester.pumpWidget(
+        _app(_Harness(count: 200, handles: true, paintLog: painted)),
+      );
+      final harness = _harness(tester);
+      final position = positionOf(tester);
+      final at = tester.getCenter(find.byKey(const ValueKey('handle 2')));
+      position.jumpTo(4000);
 
-        final gesture = await tester.startGesture(at);
-        await gesture.moveBy(const Offset(0, 20));
-        expect(tester.takeException(), isNull);
-        expect(harness.starts, hasLength(1));
-        expect(harness.ends, isEmpty);
-        final liftedId = harness.ids[harness.starts.single];
-        await tester.pump();
-        expect(find.byType(RawImage), findsOne);
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(at);
+      await gesture.moveBy(const Offset(0, 20));
+      expect(tester.takeException(), isNull);
+      expect(harness.starts, hasLength(1));
+      expect(harness.ends, isEmpty);
+      final liftedId = harness.ids[harness.starts.single];
+      await tester.pump();
+      expect(find.byType(RawImage), findsOne);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-        expect(harness.moves, hasLength(1));
-        expect(find.byType(RawImage), findsNothing);
-        // The grab read the frame before the jump, so the drop lands the
-        // item near the list's start, out of view at 4000. Scrolled back,
-        // it builds in its slot painted and taking pointer input: no lift
-        // outlives the drop to hide it again as it registers.
-        position.jumpTo(0);
-        await tester.pump();
-        expect(_builtInView(tester, liftedId), isTrue);
-        painted.clear();
-        tester.renderObject(find.byKey(ValueKey(liftedId))).markNeedsPaint();
-        await tester.pump();
-        expect(painted, contains(liftedId));
-        expect(find.byKey(ValueKey(liftedId)).hitTestable(), findsOne);
-        expect(
-          _ignoringAncestors(find.byKey(ValueKey(liftedId)).evaluate().single),
-          isEmpty,
-        );
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+      expect(harness.moves, hasLength(1));
+      expect(find.byType(RawImage), findsNothing);
+      // The grab read the frame before the jump, so the drop lands the
+      // item near the list's start, out of view at 4000. Scrolled back,
+      // it builds in its slot painted and taking pointer input: no lift
+      // outlives the drop to hide it again as it registers.
+      position.jumpTo(0);
+      await tester.pump();
+      expect(_builtInView(tester, liftedId), isTrue);
+      painted.clear();
+      tester.renderObject(find.byKey(ValueKey(liftedId))).markNeedsPaint();
+      await tester.pump();
+      expect(painted, contains(liftedId));
+      expect(find.byKey(ValueKey(liftedId)).hitTestable(), findsOne);
+      expect(
+        _ignoringAncestors(find.byKey(ValueKey(liftedId)).evaluate().single),
+        isEmpty,
+      );
+    });
 
-    testWidgets(
-      "R45: the EndUser's own scroll ends a reach for a parked item, then "
-      'an immediate handle grab before the next frame, lifts and drops '
-      'the touched item with no exception',
-      (tester) async {
-        await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: wall,
-            handles: true,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
-        final harness = _harness(tester);
-        _itemState(tester, 100).expanded = true;
-        await _focusItem(tester, 100);
-        harness.move(100, 150);
-        await tester.pump();
+    testWidgets("the EndUser's own scroll ends a reach for a parked item, then "
+        'an immediate handle grab before the next frame, lifts and drops '
+        'the touched item with no exception', (tester) async {
+      await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: wall,
+          handles: true,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
+      final harness = _harness(tester);
+      _itemState(tester, 100).expanded = true;
+      await _focusItem(tester, 100);
+      harness.move(100, 150);
+      await tester.pump();
 
-        final view = tester.getRect(find.byType(Scrollable));
-        final built = [
-          for (var id = 0; id < 200; id++)
-            if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
-                view.intersect(
-                      tester.getRect(find.byKey(ValueKey('handle $id'))),
-                    ) ==
-                    tester.getRect(find.byKey(ValueKey('handle $id'))))
-              id,
-        ];
-        expect(built, isNotEmpty);
-        final at = tester.getCenter(
-          find.byKey(ValueKey('handle ${built.first}')),
-        );
+      final view = tester.getRect(find.byType(Scrollable));
+      final built = [
+        for (var id = 0; id < 200; id++)
+          if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
+              view.intersect(
+                    tester.getRect(find.byKey(ValueKey('handle $id'))),
+                  ) ==
+                  tester.getRect(find.byKey(ValueKey('handle $id'))))
+            id,
+      ];
+      expect(built, isNotEmpty);
+      final at = tester.getCenter(
+        find.byKey(ValueKey('handle ${built.first}')),
+      );
 
-        final scroll = await tester.startGesture(view.center, pointer: 22);
-        await scroll.moveBy(const Offset(0, -60));
-        await scroll.up();
+      final scroll = await tester.startGesture(view.center, pointer: 22);
+      await scroll.moveBy(const Offset(0, -60));
+      await scroll.up();
 
-        final gesture = await tester.startGesture(at, pointer: 21);
-        await gesture.moveBy(const Offset(0, 20));
-        expect(tester.takeException(), isNull);
-        expect(harness.starts, hasLength(1));
-        expect(harness.ends, isEmpty);
-        final liftedId = harness.ids[harness.starts.single];
-        await tester.pump();
-        expect(find.byType(RawImage), findsOne);
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(at, pointer: 21);
+      await gesture.moveBy(const Offset(0, 20));
+      expect(tester.takeException(), isNull);
+      expect(harness.starts, hasLength(1));
+      expect(harness.ends, isEmpty);
+      final liftedId = harness.ids[harness.starts.single];
+      await tester.pump();
+      expect(find.byType(RawImage), findsOne);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-        expect(find.byType(RawImage), findsNothing);
-        final liftedElement = find
-            .byKey(ValueKey(liftedId), skipOffstage: false)
-            .evaluate()
-            .single;
-        final liftedBox = liftedElement.renderObject! as RenderBox;
-        expect(liftedBox.attached, isTrue);
-        expect(liftedBox.hasSize, isTrue);
-        expect(_ignoringAncestors(liftedElement), isEmpty);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+      expect(find.byType(RawImage), findsNothing);
+      final liftedElement = find
+          .byKey(ValueKey(liftedId), skipOffstage: false)
+          .evaluate()
+          .single;
+      final liftedBox = liftedElement.renderObject! as RenderBox;
+      expect(liftedBox.attached, isTrue);
+      expect(liftedBox.hasSize, isTrue);
+      expect(_ignoringAncestors(liftedElement), isEmpty);
+    });
 
-    testWidgets('R45: a drop of a lifted item the edge scroll carried past the '
+    testWidgets('a drop of a lifted item the edge scroll carried past the '
         'built range reports its move and one end, with no exception', (
       tester,
     ) async {
@@ -15413,7 +14973,7 @@ void main() {
       expect(harness.ends, hasLength(1));
     });
 
-    testWidgets('R4, INV-28, FR-03 E08: a screen-reader move action on the '
+    testWidgets('a screen-reader move action on the '
         'lifted item during its own drag reports the move and ends the '
         'drag at once, synchronously, never reading as the drop', (
       tester,
@@ -15429,9 +14989,9 @@ void main() {
       // sliver's own report, only tears the drag down later, in a
       // frame the SDK's own count-change cancel runs, by which time a
       // second report on the same stale index would recurse (the drop
-      // this read starves, T15 RCA P5); the fix ends the drag inside
-      // this very call, with no frame between the action and the end
-      // (R4, INV-28, FR-03 E08). Read with no pump between: a
+      // this read starves); the fix ends the drag inside
+      // this very call, with no frame between the action and the end.
+      // Read with no pump between: a
       // pump would run that same count-change cancel regardless of
       // which read this proves, and mask the difference. The pointer
       // this grab started stays down: the drag already ended through
@@ -15448,36 +15008,34 @@ void main() {
     // non-pointer path leaves that pointer down, and its later release or
     // cancel must reach no lift the end already disposed.
     final releases = ValueVariant<String>({'up', 'cancel'});
-    testWidgets(
-      'FR-03 E08: after a screen-reader move action ends a handle drag, the '
-      "release of the drag's own pointer raises no exception",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
-        final harness = _harness(tester);
-        final gesture = await _grabHandle(tester, 2);
-        moveActionNow(tester, 2, 'Move down');
-        await tester.pump();
-        expect(harness.ends, hasLength(1));
-        expect(harness.moves, [(2, 3)]);
+    testWidgets('after a screen-reader move action ends a handle drag, the '
+        "release of the drag's own pointer raises no exception", (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
+      final harness = _harness(tester);
+      final gesture = await _grabHandle(tester, 2);
+      moveActionNow(tester, 2, 'Move down');
+      await tester.pump();
+      expect(harness.ends, hasLength(1));
+      expect(harness.moves, [(2, 3)]);
 
-        if (releases.currentValue == 'up') {
-          await gesture.up();
-        } else {
-          await gesture.cancel();
-        }
-        await tester.pumpAndSettle();
+      if (releases.currentValue == 'up') {
+        await gesture.up();
+      } else {
+        await gesture.cancel();
+      }
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-        expect(harness.moves, [(2, 3)]);
-        expect(find.byType(RawImage), findsNothing);
-        handle.dispose();
-      },
-      variant: releases,
-    );
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+      expect(harness.moves, [(2, 3)]);
+      expect(find.byType(RawImage), findsNothing);
+      handle.dispose();
+    }, variant: releases);
 
-    testWidgets('FR-04 E06: after an item-count change ends a handle drag, the '
+    testWidgets('after an item-count change ends a handle drag, the '
         "release of the drag's own pointer raises no exception", (
       tester,
     ) async {
@@ -15502,7 +15060,7 @@ void main() {
     }, variant: releases);
 
     final rawIndexed = ValueVariant<bool>({false, true});
-    testWidgets('matrix I14nxT07 and I14cxT07, fo06_03/us05/fr05/e14: a raw move of an item '
+    testWidgets('a raw move of an item '
         'still growing in ends its grow-in at once, and the item keeps its '
         'State and focus', (tester) async {
       await tester.pumpWidget(
@@ -15529,7 +15087,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: rawIndexed);
 
-    testWidgets('matrix I03xT14 and fo06_03/us05/fr03/e13: a focus the app moves from inside a '
+    testWidgets('a focus the app moves from inside a '
         "drop's onReorderItem stays, and the list scrolls nothing for the "
         'dropped item', (tester) async {
       await tester.pumpWidget(_app(const _Harness(count: 20)));
@@ -15555,34 +15113,31 @@ void main() {
       expect(_itemInView(tester, 2), isFalse);
     });
 
-    testWidgets(
-      "fo06_03/us05/fr03/e13: a focus the app moves from inside a key move's "
-      'onReorderItem stays, and the list scrolls nothing for the moved '
-      'item, as a drop extends R13',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 20)));
-        final position = positionOf(tester);
-        await _focusItem(tester, 2);
-        final other = _itemState(tester, 0).node;
-        final harness = _harness(tester);
-        for (var i = 0; i < 4; i++) {
-          await _alt(tester, LogicalKeyboardKey.arrowDown);
-        }
-        expect(position.pixels, 0);
-
-        // Slot 7 runs from 280 to 320: past the 300 px viewport by 20 px,
-        // inside its cache extent, as the drop pin above uses.
-        harness.onMove = (_, _) => other.requestFocus();
+    testWidgets("a focus the app moves from inside a key move's "
+        'onReorderItem stays, and the list scrolls nothing for the moved '
+        'item, the same as a drop', (tester) async {
+      await tester.pumpWidget(_app(const _Harness(count: 20)));
+      final position = positionOf(tester);
+      await _focusItem(tester, 2);
+      final other = _itemState(tester, 0).node;
+      final harness = _harness(tester);
+      for (var i = 0; i < 4; i++) {
         await _alt(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expect(position.pixels, 0);
 
-        expect(harness.ids.indexOf(2), 7);
-        expect(FocusManager.instance.primaryFocus, same(other));
-        expect(position.pixels, 0);
-        expect(_itemInView(tester, 2), isFalse);
-      },
-    );
+      // Slot 7 runs from 280 to 320: past the 300 px viewport by 20 px,
+      // inside its cache extent, as the drop pin above uses.
+      harness.onMove = (_, _) => other.requestFocus();
+      await _alt(tester, LogicalKeyboardKey.arrowDown);
 
-    testWidgets('fo06_03/us05/fr01 (R49): an item taller than the viewport lifts at a device '
+      expect(harness.ids.indexOf(2), 7);
+      expect(FocusManager.instance.primaryFocus, same(other));
+      expect(position.pixels, 0);
+      expect(_itemInView(tester, 2), isFalse);
+    });
+
+    testWidgets('an item taller than the viewport lifts at a device '
         'pixel ratio of 3 as one still image', (tester) async {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -15606,7 +15161,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fo06_03/us05/fr01/e08 (R49): an item taller than the viewport scrolls nothing '
+    testWidgets('an item taller than the viewport scrolls nothing '
         'while it covers the list, and scrolls the list once its top edge '
         'shows inside it', (tester) async {
       await tester.pumpWidget(
@@ -15638,117 +15193,104 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'fo06_03/us05/fr05 (R53): under a size grow-in, a moved item sits in the live '
-      'screen-reader tree from the first frame it has a size, the frame after '
-      'it lands, while its fade still runs',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 5, itemsController: ReorderableItemsController()),
+    testWidgets('under a size grow-in, a moved item sits in the live '
+        'screen-reader tree from the first frame it has a size, the frame '
+        'after it lands, while its fade still runs', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(_Harness(count: 5, itemsController: ReorderableItemsController())),
+      );
+
+      _harness(tester).move(3, 1);
+      await tester.pump();
+      expect(_sizeBox(tester, 3).size.height, 0);
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(_sizeBox(tester, 3).size.height, greaterThan(0));
+      expect(_enteringOpacity(tester, 3), lessThan(0.5));
+      expect(_liveSemanticsLabel(tester, '3'), isTrue);
+      await tester.pumpAndSettle();
+      expect(_liveSemanticsLabel(tester, '3'), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('an item taller than an app DragBoundary lifts '
+        'and drags past the boundary edge with no exception, its pointer '
+        'kept inside the boundary, then drops with one onReorderEnd', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(const DragBoundary(child: _Harness(count: 5, heights: {1: 1000}))),
+      );
+
+      // Item 1 runs from 40 to 1040 on screen; the press lands near its
+      // top-left, inside both the item and the list.
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('1')) + const Offset(20, 20),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RawImage), findsOne);
+
+      await gesture.moveBy(const Offset(0, 500));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final pinned = tester.getTopLeft(find.byType(RawImage));
+
+      // A second move further past the same edge lands the pointer at
+      // the same clamped point, so the proxy sits exactly where it did.
+      await gesture.moveBy(const Offset(0, 500));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.byType(RawImage)), pinned);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ends.length, 1);
+    });
+
+    testWidgets('an item wider than an app DragBoundary lifts '
+        'and drags past the boundary edge with no exception, its pointer '
+        'kept inside the boundary, then drops with one onReorderEnd', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const DragBoundary(
+            child: _Harness(count: 5, axis: Axis.horizontal, widths: {1: 1000}),
           ),
-        );
+        ),
+      );
 
-        _harness(tester).move(3, 1);
-        await tester.pump();
-        expect(_sizeBox(tester, 3).size.height, 0);
-        await tester.pump(const Duration(milliseconds: 16));
+      // Item 1 runs from 40 to 1040 on screen; the press lands near its
+      // top-left, inside both the item and the list.
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('1')) + const Offset(20, 20),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RawImage), findsOne);
 
-        expect(_sizeBox(tester, 3).size.height, greaterThan(0));
-        expect(_enteringOpacity(tester, 3), lessThan(0.5));
-        expect(_liveSemanticsLabel(tester, '3'), isTrue);
-        await tester.pumpAndSettle();
-        expect(_liveSemanticsLabel(tester, '3'), isTrue);
-        handle.dispose();
-      },
-    );
+      await gesture.moveBy(const Offset(500, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final pinned = tester.getTopLeft(find.byType(RawImage));
 
-    testWidgets(
-      'fo06_03/us05/fr01 (R57/R58): an item taller than an app DragBoundary lifts '
-      'and drags past the boundary edge with no exception, its pointer '
-      'kept inside the boundary, then drops with one onReorderEnd',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            const DragBoundary(child: _Harness(count: 5, heights: {1: 1000})),
-          ),
-        );
+      // A second move further past the same edge lands the pointer at
+      // the same clamped point, so the proxy sits exactly where it did.
+      await gesture.moveBy(const Offset(500, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.byType(RawImage)), pinned);
 
-        // Item 1 runs from 40 to 1040 on screen; the press lands near its
-        // top-left, inside both the item and the list.
-        final gesture = await tester.startGesture(
-          tester.getTopLeft(find.text('1')) + const Offset(20, 20),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        expect(tester.takeException(), isNull);
-        expect(find.byType(RawImage), findsOne);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_harness(tester).ends.length, 1);
+    });
 
-        await gesture.moveBy(const Offset(0, 500));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        final pinned = tester.getTopLeft(find.byType(RawImage));
-
-        // A second move further past the same edge lands the pointer at
-        // the same clamped point, so the proxy sits exactly where it did.
-        await gesture.moveBy(const Offset(0, 500));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(tester.getTopLeft(find.byType(RawImage)), pinned);
-
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ends.length, 1);
-      },
-    );
-
-    testWidgets(
-      'fo06_03/us05/fr01 (R57/R58): an item wider than an app DragBoundary lifts '
-      'and drags past the boundary edge with no exception, its pointer '
-      'kept inside the boundary, then drops with one onReorderEnd',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            const DragBoundary(
-              child: _Harness(
-                count: 5,
-                axis: Axis.horizontal,
-                widths: {1: 1000},
-              ),
-            ),
-          ),
-        );
-
-        // Item 1 runs from 40 to 1040 on screen; the press lands near its
-        // top-left, inside both the item and the list.
-        final gesture = await tester.startGesture(
-          tester.getTopLeft(find.text('1')) + const Offset(20, 20),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        expect(tester.takeException(), isNull);
-        expect(find.byType(RawImage), findsOne);
-
-        await gesture.moveBy(const Offset(500, 0));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        final pinned = tester.getTopLeft(find.byType(RawImage));
-
-        // A second move further past the same edge lands the pointer at
-        // the same clamped point, so the proxy sits exactly where it did.
-        await gesture.moveBy(const Offset(500, 0));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(tester.getTopLeft(find.byType(RawImage)), pinned);
-
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(_harness(tester).ends.length, 1);
-      },
-    );
-
-    testWidgets('R56: an EndUser scroll that ends a reach shows no jump', (
+    testWidgets('an EndUser scroll that ends a reach shows no jump', (
       tester,
     ) async {
       final position = await _pumpScrolled(
@@ -15792,72 +15334,69 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'R56: a grab during a reach lifts the touched item and the list '
-      'stays where the EndUser grabbed it',
-      (tester) async {
-        await _pumpScrolled(
-          tester,
-          _Harness(
-            count: 200,
-            heights: wall,
-            handles: true,
-            itemsController: ReorderableItemsController(),
-          ),
-        );
-        _itemState(tester, 100).expanded = true;
-        await _focusItem(tester, 100);
-        _harness(tester).move(100, 150);
-        await tester.pump();
-        expect(_builtInView(tester, 100), isFalse);
+    testWidgets('a grab during a reach lifts the touched item and the list '
+        'stays where the EndUser grabbed it', (tester) async {
+      await _pumpScrolled(
+        tester,
+        _Harness(
+          count: 200,
+          heights: wall,
+          handles: true,
+          itemsController: ReorderableItemsController(),
+        ),
+      );
+      _itemState(tester, 100).expanded = true;
+      await _focusItem(tester, 100);
+      _harness(tester).move(100, 150);
+      await tester.pump();
+      expect(_builtInView(tester, 100), isFalse);
 
-        final shownOffset = laidOffset(tester);
-        final view = tester.getRect(find.byType(Scrollable));
-        final built = [
-          for (var id = 0; id < 200; id++)
-            if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
-                view.intersect(
-                      tester.getRect(find.byKey(ValueKey('handle $id'))),
-                    ) ==
-                    tester.getRect(find.byKey(ValueKey('handle $id'))))
-              id,
-        ];
-        expect(built, isNotEmpty);
-        final dragged = built.first;
-        final harness = _harness(tester);
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byKey(ValueKey('handle $dragged'))),
-        );
-        await gesture.moveBy(const Offset(0, 20));
-        expect(tester.takeException(), isNull);
-        expect(harness.starts, hasLength(1));
-        expect(harness.ends, isEmpty);
-        final liftedId = harness.ids[harness.starts.single];
-        await tester.pump();
-        expect(liftedId, dragged);
-        // The reach's own jump, booked before the grab, drops: it never
-        // lands under the lifted proxy (R45).
-        expect(laidOffset(tester), shownOffset);
-        expect(find.byType(RawImage), findsOne);
-        // The lifted wall item runs past the viewport's bottom edge, so only
-        // the lift's own edge scroll moves the list while it holds: each
-        // frame moves by at most one 20 px edge step, never by a jump the
-        // reach booked.
-        var heldOffset = shownOffset;
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          expect(laidOffset(tester) - heldOffset, inInclusiveRange(0, 20));
-          heldOffset = laidOffset(tester);
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-        expect(find.byType(RawImage), findsNothing);
-      },
-    );
+      final shownOffset = laidOffset(tester);
+      final view = tester.getRect(find.byType(Scrollable));
+      final built = [
+        for (var id = 0; id < 200; id++)
+          if (find.byKey(ValueKey('handle $id')).evaluate().isNotEmpty &&
+              view.intersect(
+                    tester.getRect(find.byKey(ValueKey('handle $id'))),
+                  ) ==
+                  tester.getRect(find.byKey(ValueKey('handle $id'))))
+            id,
+      ];
+      expect(built, isNotEmpty);
+      final dragged = built.first;
+      final harness = _harness(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey('handle $dragged'))),
+      );
+      await gesture.moveBy(const Offset(0, 20));
+      expect(tester.takeException(), isNull);
+      expect(harness.starts, hasLength(1));
+      expect(harness.ends, isEmpty);
+      final liftedId = harness.ids[harness.starts.single];
+      await tester.pump();
+      expect(liftedId, dragged);
+      // The reach's own jump, booked before the grab, drops: it never
+      // lands under the lifted proxy.
+      expect(laidOffset(tester), shownOffset);
+      expect(find.byType(RawImage), findsOne);
+      // The lifted wall item runs past the viewport's bottom edge, so only
+      // the lift's own edge scroll moves the list while it holds: each
+      // frame moves by at most one 20 px edge step, never by a jump the
+      // reach booked.
+      var heldOffset = shownOffset;
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(laidOffset(tester) - heldOffset, inInclusiveRange(0, 20));
+        heldOffset = laidOffset(tester);
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+      expect(find.byType(RawImage), findsNothing);
+    });
 
-    testWidgets('R56: a grab right after a screen-reader move lifts with no '
+    testWidgets('a grab right after a screen-reader move lifts with no '
         'reveal landing under it', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -15880,7 +15419,7 @@ void main() {
       expect(harness.starts, hasLength(1));
       await tester.pump();
       // A reveal the move booked before the grab never lands under the
-      // lifted item (R45).
+      // lifted item.
       expect(laidOffset(tester), shownOffset);
       await gesture.up();
       await tester.pumpAndSettle();
@@ -15889,7 +15428,7 @@ void main() {
     });
 
     testWidgets(
-      'R56: a list scroll an app scroll listener throws on is reported, and '
+      'a list scroll an app scroll listener throws on is reported, and '
       "each scroll booked after it for the same frame's start still runs",
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -15912,7 +15451,7 @@ void main() {
         positionOf(tester).jumpTo(4000);
         await tester.pump();
 
-        // Both moves book a jump for the next frame's start (R46): the
+        // Both moves book a jump for the next frame's start: the
         // first, to the end, meets the throwing listener.
         armed = true;
         moveActionNow(tester, 100, 'Move to the end');
@@ -15962,7 +15501,7 @@ void main() {
     }
 
     /// Item [id] kept [state], its expanded flag, and primary focus on
-    /// [node], parked off screen (R29).
+    /// [node], parked off screen.
     void expectParked(
       WidgetTester tester,
       int id,
@@ -15984,26 +15523,25 @@ void main() {
       return laid;
     }
 
+    testWidgets('an app jumpTo while a reach runs is what the next frame lays '
+        'out, no later frame jumps over it, and the item stays parked', (
+      tester,
+    ) async {
+      final (position, state, node) = await reachRunning(tester);
+      final target = laidOffset(tester) + 300;
+
+      position.jumpTo(target);
+      await tester.pump();
+      expect(laidOffset(tester), target);
+      expect(await laidFrames(tester, 10), everyElement(target));
+      await tester.pumpAndSettle();
+
+      expect(position.pixels, target);
+      expectParked(tester, 100, state, node);
+    });
+
     testWidgets(
-      'R45: an app jumpTo while a reach runs is what the next frame lays '
-      'out, no later frame jumps over it, and the item stays parked',
-      (tester) async {
-        final (position, state, node) = await reachRunning(tester);
-        final target = laidOffset(tester) + 300;
-
-        position.jumpTo(target);
-        await tester.pump();
-        expect(laidOffset(tester), target);
-        expect(await laidFrames(tester, 10), everyElement(target));
-        await tester.pumpAndSettle();
-
-        expect(position.pixels, target);
-        expectParked(tester, 100, state, node);
-      },
-    );
-
-    testWidgets(
-      'R45: an app animateTo while a reach runs runs to its end on its own '
+      'an app animateTo while a reach runs runs to its end on its own '
       'path, and the item stays parked',
       (tester) async {
         final (position, state, node) = await reachRunning(tester);
@@ -16030,7 +15568,7 @@ void main() {
     );
 
     testWidgets(
-      'R45: an app jumpTo from the frame callbacks that build and lay out, '
+      'an app jumpTo from the frame callbacks that build and lay out, '
       'as from an app build or layout, ends a running reach',
       (tester) async {
         final (position, state, node) = await reachRunning(tester);
@@ -16053,154 +15591,140 @@ void main() {
       },
     );
 
-    testWidgets(
-      'R45: an app jumpTo past the end while a reach runs ends the reach, '
-      'and only the physics settles the offset back to the end',
-      (tester) async {
-        final (position, state, node) = await reachRunning(tester);
+    testWidgets('an app jumpTo past the end while a reach runs ends the reach, '
+        'and only the physics settles the offset back to the end', (
+      tester,
+    ) async {
+      final (position, state, node) = await reachRunning(tester);
 
-        position.jumpTo(position.maxScrollExtent + 200);
-        final laid = await laidFrames(tester, 30);
-        await tester.pumpAndSettle();
+      position.jumpTo(position.maxScrollExtent + 200);
+      final laid = await laidFrames(tester, 30);
+      await tester.pumpAndSettle();
 
-        // The settle moves only back toward the end, frame by frame.
-        expect([...laid]..sort((a, b) => b.compareTo(a)), laid);
-        expect(position.pixels, position.maxScrollExtent);
-        expectParked(tester, 100, state, node);
-      },
-    );
+      // The settle moves only back toward the end, frame by frame.
+      expect([...laid]..sort((a, b) => b.compareTo(a)), laid);
+      expect(position.pixels, position.maxScrollExtent);
+      expectParked(tester, 100, state, node);
+    });
 
-    testWidgets(
-      'R45: a grab after an app moveItem, before its frame, keeps every '
-      'frame where the EndUser grabbed: no reach the move left scrolls '
-      'under it',
-      (tester) async {
-        // Items 95 to 99 show above item 100, so a handle other than the
-        // moved item's sits in view before the move's frame.
-        await wallScene(tester, offset: 3800);
-        final shownOffset = laidOffset(tester);
-        final handle = find.byKey(const ValueKey('handle 95'));
-        final view = tester.getRect(find.byType(Scrollable));
-        expect(view.intersect(tester.getRect(handle)), tester.getRect(handle));
+    testWidgets('a grab after an app moveItem, before its frame, keeps every '
+        'frame where the EndUser grabbed: no reach the move left scrolls '
+        'under it', (tester) async {
+      // Items 95 to 99 show above item 100, so a handle other than the
+      // moved item's sits in view before the move's frame.
+      await wallScene(tester, offset: 3800);
+      final shownOffset = laidOffset(tester);
+      final handle = find.byKey(const ValueKey('handle 95'));
+      final view = tester.getRect(find.byType(Scrollable));
+      expect(view.intersect(tester.getRect(handle)), tester.getRect(handle));
 
-        final harness = _harness(tester)..move(100, 150);
-        final gesture = await tester.startGesture(tester.getCenter(handle));
-        await gesture.moveBy(const Offset(0, 20));
-        expect(tester.takeException(), isNull);
-        expect(harness.starts, hasLength(1));
-        await tester.pump();
-        await tester.pump();
-        expect(laidOffset(tester), shownOffset);
-        expect(await laidFrames(tester, 5), everyElement(shownOffset));
+      final harness = _harness(tester)..move(100, 150);
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await gesture.moveBy(const Offset(0, 20));
+      expect(tester.takeException(), isNull);
+      expect(harness.starts, hasLength(1));
+      await tester.pump();
+      await tester.pump();
+      expect(laidOffset(tester), shownOffset);
+      expect(await laidFrames(tester, 5), everyElement(shownOffset));
 
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(harness.ends, hasLength(1));
-      },
-    );
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(harness.ends, hasLength(1));
+    });
 
-    testWidgets(
-      'R45: a scroll drag held still after an app moveItem, before its '
-      'frame, keeps every frame under the finger: no reach the move left '
-      'scrolls under it',
-      (tester) async {
-        final (position, _, _) = await wallScene(tester);
-        final shownOffset = laidOffset(tester);
-        _harness(tester).move(100, 150);
+    testWidgets('a scroll drag held still after an app moveItem, before its '
+        'frame, keeps every frame under the finger: no reach the move left '
+        'scrolls under it', (tester) async {
+      final (position, _, _) = await wallScene(tester);
+      final shownOffset = laidOffset(tester);
+      _harness(tester).move(100, 150);
 
-        final before = position.pixels;
-        final view = tester.getRect(find.byType(Scrollable));
-        final gesture = await tester.startGesture(view.center);
-        await gesture.moveBy(const Offset(0, -60));
-        final userDelta = position.pixels - before;
-        expect(userDelta, isNot(0.0));
-        await tester.pump();
-        await tester.pump();
-        expect(laidOffset(tester), shownOffset + userDelta);
-        expect(
-          await laidFrames(tester, 5),
-          everyElement(shownOffset + userDelta),
-        );
+      final before = position.pixels;
+      final view = tester.getRect(find.byType(Scrollable));
+      final gesture = await tester.startGesture(view.center);
+      await gesture.moveBy(const Offset(0, -60));
+      final userDelta = position.pixels - before;
+      expect(userDelta, isNot(0.0));
+      await tester.pump();
+      await tester.pump();
+      expect(laidOffset(tester), shownOffset + userDelta);
+      expect(
+        await laidFrames(tester, 5),
+        everyElement(shownOffset + userDelta),
+      );
 
-        // The drag still follows the finger: no list jump ended it.
-        final held = position.pixels;
-        await gesture.moveBy(const Offset(0, -40));
-        await tester.pump();
-        expect(position.pixels - held, 40.0);
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
+      // The drag still follows the finger: no list jump ended it.
+      final held = position.pixels;
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      expect(position.pixels - held, 40.0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'R45: a mouse-wheel scroll after an app moveItem, before its frame, '
-      'is what every frame lays out, and the moved item stays parked',
-      (tester) async {
-        final (position, state, node) = await wallScene(tester);
-        _harness(tester).move(100, 150);
+    testWidgets('a mouse-wheel scroll after an app moveItem, before its frame, '
+        'is what every frame lays out, and the moved item stays parked', (
+      tester,
+    ) async {
+      final (position, state, node) = await wallScene(tester);
+      _harness(tester).move(100, 150);
 
-        final view = tester.getRect(find.byType(Scrollable));
-        final pointer = TestPointer(81, PointerDeviceKind.mouse);
-        await tester.sendEventToBinding(pointer.hover(view.center));
-        await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
-        final wheeled = position.pixels;
-        expect(wheeled, 4120.0);
-        expect(await laidFrames(tester, 8), everyElement(wheeled));
-        await tester.pumpAndSettle();
+      final view = tester.getRect(find.byType(Scrollable));
+      final pointer = TestPointer(81, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(view.center));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+      final wheeled = position.pixels;
+      expect(wheeled, 4120.0);
+      expect(await laidFrames(tester, 8), everyElement(wheeled));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, wheeled);
-        expectParked(tester, 100, state, node);
-      },
-    );
+      expect(position.pixels, wheeled);
+      expectParked(tester, 100, state, node);
+    });
 
-    testWidgets(
-      'R60: an app jumpTo one frame into a reach, while the reached item '
-      'grows in, is what every later frame lays out: no re-reveal scrolls '
-      'over it',
-      (tester) async {
-        final (position, state, node) = await reachRunning(tester);
-        await tester.pump();
-        expect(_runningTransitions(tester), isNotEmpty);
-        final target = laidOffset(tester) - 300;
+    testWidgets('an app jumpTo one frame into a reach, while the reached item '
+        'grows in, is what every later frame lays out: no re-reveal scrolls '
+        'over it', (tester) async {
+      final (position, state, node) = await reachRunning(tester);
+      await tester.pump();
+      expect(_runningTransitions(tester), isNotEmpty);
+      final target = laidOffset(tester) - 300;
 
-        position.jumpTo(target);
-        await tester.pump();
-        expect(laidOffset(tester), target);
-        expect(await laidFrames(tester, 10), everyElement(target));
-        await tester.pumpAndSettle();
+      position.jumpTo(target);
+      await tester.pump();
+      expect(laidOffset(tester), target);
+      expect(await laidFrames(tester, 10), everyElement(target));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, target);
-        expectKept(tester, 100, state, node: node);
-        expect(_builtInView(tester, 100), isFalse);
-      },
-    );
+      expect(position.pixels, target);
+      expectKept(tester, 100, state, node: node);
+      expect(_builtInView(tester, 100), isFalse);
+    });
 
-    testWidgets(
-      'R62: an app jumpTo in the turn of its own far moveItem wins: every '
-      'frame lays out its offset, and the moved item stays parked with its '
-      'State and focus',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
+    testWidgets('an app jumpTo in the turn of its own far moveItem wins: every '
+        'frame lays out its offset, and the moved item stays parked with its '
+        'State and focus', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
 
-        _harness(tester).move(100, 150);
-        position.jumpTo(2000);
-        expect(await laidFrames(tester, 12), everyElement(2000.0));
-        await tester.pumpAndSettle();
+      _harness(tester).move(100, 150);
+      position.jumpTo(2000);
+      expect(await laidFrames(tester, 12), everyElement(2000.0));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, 2000);
-        expectParked(tester, 100, state, node);
-      },
-    );
+      expect(position.pixels, 2000);
+      expectParked(tester, 100, state, node);
+    });
 
     testWidgets(
-      "R61: an app jumpTo while a drop settles wins over the drop's reveal: "
+      "an app jumpTo while a drop settles wins over the drop's reveal: "
       'the offset stays, and the dropped item stays parked with its State '
       'and focus',
       (tester) async {
@@ -16239,227 +15763,213 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo06_03/us05/fr04/e04 and e17 (R45): an app jumpTo after the app removes a '
-      'focused item and inserts it back at an unbuilt slot in one turn wins, '
-      'and the item stays parked with its State and focus, never lost',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
+    testWidgets('an app jumpTo after the app removes a '
+        'focused item and inserts it back at an unbuilt slot in one turn wins, '
+        'and the item stays parked with its State and focus, never lost', (
+      tester,
+    ) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
 
-        // The insert moves the item's element, with its State, into the new
-        // slot in place, so the park keeps it while the app's scroll holds:
-        // focus never falls to nothing (E04).
-        _harness(tester)
-          ..remove(100)
-          ..insert(0, 100);
-        position.jumpTo(4040);
-        await tester.pumpAndSettle();
+      // The insert moves the item's element, with its State, into the new
+      // slot in place, so the park keeps it while the app's scroll holds:
+      // focus never falls to nothing.
+      _harness(tester)
+        ..remove(100)
+        ..insert(0, 100);
+      position.jumpTo(4040);
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, 4040);
-        expectParked(tester, 100, state, node);
-      },
-    );
+      expect(position.pixels, 4040);
+      expectParked(tester, 100, state, node);
+    });
 
-    testWidgets(
-      "R63 (limit): an app listener's jump inside the list's own reach jump "
-      "counts as the list's, so the reach runs on and reaches the item",
-      (tester) async {
-        final (position, state, node) = await reachRunning(tester);
-        final shownOffset = laidOffset(tester);
-        var sprang = false;
-        position.addListener(() {
-          if (sprang || position.pixels == shownOffset) return;
-          sprang = true;
-          position.jumpTo(shownOffset);
-        });
+    testWidgets("an app listener's jump inside the list's own reach jump "
+        "counts as the list's, so the reach runs on and reaches the item", (
+      tester,
+    ) async {
+      final (position, state, node) = await reachRunning(tester);
+      final shownOffset = laidOffset(tester);
+      var sprang = false;
+      position.addListener(() {
+        if (sprang || position.pixels == shownOffset) return;
+        sprang = true;
+        position.jumpTo(shownOffset);
+      });
 
-        await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-        // Flutter dispatches the app's jump inside the list's own: nothing
-        // tells the two apart, so the list owns both (R63).
-        expect(sprang, isTrue);
-        expectKept(tester, 100, state, node: node);
-        expect(_builtInView(tester, 100), isTrue);
-      },
-    );
+      // Flutter dispatches the app's jump inside the list's own: nothing
+      // tells the two apart, so the list owns both.
+      expect(sprang, isTrue);
+      expectKept(tester, 100, state, node: node);
+      expect(_builtInView(tester, 100), isTrue);
+    });
 
-    testWidgets(
-      'R63 (limit): an app animateTo that starts while a physics settle runs '
-      'sends no scroll start, so the list keeps the scroll and its move jump '
-      'lands over it',
-      (tester) async {
-        var starts = 0;
-        await tester.pumpWidget(
-          _app(
-            NotificationListener<ScrollStartNotification>(
-              onNotification: (_) {
-                starts += 1;
-                return false;
-              },
-              child: _Harness(
-                count: 200,
-                itemsController: ReorderableItemsController(),
-              ),
+    testWidgets('an app animateTo that starts while a physics settle runs '
+        'sends no scroll start, so the list keeps the scroll and its move jump '
+        'lands over it', (tester) async {
+      var starts = 0;
+      await tester.pumpWidget(
+        _app(
+          NotificationListener<ScrollStartNotification>(
+            onNotification: (_) {
+              starts += 1;
+              return false;
+            },
+            child: _Harness(
+              count: 200,
+              itemsController: ReorderableItemsController(),
             ),
           ),
-        );
-        final position = positionOf(tester)..jumpTo(7700);
-        await tester.pump();
-        final state = _itemState(tester, 190)..expanded = true;
-        final node = await _focusItem(tester, 190);
-        final harness = _harness(tester);
-        // Three items fewer leave the offset past the new end: the physics
-        // starts its settle in the layout that measures it.
-        for (var i = 0; i < 3; i++) {
-          harness.removeData(197);
-        }
-        await tester.pump();
-        expect(position.outOfRange, isTrue);
+        ),
+      );
+      final position = positionOf(tester)..jumpTo(7700);
+      await tester.pump();
+      final state = _itemState(tester, 190)..expanded = true;
+      final node = await _focusItem(tester, 190);
+      final harness = _harness(tester);
+      // Three items fewer leave the offset past the new end: the physics
+      // starts its settle in the layout that measures it.
+      for (var i = 0; i < 3; i++) {
+        harness.removeData(197);
+      }
+      await tester.pump();
+      expect(position.outOfRange, isTrue);
 
-        harness.move(190, 10);
-        final before = starts;
-        final animation = position.animateTo(
-          3000,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOutSine,
-        );
-        // An activity that takes over a running one starts no scroll
-        // (R63): the list never sees the app's.
-        expect(starts, before);
-        await tester.pumpAndSettle();
-        await animation;
+      harness.move(190, 10);
+      final before = starts;
+      final animation = position.animateTo(
+        3000,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOutSine,
+      );
+      // An activity that takes over a running one starts no scroll: the
+      // list never sees the app's.
+      expect(starts, before);
+      await tester.pumpAndSettle();
+      await animation;
 
-        expectKept(tester, 190, state, node: node);
-        expect(_builtInView(tester, 190), isTrue);
-      },
-    );
+      expectKept(tester, 190, state, node: node);
+      expect(_builtInView(tester, 190), isTrue);
+    });
 
-    testWidgets(
-      'R63 (limit): an app jump past the end from the frame callbacks that '
-      'build and lay out counts as the physics settle, so the reach runs on '
-      'and reaches the item',
-      (tester) async {
-        final (position, state, node) = await reachRunning(tester);
-        var jumped = false;
-        // A persistent callback stays for the binding's life: it acts once.
-        tester.binding.addPersistentFrameCallback((_) {
-          if (jumped) return;
-          jumped = true;
-          position.jumpTo(position.maxScrollExtent + 200);
-        });
+    testWidgets('an app jump past the end from the frame callbacks that '
+        'build and lay out counts as the physics settle, so the reach runs on '
+        'and reaches the item', (tester) async {
+      final (position, state, node) = await reachRunning(tester);
+      var jumped = false;
+      // A persistent callback stays for the binding's life: it acts once.
+      tester.binding.addPersistentFrameCallback((_) {
+        if (jumped) return;
+        jumped = true;
+        position.jumpTo(position.maxScrollExtent + 200);
+      });
 
-        await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-        // A start in layout past the end reads as the physics' own settle
-        // (R63): the list cannot tell the app's jump from it.
-        expect(jumped, isTrue);
-        expectKept(tester, 100, state, node: node);
-        expect(_builtInView(tester, 100), isTrue);
-      },
-    );
+      // A start in layout past the end reads as the physics' own settle:
+      // the list cannot tell the app's jump from it.
+      expect(jumped, isTrue);
+      expectKept(tester, 100, state, node: node);
+      expect(_builtInView(tester, 100), isTrue);
+    });
 
-    testWidgets(
-      "L18 (limit, tripwire): an app scroll that starts while the lift's "
-      "own edge auto-scroll still steps counts as the lift's own",
-      (tester) async {
-        await tester.pumpWidget(
-          _app(const _Harness(count: 1000, handles: true)),
-        );
-        final position = positionOf(tester);
-        final view = tester.getRect(find.byType(Scrollable));
-        await _focusItem(tester, 3);
-        final gesture = await _grabHandle(tester, 3);
-        await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-
-        // L18's own window: the pointer is up, and the lift's own edge
-        // auto-scroll still steps through the drop's settle.
-        await gesture.up();
+    testWidgets("an app scroll that starts while the lift's "
+        "own edge auto-scroll still steps counts as the lift's own", (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 1000, handles: true)));
+      final position = positionOf(tester);
+      final view = tester.getRect(find.byType(Scrollable));
+      await _focusItem(tester, 3);
+      final gesture = await _grabHandle(tester, 3);
+      await gesture.moveTo(Offset(view.center.dx, view.bottom - 5));
+      for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 16));
-        final stepping = position.pixels;
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(position.pixels, greaterThan(stepping));
+      }
 
-        // The app starts its own scroll there (L18, design:667): nothing
-        // tells it from the edge step, so it counts as the lift's, and the
-        // drop still reveals the dropped item over it. Had the list told
-        // the two apart, the app's scroll would win over the drop's reveal
-        // (FR-03 E14), and the item would stay off screen.
-        position.jumpTo(position.pixels + 5000);
-        final afterJump = position.pixels;
-        await tester.pumpAndSettle();
+      // The lift's own window: the pointer is up, and the lift's own edge
+      // auto-scroll still steps through the drop's settle.
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 16));
+      final stepping = position.pixels;
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(position.pixels, greaterThan(stepping));
 
-        expect(tester.takeException(), isNull);
-        expect(position.pixels, lessThan(afterJump));
-        expect(_builtInView(tester, 3), isTrue);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 3');
-      },
-    );
+      // The app starts its own scroll there: nothing
+      // tells it from the edge step, so it counts as the lift's, and the
+      // drop still reveals the dropped item over it. Had the list told
+      // the two apart, the app's scroll would win over the drop's reveal
+      // and the item would stay off screen.
+      position.jumpTo(position.pixels + 5000);
+      final afterJump = position.pixels;
+      await tester.pumpAndSettle();
 
-    testWidgets(
-      'L20 (limit, tripwire): an app animateTo that starts during an EndUser '
-      'fling sends no scroll start, so the list reads it as the fling and a '
-      'move input stops it',
-      (tester) async {
-        var starts = 0;
-        await tester.pumpWidget(
-          _app(
-            NotificationListener<ScrollStartNotification>(
-              onNotification: (_) {
-                starts += 1;
-                return false;
-              },
-              child: const _Harness(count: 200),
-            ),
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, lessThan(afterJump));
+      expect(_builtInView(tester, 3), isTrue);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 3');
+    });
+
+    testWidgets('an app animateTo that starts during an EndUser '
+        'fling sends no scroll start, so the list reads it as the fling and a '
+        'move input stops it', (tester) async {
+      var starts = 0;
+      await tester.pumpWidget(
+        _app(
+          NotificationListener<ScrollStartNotification>(
+            onNotification: (_) {
+              starts += 1;
+              return false;
+            },
+            child: const _Harness(count: 200),
           ),
-        );
-        final position = positionOf(tester)..jumpTo(4000);
-        await tester.pump();
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
+        ),
+      );
+      final position = positionOf(tester)..jumpTo(4000);
+      await tester.pump();
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
 
-        await tester.fling(
-          find.byType(Scrollable).first,
-          const Offset(0, -100),
-          1000,
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 16));
-        final before = starts;
-        final animation = position.animateTo(
-          5000,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOutSine,
-        );
-        // An activity that takes over the running fling starts no scroll
-        // (L20, R63): the list never sees the app's.
-        expect(starts, before);
-        await tester.pump(const Duration(milliseconds: 16));
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final before = starts;
+      final animation = position.animateTo(
+        5000,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOutSine,
+      );
+      // An activity that takes over the running fling starts no scroll:
+      // the list never sees the app's.
+      expect(starts, before);
+      await tester.pump(const Duration(milliseconds: 16));
 
-        // Nothing tells the app's scroll from the fling, so the key stops
-        // it and reveals the moved item at slot 101, 4040 px. Had the list
-        // told the two apart, the app's scroll would run on to 5000 and the
-        // item would stay off screen (R45).
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        await animation;
+      // Nothing tells the app's scroll from the fling, so the key stops
+      // it and reveals the moved item at slot 101, 4040 px. Had the list
+      // told the two apart, the app's scroll would run on to 5000 and the
+      // item would stay off screen.
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await animation;
 
-        expect(position.pixels, 4040);
-        expect(shown(tester, 100), isTrue);
-        expectKept(tester, 100, state, node: node);
-        expect(_harness(tester).moves, [(100, 101)]);
-      },
-    );
+      expect(position.pixels, 4040);
+      expect(shown(tester, 100), isTrue);
+      expectKept(tester, 100, state, node: node);
+      expect(_harness(tester).moves, [(100, 101)]);
+    });
 
     testWidgets(
-      'R45: an app jumpTo in the turn the app removes the focused item holds '
+      'an app jumpTo in the turn the app removes the focused item holds '
       'every frame, and focus moves on from the gap with no scroll',
       (tester) async {
         final position = await _pumpScrolled(
@@ -16485,7 +15995,7 @@ void main() {
     // as the app's jumpTo.
     final shifts = ValueVariant<String>({'removeItem', 'insertItem'});
     testWidgets(
-      'R45: an app jumpTo after a call that shifts the shown focused item, '
+      'an app jumpTo after a call that shifts the shown focused item, '
       'in one turn, holds every frame, and the item stays parked with its '
       'State and focus',
       (tester) async {
@@ -16520,7 +16030,7 @@ void main() {
       'Move to the end',
     });
     testWidgets(
-      'R45: a far move of the focused item during a live drag of another '
+      'a far move of the focused item during a live drag of another '
       'item ends the drag first, and the list shows the item where it lands',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -16559,41 +16069,36 @@ void main() {
       variant: movesInDrag,
     );
 
-    testWidgets(
-      'R45: an item-count change with no call that moves the focused item '
-      'kept alive off screen during a live drag of another item ends the '
-      'drag first, and the list shows the item at its slot',
-      (tester) async {
-        final controller = ReorderableItemsController();
-        await tester.pumpWidget(
-          _app(
-            _Harness(count: 200, appIndex: true, itemsController: controller),
-          ),
-        );
-        final state = _itemState(tester, 0)..expanded = true;
-        final focused = await _focusItem(tester, 0);
-        final harness = _harness(tester)
-          ..remove(0)
-          ..insert(199, 0);
-        await tester.pump();
-        expect(_statesOf(tester, 0), [same(state)]);
+    testWidgets('an item-count change with no call that moves the focused item '
+        'kept alive off screen during a live drag of another item ends the '
+        'drag first, and the list shows the item at its slot', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        _app(_Harness(count: 200, appIndex: true, itemsController: controller)),
+      );
+      final state = _itemState(tester, 0)..expanded = true;
+      final focused = await _focusItem(tester, 0);
+      final harness = _harness(tester)
+        ..remove(0)
+        ..insert(199, 0);
+      await tester.pump();
+      expect(_statesOf(tester, 0), [same(state)]);
 
-        final gesture = await _liftItem(tester, 2);
-        expect(harness.starts, hasLength(1));
+      final gesture = await _liftItem(tester, 2);
+      expect(harness.starts, hasLength(1));
 
-        harness.removeData(5);
-        await tester.pumpAndSettle();
-        await gesture.up();
-        await tester.pumpAndSettle();
+      harness.removeData(5);
+      await tester.pumpAndSettle();
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(harness.ends, hasLength(1));
-        expectKept(tester, 0, state, node: focused);
-        expect(_builtInView(tester, 0), isTrue);
-      },
-    );
+      expect(harness.ends, hasLength(1));
+      expectKept(tester, 0, state, node: focused);
+      expect(_builtInView(tester, 0), isTrue);
+    });
 
     testWidgets(
-      'R45: a far moveItem of the focused item from onReorderStart ends the '
+      'a far moveItem of the focused item from onReorderStart ends the '
       'drag it reports, and the list shows the item where it lands',
       (tester) async {
         await _pumpScrolled(
@@ -16622,7 +16127,7 @@ void main() {
       },
     );
 
-    testWidgets('R60: an app scroll during the grow-in of a near move, then an '
+    testWidgets('an app scroll during the grow-in of a near move, then an '
         'unrelated call, leaves no re-reveal to scroll over the app', (
       tester,
     ) async {
@@ -16648,31 +16153,28 @@ void main() {
       expectKept(tester, 100, state, node: node);
     });
 
-    testWidgets(
-      'R45: a mouse-wheel scroll after an app moveItem, then an unrelated '
-      'call, both before the frame: no reach the move left scrolls over the '
-      'wheel',
-      (tester) async {
-        final (position, state, node) = await wallScene(tester);
-        final harness = _harness(tester)..move(100, 150);
+    testWidgets('a mouse-wheel scroll after an app moveItem, then an unrelated '
+        'call, both before the frame: no reach the move left scrolls over the '
+        'wheel', (tester) async {
+      final (position, state, node) = await wallScene(tester);
+      final harness = _harness(tester)..move(100, 150);
 
-        final view = tester.getRect(find.byType(Scrollable));
-        final pointer = TestPointer(81, PointerDeviceKind.mouse);
-        await tester.sendEventToBinding(pointer.hover(view.center));
-        await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
-        final wheeled = position.pixels;
-        expect(wheeled, 4120.0);
-        harness.insert(199, 900);
-        expect(await laidFrames(tester, 8), everyElement(wheeled));
-        await tester.pumpAndSettle();
+      final view = tester.getRect(find.byType(Scrollable));
+      final pointer = TestPointer(81, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(view.center));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+      final wheeled = position.pixels;
+      expect(wheeled, 4120.0);
+      harness.insert(199, 900);
+      expect(await laidFrames(tester, 8), everyElement(wheeled));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, wheeled);
-        expectParked(tester, 100, state, node);
-      },
-    );
+      expect(position.pixels, wheeled);
+      expectParked(tester, 100, state, node);
+    });
 
     testWidgets(
-      'R56: a frame jump, a reveal, and a second frame jump booked for one '
+      'a frame jump, a reveal, and a second frame jump booked for one '
       "frame's start run in booking order, so the last one stands",
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -16704,66 +16206,59 @@ void main() {
     );
 
     // A move input during the momentum of a fling the EndUser let go of,
-    // with the focused item in view or flung out above it (R66).
+    // with the focused item in view or flung out above it.
     final flingMoves = ValueVariant<(String, String)>({
       for (final input in ['Alt+Down', 'Move down'])
         for (final place in ['in view', 'above the view']) (input, place),
     });
-    testWidgets(
-      'R66: an <Alt+Down, "Move down"> during the momentum of an EndUser '
-      'fling, the focused item <in view, above the view>, stops the fling '
-      'and reveals the moved item with its State and focus',
-      (tester) async {
-        final (input, place) = flingMoves.currentValue!;
-        final handle = tester.ensureSemantics();
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200),
-        );
-        // At 4000 px, item 100 sits at the top of the 300 px view and item
-        // 106 at 240 to 280 px; the fling carries item 100 out above it.
-        final id = place == 'in view' ? 106 : 100;
-        final state = _itemState(tester, id)..expanded = true;
-        final node = await _focusItem(tester, id);
+    testWidgets('an <Alt+Down, "Move down"> during the momentum of an EndUser '
+        'fling, the focused item <in view, above the view>, stops the fling '
+        'and reveals the moved item with its State and focus', (tester) async {
+      final (input, place) = flingMoves.currentValue!;
+      final handle = tester.ensureSemantics();
+      final position = await _pumpScrolled(tester, const _Harness(count: 200));
+      // At 4000 px, item 100 sits at the top of the 300 px view and item
+      // 106 at 240 to 280 px; the fling carries item 100 out above it.
+      final id = place == 'in view' ? 106 : 100;
+      final state = _itemState(tester, id)..expanded = true;
+      final node = await _focusItem(tester, id);
 
-        await tester.fling(
-          find.byType(Scrollable).first,
-          const Offset(0, -100),
-          1000,
-        );
-        await tester.pump();
-        final flung = position.pixels;
-        await tester.pump(const Duration(milliseconds: 16));
-        // The momentum still runs once the EndUser let go.
-        expect(position.pixels, greaterThan(flung));
-        expect(shown(tester, id), place == 'in view');
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+        1000,
+      );
+      await tester.pump();
+      final flung = position.pixels;
+      await tester.pump(const Duration(milliseconds: 16));
+      // The momentum still runs once the EndUser let go.
+      expect(position.pixels, greaterThan(flung));
+      expect(shown(tester, id), place == 'in view');
 
-        final atInput = position.pixels;
-        if (input == 'Alt+Down') {
-          await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        } else {
-          moveActionNow(tester, id, 'Move down');
-        }
-        await tester.pump();
-        await tester.pump();
-        // The input stopped the fling: in view, where it stood; above the
-        // view, at the least scroll that shows slot 101, 4040 px.
-        final stopped = place == 'in view' ? atInput : 4040.0;
-        expect(laidOffset(tester), stopped);
-        expect(await laidFrames(tester, 10), everyElement(stopped));
-        await tester.pumpAndSettle();
+      final atInput = position.pixels;
+      if (input == 'Alt+Down') {
+        await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      } else {
+        moveActionNow(tester, id, 'Move down');
+      }
+      await tester.pump();
+      await tester.pump();
+      // The input stopped the fling: in view, where it stood; above the
+      // view, at the least scroll that shows slot 101, 4040 px.
+      final stopped = place == 'in view' ? atInput : 4040.0;
+      expect(laidOffset(tester), stopped);
+      expect(await laidFrames(tester, 10), everyElement(stopped));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, stopped);
-        expect(shown(tester, id), isTrue);
-        expectKept(tester, id, state, node: node);
-        expect(_harness(tester).moves, [(id, id + 1)]);
-        handle.dispose();
-      },
-      variant: flingMoves,
-    );
+      expect(position.pixels, stopped);
+      expect(shown(tester, id), isTrue);
+      expectKept(tester, id, state, node: node);
+      expect(_harness(tester).moves, [(id, id + 1)]);
+      handle.dispose();
+    }, variant: flingMoves);
 
     testWidgets(
-      'R66: an app animateTo still running at an Alt+Down runs on to its end '
+      'an app animateTo still running at an Alt+Down runs on to its end '
       'on its own path, and the moved item keeps its State and focus',
       (tester) async {
         final position = await _pumpScrolled(
@@ -16801,7 +16296,7 @@ void main() {
     );
 
     testWidgets(
-      'R66: an Alt+Down during a scroll drag the EndUser still holds stops '
+      'an Alt+Down during a scroll drag the EndUser still holds stops '
       'nothing: the drag still follows the finger',
       (tester) async {
         final position = await _pumpScrolled(
@@ -16834,53 +16329,50 @@ void main() {
       },
     );
 
-    testWidgets(
-      'R66: an Alt+Down while an EndUser fling bounces back from past the '
-      'end stops the bounce and reveals the moved item with its State and '
-      'focus',
-      (tester) async {
-        // Under bouncing physics a fling runs past the end and springs back
-        // as part of its own momentum.
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200, physics: BouncingScrollPhysics()),
-          offset: 7500,
-        );
-        final state = _itemState(tester, 188)..expanded = true;
-        final node = await _focusItem(tester, 188);
+    testWidgets('an Alt+Down while an EndUser fling bounces back from past the '
+        'end stops the bounce and reveals the moved item with its State and '
+        'focus', (tester) async {
+      // Under bouncing physics a fling runs past the end and springs back
+      // as part of its own momentum.
+      final position = await _pumpScrolled(
+        tester,
+        const _Harness(count: 200, physics: BouncingScrollPhysics()),
+        offset: 7500,
+      );
+      final state = _itemState(tester, 188)..expanded = true;
+      final node = await _focusItem(tester, 188);
 
-        await tester.fling(
-          find.byType(Scrollable).first,
-          const Offset(0, -100),
-          3000,
-        );
-        for (var i = 0; i < 60 && !position.outOfRange; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        expect(position.pixels, greaterThan(position.maxScrollExtent));
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+        3000,
+      );
+      for (var i = 0; i < 60 && !position.outOfRange; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(position.pixels, greaterThan(position.maxScrollExtent));
 
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        await tester.pump();
-        await tester.pump();
-        // Slot 189 lies at 7560 to 7600 px, above the view: the least
-        // scroll that shows it puts it at the top.
-        expect(laidOffset(tester), 7560);
-        expect(await laidFrames(tester, 10), everyElement(7560.0));
-        await tester.pumpAndSettle();
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump();
+      // Slot 189 lies at 7560 to 7600 px, above the view: the least
+      // scroll that shows it puts it at the top.
+      expect(laidOffset(tester), 7560);
+      expect(await laidFrames(tester, 10), everyElement(7560.0));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, 7560);
-        expect(shown(tester, 188), isTrue);
-        expectKept(tester, 188, state, node: node);
-        expect(_harness(tester).moves, [(188, 189)]);
-      },
-    );
+      expect(position.pixels, 7560);
+      expect(shown(tester, 188), isTrue);
+      expectKept(tester, 188, state, node: node);
+      expect(_harness(tester).moves, [(188, 189)]);
+    });
 
     // A focus move through the traversal policy from the focused item a
     // fling carried out of view: the EndUser's Tab or an app's nextFocus()
-    // (R66; main's ruling on the Task 26 review, Minor 3).
+    // moves it.
     final flingFocusMoves = ValueVariant<String>({'Tab', 'nextFocus()'});
     testWidgets(
-      'R66: a <Tab, app nextFocus()> from the focused item a fling carried '
+      'a <Tab, app nextFocus()> from the focused item a fling carried '
       "out of view, during the fling's momentum, stops the fling at once, "
       'brings the item back, then moves focus on as from the item in view',
       (tester) async {
@@ -16901,7 +16393,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         // The momentum still runs once the EndUser let go, item 100 held
         // with its focus past the cache band, where its rect reads NaN, so
-        // the focus move brings it back first (R40, INV-21).
+        // the focus move brings it back first.
         expect(position.pixels, greaterThan(flung));
         expect(state.node.rect.isFinite, isFalse);
 
@@ -16934,92 +16426,83 @@ void main() {
       variant: flingFocusMoves,
     );
 
-    testWidgets(
-      'R66: an app moveItem of the focused item during the momentum of an '
-      'EndUser fling stops nothing: the fling runs on, and the item stays '
-      'parked with its State and focus',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          _Harness(count: 200, itemsController: ReorderableItemsController()),
-        );
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
+    testWidgets('an app moveItem of the focused item during the momentum of an '
+        'EndUser fling stops nothing: the fling runs on, and the item stays '
+        'parked with its State and focus', (tester) async {
+      final position = await _pumpScrolled(
+        tester,
+        _Harness(count: 200, itemsController: ReorderableItemsController()),
+      );
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
 
-        await tester.fling(
-          find.byType(Scrollable).first,
-          const Offset(0, -100),
-          1000,
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 16));
-        final atCall = position.pixels;
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final atCall = position.pixels;
 
-        _harness(tester).move(100, 101);
-        // An app's input never stops the EndUser's scroll: each frame lays
-        // the momentum out further.
-        final laid = await laidFrames(tester, 5);
-        expect(laid.first, greaterThan(atCall));
-        expect([...laid]..sort(), laid);
-        expect(laid.toSet(), hasLength(5));
-        await tester.pumpAndSettle();
+      _harness(tester).move(100, 101);
+      // An app's input never stops the EndUser's scroll: each frame lays
+      // the momentum out further.
+      final laid = await laidFrames(tester, 5);
+      expect(laid.first, greaterThan(atCall));
+      expect([...laid]..sort(), laid);
+      expect(laid.toSet(), hasLength(5));
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, greaterThan(laid.last));
-        expectParked(tester, 100, state, node);
-      },
-    );
+      expect(position.pixels, greaterThan(laid.last));
+      expectParked(tester, 100, state, node);
+    });
 
-    testWidgets(
-      'R66: an Alt+Down during the momentum of a trackpad fling, with a '
-      'mouse button held on an item, stops the fling and reveals the moved '
-      'item: a mouse holds no drag of the list',
-      (tester) async {
-        final position = await _pumpScrolled(
-          tester,
-          const _Harness(count: 200),
-        );
-        final state = _itemState(tester, 100)..expanded = true;
-        final node = await _focusItem(tester, 100);
+    testWidgets('an Alt+Down during the momentum of a trackpad fling, with a '
+        'mouse button held on an item, stops the fling and reveals the moved '
+        'item: a mouse holds no drag of the list', (tester) async {
+      final position = await _pumpScrolled(tester, const _Harness(count: 200));
+      final state = _itemState(tester, 100)..expanded = true;
+      final node = await _focusItem(tester, 100);
 
-        await tester.trackpadFling(
-          find.byType(Scrollable).first,
-          const Offset(0, -100),
-          1000,
-        );
-        await tester.pump();
-        final flung = position.pixels;
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(position.pixels, greaterThan(flung));
-        expect(shown(tester, 100), isFalse);
+      await tester.trackpadFling(
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+        1000,
+      );
+      await tester.pump();
+      final flung = position.pixels;
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(position.pixels, greaterThan(flung));
+      expect(shown(tester, 100), isFalse);
 
-        // Under the default drag devices a mouse never drags the list, so
-        // its button held on an item holds no drag of it.
-        final mouse = await tester.startGesture(
-          tester.getCenter(find.byKey(const ValueKey(105))),
-          kind: PointerDeviceKind.mouse,
-        );
-        await _altNow(tester, LogicalKeyboardKey.arrowDown);
-        await tester.pump();
-        await tester.pump();
-        // Slot 101 lies at 4040 to 4080 px, above the view: the least
-        // scroll that shows it puts it at the top.
-        expect(laidOffset(tester), 4040);
-        expect(await laidFrames(tester, 10), everyElement(4040.0));
-        await mouse.cancel();
-        await tester.pumpAndSettle();
+      // Under the default drag devices a mouse never drags the list, so
+      // its button held on an item holds no drag of it.
+      final mouse = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey(105))),
+        kind: PointerDeviceKind.mouse,
+      );
+      await _altNow(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump();
+      // Slot 101 lies at 4040 to 4080 px, above the view: the least
+      // scroll that shows it puts it at the top.
+      expect(laidOffset(tester), 4040);
+      expect(await laidFrames(tester, 10), everyElement(4040.0));
+      await mouse.cancel();
+      await tester.pumpAndSettle();
 
-        expect(position.pixels, 4040);
-        expect(shown(tester, 100), isTrue);
-        expectKept(tester, 100, state, node: node);
-        expect(_harness(tester).moves, [(100, 101)]);
-      },
-    );
+      expect(position.pixels, 4040);
+      expect(shown(tester, 100), isTrue);
+      expectKept(tester, 100, state, node: node);
+      expect(_harness(tester).moves, [(100, 101)]);
+    });
   });
 
   group('ReorderableListViewLayout reduced motion', () {
     final motion = ValueVariant<String>({'no', 'app', 'platform'});
 
-    testWidgets('NFR-U03, fo06_03/us05/fr01/e09, and fo06_03/inv59: a neighbor a drag passes '
+    testWidgets('reduced motion: a neighbor a drag passes '
         'takes its slot at once only under reduced motion', (tester) async {
       if (motion.currentValue == 'platform') {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -17055,7 +16538,7 @@ void main() {
       await tester.pumpAndSettle();
     }, variant: motion);
 
-    testWidgets('NFR-U03, fo06_03/us05/fr01/e09, and fo06_03/inv59: a dropped item settles at '
+    testWidgets('reduced motion: a dropped item settles at '
         'once only under reduced motion', (tester) async {
       if (motion.currentValue == 'platform') {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -17084,7 +16567,7 @@ void main() {
 
       await gesture.up();
       await tester.pump();
-      // `onReorderEnd` always fires at once (FR-04 E06, `_endDrag`), so it
+      // `onReorderEnd` always fires at once (`_endDrag`), so it
       // cannot tell reduced motion from plain; the drop's own settle, over
       // the theme's normal level, ticked on the same seamed State as the
       // gap reflow, only lands `onReorderItem` (`moves`) once it ends.
@@ -17098,7 +16581,7 @@ void main() {
       expect(_harness(tester).moves, [(0, 1)]);
     }, variant: motion);
 
-    testWidgets('NFR-U03 and fo06_03/us05/fr04/e01 (D4): turning reduced motion on and off '
+    testWidgets('reduced motion: turning reduced motion on and off '
         'keeps a kept-alive item that holds its own semantics boundary, with '
         'its State and no assert', (tester) async {
       final handle = tester.ensureSemantics();
@@ -17137,42 +16620,40 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'matrix I01xT03 and fo06_03/us05/fr01/e10 (R52): a drag that starts while a '
-      'drop settles completes the drop at once, then lifts the new item',
-      (tester) async {
-        await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
-        final harness = _harness(tester);
-        final first = await _grabHandle(tester, 0);
-        await _dragPastNeighbor(tester, first);
-        await tester.pumpAndSettle();
-        await first.up();
-        await tester.pump();
-        expect(harness.moves, isEmpty);
-        expect(harness.ends, hasLength(1));
+    testWidgets('a drag that starts while a '
+        'drop settles completes the drop at once, then lifts the new item', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const _Harness(count: 5, handles: true)));
+      final harness = _harness(tester);
+      final first = await _grabHandle(tester, 0);
+      await _dragPastNeighbor(tester, first);
+      await tester.pumpAndSettle();
+      await first.up();
+      await tester.pump();
+      expect(harness.moves, isEmpty);
+      expect(harness.ends, hasLength(1));
 
-        final second = await _grabHandle(tester, 3, pointer: 2);
+      final second = await _grabHandle(tester, 3, pointer: 2);
 
-        expect(harness.moves, [(0, 1)]);
-        expect(harness.ends, hasLength(1));
-        expect(harness.starts, [0, 3]);
-        await second.up();
-        await tester.pumpAndSettle();
-        expect(harness.ends, hasLength(2));
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(harness.moves, [(0, 1)]);
+      expect(harness.ends, hasLength(1));
+      expect(harness.starts, [0, 3]);
+      await second.up();
+      await tester.pumpAndSettle();
+      expect(harness.ends, hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('ReorderableListViewLayout accessibility gate', () {
-    // NFR-U01 n/a: the list draws no text and owns no tap target; its own
-    // node takes focus only, and each item's node carries move actions,
-    // not a tap; the app's items own their text and taps.
-    // NFR-U05 n/a: the list's own stop takes no pointer tap, the drag
-    // handle is the app's (FR-01 E01), and the long-press target is the
-    // app's item.
-    // NFR-E01, NFR-E02 n/a: a FO-06-03 layout primitive, not a component (the
-    // reason container_layout_builder_test.dart gives, D12).
+    // Contrast and labels n/a: the list draws no text and owns no tap target;
+    // its own node takes focus only, and each item's node carries move
+    // actions, not a tap; the app's items own their text and taps.
+    // Target size n/a: the list's own stop takes no pointer tap, the drag
+    // handle is the app's, and the long-press target is the app's item.
+    // Theme look and custom style n/a: a layout primitive, not a component
+    // (the reason container_layout_builder_test.dart gives).
 
     void useTraditionalHighlight() {
       FocusManager.instance.highlightStrategy =
@@ -17234,38 +16715,39 @@ void main() {
       ),
     );
 
-    testWidgets('NFR-U02: Tab reaches the list and changes its look', (
-      tester,
-    ) async {
-      useTraditionalHighlight();
-      final before = FocusNode();
-      addTearDown(before.dispose);
-      await tester.pumpWidget(
-        _app(
-          Column(
-            children: [
-              Focus(
-                focusNode: before,
-                child: const SizedBox(width: 40, height: 20),
-              ),
-              const Expanded(child: _Harness(count: 50, focusable: true)),
-            ],
+    testWidgets(
+      'keyboard and focus: Tab reaches the list and changes its look',
+      (tester) async {
+        useTraditionalHighlight();
+        final before = FocusNode();
+        addTearDown(before.dispose);
+        await tester.pumpWidget(
+          _app(
+            Column(
+              children: [
+                Focus(
+                  focusNode: before,
+                  child: const SizedBox(width: 40, height: 20),
+                ),
+                const Expanded(child: _Harness(count: 50, focusable: true)),
+              ],
+            ),
           ),
-        ),
-      );
-      before.requestFocus();
-      await tester.pump();
-      final idle = ringColor(tester);
-      expect(idle.a, 0);
+        );
+        before.requestFocus();
+        await tester.pump();
+        final idle = ringColor(tester);
+        expect(idle.a, 0);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      expect(ringColor(tester), isNot(isSameColorAs(idle)));
-    });
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(ringColor(tester), isNot(isSameColorAs(idle)));
+      },
+    );
 
     testWidgets(
-      'NFR-U02 (D4): an item at rest whose StratumInkWell paints its focus '
-      'ring outside its box sits under no clip of the list',
+      'keyboard and focus: an item at rest whose StratumInkWell '
+      'paints its focus ring outside its box sits under no clip of the list',
       (tester) async {
         await tester.pumpWidget(
           _app(
@@ -17291,7 +16773,7 @@ void main() {
 
     final insertMotion = ValueVariant<String>({'no', 'app', 'platform'});
     testWidgets(
-      'NFR-U03: with <no, app, platform> reduced motion one frame after '
+      'reduced motion: with <no, app, platform> reduced motion one frame after '
       'an insert the new item <still grows, takes its size> and its '
       'fade still runs',
       (tester) async {
@@ -17330,7 +16812,7 @@ void main() {
       variant: insertMotion,
     );
 
-    testWidgets('NFR-U04: twice the text size shows no overflow', (
+    testWidgets('text scale: twice the text size shows no overflow', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -17348,7 +16830,7 @@ void main() {
     });
 
     testWidgets(
-      'NFR-U06: the list node reads its label, count, and focus state, '
+      'screen reader: the list node reads its label, count, and focus state, '
       'and an item reads its child with its valid move actions',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -17388,7 +16870,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U07 exception: an app-wide StratumFocusBorder style replaces '
+      'contrast in every theme: an app-wide StratumFocusBorder style replaces '
       'the list ring color',
       (tester) async {
         useTraditionalHighlight();
@@ -17428,46 +16910,43 @@ void main() {
       ThemeMode.light,
       ThemeMode.dark,
     });
-    testWidgets(
-      'NFR-U07: under high contrast, light and dark, the list ring holds 3:1 '
-      'on the page and on a surface',
-      (tester) async {
-        useTraditionalHighlight();
-        final mode = ringModes.currentValue!;
-        await tester.pumpWidget(
-          highContrastHost(
-            const _Harness(count: 20, focusable: true),
-            themeMode: mode,
-          ),
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
+    testWidgets('contrast in every theme: under high contrast, light and '
+        'dark, the list ring holds 3:1 on the page and on a surface', (
+      tester,
+    ) async {
+      useTraditionalHighlight();
+      final mode = ringModes.currentValue!;
+      await tester.pumpWidget(
+        highContrastHost(
+          const _Harness(count: 20, focusable: true),
+          themeMode: mode,
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
 
-        final dark = mode == ThemeMode.dark;
-        final highContrast =
-            (dark
-                    ? defaultThemeSet.highContrastDark!
-                    : defaultThemeSet.highContrastLight!)
-                .color;
-        final ring = highContrast.border.subtle.blue;
-        // palette.blue.600 in light, palette.blue.400 in dark (D31).
-        expect(
-          ring,
-          isSameColorAs(
-            dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
-          ),
-        );
-        expect(ringColor(tester), isSameColorAs(ring));
-        final backgrounds = highContrast.background.defaults;
-        for (final background in [backgrounds.normal, backgrounds.surface]) {
-          expect(contrast(ring, background), greaterThanOrEqualTo(3));
-        }
-      },
-      variant: ringModes,
-    );
+      final dark = mode == ThemeMode.dark;
+      final highContrast =
+          (dark
+                  ? defaultThemeSet.highContrastDark!
+                  : defaultThemeSet.highContrastLight!)
+              .color;
+      final ring = highContrast.border.subtle.blue;
+      // palette.blue.600 in light, palette.blue.400 in dark.
+      expect(
+        ring,
+        isSameColorAs(dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB)),
+      );
+      expect(ringColor(tester), isSameColorAs(ring));
+      final backgrounds = highContrast.background.defaults;
+      for (final background in [backgrounds.normal, backgrounds.surface]) {
+        expect(contrast(ring, background), greaterThanOrEqualTo(3));
+      }
+    }, variant: ringModes);
 
     testWidgets(
-      'NFR-U08: the focused list shows its ring shape under high contrast',
+      'color-only meaning: the focused list shows its ring shape under high '
+      'contrast',
       (tester) async {
         useTraditionalHighlight();
         await tester.pumpWidget(
@@ -17480,71 +16959,67 @@ void main() {
       },
     );
 
-    testWidgets(
-      'NFR-U08: under high contrast a lifted item still shows its place '
-      'under the pointer, drawn over the list',
-      (tester) async {
-        await tester.pumpWidget(highContrastHost(const _Harness(count: 5)));
-        final start = tester.getCenter(find.text('0'));
-        final topLeft = tester.getTopLeft(find.byKey(const ValueKey(0)));
+    testWidgets('color-only meaning: under high contrast a lifted item still '
+        'shows its place under the pointer, drawn over the list', (
+      tester,
+    ) async {
+      await tester.pumpWidget(highContrastHost(const _Harness(count: 5)));
+      final start = tester.getCenter(find.text('0'));
+      final topLeft = tester.getTopLeft(find.byKey(const ValueKey(0)));
 
-        final gesture = await tester.startGesture(start);
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await gesture.moveBy(const Offset(0, 30));
-        await tester.pump();
-        await tester.pump();
+      final gesture = await tester.startGesture(start);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await tester.pump();
 
-        // R49: the drag proxy floats a raster of the item in the overlay,
-        // outside the list's own tree, under the pointer.
-        final lifted = find.byType(RawImage);
-        expect(lifted, findsOne);
-        expect(
-          find.ancestor(
-            of: lifted,
-            matching: find.byType(ReorderableListViewLayout),
+      // The drag proxy floats a raster of the item in the overlay,
+      // outside the list's own tree, under the pointer.
+      final lifted = find.byType(RawImage);
+      expect(lifted, findsOne);
+      expect(
+        find.ancestor(
+          of: lifted,
+          matching: find.byType(ReorderableListViewLayout),
+        ),
+        findsNothing,
+      );
+      expect(tester.getTopLeft(lifted), topLeft + const Offset(0, 30));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a lift of the item a '
+        'leaving item is drawn beside ends that leaving item at once, and the '
+        'drop finds none', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            handles: true,
+            itemsController: ReorderableItemsController(),
           ),
-          findsNothing,
-        );
-        expect(tester.getTopLeft(lifted), topLeft + const Offset(0, 30));
-        await gesture.up();
-        await tester.pumpAndSettle();
-      },
-    );
+        ),
+      );
+      final harness = _harness(tester)..remove(2);
+      await tester.pump();
+      final leaving = find.byKey(const ValueKey(2), skipOffstage: false);
+      expect(leaving, findsOne);
+
+      final gesture = await _grabHandle(tester, 3);
+      expect(leaving, findsNothing);
+      await gesture.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 16));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(leaving, findsNothing);
+      expect(harness.ends, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
-      'matrix I01xT08 and I03xT08, fo06_03/us05/fr04/e14: a lift of the item a '
-      'leaving item is drawn beside ends that leaving item at once, and the '
-      'drop finds none',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              handles: true,
-              itemsController: ReorderableItemsController(),
-            ),
-          ),
-        );
-        final harness = _harness(tester)..remove(2);
-        await tester.pump();
-        final leaving = find.byKey(const ValueKey(2), skipOffstage: false);
-        expect(leaving, findsOne);
-
-        final gesture = await _grabHandle(tester, 3);
-        expect(leaving, findsNothing);
-        await gesture.moveBy(const Offset(0, 40));
-        await tester.pump(const Duration(milliseconds: 16));
-        await gesture.up();
-        await tester.pumpAndSettle();
-
-        expect(leaving, findsNothing);
-        expect(harness.ends, hasLength(1));
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'matrix I01xT07 and fo06_03/us05/fr01/e10: a drag that starts on an item still '
+      'a drag that starts on an item still '
       'growing in ends its grow-in at once, and the item lifts at full size',
       (tester) async {
         await tester.pumpWidget(
@@ -17568,7 +17043,7 @@ void main() {
         expect(_offsetBetween(tester, 0, 1), 80);
         // The proxy shows the item at its full 40 px, box and raster alike,
         // though the grab landed on a slot grown only partway: the lift
-        // reads the boundary below the grow-in (D5).
+        // reads the boundary below the grow-in.
         final proxy = tester.widget<RawImage>(find.byType(RawImage));
         final pixelRatio = tester.view.devicePixelRatio;
         expect(tester.getSize(find.byType(RawImage)).height, 40);
@@ -17589,7 +17064,7 @@ void main() {
       },
     );
 
-    testWidgets("INV-30: a lift ends the item's own grow-in through the file's "
+    testWidgets("a lift ends the item's own grow-in through the file's "
         'own ending path, so a later build reads it at rest, never a '
         'leftover entry', (tester) async {
       Animation<double>? incoming;
@@ -17600,7 +17075,7 @@ void main() {
             handles: true,
             itemsController: ReorderableItemsController(),
             itemTransitionBuilder: (context, animation, child) {
-              // R48: the builder wraps every item, at rest with a
+              // The builder wraps every item, at rest with a
               // completed animation; the entering or leaving one runs.
               if (animation != kAlwaysCompleteAnimation) incoming = animation;
               return FadeTransition(opacity: animation, child: child);
@@ -17632,7 +17107,7 @@ void main() {
 
     final starters = ValueVariant<String>({'long press', 'handle'});
     testWidgets(
-      'matrix I01xT15 and fo06_03/us05/fr01/e12: a <long press, handle drag> on an '
+      'a <long press, handle drag> on an '
       'item whose text field holds focus <leaves the item in place, lifts it>',
       (tester) async {
         final field = FocusNode();
@@ -17684,112 +17159,271 @@ void main() {
       variant: starters,
     );
 
-    testWidgets(
-      'matrix I01xT15 and fo06_03/us05/fr01/e12: a long press on a focused '
-      'EditableText with no long-press recognizer of its own still leaves '
-      'the item in place, never starting a drag',
-      (tester) async {
-        final controller = TextEditingController();
-        addTearDown(controller.dispose);
-        final field = FocusNode();
-        addTearDown(field.dispose);
-        await tester.pumpWidget(
-          _app(
-            _Harness(
-              count: 5,
-              handles: true,
-              boundaryAt: 1,
-              boundary: (child) => Row(
-                children: [
-                  child,
-                  SizedBox(
-                    width: 100,
-                    height: 40,
-                    // A bare EditableText, unlike TextField, arms no
-                    // recognizer of its own (no TextSelectionGestureDetector),
-                    // so only this guard keeps the item's own long press
-                    // from winning the arena here.
-                    child: EditableText(
-                      controller: controller,
-                      focusNode: field,
-                      style: const TextStyle(),
-                      cursorColor: _red,
-                      backgroundCursorColor: _red,
-                      // RenderEditable itself otherwise arms its own
-                      // _tap/_longPress on every pointer down (SDK
-                      // rendering/editable.dart's handleEvent), which wins
-                      // this arena first regardless of the guard; this is
-                      // the one switch that leaves a focused field with
-                      // truly no long-press recognizer of its own.
-                      rendererIgnoresPointer: true,
-                    ),
+    testWidgets('a long press on a focused '
+        'EditableText with no long-press recognizer of its own still leaves '
+        'the item in place, never starting a drag', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      await tester.pumpWidget(
+        _app(
+          _Harness(
+            count: 5,
+            handles: true,
+            boundaryAt: 1,
+            boundary: (child) => Row(
+              children: [
+                child,
+                SizedBox(
+                  width: 100,
+                  height: 40,
+                  // A bare EditableText, unlike TextField, arms no
+                  // recognizer of its own (no TextSelectionGestureDetector),
+                  // so only this guard keeps the item's own long press
+                  // from winning the arena here.
+                  child: EditableText(
+                    controller: controller,
+                    focusNode: field,
+                    style: const TextStyle(),
+                    cursorColor: _red,
+                    backgroundCursorColor: _red,
+                    // RenderEditable itself otherwise arms its own
+                    // _tap/_longPress on every pointer down (SDK
+                    // rendering/editable.dart's handleEvent), which wins
+                    // this arena first regardless of the guard; this is
+                    // the one switch that leaves a focused field with
+                    // truly no long-press recognizer of its own.
+                    rendererIgnoresPointer: true,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        );
-        field.requestFocus();
-        await tester.pump();
-        final harness = _harness(tester);
+        ),
+      );
+      field.requestFocus();
+      await tester.pump();
+      final harness = _harness(tester);
 
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(EditableText)),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        for (var i = 0; i < 10; i++) {
-          await gesture.moveBy(const Offset(0, 10));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        expect(harness.starts, isEmpty);
-        await gesture.up();
-        await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(EditableText)),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(harness.starts, isEmpty);
+      await gesture.up();
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(field.hasPrimaryFocus, isTrue);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(field.hasPrimaryFocus, isTrue);
+    });
 
-    group('item root (fo06_03/inv81)', () {
-      // Item root Build Gate rows: NFR-U02, NFR-U05, NFR-U06, NFR-U08, and
-      // NFR-U09 below. NFR-U01 and NFR-U07 n/a: the join paints nothing; the
-      // surface's overlay and ring tokens are FO-06-02 US-01 FR-01's and
-      // FR-03's, unchanged. NFR-U03 n/a: the join runs no animation; it moves
-      // semantics flags between nodes only. NFR-U04 n/a: the join adds and
-      // resizes no text; the row's text is the caller's child. NFR-E01 and
-      // NFR-E02 n/a: semantics-only change, no look or style changes.
+    group('item root', () {
+      // Item root build gate rows: keyboard and focus, target size, screen
+      // reader, color-only meaning, and pointer and drag below. Contrast and
+      // labels and contrast in every theme n/a: the join paints nothing; the
+      // surface's overlay and ring tokens are unchanged. Reduced motion n/a:
+      // the join runs no animation; it moves semantics flags between nodes
+      // only. Text scale n/a: the join adds and resizes no text; the row's
+      // text is the caller's child. Theme look and custom style n/a:
+      // semantics-only change, no look or style changes.
 
       tearDown(() {
         _rootLog.clear();
         _RootListState.ids = [0, 1, 2, 3, 4];
       });
 
-      testWidgets(
-        'NFR-U06, fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03: a root row reads '
-        'its label, button role, enabled state, tap, and moves on one node',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            _rootApp(
-              _RootList(
-                item: (id) => ContainerLayout(
-                  interaction: const Interaction(onTap: _tapRow),
-                  child: Text('Item $id'),
-                ),
+      testWidgets('screen reader: a root row reads '
+          'its label, button role, enabled state, tap, and moves on one node', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _rootApp(
+            _RootList(
+              item: (id) => ContainerLayout(
+                interaction: const Interaction(onTap: _tapRow),
+                child: Text('Item $id'),
               ),
             ),
-          );
-          final node = _rootNode(tester, 'Item 2');
+          ),
+        );
+        final node = _rootNode(tester, 'Item 2');
+        expect(
+          node,
+          isSemantics(
+            label: 'Item 2',
+            value: '',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasTapAction: true,
+          ),
+        );
+        expect(_rootMoves(node.getSemanticsData()).toSet(), {
+          'Move to the start',
+          'Move up',
+          'Move down',
+          'Move to the end',
+        });
+        handle.dispose();
+      });
+
+      testWidgets('keyboard and focus: Tab reaches a root row, its ring '
+          'shows, Enter taps it, and Alt+Up moves it with focus on its one '
+          'node', (tester) async {
+        useTraditionalHighlight();
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _rootApp(
+            _RootList(
+              item: (id) => ContainerLayout(
+                interaction: const Interaction(onTap: _tapRow),
+                child: Text('Item $id'),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 8; i++) {
+          if (Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus) {
+            break;
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(
+          Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus,
+          isTrue,
+        );
+        expect(
+          tester
+              .widget<StratumFocusBorder>(
+                find.descendant(
+                  of: find.byKey(const ValueKey(2)),
+                  matching: find.byType(StratumFocusBorder),
+                ),
+              )
+              .state,
+          FullWidgetState.focused,
+        );
+        expect(
+          _rootNode(tester, 'Item 2'),
+          isSemantics(label: 'Item 2', isFocused: true),
+        );
+        expect(
+          _rootMoves(_rootNode(tester, 'Item 2').getSemanticsData()),
+          hasLength(4),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(_rootLog, ['row']);
+        // Space, not only Enter, runs the row's tap.
+        _rootLog.clear();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(_rootLog, ['row']);
+
+        expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
+        expect(_rootIds(tester), [0, 2, 1, 3, 4]);
+        expect(
+          _rootNode(tester, 'Item 2'),
+          isSemantics(label: 'Item 2', isFocused: true),
+        );
+        expect(
+          _rootMoves(_rootNode(tester, 'Item 2').getSemanticsData()),
+          hasLength(4),
+        );
+        handle.dispose();
+      });
+
+      testWidgets("pointer and drag: the move actions on a root row's "
+          'labeled node move it with no drag', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _rootApp(
+            _RootList(
+              item: (id) => ContainerLayout(
+                interaction: const Interaction(onTap: _tapRow),
+                child: Text('Item $id'),
+              ),
+            ),
+          ),
+        );
+        _rootMove(_rootNode(tester, 'Item 2'), 'Move down');
+        await tester.pumpAndSettle();
+        expect(_rootIds(tester), [0, 1, 3, 2, 4]);
+        _rootMove(_rootNode(tester, 'Item 2'), 'Move to the start');
+        await tester.pumpAndSettle();
+        expect(_rootIds(tester), [2, 0, 1, 3, 4]);
+        handle.dispose();
+      });
+
+      testWidgets('target size: joining moves no hit area: root rows '
+          'meet the platform tap target and a tap at a row runs it', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _rootApp(
+            _RootList(
+              item: (id) => ContainerLayout(
+                interaction: const Interaction(onTap: _tapRow),
+                child: Text('Item $id'),
+              ),
+            ),
+          ),
+        );
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await tester.tap(find.text('Item 2'));
+        await tester.pump();
+        expect(_rootLog, ['row']);
+        handle.dispose();
+      });
+
+      testWidgets('color-only meaning: under high contrast a '
+          'disabled root reads dimmed on the item node and keeps its named '
+          'moves', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          highContrastHost(
+            SizedBox(
+              width: 300,
+              height: 600,
+              child: _RootList(
+                item: (id) => switch (id) {
+                  2 => StratumInkWell(
+                    onTap: _tapRow,
+                    disabled: true,
+                    child: Text('Item $id'),
+                  ),
+                  3 => _Tile(
+                    disabled: true,
+                    child: StratumInkWell(
+                      onTap: _tapRow,
+                      child: Text('Item $id'),
+                    ),
+                  ),
+                  _ => StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+                },
+              ),
+            ),
+          ),
+        );
+        for (final label in ['Item 2', 'Item 3']) {
+          final node = _rootNode(tester, label);
           expect(
             node,
             isSemantics(
-              label: 'Item 2',
-              value: '',
+              label: label,
               isButton: true,
               hasEnabledState: true,
-              isEnabled: true,
-              isFocusable: true,
-              hasTapAction: true,
+              isEnabled: false,
             ),
           );
           expect(_rootMoves(node.getSemanticsData()).toSet(), {
@@ -17798,188 +17432,13 @@ void main() {
             'Move down',
             'Move to the end',
           });
-          handle.dispose();
-        },
-      );
-
-      testWidgets(
-        'NFR-U02, fo06_02/us01/fr02/e11: Tab reaches a root row, its ring '
-        'shows, Enter taps it, and Alt+Up moves it with focus on its one '
-        'node',
-        (tester) async {
-          useTraditionalHighlight();
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            _rootApp(
-              _RootList(
-                item: (id) => ContainerLayout(
-                  interaction: const Interaction(onTap: _tapRow),
-                  child: Text('Item $id'),
-                ),
-              ),
-            ),
-          );
-          for (var i = 0; i < 8; i++) {
-            if (Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus) {
-              break;
-            }
-            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-            await tester.pump();
-          }
-          expect(
-            Focus.of(tester.element(find.text('Item 2'))).hasPrimaryFocus,
-            isTrue,
-          );
-          expect(
-            tester
-                .widget<StratumFocusBorder>(
-                  find.descendant(
-                    of: find.byKey(const ValueKey(2)),
-                    matching: find.byType(StratumFocusBorder),
-                  ),
-                )
-                .state,
-            FullWidgetState.focused,
-          );
-          expect(
-            _rootNode(tester, 'Item 2'),
-            isSemantics(label: 'Item 2', isFocused: true),
-          );
-          expect(
-            _rootMoves(_rootNode(tester, 'Item 2').getSemanticsData()),
-            hasLength(4),
-          );
-
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-          await tester.pump();
-          expect(_rootLog, ['row']);
-          // F14: Space, not only Enter, runs the row's tap.
-          _rootLog.clear();
-          await tester.sendKeyEvent(LogicalKeyboardKey.space);
-          await tester.pump();
-          expect(_rootLog, ['row']);
-
-          expect(await _alt(tester, LogicalKeyboardKey.arrowUp), isTrue);
-          expect(_rootIds(tester), [0, 2, 1, 3, 4]);
-          expect(
-            _rootNode(tester, 'Item 2'),
-            isSemantics(label: 'Item 2', isFocused: true),
-          );
-          expect(
-            _rootMoves(_rootNode(tester, 'Item 2').getSemanticsData()),
-            hasLength(4),
-          );
-          handle.dispose();
-        },
-      );
-
-      testWidgets(
-        "NFR-U09, fo06_03/us05/fr03/e03: the move actions on a root row's "
-        'labeled node move it with no drag',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            _rootApp(
-              _RootList(
-                item: (id) => ContainerLayout(
-                  interaction: const Interaction(onTap: _tapRow),
-                  child: Text('Item $id'),
-                ),
-              ),
-            ),
-          );
-          _rootMove(_rootNode(tester, 'Item 2'), 'Move down');
-          await tester.pumpAndSettle();
-          expect(_rootIds(tester), [0, 1, 3, 2, 4]);
-          _rootMove(_rootNode(tester, 'Item 2'), 'Move to the start');
-          await tester.pumpAndSettle();
-          expect(_rootIds(tester), [2, 0, 1, 3, 4]);
-          handle.dispose();
-        },
-      );
-
-      testWidgets(
-        'NFR-U05, fo06_02/us01/fr02/e11: joining moves no hit area: root rows '
-        'meet the platform tap target and a tap at a row runs it',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            _rootApp(
-              _RootList(
-                item: (id) => ContainerLayout(
-                  interaction: const Interaction(onTap: _tapRow),
-                  child: Text('Item $id'),
-                ),
-              ),
-            ),
-          );
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          await tester.tap(find.text('Item 2'));
-          await tester.pump();
-          expect(_rootLog, ['row']);
-          handle.dispose();
-        },
-      );
-
-      testWidgets(
-        'NFR-U08, fo06_02/us01/fr02/e11, fo08/us07/fr03: under high contrast a '
-        'disabled root reads dimmed on the item node and keeps its named '
-        'moves',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            highContrastHost(
-              SizedBox(
-                width: 300,
-                height: 600,
-                child: _RootList(
-                  item: (id) => switch (id) {
-                    2 => StratumInkWell(
-                      onTap: _tapRow,
-                      disabled: true,
-                      child: Text('Item $id'),
-                    ),
-                    3 => _Tile(
-                      disabled: true,
-                      child: StratumInkWell(
-                        onTap: _tapRow,
-                        child: Text('Item $id'),
-                      ),
-                    ),
-                    _ => StratumInkWell(
-                      onTap: _tapRow,
-                      child: Text('Item $id'),
-                    ),
-                  },
-                ),
-              ),
-            ),
-          );
-          for (final label in ['Item 2', 'Item 3']) {
-            final node = _rootNode(tester, label);
-            expect(
-              node,
-              isSemantics(
-                label: label,
-                isButton: true,
-                hasEnabledState: true,
-                isEnabled: false,
-              ),
-            );
-            expect(_rootMoves(node.getSemanticsData()).toSet(), {
-              'Move to the start',
-              'Move up',
-              'Move down',
-              'Move to the end',
-            });
-          }
-          handle.dispose();
-        },
-      );
+        }
+        handle.dispose();
+      });
     });
   });
 
-  group('ReorderableListViewLayout item root (fo06_03/inv81)', () {
+  group('ReorderableListViewLayout item root', () {
     tearDown(() {
       _rootLog.clear();
       _tileDisabled.value = true;
@@ -17995,40 +17454,36 @@ void main() {
       _RootListState.ids = [0, 1, 2, 3, 4];
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R1 a root '
-      'StratumInkWell joins the item node',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-        );
-        handle.dispose();
-      },
-    );
+    testWidgets('a root '
+        'StratumInkWell joins the item node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+      );
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R1 a root '
-      'StratumInkWell with a caller identifier joins the item node',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => StratumInkWell(
-            onTap: _tapRow,
-            semantics: SemanticsProperties(identifier: 'item-$id'),
-            child: Text('Item $id'),
-          ),
-        );
-        final data = _rootNode(tester, 'Item 2').getSemanticsData();
-        expect(data.identifier, 'item-2');
-        expect(_rootMoves(data), hasLength(4));
-        handle.dispose();
-      },
-    );
+    testWidgets('a root '
+        'StratumInkWell with a caller identifier joins the item node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => StratumInkWell(
+          onTap: _tapRow,
+          semantics: SemanticsProperties(identifier: 'item-$id'),
+          child: Text('Item $id'),
+        ),
+      );
+      final data = _rootNode(tester, 'Item 2').getSemanticsData();
+      expect(data.identifier, 'item-2');
+      expect(_rootMoves(data), hasLength(4));
+      handle.dispose();
+    });
 
-    testWidgets("fo06_02/us01/fr02/e11: a root surface's caller custom actions "
+    testWidgets("a root surface's caller custom actions "
         'join the item node', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18043,7 +17498,7 @@ void main() {
           child: Text('Item $id'),
         ),
         // The caller's actions make the surface carried, so the link lands
-        // one frame after mount (fo06_03/inv81 D6(e)).
+        // one frame after mount.
         frames: 1,
       );
       final data = _rootNode(tester, 'Item 2').getSemanticsData();
@@ -18052,7 +17507,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets("fo06_02/us01/fr02/e11: a root surface's caller custom actions "
+    testWidgets("a root surface's caller custom actions "
         'and secondary tap join the item node', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18078,23 +17533,20 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R2 a root '
-      'ContainerLayout interaction joins',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => ContainerLayout(
-            interaction: const Interaction(onTap: _tapRow),
-            child: Text('Item $id'),
-          ),
-        );
-        handle.dispose();
-      },
-    );
+    testWidgets('a root '
+        'ContainerLayout interaction joins', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => ContainerLayout(
+          interaction: const Interaction(onTap: _tapRow),
+          child: Text('Item $id'),
+        ),
+      );
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R3 a root row '
+    testWidgets('a root row '
         'joins and its delete keeps its own node', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18111,7 +17563,7 @@ void main() {
         _shape(delete2),
         'label=Delete 2 tap=true button=true enabled=isTrue moves=0',
       );
-      // F5: the delete tap never sees the row's own tap in its log.
+      // The delete tap never sees the row's own tap in its log.
       _rootLog.clear();
       await tester.tap(find.text('Delete 2'));
       await tester.pump();
@@ -18119,7 +17571,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R4 a row with no '
+    testWidgets('a row with no '
         'root tap keeps its moves on its label', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18136,39 +17588,33 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R5a a root '
-      'inside a Dismissible at rest joins',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => Dismissible(
-            key: ValueKey('d$id'),
-            child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-          ),
-        );
-        handle.dispose();
-      },
-    );
+    testWidgets('a root '
+        'inside a Dismissible at rest joins', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => Dismissible(
+          key: ValueKey('d$id'),
+          child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+        ),
+      );
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R5b a root '
-      'inside Padding joins',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => Padding(
-            padding: const EdgeInsets.all(4),
-            child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-          ),
-        );
-        handle.dispose();
-      },
-    );
+    testWidgets('a root '
+        'inside Padding joins', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => Padding(
+          padding: const EdgeInsets.all(4),
+          child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+        ),
+      );
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R6i a sibling '
+    testWidgets('a sibling '
         'from the first build keeps the surface apart', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18191,7 +17637,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R7 a disabled '
+    testWidgets('a disabled '
         'root reads dimmed with its moves and no tap', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -18208,30 +17654,27 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R8 an app '
-      'container node keeps the root apart',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await _expectJoined(
-          tester,
-          (id) => Semantics(
-            container: true,
-            child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-          ),
-          expected: _own,
-        );
-        final parent = _rootNode(tester, 'Item 2').parent!;
-        expect(
-          _shape(parent),
-          'label= tap=false button=false enabled=none moves=0',
-        );
-        expect(_rootMoves(parent.parent!.getSemanticsData()), hasLength(4));
-        handle.dispose();
-      },
-    );
+    testWidgets('an app '
+        'container node keeps the root apart', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectJoined(
+        tester,
+        (id) => Semantics(
+          container: true,
+          child: StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+        ),
+        expected: _own,
+      );
+      final parent = _rootNode(tester, 'Item 2').parent!;
+      expect(
+        _shape(parent),
+        'label= tap=false button=false enabled=none moves=0',
+      );
+      expect(_rootMoves(parent.parent!.getSemanticsData()), hasLength(4));
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R9 a surface '
+    testWidgets('a surface '
         'outside any reorder list keeps its own node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -18252,9 +17695,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: R10 a root with '
+    testWidgets('a root with '
         'onSecondaryTap joins the item node with its secondary-tap action '
-        'from the frame after mount (D6(a), D6(e))', (tester) async {
+        'from the frame after mount', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
         tester,
@@ -18269,32 +17712,29 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: the secondary-tap action on the '
-      "item's stop runs the root's onSecondaryTap",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => StratumInkWell(
-                onTap: _tapRow,
-                onSecondaryTap: _secondaryTapRow,
-                child: Text('Item $id'),
-              ),
+    testWidgets('the secondary-tap action on the '
+        "item's stop runs the root's onSecondaryTap", (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => StratumInkWell(
+              onTap: _tapRow,
+              onSecondaryTap: _secondaryTapRow,
+              child: Text('Item $id'),
             ),
           ),
-        );
-        await tester.pump();
-        final stop = _liveRootNode(tester, 'Item 2');
-        expect(_rootMoves(stop.getSemanticsData()), hasLength(4));
-        _rootMove(stop, _secondaryLabel);
-        expect(_rootLog, ['secondary']);
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      await tester.pump();
+      final stop = _liveRootNode(tester, 'Item 2');
+      expect(_rootMoves(stop.getSemanticsData()), hasLength(4));
+      _rootMove(stop, _secondaryLabel);
+      expect(_rootLog, ['secondary']);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: a root whose onSecondaryTap turns on '
+    testWidgets('a root whose onSecondaryTap turns on '
         'and off at run time stays one stop in every frame', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -18337,58 +17777,55 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo08/us07/fr03, fo06_02/us01/fr02/e11, fo06_03/inv81: a disabled base '
-      'component over a root with onSecondaryTap reads no secondary-tap '
-      'action, and joins with it the frame after it enables (I1)',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        const off =
-            'label=Item 2 tap=false button=true enabled=isFalse '
-            'moves=4';
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? ValueListenableBuilder<bool>(
-                      valueListenable: _tileDisabled,
-                      builder: (context, disabled, _) => _Tile(
-                        disabled: disabled,
-                        child: const StratumInkWell(
-                          onTap: _tapRow,
-                          onSecondaryTap: _secondaryTapRow,
-                          child: Text('Item 2'),
-                        ),
+    testWidgets('a disabled base '
+        'component over a root with onSecondaryTap reads no secondary-tap '
+        'action, and joins with it the frame after it enables', (tester) async {
+      final handle = tester.ensureSemantics();
+      const off =
+          'label=Item 2 tap=false button=true enabled=isFalse '
+          'moves=4';
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? ValueListenableBuilder<bool>(
+                    valueListenable: _tileDisabled,
+                    builder: (context, disabled, _) => _Tile(
+                      disabled: disabled,
+                      child: const StratumInkWell(
+                        onTap: _tapRow,
+                        onSecondaryTap: _secondaryTapRow,
+                        child: Text('Item 2'),
                       ),
-                    )
-                  : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-            ),
+                    ),
+                  )
+                : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
           ),
-        );
-        expect(_shape(_liveRootNode(tester, 'Item 2')), off);
-        expect(_liveNodesWithAction(tester, _secondaryLabel), isEmpty);
+        ),
+      );
+      expect(_shape(_liveRootNode(tester, 'Item 2')), off);
+      expect(_liveNodesWithAction(tester, _secondaryLabel), isEmpty);
 
-        // The base's own IgnorePointer blocks the root while disabled, so
-        // the item node links it only once enabled.
-        _tileDisabled.value = false;
-        await tester.pump();
-        _expectSecondarySplit(tester, reason: 'the frame it enables');
-        await tester.pump();
-        _expectSecondaryJoined(tester, reason: 'enabled');
+      // The base's own IgnorePointer blocks the root while disabled, so
+      // the item node links it only once enabled.
+      _tileDisabled.value = false;
+      await tester.pump();
+      _expectSecondarySplit(tester, reason: 'the frame it enables');
+      await tester.pump();
+      _expectSecondaryJoined(tester, reason: 'enabled');
 
-        _tileDisabled.value = true;
-        await tester.pump();
-        expect(
-          _shape(_liveRootNode(tester, 'Item 2')),
-          off,
-          reason: 'disabled again',
-        );
-        expect(_liveNodesWithAction(tester, _secondaryLabel), isEmpty);
-        handle.dispose();
-      },
-    );
+      _tileDisabled.value = true;
+      await tester.pump();
+      expect(
+        _shape(_liveRootNode(tester, 'Item 2')),
+        off,
+        reason: 'disabled again',
+      );
+      expect(_liveNodesWithAction(tester, _secondaryLabel), isEmpty);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: an app GlobalKey moving a root with '
+    testWidgets('an app GlobalKey moving a root with '
         'onSecondaryTap to another live item moves its secondary-tap action '
         "to that item's stop", (tester) async {
       final handle = tester.ensureSemantics();
@@ -18424,7 +17861,7 @@ void main() {
         reason: 'the frame of the move',
       );
       // The new item node links the root in that frame's flush, which
-      // lands one frame later (D4, D6(e)).
+      // lands one frame later.
       await tester.pump();
       final carrying = _liveNodesWithAction(tester, _secondaryLabel);
       expect(carrying, [_liveRootNode(tester, 'Moving')]);
@@ -18434,7 +17871,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: removing a kept-alive item off screen '
+    testWidgets('removing a kept-alive item off screen '
         'whose root an app GlobalKey moved into another item leaves that item '
         'joined with its secondary-tap action', (tester) async {
       final handle = tester.ensureSemantics();
@@ -18499,7 +17936,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: a root with onSecondaryTap swapped '
+    testWidgets('a root with onSecondaryTap swapped '
         "for a plain row takes its secondary-tap action off the item's stop "
         'in the same frame', (tester) async {
       final handle = tester.ensureSemantics();
@@ -18540,7 +17977,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_03/us05/fr04/e05, fo06_03/inv58, fo06_03/inv81: removing a root with '
+    testWidgets('removing a root with '
         'onSecondaryTap leaves no node and no secondary-tap action in any '
         'exit frame', (tester) async {
       final handle = tester.ensureSemantics();
@@ -18584,77 +18021,72 @@ void main() {
 
     // The app's wrapper that blocks the root's user actions.
     final blockers = ValueVariant<String>({'AbsorbPointer', 'IgnorePointer'});
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: an app wrapper that blocks a root '
-      'with onSecondaryTap at run time keeps its secondary-tap action on '
-      "the root's own node as Flutter does, and the action never runs while "
-      'blocked',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final blocker = blockers.currentValue!;
-        Widget blocking(bool blocked, Widget child) =>
-            blocker == 'AbsorbPointer'
-            ? AbsorbPointer(absorbing: blocked, child: child)
-            : IgnorePointer(ignoring: blocked, child: child);
-        // Flutter's own blocked shape: the root's node lists the action
-        // and offers no custom action to run it.
-        void expectBlocked(String reason) {
-          _expectSecondarySplit(tester, reason: reason);
-          final root = _liveNodesWithAction(tester, _secondaryLabel).single;
-          expect(
-            root.getSemanticsData().hasAction(SemanticsAction.customAction),
-            isFalse,
-            reason: reason,
-          );
-        }
-
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? ValueListenableBuilder<bool>(
-                      valueListenable: _rowBlocked,
-                      builder: (context, blocked, _) => blocking(
-                        blocked,
-                        const StratumInkWell(
-                          onTap: _tapRow,
-                          onSecondaryTap: _secondaryTapRow,
-                          child: Text('Item 2'),
-                        ),
-                      ),
-                    )
-                  : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-            ),
-          ),
+    testWidgets('an app wrapper that blocks a root '
+        'with onSecondaryTap at run time keeps its secondary-tap action on '
+        "the root's own node as Flutter does, and the action never runs while "
+        'blocked', (tester) async {
+      final handle = tester.ensureSemantics();
+      final blocker = blockers.currentValue!;
+      Widget blocking(bool blocked, Widget child) => blocker == 'AbsorbPointer'
+          ? AbsorbPointer(absorbing: blocked, child: child)
+          : IgnorePointer(ignoring: blocked, child: child);
+      // Flutter's own blocked shape: the root's node lists the action
+      // and offers no custom action to run it.
+      void expectBlocked(String reason) {
+        _expectSecondarySplit(tester, reason: reason);
+        final root = _liveNodesWithAction(tester, _secondaryLabel).single;
+        expect(
+          root.getSemanticsData().hasAction(SemanticsAction.customAction),
+          isFalse,
+          reason: reason,
         );
-        // Blocked, Flutter keeps the root's action ids on its own node and
-        // masks the custom action, so the item's moves stay on the item's
-        // node apart from it (`semantics/semantics.dart:3969@3.47.7`).
-        for (var frame = 0; frame < 3; frame += 1) {
-          expectBlocked('blocked, frame $frame');
-          await tester.pump();
-        }
+      }
 
-        _rowBlocked.value = false;
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? ValueListenableBuilder<bool>(
+                    valueListenable: _rowBlocked,
+                    builder: (context, blocked, _) => blocking(
+                      blocked,
+                      const StratumInkWell(
+                        onTap: _tapRow,
+                        onSecondaryTap: _secondaryTapRow,
+                        child: Text('Item 2'),
+                      ),
+                    ),
+                  )
+                : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+          ),
+        ),
+      );
+      // Blocked, Flutter keeps the root's action ids on its own node and
+      // masks the custom action, so the item's moves stay on the item's
+      // node apart from it (`semantics/semantics.dart:3969@3.47.7`).
+      for (var frame = 0; frame < 3; frame += 1) {
+        expectBlocked('blocked, frame $frame');
         await tester.pump();
-        _expectSecondarySplit(tester, reason: 'the frame it unblocks');
-        await tester.pump();
-        _expectSecondaryJoined(tester, reason: 'unblocked');
+      }
 
-        // The block reaches the item node one frame late (D6(e)); its
-        // action asks again when it runs, so it never runs then.
-        _rowBlocked.value = true;
-        await tester.pump();
-        for (final node in _liveNodesWithAction(tester, _secondaryLabel)) {
-          _rootMove(node, _secondaryLabel);
-        }
-        expect(_rootLog, isEmpty, reason: 'the frame it blocks');
-        await tester.pump();
-        expectBlocked('blocked again');
-        handle.dispose();
-      },
-      variant: blockers,
-    );
+      _rowBlocked.value = false;
+      await tester.pump();
+      _expectSecondarySplit(tester, reason: 'the frame it unblocks');
+      await tester.pump();
+      _expectSecondaryJoined(tester, reason: 'unblocked');
+
+      // The block reaches the item node one frame late; its
+      // action asks again when it runs, so it never runs then.
+      _rowBlocked.value = true;
+      await tester.pump();
+      for (final node in _liveNodesWithAction(tester, _secondaryLabel)) {
+        _rootMove(node, _secondaryLabel);
+      }
+      expect(_rootLog, isEmpty, reason: 'the frame it blocks');
+      await tester.pump();
+      expectBlocked('blocked again');
+      handle.dispose();
+    }, variant: blockers);
 
     // The app's wrapper that leaves the root out of semantics.
     final excluders = ValueVariant<String>({
@@ -18662,48 +18094,46 @@ void main() {
       'Offstage',
       'Opacity 0',
     });
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: a root with onSecondaryTap mounted '
-      'under an app wrapper that leaves it out of semantics puts no '
-      'secondary-tap action on any node, from the mount frame on',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final excluder = excluders.currentValue!;
-        const surface = StratumInkWell(
-          onTap: _tapRow,
-          onSecondaryTap: _secondaryTapRow,
-          child: Text('Item 2'),
-        );
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? switch (excluder) {
-                      'ExcludeSemantics' => const ExcludeSemantics(
-                        child: surface,
-                      ),
-                      'Offstage' => const Offstage(child: surface),
-                      _ => const Opacity(opacity: 0, child: surface),
-                    }
-                  : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-            ),
+    testWidgets('a root with onSecondaryTap mounted '
+        'under an app wrapper that leaves it out of semantics puts no '
+        'secondary-tap action on any node, from the mount frame on', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final excluder = excluders.currentValue!;
+      const surface = StratumInkWell(
+        onTap: _tapRow,
+        onSecondaryTap: _secondaryTapRow,
+        child: Text('Item 2'),
+      );
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? switch (excluder) {
+                    'ExcludeSemantics' => const ExcludeSemantics(
+                      child: surface,
+                    ),
+                    'Offstage' => const Offstage(child: surface),
+                    _ => const Opacity(opacity: 0, child: surface),
+                  }
+                : StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
           ),
+        ),
+      );
+      for (var frame = 0; frame < 3; frame += 1) {
+        expect(
+          _liveNodesWithAction(tester, _secondaryLabel),
+          isEmpty,
+          reason: 'frame $frame',
         );
-        for (var frame = 0; frame < 3; frame += 1) {
-          expect(
-            _liveNodesWithAction(tester, _secondaryLabel),
-            isEmpty,
-            reason: 'frame $frame',
-          );
-          await tester.pump();
-        }
-        handle.dispose();
-      },
-      variant: excluders,
-    );
+        await tester.pump();
+      }
+      handle.dispose();
+    }, variant: excluders);
 
     testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: a root with onSecondaryTap mounted '
+      'a root with onSecondaryTap mounted '
       'before the screen reader turns on walks nothing above its marker '
       'until then, and joins with its action once semantics turns on',
       semanticsEnabled: false,
@@ -18728,14 +18158,14 @@ void main() {
 
         final handle = tester.ensureSemantics();
         await tester.pump();
-        // The first flush links; the link lands one frame later (D6(e)).
+        // The first flush links; the link lands one frame later.
         await tester.pump();
         _expectSecondaryJoined(tester, carriers: 5);
         handle.dispose();
       },
     );
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: a linked root whose '
+    testWidgets('a linked root whose '
         'excludeFromSemantics turns on takes its secondary-tap action off '
         "the item's stop in that frame, and joins again once it turns off", (
       tester,
@@ -18777,7 +18207,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/inv81: of two surfaces with onSecondaryTap '
+    testWidgets('of two surfaces with onSecondaryTap '
         "in one row only the root's action joins the item's stop; the inner "
         'one keeps its own node', (tester) async {
       final handle = tester.ensureSemantics();
@@ -18815,72 +18245,66 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr01, fo06_03/inv81: a root with '
-      'onSecondaryTap moved by a drag keeps its secondary-tap action on '
-      "the item's stop",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => StratumInkWell(
-                onTap: _tapRow,
-                onSecondaryTap: _secondaryTapRow,
-                child: Text('Item $id'),
-              ),
+    testWidgets('a root with '
+        'onSecondaryTap moved by a drag keeps its secondary-tap action on '
+        "the item's stop", (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => StratumInkWell(
+              onTap: _tapRow,
+              onSecondaryTap: _secondaryTapRow,
+              child: Text('Item $id'),
             ),
           ),
-        );
-        await tester.pump();
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('Item 2')),
-        );
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        for (var step = 0; step < 5; step += 1) {
-          await gesture.moveBy(const Offset(0, 10));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(_rootIds(tester), [0, 1, 3, 2, 4]);
-        _expectSecondaryJoined(tester, carriers: 5);
-        _rootMove(_liveRootNode(tester, 'Item 2'), _secondaryLabel);
-        expect(_rootLog, ['secondary']);
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Item 2')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var step = 0; step < 5; step += 1) {
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_rootIds(tester), [0, 1, 3, 2, 4]);
+      _expectSecondaryJoined(tester, carriers: 5);
+      _rootMove(_liveRootNode(tester, 'Item 2'), _secondaryLabel);
+      expect(_rootLog, ['secondary']);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr05, fo06_03/inv81: a root with '
-      'onSecondaryTap moved by moveItem keeps its secondary-tap action on '
-      "the item's stop",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              itemsController: ReorderableItemsController(),
-              item: (id) => StratumInkWell(
-                onTap: _tapRow,
-                onSecondaryTap: _secondaryTapRow,
-                child: Text('Item $id'),
-              ),
+    testWidgets('a root with '
+        'onSecondaryTap moved by moveItem keeps its secondary-tap action on '
+        "the item's stop", (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            itemsController: ReorderableItemsController(),
+            item: (id) => StratumInkWell(
+              onTap: _tapRow,
+              onSecondaryTap: _secondaryTapRow,
+              child: Text('Item $id'),
             ),
           ),
-        );
-        await tester.pump();
-        tester.state<_RootListState>(find.byType(_RootList)).move(2, 3);
-        await tester.pumpAndSettle();
-        expect(_rootIds(tester), [0, 1, 3, 2, 4]);
-        _expectSecondaryJoined(tester, carriers: 5);
-        _rootMove(_liveRootNode(tester, 'Item 2'), _secondaryLabel);
-        expect(_rootLog, ['secondary']);
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      await tester.pump();
+      tester.state<_RootListState>(find.byType(_RootList)).move(2, 3);
+      await tester.pumpAndSettle();
+      expect(_rootIds(tester), [0, 1, 3, 2, 4]);
+      _expectSecondaryJoined(tester, carriers: 5);
+      _rootMove(_liveRootNode(tester, 'Item 2'), _secondaryLabel);
+      expect(_rootLog, ['secondary']);
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_02/us02/fr04, fo06_03/inv81: relabeling a linked '
+    testWidgets('relabeling a linked '
         "root's secondary tap at run time relabels the action on the item's "
         'stop in that frame, with no copy under the old label', (tester) async {
       final handle = tester.ensureSemantics();
@@ -18914,37 +18338,34 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      "fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: in Flutter's own "
-      'ReorderableListView a root keeps its own node (D6(c))',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            ReorderableListView(
-              onReorderItem: (_, _) {},
-              children: [
-                for (var id = 0; id < 5; id += 1)
-                  StratumInkWell(
-                    key: ValueKey(id),
-                    onTap: _tapRow,
-                    child: Text('Item $id'),
-                  ),
-              ],
-            ),
+    testWidgets("in Flutter's own "
+        'ReorderableListView a root keeps its own node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          ReorderableListView(
+            onReorderItem: (_, _) {},
+            children: [
+              for (var id = 0; id < 5; id += 1)
+                StratumInkWell(
+                  key: ValueKey(id),
+                  onTap: _tapRow,
+                  child: Text('Item $id'),
+                ),
+            ],
           ),
-        );
-        expect(_shape(_rootNode(tester, 'Item 2')), _own);
-        expect(
-          _rootMoves(_rootNode(tester, 'Item 2').parent!.getSemanticsData()),
-          hasLength(4),
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      expect(_shape(_rootNode(tester, 'Item 2')), _own);
+      expect(
+        _rootMoves(_rootNode(tester, 'Item 2').parent!.getSemanticsData()),
+        hasLength(4),
+      );
+      handle.dispose();
+    });
 
-    testWidgets('fo08/us07/fr03, fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: '
-        'R11a a disabled base component over a root surface joins in every '
+    testWidgets(''
+        'a disabled base component over a root surface joins in every '
         'frame of a toggle', (tester) async {
       final handle = tester.ensureSemantics();
       const off =
@@ -18978,7 +18399,7 @@ void main() {
       _tileDisabled.value = false;
       await tester.pump();
       expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-      // F13: the enabled frame's joined node still runs the row's tap.
+      // The enabled frame's joined node still runs the row's tap.
       final enabledNode = _rootNode(tester, 'Item 2');
       _rootLog.clear();
       enabledNode.owner!.performAction(enabledNode.id, SemanticsAction.tap);
@@ -18994,35 +18415,32 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: a caller '
-      'semantics label reads on the joined node',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? const ContainerLayout(
-                      semantics: SemanticsProperties(label: 'Row 2'),
-                      interaction: Interaction(onTap: _tapRow),
-                      child: SizedBox(width: 20, height: 20),
-                    )
-                  : Text('Item $id'),
-            ),
+    testWidgets('a caller '
+        'semantics label reads on the joined node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? const ContainerLayout(
+                    semantics: SemanticsProperties(label: 'Row 2'),
+                    interaction: Interaction(onTap: _tapRow),
+                    child: SizedBox(width: 20, height: 20),
+                  )
+                : Text('Item $id'),
           ),
-        );
-        final node = tester.getSemantics(find.byKey(const ValueKey(2)));
-        expect(
-          node,
-          isSemantics(label: 'Row 2', isButton: true, hasTapAction: true),
-        );
-        expect(_rootMoves(node.getSemanticsData()), hasLength(4));
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      final node = tester.getSemantics(find.byKey(const ValueKey(2)));
+      expect(
+        node,
+        isSemantics(label: 'Row 2', isButton: true, hasTapAction: true),
+      );
+      expect(_rootMoves(node.getSemanticsData()), hasLength(4));
+      handle.dispose();
+    });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: disable and '
+    testWidgets('disable and '
         'relabel a root row at run time', (tester) async {
       final handle = tester.ensureSemantics();
       await _expectJoined(
@@ -19046,7 +18464,7 @@ void main() {
 
       _rowLabel.value = 'Item 2b';
       await tester.pump();
-      // F6: the relabel is read by its new text.
+      // The relabel is read by its new text.
       expect(
         _shape(_rootNode(tester, 'Item 2b')),
         'label=Item 2b tap=true button=true enabled=isTrue moves=4',
@@ -19068,7 +18486,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: a horizontal '
+    testWidgets('a horizontal '
         'list names the moves left and right', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -19094,8 +18512,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo08/us07/fr03/e04, fo06_03/inv81: '
-        'R11b a disabled base component with no tap surface at the item root '
+    testWidgets(''
+        'a disabled base component with no tap surface at the item root '
         'joins the item node in every frame of a toggle', (tester) async {
       final handle = tester.ensureSemantics();
       const off = 'label=Item 2 tap=false button=false enabled=isFalse moves=4';
@@ -19118,7 +18536,7 @@ void main() {
         _shape(_rootNode(tester, 'Delete 2')),
         'label=Delete 2 tap=false button=true enabled=isFalse moves=0',
       );
-      // FR-03 E04: the flag sits on the item's node, never on the list's.
+      // The flag sits on the item's node, never on the list's.
       for (
         var node = _rootNode(tester, 'Item 2').parent;
         node != null;
@@ -19144,656 +18562,610 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: R6c a sibling beside a const '
-      'surface flips the join within one frame',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) =>
-            id == 2 ? const _Sibling(surface: _constSurface) : Text('Item $id');
-        await expectFlips(tester, item);
-        handle.dispose();
-      },
-    );
+    testWidgets('a sibling beside a const '
+        'surface flips the join within one frame', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) =>
+          id == 2 ? const _Sibling(surface: _constSurface) : Text('Item $id');
+      await expectFlips(tester, item);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: R6f a sibling beside a fresh '
-      'surface flips the join within one frame',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) => id == 2
-            ? _Sibling(
-                surface: () =>
-                    StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-              )
-            : Text('Item $id');
-        await expectFlips(tester, item);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: R6c2 a const surface read two '
-      'frames after each change',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) =>
-            id == 2 ? const _Sibling(surface: _constSurface) : Text('Item $id');
-        // F12: each shape still holds a frame later than R6c reads it, with
-        // no further flip back.
-        await expectFlips(tester, item, frames: 2);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: R6d an inner control keeps its '
-      'node id across each flip',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) => id == 2
-            ? _Sibling(
-                surface: () => ContainerLayout(
-                  interaction: const Interaction(onTap: _tapRow),
-                  child: _row(2),
-                ),
-              )
-            : Text('Item $id');
-        await tester.pumpWidget(_rootApp(_RootList(item: item)));
-        await tester.pump();
-        final id0 = _rootNode(tester, 'Delete 2').id;
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        _extra.value = true;
-        await tester.pump();
-        expect(_rootNode(tester, 'Delete 2').id, id0);
-        await tester.pump();
-        expect(_rootNode(tester, 'Delete 2').id, id0);
-        expect(_shape(_rootNode(tester, 'Item 2')), _own);
-
-        _extra.value = false;
-        await tester.pump();
-        expect(_rootNode(tester, 'Delete 2').id, id0);
-        await tester.pump();
-        expect(_rootNode(tester, 'Delete 2').id, id0);
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        expect(
-          _shape(_rootNode(tester, 'Delete 2')),
-          'label=Delete 2 tap=true button=true enabled=isTrue moves=0',
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: inside the one-frame window a '
-      "tappable sibling's label may read with the row, and its tap "
-      'never joins the row node',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) => id == 2
-            ? _Sibling(
-                surface: _constSurface,
-                extra: GestureDetector(
-                  onTap: _tapExtra,
-                  child: const Text('Extra'),
-                ),
-              )
-            : Text('Item $id');
-        await tester.pumpWidget(_rootApp(_RootList(item: item)));
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        _extra.value = true;
-        await tester.pump();
-        final windowRow = _rootNode(tester, 'Item 2');
-        expect(
-          windowRow.getSemanticsData().label,
-          anyOf('Item 2', 'Item 2\nExtra'),
-        );
-        final windowExtra = _rootNode(tester, 'Extra');
-        expect(identical(windowRow, windowExtra), isFalse);
-        _rootLog.clear();
-        windowRow.owner!.performAction(windowRow.id, SemanticsAction.tap);
-        windowExtra.owner!.performAction(windowExtra.id, SemanticsAction.tap);
-        expect(_rootLog, ['row', 'extra']);
-
-        await tester.pump();
-        final itemNode = _rootNode(tester, 'Item 2');
-        expect(_shape(itemNode), _own);
-        final extraNode = itemNode.parent!;
-        expect(identical(extraNode, itemNode), isFalse);
-        // Self-verifying: the lookup must land on the node that actually
-        // merged Extra's label, never pass on another ancestor.
-        expect(extraNode.getSemanticsData().label, contains('Extra'));
-        expect(_rootMoves(extraNode.getSemanticsData()), hasLength(4));
-        _rootLog.clear();
-        extraNode.owner!.performAction(extraNode.id, SemanticsAction.tap);
-        expect(_rootLog, ['extra']);
-
-        _extra.value = false;
-        await tester.pump();
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: R5a a moving Dismissible reads as '
-      'two stops and joins again at rest',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        Widget item(int id) => id == 2
-            ? const Dismissible(
-                key: ValueKey('d2'),
-                background: ColoredBox(color: _red),
-                child: StratumInkWell(onTap: _tapRow, child: Text('Item 2')),
-              )
-            : StratumInkWell(onTap: _tapRow, child: Text('Item $id'));
-        await tester.pumpWidget(_rootApp(_RootList(item: item)));
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('Item 2')),
-        );
-        await gesture.moveBy(const Offset(30, 0));
-        await tester.pump();
-        await gesture.moveBy(const Offset(30, 0));
-        await tester.pump();
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _own);
-        expect(
-          _rootMoves(_rootNode(tester, 'Item 2').parent!.getSemanticsData()),
-          hasLength(4),
-        );
-
-        await gesture.up();
-        await tester.pumpAndSettle();
-        await tester.pump();
-        // Limit tripwire, not a loosened pin: a Dismissible keeps its
-        // background child after a snap-back
-        // (`widgets/dismissible.dart:539-545@3.47.7`), so the row stays
-        // split at rest; flips to `_joined` if Flutter rebuilds it; owner
-        // ruling pending (D2, D6(e)).
-        expect(_shape(_rootNode(tester, 'Item 2')), _own);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo08/us07/fr03, fo06_02/us01/fr02/e11, fo06_03/inv81: a disabled base '
-      'component at the root flips with its surface on a sibling add '
-      'and remove',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        const mount =
-            'label=Item 2 tap=false button=true enabled=isFalse moves=4';
-        const added =
-            'label=Item 2 tap=false button=true enabled=isFalse moves=0';
-        Widget item(int id) => id == 2
-            ? _Sibling(
-                surface: () => const _Tile(
-                  disabled: true,
-                  child: StratumInkWell(onTap: _tapRow, child: Text('Item 2')),
-                ),
-              )
-            : Text('Item $id');
-        await tester.pumpWidget(_rootApp(_RootList(item: item)));
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), mount);
-
-        _extra.value = true;
-        await tester.pump();
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), added);
-        expect(
-          _rootMoves(_rootNode(tester, 'Extra').getSemanticsData()),
-          hasLength(4),
-        );
-
-        _extra.value = false;
-        await tester.pump();
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), mount);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: removing a root row exits with no '
-      'assert and the rows beside it stay joined',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final itemsController = ReorderableItemsController();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              itemsController: itemsController,
-              item: (id) =>
+    testWidgets('a sibling beside a fresh '
+        'surface flips the join within one frame', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) => id == 2
+          ? _Sibling(
+              surface: () =>
                   StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-            ),
-          ),
-        );
-        tester.state<_RootListState>(find.byType(_RootList)).remove(2);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(find.text('Item 2'), findsNothing);
-        expect(
-          _shape(_rootNode(tester, 'Item 3')),
-          'label=Item 3 tap=true button=true enabled=isTrue moves=4',
-        );
-        handle.dispose();
-      },
-    );
+            )
+          : Text('Item $id');
+      await expectFlips(tester, item);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: I1 a '
-      'ReorderableListViewLayout nested inside a row of another one keeps '
-      'the outer and inner rows each joined to their own item root',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final innerIds = [0, 1];
-        Widget inner() => SizedBox(
-          height: 60,
-          child: ReorderableListViewLayout.builder(
-            itemExtent: 24,
-            itemCount: innerIds.length,
-            onReorderItem: (from, to) =>
-                innerIds.insert(to, innerIds.removeAt(from)),
-            itemBuilder: (context, index) => KeyedSubtree(
-              key: ValueKey('inner${innerIds[index]}'),
-              child: StratumInkWell(
-                onTap: _tapInner,
-                child: Text('Inner ${innerIds[index]}'),
+    testWidgets('a const surface read two '
+        'frames after each change', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) =>
+          id == 2 ? const _Sibling(surface: _constSurface) : Text('Item $id');
+      // Each shape still holds a frame later than the sibling reads it, with
+      // no further flip back.
+      await expectFlips(tester, item, frames: 2);
+      handle.dispose();
+    });
+
+    testWidgets('an inner control keeps its '
+        'node id across each flip', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) => id == 2
+          ? _Sibling(
+              surface: () => ContainerLayout(
+                interaction: const Interaction(onTap: _tapRow),
+                child: _row(2),
               ),
-            ),
-          ),
-        );
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? StratumInkWell(
-                      onTap: _tapRow,
-                      child: ColumnLayout(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [const Text('Item 2'), inner()],
-                      ),
-                    )
-                  : Text('Item $id'),
-            ),
-          ),
-        );
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-        expect(
-          _rootNode(tester, 'Inner 0'),
-          isSemantics(label: 'Inner 0', isButton: true, hasTapAction: true),
-        );
-        expect(
-          _rootNode(tester, 'Inner 1'),
-          isSemantics(label: 'Inner 1', isButton: true, hasTapAction: true),
-        );
-        _rootLog.clear();
-        await tester.tap(find.text('Inner 0'));
-        await tester.pump();
-        expect(_rootLog, ['inner']);
-        final rowNode = _rootNode(tester, 'Item 2');
-        rowNode.owner!.performAction(rowNode.id, SemanticsAction.tap);
-        await tester.pump();
-        expect(_rootLog, ['inner', 'row']);
-        handle.dispose();
-      },
-    );
+            )
+          : Text('Item $id');
+      await tester.pumpWidget(_rootApp(_RootList(item: item)));
+      await tester.pump();
+      final id0 = _rootNode(tester, 'Delete 2').id;
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
 
-    testWidgets(
-      'fo08/us07/fr03, fo06_02/us01/fr02/e11, fo06_03/inv81: M1 two stacked '
-      'disabled layers over a root surface both hide and the outer '
-      "layer's toggle still flips the surface",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        const off =
-            'label=Item 2 tap=false button=true enabled=isFalse moves=4';
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? ValueListenableBuilder<bool>(
-                      valueListenable: _tileDisabled,
-                      builder: (context, disabled, _) => _Tile(
-                        disabled: disabled,
-                        child: const _Tile(
-                          disabled: false,
-                          child: StratumInkWell(
+      _extra.value = true;
+      await tester.pump();
+      expect(_rootNode(tester, 'Delete 2').id, id0);
+      await tester.pump();
+      expect(_rootNode(tester, 'Delete 2').id, id0);
+      expect(_shape(_rootNode(tester, 'Item 2')), _own);
+
+      _extra.value = false;
+      await tester.pump();
+      expect(_rootNode(tester, 'Delete 2').id, id0);
+      await tester.pump();
+      expect(_rootNode(tester, 'Delete 2').id, id0);
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+
+      expect(
+        _shape(_rootNode(tester, 'Delete 2')),
+        'label=Delete 2 tap=true button=true enabled=isTrue moves=0',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('inside the one-frame window a '
+        "tappable sibling's label may read with the row, and its tap "
+        'never joins the row node', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) => id == 2
+          ? _Sibling(
+              surface: _constSurface,
+              extra: GestureDetector(
+                onTap: _tapExtra,
+                child: const Text('Extra'),
+              ),
+            )
+          : Text('Item $id');
+      await tester.pumpWidget(_rootApp(_RootList(item: item)));
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+
+      _extra.value = true;
+      await tester.pump();
+      final windowRow = _rootNode(tester, 'Item 2');
+      expect(
+        windowRow.getSemanticsData().label,
+        anyOf('Item 2', 'Item 2\nExtra'),
+      );
+      final windowExtra = _rootNode(tester, 'Extra');
+      expect(identical(windowRow, windowExtra), isFalse);
+      _rootLog.clear();
+      windowRow.owner!.performAction(windowRow.id, SemanticsAction.tap);
+      windowExtra.owner!.performAction(windowExtra.id, SemanticsAction.tap);
+      expect(_rootLog, ['row', 'extra']);
+
+      await tester.pump();
+      final itemNode = _rootNode(tester, 'Item 2');
+      expect(_shape(itemNode), _own);
+      final extraNode = itemNode.parent!;
+      expect(identical(extraNode, itemNode), isFalse);
+      // Self-verifying: the lookup must land on the node that actually
+      // merged Extra's label, never pass on another ancestor.
+      expect(extraNode.getSemanticsData().label, contains('Extra'));
+      expect(_rootMoves(extraNode.getSemanticsData()), hasLength(4));
+      _rootLog.clear();
+      extraNode.owner!.performAction(extraNode.id, SemanticsAction.tap);
+      expect(_rootLog, ['extra']);
+
+      _extra.value = false;
+      await tester.pump();
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+      handle.dispose();
+    });
+
+    testWidgets('a moving Dismissible reads as '
+        'two stops and joins again at rest', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget item(int id) => id == 2
+          ? const Dismissible(
+              key: ValueKey('d2'),
+              background: ColoredBox(color: _red),
+              child: StratumInkWell(onTap: _tapRow, child: Text('Item 2')),
+            )
+          : StratumInkWell(onTap: _tapRow, child: Text('Item $id'));
+      await tester.pumpWidget(_rootApp(_RootList(item: item)));
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Item 2')),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _own);
+      expect(
+        _rootMoves(_rootNode(tester, 'Item 2').parent!.getSemanticsData()),
+        hasLength(4),
+      );
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.pump();
+      // Limit tripwire, not a loosened pin: a Dismissible keeps its
+      // background child after a snap-back
+      // (`widgets/dismissible.dart:539-545@3.47.7`), so the row stays
+      // split at rest; flips to `_joined` if Flutter rebuilds it; owner
+      // ruling pending.
+      expect(_shape(_rootNode(tester, 'Item 2')), _own);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled base '
+        'component at the root flips with its surface on a sibling add '
+        'and remove', (tester) async {
+      final handle = tester.ensureSemantics();
+      const mount =
+          'label=Item 2 tap=false button=true enabled=isFalse moves=4';
+      const added =
+          'label=Item 2 tap=false button=true enabled=isFalse moves=0';
+      Widget item(int id) => id == 2
+          ? _Sibling(
+              surface: () => const _Tile(
+                disabled: true,
+                child: StratumInkWell(onTap: _tapRow, child: Text('Item 2')),
+              ),
+            )
+          : Text('Item $id');
+      await tester.pumpWidget(_rootApp(_RootList(item: item)));
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), mount);
+
+      _extra.value = true;
+      await tester.pump();
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), added);
+      expect(
+        _rootMoves(_rootNode(tester, 'Extra').getSemanticsData()),
+        hasLength(4),
+      );
+
+      _extra.value = false;
+      await tester.pump();
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), mount);
+      handle.dispose();
+    });
+
+    testWidgets('removing a root row exits with no '
+        'assert and the rows beside it stay joined', (tester) async {
+      final handle = tester.ensureSemantics();
+      final itemsController = ReorderableItemsController();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            itemsController: itemsController,
+            item: (id) =>
+                StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+          ),
+        ),
+      );
+      tester.state<_RootListState>(find.byType(_RootList)).remove(2);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 2'), findsNothing);
+      expect(
+        _shape(_rootNode(tester, 'Item 3')),
+        'label=Item 3 tap=true button=true enabled=isTrue moves=4',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a '
+        'ReorderableListViewLayout nested inside a row of another one keeps '
+        'the outer and inner rows each joined to their own item root', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final innerIds = [0, 1];
+      Widget inner() => SizedBox(
+        height: 60,
+        child: ReorderableListViewLayout.builder(
+          itemExtent: 24,
+          itemCount: innerIds.length,
+          onReorderItem: (from, to) =>
+              innerIds.insert(to, innerIds.removeAt(from)),
+          itemBuilder: (context, index) => KeyedSubtree(
+            key: ValueKey('inner${innerIds[index]}'),
+            child: StratumInkWell(
+              onTap: _tapInner,
+              child: Text('Inner ${innerIds[index]}'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? StratumInkWell(
+                    onTap: _tapRow,
+                    child: ColumnLayout(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [const Text('Item 2'), inner()],
+                    ),
+                  )
+                : Text('Item $id'),
+          ),
+        ),
+      );
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+      expect(
+        _rootNode(tester, 'Inner 0'),
+        isSemantics(label: 'Inner 0', isButton: true, hasTapAction: true),
+      );
+      expect(
+        _rootNode(tester, 'Inner 1'),
+        isSemantics(label: 'Inner 1', isButton: true, hasTapAction: true),
+      );
+      _rootLog.clear();
+      await tester.tap(find.text('Inner 0'));
+      await tester.pump();
+      expect(_rootLog, ['inner']);
+      final rowNode = _rootNode(tester, 'Item 2');
+      rowNode.owner!.performAction(rowNode.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(_rootLog, ['inner', 'row']);
+      handle.dispose();
+    });
+
+    testWidgets('two stacked '
+        'disabled layers over a root surface both hide and the outer '
+        "layer's toggle still flips the surface", (tester) async {
+      final handle = tester.ensureSemantics();
+      const off = 'label=Item 2 tap=false button=true enabled=isFalse moves=4';
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? ValueListenableBuilder<bool>(
+                    valueListenable: _tileDisabled,
+                    builder: (context, disabled, _) => _Tile(
+                      disabled: disabled,
+                      child: const _Tile(
+                        disabled: false,
+                        child: StratumInkWell(
+                          onTap: _tapRow,
+                          child: Text('Item 2'),
+                        ),
+                      ),
+                    ),
+                  )
+                : _Tile(
+                    child: StratumInkWell(
+                      onTap: _tapRow,
+                      child: Text('Item $id'),
+                    ),
+                  ),
+          ),
+        ),
+      );
+      expect(_shape(_rootNode(tester, 'Item 2')), off);
+
+      _tileDisabled.value = false;
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+      final enabledNode = _rootNode(tester, 'Item 2');
+      _rootLog.clear();
+      enabledNode.owner!.performAction(enabledNode.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(_rootLog, ['row']);
+
+      _tileDisabled.value = true;
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), off);
+      _rootMove(_rootNode(tester, 'Item 2'), 'Move up');
+      await tester.pumpAndSettle();
+      expect(_rootIds(tester), [0, 2, 1, 3, 4]);
+      handle.dispose();
+    });
+
+    testWidgets('removing a root row while its '
+        'flip is still pending from the same frame throws no assert', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final itemsController = ReorderableItemsController();
+      Widget item(int id) => id == 2
+          ? const _Sibling(surface: _constSurface)
+          : StratumInkWell(onTap: _tapRow, child: Text('Item $id'));
+      await tester.pumpWidget(
+        _rootApp(_RootList(itemsController: itemsController, item: item)),
+      );
+      // _Sibling's ValueListenableBuilder settles one frame after mount,
+      // as expectFlips's own settle() already accounts for.
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+
+      _extra.value = true;
+      tester.state<_RootListState>(find.byType(_RootList)).remove(2);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 2'), findsNothing);
+      expect(
+        _shape(_rootNode(tester, 'Item 3')),
+        'label=Item 3 tap=true button=true enabled=isTrue moves=4',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a root '
+        'surface that swaps widget type across a rebuild still joins once a '
+        'surface is back', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? ValueListenableBuilder<int>(
+                    valueListenable: _rootShape,
+                    builder: (context, shape, _) => shape == 1
+                        ? const Text('Item 2')
+                        : const StratumInkWell(
                             onTap: _tapRow,
                             child: Text('Item 2'),
                           ),
-                        ),
-                      ),
-                    )
-                  : _Tile(
-                      child: StratumInkWell(
-                        onTap: _tapRow,
-                        child: Text('Item $id'),
-                      ),
-                    ),
-            ),
+                  )
+                : Text('Item $id'),
           ),
-        );
-        expect(_shape(_rootNode(tester, 'Item 2')), off);
+        ),
+      );
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
 
-        _tileDisabled.value = false;
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-        final enabledNode = _rootNode(tester, 'Item 2');
-        _rootLog.clear();
-        enabledNode.owner!.performAction(enabledNode.id, SemanticsAction.tap);
-        await tester.pump();
-        expect(_rootLog, ['row']);
+      _rootShape.value = 1;
+      await tester.pump();
+      expect(
+        _shape(_rootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=false enabled=none moves=4',
+      );
 
-        _tileDisabled.value = true;
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), off);
-        _rootMove(_rootNode(tester, 'Item 2'), 'Move up');
-        await tester.pumpAndSettle();
-        expect(_rootIds(tester), [0, 2, 1, 3, 4]);
-        handle.dispose();
-      },
-    );
+      _rootShape.value = 2;
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+      final node = _rootNode(tester, 'Item 2');
+      _rootLog.clear();
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(_rootLog, ['row']);
+      handle.dispose();
+    });
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: M2 removing a root row while its '
-      'flip is still pending from the same frame throws no assert',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final itemsController = ReorderableItemsController();
-        Widget item(int id) => id == 2
-            ? const _Sibling(surface: _constSurface)
-            : StratumInkWell(onTap: _tapRow, child: Text('Item $id'));
-        await tester.pumpWidget(
-          _rootApp(_RootList(itemsController: itemsController, item: item)),
-        );
-        // _Sibling's ValueListenableBuilder settles one frame after mount,
-        // as expectFlips's own settle() already accounts for.
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        _extra.value = true;
-        tester.state<_RootListState>(find.byType(_RootList)).remove(2);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(find.text('Item 2'), findsNothing);
-        expect(
-          _shape(_rootNode(tester, 'Item 3')),
-          'label=Item 3 tap=true button=true enabled=isTrue moves=4',
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/us05/fr03/e03, fo06_03/inv81: M3 a root '
-      'surface that swaps widget type across a rebuild still joins once a '
-      'surface is back',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? ValueListenableBuilder<int>(
-                      valueListenable: _rootShape,
-                      builder: (context, shape, _) => shape == 1
-                          ? const Text('Item 2')
-                          : const StratumInkWell(
-                              onTap: _tapRow,
-                              child: Text('Item 2'),
-                            ),
-                    )
-                  : Text('Item $id'),
-            ),
-          ),
-        );
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-
-        _rootShape.value = 1;
-        await tester.pump();
-        expect(
-          _shape(_rootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=false enabled=none moves=4',
-        );
-
-        _rootShape.value = 2;
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-        final node = _rootNode(tester, 'Item 2');
-        _rootLog.clear();
-        node.owner!.performAction(node.id, SemanticsAction.tap);
-        await tester.pump();
-        expect(_rootLog, ['row']);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo08/us07/fr03, fo06_03/inv81: final review I1 a disabled base '
-      'component over a root surface with only onHover reads disabled '
-      'in every frame of a toggle',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        const off =
-            'label=Item 2 tap=false button=false enabled=isFalse moves=4';
-        const on = 'label=Item 2 tap=false button=false enabled=none moves=4';
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? ValueListenableBuilder<bool>(
-                      valueListenable: _tileDisabled,
-                      builder: (context, disabled, _) => _Tile(
-                        disabled: disabled,
-                        child: ContainerLayout(
-                          interaction: Interaction(onHover: (_) {}),
-                          child: const Text('Item 2'),
-                        ),
-                      ),
-                    )
-                  : _Tile(child: Text('Item $id')),
-            ),
-          ),
-        );
-        expect(_shape(_rootNode(tester, 'Item 2')), off);
-
-        _tileDisabled.value = false;
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), on);
-
-        _tileDisabled.value = true;
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), off);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo08/us07/fr03, fo06_03/inv81: final review I1 a disabled base '
-      'component over a root surface with only onFocusChange still reads '
-      'disabled',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? _Tile(
-                      disabled: true,
+    testWidgets('a disabled base '
+        'component over a root surface with only onHover reads disabled '
+        'in every frame of a toggle', (tester) async {
+      final handle = tester.ensureSemantics();
+      const off = 'label=Item 2 tap=false button=false enabled=isFalse moves=4';
+      const on = 'label=Item 2 tap=false button=false enabled=none moves=4';
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? ValueListenableBuilder<bool>(
+                    valueListenable: _tileDisabled,
+                    builder: (context, disabled, _) => _Tile(
+                      disabled: disabled,
                       child: ContainerLayout(
-                        interaction: Interaction(onFocusChange: (_) {}),
+                        interaction: Interaction(onHover: (_) {}),
                         child: const Text('Item 2'),
                       ),
-                    )
-                  : _Tile(child: Text('Item $id')),
-            ),
+                    ),
+                  )
+                : _Tile(child: Text('Item $id')),
           ),
-        );
-        expect(
-          _shape(_rootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=false enabled=isFalse moves=4',
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      expect(_shape(_rootNode(tester, 'Item 2')), off);
 
-    testWidgets(
-      'fo08/us07/fr03, fo06_03/inv81: final review I3 R11a mounted before the '
-      'screen reader turns on reads disabled once semantics turns on',
-      (tester) async {
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? const _Tile(
-                      disabled: true,
-                      child: StratumInkWell(
-                        onTap: _tapRow,
-                        child: Text('Item 2'),
-                      ),
-                    )
-                  : _Tile(
-                      child: StratumInkWell(
-                        onTap: _tapRow,
-                        child: Text('Item $id'),
+      _tileDisabled.value = false;
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), on);
+
+      _tileDisabled.value = true;
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), off);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled base '
+        'component over a root surface with only onFocusChange still reads '
+        'disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? _Tile(
+                    disabled: true,
+                    child: ContainerLayout(
+                      interaction: Interaction(onFocusChange: (_) {}),
+                      child: const Text('Item 2'),
+                    ),
+                  )
+                : _Tile(child: Text('Item $id')),
+          ),
+        ),
+      );
+      expect(
+        _shape(_rootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=false enabled=isFalse moves=4',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('mounted before the '
+        'screen reader turns on reads disabled once semantics turns on', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? const _Tile(
+                    disabled: true,
+                    child: StratumInkWell(
+                      onTap: _tapRow,
+                      child: Text('Item 2'),
+                    ),
+                  )
+                : _Tile(
+                    child: StratumInkWell(
+                      onTap: _tapRow,
+                      child: Text('Item $id'),
+                    ),
+                  ),
+          ),
+        ),
+      );
+      final handle = tester.ensureSemantics();
+      await tester.pump();
+      await tester.pump();
+      expect(
+        _shape(_rootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=true enabled=isFalse moves=4',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('mounted before '
+        'the screen reader turns on still joins once semantics turns on', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) =>
+                StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
+          ),
+        ),
+      );
+      final handle = tester.ensureSemantics();
+      await tester.pump();
+      await tester.pump();
+      expect(_shape(_rootNode(tester, 'Item 2')), _joined);
+      handle.dispose();
+    });
+
+    testWidgets('an app GlobalKey '
+        'moving a root surface from one live item to another still joins', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final target = ValueNotifier<int>(2);
+      final movingKey = GlobalKey(debugLabel: 'm1 moving surface');
+      Widget moving() => KeyedSubtree(
+        key: movingKey,
+        child: const StratumInkWell(onTap: _tapRow, child: Text('Moving')),
+      );
+      Widget item(int id) => (id == 2 || id == 3)
+          ? ValueListenableBuilder<int>(
+              valueListenable: target,
+              builder: (context, current, _) =>
+                  id == current ? moving() : Text('Item $id'),
+            )
+          : Text('Item $id');
+      await tester.pumpWidget(_rootApp(_RootList(item: item)));
+      expect(
+        _shape(_rootNode(tester, 'Moving')),
+        'label=Moving tap=true button=true enabled=isTrue moves=4',
+      );
+
+      target.value = 3;
+      await tester.pump();
+      expect(
+        _shape(_rootNode(tester, 'Moving')),
+        'label=Moving tap=true button=true enabled=isTrue moves=4',
+      );
+      // The flip the marker scheduled lands one frame later.
+      await tester.pump();
+      expect(
+        _shape(_rootNode(tester, 'Moving')),
+        'label=Moving tap=true button=true enabled=isTrue moves=4',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a run-time '
+        'activation toggle under a disabled base component re-flags the '
+        'pass node', (tester) async {
+      final handle = tester.ensureSemantics();
+      final tap = ValueNotifier<bool>(false);
+      await tester.pumpWidget(
+        _rootApp(
+          _RootList(
+            item: (id) => id == 2
+                ? _Tile(
+                    disabled: true,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: tap,
+                      builder: (context, canTap, _) => ContainerLayout(
+                        interaction: Interaction(
+                          onHover: (_) {},
+                          onTap: canTap ? _tapRow : null,
+                        ),
+                        child: const Text('Item 2'),
                       ),
                     ),
-            ),
+                  )
+                : _Tile(child: Text('Item $id')),
           ),
-        );
-        final handle = tester.ensureSemantics();
-        await tester.pump();
-        await tester.pump();
-        expect(
-          _shape(_rootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=true enabled=isFalse moves=4',
-        );
-        handle.dispose();
-      },
-    );
+        ),
+      );
+      expect(
+        _shape(_rootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=false enabled=isFalse moves=4',
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: final review I3 R1 mounted before '
-      'the screen reader turns on still joins once semantics turns on',
-      (tester) async {
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) =>
-                  StratumInkWell(onTap: _tapRow, child: Text('Item $id')),
-            ),
-          ),
-        );
-        final handle = tester.ensureSemantics();
-        await tester.pump();
-        await tester.pump();
-        expect(_shape(_rootNode(tester, 'Item 2')), _joined);
-        handle.dispose();
-      },
-    );
+      tap.value = true;
+      await tester.pump();
+      await tester.pump();
+      expect(
+        _shape(_liveRootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=true enabled=isFalse moves=4',
+      );
 
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: final review M1 an app GlobalKey '
-      'moving a root surface from one live item to another still joins',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final target = ValueNotifier<int>(2);
-        final movingKey = GlobalKey(debugLabel: 'm1 moving surface');
-        Widget moving() => KeyedSubtree(
-          key: movingKey,
-          child: const StratumInkWell(onTap: _tapRow, child: Text('Moving')),
-        );
-        Widget item(int id) => (id == 2 || id == 3)
-            ? ValueListenableBuilder<int>(
-                valueListenable: target,
-                builder: (context, current, _) =>
-                    id == current ? moving() : Text('Item $id'),
-              )
-            : Text('Item $id');
-        await tester.pumpWidget(_rootApp(_RootList(item: item)));
-        expect(
-          _shape(_rootNode(tester, 'Moving')),
-          'label=Moving tap=true button=true enabled=isTrue moves=4',
-        );
-
-        target.value = 3;
-        await tester.pump();
-        expect(
-          _shape(_rootNode(tester, 'Moving')),
-          'label=Moving tap=true button=true enabled=isTrue moves=4',
-        );
-        // The flip the marker scheduled lands one frame later (D4, D6(e)).
-        await tester.pump();
-        expect(
-          _shape(_rootNode(tester, 'Moving')),
-          'label=Moving tap=true button=true enabled=isTrue moves=4',
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr02/e11, fo06_03/inv81: final review M2 a run-time '
-      'activation toggle under a disabled base component re-flags the '
-      'pass node',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final tap = ValueNotifier<bool>(false);
-        await tester.pumpWidget(
-          _rootApp(
-            _RootList(
-              item: (id) => id == 2
-                  ? _Tile(
-                      disabled: true,
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: tap,
-                        builder: (context, canTap, _) => ContainerLayout(
-                          interaction: Interaction(
-                            onHover: (_) {},
-                            onTap: canTap ? _tapRow : null,
-                          ),
-                          child: const Text('Item 2'),
-                        ),
-                      ),
-                    )
-                  : _Tile(child: Text('Item $id')),
-            ),
-          ),
-        );
-        expect(
-          _shape(_rootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=false enabled=isFalse moves=4',
-        );
-
-        tap.value = true;
-        await tester.pump();
-        await tester.pump();
-        expect(
-          _shape(_liveRootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=true enabled=isFalse moves=4',
-        );
-
-        tap.value = false;
-        await tester.pump();
-        await tester.pump();
-        expect(
-          _shape(_liveRootNode(tester, 'Item 2')),
-          'label=Item 2 tap=false button=false enabled=isFalse moves=4',
-        );
-        handle.dispose();
-      },
-    );
+      tap.value = false;
+      await tester.pump();
+      await tester.pump();
+      expect(
+        _shape(_liveRootNode(tester, 'Item 2')),
+        'label=Item 2 tap=false button=false enabled=isFalse moves=4',
+      );
+      handle.dispose();
+    });
   });
 }
