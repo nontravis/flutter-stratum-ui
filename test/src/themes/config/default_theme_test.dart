@@ -5,6 +5,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'theme_fixtures.dart';
+
 /// The WCAG 1.4.11 contrast ratio between [a] and [b].
 double _contrast(Color a, Color b) {
   final luminanceA = a.computeLuminance();
@@ -13,24 +15,19 @@ double _contrast(Color a, Color b) {
       (math.min(luminanceA, luminanceB) + 0.05);
 }
 
-/// Counts the leaves of [node] outside `app` by kind: `alias` or `literal`,
-/// and each alias by its group: `palette`, `transparent`, or `color`.
-void _count(Object? node, Map<String, int> counts) {
+/// Adds every leaf of [node] outside `app` to [leaves].
+void _collectLeaves(Object? node, List<Object?> leaves) {
   if (node is! Map) {
-    final value = '$node';
-    if (value.startsWith('{')) {
-      counts.update('alias', (count) => count + 1, ifAbsent: () => 1);
-      final group = value.substring(1).split('.').first;
-      counts.update(group, (count) => count + 1, ifAbsent: () => 1);
-    } else {
-      counts.update('literal', (count) => count + 1, ifAbsent: () => 1);
-    }
+    leaves.add(node);
     return;
   }
   for (final MapEntry(:key, :value) in node.entries) {
-    if (key != 'app') _count(value, counts);
+    if (key != 'app') _collectLeaves(value, leaves);
   }
 }
+
+/// An alias `{...}` or a quoted hex color, `#RRGGBB` or `#RRGGBBAA`.
+final _aliasOrHex = RegExp(r'^(\{[^{}]+\}|#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?)$');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,16 +47,85 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(192));
-    expect(config.color.dark, hasLength(192));
-    expect(config.color.highContrastLight, hasLength(192));
-    expect(config.color.highContrastDark, hasLength(192));
-    expect(config.palette, hasLength(88));
+    expect(config.color.light, hasLength(328));
+    expect(config.color.dark, hasLength(328));
+    expect(config.color.highContrastLight, hasLength(328));
+    expect(config.color.highContrastDark, hasLength(328));
+    expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
       config.radius['sheet'],
       const StratumByWindowSize.all(StratumDimension.fixed(40)),
     );
+  });
+
+  test('the default theme keeps its schema version after the color export', () {
+    const kept = 'stratum-theme/v2.1.0';
+    final document = loadYaml(text) as YamlMap;
+
+    expect(document[r'$schema'], kept);
+    expect(StratumSchemaVersion.current.toString(), kept);
+  });
+
+  group('each key dropped from the default theme is refused at its path', () {
+    /// A `v2.1` layer file that sets only `color.<set>.<tokenPath>`.
+    String layerSetting(String set, String tokenPath) {
+      final segments = ['color', set, ...tokenPath.split('.')];
+      final lines = [
+        for (final (depth, segment) in segments.indexed)
+          '${'  ' * depth}$segment:',
+      ];
+      lines[lines.length - 1] += ' "#123456"';
+      return layerV21(lines.join('\n'));
+    }
+
+    // The whole `background.surface` group left, so its four keys are refused
+    // at the group, the first segment the default theme lacks.
+    const refusedPathOf = {
+      'background.surface.light': 'background.surface',
+      'background.surface.medium': 'background.surface',
+      'background.surface.strong': 'background.surface',
+      'background.surface.progress': 'background.surface',
+      'background.control.loading-1': 'background.control.loading-1',
+      'background.control.loading-2': 'background.control.loading-2',
+      'icon.default.tertiary-hover': 'icon.default.tertiary-hover',
+      'icon.default.tertiary-pressed': 'icon.default.tertiary-pressed',
+    };
+
+    for (final set in [
+      'light',
+      'dark',
+      'highContrastLight',
+      'highContrastDark',
+    ]) {
+      for (final MapEntry(key: tokenPath, value: refusedPath)
+          in refusedPathOf.entries) {
+        test('color.$set.$tokenPath', () {
+          final base = StratumThemeSource(
+            id: 'stratum-default',
+            folder: 'packages/flutter_stratum_ui/assets/themes/default',
+            yaml: text,
+          );
+          final source = StratumThemeSource(
+            id: 'layer',
+            folder: 'themes/layer',
+            yaml: layerSetting(set, tokenPath),
+          );
+
+          late final StratumThemeFormatException refusal;
+          try {
+            StratumThemeConfig.parse(base: base, layers: [source]);
+            fail('the layer loaded');
+          } on StratumThemeFormatException catch (exception) {
+            refusal = exception;
+          }
+
+          expect(refusal.errors, hasLength(1));
+          expect(refusal.errors.single.code, StratumThemeErrorCode.unknownKey);
+          expect(refusal.errors.single.path, 'color.$set.$refusedPath');
+        });
+      }
+    }
   });
 
   /// The value of [token] for each window size, watch first.
@@ -117,11 +183,11 @@ void main() {
   test(
     'resolves Figma values through palette, theme, and built-in aliases',
     () {
-      expect(config.color.light['brand.normal'], const Color(0xFF3B82F6));
-      expect(config.color.dark['brand.normal'], const Color(0xFF2563EB));
+      expect(config.color.light['brand.normal'], const Color(0xFF2B7FFF));
+      expect(config.color.dark['brand.normal'], const Color(0xFF155DFC));
       expect(
         config.color.light['button.primary.normal'],
-        const Color(0xFF3B82F6),
+        const Color(0xFF2B7FFF),
       );
       expect(
         config.color.light['state.hover-destructive'],
@@ -129,11 +195,11 @@ void main() {
       );
       expect(
         config.color.light['background.control.input-disabled'],
-        const Color(0x08000000),
+        const Color.from(alpha: 0.03, red: 0, green: 0, blue: 0),
       );
       expect(
         config.color.dark['background.default.surface-inverse'],
-        const Color(0x0FFFFFFF),
+        const Color(0xFFF5F6F7),
       );
     },
   );
@@ -150,8 +216,23 @@ void main() {
       Map.of(config.color.highContrastDark)..remove(ring),
       Map.of(config.color.dark)..remove(ring),
     );
-    expect(config.color.highContrastLight[ring], const Color(0xFF2563EB));
-    expect(config.color.highContrastDark[ring], const Color(0xFF60A5FA));
+    expect(config.color.highContrastLight[ring], config.palette['blue.600']);
+    expect(config.color.highContrastDark[ring], config.palette['blue.400']);
+  });
+
+  test('the high-contrast ring takes its palette shade in both sets', () {
+    final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
+
+    for (final MapEntry(:key, :value) in {
+      'highContrastLight': '{palette.blue.600}',
+      'highContrastDark': '{palette.blue.400}',
+    }.entries) {
+      final overlay = color[key] as YamlMap;
+      final border = overlay['border'] as YamlMap;
+      final subtle = border['subtle'] as YamlMap;
+
+      expect(subtle['blue'], value, reason: 'color.$key');
+    }
   });
 
   test('the focus ring holds 3:1 in both high-contrast sets and keeps its '
@@ -183,14 +264,14 @@ void main() {
         config.color.light[ring]!,
         config.color.light['background.default.normal']!,
       ),
-      closeTo(1.80, 0.01),
+      closeTo(1.81, 0.01),
     );
     expect(
       _contrast(
         config.color.dark[ring]!,
         config.color.dark['background.default.normal']!,
       ),
-      closeTo(2.03, 0.01),
+      closeTo(2.01, 0.01),
     );
   });
 
@@ -240,21 +321,17 @@ void main() {
     );
   });
 
-  test('the raw yaml holds its alias, literal, palette, transparent, and '
-      'color counts', () {
+  test('the raw yaml gives each color set 328 leaves, each an alias or a '
+      'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
-    final light = <String, int>{};
-    final dark = <String, int>{};
-    _count(color['light'], light);
-    _count(color['dark'], dark);
 
-    expect(light['alias'], 188);
-    expect(light['literal'], 4);
-    expect(dark['alias'], 192);
-    expect(dark['literal'], isNull);
-    expect((light['palette'] ?? 0) + (dark['palette'] ?? 0), 145);
-    expect((light['transparent'] ?? 0) + (dark['transparent'] ?? 0), 219);
-    expect((light['color'] ?? 0) + (dark['color'] ?? 0), 16);
+    for (final set in ['light', 'dark']) {
+      final leaves = <Object?>[];
+      _collectLeaves(color[set], leaves);
+
+      expect(leaves, hasLength(328), reason: 'color.$set');
+      expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
+    }
   });
 
   test('the animation group reads its durations, curves, and transitions', () {
@@ -345,7 +422,7 @@ void main() {
     final dark = config.color.dark['background.default.normal']!;
 
     expect(light, const Color(0xFFFFFFFF));
-    expect(dark, const Color(0xFF111827));
+    expect(dark, const Color(0xFF101828));
     expect(config.system, {
       'light': look(light),
       'dark': look(dark),
@@ -369,7 +446,7 @@ void main() {
       insideFocusedWidth: 2,
     );
 
-    expect(config.color.light['border.subtle.blue'], const Color(0xFF93C5FD));
+    expect(config.color.light['border.subtle.blue'], const Color(0xFF8EC5FF));
     expect(config.focus, {
       'light': look(config.color.light),
       'dark': look(config.color.dark),

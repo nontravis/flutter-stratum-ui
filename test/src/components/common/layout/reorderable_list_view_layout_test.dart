@@ -16935,7 +16935,7 @@ void main() {
       // palette.blue.600 in light, palette.blue.400 in dark.
       expect(
         ring,
-        isSameColorAs(dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB)),
+        isSameColorAs(dark ? const Color(0xFF51A2FF) : const Color(0xFF155DFC)),
       );
       expect(ringColor(tester), isSameColorAs(ring));
       final backgrounds = highContrast.background.defaults;

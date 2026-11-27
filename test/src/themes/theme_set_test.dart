@@ -36,6 +36,10 @@ StratumThemeSet _oceanSet() => StratumThemeSet.fromConfig(
   ),
 );
 
+/// Black at [alpha], as a built-in transparent step holds it.
+Color _black(double alpha) =>
+    Color.from(alpha: alpha, red: 0, green: 0, blue: 0);
+
 void main() {
   group('StratumThemeSet.fromConfig', () {
     test('the package default gives four data, light, dark, light, dark', () {
@@ -55,8 +59,8 @@ void main() {
     test('each data reads its set through the generated classes', () {
       final set = defaultThemeSet;
 
-      expect(set.light.color.brand.normal, const Color(0xFF3B82F6));
-      expect(set.dark!.color.brand.normal, const Color(0xFF2563EB));
+      expect(set.light.color.brand.normal, const Color(0xFF2B7FFF));
+      expect(set.dark!.color.brand.normal, const Color(0xFF155DFC));
       expect(
         set.light.color.state.hover,
         defaultThemeConfig.color.light['state.hover'],
@@ -73,7 +77,33 @@ void main() {
         set.light.palette.brand.c500,
         defaultThemeConfig.palette['brand.500'],
       );
-      expect(set.light.transparent.black.p3, const Color(0x08000000));
+      expect(set.light.transparent.black.p3, _black(0.03));
+    });
+
+    test('the default text.default.secondary holds black at alpha 0.5', () {
+      final color = defaultThemeConfig.color.light['text.default.secondary']!;
+
+      expect(color.a, 0.5);
+      expect([color.r, color.g, color.b], [0.0, 0.0, 0.0]);
+      expect(defaultThemeSet.light.color.text.defaults.secondary, color);
+    });
+
+    group('the built-in transparent steps hold alpha N / 100 exactly', () {
+      const tokens = StratumTransparentTokens.builtIn;
+      final steps = [
+        (1, tokens.black.p1, tokens.white.p1),
+        (25, tokens.black.p25, tokens.white.p25),
+        (50, tokens.black.p50, tokens.white.p50),
+        (90, tokens.black.p90, tokens.white.p90),
+      ];
+      for (final (step, black, white) in steps) {
+        test('p$step', () {
+          expect(black.a, step / 100);
+          expect([black.r, black.g, black.b], [0.0, 0.0, 0.0]);
+          expect(white.a, step / 100);
+          expect([white.r, white.g, white.b], [1.0, 1.0, 1.0]);
+        });
+      }
     });
 
     test('the high-contrast overlays keep the light and dark colors '
@@ -382,8 +412,8 @@ void main() {
         for (final shadow in data.shadow.level2) shadow.color,
       ];
 
-      expect(colorsOf(set.light), const [Color(0x1F000000), Color(0x26000000)]);
-      expect(colorsOf(set.dark!), const [Color(0x59000000), Color(0x73000000)]);
+      expect(colorsOf(set.light), [_black(0.12), _black(0.15)]);
+      expect(colorsOf(set.dark!), [_black(0.35), _black(0.45)]);
       expect(colorsOf(set.highContrastLight!), colorsOf(set.light));
       expect(colorsOf(set.highContrastDark!), colorsOf(set.dark!));
     });
@@ -416,11 +446,8 @@ void main() {
         set.highContrastDark!.shadow.level1[1].color,
         const Color(0xFFFF0000),
       );
-      expect(
-        set.highContrastDark!.shadow.level1[0].color,
-        const Color(0x59000000),
-      );
-      expect(set.dark!.shadow.level1[1].color, const Color(0x73000000));
+      expect(set.highContrastDark!.shadow.level1[0].color, _black(0.35));
+      expect(set.dark!.shadow.level1[1].color, _black(0.45));
     });
 
     test('an app theme that sets a level to '

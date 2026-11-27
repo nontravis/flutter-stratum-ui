@@ -5,6 +5,7 @@
 //   dart run tools/gen_theme_tokens.dart
 import 'dart:io';
 
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transparent.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:yaml/yaml.dart';
@@ -103,8 +104,12 @@ String generateThemeTokens(String yaml) {
     ..writeln(
       "import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';",
     )
-    ..writeln("import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';")
-    ..writeln("import 'package:flutter_stratum_ui/src/themes/constant/color.dart';")
+    ..writeln(
+      "import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';",
+    )
+    ..writeln(
+      "import 'package:flutter_stratum_ui/src/themes/constant/color.dart';",
+    )
     ..writeln(
       "import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';",
     )
@@ -114,7 +119,11 @@ String generateThemeTokens(String yaml) {
       'name.',
     )
     ..writeln('abstract interface class StratumColorEnumTokens {')
-    ..writeln('  /// The token named [color]; null when this group holds none.')
+    ..writeln('  /// The token [color] reads: the one of its own name, except')
+    ..writeln('  /// `red`, `green`, and `amber`, which read `negative`,')
+    ..writeln(
+      '  /// `positive`, and `warning`. Null when this group holds none.',
+    )
     ..writeln('  Color? operator [](ColorEnum color);')
     ..writeln('}');
   final light = _map(_map(root['color'], 'color')['light'], 'color.light')
@@ -292,11 +301,21 @@ Iterable<(String, String)> _colorEntries(
   }
 }
 
+/// The semantic color key each [ColorEnum] hue reads instead of a key of its
+/// own name; the Figma `red`, `green`, and `amber` variants bind to these.
+const _semanticKeyOf = {
+  'red': 'negative',
+  'green': 'positive',
+  'amber': 'warning',
+};
+
+String _keyOf(ColorEnum color) => _semanticKeyOf[color.name] ?? color.name;
+
 /// The `operator []` of a `<group>.color` class: one case per
-/// [ColorEnum] value, in enum order, whose
-/// name is the Dart name of a color of [node]; null for every other name.
-/// A semantic key such as `negative` is no [ColorEnum] name, so it never
-/// matches.
+/// [ColorEnum] value, in enum order, whose key is a color of [node]; null for
+/// every other value.
+/// `red`, `green`, and `amber` match the `negative`, `positive`, and
+/// `warning` keys; each other value matches the key of its own name.
 void _colorEnumLookup(
   StringBuffer out,
   Map<String, Object?> node,
@@ -308,7 +327,7 @@ void _colorEnumLookup(
   };
   final held = [
     for (final color in ColorEnum.values)
-      if (colors.contains(color.name)) color.name,
+      if (colors.contains(_keyOf(color))) (color.name, _keyOf(color)),
   ];
   out
     ..writeln()
@@ -318,8 +337,8 @@ void _colorEnumLookup(
     return;
   }
   out.writeln('  Color? operator [](ColorEnum color) => switch (color) {');
-  for (final name in held) {
-    out.writeln('    ColorEnum.$name => $name,');
+  for (final (hue, key) in held) {
+    out.writeln('    ColorEnum.$hue => $key,');
   }
   if (held.length < ColorEnum.values.length) out.writeln('    _ => null,');
   out.writeln('  };');
@@ -408,7 +427,7 @@ void _transparent(StringBuffer out) {
     out.writeln('    $name: StratumTransparentRamp._(');
     for (final MapEntry(key: step, value: stepName) in stepNames.entries) {
       out.writeln(
-        '      $stepName: Color(${_argb(transparentColors[key]![step]!)}),',
+        '      $stepName: ${_colorFrom(transparentColors[key]![step]!)},',
       );
     }
     out.writeln('    ),');
@@ -442,10 +461,10 @@ void _transparent(StringBuffer out) {
   out.writeln('}');
 }
 
-/// `#RRGGBBAA` as the Dart literal `0xAARRGGBB`.
-String _argb(String hex) => '0x${hex.substring(7, 9)}${hex.substring(1, 7)}'
-    .toUpperCase()
-    .replaceFirst('0X', '0x');
+/// [color] as the Dart expression `Color.from(...)`, its alpha as written.
+String _colorFrom(PlainColor color) =>
+    'Color.from(alpha: ${color.alpha}, red: ${color.red / 255}, '
+    'green: ${color.green / 255}, blue: ${color.blue / 255})';
 
 void _dimensions(StringBuffer out, String group, Iterable<String> keys) {
   final className =

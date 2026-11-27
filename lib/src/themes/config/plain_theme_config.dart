@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -7,7 +8,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
 
 /// Stage 5's result: the data of
-/// `StratumThemeConfig` with each color an ARGB int, each per-window-size
+/// `StratumThemeConfig` with each color a [PlainColor], each per-window-size
 /// value keyed by window size name, and each type's weight a number, so
 /// stages 1 to 5 run in the Dart VM. `convertThemeConfig` builds the public
 /// type from it. Internal: not exported.
@@ -41,8 +42,8 @@ final class PlainThemeConfig {
   final Map<String, PlainByWindowSize<StratumDimension>> radius;
   final Map<String, PlainByWindowSize<StratumDimension>> layouts;
 
-  /// Every shade by its path under `palette`, as `0xAARRGGBB`.
-  final Map<String, int> palette;
+  /// Every shade by its path under `palette`.
+  final Map<String, PlainColor> palette;
   final PlainColorSets color;
   final PlainTypography typography;
   final StratumAnimationConfig animation;
@@ -60,11 +61,11 @@ final class PlainThemeConfig {
   final Map<String, double> blur;
 
   /// The four `system` sets by set name, each key to its plain value: an
-  /// icons name, a boolean, or a color as `0xAARRGGBB`.
+  /// icons name, a boolean, or a [PlainColor].
   final Map<String, Map<String, Object>> system;
 
   /// The four `focus` sets by set name, each key of `focusKeys` to its plain
-  /// value: a color as `0xAARRGGBB` or a width or gap in logical pixels; a
+  /// value: a [PlainColor] or a width or gap in logical pixels; a
   /// key whose value failed is missing.
   final Map<String, Map<String, Object>> focus;
 
@@ -81,8 +82,8 @@ final class PlainThemeConfig {
   final Map<String, Object?> extensions;
 }
 
-/// The four color sets of a theme as stage 5 reads them, each color as
-/// `0xAARRGGBB`. Internal: not exported.
+/// The four color sets of a theme as stage 5 reads them, each color a
+/// [PlainColor]. Internal: not exported.
 final class PlainColorSets {
   const new({
     required this.light,
@@ -91,8 +92,8 @@ final class PlainColorSets {
     required this.highContrastDark,
   });
 
-  final Map<String, int> light;
-  final Map<String, int> dark;
-  final Map<String, int> highContrastLight;
-  final Map<String, int> highContrastDark;
+  final Map<String, PlainColor> light;
+  final Map<String, PlainColor> dark;
+  final Map<String, PlainColor> highContrastLight;
+  final Map<String, PlainColor> highContrastDark;
 }

@@ -18,7 +18,7 @@ mixin _$StratumThemeConfig {
  String get name;/// Each slot that names an asset (`splash-screen`, `loading`); an empty
 /// slot has no entry.
  Map<String, StratumThemeAsset> get assets; Map<String, StratumByWindowSize<StratumDimension>> get space; Map<String, StratumByWindowSize<StratumDimension>> get radius; Map<String, StratumByWindowSize<StratumDimension>> get layouts;/// Every shade by its path under `palette`: `brand.500`,
-/// `app.<ramp>.<shade>`. 88 entries for the package default.
+/// `app.<ramp>.<shade>`. 297 entries for the package default.
  Map<String, Color> get palette; StratumColorSets get color; StratumTypography get typography;/// The merged `animation` group.
  StratumAnimationConfig get animation;/// The merged `opacity` group: `disabled`, the opacity of a disabled
 /// component, and `scrim`, a modal layout's background
@@ -193,10 +193,10 @@ class _StratumThemeConfig implements StratumThemeConfig {
 }
 
 /// Every shade by its path under `palette`: `brand.500`,
-/// `app.<ramp>.<shade>`. 88 entries for the package default.
+/// `app.<ramp>.<shade>`. 297 entries for the package default.
  final  Map<String, Color> _palette;
 /// Every shade by its path under `palette`: `brand.500`,
-/// `app.<ramp>.<shade>`. 88 entries for the package default.
+/// `app.<ramp>.<shade>`. 297 entries for the package default.
 @override Map<String, Color> get palette {
   if (_palette is EqualUnmodifiableMapView) return _palette;
   // ignore: implicit_dynamic_type
@@ -418,7 +418,7 @@ $StratumAnimationConfigCopyWith<$Res> get animation {
 /// @nodoc
 mixin _$StratumColorSets {
 
-/// 192 entries for the package default.
+/// 328 entries for the package default.
  Map<String, Color> get light; Map<String, Color> get dark;/// Always full: [light] with the `highContrastLight` overlay applied.
  Map<String, Color> get highContrastLight;/// Always full: [dark] with the `highContrastDark` overlay applied.
  Map<String, Color> get highContrastDark;
@@ -495,9 +495,9 @@ class _StratumColorSets implements StratumColorSets {
   const _StratumColorSets({required  Map<String, Color> light, required  Map<String, Color> dark, required  Map<String, Color> highContrastLight, required  Map<String, Color> highContrastDark}): _light = light,_dark = dark,_highContrastLight = highContrastLight,_highContrastDark = highContrastDark;
   
 
-/// 192 entries for the package default.
+/// 328 entries for the package default.
  final  Map<String, Color> _light;
-/// 192 entries for the package default.
+/// 328 entries for the package default.
 @override Map<String, Color> get light {
   if (_light is EqualUnmodifiableMapView) return _light;
   // ignore: implicit_dynamic_type

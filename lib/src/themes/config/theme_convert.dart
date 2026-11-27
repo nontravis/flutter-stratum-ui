@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/focus_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
@@ -105,10 +106,10 @@ SystemStyle convertSystemLook(Map<String, Object> plain) => SystemStyle(
 StratumFocusTokens? convertFocusLook(Map<String, Object> plain) {
   if (!focusKeys.every(plain.containsKey)) return null;
   return StratumFocusTokens(
-    outsideColor: Color(plain['outside.color']! as int),
+    outsideColor: convertColor(plain['outside.color']! as PlainColor),
     outsideWidth: plain['outside.width']! as double,
     outsideGap: plain['outside.gap']! as double,
-    insideColor: Color(plain['inside.color']! as int),
+    insideColor: convertColor(plain['inside.color']! as PlainColor),
     insideHoveredWidth: plain['inside.width.hovered']! as double,
     insideFocusedWidth: plain['inside.width.focused']! as double,
   );
@@ -117,11 +118,22 @@ StratumFocusTokens? convertFocusLook(Map<String, Object> plain) {
 SystemBarIcons? _icons(Object? name) =>
     name == null ? null : SystemBarIcons.values.byName(name as String);
 
-Color? _color(Object? argb) => argb == null ? null : Color(argb as int);
+Color? _color(Object? plain) =>
+    plain == null ? null : convertColor(plain as PlainColor);
 
-Map<String, Color> _colors(Map<String, int> argb) => frozenMap({
-  for (final MapEntry(:key, :value) in argb.entries) key: Color(value),
+Map<String, Color> _colors(Map<String, PlainColor> plain) => frozenMap({
+  for (final MapEntry(:key, :value) in plain.entries) key: convertColor(value),
 });
+
+/// [plain] as an sRGB [Color] at its exact alpha: a hex color reads as
+/// `Color(0xAARRGGBB)` does, and a built-in transparent step holds
+/// its alpha as `N / 100`.
+Color convertColor(PlainColor plain) => Color.from(
+  alpha: plain.alpha,
+  red: plain.red / 255,
+  green: plain.green / 255,
+  blue: plain.blue / 255,
+);
 
 /// The `BoxShadow` of one shadow [layer]
 /// (`StratumShadowTokens`): its offset and spread as written, its blur by

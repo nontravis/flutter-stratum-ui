@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/display/icons.stories.dart';
@@ -9,6 +11,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+import 'package:yaml/yaml.dart';
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
@@ -421,14 +424,25 @@ void main() {
     );
   });
 
-  test('the color knob offers every icon color token of the theme', () async {
-    final themes = await loadDefaultThemeSet();
+  test('the color knob offers every icon color token of the theme file', () {
+    final document = loadYaml(
+      File('../assets/themes/default/theme.yaml').readAsStringSync(),
+    );
 
-    for (final colors in [themes.light.color, themes.dark!.color]) {
-      expect(iconColorKeys, [
-        for (final key in colors.byName.keys)
-          if (key.startsWith('icon.')) key,
-      ]);
+    for (final set in ['light', 'dark']) {
+      final keys = <String>[];
+      void collect(String path, Object? node) {
+        if (node is YamlMap) {
+          for (final MapEntry(:key, :value) in node.entries) {
+            collect(path.isEmpty ? '$key' : '$path.$key', value);
+          }
+        } else if (path.startsWith('icon.')) {
+          keys.add(path);
+        }
+      }
+
+      collect('', (document['color'] as YamlMap)[set]);
+      expect(iconColorKeys, unorderedEquals(keys), reason: 'color.$set');
     }
   });
 

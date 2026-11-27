@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/escape_text.dart';
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:yaml/yaml.dart';
@@ -261,8 +262,12 @@ final class ThemeReader {
     final StratumDimension dimension;
     try {
       dimension = StratumDimension.parse(value);
-    } on FormatException catch (error) {
-      report(StratumThemeErrorCode.expectedDimension, path, error.message);
+    } on FormatException {
+      report(
+        StratumThemeErrorCode.expectedDimension,
+        path,
+        'expected a number or "N%", got ${show(value)}',
+      );
       return null;
     }
     if (!percent && dimension is PercentDimension) {
@@ -287,7 +292,7 @@ final class ThemeReader {
   /// [value] read by [parseColor]; reports `required` for null and
   /// `expected_color` for anything else that does not parse, naming
   /// [alias] when the value came through one.
-  int? color(Object? value, String path, {String? alias}) {
+  PlainColor? color(Object? value, String path, {String? alias}) {
     if (value == null) {
       report(StratumThemeErrorCode.required, path, 'required');
       return null;
@@ -304,15 +309,17 @@ final class ThemeReader {
     return color;
   }
 
-  /// A quoted `"#RRGGBB"` or `"#RRGGBBAA"` in either case, alpha last, as
-  /// `0xAARRGGBB`; null for anything else.
-  static int? parseColor(Object? value) {
+  /// A quoted `"#RRGGBB"` or `"#RRGGBBAA"` in either case, alpha last, as a
+  /// [PlainColor]; a [PlainColor] a built-in step resolved to, unchanged;
+  /// null for anything else.
+  static PlainColor? parseColor(Object? value) {
+    if (value is PlainColor) return value;
     if (value is! String) return null;
     final match = _hex.firstMatch(value);
     if (match == null) return null;
     final rgb = int.parse(match[1]!, radix: 16);
     final alpha = match[2] == null ? 0xFF : int.parse(match[2]!, radix: 16);
-    return alpha << 24 | rgb;
+    return PlainColor.argb(alpha << 24 | rgb);
   }
 
   /// [value] read by [StratumDimension.parse] when it [fitsLength], or null
@@ -327,9 +334,12 @@ final class ThemeReader {
   }
 
   /// [value] as an error message shows it, escaped by the zip text rule: a
-  /// string in double quotes.
-  static String show(Object? value) =>
-      value is String ? '"${escapeZipText(value)}"' : escapeZipText('$value');
+  /// string in double quotes, a [PlainColor] as its quoted `#RRGGBBAA`.
+  static String show(Object? value) => switch (value) {
+    String() => '"${escapeZipText(value)}"',
+    PlainColor() => '"${value.hex}"',
+    _ => escapeZipText('$value'),
+  };
 
   int _ancestorSource(String path) {
     var current = path;

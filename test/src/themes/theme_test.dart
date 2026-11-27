@@ -195,7 +195,7 @@ void main() {
 
     expect(theme.space.md, 16);
     expect(theme.radius.sm, 8);
-    expect(theme.color.brand.normal, const Color(0xFF3B82F6));
+    expect(theme.color.brand.normal, const Color(0xFF2B7FFF));
     expect(theme.typography.fonts['inter']?.family, 'Inter');
   });
 

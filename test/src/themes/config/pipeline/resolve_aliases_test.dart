@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/merge.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/resolve_aliases.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transparent.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,16 +126,28 @@ extensions:
   });
 
   group('resolveThemeAliases built-in transparent steps', () {
-    test("hold Figma's 64 values byte for byte", () {
-      expect(transparentColors.keys, ['black', 'white']);
-      expect(transparentColors['black'], {
-        for (final MapEntry(key: step, value: alpha) in _figmaAlphas.entries)
-          step: '#000000$alpha',
-      });
-      expect(transparentColors['white'], {
-        for (final MapEntry(key: step, value: alpha) in _figmaAlphas.entries)
-          step: '#FFFFFF$alpha',
-      });
+    test("hold Figma's 64 steps at alpha N / 100, which rounds to Figma's "
+        'alpha byte', () {
+      const rgbs = {'black': 0x000000, 'white': 0xFFFFFF};
+      expect(transparentColors.keys, rgbs.keys);
+      for (final MapEntry(key: ramp, value: rgb) in rgbs.entries) {
+        final steps = transparentColors[ramp]!;
+        expect(steps.keys, _figmaAlphas.keys);
+        final prefix =
+            '#${rgb.toRadixString(16).toUpperCase().padLeft(6, '0')}';
+        for (final MapEntry(key: step, value: byte) in _figmaAlphas.entries) {
+          expect(
+            steps[step],
+            PlainColor.rgbAlpha(rgb, int.parse(step) / 100),
+            reason: 'transparent.$ramp.$step',
+          );
+          expect(
+            steps[step]!.hex,
+            '$prefix$byte',
+            reason: 'transparent.$ramp.$step',
+          );
+        }
+      }
     });
 
     test('resolve as alias targets', () {
@@ -144,14 +157,17 @@ extensions:
         ),
       ]);
 
-      expect(_at(resolved.tree, 'color.light.brand.hover'), '#000000B2');
+      expect(
+        _at(resolved.tree, 'color.light.brand.hover'),
+        const PlainColor.rgbAlpha(0x000000, 0.7),
+      );
       expect(
         _at(resolved.tree, 'color.light.background.control.input-disabled'),
-        '#00000008',
+        const PlainColor.rgbAlpha(0x000000, 0.03),
       );
       expect(
         _at(resolved.tree, 'color.dark.background.control.input-disabled'),
-        '#FFFFFF08',
+        const PlainColor.rgbAlpha(0xFFFFFF, 0.03),
       );
     });
 
@@ -168,16 +184,20 @@ color:
       hover: "{color.dark.transparent.0}"'''),
       ]);
 
-      expect(_at(resolved.tree, 'color.light.brand.normal'), '#FFFFFF00');
+      const clearWhite = PlainColor.rgbAlpha(0xFFFFFF, 0);
+      expect(_at(resolved.tree, 'color.light.brand.normal'), clearWhite);
       expect(resolved.chains['color.light.brand.normal'], [
         'transparent.white.0',
       ]);
-      expect(_at(resolved.tree, 'color.light.brand.hover'), '#FFFFFF00');
+      expect(_at(resolved.tree, 'color.light.brand.hover'), clearWhite);
       expect(resolved.chains['color.light.brand.hover'], [
         'color.light.transparent.0',
         'transparent.white.0',
       ]);
-      expect(_at(resolved.tree, 'color.dark.brand.hover'), '#00000000');
+      expect(
+        _at(resolved.tree, 'color.dark.brand.hover'),
+        const PlainColor.rgbAlpha(0x000000, 0),
+      );
     });
   });
 

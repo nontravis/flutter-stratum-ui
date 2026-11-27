@@ -25,7 +25,8 @@
 
 - **Named colors** — a component of your own on `StratumStatelessWidget` or `StratumStatefulWidget` maps its `color`
   prop with `resolveColor(context, (colors) => colors.icon.color, fallback)`: the token of that name in the group
-  you pick (`background.color`, `border.color`, `icon.color`, or `text.color`), else `fallback` when `color` is null
+  you pick (`background.color`, `border.color`, `icon.color`, or `text.color`; `red`, `green`, and `amber` read the
+  group's `negative`, `positive`, and `warning` tokens), else `fallback` when `color` is null
   or the group has no token of that name. Read a group by name yourself with
   `StratumTheme.of(context).color.icon.color[ColorEnum.blue]`, which gives null for a name the group lacks; a token
   the package's default theme gains joins the lookup in the next package release; an app's own theme can only

@@ -118,6 +118,18 @@ class _StackRouterDelegate extends RouterDelegate<Object>
 void main() {
   setUp(ThemeFontLoader.reset);
 
+  test('the no-splash backgrounds equal the default theme page background '
+      'in each set', () {
+    expect(
+      StratumApplication.noSplashLightBackground,
+      defaultThemeConfig.color.light['background.default.normal'],
+    );
+    expect(
+      StratumApplication.noSplashDarkBackground,
+      defaultThemeConfig.color.dark['background.default.normal'],
+    );
+  });
+
   // The wrapper owns no node, so only the screen reader row has a test below
   // ("the wrapper adds no node"). Every other accessibility row has nothing to
   // prove here: the wrapper holds no focusable node, gesture, animation, text,

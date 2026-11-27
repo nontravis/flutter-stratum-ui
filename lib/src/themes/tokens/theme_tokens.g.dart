@@ -10,7 +10,9 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 /// A `<group>.color` group that gives its token for a [ColorEnum] name.
 abstract interface class StratumColorEnumTokens {
-  /// The token named [color]; null when this group holds none.
+  /// The token [color] reads: the one of its own name, except
+  /// `red`, `green`, and `amber`, which read `negative`,
+  /// `positive`, and `warning`. Null when this group holds none.
   Color? operator [](ColorEnum color);
 }
 
@@ -66,73 +68,150 @@ final class StratumColorTokens {
   late final Map<String, Color> byName = Map.unmodifiable({
     'background.color.blue': background.color.blue,
     'background.color.brand': background.color.brand,
+    'background.color.cyan': background.color.cyan,
+    'background.color.emerald': background.color.emerald,
+    'background.color.fuchsia': background.color.fuchsia,
     'background.color.gray': background.color.gray,
+    'background.color.indigo': background.color.indigo,
+    'background.color.lime': background.color.lime,
     'background.color.negative': background.color.negative,
+    'background.color.orange': background.color.orange,
+    'background.color.pink': background.color.pink,
     'background.color.positive': background.color.positive,
+    'background.color.purple': background.color.purple,
+    'background.color.rose': background.color.rose,
+    'background.color.sky': background.color.sky,
     'background.color.teal': background.color.teal,
     'background.color.violet': background.color.violet,
     'background.color.warning': background.color.warning,
+    'background.color.yellow': background.color.yellow,
     'background.control.input': background.control.input,
     'background.control.input-disabled': background.control.inputDisabled,
     'background.control.input-outlined': background.control.inputOutlined,
     'background.control.input-shaded': background.control.inputShaded,
-    'background.control.loading-1': background.control.loading1,
-    'background.control.loading-2': background.control.loading2,
     'background.control.popover': background.control.popover,
     'background.control.popover-inverse': background.control.popoverInverse,
+    'background.control.progress': background.control.progress,
+    'background.control.skeleton-loading-1': background.control.skeletonLoading1,
+    'background.control.skeloton-loading-2': background.control.skelotonLoading2,
     'background.control.tab': background.control.tab,
     'background.control.tooltip': background.control.tooltip,
     'background.default.normal': background.defaults.normal,
     'background.default.normal-inverse': background.defaults.normalInverse,
     'background.default.surface': background.defaults.surface,
     'background.default.surface-inverse': background.defaults.surfaceInverse,
+    'background.default.surface-light': background.defaults.surfaceLight,
+    'background.default.surface-light-inverse': background.defaults.surfaceLightInverse,
+    'background.default.surface-strong': background.defaults.surfaceStrong,
+    'background.default.surface-strong-inverse': background.defaults.surfaceStrongInverse,
     'background.muted.blue': background.muted.blue,
     'background.muted.brand': background.muted.brand,
+    'background.muted.cyan': background.muted.cyan,
+    'background.muted.emerald': background.muted.emerald,
+    'background.muted.fuchsia': background.muted.fuchsia,
     'background.muted.gray': background.muted.gray,
+    'background.muted.indigo': background.muted.indigo,
+    'background.muted.lime': background.muted.lime,
     'background.muted.negative': background.muted.negative,
+    'background.muted.orange': background.muted.orange,
+    'background.muted.pink': background.muted.pink,
     'background.muted.positive': background.muted.positive,
+    'background.muted.purple': background.muted.purple,
+    'background.muted.rose': background.muted.rose,
+    'background.muted.sky': background.muted.sky,
     'background.muted.teal': background.muted.teal,
     'background.muted.violet': background.muted.violet,
     'background.muted.warning': background.muted.warning,
+    'background.muted.yellow': background.muted.yellow,
     'background.subtle.blue': background.subtle.blue,
     'background.subtle.brand': background.subtle.brand,
+    'background.subtle.cyan': background.subtle.cyan,
+    'background.subtle.emerald': background.subtle.emerald,
+    'background.subtle.fuchsia': background.subtle.fuchsia,
     'background.subtle.gray': background.subtle.gray,
+    'background.subtle.indigo': background.subtle.indigo,
+    'background.subtle.lime': background.subtle.lime,
     'background.subtle.negative': background.subtle.negative,
+    'background.subtle.orange': background.subtle.orange,
+    'background.subtle.pink': background.subtle.pink,
     'background.subtle.positive': background.subtle.positive,
+    'background.subtle.purple': background.subtle.purple,
+    'background.subtle.rose': background.subtle.rose,
+    'background.subtle.sky': background.subtle.sky,
     'background.subtle.teal': background.subtle.teal,
     'background.subtle.violet': background.subtle.violet,
     'background.subtle.warning': background.subtle.warning,
-    'background.surface.light': background.surface.light,
-    'background.surface.medium': background.surface.medium,
-    'background.surface.progress': background.surface.progress,
-    'background.surface.strong': background.surface.strong,
+    'background.subtle.yellow': background.subtle.yellow,
     'border.color.black': border.color.black,
     'border.color.blue': border.color.blue,
     'border.color.brand': border.color.brand,
+    'border.color.cyan': border.color.cyan,
+    'border.color.emerald': border.color.emerald,
+    'border.color.fuchsia': border.color.fuchsia,
     'border.color.gray': border.color.gray,
+    'border.color.indigo': border.color.indigo,
+    'border.color.lime': border.color.lime,
     'border.color.negative': border.color.negative,
+    'border.color.orange': border.color.orange,
+    'border.color.pink': border.color.pink,
     'border.color.positive': border.color.positive,
+    'border.color.purple': border.color.purple,
+    'border.color.rose': border.color.rose,
+    'border.color.sky': border.color.sky,
     'border.color.teal': border.color.teal,
     'border.color.violet': border.color.violet,
     'border.color.warning': border.color.warning,
     'border.color.white': border.color.white,
+    'border.color.yellow': border.color.yellow,
     'border.control.destructive': border.control.destructive,
     'border.control.shaded': border.control.shaded,
+    'border.control.shaded-on-color': border.control.shadedOnColor,
     'border.control.solid': border.control.solid,
+    'border.control.solid-on-color': border.control.solidOnColor,
     'border.default.active': border.defaults.active,
     'border.default.contrast': border.defaults.contrast,
     'border.default.hover': border.defaults.hover,
     'border.default.inverse': border.defaults.inverse,
     'border.default.normal': border.defaults.normal,
     'border.default.on-color': border.defaults.onColor,
+    'border.muted.blue': border.muted.blue,
+    'border.muted.brand': border.muted.brand,
+    'border.muted.cyan': border.muted.cyan,
+    'border.muted.emerald': border.muted.emerald,
+    'border.muted.fuchsia': border.muted.fuchsia,
+    'border.muted.gray': border.muted.gray,
+    'border.muted.indigo': border.muted.indigo,
+    'border.muted.lime': border.muted.lime,
+    'border.muted.negative': border.muted.negative,
+    'border.muted.orange': border.muted.orange,
+    'border.muted.pink': border.muted.pink,
+    'border.muted.positive': border.muted.positive,
+    'border.muted.purple': border.muted.purple,
+    'border.muted.rose': border.muted.rose,
+    'border.muted.sky': border.muted.sky,
+    'border.muted.teal': border.muted.teal,
+    'border.muted.violet': border.muted.violet,
+    'border.muted.warning': border.muted.warning,
+    'border.muted.yellow': border.muted.yellow,
     'border.subtle.blue': border.subtle.blue,
     'border.subtle.brand': border.subtle.brand,
+    'border.subtle.cyan': border.subtle.cyan,
+    'border.subtle.emerald': border.subtle.emerald,
+    'border.subtle.fuchsia': border.subtle.fuchsia,
     'border.subtle.gray': border.subtle.gray,
+    'border.subtle.indigo': border.subtle.indigo,
+    'border.subtle.lime': border.subtle.lime,
     'border.subtle.negative': border.subtle.negative,
+    'border.subtle.orange': border.subtle.orange,
+    'border.subtle.pink': border.subtle.pink,
     'border.subtle.positive': border.subtle.positive,
+    'border.subtle.purple': border.subtle.purple,
+    'border.subtle.rose': border.subtle.rose,
+    'border.subtle.sky': border.subtle.sky,
     'border.subtle.teal': border.subtle.teal,
     'border.subtle.violet': border.subtle.violet,
     'border.subtle.warning': border.subtle.warning,
+    'border.subtle.yellow': border.subtle.yellow,
     'brand.active': brand.active,
     'brand.hover': brand.hover,
     'brand.icon': brand.icon,
@@ -154,19 +233,48 @@ final class StratumColorTokens {
     'button.shaded.normal': button.shaded.normal,
     'icon.color.blue': icon.color.blue,
     'icon.color.brand': icon.color.brand,
+    'icon.color.cyan': icon.color.cyan,
+    'icon.color.emerald': icon.color.emerald,
+    'icon.color.fuchsia': icon.color.fuchsia,
+    'icon.color.gray': icon.color.gray,
+    'icon.color.indigo': icon.color.indigo,
+    'icon.color.lime': icon.color.lime,
     'icon.color.negative': icon.color.negative,
     'icon.color.negative-on-color': icon.color.negativeOnColor,
+    'icon.color.orange': icon.color.orange,
+    'icon.color.pink': icon.color.pink,
     'icon.color.positive': icon.color.positive,
+    'icon.color.purple': icon.color.purple,
+    'icon.color.rose': icon.color.rose,
+    'icon.color.sky': icon.color.sky,
     'icon.color.teal': icon.color.teal,
     'icon.color.violet': icon.color.violet,
     'icon.color.warning': icon.color.warning,
+    'icon.color.yellow': icon.color.yellow,
     'icon.default.primary': icon.defaults.primary,
     'icon.default.primary-inverse': icon.defaults.primaryInverse,
     'icon.default.primary-on-color': icon.defaults.primaryOnColor,
     'icon.default.secondary': icon.defaults.secondary,
     'icon.default.tertiary': icon.defaults.tertiary,
-    'icon.default.tertiary-hover': icon.defaults.tertiaryHover,
-    'icon.default.tertiary-pressed': icon.defaults.tertiaryPressed,
+    'icon.on-color.amber': icon.onColor.amber,
+    'icon.on-color.blue': icon.onColor.blue,
+    'icon.on-color.brand': icon.onColor.brand,
+    'icon.on-color.cyan': icon.onColor.cyan,
+    'icon.on-color.emerald': icon.onColor.emerald,
+    'icon.on-color.fuchsia': icon.onColor.fuchsia,
+    'icon.on-color.gray': icon.onColor.gray,
+    'icon.on-color.green': icon.onColor.green,
+    'icon.on-color.indigo': icon.onColor.indigo,
+    'icon.on-color.lime': icon.onColor.lime,
+    'icon.on-color.orange': icon.onColor.orange,
+    'icon.on-color.pink': icon.onColor.pink,
+    'icon.on-color.purple': icon.onColor.purple,
+    'icon.on-color.red': icon.onColor.red,
+    'icon.on-color.rose': icon.onColor.rose,
+    'icon.on-color.sky': icon.onColor.sky,
+    'icon.on-color.teal': icon.onColor.teal,
+    'icon.on-color.violet': icon.onColor.violet,
+    'icon.on-color.yellow': icon.onColor.yellow,
     'misc.highlight': misc.highlight,
     'misc.rating-emoji-parts': misc.ratingEmojiParts,
     'misc.scrollbar': misc.scrollbar,
@@ -189,12 +297,23 @@ final class StratumColorTokens {
     'state.press-strong': state.pressStrong,
     'text.color.blue': text.color.blue,
     'text.color.brand': text.color.brand,
+    'text.color.cyan': text.color.cyan,
+    'text.color.emerald': text.color.emerald,
+    'text.color.fuchsia': text.color.fuchsia,
+    'text.color.indigo': text.color.indigo,
+    'text.color.lime': text.color.lime,
     'text.color.negative': text.color.negative,
     'text.color.negative-on-color': text.color.negativeOnColor,
+    'text.color.orange': text.color.orange,
+    'text.color.pink': text.color.pink,
     'text.color.positive': text.color.positive,
+    'text.color.purple': text.color.purple,
+    'text.color.rose': text.color.rose,
+    'text.color.sky': text.color.sky,
     'text.color.teal': text.color.teal,
     'text.color.violet': text.color.violet,
     'text.color.warning': text.color.warning,
+    'text.color.yellow': text.color.yellow,
     'text.default.primary': text.defaults.primary,
     'text.default.primary-inverse': text.defaults.primaryInverse,
     'text.default.primary-on-color': text.defaults.primaryOnColor,
@@ -202,6 +321,25 @@ final class StratumColorTokens {
     'text.default.secondary-inverse': text.defaults.secondaryInverse,
     'text.default.tertiary': text.defaults.tertiary,
     'text.default.tertiary-inverse': text.defaults.tertiaryInverse,
+    'text.on-color.amber': text.onColor.amber,
+    'text.on-color.blue': text.onColor.blue,
+    'text.on-color.brand': text.onColor.brand,
+    'text.on-color.cyan': text.onColor.cyan,
+    'text.on-color.emerald': text.onColor.emerald,
+    'text.on-color.fuchsia': text.onColor.fuchsia,
+    'text.on-color.gray': text.onColor.gray,
+    'text.on-color.green': text.onColor.green,
+    'text.on-color.indigo': text.onColor.indigo,
+    'text.on-color.lime': text.onColor.lime,
+    'text.on-color.orange': text.onColor.orange,
+    'text.on-color.pink': text.onColor.pink,
+    'text.on-color.purple': text.onColor.purple,
+    'text.on-color.red': text.onColor.red,
+    'text.on-color.rose': text.onColor.rose,
+    'text.on-color.sky': text.onColor.sky,
+    'text.on-color.teal': text.onColor.teal,
+    'text.on-color.violet': text.onColor.violet,
+    'text.on-color.yellow': text.onColor.yellow,
     'transparent.0': transparent.p0,
     'transparent.0-inverse': transparent.p0Inverse,
     'transparent.1': transparent.p1,
@@ -266,8 +404,7 @@ final class StratumColorBackgroundTokens {
       control = StratumColorBackgroundControlTokens._(colors),
       defaults = StratumColorBackgroundDefaultsTokens._(colors),
       muted = StratumColorBackgroundMutedTokens._(colors),
-      subtle = StratumColorBackgroundSubtleTokens._(colors),
-      surface = StratumColorBackgroundSurfaceTokens._(colors);
+      subtle = StratumColorBackgroundSubtleTokens._(colors);
 
   /// `background.color`
   final StratumColorBackgroundColorTokens color;
@@ -283,9 +420,6 @@ final class StratumColorBackgroundTokens {
 
   /// `background.subtle`
   final StratumColorBackgroundSubtleTokens subtle;
-
-  /// `background.surface`
-  final StratumColorBackgroundSurfaceTokens surface;
 }
 
 /// The `background.color` group of each color set.
@@ -293,12 +427,23 @@ final class StratumColorBackgroundColorTokens implements StratumColorEnumTokens 
   StratumColorBackgroundColorTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'background.color.blue'),
       brand = _color(colors, 'background.color.brand'),
+      cyan = _color(colors, 'background.color.cyan'),
+      emerald = _color(colors, 'background.color.emerald'),
+      fuchsia = _color(colors, 'background.color.fuchsia'),
       gray = _color(colors, 'background.color.gray'),
+      indigo = _color(colors, 'background.color.indigo'),
+      lime = _color(colors, 'background.color.lime'),
       negative = _color(colors, 'background.color.negative'),
+      orange = _color(colors, 'background.color.orange'),
+      pink = _color(colors, 'background.color.pink'),
       positive = _color(colors, 'background.color.positive'),
+      purple = _color(colors, 'background.color.purple'),
+      rose = _color(colors, 'background.color.rose'),
+      sky = _color(colors, 'background.color.sky'),
       teal = _color(colors, 'background.color.teal'),
       violet = _color(colors, 'background.color.violet'),
-      warning = _color(colors, 'background.color.warning');
+      warning = _color(colors, 'background.color.warning'),
+      yellow = _color(colors, 'background.color.yellow');
 
   /// `background.color.blue`
   final Color blue;
@@ -306,14 +451,44 @@ final class StratumColorBackgroundColorTokens implements StratumColorEnumTokens 
   /// `background.color.brand`
   final Color brand;
 
+  /// `background.color.cyan`
+  final Color cyan;
+
+  /// `background.color.emerald`
+  final Color emerald;
+
+  /// `background.color.fuchsia`
+  final Color fuchsia;
+
   /// `background.color.gray`
   final Color gray;
+
+  /// `background.color.indigo`
+  final Color indigo;
+
+  /// `background.color.lime`
+  final Color lime;
 
   /// `background.color.negative`
   final Color negative;
 
+  /// `background.color.orange`
+  final Color orange;
+
+  /// `background.color.pink`
+  final Color pink;
+
   /// `background.color.positive`
   final Color positive;
+
+  /// `background.color.purple`
+  final Color purple;
+
+  /// `background.color.rose`
+  final Color rose;
+
+  /// `background.color.sky`
+  final Color sky;
 
   /// `background.color.teal`
   final Color teal;
@@ -324,14 +499,30 @@ final class StratumColorBackgroundColorTokens implements StratumColorEnumTokens 
   /// `background.color.warning`
   final Color warning;
 
+  /// `background.color.yellow`
+  final Color yellow;
+
   @override
   Color? operator [](ColorEnum color) => switch (color) {
-    ColorEnum.brand => brand,
-    ColorEnum.violet => violet,
-    ColorEnum.blue => blue,
-    ColorEnum.teal => teal,
     ColorEnum.gray => gray,
-    _ => null,
+    ColorEnum.brand => brand,
+    ColorEnum.blue => blue,
+    ColorEnum.red => negative,
+    ColorEnum.green => positive,
+    ColorEnum.amber => warning,
+    ColorEnum.violet => violet,
+    ColorEnum.teal => teal,
+    ColorEnum.orange => orange,
+    ColorEnum.yellow => yellow,
+    ColorEnum.lime => lime,
+    ColorEnum.emerald => emerald,
+    ColorEnum.cyan => cyan,
+    ColorEnum.sky => sky,
+    ColorEnum.indigo => indigo,
+    ColorEnum.purple => purple,
+    ColorEnum.fuchsia => fuchsia,
+    ColorEnum.pink => pink,
+    ColorEnum.rose => rose,
   };
 }
 
@@ -342,10 +533,11 @@ final class StratumColorBackgroundControlTokens {
       inputDisabled = _color(colors, 'background.control.input-disabled'),
       inputOutlined = _color(colors, 'background.control.input-outlined'),
       inputShaded = _color(colors, 'background.control.input-shaded'),
-      loading1 = _color(colors, 'background.control.loading-1'),
-      loading2 = _color(colors, 'background.control.loading-2'),
       popover = _color(colors, 'background.control.popover'),
       popoverInverse = _color(colors, 'background.control.popover-inverse'),
+      progress = _color(colors, 'background.control.progress'),
+      skeletonLoading1 = _color(colors, 'background.control.skeleton-loading-1'),
+      skelotonLoading2 = _color(colors, 'background.control.skeloton-loading-2'),
       tab = _color(colors, 'background.control.tab'),
       tooltip = _color(colors, 'background.control.tooltip');
 
@@ -361,17 +553,20 @@ final class StratumColorBackgroundControlTokens {
   /// `background.control.input-shaded`
   final Color inputShaded;
 
-  /// `background.control.loading-1`
-  final Color loading1;
-
-  /// `background.control.loading-2`
-  final Color loading2;
-
   /// `background.control.popover`
   final Color popover;
 
   /// `background.control.popover-inverse`
   final Color popoverInverse;
+
+  /// `background.control.progress`
+  final Color progress;
+
+  /// `background.control.skeleton-loading-1`
+  final Color skeletonLoading1;
+
+  /// `background.control.skeloton-loading-2`
+  final Color skelotonLoading2;
 
   /// `background.control.tab`
   final Color tab;
@@ -386,7 +581,11 @@ final class StratumColorBackgroundDefaultsTokens {
     : normal = _color(colors, 'background.default.normal'),
       normalInverse = _color(colors, 'background.default.normal-inverse'),
       surface = _color(colors, 'background.default.surface'),
-      surfaceInverse = _color(colors, 'background.default.surface-inverse');
+      surfaceInverse = _color(colors, 'background.default.surface-inverse'),
+      surfaceLight = _color(colors, 'background.default.surface-light'),
+      surfaceLightInverse = _color(colors, 'background.default.surface-light-inverse'),
+      surfaceStrong = _color(colors, 'background.default.surface-strong'),
+      surfaceStrongInverse = _color(colors, 'background.default.surface-strong-inverse');
 
   /// `background.default.normal`
   final Color normal;
@@ -399,6 +598,18 @@ final class StratumColorBackgroundDefaultsTokens {
 
   /// `background.default.surface-inverse`
   final Color surfaceInverse;
+
+  /// `background.default.surface-light`
+  final Color surfaceLight;
+
+  /// `background.default.surface-light-inverse`
+  final Color surfaceLightInverse;
+
+  /// `background.default.surface-strong`
+  final Color surfaceStrong;
+
+  /// `background.default.surface-strong-inverse`
+  final Color surfaceStrongInverse;
 }
 
 /// The `background.muted` group of each color set.
@@ -406,12 +617,23 @@ final class StratumColorBackgroundMutedTokens {
   StratumColorBackgroundMutedTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'background.muted.blue'),
       brand = _color(colors, 'background.muted.brand'),
+      cyan = _color(colors, 'background.muted.cyan'),
+      emerald = _color(colors, 'background.muted.emerald'),
+      fuchsia = _color(colors, 'background.muted.fuchsia'),
       gray = _color(colors, 'background.muted.gray'),
+      indigo = _color(colors, 'background.muted.indigo'),
+      lime = _color(colors, 'background.muted.lime'),
       negative = _color(colors, 'background.muted.negative'),
+      orange = _color(colors, 'background.muted.orange'),
+      pink = _color(colors, 'background.muted.pink'),
       positive = _color(colors, 'background.muted.positive'),
+      purple = _color(colors, 'background.muted.purple'),
+      rose = _color(colors, 'background.muted.rose'),
+      sky = _color(colors, 'background.muted.sky'),
       teal = _color(colors, 'background.muted.teal'),
       violet = _color(colors, 'background.muted.violet'),
-      warning = _color(colors, 'background.muted.warning');
+      warning = _color(colors, 'background.muted.warning'),
+      yellow = _color(colors, 'background.muted.yellow');
 
   /// `background.muted.blue`
   final Color blue;
@@ -419,14 +641,44 @@ final class StratumColorBackgroundMutedTokens {
   /// `background.muted.brand`
   final Color brand;
 
+  /// `background.muted.cyan`
+  final Color cyan;
+
+  /// `background.muted.emerald`
+  final Color emerald;
+
+  /// `background.muted.fuchsia`
+  final Color fuchsia;
+
   /// `background.muted.gray`
   final Color gray;
+
+  /// `background.muted.indigo`
+  final Color indigo;
+
+  /// `background.muted.lime`
+  final Color lime;
 
   /// `background.muted.negative`
   final Color negative;
 
+  /// `background.muted.orange`
+  final Color orange;
+
+  /// `background.muted.pink`
+  final Color pink;
+
   /// `background.muted.positive`
   final Color positive;
+
+  /// `background.muted.purple`
+  final Color purple;
+
+  /// `background.muted.rose`
+  final Color rose;
+
+  /// `background.muted.sky`
+  final Color sky;
 
   /// `background.muted.teal`
   final Color teal;
@@ -436,6 +688,9 @@ final class StratumColorBackgroundMutedTokens {
 
   /// `background.muted.warning`
   final Color warning;
+
+  /// `background.muted.yellow`
+  final Color yellow;
 }
 
 /// The `background.subtle` group of each color set.
@@ -443,12 +698,23 @@ final class StratumColorBackgroundSubtleTokens {
   StratumColorBackgroundSubtleTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'background.subtle.blue'),
       brand = _color(colors, 'background.subtle.brand'),
+      cyan = _color(colors, 'background.subtle.cyan'),
+      emerald = _color(colors, 'background.subtle.emerald'),
+      fuchsia = _color(colors, 'background.subtle.fuchsia'),
       gray = _color(colors, 'background.subtle.gray'),
+      indigo = _color(colors, 'background.subtle.indigo'),
+      lime = _color(colors, 'background.subtle.lime'),
       negative = _color(colors, 'background.subtle.negative'),
+      orange = _color(colors, 'background.subtle.orange'),
+      pink = _color(colors, 'background.subtle.pink'),
       positive = _color(colors, 'background.subtle.positive'),
+      purple = _color(colors, 'background.subtle.purple'),
+      rose = _color(colors, 'background.subtle.rose'),
+      sky = _color(colors, 'background.subtle.sky'),
       teal = _color(colors, 'background.subtle.teal'),
       violet = _color(colors, 'background.subtle.violet'),
-      warning = _color(colors, 'background.subtle.warning');
+      warning = _color(colors, 'background.subtle.warning'),
+      yellow = _color(colors, 'background.subtle.yellow');
 
   /// `background.subtle.blue`
   final Color blue;
@@ -456,14 +722,44 @@ final class StratumColorBackgroundSubtleTokens {
   /// `background.subtle.brand`
   final Color brand;
 
+  /// `background.subtle.cyan`
+  final Color cyan;
+
+  /// `background.subtle.emerald`
+  final Color emerald;
+
+  /// `background.subtle.fuchsia`
+  final Color fuchsia;
+
   /// `background.subtle.gray`
   final Color gray;
+
+  /// `background.subtle.indigo`
+  final Color indigo;
+
+  /// `background.subtle.lime`
+  final Color lime;
 
   /// `background.subtle.negative`
   final Color negative;
 
+  /// `background.subtle.orange`
+  final Color orange;
+
+  /// `background.subtle.pink`
+  final Color pink;
+
   /// `background.subtle.positive`
   final Color positive;
+
+  /// `background.subtle.purple`
+  final Color purple;
+
+  /// `background.subtle.rose`
+  final Color rose;
+
+  /// `background.subtle.sky`
+  final Color sky;
 
   /// `background.subtle.teal`
   final Color teal;
@@ -473,27 +769,9 @@ final class StratumColorBackgroundSubtleTokens {
 
   /// `background.subtle.warning`
   final Color warning;
-}
 
-/// The `background.surface` group of each color set.
-final class StratumColorBackgroundSurfaceTokens {
-  StratumColorBackgroundSurfaceTokens._(Map<String, Color> colors)
-    : light = _color(colors, 'background.surface.light'),
-      medium = _color(colors, 'background.surface.medium'),
-      progress = _color(colors, 'background.surface.progress'),
-      strong = _color(colors, 'background.surface.strong');
-
-  /// `background.surface.light`
-  final Color light;
-
-  /// `background.surface.medium`
-  final Color medium;
-
-  /// `background.surface.progress`
-  final Color progress;
-
-  /// `background.surface.strong`
-  final Color strong;
+  /// `background.subtle.yellow`
+  final Color yellow;
 }
 
 /// The `border` group of each color set.
@@ -502,6 +780,7 @@ final class StratumColorBorderTokens {
     : color = StratumColorBorderColorTokens._(colors),
       control = StratumColorBorderControlTokens._(colors),
       defaults = StratumColorBorderDefaultsTokens._(colors),
+      muted = StratumColorBorderMutedTokens._(colors),
       subtle = StratumColorBorderSubtleTokens._(colors);
 
   /// `border.color`
@@ -513,6 +792,9 @@ final class StratumColorBorderTokens {
   /// `border.default`
   final StratumColorBorderDefaultsTokens defaults;
 
+  /// `border.muted`
+  final StratumColorBorderMutedTokens muted;
+
   /// `border.subtle`
   final StratumColorBorderSubtleTokens subtle;
 }
@@ -523,13 +805,24 @@ final class StratumColorBorderColorTokens implements StratumColorEnumTokens {
     : black = _color(colors, 'border.color.black'),
       blue = _color(colors, 'border.color.blue'),
       brand = _color(colors, 'border.color.brand'),
+      cyan = _color(colors, 'border.color.cyan'),
+      emerald = _color(colors, 'border.color.emerald'),
+      fuchsia = _color(colors, 'border.color.fuchsia'),
       gray = _color(colors, 'border.color.gray'),
+      indigo = _color(colors, 'border.color.indigo'),
+      lime = _color(colors, 'border.color.lime'),
       negative = _color(colors, 'border.color.negative'),
+      orange = _color(colors, 'border.color.orange'),
+      pink = _color(colors, 'border.color.pink'),
       positive = _color(colors, 'border.color.positive'),
+      purple = _color(colors, 'border.color.purple'),
+      rose = _color(colors, 'border.color.rose'),
+      sky = _color(colors, 'border.color.sky'),
       teal = _color(colors, 'border.color.teal'),
       violet = _color(colors, 'border.color.violet'),
       warning = _color(colors, 'border.color.warning'),
-      white = _color(colors, 'border.color.white');
+      white = _color(colors, 'border.color.white'),
+      yellow = _color(colors, 'border.color.yellow');
 
   /// `border.color.black`
   final Color black;
@@ -540,14 +833,44 @@ final class StratumColorBorderColorTokens implements StratumColorEnumTokens {
   /// `border.color.brand`
   final Color brand;
 
+  /// `border.color.cyan`
+  final Color cyan;
+
+  /// `border.color.emerald`
+  final Color emerald;
+
+  /// `border.color.fuchsia`
+  final Color fuchsia;
+
   /// `border.color.gray`
   final Color gray;
+
+  /// `border.color.indigo`
+  final Color indigo;
+
+  /// `border.color.lime`
+  final Color lime;
 
   /// `border.color.negative`
   final Color negative;
 
+  /// `border.color.orange`
+  final Color orange;
+
+  /// `border.color.pink`
+  final Color pink;
+
   /// `border.color.positive`
   final Color positive;
+
+  /// `border.color.purple`
+  final Color purple;
+
+  /// `border.color.rose`
+  final Color rose;
+
+  /// `border.color.sky`
+  final Color sky;
 
   /// `border.color.teal`
   final Color teal;
@@ -561,14 +884,30 @@ final class StratumColorBorderColorTokens implements StratumColorEnumTokens {
   /// `border.color.white`
   final Color white;
 
+  /// `border.color.yellow`
+  final Color yellow;
+
   @override
   Color? operator [](ColorEnum color) => switch (color) {
-    ColorEnum.brand => brand,
-    ColorEnum.violet => violet,
-    ColorEnum.blue => blue,
-    ColorEnum.teal => teal,
     ColorEnum.gray => gray,
-    _ => null,
+    ColorEnum.brand => brand,
+    ColorEnum.blue => blue,
+    ColorEnum.red => negative,
+    ColorEnum.green => positive,
+    ColorEnum.amber => warning,
+    ColorEnum.violet => violet,
+    ColorEnum.teal => teal,
+    ColorEnum.orange => orange,
+    ColorEnum.yellow => yellow,
+    ColorEnum.lime => lime,
+    ColorEnum.emerald => emerald,
+    ColorEnum.cyan => cyan,
+    ColorEnum.sky => sky,
+    ColorEnum.indigo => indigo,
+    ColorEnum.purple => purple,
+    ColorEnum.fuchsia => fuchsia,
+    ColorEnum.pink => pink,
+    ColorEnum.rose => rose,
   };
 }
 
@@ -577,7 +916,9 @@ final class StratumColorBorderControlTokens {
   StratumColorBorderControlTokens._(Map<String, Color> colors)
     : destructive = _color(colors, 'border.control.destructive'),
       shaded = _color(colors, 'border.control.shaded'),
-      solid = _color(colors, 'border.control.solid');
+      shadedOnColor = _color(colors, 'border.control.shaded-on-color'),
+      solid = _color(colors, 'border.control.solid'),
+      solidOnColor = _color(colors, 'border.control.solid-on-color');
 
   /// `border.control.destructive`
   final Color destructive;
@@ -585,8 +926,14 @@ final class StratumColorBorderControlTokens {
   /// `border.control.shaded`
   final Color shaded;
 
+  /// `border.control.shaded-on-color`
+  final Color shadedOnColor;
+
   /// `border.control.solid`
   final Color solid;
+
+  /// `border.control.solid-on-color`
+  final Color solidOnColor;
 }
 
 /// The `border.default` group of each color set.
@@ -618,17 +965,109 @@ final class StratumColorBorderDefaultsTokens {
   final Color onColor;
 }
 
+/// The `border.muted` group of each color set.
+final class StratumColorBorderMutedTokens {
+  StratumColorBorderMutedTokens._(Map<String, Color> colors)
+    : blue = _color(colors, 'border.muted.blue'),
+      brand = _color(colors, 'border.muted.brand'),
+      cyan = _color(colors, 'border.muted.cyan'),
+      emerald = _color(colors, 'border.muted.emerald'),
+      fuchsia = _color(colors, 'border.muted.fuchsia'),
+      gray = _color(colors, 'border.muted.gray'),
+      indigo = _color(colors, 'border.muted.indigo'),
+      lime = _color(colors, 'border.muted.lime'),
+      negative = _color(colors, 'border.muted.negative'),
+      orange = _color(colors, 'border.muted.orange'),
+      pink = _color(colors, 'border.muted.pink'),
+      positive = _color(colors, 'border.muted.positive'),
+      purple = _color(colors, 'border.muted.purple'),
+      rose = _color(colors, 'border.muted.rose'),
+      sky = _color(colors, 'border.muted.sky'),
+      teal = _color(colors, 'border.muted.teal'),
+      violet = _color(colors, 'border.muted.violet'),
+      warning = _color(colors, 'border.muted.warning'),
+      yellow = _color(colors, 'border.muted.yellow');
+
+  /// `border.muted.blue`
+  final Color blue;
+
+  /// `border.muted.brand`
+  final Color brand;
+
+  /// `border.muted.cyan`
+  final Color cyan;
+
+  /// `border.muted.emerald`
+  final Color emerald;
+
+  /// `border.muted.fuchsia`
+  final Color fuchsia;
+
+  /// `border.muted.gray`
+  final Color gray;
+
+  /// `border.muted.indigo`
+  final Color indigo;
+
+  /// `border.muted.lime`
+  final Color lime;
+
+  /// `border.muted.negative`
+  final Color negative;
+
+  /// `border.muted.orange`
+  final Color orange;
+
+  /// `border.muted.pink`
+  final Color pink;
+
+  /// `border.muted.positive`
+  final Color positive;
+
+  /// `border.muted.purple`
+  final Color purple;
+
+  /// `border.muted.rose`
+  final Color rose;
+
+  /// `border.muted.sky`
+  final Color sky;
+
+  /// `border.muted.teal`
+  final Color teal;
+
+  /// `border.muted.violet`
+  final Color violet;
+
+  /// `border.muted.warning`
+  final Color warning;
+
+  /// `border.muted.yellow`
+  final Color yellow;
+}
+
 /// The `border.subtle` group of each color set.
 final class StratumColorBorderSubtleTokens {
   StratumColorBorderSubtleTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'border.subtle.blue'),
       brand = _color(colors, 'border.subtle.brand'),
+      cyan = _color(colors, 'border.subtle.cyan'),
+      emerald = _color(colors, 'border.subtle.emerald'),
+      fuchsia = _color(colors, 'border.subtle.fuchsia'),
       gray = _color(colors, 'border.subtle.gray'),
+      indigo = _color(colors, 'border.subtle.indigo'),
+      lime = _color(colors, 'border.subtle.lime'),
       negative = _color(colors, 'border.subtle.negative'),
+      orange = _color(colors, 'border.subtle.orange'),
+      pink = _color(colors, 'border.subtle.pink'),
       positive = _color(colors, 'border.subtle.positive'),
+      purple = _color(colors, 'border.subtle.purple'),
+      rose = _color(colors, 'border.subtle.rose'),
+      sky = _color(colors, 'border.subtle.sky'),
       teal = _color(colors, 'border.subtle.teal'),
       violet = _color(colors, 'border.subtle.violet'),
-      warning = _color(colors, 'border.subtle.warning');
+      warning = _color(colors, 'border.subtle.warning'),
+      yellow = _color(colors, 'border.subtle.yellow');
 
   /// `border.subtle.blue`
   final Color blue;
@@ -636,14 +1075,44 @@ final class StratumColorBorderSubtleTokens {
   /// `border.subtle.brand`
   final Color brand;
 
+  /// `border.subtle.cyan`
+  final Color cyan;
+
+  /// `border.subtle.emerald`
+  final Color emerald;
+
+  /// `border.subtle.fuchsia`
+  final Color fuchsia;
+
   /// `border.subtle.gray`
   final Color gray;
+
+  /// `border.subtle.indigo`
+  final Color indigo;
+
+  /// `border.subtle.lime`
+  final Color lime;
 
   /// `border.subtle.negative`
   final Color negative;
 
+  /// `border.subtle.orange`
+  final Color orange;
+
+  /// `border.subtle.pink`
+  final Color pink;
+
   /// `border.subtle.positive`
   final Color positive;
+
+  /// `border.subtle.purple`
+  final Color purple;
+
+  /// `border.subtle.rose`
+  final Color rose;
+
+  /// `border.subtle.sky`
+  final Color sky;
 
   /// `border.subtle.teal`
   final Color teal;
@@ -653,6 +1122,9 @@ final class StratumColorBorderSubtleTokens {
 
   /// `border.subtle.warning`
   final Color warning;
+
+  /// `border.subtle.yellow`
+  final Color yellow;
 }
 
 /// The `brand` group of each color set.
@@ -790,13 +1262,17 @@ final class StratumColorButtonShadedTokens {
 final class StratumColorIconTokens {
   StratumColorIconTokens._(Map<String, Color> colors)
     : color = StratumColorIconColorTokens._(colors),
-      defaults = StratumColorIconDefaultsTokens._(colors);
+      defaults = StratumColorIconDefaultsTokens._(colors),
+      onColor = StratumColorIconOnColorTokens._(colors);
 
   /// `icon.color`
   final StratumColorIconColorTokens color;
 
   /// `icon.default`
   final StratumColorIconDefaultsTokens defaults;
+
+  /// `icon.on-color`
+  final StratumColorIconOnColorTokens onColor;
 }
 
 /// The `icon.color` group of each color set.
@@ -804,12 +1280,24 @@ final class StratumColorIconColorTokens implements StratumColorEnumTokens {
   StratumColorIconColorTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'icon.color.blue'),
       brand = _color(colors, 'icon.color.brand'),
+      cyan = _color(colors, 'icon.color.cyan'),
+      emerald = _color(colors, 'icon.color.emerald'),
+      fuchsia = _color(colors, 'icon.color.fuchsia'),
+      gray = _color(colors, 'icon.color.gray'),
+      indigo = _color(colors, 'icon.color.indigo'),
+      lime = _color(colors, 'icon.color.lime'),
       negative = _color(colors, 'icon.color.negative'),
       negativeOnColor = _color(colors, 'icon.color.negative-on-color'),
+      orange = _color(colors, 'icon.color.orange'),
+      pink = _color(colors, 'icon.color.pink'),
       positive = _color(colors, 'icon.color.positive'),
+      purple = _color(colors, 'icon.color.purple'),
+      rose = _color(colors, 'icon.color.rose'),
+      sky = _color(colors, 'icon.color.sky'),
       teal = _color(colors, 'icon.color.teal'),
       violet = _color(colors, 'icon.color.violet'),
-      warning = _color(colors, 'icon.color.warning');
+      warning = _color(colors, 'icon.color.warning'),
+      yellow = _color(colors, 'icon.color.yellow');
 
   /// `icon.color.blue`
   final Color blue;
@@ -817,14 +1305,47 @@ final class StratumColorIconColorTokens implements StratumColorEnumTokens {
   /// `icon.color.brand`
   final Color brand;
 
+  /// `icon.color.cyan`
+  final Color cyan;
+
+  /// `icon.color.emerald`
+  final Color emerald;
+
+  /// `icon.color.fuchsia`
+  final Color fuchsia;
+
+  /// `icon.color.gray`
+  final Color gray;
+
+  /// `icon.color.indigo`
+  final Color indigo;
+
+  /// `icon.color.lime`
+  final Color lime;
+
   /// `icon.color.negative`
   final Color negative;
 
   /// `icon.color.negative-on-color`
   final Color negativeOnColor;
 
+  /// `icon.color.orange`
+  final Color orange;
+
+  /// `icon.color.pink`
+  final Color pink;
+
   /// `icon.color.positive`
   final Color positive;
+
+  /// `icon.color.purple`
+  final Color purple;
+
+  /// `icon.color.rose`
+  final Color rose;
+
+  /// `icon.color.sky`
+  final Color sky;
 
   /// `icon.color.teal`
   final Color teal;
@@ -835,13 +1356,30 @@ final class StratumColorIconColorTokens implements StratumColorEnumTokens {
   /// `icon.color.warning`
   final Color warning;
 
+  /// `icon.color.yellow`
+  final Color yellow;
+
   @override
   Color? operator [](ColorEnum color) => switch (color) {
+    ColorEnum.gray => gray,
     ColorEnum.brand => brand,
-    ColorEnum.violet => violet,
     ColorEnum.blue => blue,
+    ColorEnum.red => negative,
+    ColorEnum.green => positive,
+    ColorEnum.amber => warning,
+    ColorEnum.violet => violet,
     ColorEnum.teal => teal,
-    _ => null,
+    ColorEnum.orange => orange,
+    ColorEnum.yellow => yellow,
+    ColorEnum.lime => lime,
+    ColorEnum.emerald => emerald,
+    ColorEnum.cyan => cyan,
+    ColorEnum.sky => sky,
+    ColorEnum.indigo => indigo,
+    ColorEnum.purple => purple,
+    ColorEnum.fuchsia => fuchsia,
+    ColorEnum.pink => pink,
+    ColorEnum.rose => rose,
   };
 }
 
@@ -852,9 +1390,7 @@ final class StratumColorIconDefaultsTokens {
       primaryInverse = _color(colors, 'icon.default.primary-inverse'),
       primaryOnColor = _color(colors, 'icon.default.primary-on-color'),
       secondary = _color(colors, 'icon.default.secondary'),
-      tertiary = _color(colors, 'icon.default.tertiary'),
-      tertiaryHover = _color(colors, 'icon.default.tertiary-hover'),
-      tertiaryPressed = _color(colors, 'icon.default.tertiary-pressed');
+      tertiary = _color(colors, 'icon.default.tertiary');
 
   /// `icon.default.primary`
   final Color primary;
@@ -870,12 +1406,87 @@ final class StratumColorIconDefaultsTokens {
 
   /// `icon.default.tertiary`
   final Color tertiary;
+}
 
-  /// `icon.default.tertiary-hover`
-  final Color tertiaryHover;
+/// The `icon.on-color` group of each color set.
+final class StratumColorIconOnColorTokens {
+  StratumColorIconOnColorTokens._(Map<String, Color> colors)
+    : amber = _color(colors, 'icon.on-color.amber'),
+      blue = _color(colors, 'icon.on-color.blue'),
+      brand = _color(colors, 'icon.on-color.brand'),
+      cyan = _color(colors, 'icon.on-color.cyan'),
+      emerald = _color(colors, 'icon.on-color.emerald'),
+      fuchsia = _color(colors, 'icon.on-color.fuchsia'),
+      gray = _color(colors, 'icon.on-color.gray'),
+      green = _color(colors, 'icon.on-color.green'),
+      indigo = _color(colors, 'icon.on-color.indigo'),
+      lime = _color(colors, 'icon.on-color.lime'),
+      orange = _color(colors, 'icon.on-color.orange'),
+      pink = _color(colors, 'icon.on-color.pink'),
+      purple = _color(colors, 'icon.on-color.purple'),
+      red = _color(colors, 'icon.on-color.red'),
+      rose = _color(colors, 'icon.on-color.rose'),
+      sky = _color(colors, 'icon.on-color.sky'),
+      teal = _color(colors, 'icon.on-color.teal'),
+      violet = _color(colors, 'icon.on-color.violet'),
+      yellow = _color(colors, 'icon.on-color.yellow');
 
-  /// `icon.default.tertiary-pressed`
-  final Color tertiaryPressed;
+  /// `icon.on-color.amber`
+  final Color amber;
+
+  /// `icon.on-color.blue`
+  final Color blue;
+
+  /// `icon.on-color.brand`
+  final Color brand;
+
+  /// `icon.on-color.cyan`
+  final Color cyan;
+
+  /// `icon.on-color.emerald`
+  final Color emerald;
+
+  /// `icon.on-color.fuchsia`
+  final Color fuchsia;
+
+  /// `icon.on-color.gray`
+  final Color gray;
+
+  /// `icon.on-color.green`
+  final Color green;
+
+  /// `icon.on-color.indigo`
+  final Color indigo;
+
+  /// `icon.on-color.lime`
+  final Color lime;
+
+  /// `icon.on-color.orange`
+  final Color orange;
+
+  /// `icon.on-color.pink`
+  final Color pink;
+
+  /// `icon.on-color.purple`
+  final Color purple;
+
+  /// `icon.on-color.red`
+  final Color red;
+
+  /// `icon.on-color.rose`
+  final Color rose;
+
+  /// `icon.on-color.sky`
+  final Color sky;
+
+  /// `icon.on-color.teal`
+  final Color teal;
+
+  /// `icon.on-color.violet`
+  final Color violet;
+
+  /// `icon.on-color.yellow`
+  final Color yellow;
 }
 
 /// The `misc` group of each color set.
@@ -977,13 +1588,17 @@ final class StratumColorStateTokens {
 final class StratumColorTextTokens {
   StratumColorTextTokens._(Map<String, Color> colors)
     : color = StratumColorTextColorTokens._(colors),
-      defaults = StratumColorTextDefaultsTokens._(colors);
+      defaults = StratumColorTextDefaultsTokens._(colors),
+      onColor = StratumColorTextOnColorTokens._(colors);
 
   /// `text.color`
   final StratumColorTextColorTokens color;
 
   /// `text.default`
   final StratumColorTextDefaultsTokens defaults;
+
+  /// `text.on-color`
+  final StratumColorTextOnColorTokens onColor;
 }
 
 /// The `text.color` group of each color set.
@@ -991,12 +1606,23 @@ final class StratumColorTextColorTokens implements StratumColorEnumTokens {
   StratumColorTextColorTokens._(Map<String, Color> colors)
     : blue = _color(colors, 'text.color.blue'),
       brand = _color(colors, 'text.color.brand'),
+      cyan = _color(colors, 'text.color.cyan'),
+      emerald = _color(colors, 'text.color.emerald'),
+      fuchsia = _color(colors, 'text.color.fuchsia'),
+      indigo = _color(colors, 'text.color.indigo'),
+      lime = _color(colors, 'text.color.lime'),
       negative = _color(colors, 'text.color.negative'),
       negativeOnColor = _color(colors, 'text.color.negative-on-color'),
+      orange = _color(colors, 'text.color.orange'),
+      pink = _color(colors, 'text.color.pink'),
       positive = _color(colors, 'text.color.positive'),
+      purple = _color(colors, 'text.color.purple'),
+      rose = _color(colors, 'text.color.rose'),
+      sky = _color(colors, 'text.color.sky'),
       teal = _color(colors, 'text.color.teal'),
       violet = _color(colors, 'text.color.violet'),
-      warning = _color(colors, 'text.color.warning');
+      warning = _color(colors, 'text.color.warning'),
+      yellow = _color(colors, 'text.color.yellow');
 
   /// `text.color.blue`
   final Color blue;
@@ -1004,14 +1630,44 @@ final class StratumColorTextColorTokens implements StratumColorEnumTokens {
   /// `text.color.brand`
   final Color brand;
 
+  /// `text.color.cyan`
+  final Color cyan;
+
+  /// `text.color.emerald`
+  final Color emerald;
+
+  /// `text.color.fuchsia`
+  final Color fuchsia;
+
+  /// `text.color.indigo`
+  final Color indigo;
+
+  /// `text.color.lime`
+  final Color lime;
+
   /// `text.color.negative`
   final Color negative;
 
   /// `text.color.negative-on-color`
   final Color negativeOnColor;
 
+  /// `text.color.orange`
+  final Color orange;
+
+  /// `text.color.pink`
+  final Color pink;
+
   /// `text.color.positive`
   final Color positive;
+
+  /// `text.color.purple`
+  final Color purple;
+
+  /// `text.color.rose`
+  final Color rose;
+
+  /// `text.color.sky`
+  final Color sky;
 
   /// `text.color.teal`
   final Color teal;
@@ -1022,12 +1678,29 @@ final class StratumColorTextColorTokens implements StratumColorEnumTokens {
   /// `text.color.warning`
   final Color warning;
 
+  /// `text.color.yellow`
+  final Color yellow;
+
   @override
   Color? operator [](ColorEnum color) => switch (color) {
     ColorEnum.brand => brand,
-    ColorEnum.violet => violet,
     ColorEnum.blue => blue,
+    ColorEnum.red => negative,
+    ColorEnum.green => positive,
+    ColorEnum.amber => warning,
+    ColorEnum.violet => violet,
     ColorEnum.teal => teal,
+    ColorEnum.orange => orange,
+    ColorEnum.yellow => yellow,
+    ColorEnum.lime => lime,
+    ColorEnum.emerald => emerald,
+    ColorEnum.cyan => cyan,
+    ColorEnum.sky => sky,
+    ColorEnum.indigo => indigo,
+    ColorEnum.purple => purple,
+    ColorEnum.fuchsia => fuchsia,
+    ColorEnum.pink => pink,
+    ColorEnum.rose => rose,
     _ => null,
   };
 }
@@ -1063,6 +1736,87 @@ final class StratumColorTextDefaultsTokens {
 
   /// `text.default.tertiary-inverse`
   final Color tertiaryInverse;
+}
+
+/// The `text.on-color` group of each color set.
+final class StratumColorTextOnColorTokens {
+  StratumColorTextOnColorTokens._(Map<String, Color> colors)
+    : amber = _color(colors, 'text.on-color.amber'),
+      blue = _color(colors, 'text.on-color.blue'),
+      brand = _color(colors, 'text.on-color.brand'),
+      cyan = _color(colors, 'text.on-color.cyan'),
+      emerald = _color(colors, 'text.on-color.emerald'),
+      fuchsia = _color(colors, 'text.on-color.fuchsia'),
+      gray = _color(colors, 'text.on-color.gray'),
+      green = _color(colors, 'text.on-color.green'),
+      indigo = _color(colors, 'text.on-color.indigo'),
+      lime = _color(colors, 'text.on-color.lime'),
+      orange = _color(colors, 'text.on-color.orange'),
+      pink = _color(colors, 'text.on-color.pink'),
+      purple = _color(colors, 'text.on-color.purple'),
+      red = _color(colors, 'text.on-color.red'),
+      rose = _color(colors, 'text.on-color.rose'),
+      sky = _color(colors, 'text.on-color.sky'),
+      teal = _color(colors, 'text.on-color.teal'),
+      violet = _color(colors, 'text.on-color.violet'),
+      yellow = _color(colors, 'text.on-color.yellow');
+
+  /// `text.on-color.amber`
+  final Color amber;
+
+  /// `text.on-color.blue`
+  final Color blue;
+
+  /// `text.on-color.brand`
+  final Color brand;
+
+  /// `text.on-color.cyan`
+  final Color cyan;
+
+  /// `text.on-color.emerald`
+  final Color emerald;
+
+  /// `text.on-color.fuchsia`
+  final Color fuchsia;
+
+  /// `text.on-color.gray`
+  final Color gray;
+
+  /// `text.on-color.green`
+  final Color green;
+
+  /// `text.on-color.indigo`
+  final Color indigo;
+
+  /// `text.on-color.lime`
+  final Color lime;
+
+  /// `text.on-color.orange`
+  final Color orange;
+
+  /// `text.on-color.pink`
+  final Color pink;
+
+  /// `text.on-color.purple`
+  final Color purple;
+
+  /// `text.on-color.red`
+  final Color red;
+
+  /// `text.on-color.rose`
+  final Color rose;
+
+  /// `text.on-color.sky`
+  final Color sky;
+
+  /// `text.on-color.teal`
+  final Color teal;
+
+  /// `text.on-color.violet`
+  final Color violet;
+
+  /// `text.on-color.yellow`
+  final Color yellow;
 }
 
 /// The `transparent` group of each color set.
@@ -1292,11 +2046,30 @@ final class StratumPaletteTokens {
     : amber = StratumPaletteRamp._(palette, 'amber'),
       blue = StratumPaletteRamp._(palette, 'blue'),
       brand = StratumPaletteRamp._(palette, 'brand'),
+      cyan = StratumPaletteRamp._(palette, 'cyan'),
+      emerald = StratumPaletteRamp._(palette, 'emerald'),
+      fuchsia = StratumPaletteRamp._(palette, 'fuchsia'),
       gray = StratumPaletteRamp._(palette, 'gray'),
       green = StratumPaletteRamp._(palette, 'green'),
+      indigo = StratumPaletteRamp._(palette, 'indigo'),
+      lime = StratumPaletteRamp._(palette, 'lime'),
+      mauve = StratumPaletteRamp._(palette, 'mauve'),
+      mist = StratumPaletteRamp._(palette, 'mist'),
+      neutral = StratumPaletteRamp._(palette, 'neutral'),
+      olive = StratumPaletteRamp._(palette, 'olive'),
+      orange = StratumPaletteRamp._(palette, 'orange'),
+      pink = StratumPaletteRamp._(palette, 'pink'),
+      purple = StratumPaletteRamp._(palette, 'purple'),
       red = StratumPaletteRamp._(palette, 'red'),
+      rose = StratumPaletteRamp._(palette, 'rose'),
+      sky = StratumPaletteRamp._(palette, 'sky'),
+      slate = StratumPaletteRamp._(palette, 'slate'),
+      stone = StratumPaletteRamp._(palette, 'stone'),
+      taupe = StratumPaletteRamp._(palette, 'taupe'),
       teal = StratumPaletteRamp._(palette, 'teal'),
-      violet = StratumPaletteRamp._(palette, 'violet');
+      violet = StratumPaletteRamp._(palette, 'violet'),
+      yellow = StratumPaletteRamp._(palette, 'yellow'),
+      zinc = StratumPaletteRamp._(palette, 'zinc');
 
   /// `palette.amber`
   final StratumPaletteRamp amber;
@@ -1307,20 +2080,77 @@ final class StratumPaletteTokens {
   /// `palette.brand`
   final StratumPaletteRamp brand;
 
+  /// `palette.cyan`
+  final StratumPaletteRamp cyan;
+
+  /// `palette.emerald`
+  final StratumPaletteRamp emerald;
+
+  /// `palette.fuchsia`
+  final StratumPaletteRamp fuchsia;
+
   /// `palette.gray`
   final StratumPaletteRamp gray;
 
   /// `palette.green`
   final StratumPaletteRamp green;
 
+  /// `palette.indigo`
+  final StratumPaletteRamp indigo;
+
+  /// `palette.lime`
+  final StratumPaletteRamp lime;
+
+  /// `palette.mauve`
+  final StratumPaletteRamp mauve;
+
+  /// `palette.mist`
+  final StratumPaletteRamp mist;
+
+  /// `palette.neutral`
+  final StratumPaletteRamp neutral;
+
+  /// `palette.olive`
+  final StratumPaletteRamp olive;
+
+  /// `palette.orange`
+  final StratumPaletteRamp orange;
+
+  /// `palette.pink`
+  final StratumPaletteRamp pink;
+
+  /// `palette.purple`
+  final StratumPaletteRamp purple;
+
   /// `palette.red`
   final StratumPaletteRamp red;
+
+  /// `palette.rose`
+  final StratumPaletteRamp rose;
+
+  /// `palette.sky`
+  final StratumPaletteRamp sky;
+
+  /// `palette.slate`
+  final StratumPaletteRamp slate;
+
+  /// `palette.stone`
+  final StratumPaletteRamp stone;
+
+  /// `palette.taupe`
+  final StratumPaletteRamp taupe;
 
   /// `palette.teal`
   final StratumPaletteRamp teal;
 
   /// `palette.violet`
   final StratumPaletteRamp violet;
+
+  /// `palette.yellow`
+  final StratumPaletteRamp yellow;
+
+  /// `palette.zinc`
+  final StratumPaletteRamp zinc;
 }
 
 /// One shared class: every ramp of the package default has the same 11 shades.
@@ -1379,72 +2209,72 @@ final class StratumTransparentTokens {
   /// The 64 built-in steps of `transparentColors`, as constants.
   static const builtIn = StratumTransparentTokens._(
     black: StratumTransparentRamp._(
-      p0: Color(0x00000000),
-      p1: Color(0x03000000),
-      p2: Color(0x05000000),
-      p3: Color(0x08000000),
-      p4: Color(0x0A000000),
-      p5: Color(0x0D000000),
-      p6: Color(0x0F000000),
-      p7: Color(0x12000000),
-      p8: Color(0x14000000),
-      p9: Color(0x17000000),
-      p10: Color(0x1A000000),
-      p11: Color(0x1C000000),
-      p12: Color(0x1F000000),
-      p13: Color(0x21000000),
-      p14: Color(0x24000000),
-      p15: Color(0x26000000),
-      p16: Color(0x29000000),
-      p17: Color(0x2B000000),
-      p18: Color(0x2E000000),
-      p19: Color(0x30000000),
-      p20: Color(0x33000000),
-      p25: Color(0x40000000),
-      p30: Color(0x4D000000),
-      p35: Color(0x59000000),
-      p40: Color(0x66000000),
-      p45: Color(0x73000000),
-      p50: Color(0x80000000),
-      p60: Color(0x99000000),
-      p70: Color(0xB2000000),
-      p80: Color(0xCC000000),
-      p90: Color(0xE5000000),
-      p100: Color(0xFF000000),
+      p0: Color.from(alpha: 0.0, red: 0.0, green: 0.0, blue: 0.0),
+      p1: Color.from(alpha: 0.01, red: 0.0, green: 0.0, blue: 0.0),
+      p2: Color.from(alpha: 0.02, red: 0.0, green: 0.0, blue: 0.0),
+      p3: Color.from(alpha: 0.03, red: 0.0, green: 0.0, blue: 0.0),
+      p4: Color.from(alpha: 0.04, red: 0.0, green: 0.0, blue: 0.0),
+      p5: Color.from(alpha: 0.05, red: 0.0, green: 0.0, blue: 0.0),
+      p6: Color.from(alpha: 0.06, red: 0.0, green: 0.0, blue: 0.0),
+      p7: Color.from(alpha: 0.07, red: 0.0, green: 0.0, blue: 0.0),
+      p8: Color.from(alpha: 0.08, red: 0.0, green: 0.0, blue: 0.0),
+      p9: Color.from(alpha: 0.09, red: 0.0, green: 0.0, blue: 0.0),
+      p10: Color.from(alpha: 0.1, red: 0.0, green: 0.0, blue: 0.0),
+      p11: Color.from(alpha: 0.11, red: 0.0, green: 0.0, blue: 0.0),
+      p12: Color.from(alpha: 0.12, red: 0.0, green: 0.0, blue: 0.0),
+      p13: Color.from(alpha: 0.13, red: 0.0, green: 0.0, blue: 0.0),
+      p14: Color.from(alpha: 0.14, red: 0.0, green: 0.0, blue: 0.0),
+      p15: Color.from(alpha: 0.15, red: 0.0, green: 0.0, blue: 0.0),
+      p16: Color.from(alpha: 0.16, red: 0.0, green: 0.0, blue: 0.0),
+      p17: Color.from(alpha: 0.17, red: 0.0, green: 0.0, blue: 0.0),
+      p18: Color.from(alpha: 0.18, red: 0.0, green: 0.0, blue: 0.0),
+      p19: Color.from(alpha: 0.19, red: 0.0, green: 0.0, blue: 0.0),
+      p20: Color.from(alpha: 0.2, red: 0.0, green: 0.0, blue: 0.0),
+      p25: Color.from(alpha: 0.25, red: 0.0, green: 0.0, blue: 0.0),
+      p30: Color.from(alpha: 0.3, red: 0.0, green: 0.0, blue: 0.0),
+      p35: Color.from(alpha: 0.35, red: 0.0, green: 0.0, blue: 0.0),
+      p40: Color.from(alpha: 0.4, red: 0.0, green: 0.0, blue: 0.0),
+      p45: Color.from(alpha: 0.45, red: 0.0, green: 0.0, blue: 0.0),
+      p50: Color.from(alpha: 0.5, red: 0.0, green: 0.0, blue: 0.0),
+      p60: Color.from(alpha: 0.6, red: 0.0, green: 0.0, blue: 0.0),
+      p70: Color.from(alpha: 0.7, red: 0.0, green: 0.0, blue: 0.0),
+      p80: Color.from(alpha: 0.8, red: 0.0, green: 0.0, blue: 0.0),
+      p90: Color.from(alpha: 0.9, red: 0.0, green: 0.0, blue: 0.0),
+      p100: Color.from(alpha: 1.0, red: 0.0, green: 0.0, blue: 0.0),
     ),
     white: StratumTransparentRamp._(
-      p0: Color(0x00FFFFFF),
-      p1: Color(0x03FFFFFF),
-      p2: Color(0x05FFFFFF),
-      p3: Color(0x08FFFFFF),
-      p4: Color(0x0AFFFFFF),
-      p5: Color(0x0DFFFFFF),
-      p6: Color(0x0FFFFFFF),
-      p7: Color(0x12FFFFFF),
-      p8: Color(0x14FFFFFF),
-      p9: Color(0x17FFFFFF),
-      p10: Color(0x1AFFFFFF),
-      p11: Color(0x1CFFFFFF),
-      p12: Color(0x1FFFFFFF),
-      p13: Color(0x21FFFFFF),
-      p14: Color(0x24FFFFFF),
-      p15: Color(0x26FFFFFF),
-      p16: Color(0x29FFFFFF),
-      p17: Color(0x2BFFFFFF),
-      p18: Color(0x2EFFFFFF),
-      p19: Color(0x30FFFFFF),
-      p20: Color(0x33FFFFFF),
-      p25: Color(0x40FFFFFF),
-      p30: Color(0x4DFFFFFF),
-      p35: Color(0x59FFFFFF),
-      p40: Color(0x66FFFFFF),
-      p45: Color(0x73FFFFFF),
-      p50: Color(0x80FFFFFF),
-      p60: Color(0x99FFFFFF),
-      p70: Color(0xB2FFFFFF),
-      p80: Color(0xCCFFFFFF),
-      p90: Color(0xE5FFFFFF),
-      p100: Color(0xFFFFFFFF),
+      p0: Color.from(alpha: 0.0, red: 1.0, green: 1.0, blue: 1.0),
+      p1: Color.from(alpha: 0.01, red: 1.0, green: 1.0, blue: 1.0),
+      p2: Color.from(alpha: 0.02, red: 1.0, green: 1.0, blue: 1.0),
+      p3: Color.from(alpha: 0.03, red: 1.0, green: 1.0, blue: 1.0),
+      p4: Color.from(alpha: 0.04, red: 1.0, green: 1.0, blue: 1.0),
+      p5: Color.from(alpha: 0.05, red: 1.0, green: 1.0, blue: 1.0),
+      p6: Color.from(alpha: 0.06, red: 1.0, green: 1.0, blue: 1.0),
+      p7: Color.from(alpha: 0.07, red: 1.0, green: 1.0, blue: 1.0),
+      p8: Color.from(alpha: 0.08, red: 1.0, green: 1.0, blue: 1.0),
+      p9: Color.from(alpha: 0.09, red: 1.0, green: 1.0, blue: 1.0),
+      p10: Color.from(alpha: 0.1, red: 1.0, green: 1.0, blue: 1.0),
+      p11: Color.from(alpha: 0.11, red: 1.0, green: 1.0, blue: 1.0),
+      p12: Color.from(alpha: 0.12, red: 1.0, green: 1.0, blue: 1.0),
+      p13: Color.from(alpha: 0.13, red: 1.0, green: 1.0, blue: 1.0),
+      p14: Color.from(alpha: 0.14, red: 1.0, green: 1.0, blue: 1.0),
+      p15: Color.from(alpha: 0.15, red: 1.0, green: 1.0, blue: 1.0),
+      p16: Color.from(alpha: 0.16, red: 1.0, green: 1.0, blue: 1.0),
+      p17: Color.from(alpha: 0.17, red: 1.0, green: 1.0, blue: 1.0),
+      p18: Color.from(alpha: 0.18, red: 1.0, green: 1.0, blue: 1.0),
+      p19: Color.from(alpha: 0.19, red: 1.0, green: 1.0, blue: 1.0),
+      p20: Color.from(alpha: 0.2, red: 1.0, green: 1.0, blue: 1.0),
+      p25: Color.from(alpha: 0.25, red: 1.0, green: 1.0, blue: 1.0),
+      p30: Color.from(alpha: 0.3, red: 1.0, green: 1.0, blue: 1.0),
+      p35: Color.from(alpha: 0.35, red: 1.0, green: 1.0, blue: 1.0),
+      p40: Color.from(alpha: 0.4, red: 1.0, green: 1.0, blue: 1.0),
+      p45: Color.from(alpha: 0.45, red: 1.0, green: 1.0, blue: 1.0),
+      p50: Color.from(alpha: 0.5, red: 1.0, green: 1.0, blue: 1.0),
+      p60: Color.from(alpha: 0.6, red: 1.0, green: 1.0, blue: 1.0),
+      p70: Color.from(alpha: 0.7, red: 1.0, green: 1.0, blue: 1.0),
+      p80: Color.from(alpha: 0.8, red: 1.0, green: 1.0, blue: 1.0),
+      p90: Color.from(alpha: 0.9, red: 1.0, green: 1.0, blue: 1.0),
+      p100: Color.from(alpha: 1.0, red: 1.0, green: 1.0, blue: 1.0),
     ),
   );
 

@@ -69,7 +69,8 @@ enum StratumCaretGlyph {
 ///   direction** rather than expand/collapse
 ///
 /// The base `color` picks the theme's `icon.color.<name>` token through
-/// [resolveColor], else `icon.default.primary`. The caret takes no
+/// [resolveColor], else `icon.default.primary`; `red`, `green`, and `amber`
+/// read `negative`, `positive`, and `warning`. The caret takes no
 /// `state`, `feedbackState`, `loading`, or `windowSize`, since none of
 /// them changes its look and no caret code reads a window size; its own
 /// `customStyle` styles the square box, never the glyph.

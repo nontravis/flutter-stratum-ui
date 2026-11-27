@@ -94,16 +94,16 @@ const _fallback = Color(0xFF0A0B0C);
 /// The icon group of [colors], the caret's group.
 StratumColorEnumTokens _icon(StratumColorTokens colors) => colors.icon.color;
 
-/// A group that holds [ColorEnum.red] alone: the shape a `<group>.color`
-/// class takes once the yaml gains `<group>.color.red` and the generator
-/// runs again.
-final class _RedOnly implements StratumColorEnumTokens {
+/// A group that holds the `negative` token alone: the shape a `<group>.color`
+/// class takes when the yaml has `<group>.color.negative` and no other hue.
+final class _NegativeOnly implements StratumColorEnumTokens {
   const new();
 
-  static const red = Color(0xFFAA0000);
+  static const negative = Color(0xFFAA0000);
 
   @override
-  Color? operator [](ColorEnum color) => color == ColorEnum.red ? red : null;
+  Color? operator [](ColorEnum color) =>
+      color == ColorEnum.red ? negative : null;
 }
 
 /// Every shared prop of [props], in constructor order.
@@ -544,8 +544,22 @@ void main() {
       expect(color, _light.color.icon.color.blue);
     });
 
-    testWidgets('red, which the icon group lacks, '
-        'gives the fallback', (tester) async {
+    testWidgets('a name the group lacks gives the '
+        'fallback', (tester) async {
+      final color = await _readInBuild(
+        tester,
+        (context) =>
+            const _StatelessProbe(color: ColorEnum.blue)
+                .resolveColor(context, (_) => const _NegativeOnly(), _fallback),
+        wrap: _themed,
+      );
+
+      expect(color, _fallback);
+    });
+
+    testWidgets("a red named color draws the group's negative token", (
+      tester,
+    ) async {
       final color = await _readInBuild(
         tester,
         (context) =>
@@ -554,7 +568,7 @@ void main() {
         wrap: _themed,
       );
 
-      expect(color, _fallback);
+      expect(color, _light.color.icon.color.negative);
     });
 
     testWidgets('a group that gains a name resolves it with '
@@ -563,15 +577,15 @@ void main() {
         tester,
         (context) =>
             const _StatelessProbe(color: ColorEnum.red)
-                .resolveColor(context, (_) => const _RedOnly(), _fallback),
+                .resolveColor(context, (_) => const _NegativeOnly(), _fallback),
         wrap: _themed,
       );
 
-      expect(color, _RedOnly.red);
+      expect(color, _NegativeOnly.negative);
     });
 
     testWidgets('each group answers from its own tokens: gray in '
-        'background and border, the fallback in icon and text', (tester) async {
+        'background, border, and icon, the fallback in text', (tester) async {
       final groups =
           <
             String,
@@ -582,7 +596,7 @@ void main() {
               _light.color.background.color.gray,
             ),
             'border': ((c) => c.border.color, _light.color.border.color.gray),
-            'icon': (_icon, _fallback),
+            'icon': (_icon, _light.color.icon.color.gray),
             'text': ((c) => c.text.color, _fallback),
           };
 

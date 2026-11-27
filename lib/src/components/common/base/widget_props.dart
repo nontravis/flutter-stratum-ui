@@ -87,11 +87,12 @@ mixin StratumWidgetProps {
       .merge(StratumComponentDefaults.styleOf(context, runtimeType))
       .merge(customStyle);
 
-  /// The token named [color] in the `<group>.color` group that [group]
+  /// The token [color] reads in the `<group>.color` group that [group]
   /// picks from the resolved theme's colors, such as
-  /// `(colors) => colors.icon.color`; [fallback], the component's own
-  /// default color of that group, when [color] is null or the group holds
-  /// no token of that name.
+  /// `(colors) => colors.icon.color`: the one of its own name, except `red`,
+  /// `green`, and `amber`, which read `negative`, `positive`, and `warning`.
+  /// Gives [fallback], the component's own default color of that group, when
+  /// [color] is null or the group holds no such token.
   ///
   /// A null [color] reads no theme, so it never throws; a set [color]
   /// throws like [resolveTheme] when no theme is above [context].

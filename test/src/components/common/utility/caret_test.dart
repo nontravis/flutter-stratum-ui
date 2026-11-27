@@ -436,13 +436,12 @@ void main() {
       expect(_painter(tester).color, fakeTheme.color.icon.color.blue);
     });
 
-    testWidgets('red, which icon.color lacks, draws '
-        'icon.default.primary', (tester) async {
+    testWidgets("red draws the theme's negative icon color", (tester) async {
       await tester.pumpWidget(
         themedHost(const StratumCaret(color: ColorEnum.red)),
       );
 
-      expect(_painter(tester).color, fakeTheme.color.icon.defaults.primary);
+      expect(_painter(tester).color, fakeTheme.color.icon.color.negative);
     });
   });
 

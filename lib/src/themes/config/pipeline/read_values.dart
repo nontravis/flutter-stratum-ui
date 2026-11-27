@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/resolve_aliases.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
@@ -356,11 +357,11 @@ final class _Read {
 
   /// Like [_tokens], held un-wrapped by `frozenMap` here: `convertThemeConfig`
   /// rebuilds this into `Color` values for the freezed model.
-  Map<String, int> _palette(Object? value) {
+  Map<String, PlainColor> _palette(Object? value) {
     final ramps = value is Map<String, Object?>
         ? value
         : const <String, Object?>{};
-    final palette = <String, int>{};
+    final palette = <String, PlainColor>{};
     for (final MapEntry(key: ramp, value: shades) in ramps.entries) {
       if (ramp != 'app') {
         _shades(['palette', ramp], shades, palette);
@@ -376,7 +377,7 @@ final class _Read {
     return Map.unmodifiable(palette);
   }
 
-  void _shades(List<String> ramp, Object? value, Map<String, int> out) {
+  void _shades(List<String> ramp, Object? value, Map<String, PlainColor> out) {
     final shades = _reader.map(value, ramp.join('.'));
     if (shades == null) return;
     for (final MapEntry(key: shade, value: color) in shades.entries) {
@@ -388,8 +389,8 @@ final class _Read {
   /// shape of that set, then its `app` names. `convertThemeConfig` rebuilds
   /// this into `Color` values for the freezed model, so, like [_tokens] and
   /// [_palette], this copy holds no identity contract of its own.
-  Map<String, int> _colorSet(String name) {
-    final colors = <String, int>{};
+  Map<String, PlainColor> _colorSet(String name) {
+    final colors = <String, PlainColor>{};
     final color = _theme.tree['color'];
     final values = color is Map<String, Object?> ? color[name] : null;
     _walkSet(_schema.keysAt(['color', name]) ?? const {}, values, [
@@ -403,7 +404,7 @@ final class _Read {
     Map<String, Object?> shape,
     Object? values,
     List<String> path,
-    Map<String, int> out,
+    Map<String, PlainColor> out,
   ) {
     final node = values is Map<String, Object?>
         ? values
@@ -429,7 +430,7 @@ final class _Read {
   void _color(
     List<String> path,
     Object? value,
-    Map<String, int> out, {
+    Map<String, PlainColor> out, {
     required int skip,
   }) {
     final dotted = path.join('.');
@@ -789,11 +790,11 @@ final class _Read {
         value.substring(prefix.length, value.length - 1),
       );
     }
-    final argb = _readerFor(
+    final color = _readerFor(
       path,
       value,
     ).color(value, path, alias: _theme.aliases[path]);
-    return argb == null ? null : StratumFixedLayerColor(argb);
+    return color == null ? null : StratumFixedLayerColor(color.argb);
   }
 
   /// The `system` group: each of the four sets, which stage 3 made full.
@@ -911,10 +912,10 @@ final class _Read {
   /// inherited high-contrast leaf reports nothing at its own path, so a fully
   /// transparent color it inherits reports at the color token its retargeted
   /// alias names.
-  int? _focusColor(ThemeReader reader, String path, Object? value) {
+  PlainColor? _focusColor(ThemeReader reader, String path, Object? value) {
     final alias = _theme.aliases[path];
-    final argb = reader.color(value, path, alias: alias);
-    if (argb == null || (argb >> 24) & 0xFF != 0) return argb;
+    final color = reader.color(value, path, alias: alias);
+    if (color == null || color.alpha != 0) return color;
     if (_theme.inherited.contains(path)) {
       // A copied literal alias (one `_retarget` left unchanged) names the
       // same token the base set's own leaf does, which already reported at

@@ -72,9 +72,33 @@ blur: { 1: 4 }
 component: { default-size: medium }
 ''';
 
-/// The yaml key whose Dart name is [color]'s name.
-String _keyOf(ColorEnum color) =>
-    color == ColorEnum.blueGray ? 'blue-gray' : color.name;
+/// The color-group key that [color] reads: `red`, `green`, and `amber` read
+/// the semantic tokens, every other hue its own name.
+String _keyOf(ColorEnum color) => switch (color) {
+  ColorEnum.red => 'negative',
+  ColorEnum.green => 'positive',
+  ColorEnum.amber => 'warning',
+  _ => color.name,
+};
+
+/// The color of the yaml value at [path] under [root], following each
+/// `{alias}` until a hex string.
+Color _yamlColor(YamlMap root, String path) {
+  Object? value = root;
+  for (final segment in path.split('.')) {
+    if (value is! YamlMap) {
+      throw StateError('$path leaves the yaml at $segment');
+    }
+    // Palette shades are int keys in the yaml.
+    value = value[segment] ?? value[int.tryParse(segment)];
+  }
+  if (value is! String) throw StateError('$path is no color string');
+  final text = value;
+  if (!text.startsWith('{')) {
+    return _color(text.length == 7 ? '${text}FF' : text);
+  }
+  return _yamlColor(root, text.substring(1, text.length - 1));
+}
 
 void main() {
   test('the committed file equals the generator output', () {
@@ -177,21 +201,22 @@ void main() {
       );
     });
 
-    test('the package default gives 44 classes: the 38 theme classes, '
-        'the opacity class, the border, shadow, and blur classes, and the '
-        'component class with its caret ladders', () {
+    test('the package default gives 46 classes: the 32 color classes, the '
+        'palette and transparent classes, the space, radius, and layout '
+        'classes, the opacity class, the border, shadow, and blur classes, '
+        'and the component class with its caret ladders', () {
       final generated = generateThemeTokens(File(themePath).readAsStringSync());
       final names = RegExp(
         r'^final class (\w+)',
         multiLine: true,
       ).allMatches(generated).map((match) => match[1]!).toList();
 
-      expect(names, hasLength(44));
+      expect(names, hasLength(46));
       expect(
         names.where((name) => name.startsWith('StratumColor')),
-        hasLength(30),
+        hasLength(32),
       );
-      expect(names.skip(30), [
+      expect(names.skip(32), [
         'StratumPaletteTokens',
         'StratumPaletteRamp',
         'StratumTransparentTokens',
@@ -227,7 +252,9 @@ void main() {
         generated,
         contains(
           'abstract interface class StratumColorEnumTokens {\n'
-          '  /// The token named [color]; null when this group holds none.\n'
+          '  /// The token [color] reads: the one of its own name, except\n'
+          '  /// `red`, `green`, and `amber`, which read `negative`,\n'
+          '  /// `positive`, and `warning`. Null when this group holds none.\n'
           '  Color? operator [](ColorEnum color);\n'
           '}\n',
         ),
@@ -236,13 +263,14 @@ void main() {
 
     test('a <group>.color class '
         'answers the ColorEnum names it holds, in ColorEnum order, and null '
-        'for the rest; semantic keys stay out', () {
+        'for the rest; red, green, and amber read the semantic keys', () {
       final generated = generateThemeTokens(
         _iconColorYaml([
           'blue',
           'negative',
-          'red',
-          'blue-gray',
+          'positive',
+          'warning',
+          'sky',
           'negative-on-color',
         ]),
       );
@@ -259,18 +287,33 @@ void main() {
         contains(
           '  @override\n'
           '  Color? operator [](ColorEnum color) => switch (color) {\n'
-          '    ColorEnum.red => red,\n'
           '    ColorEnum.blue => blue,\n'
-          '    ColorEnum.blueGray => blueGray,\n'
+          '    ColorEnum.red => negative,\n'
+          '    ColorEnum.green => positive,\n'
+          '    ColorEnum.amber => warning,\n'
+          '    ColorEnum.sky => sky,\n'
           '    _ => null,\n'
           '  };\n',
         ),
       );
-      expect(generated, isNot(contains('=> negative')));
+      expect(generated, isNot(contains('=> red')));
+      expect(generated, isNot(contains('=> negative-on-color')));
     });
 
-    test('a group that holds all twenty names has no null '
-        'case', () {
+    test('red, green, and amber read the negative, positive, and warning '
+        'tokens of a color group', () {
+      final generated = generateThemeTokens(
+        _iconColorYaml(['negative', 'positive', 'warning', 'blue']),
+      );
+
+      expect(generated, contains('    ColorEnum.red => negative,\n'));
+      expect(generated, contains('    ColorEnum.green => positive,\n'));
+      expect(generated, contains('    ColorEnum.amber => warning,\n'));
+      expect(generated, contains('    ColorEnum.blue => blue,\n'));
+    });
+
+    test('a group that holds a token for every ColorEnum '
+        'value has no null case', () {
       final generated = generateThemeTokens(
         _iconColorYaml(ColorEnum.values.map(_keyOf)),
       );
@@ -278,7 +321,7 @@ void main() {
       for (final color in ColorEnum.values) {
         expect(
           generated,
-          contains('    ColorEnum.${color.name} => ${color.name},\n'),
+          contains('    ColorEnum.${color.name} => ${_keyOf(color)},\n'),
         );
       }
       expect(generated, isNot(contains('_ => null')));
@@ -287,7 +330,7 @@ void main() {
     test('a group that holds no ColorEnum name answers null '
         'for every name', () {
       final generated = generateThemeTokens(
-        _iconColorYaml(['negative', 'warning']),
+        _iconColorYaml(['negative-on-color', 'mist']),
       );
 
       expect(
@@ -312,57 +355,49 @@ void main() {
       ]);
     });
 
+    test('ColorEnum names exactly the palette hues the icon color group '
+        'holds', () {
+      final root = loadYaml(File(themePath).readAsStringSync()) as YamlMap;
+      final ramps = (root['palette'] as YamlMap).keys.cast<String>().toSet();
+      final light = (root['color'] as YamlMap)['light'] as YamlMap;
+      final iconKeys = (((light['icon'] as YamlMap)['color']) as YamlMap).keys
+          .cast<String>()
+          .toSet();
+      final names = {for (final color in ColorEnum.values) color.name};
+
+      expect(names.difference(ramps), isEmpty);
+      expect(iconKeys.intersection(ramps).difference(names), isEmpty);
+      expect(ColorEnum.values, hasLength(19));
+    });
+
     test('each package default group gives its own '
         'token for a name it holds and null for every other name', () {
+      final root = loadYaml(File(themePath).readAsStringSync()) as YamlMap;
       final colors = defaultThemeSet.light.color;
-      final background = colors.background.color;
-      final border = colors.border.color;
-      final icon = colors.icon.color;
-      final text = colors.text.color;
-      final groups = <String, (StratumColorEnumTokens, Map<ColorEnum, Color>)>{
-        'background.color': (
-          background,
-          {
-            ColorEnum.blue: background.blue,
-            ColorEnum.brand: background.brand,
-            ColorEnum.gray: background.gray,
-            ColorEnum.teal: background.teal,
-            ColorEnum.violet: background.violet,
-          },
-        ),
-        'border.color': (
-          border,
-          {
-            ColorEnum.blue: border.blue,
-            ColorEnum.brand: border.brand,
-            ColorEnum.gray: border.gray,
-            ColorEnum.teal: border.teal,
-            ColorEnum.violet: border.violet,
-          },
-        ),
-        'icon.color': (
-          icon,
-          {
-            ColorEnum.blue: icon.blue,
-            ColorEnum.brand: icon.brand,
-            ColorEnum.teal: icon.teal,
-            ColorEnum.violet: icon.violet,
-          },
-        ),
-        'text.color': (
-          text,
-          {
-            ColorEnum.blue: text.blue,
-            ColorEnum.brand: text.brand,
-            ColorEnum.teal: text.teal,
-            ColorEnum.violet: text.violet,
-          },
-        ),
+      final groups = <String, StratumColorEnumTokens>{
+        'background.color': colors.background.color,
+        'border.color': colors.border.color,
+        'icon.color': colors.icon.color,
+        'text.color': colors.text.color,
+      };
+      const lacking = <String, Set<ColorEnum>>{
+        'text.color': {ColorEnum.gray},
       };
 
-      for (final MapEntry(key: path, value: (group, held)) in groups.entries) {
+      for (final MapEntry(key: path, value: group) in groups.entries) {
         for (final color in ColorEnum.values) {
-          expect(group[color], held[color], reason: '$path[${color.name}]');
+          final key =
+              'color.light.${path.split('.').first}.color.${_keyOf(color)}';
+          final isHeld = !(lacking[path]?.contains(color) ?? false);
+
+          if (isHeld) {
+            expect(colors.byName, contains('$path.${_keyOf(color)}'));
+          }
+          expect(
+            group[color],
+            isHeld ? _yamlColor(root, key) : isNull,
+            reason: '$path[${color.name}]',
+          );
         }
       }
     });
@@ -373,17 +408,27 @@ void main() {
     final generated = File(tokensPath).readAsStringSync();
 
     for (final MapEntry(key: ramp, value: steps) in transparentColors.entries) {
-      for (final MapEntry(key: step, value: hex) in steps.entries) {
-        final argb = _color(hex).toARGB32().toRadixString(16).toUpperCase();
+      final channel = ramp == 'black' ? '0.0' : '1.0';
+      for (final step in steps.keys) {
+        final alpha = int.parse(step) / 100;
         expect(
           generated,
-          contains('p$step: Color(0x${argb.padLeft(8, '0')}),'),
+          contains(
+            'p$step: Color.from(alpha: $alpha, red: $channel, '
+            'green: $channel, blue: $channel),',
+          ),
           reason: 'transparent.$ramp.$step',
         );
       }
     }
-    expect(builtIn.black.p3, _color('#00000008'));
-    expect(builtIn.white.p100, _color('#FFFFFFFF'));
+    expect(
+      builtIn.black.p3,
+      const Color.from(alpha: 0.03, red: 0, green: 0, blue: 0),
+    );
+    expect(
+      builtIn.white.p100,
+      const Color.from(alpha: 1, red: 1, green: 1, blue: 1),
+    );
     expect(builtIn.black.p0, const Color(0x00000000));
   });
 

@@ -888,7 +888,7 @@ void main() {
         expect(
           theme.color.border.subtle.blue,
           isSameColorAs(
-            mode == 'light' ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF),
+            mode == 'light' ? const Color(0xFF8EC5FF) : const Color(0xFF193CB8),
           ),
         );
 

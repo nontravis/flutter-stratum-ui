@@ -1,75 +1,22 @@
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
+
+/// The percent steps of the built-in alias targets, the opacity steps of the
+/// `transparent/black` and `transparent/white` variables in the Base Colors
+/// collection of Figma file `wjRe9eL7863nMRfFats8jZ`.
+const _steps = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, //
+  25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100,
+];
+
 /// The built-in alias targets `transparent.black.<step>` and
-/// `transparent.white.<step>`: the 32 steps per color of
-/// the `transparent/black` and `transparent/white` variables in the Base
-/// Colors collection of Figma file `wjRe9eL7863nMRfFats8jZ`, byte for byte,
-/// as `#RRGGBBAA`. No formula computes them; a theme cannot override them.
-const transparentColors = <String, Map<String, String>>{
-  'black': {
-    '0': '#00000000',
-    '1': '#00000003',
-    '2': '#00000005',
-    '3': '#00000008',
-    '4': '#0000000A',
-    '5': '#0000000D',
-    '6': '#0000000F',
-    '7': '#00000012',
-    '8': '#00000014',
-    '9': '#00000017',
-    '10': '#0000001A',
-    '11': '#0000001C',
-    '12': '#0000001F',
-    '13': '#00000021',
-    '14': '#00000024',
-    '15': '#00000026',
-    '16': '#00000029',
-    '17': '#0000002B',
-    '18': '#0000002E',
-    '19': '#00000030',
-    '20': '#00000033',
-    '25': '#00000040',
-    '30': '#0000004D',
-    '35': '#00000059',
-    '40': '#00000066',
-    '45': '#00000073',
-    '50': '#00000080',
-    '60': '#00000099',
-    '70': '#000000B2',
-    '80': '#000000CC',
-    '90': '#000000E5',
-    '100': '#000000FF',
-  },
-  'white': {
-    '0': '#FFFFFF00',
-    '1': '#FFFFFF03',
-    '2': '#FFFFFF05',
-    '3': '#FFFFFF08',
-    '4': '#FFFFFF0A',
-    '5': '#FFFFFF0D',
-    '6': '#FFFFFF0F',
-    '7': '#FFFFFF12',
-    '8': '#FFFFFF14',
-    '9': '#FFFFFF17',
-    '10': '#FFFFFF1A',
-    '11': '#FFFFFF1C',
-    '12': '#FFFFFF1F',
-    '13': '#FFFFFF21',
-    '14': '#FFFFFF24',
-    '15': '#FFFFFF26',
-    '16': '#FFFFFF29',
-    '17': '#FFFFFF2B',
-    '18': '#FFFFFF2E',
-    '19': '#FFFFFF30',
-    '20': '#FFFFFF33',
-    '25': '#FFFFFF40',
-    '30': '#FFFFFF4D',
-    '35': '#FFFFFF59',
-    '40': '#FFFFFF66',
-    '45': '#FFFFFF73',
-    '50': '#FFFFFF80',
-    '60': '#FFFFFF99',
-    '70': '#FFFFFFB2',
-    '80': '#FFFFFFCC',
-    '90': '#FFFFFFE5',
-    '100': '#FFFFFFFF',
-  },
+/// `transparent.white.<step>`: black and white at each of the 32 steps, as
+/// Figma stores them, alpha exactly `step / 100`. No formula computes them; a
+/// theme cannot override them.
+final transparentColors = <String, Map<String, PlainColor>>{
+  'black': _ramp(0x000000),
+  'white': _ramp(0xFFFFFF),
+};
+
+Map<String, PlainColor> _ramp(int rgb) => {
+  for (final step in _steps) '$step': PlainColor.rgbAlpha(rgb, step / 100),
 };

@@ -17,7 +17,8 @@ final class ResolvedTheme {
   });
 
   /// The merged tree with each resolved alias replaced by its target's
-  /// value; a failed alias keeps its text.
+  /// value, a built-in transparent step by its `PlainColor`; a failed alias
+  /// keeps its text.
   final Map<String, Object?> tree;
 
   /// [MergedTheme.origins], unchanged.

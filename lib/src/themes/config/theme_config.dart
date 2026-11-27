@@ -33,7 +33,7 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     required Map<String, StratumByWindowSize<StratumDimension>> layouts,
 
     /// Every shade by its path under `palette`: `brand.500`,
-    /// `app.<ramp>.<shade>`. 88 entries for the package default.
+    /// `app.<ramp>.<shade>`. 297 entries for the package default.
     required Map<String, Color> palette,
     required StratumColorSets color,
     required StratumTypography typography,
@@ -107,7 +107,7 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
 @valueModel
 abstract class StratumColorSets with _$StratumColorSets {
   const factory({
-    /// 192 entries for the package default.
+    /// 328 entries for the package default.
     required Map<String, Color> light,
     required Map<String, Color> dark,
 

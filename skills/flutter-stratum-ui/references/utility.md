@@ -90,7 +90,8 @@ takes no pointer input; the Overlay components own that.
   `size` (a `WidgetSize`; the side is the theme's `component.caret.side` step, `tiny` 10 px to `huge` 32 px and `medium`
   16 px in the default theme; null takes the theme's default widget size for the current window size) or
   `customSize` (any side in logical pixels, must be finite and >= 0), and `color` (a `ColorEnum`: the theme's
-  `icon.color.<name>` token, else `icon.default.primary`) or `customColor` (any color, as given). The line width stays
+  `icon.color.<name>` token, with `red`, `green`, and `amber` reading `negative`, `positive`, and `warning`; else
+  `icon.default.primary`) or `customColor` (any color, as given). The line width stays
   the same at every size, and the glyph sits centered in its square box and never stretches. Change
   `direction` to turn it: it turns the short way over the theme's `fast` level, a half turn back the way the last
   half turn came, and shows the new direction at once under reduced motion or when the text direction flips. It

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/merge.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/read_values.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/resolve_aliases.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/system_names.dart';
@@ -97,7 +98,12 @@ void main() {
         'brand.normal': const Color(0xFF3B82F6),
         'brand.hover': const Color(0xFF2563EB),
         'button.primary.normal': const Color(0xFF3B82F6),
-        'background.control.input-disabled': const Color(0x08000000),
+        'background.control.input-disabled': const Color.from(
+          alpha: 0.03,
+          red: 0,
+          green: 0,
+          blue: 0,
+        ),
         'transparent.0': const Color(0x00FFFFFF),
       });
       expect(config.color.highContrastLight, config.color.light);
@@ -131,6 +137,42 @@ color:
         const Color(0x14FF0000),
       );
       expect(config.color.dark['brand.hover'], const Color(0xCC1D4ED8));
+    });
+
+    group('an alias to a built-in transparent step', () {
+      const channels = {'black': 0.0, 'white': 1.0};
+      for (final MapEntry(key: ramp, value: channel) in channels.entries) {
+        for (final step in [1, 25, 50, 90]) {
+          test('transparent.$ramp.$step holds alpha $step / 100 exactly', () {
+            final (config, errors) = _read([
+              layer(
+                'color:\n  light:\n    brand:\n      normal: '
+                '"{transparent.$ramp.$step}"',
+              ),
+            ]);
+
+            expect(problems(errors), isEmpty);
+            final color = config.color.light['brand.normal']!;
+            expect(color.a, step / 100);
+            expect([color.r, color.g, color.b], [channel, channel, channel]);
+          });
+        }
+      }
+
+      test('beside a literal #RRGGBBAA, which keeps its 8-bit alpha', () {
+        final (config, errors) = _read([
+          layer('''
+color:
+  light:
+    brand:
+      normal: "#00000080"
+      hover: "{transparent.black.50}"'''),
+        ]);
+
+        expect(problems(errors), isEmpty);
+        expect(config.color.light['brand.normal'], const Color(0x80000000));
+        expect(config.color.light['brand.hover']!.a, 0.5);
+      });
     });
 
     test('reports a short hex, a hex without #, a number, and null', () {
@@ -321,6 +363,15 @@ color:
           '"16px" [expected_dimension]';
 
       expect(_baseProblems('{ mobile: "16px", desktop: 32 }'), [expected]);
+    });
+
+    test('a space token that aliases a built-in step prints its quoted hex '
+        'in expected_dimension', () {
+      const expected =
+          'layer1 space.md: expected a number or "N%", got "#00000080" '
+          '[expected_dimension]';
+
+      expect(_problems('space:\n  md: "{transparent.black.50}"'), [expected]);
     });
 
     test('one value gives every window size', () {
@@ -1781,18 +1832,18 @@ shadow:
 
   group('readThemeValues focus', () {
     const light = <String, Object>{
-      'outside.color': 0xFF3B82F6,
+      'outside.color': PlainColor.argb(0xFF3B82F6),
       'outside.width': 3.0,
       'outside.gap': 2.0,
-      'inside.color': 0xFF2563EB,
+      'inside.color': PlainColor.argb(0xFF2563EB),
       'inside.width.hovered': 3.0,
       'inside.width.focused': 2.0,
     };
     const dark = <String, Object>{
-      'outside.color': 0xFF2563EB,
+      'outside.color': PlainColor.argb(0xFF2563EB),
       'outside.width': 3.0,
       'outside.gap': 2.0,
-      'inside.color': 0xFF1D4ED8,
+      'inside.color': PlainColor.argb(0xFF1D4ED8),
       'inside.width.hovered': 3.0,
       'inside.width.focused': 2.0,
     };
@@ -1834,8 +1885,14 @@ shadow:
       ]);
 
       expect(problems(errors), isEmpty);
-      expect(plain.focus['highContrastLight']!['outside.color'], 0xFF000001);
-      expect(plain.focus['light']!['outside.color'], 0xFF3B82F6);
+      expect(
+        plain.focus['highContrastLight']!['outside.color'],
+        const PlainColor.argb(0xFF000001),
+      );
+      expect(
+        plain.focus['light']!['outside.color'],
+        const PlainColor.argb(0xFF3B82F6),
+      );
     });
 
     test('a file that leaves the group out takes the base '

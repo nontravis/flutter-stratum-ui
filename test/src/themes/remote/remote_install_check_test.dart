@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,7 @@ void main() {
         unorderedEquals(['theme.yaml', 'images/a.svg', 'notes.txt']),
       );
       expect(result.namedFiles, {'images/a.svg'});
-      expect(result.values.palette.values.first, isA<int>());
+      expect(result.values.palette.values.first, isA<PlainColor>());
     });
 
     test('a checksum mismatch throws before a generation is '

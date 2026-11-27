@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,14 +21,14 @@ bool _exists(String name) => GoogleFontsLookup.exists(name);
 
 void main() {
   group('stages 1 to 5 yield plain values and the convert is total', () {
-    test('parseThemeValues gives ARGB ints, window-size names, and weight '
+    test('parseThemeValues gives plain colors, window-size names, and weight '
         'numbers', () {
       final plain = parseThemeValues(
         base: _default(),
         googleFontExists: _exists,
       );
 
-      expect(plain.palette['brand.500'], isA<int>());
+      expect(plain.palette['brand.500'], isA<PlainColor>());
       expect(plain.color.light['brand.normal'], plain.palette['brand.500']);
       expect(
         plain.typography.types[FontType.body]!.weight,
@@ -50,7 +51,10 @@ void main() {
       final config = convertThemeConfig(plain);
 
       expect(config, StratumThemeConfig.parse(base: _default()));
-      expect(config.palette['brand.500'], Color(plain.palette['brand.500']!));
+      expect(
+        config.palette['brand.500'],
+        Color(plain.palette['brand.500']!.argb),
+      );
     });
 
     test('the stages refuse what the convert could not take', () {

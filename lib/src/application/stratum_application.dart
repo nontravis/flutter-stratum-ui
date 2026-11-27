@@ -139,18 +139,18 @@ class StratumApplication extends StatefulWidget {
   final StratumAppBuilder appBuilder;
 
   /// The no-splash background under a light [themeMode]: the default
-  /// theme's `background.default.normal` in its light
-  /// set (`assets/themes/default/theme.yaml:193`, alias
+  /// theme's `background.default.normal` in its light set
+  /// (`color.light` of `assets/themes/default/theme.yaml`, alias
   /// `transparent.white.100`).
   @visibleForTesting
   static const Color noSplashLightBackground = Color(0xFFFFFFFF);
 
   /// The no-splash background under a dark [themeMode]:
-  /// the default theme's `background.default.normal` in its dark
-  /// set (`assets/themes/default/theme.yaml:416`, alias
+  /// the default theme's `background.default.normal` in its dark set
+  /// (`color.dark` of `assets/themes/default/theme.yaml`, alias
   /// `palette.gray.900`).
   @visibleForTesting
-  static const Color noSplashDarkBackground = Color(0xFF111827);
+  static const Color noSplashDarkBackground = Color(0xFF101828);
 
   @override
   State<StratumApplication> createState() => _StratumApplicationState();

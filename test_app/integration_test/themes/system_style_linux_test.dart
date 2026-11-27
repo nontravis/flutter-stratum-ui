@@ -22,8 +22,9 @@ const _whitePageFillKey = Key('system_style.white_page_fill');
 
 /// The light theme's `background.default.normal` token, read as a literal
 /// so the check at [_whitePageFillKey] has an oracle independent of the
-/// fixture's own theme lookup: `assets/themes/default/theme.yaml:192` points
-/// `background.default.normal` at `{transparent.white.100}`, which
+/// fixture's own theme lookup: `color.light` of
+/// `assets/themes/default/theme.yaml` points `background.default.normal` at
+/// `{transparent.white.100}`, which
 /// `lib/src/themes/config/transparent.dart:73` fixes at `#FFFFFFFF`.
 const _whitePageExpectedFill = Color(0xFFFFFFFF);
 
