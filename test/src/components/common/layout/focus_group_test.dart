@@ -22,7 +22,7 @@ List<FocusNode> _nodes([int count = 3]) {
 
 /// A 40 px tappable item on [node].
 ///
-/// [tapTargetSize] defaults to the platform minimum (NFR-U05); a geometry
+/// [tapTargetSize] defaults to the platform minimum; a geometry
 /// test that hardcodes this item's own 40 px bounds passes `shrinkWrap`.
 Widget _item(
   FocusNode node, {
@@ -392,32 +392,31 @@ void main() {
   });
 
   group('FocusGroup arrows', () {
-    testWidgets(
-      'fo06_02/us03/s1: Left and Right move by screen position in a row',
-      (tester) async {
-        final before = _node();
-        final items = _nodes();
-        await tester.pumpWidget(
-          _host(
-            RowLayout(
-              mainAxisSize: MainAxisSize.min,
-              focusGroup: const FocusGroup(),
-              children: [for (final node in items) _item(node)],
-            ),
-            before: before,
+    testWidgets('Left and Right move by screen position in a row', (
+      tester,
+    ) async {
+      final before = _node();
+      final items = _nodes();
+      await tester.pumpWidget(
+        _host(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            focusGroup: const FocusGroup(),
+            children: [for (final node in items) _item(node)],
           ),
-        );
-        await _focus(tester, items[0]);
+          before: before,
+        ),
+      );
+      await _focus(tester, items[0]);
 
-        expect(await _key(tester, LogicalKeyboardKey.arrowRight), isTrue);
-        expect(items[1].hasPrimaryFocus, isTrue);
-        await _key(tester, LogicalKeyboardKey.arrowRight);
-        await _key(tester, LogicalKeyboardKey.arrowRight);
-        expect(items[2].hasPrimaryFocus, isTrue);
-        await _key(tester, LogicalKeyboardKey.arrowLeft);
-        expect(items[1].hasPrimaryFocus, isTrue);
-      },
-    );
+      expect(await _key(tester, LogicalKeyboardKey.arrowRight), isTrue);
+      expect(items[1].hasPrimaryFocus, isTrue);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(items[2].hasPrimaryFocus, isTrue);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(items[1].hasPrimaryFocus, isTrue);
+    });
 
     testWidgets('Left moves to the item on the left in a row under RTL', (
       tester,
@@ -602,38 +601,35 @@ void main() {
       expect(before.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets(
-      'fo06_02/us02/fr03: group keys are skipped inside a TextField',
-      (tester) async {
-        final field = _node();
-        final items = _nodes(1);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Material(
-              child: themedHost(
-                ColumnLayout(
-                  mainAxisSize: MainAxisSize.min,
-                  focusGroup: const FocusGroup(),
-                  children: [
-                    SizedBox(width: 200, child: TextField(focusNode: field)),
-                    _item(items[0]),
-                  ],
-                ),
+    testWidgets('group keys are skipped inside a TextField', (tester) async {
+      final field = _node();
+      final items = _nodes(1);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: themedHost(
+              ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                focusGroup: const FocusGroup(),
+                children: [
+                  SizedBox(width: 200, child: TextField(focusNode: field)),
+                  _item(items[0]),
+                ],
               ),
             ),
           ),
-        );
-        await _focus(tester, field);
+        ),
+      );
+      await _focus(tester, field);
 
-        await _key(tester, LogicalKeyboardKey.arrowDown);
-        await _key(tester, LogicalKeyboardKey.end);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.end);
 
-        expect(field.hasPrimaryFocus, isTrue);
-      },
-    );
+      expect(field.hasPrimaryFocus, isTrue);
+    });
   });
 
-  group('FocusGroup fix round 1', () {
+  group('FocusGroup wrap and column edges', () {
     testWidgets(
       'Right at the wrap end stays when another item lies right on screen',
       (tester) async {
@@ -853,7 +849,7 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             focusGroup: const FocusGroup(),
             // Sub-minimum 40 px items: this test's subject is reveal
-            // geometry, not tap-target size (NFR-U05).
+            // geometry, not tap-target size.
             children: [
               for (final node in items)
                 _item(node, tapTargetSize: TapTargetSize.shrinkWrap),
@@ -881,7 +877,7 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             focusGroup: const FocusGroup(),
             // Sub-minimum 40 px items: this test's subject is reveal
-            // geometry, not tap-target size (NFR-U05).
+            // geometry, not tap-target size.
             children: [
               for (final node in items)
                 _item(node, tapTargetSize: TapTargetSize.shrinkWrap),
@@ -1157,38 +1153,35 @@ void main() {
   });
 
   group('FocusGroup role', () {
-    testWidgets(
-      'fo06_02/us03/fr02: tabBar over items with role tab passes the debug '
-      'check',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final before = _node();
-        final items = _nodes(2);
-        await tester.pumpWidget(
-          _host(
-            RowLayout(
-              mainAxisSize: MainAxisSize.min,
-              focusGroup: const FocusGroup(role: SemanticsRole.tabBar),
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  _item(
-                    items[i],
-                    semantics: SemanticsProperties(
-                      role: SemanticsRole.tab,
-                      selected: i == 0,
-                      label: 'Tab $i',
-                    ),
+    testWidgets('tabBar over items with role tab passes the debug '
+        'check', (tester) async {
+      final handle = tester.ensureSemantics();
+      final before = _node();
+      final items = _nodes(2);
+      await tester.pumpWidget(
+        _host(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            focusGroup: const FocusGroup(role: SemanticsRole.tabBar),
+            children: [
+              for (var i = 0; i < items.length; i++)
+                _item(
+                  items[i],
+                  semantics: SemanticsProperties(
+                    role: SemanticsRole.tab,
+                    selected: i == 0,
+                    label: 'Tab $i',
                   ),
-              ],
-            ),
-            before: before,
+                ),
+            ],
           ),
-        );
+          before: before,
+        ),
+      );
 
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
 
     testWidgets('tabBar over items without role tab fails the debug check', (
       tester,
@@ -1392,7 +1385,7 @@ void main() {
         );
 
         // The target's row, slot 20: its trailing edge, 540, the least
-        // scroll from the origin the outer list was read at (G5).
+        // scroll from the origin the outer list was read at.
         expect(controller.offset, 540);
         // The origin was read from the outer list, not this nested one:
         // it keeps the edge rule, and the target already shows whole, so
@@ -1405,7 +1398,7 @@ void main() {
     testWidgets(
       'with an origin whose own ScrollPosition a physics swap disposes, '
       'still jumps the level the Scrollable it survives on was read from, '
-      'not the stale position (G5)',
+      'not the stale position',
       (tester) async {
         final controller = _controller();
         final boxes = _nodes(30);
@@ -1437,7 +1430,7 @@ void main() {
         revealInViewports(boxes[20], origin: origin);
 
         // Box 20's trailing edge, 540, the least scroll from the origin's
-        // 0 (G5): the edge rule from the current offset, 1000, would give
+        // 0: the edge rule from the current offset, 1000, would give
         // its leading edge, 800, instead, the level's loss when the match
         // reads the stale position identity rather than the surviving
         // Scrollable.

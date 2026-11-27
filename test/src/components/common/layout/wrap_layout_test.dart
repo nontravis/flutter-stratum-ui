@@ -83,7 +83,7 @@ void main() {
   });
 
   group('WrapLayout scroll', () {
-    testWidgets('a horizontal wrap scrolls vertically and still wraps (D1)', (
+    testWidgets('a horizontal wrap scrolls vertically and still wraps', (
       tester,
     ) async {
       await tester.pumpWidget(

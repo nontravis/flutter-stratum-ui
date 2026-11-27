@@ -197,7 +197,7 @@ void main() {
       expect(find.byType(AnimatedStyledBox), findsNothing);
     });
 
-    testWidgets('fo06_03/us02/fr01, fo06_03/us02/s1: scrolls style padding with the items '
+    testWidgets('scrolls style padding with the items '
         'and keeps the box', (tester) async {
       await tester.pumpWidget(
         themedHost(
@@ -262,26 +262,25 @@ void main() {
       );
     });
 
-    testWidgets(
-      'fo06_03/us02/fr02: applies the physics parameter on top of the theme',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            _sized(
-              const ListViewLayout.builder(
-                physics: NeverScrollableScrollPhysics(),
-                itemCount: 3,
-                itemBuilder: _item,
-              ),
+    testWidgets('applies the physics parameter on top of the theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _sized(
+            const ListViewLayout.builder(
+              physics: NeverScrollableScrollPhysics(),
+              itemCount: 3,
+              itemBuilder: _item,
             ),
           ),
-        );
+        ),
+      );
 
-        final chain = _physicsChain(tester);
-        expect(chain.first, NeverScrollableScrollPhysics);
-        expect(chain, contains(ClampingScrollPhysics));
-      },
-    );
+      final chain = _physicsChain(tester);
+      expect(chain.first, NeverScrollableScrollPhysics);
+      expect(chain, contains(ClampingScrollPhysics));
+    });
 
     testWidgets('reads the theme physics', (tester) async {
       await tester.pumpWidget(
@@ -554,7 +553,7 @@ void main() {
         ])
           (focusable: focusable, move: move),
     });
-    testWidgets('fo06_03/us03/fr01/e07 and fo06_03/us03/fr01/e08: a move from a focused item kept '
+    testWidgets('a move from a focused item kept '
         'alive off screen brings it back first, then moves', (tester) async {
       final (:focusable, :move) = moves.currentValue!;
       await tester.pumpWidget(
@@ -596,7 +595,7 @@ void main() {
       expect(position.pixels, back ? 4080 : 4120);
     }, variant: moves);
 
-    testWidgets('fo06_03/us03/fr01/e07: Tab from a focused text field scrolled far away brings '
+    testWidgets('Tab from a focused text field scrolled far away brings '
         'its row back, then moves to the next row', (tester) async {
       final fields = [
         for (var index = 0; index < 1000; index++)
@@ -638,72 +637,70 @@ void main() {
         for (final key in ['Tab', 'Shift+Tab'])
           (focusable: focusable, key: key),
     });
-    testWidgets(
-      'fo06_03/us03/fr01/e07: when the app holds the scroll so a focused text field '
-      'kept alive off screen cannot come back and no other node in the list '
-      'shows, Tab or Shift+Tab leaves the list in its direction',
-      (tester) async {
-        final (:focusable, :key) = leaves.currentValue!;
-        final field = FocusNode(debugLabel: 'field');
-        final before = FocusNode(debugLabel: 'before');
-        final after = FocusNode(debugLabel: 'after');
-        addTearDown(field.dispose);
-        addTearDown(before.dispose);
-        addTearDown(after.dispose);
-        await tester.pumpWidget(
-          app(
-            Column(
-              children: [
-                Focus(
-                  focusNode: before,
-                  child: const SizedBox(width: 40, height: 20),
-                ),
-                Expanded(
-                  child: ListViewLayout.builder(
-                    focusable: focusable,
-                    itemCount: 1000,
-                    itemBuilder: (context, index) => SizedBox(
-                      key: ValueKey(index),
-                      height: 40,
-                      child: index == 103 ? TextField(focusNode: field) : null,
-                    ),
+    testWidgets('when the app holds the scroll so a focused text field '
+        'kept alive off screen cannot come back and no other node in the list '
+        'shows, Tab or Shift+Tab leaves the list in its direction', (
+      tester,
+    ) async {
+      final (:focusable, :key) = leaves.currentValue!;
+      final field = FocusNode(debugLabel: 'field');
+      final before = FocusNode(debugLabel: 'before');
+      final after = FocusNode(debugLabel: 'after');
+      addTearDown(field.dispose);
+      addTearDown(before.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        app(
+          Column(
+            children: [
+              Focus(
+                focusNode: before,
+                child: const SizedBox(width: 40, height: 20),
+              ),
+              Expanded(
+                child: ListViewLayout.builder(
+                  focusable: focusable,
+                  itemCount: 1000,
+                  itemBuilder: (context, index) => SizedBox(
+                    key: ValueKey(index),
+                    height: 40,
+                    child: index == 103 ? TextField(focusNode: field) : null,
                   ),
                 ),
-                Focus(
-                  focusNode: after,
-                  child: const SizedBox(width: 40, height: 20),
-                ),
-              ],
-            ),
+              ),
+              Focus(
+                focusNode: after,
+                child: const SizedBox(width: 40, height: 20),
+              ),
+            ],
           ),
-        );
-        await jump(tester, 4000);
-        field.requestFocus();
-        await tester.pump();
-        final position = await jump(tester, 20000);
-        // The app holds the list there: each jump away springs back.
-        position.addListener(() {
-          if (position.pixels != 20000) position.jumpTo(20000);
-        });
+        ),
+      );
+      await jump(tester, 4000);
+      field.requestFocus();
+      await tester.pump();
+      final position = await jump(tester, 20000);
+      // The app holds the list there: each jump away springs back.
+      position.addListener(() {
+        if (position.pixels != 20000) position.jumpTo(20000);
+      });
 
-        final back = key == 'Shift+Tab';
-        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pumpAndSettle();
+      final back = key == 'Shift+Tab';
+      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
 
-        // Backward, the list's own Tab stop comes before its content.
-        final target = !back
-            ? 'after'
-            : focusable
-            ? 'ScrollFocus'
-            : 'before';
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, target);
-        expect(position.pixels, 20000);
-      },
-      variant: leaves,
-    );
+      // Backward, the list's own Tab stop comes before its content.
+      final target = !back
+          ? 'after'
+          : focusable
+          ? 'ScrollFocus'
+          : 'before';
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, target);
+      expect(position.pixels, 20000);
+    }, variant: leaves);
 
     final groupMoves = ValueVariant<String>({
       'Tab',
@@ -712,7 +709,7 @@ void main() {
       'previousFocus',
       'focusInDirection down',
     });
-    testWidgets('fo06_03/us03/fr01/e07 and fo06_03/us03/fr01/e08: a move from a focus group inside a '
+    testWidgets('a move from a focus group inside a '
         'focused item kept alive off screen brings the item back, then leaves '
         'the group for the item next in order', (tester) async {
       await tester.pumpWidget(
@@ -761,48 +758,46 @@ void main() {
     }, variant: groupMoves);
 
     final appGroupMoves = ValueVariant<String>({'Tab', 'Shift+Tab'});
-    testWidgets(
-      'fo06_03/us03/fr01/e07 and fo06_03/us03/fr01/e08: Tab or Shift+Tab from a node inside '
-      "an app's own FocusTraversalGroup, inside an item kept alive off "
-      'screen, brings the item back before moving inside its own order',
-      (tester) async {
-        await tester.pumpWidget(
-          app(
-            ListViewLayout.builder(
-              itemCount: 1000,
-              itemBuilder: (context, index) => index == 103
-                  ? _AppGroupItem(key: ValueKey(index), id: index)
-                  : SizedBox(key: ValueKey(index), height: 40),
-            ),
+    testWidgets('Tab or Shift+Tab from a node inside '
+        "an app's own FocusTraversalGroup, inside an item kept alive off "
+        'screen, brings the item back before moving inside its own order', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          ListViewLayout.builder(
+            itemCount: 1000,
+            itemBuilder: (context, index) => index == 103
+                ? _AppGroupItem(key: ValueKey(index), id: index)
+                : SizedBox(key: ValueKey(index), height: 40),
           ),
-        );
-        await jump(tester, 4000);
-        final item = tester.state<_AppGroupItemState>(
-          find.byKey(const ValueKey(103)),
-        );
-        final move = appGroupMoves.currentValue!;
-        (move == 'Tab' ? item.node : item.second).requestFocus();
-        await tester.pump();
-        await jump(tester, 20000);
+        ),
+      );
+      await jump(tester, 4000);
+      final item = tester.state<_AppGroupItemState>(
+        find.byKey(const ValueKey(103)),
+      );
+      final move = appGroupMoves.currentValue!;
+      (move == 'Tab' ? item.node : item.second).requestFocus();
+      await tester.pump();
+      await jump(tester, 20000);
 
-        if (move == 'Tab') {
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        } else {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        }
-        await tester.pumpAndSettle();
+      if (move == 'Tab') {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      } else {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      await tester.pumpAndSettle();
 
-        final label = move == 'Tab' ? 'second 103' : 'item 103';
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, label);
-        expect(showsWhole(tester, 103), isTrue);
-      },
-      variant: appGroupMoves,
-    );
+      final label = move == 'Tab' ? 'second 103' : 'item 103';
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, label);
+      expect(showsWhole(tester, 103), isTrue);
+    }, variant: appGroupMoves);
 
-    testWidgets('fo06_03/us03/fr01/e07: Tab from a text field that a row scrolled away, inside '
+    testWidgets('Tab from a text field that a row scrolled away, inside '
         'an item kept alive off screen, brings back the item and then the '
         'field, then moves to the next field and shows it', (tester) async {
       final fields = [
@@ -867,42 +862,41 @@ void main() {
       expect(tester.getRect(list).intersect(field), field);
     });
 
-    testWidgets(
-      'fo06_03/us03/fr01/e07: a focus the app moves before the frame that brings a '
-      'focused item kept alive off screen back stays where the app put it',
-      (tester) async {
-        await tester.pumpWidget(
-          app(
-            ListViewLayout.builder(
-              itemCount: 1000,
-              itemBuilder: (context, index) =>
-                  _KeptItem(key: ValueKey(index), id: index),
-            ),
+    testWidgets('a focus the app moves before the frame that brings a '
+        'focused item kept alive off screen back stays where the app put it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          ListViewLayout.builder(
+            itemCount: 1000,
+            itemBuilder: (context, index) =>
+                _KeptItem(key: ValueKey(index), id: index),
           ),
-        );
-        _KeptItemState item(int id) =>
-            tester.state<_KeptItemState>(find.byKey(ValueKey(id)));
-        await jump(tester, 4000);
-        final node = item(103).node..requestFocus();
-        await tester.pump();
-        await jump(tester, 20000);
+        ),
+      );
+      _KeptItemState item(int id) =>
+          tester.state<_KeptItemState>(find.byKey(ValueKey(id)));
+      await jump(tester, 4000);
+      final node = item(103).node..requestFocus();
+      await tester.pump();
+      await jump(tester, 20000);
 
-        node.nextFocus();
-        item(500).node.requestFocus();
-        final log = <String?>[];
-        void record() {
-          final label = FocusManager.instance.primaryFocus?.debugLabel;
-          if (log.isEmpty || log.last != label) log.add(label);
-        }
+      node.nextFocus();
+      item(500).node.requestFocus();
+      final log = <String?>[];
+      void record() {
+        final label = FocusManager.instance.primaryFocus?.debugLabel;
+        if (log.isEmpty || log.last != label) log.add(label);
+      }
 
-        FocusManager.instance.addListener(record);
-        addTearDown(() => FocusManager.instance.removeListener(record));
-        await tester.pumpAndSettle();
+      FocusManager.instance.addListener(record);
+      addTearDown(() => FocusManager.instance.removeListener(record));
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 500');
-        expect(log, ['item 500']);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 500');
+      expect(log, ['item 500']);
+    });
   });
 }

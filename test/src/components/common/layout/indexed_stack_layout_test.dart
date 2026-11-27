@@ -113,7 +113,7 @@ Future<void> _switchIntoList(
 
 void main() {
   group('IndexedStackLayout', () {
-    testWidgets('fo06_01/us03/fr01: shows the child at index', (tester) async {
+    testWidgets('shows the child at index', (tester) async {
       await tester.pumpWidget(
         _host(
           const IndexedStackLayout(
@@ -230,7 +230,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_01/us03/fr02, fo06_01/us03/s1: focus inside the outgoing child moves '
+    testWidgets('focus inside the outgoing child moves '
         "to the incoming child's first node", (tester) async {
       final outgoing = _node('outgoing');
       final first = _node('incoming first');

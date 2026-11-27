@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../widget_settings/support/counting_setting_store.dart';
 
-/// The device box of `SplitLayout`'s settings namespace (PD2, PD11).
+/// The device box of `SplitLayout`'s settings namespace.
 const String _box = 'stratum/d/stratum.split_layout/';
 
 /// The storage key of the fractions under the id `mail`.
@@ -102,21 +102,18 @@ void _expectStoredWhole(CountingSettingStore store) {
 }
 
 void main() {
-  testWidgets(
-    'fo10/us01/s1: fo10/us01/fr02/e01: the first frame shows the stored '
-    'fractions',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({
-        _mail: ['0.4', '0.6'],
-      });
-      final settings = await _settings(store);
-      await tester.pumpWidget(_host(settings, _split(setting: _mailKey)));
-      expect(_listWidth(tester), 400);
-    },
-  );
+  testWidgets('the first frame shows the stored '
+      'fractions', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({
+      _mail: ['0.4', '0.6'],
+    });
+    final settings = await _settings(store);
+    await tester.pumpWidget(_host(settings, _split(setting: _mailKey)));
+    expect(_listWidth(tester), 400);
+  });
 
-  testWidgets('fo10/us01/s3: fo10/us01/fr02/e04: a bad stored list reads as '
+  testWidgets('a bad stored list reads as '
       'none', (tester) async {
     _view(tester);
     for (final bad in <Object>[
@@ -135,7 +132,7 @@ void main() {
     }
   });
 
-  testWidgets('fo10/us01/fr02/e02: fo10/us01/fr02/e03: stored fractions '
+  testWidgets('stored fractions '
       'replace the app list whole', (tester) async {
     _view(tester);
     final stored = CountingSettingStore({
@@ -164,9 +161,7 @@ void main() {
     expect(empty.writes, 0);
   });
 
-  testWidgets('fo10/us01/fr03/e01: fo10/us01/fr03/e02: fo10/us01/fr03/e03: '
-      'fo10/us01/fr03/e04: fo10/us01/fr03/e05: '
-      'a split writes once per settled move and never on a resize', (
+  testWidgets('a split writes once per settled move and never on a resize', (
     tester,
   ) async {
     _view(tester);
@@ -212,55 +207,49 @@ void main() {
     expect(store.writes, 4);
   });
 
-  testWidgets(
-    'fo10/us01/fr03/e04: a code set of no fractions on an app controller '
-    'removes the stored list and keeps none',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({
-        _mail: ['0.4', '0.6'],
-      });
-      final controller = _appController([0.5, null]);
-      await tester.pumpWidget(
-        _host(
-          await _settings(store),
-          _split(setting: _mailKey, controller: controller),
-        ),
-      );
-      expect(_listWidth(tester), 400);
+  testWidgets('a code set of no fractions on an app controller '
+      'removes the stored list and keeps none', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({
+      _mail: ['0.4', '0.6'],
+    });
+    final controller = _appController([0.5, null]);
+    await tester.pumpWidget(
+      _host(
+        await _settings(store),
+        _split(setting: _mailKey, controller: controller),
+      ),
+    );
+    expect(_listWidth(tester), 400);
 
-      controller.fractions = null;
-      await tester.pump();
-      expect(controller.fractions, isNull);
-      expect(store.values.containsKey(_mail), isFalse);
-      expect(store.removes, 1);
-      expect(_listWidth(tester), 300);
-    },
-  );
+    controller.fractions = null;
+    await tester.pump();
+    expect(controller.fractions, isNull);
+    expect(store.values.containsKey(_mail), isFalse);
+    expect(store.removes, 1);
+    expect(_listWidth(tester), 300);
+  });
 
-  testWidgets(
-    'fo10/us01/fr02/e05: with resizing off a split restores and saves '
-    'nothing',
-    (tester) async {
-      _view(tester);
-      final store = CountingSettingStore({
-        _mail: ['0.4', '0.6'],
-      });
-      await tester.pumpWidget(
-        _host(
-          await _settings(store),
-          _split(setting: _mailKey, resizable: false),
-        ),
-      );
-      expect(_listWidth(tester), 400);
-      await _tab(tester);
-      await _press(tester, LogicalKeyboardKey.arrowRight);
-      expect(_listWidth(tester), 400);
-      expect(store.writes, 0);
-    },
-  );
+  testWidgets('with resizing off a split restores and saves '
+      'nothing', (tester) async {
+    _view(tester);
+    final store = CountingSettingStore({
+      _mail: ['0.4', '0.6'],
+    });
+    await tester.pumpWidget(
+      _host(
+        await _settings(store),
+        _split(setting: _mailKey, resizable: false),
+      ),
+    );
+    expect(_listWidth(tester), 400);
+    await _tab(tester);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_listWidth(tester), 400);
+    expect(store.writes, 0);
+  });
 
-  testWidgets('fo10/us01/fr01/e02: fo10/us01/fr01/e03: a new key re-reads and '
+  testWidgets('a new key re-reads and '
       'a null key stops saving', (tester) async {
     _view(tester);
     final store = CountingSettingStore({
@@ -291,7 +280,7 @@ void main() {
     expect(store.writes, 0);
   });
 
-  testWidgets('fo10/us01/fr04/e01: a write by another split moves this one '
+  testWidgets('a write by another split moves this one '
       'with no extra write', (tester) async {
     _view(tester);
     final store = CountingSettingStore();
@@ -315,7 +304,7 @@ void main() {
     expect(store.writes, 1);
   });
 
-  testWidgets('fo10/us01/fr04/e02: a reset returns an app controller to its '
+  testWidgets('a reset returns an app controller to its '
       'own starting list', (tester) async {
     _view(tester);
     final store = CountingSettingStore({
@@ -334,7 +323,7 @@ void main() {
     expect(store.writes, 0);
   });
 
-  testWidgets('fo10/us01/fr02/e02: fo10/us01/fr04/e02: a swapped-in app '
+  testWidgets('a swapped-in app '
       'controller takes the stored list, and a reset returns it to its own', (
     tester,
   ) async {
@@ -359,7 +348,7 @@ void main() {
     expect(store.writes, 0);
   });
 
-  testWidgets('RF5: a third pane under a stored two-entry list lays out at '
+  testWidgets('a third pane under a stored two-entry list lays out at '
       'own sizes and writes nothing', (tester) async {
     _view(tester);
     final store = CountingSettingStore({
@@ -389,7 +378,7 @@ void main() {
     expect(store.values[_mail], hasLength(3));
   });
 
-  testWidgets('fo10/us04/fr01: a split removed during a user switch hears '
+  testWidgets('a split removed during a user switch hears '
       'nothing after', (tester) async {
     _view(tester);
     final store = CountingSettingStore({

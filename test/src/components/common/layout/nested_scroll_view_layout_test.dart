@@ -173,29 +173,26 @@ class _PinnedHeader extends SliverPersistentHeaderDelegate {
 
 void main() {
   group('NestedScrollViewLayout keys', () {
-    testWidgets(
-      'fo06_03/us06/fr02, fo06_03/us06/s1: Down collapses the header 50 px per '
-      'press and then scrolls the list',
-      (tester) async {
-        final before = _node('before');
-        await tester.pumpWidget(_nested(before: before));
-        await _tabIn(tester, before);
+    testWidgets('Down collapses the header 50 px per '
+        'press and then scrolls the list', (tester) async {
+      final before = _node('before');
+      await tester.pumpWidget(_nested(before: before));
+      await _tabIn(tester, before);
 
-        for (var press = 1; press <= 4; press++) {
-          await _key(tester, LogicalKeyboardKey.arrowDown);
-          expect(_outer(tester).pixels, 50.0 * press);
-          expect(_inner(tester).pixels, 0);
-        }
+      for (var press = 1; press <= 4; press++) {
         await _key(tester, LogicalKeyboardKey.arrowDown);
+        expect(_outer(tester).pixels, 50.0 * press);
+        expect(_inner(tester).pixels, 0);
+      }
+      await _key(tester, LogicalKeyboardKey.arrowDown);
 
-        expect(_outer(tester).pixels, _header);
-        expect(_inner(tester).pixels, 50);
-      },
-      variant: _desktop,
-    );
+      expect(_outer(tester).pixels, _header);
+      expect(_inner(tester).pixels, 50);
+    }, variant: _desktop);
 
-    testWidgets('under reduced motion Down jumps along the range '
-        '(fo06_03/us03/fr04)', (tester) async {
+    testWidgets('under reduced motion Down jumps along the range', (
+      tester,
+    ) async {
       final before = _node('before');
       await tester.pumpWidget(
         MediaQuery(
@@ -304,28 +301,27 @@ void main() {
   });
 
   group('NestedScrollViewLayout focus', () {
-    testWidgets(
-      'fo06_03/us06/fr01: the layout is not a Tab stop; its body list is',
-      (tester) async {
-        final before = _node('before');
-        await tester.pumpWidget(_nested(before: before));
-        await _tabIn(tester, before);
+    testWidgets('the layout is not a Tab stop; its body list is', (
+      tester,
+    ) async {
+      final before = _node('before');
+      await tester.pumpWidget(_nested(before: before));
+      await _tabIn(tester, before);
 
-        final stops = FocusManager.instance.rootScope.traversalDescendants
-            .where((node) => node.debugLabel == 'ScrollFocus');
-        expect(stops, hasLength(1));
-        expect(
-          FocusManager.instance.primaryFocus!.context!
-              .findAncestorWidgetOfExactType<ListViewLayout>(),
-          isNotNull,
-        );
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await _key(tester, LogicalKeyboardKey.tab);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        expect(_focused(), 'before');
-      },
-      variant: _desktop,
-    );
+      final stops = FocusManager.instance.rootScope.traversalDescendants.where(
+        (node) => node.debugLabel == 'ScrollFocus',
+      );
+      expect(stops, hasLength(1));
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<ListViewLayout>(),
+        isNotNull,
+      );
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(_focused(), 'before');
+    }, variant: _desktop);
 
     testWidgets('(pin) Tab into a row below the window reveals it', (
       tester,
@@ -784,53 +780,50 @@ void main() {
       variant: _desktop,
     );
 
-    testWidgets(
-      '(pin) a group arrow can leave an item under a pinned header, as '
-      'FR-01 E02 documents',
-      (tester) async {
-        final items = [for (var i = 0; i < 20; i++) _node('item $i')];
-        await tester.pumpWidget(
-          _keyboardHost(
-            NestedScrollViewLayout(
-              headerSliverBuilder: (context, innerBoxIsScrolled) => const [
-                SliverPersistentHeader(pinned: true, delegate: _PinnedHeader()),
+    testWidgets('(pin) a group arrow can leave an item under a pinned header', (
+      tester,
+    ) async {
+      final items = [for (var i = 0; i < 20; i++) _node('item $i')];
+      await tester.pumpWidget(
+        _keyboardHost(
+          NestedScrollViewLayout(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => const [
+              SliverPersistentHeader(pinned: true, delegate: _PinnedHeader()),
+            ],
+            body: ColumnLayout(
+              scroll: const Scroll(),
+              focusGroup: const FocusGroup(),
+              children: [
+                for (final item in items)
+                  Focus(
+                    focusNode: item,
+                    child: const SizedBox(width: 200, height: 40),
+                  ),
               ],
-              body: ColumnLayout(
-                scroll: const Scroll(),
-                focusGroup: const FocusGroup(),
-                children: [
-                  for (final item in items)
-                    Focus(
-                      focusNode: item,
-                      child: const SizedBox(width: 200, height: 40),
-                    ),
-                ],
-              ),
             ),
-            before: _node('before'),
           ),
-        );
-        // The header has collapsed to its 50 px bar, which the body scrolls
-        // under; the body shows 220 on, and item 5, at 200 to 240, starts
-        // 20 px above it.
-        _inner(tester).jumpTo(220);
-        await tester.pump();
-        items[6].requestFocus();
-        await tester.pump();
+          before: _node('before'),
+        ),
+      );
+      // The header has collapsed to its 50 px bar, which the body scrolls
+      // under; the body shows 220 on, and item 5, at 200 to 240, starts
+      // 20 px above it.
+      _inner(tester).jumpTo(220);
+      await tester.pump();
+      items[6].requestFocus();
+      await tester.pump();
 
-        await _key(tester, LogicalKeyboardKey.arrowUp);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
 
-        expect(items[5].hasPrimaryFocus, isTrue);
-        final bar = tester.getRect(find.byKey(_PinnedHeader.bar));
-        final rect = items[5].rect;
-        expect(
-          rect.top >= bar.top - 0.5 && rect.bottom <= bar.bottom + 0.5,
-          isTrue,
-          reason: 'item 5 at $rect, bar $bar',
-        );
-      },
-      variant: _desktop,
-    );
+      expect(items[5].hasPrimaryFocus, isTrue);
+      final bar = tester.getRect(find.byKey(_PinnedHeader.bar));
+      final rect = items[5].rect;
+      expect(
+        rect.top >= bar.top - 0.5 && rect.bottom <= bar.bottom + 0.5,
+        isTrue,
+        reason: 'item 5 at $rect, bar $bar',
+      );
+    }, variant: _desktop);
   });
 }
 

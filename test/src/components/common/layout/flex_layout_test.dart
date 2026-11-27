@@ -58,7 +58,7 @@ void main() {
       });
     }
 
-    testWidgets('fo05/us04/fr02: a main-axis size set only in an .at() '
+    testWidgets('a main-axis size set only in an .at() '
         'override forces MainAxisSize.max at that window size', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
@@ -323,8 +323,9 @@ void main() {
       ),
     ]) {
       testWidgets('with crossAxisIntrinsic, a direction change keeps a '
-          "focused TextField's State, text, focus, and size: $name "
-          '(fo06_01/us02/fr01/e01)', (tester) async {
+          "focused TextField's State, text, focus, and size: $name", (
+        tester,
+      ) async {
         Widget flex(Axis direction) => MaterialApp(
           home: Material(
             child: Center(

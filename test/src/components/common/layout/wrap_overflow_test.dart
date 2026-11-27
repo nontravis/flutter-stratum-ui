@@ -28,8 +28,8 @@ Widget _more(BuildContext context, int count) => SizedBox(
 );
 
 /// The "+N" child of [log]: 90 by 20, keyed `more`; [log] gets [count]
-/// each time the live slot's own count changes. The probe (owner ruling
-/// R8) builds this too, once per trial, but always inside a disabled
+/// each time the live slot's own count changes. The probe builds this too,
+/// once per trial, but always inside a disabled
 /// [TickerMode], so [TickerMode.valuesOf] tells the two state objects
 /// apart; only the live one, never wrapped in one, logs.
 class _CountingMore extends StatefulWidget {
@@ -260,7 +260,7 @@ final List<_Config> _configs = [
 
 void main() {
   group('WrapOverflowFrame', () {
-    testWidgets('fo06_01/us05/fr01/e07, fo06_01/inv36: runs, child order, and alignment follow '
+    testWidgets('runs, child order, and alignment follow '
         "Flutter's Wrap over the shown children and the overflow child in "
         'every direction', (tester) async {
       for (final config in _configs) {
@@ -286,7 +286,7 @@ void main() {
       }
     });
 
-    testWidgets('fo06_01/us05/s1, fo06_01/us05/fr02, fo06_01/inv38: the overflow child shows the exact '
+    testWidgets('the overflow child shows the exact '
         'hidden count in the first frame', (tester) async {
       final counts = <int>[];
       await tester.pumpWidget(
@@ -316,7 +316,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_01/us05/fr02/e04: at the cap shown children hide from the end, one at '
+    testWidgets('at the cap shown children hide from the end, one at '
         'a time, and the count grows with each', (tester) async {
       final counts = <int>[];
       await tester.pumpWidget(
@@ -346,7 +346,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_01/us05/fr02/e04: under maxRuns 1 an oversize first child hides, and '
+    testWidgets('under maxRuns 1 an oversize first child hides, and '
         'the overflow child, alone in the run, counts it', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -369,7 +369,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_01/us05/fr02/e05, r7: an overflow child wider than a run is capped at '
+    testWidgets('an overflow child wider than a run is capped at '
         'the run extent, as Wrap caps it, and sits alone in the last allowed '
         'run with no clip', (tester) async {
       await tester.pumpWidget(
@@ -403,7 +403,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_01/us05/fr02/e06, fo06_01/us05/fr01/e03: maxChildren 0 shows the overflow '
+    testWidgets('maxChildren 0 shows the overflow '
         'child alone with every child counted', (tester) async {
       await tester.pumpWidget(
         _host(_frame(maxChildren: 0, children: _tags(5))),
@@ -417,7 +417,7 @@ void main() {
       );
     });
 
-    testWidgets('fo06_01/us05/fr02/e01, fo06_01/us05/fr01/e04: with nothing hidden, or both limits '
+    testWidgets('with nothing hidden, or both limits '
         'null, no overflow child is built', (tester) async {
       final counts = <int>[];
       Widget logged(BuildContext context, int count) {
@@ -439,7 +439,7 @@ void main() {
       expect(counts, isEmpty);
     });
 
-    testWidgets('fo06_01/us05/fr02/e02: with no overflowBuilder the hidden children hide with '
+    testWidgets('with no overflowBuilder the hidden children hide with '
         'no indicator', (tester) async {
       await tester.pumpWidget(
         _host(_frame(maxRuns: 2, counted: false, children: _tags(12))),
@@ -450,7 +450,7 @@ void main() {
       expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 46);
     });
 
-    testWidgets('fo06_01/us05/fr02/e08: a change of limits, children, or constraints shows '
+    testWidgets('a change of limits, children, or constraints shows '
         'the new count in that frame', (tester) async {
       await tester.pumpWidget(_host(_frame(maxRuns: 2, children: _tags(12))));
       expect(find.text('+4'), findsOneWidget);
@@ -467,45 +467,39 @@ void main() {
       expect(find.text('+12'), findsOneWidget);
     });
 
-    testWidgets(
-      'fo06_01/us05/fr02/e07, fo06_01/inv38: intrinsic sizes run the limits at the '
-      'queried extent, leave the overflow child out, and never throw',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(
-            IntrinsicHeight(child: _frame(maxRuns: 2, children: _tags(12))),
-          ),
-        );
-        expect(tester.takeException(), isNull);
-        final box = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
+    testWidgets('intrinsic sizes run the limits at the '
+        'queried extent, leave the overflow child out, and never throw', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(IntrinsicHeight(child: _frame(maxRuns: 2, children: _tags(12)))),
+      );
+      expect(tester.takeException(), isNull);
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
 
-        expect(box.size.height, 46);
-        expect(box.getMaxIntrinsicHeight(230), 46);
-        expect(box.getMinIntrinsicHeight(230), 46);
-        expect(
-          box.getDryLayout(const BoxConstraints(maxWidth: 230)).height,
-          46,
-        );
-        expect(box.getMinIntrinsicWidth(double.infinity), 40);
-        expect(box.getMaxIntrinsicWidth(double.infinity), 480);
+      expect(box.size.height, 46);
+      expect(box.getMaxIntrinsicHeight(230), 46);
+      expect(box.getMinIntrinsicHeight(230), 46);
+      expect(box.getDryLayout(const BoxConstraints(maxWidth: 230)).height, 46);
+      expect(box.getMinIntrinsicWidth(double.infinity), 40);
+      expect(box.getMaxIntrinsicWidth(double.infinity), 480);
 
-        await tester.pumpWidget(
-          _host(_frame(maxChildren: 5, children: _tags(12))),
-        );
-        final five = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
-        expect(five.getMaxIntrinsicWidth(double.infinity), 200);
-        expect(five.getMaxIntrinsicHeight(230), 46);
-      },
-    );
+      await tester.pumpWidget(
+        _host(_frame(maxChildren: 5, children: _tags(12))),
+      );
+      final five = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      expect(five.getMaxIntrinsicWidth(double.infinity), 200);
+      expect(five.getMaxIntrinsicHeight(230), 46);
+    });
 
-    testWidgets('fo06_01/us05/fr02/e07, fo06_01/inv38, D9: intrinsic sizes over a vertical frame '
+    testWidgets('intrinsic sizes over a vertical frame '
         'run the limits at the queried extent, leave the overflow child '
         'out, and never throw', (tester) async {
-      // The horizontal fr02/e07 test above with every width and height
+      // The horizontal intrinsic sizes test above with every width and height
       // swapped: a vertical frame packs by height (the main axis) and
       // reports width (the cross axis) where the horizontal frame packs
       // by width and reports height, so every number here is that test's
@@ -573,53 +567,47 @@ void main() {
       expect(five.getMaxIntrinsicWidth(230), 46);
     });
 
-    testWidgets(
-      'fo06_01/us05/fr02/e07, D3: a dry-baseline query never throws, as an '
-      'ancestor such as IntrinsicHeight over a baseline-aligned Row asks '
-      'for it',
-      (tester) async {
-        await tester.pumpWidget(_host(_frame(maxRuns: 2, children: _tags(12))));
-        final box = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
+    testWidgets('a dry-baseline query never throws, as an '
+        'ancestor such as IntrinsicHeight over a baseline-aligned Row asks '
+        'for it', (tester) async {
+      await tester.pumpWidget(_host(_frame(maxRuns: 2, children: _tags(12))));
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
 
-        expect(
-          () => box.getDryBaseline(
-            const BoxConstraints(maxWidth: 230),
-            TextBaseline.alphabetic,
-          ),
-          returnsNormally,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(
+        () => box.getDryBaseline(
+          const BoxConstraints(maxWidth: 230),
+          TextBaseline.alphabetic,
+        ),
+        returnsNormally,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'fo06_01/us05/fr02/e07: an overflow child larger than the tags under '
-      'IntrinsicHeight lays out with no exception',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(
-            IntrinsicHeight(
-              child: _frame(
-                maxRuns: 2,
-                builder: (context, count) => SizedBox(
-                  key: const ValueKey('more'),
-                  width: 30,
-                  height: 30,
-                  child: Text('+$count'),
-                ),
-                children: _tags(12),
+    testWidgets('an overflow child larger than the tags under '
+        'IntrinsicHeight lays out with no exception', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          IntrinsicHeight(
+            child: _frame(
+              maxRuns: 2,
+              builder: (context, count) => SizedBox(
+                key: const ValueKey('more'),
+                width: 30,
+                height: 30,
+                child: Text('+$count'),
               ),
+              children: _tags(12),
             ),
           ),
-        );
+        ),
+      );
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('+4'), findsOneWidget);
-        expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 46);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+4'), findsOneWidget);
+      expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 46);
+    });
 
     /// The "+N" child: 30 by 40, taller than the tags.
     Widget tallMore(BuildContext context, int count) => SizedBox(
@@ -629,147 +617,142 @@ void main() {
       child: Text('+$count'),
     );
 
-    testWidgets(
-      'fo06_01/us05/fr02/e07, fo06_01/inv38: under IntrinsicHeight a "+N" taller than '
-      'the tags sizes the parent from the second frame, the first frame '
-      'leaving it out as before, then schedules no more frames',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(
-            IntrinsicHeight(
-              child: _frame(maxRuns: 1, builder: tallMore, children: _tags(12)),
+    testWidgets('under IntrinsicHeight a "+N" taller than '
+        'the tags sizes the parent from the second frame, the first frame '
+        'leaving it out as before, then schedules no more frames', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          IntrinsicHeight(
+            child: _frame(maxRuns: 1, builder: tallMore, children: _tags(12)),
+          ),
+        ),
+      );
+      // No layout measured "+8" yet: the parent sized the frame to the
+      // tags alone.
+      expect(find.text('+8'), findsOneWidget);
+      expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 20);
+
+      await tester.pump();
+
+      expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 40);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('after a layout, dry layout and the '
+        'cross-axis intrinsics agree with the real size the "+N" child sets', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 1, builder: tallMore, children: _tags(12))),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      expect(box.size, const Size(230, 40));
+
+      expect(box.getDryLayout(box.constraints), box.size);
+      expect(box.getMaxIntrinsicHeight(230), 40);
+      expect(box.getMinIntrinsicHeight(230), 40);
+      // No layout measured "+N" under another width: left out.
+      expect(box.getMaxIntrinsicHeight(150), 20);
+    });
+
+    testWidgets('after a layout under an unbounded width, '
+        'the main-axis intrinsics count the "+N" child it measured', (
+      tester,
+    ) async {
+      Widget wideMore(BuildContext context, int count) => SizedBox(
+        key: const ValueKey('more'),
+        width: 50,
+        height: 20,
+        child: Text('+$count'),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: UnconstrainedBox(
+            alignment: Alignment.topLeft,
+            constrainedAxis: Axis.vertical,
+            child: _frame(
+              maxChildren: 3,
+              builder: wideMore,
+              children: _tags(12),
             ),
           ),
-        );
-        // No layout measured "+8" yet: the parent sized the frame to the
-        // tags alone.
-        expect(find.text('+8'), findsOneWidget);
-        expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 20);
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      expect(box.size.width, 3 * 40 + 3 * 10 + 50);
 
-        await tester.pump();
+      // The tags as RenderWrap sums them, with no gap, then "+9".
+      expect(box.getMaxIntrinsicWidth(double.infinity), 3 * 40 + 50);
+      // A tag a run each, then "+9" in a run of its own.
+      expect(box.getMinIntrinsicWidth(double.infinity), 50);
+    });
 
-        expect(tester.getSize(find.byType(WrapOverflowFrame)).height, 40);
-        expect(tester.binding.hasScheduledFrame, isFalse);
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('after a layout, the dry baseline counts the baseline '
+        'of the "+N" child the probe measured, as the real baseline does', (
+      tester,
+    ) async {
+      // Baseline places the frame's real baseline 50 below its top.
+      await tester.pumpWidget(
+        _host(
+          Baseline(
+            baseline: 50,
+            baselineType: TextBaseline.alphabetic,
+            child: _frame(maxRuns: 1, children: _tags(12)),
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      // The tags have no baseline: only "+8" sets one.
+      final real = 50 - tester.getTopLeft(find.byType(WrapOverflowFrame)).dy;
 
-    testWidgets(
-      'fo06_01/us05/fr02/e07, fo06_01/inv38: after a layout, dry layout and the '
-      'cross-axis intrinsics agree with the real size the "+N" child sets',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 1, builder: tallMore, children: _tags(12))),
-        );
-        final box = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
-        expect(box.size, const Size(230, 40));
+      expect(
+        box.getDryBaseline(box.constraints, TextBaseline.alphabetic),
+        real,
+      );
+    });
 
-        expect(box.getDryLayout(box.constraints), box.size);
-        expect(box.getMaxIntrinsicHeight(230), 40);
-        expect(box.getMinIntrinsicHeight(230), 40);
-        // No layout measured "+N" under another width: left out.
-        expect(box.getMaxIntrinsicHeight(150), 20);
-      },
-    );
-
-    testWidgets(
-      'fo06_01/us05/fr02/e07, fo06_01/inv38: after a layout under an unbounded width, '
-      'the main-axis intrinsics count the "+N" child it measured',
-      (tester) async {
-        Widget wideMore(BuildContext context, int count) => SizedBox(
-          key: const ValueKey('more'),
-          width: 50,
-          height: 20,
-          child: Text('+$count'),
-        );
-        await tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: UnconstrainedBox(
-              alignment: Alignment.topLeft,
-              constrainedAxis: Axis.vertical,
-              child: _frame(
-                maxChildren: 3,
-                builder: wideMore,
-                children: _tags(12),
+    testWidgets('hidden children take no hit test and are not painted', (
+      tester,
+    ) async {
+      var hiddenTaps = 0;
+      await tester.pumpWidget(
+        _host(
+          _frame(
+            maxChildren: 1,
+            counted: false,
+            children: [
+              const SizedBox(key: ValueKey('tag 0'), width: 40, height: 20),
+              GestureDetector(
+                key: const ValueKey('tag 1'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => hiddenTaps++,
+                child: const SizedBox(width: 40, height: 20),
               ),
-            ),
+            ],
           ),
-        );
-        final box = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
-        expect(box.size.width, 3 * 40 + 3 * 10 + 50);
+        ),
+      );
 
-        // The tags as RenderWrap sums them, with no gap, then "+9".
-        expect(box.getMaxIntrinsicWidth(double.infinity), 3 * 40 + 50);
-        // A tag a run each, then "+9" in a run of its own.
-        expect(box.getMinIntrinsicWidth(double.infinity), 50);
-      },
-    );
-
-    testWidgets(
-      'fo06_01/us05/fr02/e07: after a layout, the dry baseline counts the baseline '
-      'of the "+N" child the probe measured, as the real baseline does',
-      (tester) async {
-        // Baseline places the frame's real baseline 50 below its top.
-        await tester.pumpWidget(
-          _host(
-            Baseline(
-              baseline: 50,
-              baselineType: TextBaseline.alphabetic,
-              child: _frame(maxRuns: 1, children: _tags(12)),
-            ),
-          ),
-        );
-        final box = tester.renderObject<RenderBox>(
-          find.byType(WrapOverflowFrame),
-        );
-        // The tags have no baseline: only "+8" sets one.
-        final real = 50 - tester.getTopLeft(find.byType(WrapOverflowFrame)).dy;
-
-        expect(
-          box.getDryBaseline(box.constraints, TextBaseline.alphabetic),
-          real,
-        );
-      },
-    );
-
-    testWidgets(
-      'fo06_01/us05/fr03: hidden children take no hit test and are not painted',
-      (tester) async {
-        var hiddenTaps = 0;
-        await tester.pumpWidget(
-          _host(
-            _frame(
-              maxChildren: 1,
-              counted: false,
-              children: [
-                const SizedBox(key: ValueKey('tag 0'), width: 40, height: 20),
-                GestureDetector(
-                  key: const ValueKey('tag 1'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => hiddenTaps++,
-                  child: const SizedBox(width: 40, height: 20),
-                ),
-              ],
-            ),
-          ),
-        );
-
-        await tester.tapAt(const Offset(5, 5));
-        expect(hiddenTaps, 0);
-        final wrap = tester.renderObject(find.byType(WrapOverflowFrame));
-        final shown = tester.renderObject(find.byKey(const ValueKey('tag 0')));
-        final hidden = tester.renderObject(
-          find.byKey(const ValueKey('tag 1'), skipOffstage: false),
-        );
-        expect(wrap.paintsChild(shown), isTrue);
-        expect(wrap.paintsChild(hidden), isFalse);
-      },
-    );
+      await tester.tapAt(const Offset(5, 5));
+      expect(hiddenTaps, 0);
+      final wrap = tester.renderObject(find.byType(WrapOverflowFrame));
+      final shown = tester.renderObject(find.byKey(const ValueKey('tag 0')));
+      final hidden = tester.renderObject(
+        find.byKey(const ValueKey('tag 1'), skipOffstage: false),
+      );
+      expect(wrap.paintsChild(shown), isTrue);
+      expect(wrap.paintsChild(hidden), isFalse);
+    });
 
     testWidgets(
       'an overflowBuilder that throws shows an ErrorWidget and reports the '
@@ -793,112 +776,109 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo06_01/us05/fr02/e09, owner ruling R8 (rca-baseline): a baseline query through a Row '
-      'around the frame never throws, with or without an IntrinsicHeight '
-      'ancestor, and not after a later relayout tries two counts',
-      (tester) async {
-        Widget sizedText(BuildContext context, int count) =>
-            SizedBox(width: 30, height: 20, child: Text('+$count'));
-        Widget row(
-          Widget content, {
-          required bool intrinsic,
-          required double width,
-        }) {
-          final row = Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              const Text('Tags'),
-              Expanded(child: content),
-            ],
-          );
-          return _host(
-            intrinsic ? IntrinsicHeight(child: row) : row,
-            width: width,
-          );
-        }
-
-        WrapOverflowFrame rcaFrame() => WrapOverflowFrame(
-          spacing: 10,
-          runSpacing: 6,
-          maxRuns: 1,
-          overflowBuilder: sizedText,
-          children: _tags(12),
+    testWidgets('a baseline query through a Row '
+        'around the frame never throws, with or without an IntrinsicHeight '
+        'ancestor, and not after a later relayout tries two counts', (
+      tester,
+    ) async {
+      Widget sizedText(BuildContext context, int count) =>
+          SizedBox(width: 30, height: 20, child: Text('+$count'));
+      Widget row(
+        Widget content, {
+        required bool intrinsic,
+        required double width,
+      }) {
+        final row = Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const Text('Tags'),
+            Expanded(child: content),
+          ],
         );
-
-        // First frame, with an IntrinsicHeight ancestor querying the dry
-        // baseline round 1 added: the "Tags" text leaves the frame 174
-        // px, so two trials (9, then 10), the RCA's own repro geometry.
-        await tester.pumpWidget(row(rcaFrame(), intrinsic: true, width: 230));
-        expect(tester.takeException(), isNull);
-
-        // No IntrinsicHeight: the real baseline alone, one trial.
-        await tester.pumpWidget(row(rcaFrame(), intrinsic: false, width: 236));
-        expect(tester.takeException(), isNull);
-
-        // A later relayout at the cap tries two counts (review Minor 3's
-        // trigger): the real baseline query must still not throw.
-        await tester.pumpWidget(row(rcaFrame(), intrinsic: false, width: 181));
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'fo06_01/us05/fr02/e09, owner ruling R8, review-minor-3: a stateful overflow child sees '
-      'only the final count in the first frame, and in a later relayout '
-      'at the cap that tries two counts, only the new final count',
-      (tester) async {
-        final log = <int>[];
-        Widget builder(BuildContext context, int count) =>
-            _CountingMore(count: count, log: log);
-
-        // maxRuns 2, the 90 px "+N" child: tries 4, 5, 6 (as e04 does);
-        // the live child must see only the last.
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 2, builder: builder, children: _tags(12))),
+        return _host(
+          intrinsic ? IntrinsicHeight(child: row) : row,
+          width: width,
         );
-        expect(log, [6]);
+      }
 
-        // maxRuns 1, same tags and width: tries 8, 9, 10 (a fresh cut, not
-        // a child's own setState, but the same render-layer trigger).
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 1, builder: builder, children: _tags(12))),
-        );
-        expect(log, [6, 10]);
-      },
-    );
+      WrapOverflowFrame rcaFrame() => WrapOverflowFrame(
+        spacing: 10,
+        runSpacing: 6,
+        maxRuns: 1,
+        overflowBuilder: sizedText,
+        children: _tags(12),
+      );
 
-    testWidgets(
-      'fo06_01/us05/fr02/e09, owner ruling R8, rereview N1/N2: find.text of the overflow label '
-      'finds exactly one widget, onstage or off, since the probe drops '
-      'once the cut settles and never lingers as a second, hidden copy',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(
-            _frame(
-              maxRuns: 2,
-              builder: (context, count) => SizedBox(
-                key: const ValueKey('more'),
-                width: 90,
-                height: 20,
-                child: Text('+$count'),
-              ),
-              children: _tags(12),
+      // First frame, with an IntrinsicHeight ancestor querying the dry
+      // baseline: the "Tags" text leaves the frame 174 px, so two trials (9,
+      // then 10), the geometry of the original failure.
+      await tester.pumpWidget(row(rcaFrame(), intrinsic: true, width: 230));
+      expect(tester.takeException(), isNull);
+
+      // No IntrinsicHeight: the real baseline alone, one trial.
+      await tester.pumpWidget(row(rcaFrame(), intrinsic: false, width: 236));
+      expect(tester.takeException(), isNull);
+
+      // A later relayout at the cap tries two counts: the real baseline
+      // query must still not throw.
+      await tester.pumpWidget(row(rcaFrame(), intrinsic: false, width: 181));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a stateful overflow child sees '
+        'only the final count in the first frame, and in a later relayout '
+        'at the cap that tries two counts, only the new final count', (
+      tester,
+    ) async {
+      final log = <int>[];
+      Widget builder(BuildContext context, int count) =>
+          _CountingMore(count: count, log: log);
+
+      // maxRuns 2, the 90 px "+N" child: tries 4, 5, 6 (as the cap test
+      // above does); the live child must see only the last.
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 2, builder: builder, children: _tags(12))),
+      );
+      expect(log, [6]);
+
+      // maxRuns 1, same tags and width: tries 8, 9, 10 (a fresh cut, not
+      // a child's own setState, but the same render-layer trigger).
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 1, builder: builder, children: _tags(12))),
+      );
+      expect(log, [6, 10]);
+    });
+
+    testWidgets('find.text of the overflow label '
+        'finds exactly one widget, onstage or off, since the probe drops '
+        'once the cut settles and never lingers as a second, hidden copy', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          _frame(
+            maxRuns: 2,
+            builder: (context, count) => SizedBox(
+              key: const ValueKey('more'),
+              width: 90,
+              height: 20,
+              child: Text('+$count'),
             ),
+            children: _tags(12),
           ),
-        );
+        ),
+      );
 
-        expect(find.text('+6'), findsOneWidget);
-        expect(find.text('+6', skipOffstage: false), findsOneWidget);
-        // The probe tried 4 and 5 too (review Minor 3's trigger), but a
-        // dropped trial leaves nothing behind either.
-        expect(find.text('+4', skipOffstage: false), findsNothing);
-        expect(find.text('+5', skipOffstage: false), findsNothing);
-      },
-    );
+      expect(find.text('+6'), findsOneWidget);
+      expect(find.text('+6', skipOffstage: false), findsOneWidget);
+      // The probe tried 4 and 5 too, but a dropped trial leaves nothing
+      // behind either.
+      expect(find.text('+4', skipOffstage: false), findsNothing);
+      expect(find.text('+5', skipOffstage: false), findsNothing);
+    });
 
-    testWidgets('fo06_01/us05/fr02/e09, owner ruling R8, rereview N1 caveat: an overflowBuilder output '
+    testWidgets('an overflowBuilder output '
         'with a GlobalKey reports a duplicate-key error, since the probe '
         'and the live overflow child both inflate it', (tester) async {
       final key = GlobalKey();
@@ -927,115 +907,107 @@ void main() {
       );
     });
 
-    testWidgets(
-      'rereview R3-N5: a Material "+N" reports nothing over two layouts, '
-      'since the GlobalKey its State creates for its ink renderer is its '
-      'own per State, never shared by the probe and the live child',
-      (tester) async {
-        Widget materialMore(BuildContext context, int count) =>
-            Material(child: Text('+$count'));
+    testWidgets('a Material "+N" reports nothing over two layouts, '
+        'since the GlobalKey its State creates for its ink renderer is its '
+        'own per State, never shared by the probe and the live child', (
+      tester,
+    ) async {
+      Widget materialMore(BuildContext context, int count) =>
+          Material(child: Text('+$count'));
 
-        // The 28 px "+N" fits after 4 tags in the second run.
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 2, builder: materialMore, children: _tags(12))),
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.text('+4'), findsOneWidget);
+      // The 28 px "+N" fits after 4 tags in the second run.
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 2, builder: materialMore, children: _tags(12))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+4'), findsOneWidget);
 
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 2, builder: materialMore, children: _tags(14))),
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.text('+6'), findsOneWidget);
-      },
-    );
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 2, builder: materialMore, children: _tags(14))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+6'), findsOneWidget);
+    });
 
-    testWidgets(
-      'rereview R3-N5: a box-tier BoxLayout "+N" reports nothing over two '
-      "layouts, since AnimatedStyledBox's child GlobalKey is its own per "
-      'State, never shared by the probe and the live child',
-      (tester) async {
-        Widget boxMore(BuildContext context, int count) => ContainerLayout(
-          style: const WidgetStyle(backgroundColor: Color(0xFF000000)),
-          child: Text('+$count'),
-        );
+    testWidgets('a box-tier BoxLayout "+N" reports nothing over two '
+        "layouts, since AnimatedStyledBox's child GlobalKey is its own per "
+        'State, never shared by the probe and the live child', (tester) async {
+      Widget boxMore(BuildContext context, int count) => ContainerLayout(
+        style: const WidgetStyle(backgroundColor: Color(0xFF000000)),
+        child: Text('+$count'),
+      );
 
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 2, builder: boxMore, children: _tags(12))),
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.text('+4'), findsOneWidget);
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 2, builder: boxMore, children: _tags(12))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+4'), findsOneWidget);
 
-        await tester.pumpWidget(
-          _host(_frame(maxRuns: 2, builder: boxMore, children: _tags(14))),
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.text('+6'), findsOneWidget);
-      },
-    );
+      await tester.pumpWidget(
+        _host(_frame(maxRuns: 2, builder: boxMore, children: _tags(14))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+6'), findsOneWidget);
+    });
 
-    testWidgets(
-      'rereview R3-N6: a GlobalKey "+N" in a second layout at the same '
-      'count, with nothing marked dirty, reports again and lays out the '
-      'live child, though the probe took its element back',
-      (tester) async {
-        final key = GlobalKey();
-        // One frame widget for both pumps, so the second pump marks no
-        // overflow dirty: only the wider host reruns the cut.
-        final frame = _frame(
-          maxRuns: 2,
-          builder: (context, count) =>
-              SizedBox(key: key, width: 90, height: 20, child: Text('+$count')),
-          children: _tags(12),
-        );
-        final reportsGlobalKey = isA<FlutterError>().having(
-          (e) => e.toString(),
-          'message',
-          contains('built a widget keyed by a GlobalKey'),
-        );
+    testWidgets('a GlobalKey "+N" in a second layout at the same '
+        'count, with nothing marked dirty, reports again and lays out the '
+        'live child, though the probe took its element back', (tester) async {
+      final key = GlobalKey();
+      // One frame widget for both pumps, so the second pump marks no
+      // overflow dirty: only the wider host reruns the cut.
+      final frame = _frame(
+        maxRuns: 2,
+        builder: (context, count) =>
+            SizedBox(key: key, width: 90, height: 20, child: Text('+$count')),
+        children: _tags(12),
+      );
+      final reportsGlobalKey = isA<FlutterError>().having(
+        (e) => e.toString(),
+        'message',
+        contains('built a widget keyed by a GlobalKey'),
+      );
 
-        await tester.pumpWidget(_host(frame));
-        expect(tester.takeException(), reportsGlobalKey);
-        expect(find.text('+6'), findsOneWidget);
+      await tester.pumpWidget(_host(frame));
+      expect(tester.takeException(), reportsGlobalKey);
+      expect(find.text('+6'), findsOneWidget);
 
-        // Still 4 tags in the first run and 2 beside the 90 px "+6".
-        await tester.pumpWidget(_host(frame, width: 232));
-        expect(tester.takeException(), reportsGlobalKey);
-        expect(find.text('+6'), findsOneWidget);
-      },
-    );
+      // Still 4 tags in the first run and 2 beside the 90 px "+6".
+      await tester.pumpWidget(_host(frame, width: 232));
+      expect(tester.takeException(), reportsGlobalKey);
+      expect(find.text('+6'), findsOneWidget);
+    });
 
-    testWidgets(
-      'fo06_01/us05/fr02/e10, owner ruling R9: a "+N" on a FocusNode the app owns reports in each '
-      'layout, since the probe and the live overflow child both carry it',
-      (tester) async {
-        final node = FocusNode(debugLabel: 'app +N');
-        addTearDown(node.dispose);
-        // One frame widget for both pumps, so the second pump marks no
-        // overflow dirty: only the wider host reruns the cut and the probe.
-        final frame = _frame(
-          maxRuns: 2,
-          builder: (context, count) =>
-              Focus(focusNode: node, child: _more(context, count)),
-          children: _tags(12),
-        );
-        final reportsFocusNode = isA<FlutterError>().having(
-          (e) => e.toString(),
-          'message',
-          allOf(contains('carries a FocusNode'), contains('app +N')),
-        );
+    testWidgets('a "+N" on a FocusNode the app owns reports in each '
+        'layout, since the probe and the live overflow child both carry it', (
+      tester,
+    ) async {
+      final node = FocusNode(debugLabel: 'app +N');
+      addTearDown(node.dispose);
+      // One frame widget for both pumps, so the second pump marks no
+      // overflow dirty: only the wider host reruns the cut and the probe.
+      final frame = _frame(
+        maxRuns: 2,
+        builder: (context, count) =>
+            Focus(focusNode: node, child: _more(context, count)),
+        children: _tags(12),
+      );
+      final reportsFocusNode = isA<FlutterError>().having(
+        (e) => e.toString(),
+        'message',
+        allOf(contains('carries a FocusNode'), contains('app +N')),
+      );
 
-        await tester.pumpWidget(_host(frame));
-        expect(tester.takeException(), reportsFocusNode);
-        expect(find.text('+4'), findsOneWidget);
+      await tester.pumpWidget(_host(frame));
+      expect(tester.takeException(), reportsFocusNode);
+      expect(find.text('+4'), findsOneWidget);
 
-        await tester.pumpWidget(_host(frame, width: 232));
-        expect(tester.takeException(), reportsFocusNode);
-        expect(find.text('+4'), findsOneWidget);
-      },
-    );
+      await tester.pumpWidget(_host(frame, width: 232));
+      expect(tester.takeException(), reportsFocusNode);
+      expect(find.text('+4'), findsOneWidget);
+    });
 
-    testWidgets('fo06_01/us05/fr02/e10, owner ruling R9: a "+N" on a FocusNode its own State creates reports '
+    testWidgets('a "+N" on a FocusNode its own State creates reports '
         'nothing over two layouts, since the probe and the live child each '
         'create their own', (tester) async {
       final frame = _frame(
@@ -1053,63 +1025,57 @@ void main() {
       expect(find.text('+4'), findsOneWidget);
     });
 
-    testWidgets(
-      'rereview N1: an AnimatedSize overflow child whose count crosses a '
-      'digit boundary between two layouts measures the new width fresh, '
-      'on a probe a stale animation never freezes',
-      (tester) async {
-        Widget animatedMore(BuildContext context, int count) => AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          child: SizedBox(
-            key: const ValueKey('more'),
-            width: count < 10 ? 28 : 42,
-            height: 20,
-            child: Text('+$count'),
-          ),
-        );
-        WrapOverflowFrame frame(int tagCount) => WrapOverflowFrame(
-          spacing: 10,
-          runSpacing: 6,
-          maxRuns: 1,
-          overflowBuilder: animatedMore,
-          children: _tags(tagCount),
-        );
+    testWidgets('an AnimatedSize overflow child whose count crosses a '
+        'digit boundary between two layouts measures the new width fresh, '
+        'on a probe a stale animation never freezes', (tester) async {
+      Widget animatedMore(BuildContext context, int count) => AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        child: SizedBox(
+          key: const ValueKey('more'),
+          width: count < 10 ? 28 : 42,
+          height: 20,
+          child: Text('+$count'),
+        ),
+      );
+      WrapOverflowFrame frame(int tagCount) => WrapOverflowFrame(
+        spacing: 10,
+        runSpacing: 6,
+        maxRuns: 1,
+        overflowBuilder: animatedMore,
+        children: _tags(tagCount),
+      );
 
-        // Layout 1: one trial, "+9" (28 px) fits after 4 tags; the probe's
-        // first-ever layout, so AnimatedSize reports the exact size.
-        await tester.pumpWidget(_host(frame(13)));
-        expect(tester.takeException(), isNull);
-        expect(_shownTags(), [0, 1, 2, 3]);
-        expect(find.text('+9'), findsOneWidget);
+      // Layout 1: one trial, "+9" (28 px) fits after 4 tags; the probe's
+      // first-ever layout, so AnimatedSize reports the exact size.
+      await tester.pumpWidget(_host(frame(13)));
+      expect(tester.takeException(), isNull);
+      expect(_shownTags(), [0, 1, 2, 3]);
+      expect(find.text('+9'), findsOneWidget);
 
-        // Layout 2: two trials, 12 then 13. A probe reused across trials
-        // (not dropped) would still report 28 px for "+12", wrongly
-        // fitting 4 tags; a fresh probe reports 42 px and settles at 3.
-        await tester.pumpWidget(_host(frame(16)));
-        expect(tester.takeException(), isNull);
-        expect(_shownTags(), [0, 1, 2]);
-        expect(find.text('+13'), findsOneWidget);
-        expect(find.text('+12', skipOffstage: false), findsNothing);
-      },
-    );
+      // Layout 2: two trials, 12 then 13. A probe reused across trials
+      // (not dropped) would still report 28 px for "+12", wrongly
+      // fitting 4 tags; a fresh probe reports 42 px and settles at 3.
+      await tester.pumpWidget(_host(frame(16)));
+      expect(tester.takeException(), isNull);
+      expect(_shownTags(), [0, 1, 2]);
+      expect(find.text('+13'), findsOneWidget);
+      expect(find.text('+12', skipOffstage: false), findsNothing);
+    });
 
-    testWidgets(
-      'rereview N2: a relayout that builds no overflow child drops the '
-      'probe too, so no label of either slot survives',
-      (tester) async {
-        await tester.pumpWidget(_host(_frame(maxRuns: 1, children: _tags(12))));
-        expect(
-          find.byKey(const ValueKey('more'), skipOffstage: false),
-          findsOneWidget,
-        );
+    testWidgets('a relayout that builds no overflow child drops the '
+        'probe too, so no label of either slot survives', (tester) async {
+      await tester.pumpWidget(_host(_frame(maxRuns: 1, children: _tags(12))));
+      expect(
+        find.byKey(const ValueKey('more'), skipOffstage: false),
+        findsOneWidget,
+      );
 
-        await tester.pumpWidget(_host(_frame(maxRuns: 1, children: _tags(2))));
-        expect(find.byKey(const ValueKey('more')), findsNothing);
-        expect(
-          find.byKey(const ValueKey('more'), skipOffstage: false),
-          findsNothing,
-        );
-      },
-    );
+      await tester.pumpWidget(_host(_frame(maxRuns: 1, children: _tags(2))));
+      expect(find.byKey(const ValueKey('more')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('more'), skipOffstage: false),
+        findsNothing,
+      );
+    });
   });
 }

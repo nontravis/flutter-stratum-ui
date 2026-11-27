@@ -94,7 +94,7 @@ void main() {
       expect(tester.takeException(), isAssertionError);
     });
 
-    testWidgets('fo05/us04/fr02: asserts that slivers take no style padding '
+    testWidgets('asserts that slivers take no style padding '
         'from an .at() override at the window size', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)

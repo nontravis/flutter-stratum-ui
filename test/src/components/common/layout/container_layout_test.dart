@@ -178,7 +178,7 @@ void main() {
       expect(find.byType(AspectRatio), findsNothing);
     });
 
-    testWidgets('semantics sit inside the margin (D10)', (tester) async {
+    testWidgets('semantics sit inside the margin', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         _host(
@@ -219,7 +219,7 @@ void main() {
       expect(_inside(Align), findsOneWidget);
     });
 
-    testWidgets('fo06_01/us02/fr02, fo06_01/us02/s2: BoxFit.cover with an alignment fills '
+    testWidgets('BoxFit.cover with an alignment fills '
         'the padded area', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -269,7 +269,7 @@ void main() {
       expect(_inside(Align), findsNothing);
     });
 
-    testWidgets('fo05/us04/fr02: an alignment set only in an .at() override '
+    testWidgets('an alignment set only in an .at() override '
         'reaches FittedBox.alignment at that window size', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
@@ -323,29 +323,27 @@ void main() {
       );
     });
 
-    testWidgets(
-      'fo06_01/us01/fr01: semantics and repaintBoundary add their wrappers',
-      (tester) async {
-        await tester.pumpWidget(
-          _host(
-            const ContainerLayout(
-              semantics: SemanticsProperties(label: 'card'),
-              repaintBoundary: true,
-              child: SizedBox(width: 40, height: 20),
-            ),
+    testWidgets('semantics and repaintBoundary add their wrappers', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const ContainerLayout(
+            semantics: SemanticsProperties(label: 'card'),
+            repaintBoundary: true,
+            child: SizedBox(width: 40, height: 20),
           ),
-        );
+        ),
+      );
 
-        expect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is Semantics && widget.properties.label == 'card',
-          ),
-          findsOneWidget,
-        );
-        expect(_inside(RepaintBoundary), findsOneWidget);
-      },
-    );
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.label == 'card',
+        ),
+        findsOneWidget,
+      );
+      expect(_inside(RepaintBoundary), findsOneWidget);
+    });
   });
 }
 

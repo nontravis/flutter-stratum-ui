@@ -6,7 +6,7 @@ import '../fakes/fake_stratum_theme.dart';
 
 const _content = SizedBox(width: 40, height: 20);
 
-/// Smaller than every platform's minimum tap target (NFR-U05).
+/// Smaller than every platform's minimum tap target.
 const _small = SizedBox(width: 20, height: 20);
 
 void _noop() {}
@@ -121,24 +121,23 @@ void main() {
       expect(tester.getSize(find.byType(_Layout)), const Size(40, 20));
     });
 
-    testWidgets(
-      'fo06_01/us01/fr01: semantics, repaintBoundary, and keepAlive stay bare',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const _Layout(
-              semantics: SemanticsProperties(label: 'box'),
-              repaintBoundary: true,
-              keepAlive: true,
-            ),
+    testWidgets('semantics, repaintBoundary, and keepAlive stay bare', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          const _Layout(
+            semantics: SemanticsProperties(label: 'box'),
+            repaintBoundary: true,
+            keepAlive: true,
           ),
-        );
+        ),
+      );
 
-        expect(find.byType(AnimatedStyledBox), findsNothing);
-        expect(_inLayout(find.byType(RepaintBoundary)), findsOneWidget);
-        expect(find.bySemanticsLabel('box'), findsOneWidget);
-      },
-    );
+      expect(find.byType(AnimatedStyledBox), findsNothing);
+      expect(_inLayout(find.byType(RepaintBoundary)), findsOneWidget);
+      expect(find.bySemanticsLabel('box'), findsOneWidget);
+    });
   });
 
   group('BoxLayout box tier', () {
@@ -192,30 +191,29 @@ void main() {
       );
     });
 
-    testWidgets(
-      'fo06_01/us01/fr01: wraps from outside in: keepAlive, repaint, rotate',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const _Layout(
-              style: WidgetStyle(),
-              rotate: 90,
-              repaintBoundary: true,
-              keepAlive: true,
-            ),
+    testWidgets('wraps from outside in: keepAlive, repaint, rotate', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          const _Layout(
+            style: WidgetStyle(),
+            rotate: 90,
+            repaintBoundary: true,
+            keepAlive: true,
           ),
-        );
+        ),
+      );
 
-        final box = find.byType(AnimatedStyledBox);
-        final rotate = find.ancestor(of: box, matching: find.byType(Transform));
-        final repaint = _inLayout(find.byType(RepaintBoundary));
-        expect(rotate, findsOneWidget);
-        expect(repaint, findsOneWidget);
-        expect(find.ancestor(of: rotate, matching: repaint), findsOneWidget);
-      },
-    );
+      final box = find.byType(AnimatedStyledBox);
+      final rotate = find.ancestor(of: box, matching: find.byType(Transform));
+      final repaint = _inLayout(find.byType(RepaintBoundary));
+      expect(rotate, findsOneWidget);
+      expect(repaint, findsOneWidget);
+      expect(find.ancestor(of: rotate, matching: repaint), findsOneWidget);
+    });
 
-    testWidgets('fo06_01/us01/s3, fo06_01/us01/fr03/e02: the semantic rect equals the box '
+    testWidgets('the semantic rect equals the box '
         'and excludes the margin', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -237,9 +235,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('fo06_01/us01/fr03: the semantic rect rotates with the box', (
-      tester,
-    ) async {
+    testWidgets('the semantic rect rotates with the box', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
@@ -370,7 +366,7 @@ void main() {
     });
 
     testWidgets(
-      'NFR-U05: tapTargetSize forwards to the tap surface, growing the '
+      'target size: tapTargetSize forwards to the tap surface, growing the '
       'footprint by default and keeping it with shrinkWrap',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.android, () async {
@@ -408,56 +404,48 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo06_02/us01/fr03/e16: interaction.customStyle forwards to the '
-      'tap surface',
-      (tester) async {
-        const style = StratumInkWellStyle(
-          focus: StratumFocusBorderStyle(width: WidgetStatePropertyAll(4)),
-        );
-        await tester.pumpWidget(
-          themedHost(
-            const ContainerLayout(
-              interaction: Interaction(onTap: _noop, customStyle: style),
-              child: SizedBox(width: 40, height: 20),
-            ),
+    testWidgets('interaction.customStyle forwards to the '
+        'tap surface', (tester) async {
+      const style = StratumInkWellStyle(
+        focus: StratumFocusBorderStyle(width: WidgetStatePropertyAll(4)),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          const ContainerLayout(
+            interaction: Interaction(onTap: _noop, customStyle: style),
+            child: SizedBox(width: 40, height: 20),
           ),
-        );
+        ),
+      );
 
-        expect(
-          tester
-              .widget<StratumInkWell>(find.byType(StratumInkWell))
-              .customStyle,
-          style,
-        );
-      },
-    );
+      expect(
+        tester.widget<StratumInkWell>(find.byType(StratumInkWell)).customStyle,
+        style,
+      );
+    });
 
-    testWidgets(
-      "fo06_01/inv3: an interaction animates a style over the theme's "
-      'fast level by default',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const _Layout(
-              style: WidgetStyle(width: 40),
-              interaction: Interaction(),
-            ),
-            theme: motionTheme(),
+    testWidgets("an interaction animates a style over the theme's "
+        'fast level by default', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const _Layout(
+            style: WidgetStyle(width: 40),
+            interaction: Interaction(),
           ),
-        );
+          theme: motionTheme(),
+        ),
+      );
 
-        final style = tester
-            .widget<AnimatedStyledBox>(find.byType(AnimatedStyledBox))
-            .style
-            ?.animationStyle;
-        expect(style?.duration, const Duration(milliseconds: 77));
-        expect(style?.reverseDuration, const Duration(microseconds: 49280));
-        expect(style?.curve, Curves.easeInOutSine);
-      },
-    );
+      final style = tester
+          .widget<AnimatedStyledBox>(find.byType(AnimatedStyledBox))
+          .style
+          ?.animationStyle;
+      expect(style?.duration, const Duration(milliseconds: 77));
+      expect(style?.reverseDuration, const Duration(microseconds: 49280));
+      expect(style?.curve, Curves.easeInOutSine);
+    });
 
-    testWidgets('fo06_01/inv3: with no theme above it takes the package '
+    testWidgets('with no theme above it takes the package '
         "default's fast level", (tester) async {
       await tester.pumpWidget(
         const Directionality(
@@ -478,7 +466,7 @@ void main() {
       );
     });
 
-    testWidgets('C1: under reduced motion the default timing still comes '
+    testWidgets('under reduced motion the default timing still comes '
         'from the theme', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -571,7 +559,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/s1, fo05/us04/fr02: 16 px padding with a desktop '
+    testWidgets('16 px padding with a desktop '
         'override of 32 px places the child 32 px from the box edge on '
         'desktop', (tester) async {
       _view(tester, const Size(1300, 800));
@@ -591,7 +579,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/s3: only a desktop override, on mobile, shows the '
+    testWidgets('only a desktop override, on mobile, shows the '
         'base', (tester) async {
       _view(tester, const Size(400, 800));
 
@@ -611,7 +599,7 @@ void main() {
       expect(box.style?.hasWindowOverrides, isFalse);
     });
 
-    testWidgets('fo05/us04/s4, fo05/us04/fr02/e03: widening a desktop window '
+    testWidgets('widening a desktop window '
         'from 1300 to 1500 px does not rebuild the box', (tester) async {
       _view(tester, const Size(1300, 800));
       final builds = _Builds();
@@ -635,7 +623,7 @@ void main() {
       expect(builds.count, 1);
     });
 
-    testWidgets('fo05/us04/fr02/e01, fo06_01/inv84: a style with no overrides '
+    testWidgets('a style with no overrides '
         'builds with no WindowSizeScope above', (tester) async {
       await tester.pumpWidget(
         const Directionality(
@@ -648,7 +636,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('fo05/us04/s6, fo05/us04/fr02/e02: a style with overrides '
+    testWidgets('a style with overrides '
         'and no WindowSizeScope above throws the scope error, which '
         'names how to wrap the app', (tester) async {
       await tester.pumpWidget(
@@ -671,7 +659,7 @@ void main() {
       );
     });
 
-    testWidgets('fo05/us04/s5: an instance customStyle that sets only a new '
+    testWidgets('an instance customStyle that sets only a new '
         'fill, over a component default of 16 px padding, a fill, and a '
         'desktop override of 32 px padding, shows the new fill with 32 px '
         'padding on desktop', (tester) async {
@@ -693,7 +681,7 @@ void main() {
       expect(box.style?.hasWindowOverrides, isFalse);
     });
 
-    testWidgets('fo05/us04, NFR-U03: crossing to a smaller window size jumps '
+    testWidgets('reduced motion: crossing to a smaller window size jumps '
         'the padding under reduced motion', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -726,35 +714,32 @@ void main() {
   });
 
   group('BoxLayout scroll', () {
-    testWidgets(
-      'fo06_03/us01/fr01, fo06_03/us01/s4: scrolls inside the box along '
-      'scrollDirection',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const _Layout(
-              style: WidgetStyle(backgroundColor: Color(0xFFFFFFFF)),
-              scroll: Scroll(),
-              axis: Axis.horizontal,
-            ),
+    testWidgets('scrolls inside the box along '
+        'scrollDirection', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const _Layout(
+            style: WidgetStyle(backgroundColor: Color(0xFFFFFFFF)),
+            scroll: Scroll(),
+            axis: Axis.horizontal,
           ),
-        );
+        ),
+      );
 
-        final scroll = find.byType(SingleChildScrollView);
-        expect(
-          find.ancestor(of: scroll, matching: find.byType(AnimatedStyledBox)),
-          findsOneWidget,
-        );
-        expect(
-          tester.widget<SingleChildScrollView>(scroll).scrollDirection,
-          Axis.horizontal,
-        );
-        expect(
-          find.ancestor(of: scroll, matching: find.byType(ScrollConfiguration)),
-          findsWidgets,
-        );
-      },
-    );
+      final scroll = find.byType(SingleChildScrollView);
+      expect(
+        find.ancestor(of: scroll, matching: find.byType(AnimatedStyledBox)),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<SingleChildScrollView>(scroll).scrollDirection,
+        Axis.horizontal,
+      );
+      expect(
+        find.ancestor(of: scroll, matching: find.byType(ScrollConfiguration)),
+        findsWidgets,
+      );
+    });
 
     testWidgets('a null scroll builds no scroll view', (tester) async {
       await tester.pumpWidget(themedHost(const _Layout(style: WidgetStyle())));
@@ -895,36 +880,33 @@ void main() {
       });
     }
 
-    testWidgets(
-      'fo06_03/us01/fr03: ratio with scroll shapes the frame and scrolls the '
-      'content',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            const SizedBox(
-              width: 320,
-              child: ColumnLayout(
-                ratio: 16 / 9,
-                style: WidgetStyle(backgroundColor: Color(0xFFFFFFFF)),
-                scroll: Scroll(),
-                children: [SizedBox(height: 600)],
-              ),
+    testWidgets('ratio with scroll shapes the frame and scrolls the '
+        'content', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const SizedBox(
+            width: 320,
+            child: ColumnLayout(
+              ratio: 16 / 9,
+              style: WidgetStyle(backgroundColor: Color(0xFFFFFFFF)),
+              scroll: Scroll(),
+              children: [SizedBox(height: 600)],
             ),
           ),
-        );
+        ),
+      );
 
-        expect(tester.getSize(find.byType(ColumnLayout)), const Size(320, 180));
-        expect(
-          tester
-              .state<ScrollableState>(find.byType(Scrollable))
-              .position
-              .maxScrollExtent,
-          420,
-        );
-      },
-    );
+      expect(tester.getSize(find.byType(ColumnLayout)), const Size(320, 180));
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .maxScrollExtent,
+        420,
+      );
+    });
 
-    // The tap-surface focus rule (fo06_02/us01/fr03): not disabled,
+    // The tap-surface focus rule: not disabled,
     // canRequestFocus, a focus type other than none, and an activation
     // callback or a shortcut. The box gives up its own Tab stop exactly when
     // it holds.
