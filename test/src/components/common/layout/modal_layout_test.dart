@@ -1,6 +1,3 @@
-@Tags(['slow'])
-library;
-
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show
         ModalLayoutScope,

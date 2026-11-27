@@ -1,6 +1,3 @@
-@Tags(['slow'])
-library;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';

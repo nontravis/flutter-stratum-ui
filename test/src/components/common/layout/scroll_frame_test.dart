@@ -2,9 +2,6 @@
 // inside it.
 // target size: n/a, the area takes no tap of its own; the tap surfaces inside
 // it meet the platform minimum themselves.
-@Tags(['slow'])
-library;
-
 import 'package:flutter/rendering.dart' show ViewportOffset;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';

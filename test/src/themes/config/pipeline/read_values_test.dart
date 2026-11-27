@@ -1,6 +1,3 @@
-@Tags(['slow'])
-library;
-
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
