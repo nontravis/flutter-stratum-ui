@@ -144,6 +144,10 @@ void main() {
     expect(IconsPageComponent.docComment, contains('glyph'));
   });
 
+  test('the Icons page description says a glyph is placed with Icon', () {
+    expect(IconsPageComponent.docComment, contains('`Icon`'));
+  });
+
   test('the Icons page holds the grid story in place of the story set', () {
     expect(
       [for (final story in IconsPageComponent.stories) story.name],
@@ -222,6 +226,45 @@ void main() {
       findsWidgets,
     );
     semantics.dispose();
+  });
+
+  testWidgets('the filter field label reads in English under the English '
+      'toolbar language', (tester) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      toolbar: {
+        'locale': {'name': 'en'},
+      },
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(IconsPage),
+        matching: find.text('Filter glyphs by name or keyword'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the filter field label reads in Thai under the Thai toolbar '
+      'language', (tester) async {
+    await openStory<IconsPage>(
+      tester,
+      'Display/Icons/Grid',
+      toolbar: {
+        'locale': {'name': 'th'},
+      },
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(IconsPage),
+        matching: find.text('กรองไอคอนตามชื่อหรือคำสำคัญ'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Filter glyphs by name or keyword'), findsNothing);
   });
 
   testWidgets('the grid scrolls to the last tile of the glyph set', (

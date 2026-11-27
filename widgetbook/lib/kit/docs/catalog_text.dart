@@ -20,4 +20,8 @@ abstract final class CatalogText {
     th: 'การเข้าถึง',
     en: 'Accessibility',
   );
+  static const filterGlyphs = SampleText(
+    th: 'กรองไอคอนตามชื่อหรือคำสำคัญ',
+    en: 'Filter glyphs by name or keyword',
+  );
 }

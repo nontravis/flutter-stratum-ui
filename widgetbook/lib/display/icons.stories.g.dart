@@ -20,8 +20,8 @@ final IconsPageComponent = Component<IconsPage, StoryArgs<IconsPage>>(
   name: componentMeta.name ?? 'IconsPage',
   path: componentMeta.path ?? 'display',
   docsBuilder: componentMeta.docsBuilder,
-  docComment: r'''Lists every glyph set of the Stratum icon set, each as a tile that names
-the glyph, above a field that keeps only the sets whose name or Figma
+  docComment: r'''Lists every glyph of the Figma icon set, each placed with `Icon` and named
+on its tile, above a field that keeps only the glyphs whose name or Figma
 keywords hold the typed text.
 
 Draws each tile in [weight]; a null [size] or [color] leaves the theme's

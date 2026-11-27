@@ -8,8 +8,8 @@ import 'icons_catalog.g.dart';
 import 'icons_catalog_entry.dart';
 import 'icons_filter.dart';
 
-/// Lists every glyph set of the Stratum icon set, each as a tile that names
-/// the glyph, above a field that keeps only the sets whose name or Figma
+/// Lists every glyph of the Figma icon set, each placed with `Icon` and named
+/// on its tile, above a field that keeps only the glyphs whose name or Figma
 /// keywords hold the typed text.
 ///
 /// Draws each tile in [weight]; a null [size] or [color] leaves the theme's
@@ -79,8 +79,8 @@ class _IconsPageState extends State<IconsPage> {
         gap: theme.space.md,
         children: [
           TextField(
-            decoration: const InputDecoration(
-              labelText: 'Filter glyphs by name or keyword',
+            decoration: InputDecoration(
+              labelText: CatalogText.filterGlyphs.of(context),
             ),
             onChanged: (text) =>
                 setState(() => _shown = filterIcons(iconsCatalog, text)),
