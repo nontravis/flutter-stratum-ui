@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('n1/q8: the typography models are freezed', () {
+  group('the typography models are freezed', () {
     test('StratumDimension cases gain copyWith and keep resolve and text', () {
       const fixed = StratumDimension.fixed(8);
       const percent = StratumDimension.percent(0.5);

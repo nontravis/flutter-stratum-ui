@@ -19,9 +19,7 @@ final Finder _indicator = find.byWidgetPredicate(
 
 void main() {
   group('StratumScrollBehavior', () {
-    testWidgets('fo06_03/us02/fr03: builds no overscroll indicator', (
-      tester,
-    ) async {
+    testWidgets('builds no overscroll indicator', (tester) async {
       await tester.pumpWidget(_list(const StratumScrollBehavior()));
 
       expect(_indicator, findsNothing);

@@ -47,7 +47,7 @@ Widget _host(void Function(StratumTheme theme) read, {bool scope = true}) {
 }
 
 void main() {
-  group('fo03/us09/fr01: StratumTheme dimension reads', () {
+  group('StratumTheme dimension reads', () {
     final cases = <(double, double)>[
       (400, 16),
       (900, 16),
@@ -55,18 +55,17 @@ void main() {
       (1700, 32),
     ];
     for (final (width, expected) in cases) {
-      testWidgets(
-        'fo03/us09/s1, fo03/us09/s2: a varying token on a $width px window reads $expected',
-        (tester) async {
-          _setWidth(tester, width);
-          addTearDown(tester.view.reset);
-          double? md;
+      testWidgets('a varying token on a $width px window reads $expected', (
+        tester,
+      ) async {
+        _setWidth(tester, width);
+        addTearDown(tester.view.reset);
+        double? md;
 
-          await tester.pumpWidget(_host((theme) => md = theme.space.md));
+        await tester.pumpWidget(_host((theme) => md = theme.space.md));
 
-          expect(md, expected);
-        },
-      );
+        expect(md, expected);
+      });
     }
 
     testWidgets('a uniform token reads no WindowSizeScope', (tester) async {
@@ -102,7 +101,7 @@ void main() {
       expect((content, read), (800, 720));
     });
 
-    testWidgets('fr01/e01: with no scope of its own, the application '
+    testWidgets('with no scope of its own, the application '
         "body's scope serves a varying token", (tester) async {
       _setWidth(tester, 1300);
       addTearDown(tester.view.reset);
@@ -157,7 +156,7 @@ void main() {
     });
   });
 
-  testWidgets('fo01/us01/fr01: the sheet radius token reads 40 on the '
+  testWidgets('the sheet radius token reads 40 on the '
       'default light theme', (tester) async {
     double? sheet;
 
@@ -177,31 +176,28 @@ void main() {
     expect(sheet, 40);
   });
 
-  testWidgets(
-    'fo01/us01/s1: a complete theme file shows its space, radius, color, '
-    'and font in a widget that reads the applied theme',
-    (tester) async {
-      late StratumTheme theme;
+  testWidgets('a complete theme file shows its space, radius, color, '
+      'and font in a widget that reads the applied theme', (tester) async {
+    late StratumTheme theme;
 
-      await tester.pumpWidget(
-        StratumThemeApplication(
-          themes: StratumThemeSet(light: defaultThemeSet.light),
-          themeMode: ThemeMode.light,
-          child: Builder(
-            builder: (context) {
-              theme = StratumTheme.of(context);
-              return const SizedBox();
-            },
-          ),
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: StratumThemeSet(light: defaultThemeSet.light),
+        themeMode: ThemeMode.light,
+        child: Builder(
+          builder: (context) {
+            theme = StratumTheme.of(context);
+            return const SizedBox();
+          },
         ),
-      );
+      ),
+    );
 
-      expect(theme.space.md, 16);
-      expect(theme.radius.sm, 8);
-      expect(theme.color.brand.normal, const Color(0xFF3B82F6));
-      expect(theme.typography.fonts['inter']?.family, 'Inter');
-    },
-  );
+    expect(theme.space.md, 16);
+    expect(theme.radius.sm, 8);
+    expect(theme.color.brand.normal, const Color(0xFF3B82F6));
+    expect(theme.typography.fonts['inter']?.family, 'Inter');
+  });
 
   group('rebuilds on resize', () {
     Future<int> resizes(
@@ -261,52 +257,51 @@ void main() {
     });
   });
 
-  testWidgets(
-    'fo03/us07/s1, fo03/us07/fr01: the view forwards the data, and context.theme is the view',
-    (tester) async {
-      late StratumTheme theme;
-      late StratumTheme fromContext;
-      final data = fakeTheme.copyWith(
-        appColors: const {'mango': Color(0xFFFFAA00)},
-      );
-      await tester.pumpWidget(
-        StratumThemeApplication(
-          themes: StratumThemeSet(light: data),
-          themeMode: ThemeMode.light,
-          child: Builder(
-            builder: (context) {
-              theme = StratumTheme.of(context);
-              fromContext = context.theme;
-              return const SizedBox();
-            },
-          ),
+  testWidgets('the view forwards the data, and context.theme is the view', (
+    tester,
+  ) async {
+    late StratumTheme theme;
+    late StratumTheme fromContext;
+    final data = fakeTheme.copyWith(
+      appColors: const {'mango': Color(0xFFFFAA00)},
+    );
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: StratumThemeSet(light: data),
+        themeMode: ThemeMode.light,
+        child: Builder(
+          builder: (context) {
+            theme = StratumTheme.of(context);
+            fromContext = context.theme;
+            return const SizedBox();
+          },
         ),
-      );
+      ),
+    );
 
-      expect(theme.data, same(data));
-      expect(fromContext.data, same(data));
-      expect(theme.color, same(data.color));
-      expect(theme.palette, same(data.palette));
-      expect(theme.transparent, same(data.transparent));
-      expect(theme.animation, same(data.animation));
-      expect(theme.assets, same(data.assets));
-      expect(theme.extensions, same(data.extensions));
-      expect(theme.typography, same(data.typography));
-      expect(theme.appColor('mango'), const Color(0xFFFFAA00));
-      expect(theme.maybeAppColor('kiwi'), isNull);
-      expect(theme.themeMode, ThemeMode.light);
-      expect(theme.physics, same(data.physics));
-      expect(
-        theme.defaultWidgetSize,
-        data.defaultWidgetSize.valueFor(WindowSize.values.first),
-      );
-      expect(theme.border, same(data.border));
-      expect(theme.shadow, same(data.shadow));
-      expect(theme.blur, same(data.blur));
-      expect(theme.systemStyle, same(data.systemStyle));
-      expect(theme.focus, same(data.focus));
-    },
-  );
+    expect(theme.data, same(data));
+    expect(fromContext.data, same(data));
+    expect(theme.color, same(data.color));
+    expect(theme.palette, same(data.palette));
+    expect(theme.transparent, same(data.transparent));
+    expect(theme.animation, same(data.animation));
+    expect(theme.assets, same(data.assets));
+    expect(theme.extensions, same(data.extensions));
+    expect(theme.typography, same(data.typography));
+    expect(theme.appColor('mango'), const Color(0xFFFFAA00));
+    expect(theme.maybeAppColor('kiwi'), isNull);
+    expect(theme.themeMode, ThemeMode.light);
+    expect(theme.physics, same(data.physics));
+    expect(
+      theme.defaultWidgetSize,
+      data.defaultWidgetSize.valueFor(WindowSize.values.first),
+    );
+    expect(theme.border, same(data.border));
+    expect(theme.shadow, same(data.shadow));
+    expect(theme.blur, same(data.blur));
+    expect(theme.systemStyle, same(data.systemStyle));
+    expect(theme.focus, same(data.focus));
+  });
 
   testWidgets('maybeOf is null with no application', (tester) async {
     var built = false;
@@ -338,7 +333,7 @@ void main() {
     );
   });
 
-  group('fo03/us15 default widget size', () {
+  group('default widget size', () {
     final perWindow = _data.copyWith(
       defaultWidgetSize: StratumByWindowSize(const {
         WindowSize.mobile: WidgetSize.medium,
@@ -373,7 +368,7 @@ void main() {
       },
     );
 
-    testWidgets("fo03/us15/fr01: with no scope of its own, the application's "
+    testWidgets("with no scope of its own, the application's "
         'body scope serves a per-window-size default', (tester) async {
       _setWidth(tester, 1300);
       addTearDown(tester.view.reset);
@@ -396,7 +391,7 @@ void main() {
       expect(size, WidgetSize.large);
     });
 
-    testWidgets('fo03/us10/fr06/e05: one default widget size reads no window '
+    testWidgets('one default widget size reads no window '
         'size and never throws', (tester) async {
       WidgetSize? size;
 

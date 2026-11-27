@@ -32,12 +32,12 @@ void main() {
     ];
 
     for (final (size, expected) in cases) {
-      test('fo07/us01/fr01: maps $size to $expected', () {
+      test('maps $size to $expected', () {
         expect(WindowSize.fromSize(size), expected);
       });
     }
 
-    test('fo07/us01/s1: a 1280 px wide window is desktop', () {
+    test('a 1280 px wide window is desktop', () {
       expect(WindowSize.fromSize(const Size(1280, 500)), WindowSize.desktop);
     });
   });

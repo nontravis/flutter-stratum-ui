@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/input_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fo03/us10/fr04: the input method is none, keyboard, or pointer, and '
+  test('the input method is none, keyboard, or pointer, and '
       'each check is true for that method only', () {
     expect(InputMethod.values, [
       InputMethod.none,
@@ -28,7 +28,7 @@ void main() {
     }
   });
 
-  test('fo03/us10/fr04/e01: keyboard is keyboard and not pointer', () {
+  test('keyboard is keyboard and not pointer', () {
     expect(InputMethod.keyboard.isKeyboard, isTrue);
     expect(InputMethod.keyboard.isNotPointer, isTrue);
   });

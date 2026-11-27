@@ -67,7 +67,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr01/e06: reads the five Google fonts, the default family '
+    test('reads the five Google fonts, the default family '
         'set, and Thai', () {
       expect(typography.fonts, {
         'inter': const StratumFontData(
@@ -140,30 +140,27 @@ void main() {
       );
     });
 
-    test(
-      'fo02/us07/s1: reads the header weight and the Figma metrics of header '
-      's56',
-      () {
-        final header = typography.types[FontType.header]!;
-        expect(header.weight, FontWeight.w600);
-        expect(header.sizes.keys, [
-          FontSize.s12,
-          FontSize.s14,
-          FontSize.s18,
-          FontSize.s20,
-          FontSize.s24,
-          FontSize.s36,
-          FontSize.s56,
-        ]);
-        expect(
-          header.sizes[FontSize.s56],
-          StratumSizeMetrics(
-            spaceHeight: const StratumDimension.fixed(16),
-            letterSpacing: StratumDimension.parse('-2.4%'),
-          ),
-        );
-      },
-    );
+    test('reads the header weight and the Figma metrics of header '
+        's56', () {
+      final header = typography.types[FontType.header]!;
+      expect(header.weight, FontWeight.w600);
+      expect(header.sizes.keys, [
+        FontSize.s12,
+        FontSize.s14,
+        FontSize.s18,
+        FontSize.s20,
+        FontSize.s24,
+        FontSize.s36,
+        FontSize.s56,
+      ]);
+      expect(
+        header.sizes[FontSize.s56],
+        StratumSizeMetrics(
+          spaceHeight: const StratumDimension.fixed(16),
+          letterSpacing: StratumDimension.parse('-2.4%'),
+        ),
+      );
+    });
 
     test('names table in families.default with no table entry in types', () {
       expect(
@@ -175,7 +172,7 @@ void main() {
   });
 
   group('StratumTypography.fromYaml errors', () {
-    test('fo02/us07/s3, fo02/us07/fr02: reports several problems together, each with '
+    test('reports several problems together, each with '
         'its yaml path', () {
       final node = _typography(
         families:
@@ -213,72 +210,69 @@ void main() {
       ]);
     });
 
-    test(
-      'fo02/us07/fr02: an error carries its code, its source, and the position '
-      'of its value, or of its key for an unknown key',
-      () {
-        expect(
-          () => StratumTypography.fromYaml(
-            _typography(fonts: '{ inter: { family: 12, weight: 400 } }'),
-            source: 'ocean',
+    test('an error carries its code, its source, and the position '
+        'of its value, or of its key for an unknown key', () {
+      expect(
+        () => StratumTypography.fromYaml(
+          _typography(fonts: '{ inter: { family: 12, weight: 400 } }'),
+          source: 'ocean',
+        ),
+        throwsA(
+          isA<StratumThemeFormatException>().having(
+            (exception) => exception.errors,
+            'errors',
+            const [
+              StratumThemeFormatError(
+                code: StratumThemeErrorCode.expectedString,
+                source: 'ocean',
+                path: 'typography.fonts.inter.family',
+                message: 'expected a string, got 12',
+                line: 2,
+                column: 29,
+              ),
+              StratumThemeFormatError(
+                code: StratumThemeErrorCode.unknownKey,
+                source: 'ocean',
+                path: 'typography.fonts.inter.weight',
+                message: 'unknown key "weight"',
+                line: 2,
+                column: 33,
+              ),
+            ],
           ),
-          throwsA(
-            isA<StratumThemeFormatException>().having(
-              (exception) => exception.errors,
-              'errors',
-              const [
-                StratumThemeFormatError(
-                  code: StratumThemeErrorCode.expectedString,
-                  source: 'ocean',
-                  path: 'typography.fonts.inter.family',
-                  message: 'expected a string, got 12',
-                  line: 2,
-                  column: 29,
-                ),
-                StratumThemeFormatError(
-                  code: StratumThemeErrorCode.unknownKey,
-                  source: 'ocean',
-                  path: 'typography.fonts.inter.weight',
-                  message: 'unknown key "weight"',
-                  line: 2,
-                  column: 33,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+        ),
+      );
+    });
 
     final cases = <(String, YamlMap, String)>[
       (
-        'fo02/us07/fr02/e01: reports no fonts',
+        'reports no fonts',
         _typography(fonts: '{}'),
         'typography.fonts: expected at least one font',
       ),
       (
-        'fo02/us07/fr02/e02: reports a font without a family',
+        'reports a font without a family',
         _typography(fonts: '{ inter: { package: flutter_stratum_ui } }'),
         'typography.fonts.inter.family: required',
       ),
       (
-        'fo02/us07/fr02/e03: reports a font family that is not a string',
+        'reports a font family that is not a string',
         _typography(fonts: '{ inter: { family: 12 } }'),
         'typography.fonts.inter.family: expected a string, got 12',
       ),
       (
-        'fo02/us07/fr02/e03: reports an adjustSize that is not a dimension',
+        'reports an adjustSize that is not a dimension',
         _typography(fonts: '{ inter: { family: Inter, adjustSize: 2px } }'),
         'typography.fonts.inter.adjustSize: '
             'expected a number or "N%", got "2px"',
       ),
       (
-        'fo02/us07/fr02/e02: reports no default family set',
+        'reports no default family set',
         _typography(families: '{ th: { body: inter } }'),
         'typography.families.default: required',
       ),
       (
-        'fo02/us07/fr02/e05: reports a malformed locale tag',
+        'reports a malformed locale tag',
         _typography(
           families:
               '{ default: { header: inter, paragraph: inter, number: inter, '
@@ -289,7 +283,7 @@ void main() {
             '"th", or a language and country such as "th_TH"',
       ),
       (
-        'fo02/us07/fr02/e04: reports a mono reference to an unknown font',
+        'reports a mono reference to an unknown font',
         _typography(
           families:
               '{ default: { header: inter, paragraph: inter, '
@@ -300,7 +294,7 @@ void main() {
             'unknown font key "geist-mono"',
       ),
       (
-        'fo02/us07/fr02/e07: reports a weight off the 100 grid',
+        'reports a weight off the 100 grid',
         _typography(
           types: {
             'header': '{ weight: 650, sizes: { s16: { spaceHeight: 8 } } }',
@@ -310,19 +304,19 @@ void main() {
             'expected 100 to 900 in steps of 100, got 650',
       ),
       (
-        'fo02/us07/fr02/e02: reports a type without a weight',
+        'reports a type without a weight',
         _typography(
           types: {'header': '{ sizes: { s16: { spaceHeight: 8 } } }'},
         ),
         'typography.types.header.weight: required',
       ),
       (
-        'fo02/us07/fr02/e08: reports a type without sizes',
+        'reports a type without sizes',
         _typography(types: {'header': '{ weight: 600 }'}),
         'typography.types.header.sizes: expected at least one size',
       ),
       (
-        'fo02/us07/fr02/e02: reports a size without a spaceHeight',
+        'reports a size without a spaceHeight',
         _typography(
           types: {
             'header':
@@ -333,7 +327,7 @@ void main() {
         'typography.types.header.sizes.s14.spaceHeight: required',
       ),
       (
-        'fo02/us07/fr02/e02: reports a family entry with a mono but no font',
+        'reports a family entry with a mono but no font',
         _typography(
           families:
               '{ default: { header: inter, paragraph: inter, '
@@ -343,12 +337,12 @@ void main() {
         'typography.families.default.number.font: required',
       ),
       (
-        'fo02/us07/fr02/e02: reports a missing type',
+        'reports a missing type',
         _typography(types: {'code': null}),
         'typography.types.code: required',
       ),
       (
-        'fo02/us07/s5, fo02/us07/fr02/e09: reports a types.table block',
+        'reports a types.table block',
         _typography(
           types: {
             'table': '{ weight: 400, sizes: { s16: { spaceHeight: 8 } } }',
@@ -358,7 +352,7 @@ void main() {
             'block',
       ),
       (
-        'fo02/us07/s6, fo02/us07/fr02/e10: reports a default family set without table',
+        'reports a default family set without table',
         _typography(
           families:
               '{ default: { header: inter, paragraph: inter, number: inter, '
@@ -367,7 +361,7 @@ void main() {
         'typography.families.default.table: no font for type "table"',
       ),
       (
-        'fo02/us07/fr02/e06: reports two family tags that normalize to the same tag',
+        'reports two family tags that normalize to the same tag',
         _typography(
           families:
               '{ default: { header: inter, paragraph: inter, number: inter, '
@@ -377,17 +371,17 @@ void main() {
         'typography.families.th_TH: duplicate tag "th_TH"',
       ),
       (
-        'fo02/us07/fr02/e02: reports a default family set with an empty value',
+        'reports a default family set with an empty value',
         _typography(families: '{ default: null, th: { body: inter } }'),
         'typography.families.default: required',
       ),
       (
-        'fo02/us08/s4: a Google font with an empty name',
+        'a Google font with an empty name',
         _typography(fonts: '{ inter: { family: "Google/" } }'),
         'typography.fonts.inter.family: expected a font name after "Google/"',
       ),
       (
-        'fo02/us08/s5: a Google font with a package',
+        'a Google font with a package',
         _typography(
           fonts: '{ inter: { family: "Google/Kanit", package: flutter_stratum_ui } }',
         ),
@@ -395,7 +389,7 @@ void main() {
             'package is not allowed with a Google font',
       ),
       (
-        'fo02/us08/s3: a Google font GoogleFonts.asMap() lacks',
+        'a Google font GoogleFonts.asMap() lacks',
         _typography(
           fonts: '{ inter: { family: "Google/Not A Real Font 12345" } }',
         ),
@@ -410,8 +404,8 @@ void main() {
     }
   });
 
-  group('fo02/us07/fr01: big-desktop scale entry', () {
-    test('fo02/us07/fr01: scaleByWindowSize.big-desktop scales text on a '
+  group('big-desktop scale entry', () {
+    test('scaleByWindowSize.big-desktop scales text on a '
         'big desktop window', () {
       final theme = fakeStratumTheme(
         typography: StratumTypography.fromYaml(
@@ -492,12 +486,12 @@ void main() {
       ),
     ];
     for (final (name, node, error) in cases) {
-      test('fo02/us07/fr02/e16: reports $name', () {
+      test('reports $name', () {
         expect(_errors(node), [error]);
       });
     }
 
-    test('fo02/us07/fr01: the four lengths read a number or a percent at the '
+    test('the four lengths read a number or a percent at the '
         'bound, negatives included', () {
       final typography = StratumTypography.fromYaml(
         _typography(
@@ -535,7 +529,7 @@ void main() {
   });
 
   group('StratumTypography.fromYaml draw size', () {
-    test('fo02/us07/fr02/e17, fo02/us07/fr02/e19: an adjustSize that draws s10 and s12 '
+    test('an adjustSize that draws s10 and s12 '
         'at 0 px or less is one error, named by s10', () {
       const expected =
           'typography.fonts.inter.adjustSize: expected an adjustSize that '
@@ -548,25 +542,22 @@ void main() {
       );
     });
 
-    test(
-      'fo02/us07/fr02/e17: a percent adjustSize of "-100%" draws every size at '
-      '0 px',
-      () {
-        const expected =
-            'typography.fonts.inter.adjustSize: expected an adjustSize that '
-            'keeps s10 above 0 px, got "-100%" (s10 draws at 0 px)';
-        expect(
-          _errors(
-            _typography(
-              fonts: '{ inter: { family: Inter, adjustSize: "-100%" } }',
-            ),
+    test('a percent adjustSize of "-100%" draws every size at '
+        '0 px', () {
+      const expected =
+          'typography.fonts.inter.adjustSize: expected an adjustSize that '
+          'keeps s10 above 0 px, got "-100%" (s10 draws at 0 px)';
+      expect(
+        _errors(
+          _typography(
+            fonts: '{ inter: { family: Inter, adjustSize: "-100%" } }',
           ),
-          [expected],
-        );
-      },
-    );
+        ),
+        [expected],
+      );
+    });
 
-    test('fo02/us07/fr02/e17, fo02/us07/fr02/e19: a theme-wide window scale entry is '
+    test('a theme-wide window scale entry is '
         'blamed once, at the entry every larger window size reads, named by '
         'its smallest window size', () {
       const expected =
@@ -578,7 +569,7 @@ void main() {
       );
     });
 
-    test("fo02/us07/fr02/e17: a type's own window scale entry is blamed at the "
+    test("a type's own window scale entry is blamed at the "
         "type's path", () {
       const expected =
           'typography.types.header.scaleByWindowSize.desktop: expected a '
@@ -598,7 +589,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: a refused own scaleByWindowSize entry blames no '
+    test('a refused own scaleByWindowSize entry blames no '
         'theme-wide entry it would fall through to', () {
       const expected =
           'typography.types.header.scaleByWindowSize.watch: expected a '
@@ -626,7 +617,7 @@ void main() {
       );
     });
 
-    test('fo02/us04/fr02: a refused own entry at a smaller window size '
+    test('a refused own entry at a smaller window size '
         'shadows a larger window that falls back to it too', () {
       const expected =
           'typography.types.header.scaleByWindowSize.mobile: expected a '
@@ -645,7 +636,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: an own scaleByWindowSize refused as a whole '
+    test('an own scaleByWindowSize refused as a whole '
         'blames no theme-wide entry it would fall through to', () {
       const expected =
           'typography.types.header.scaleByWindowSize: expected a map, '
@@ -671,30 +662,27 @@ void main() {
       );
     });
 
-    test(
-      'fo02/us07/fr02/e18, fo02/us07/fr02/e19: a spaceHeight is blamed at the '
-      'defined size whose metrics fail, once for body and table',
-      () {
-        const expected =
-            'typography.types.body.sizes.s10.spaceHeight: expected a '
-            'spaceHeight that keeps s10 above 0 px, got -12 (line box -2 '
-            'px)';
-        expect(
-          _errors(
-            _typography(
-              types: {
-                'body':
-                    '{ weight: 400, sizes: { s16: { spaceHeight: 8 }, '
-                    's10: { spaceHeight: -12 } } }',
-              },
-            ),
+    test('a spaceHeight is blamed at the '
+        'defined size whose metrics fail, once for body and table', () {
+      const expected =
+          'typography.types.body.sizes.s10.spaceHeight: expected a '
+          'spaceHeight that keeps s10 above 0 px, got -12 (line box -2 '
+          'px)';
+      expect(
+        _errors(
+          _typography(
+            types: {
+              'body':
+                  '{ weight: 400, sizes: { s16: { spaceHeight: 8 }, '
+                  's10: { spaceHeight: -12 } } }',
+            },
           ),
-          [expected],
-        );
-      },
-    );
+        ),
+        [expected],
+      );
+    });
 
-    test('fo02/us07/fr02/e18: a size the type lacks is checked against the '
+    test('a size the type lacks is checked against the '
         'nearest defined size', () {
       const expected =
           'typography.types.body.sizes.s14.spaceHeight: expected a '
@@ -712,7 +700,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: a spaceHeight the length bound refuses blames no '
+    test('a spaceHeight the length bound refuses blames no '
         'other declared size that falls back to it', () {
       const expected =
           'typography.types.body.sizes.s10.spaceHeight: expected a number '
@@ -731,7 +719,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e17, fo02/us07/fr02/e19: a refused nearest size blames no '
+    test('a refused nearest size blames no '
         'line box, but still checks the font size at that size', () {
       const e16 =
           'typography.types.body.sizes.s10.spaceHeight: expected a number '
@@ -759,7 +747,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: two scale entries failing independently report '
+    test('two scale entries failing independently report '
         'two errors in one load', () {
       const watch =
           'typography.scaleByWindowSize.watch: expected a scaleByWindowSize '
@@ -778,7 +766,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e17: a theme-wide mono font is checked for every type '
+    test('a theme-wide mono font is checked for every type '
         'but code, and a code mono is not checked', () {
       const expected =
           'typography.fonts.tiny.adjustSize: expected an adjustSize that '
@@ -813,7 +801,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: at one size and window size, the first type in '
+    test('at one size and window size, the first type in '
         'FontType order, then the first font in tag order, names the '
         'message', () {
       const firstType =
@@ -854,7 +842,7 @@ void main() {
       );
     });
 
-    test('fo02/us07/fr02/e19: a value the length bound refuses draws no second '
+    test('a value the length bound refuses draws no second '
         'error at its path', () {
       const expected =
           'typography.fonts.inter.adjustSize: expected a number or "N%" '
@@ -869,63 +857,56 @@ void main() {
       );
     });
 
-    test(
-      'fo02/us07/fr02/e19, review focus 2: a font, a type, or a size that did '
-      'not parse is left out of the check, with no crash and no second '
-      'error',
-      () {
-        const weight =
-            'typography.types.header.weight: expected 100 to 900 in steps of '
-            '100, got 650';
-        const spaceHeight =
-            'typography.types.paragraph.sizes.s10.spaceHeight: expected a '
-            'number or "N%", got "x"';
+    test('a font, a type, or a size that did '
+        'not parse is left out of the check, with no crash and no second '
+        'error', () {
+      const weight =
+          'typography.types.header.weight: expected 100 to 900 in steps of '
+          '100, got 650';
+      const spaceHeight =
+          'typography.types.paragraph.sizes.s10.spaceHeight: expected a '
+          'number or "N%", got "x"';
 
-        expect(
-          _errors(
-            _typography(
-              fonts: '{ inter: { family: Inter }, tiny: { adjustSize: -12 } }',
-              families:
-                  '{ default: { header: inter, paragraph: inter, '
-                  'number: inter, code: inter, body: tiny, table: inter } }',
-              types: {
-                'header':
-                    '{ weight: 650, sizes: { s16: { spaceHeight: -20 } } }',
-                'paragraph':
-                    '{ weight: 400, sizes: { s10: { spaceHeight: x } } }',
-              },
-            ),
+      expect(
+        _errors(
+          _typography(
+            fonts: '{ inter: { family: Inter }, tiny: { adjustSize: -12 } }',
+            families:
+                '{ default: { header: inter, paragraph: inter, '
+                'number: inter, code: inter, body: tiny, table: inter } }',
+            types: {
+              'header': '{ weight: 650, sizes: { s16: { spaceHeight: -20 } } }',
+              'paragraph':
+                  '{ weight: 400, sizes: { s10: { spaceHeight: x } } }',
+            },
           ),
-          [
-            weight,
-            'typography.types.paragraph.sizes: expected at least one size',
-            spaceHeight,
-            'typography.fonts.tiny.family: required',
-          ],
-        );
-      },
-    );
+        ),
+        [
+          weight,
+          'typography.types.paragraph.sizes: expected at least one size',
+          spaceHeight,
+          'typography.fonts.tiny.family: required',
+        ],
+      );
+    });
 
-    test(
-      'fo02/us07/fr02/e17, review focus 5: a fractional size shows rounded to '
-      'two decimals',
-      () {
-        const expected =
-            'typography.fonts.inter.adjustSize: expected an adjustSize that '
-            'keeps s10 above 0 px, got "-104.5%" (s10 draws at -0.45 px)';
+    test('a fractional size shows rounded to '
+        'two decimals', () {
+      const expected =
+          'typography.fonts.inter.adjustSize: expected an adjustSize that '
+          'keeps s10 above 0 px, got "-104.5%" (s10 draws at -0.45 px)';
 
-        expect(
-          _errors(
-            _typography(
-              fonts: '{ inter: { family: Inter, adjustSize: "-104.5%" } }',
-            ),
+      expect(
+        _errors(
+          _typography(
+            fonts: '{ inter: { family: Inter, adjustSize: "-104.5%" } }',
           ),
-          [expected],
-        );
-      },
-    );
+        ),
+        [expected],
+      );
+    });
 
-    test('s03/inv14: the package default theme passes', () {
+    test('the package default theme passes', () {
       final node = loadYaml(
         File('assets/themes/default/theme.yaml').readAsStringSync(),
       ) as YamlMap;
@@ -933,7 +914,7 @@ void main() {
       expect(_errors(node['typography'] as YamlMap), isEmpty);
     });
 
-    test('fo02/us04/fr02: the draw-size check reads the either-map fill, so '
+    test('the draw-size check reads the either-map fill, so '
         'a theme-wide entry no text reads draws no error', () {
       const ownMobile = 'scaleByWindowSize: { mobile: 0 }';
       expect(
@@ -965,7 +946,7 @@ void main() {
   });
 
   group('StratumTypography.fromYaml Google Fonts', () {
-    test('fo02/us08/fr01: a "Google/<Name>" family parses with source google '
+    test('a "Google/<Name>" family parses with source google '
         'and the bare name', () {
       final typography = StratumTypography.fromYaml(
         _typography(fonts: '{ inter: { family: "Google/Kanit" } }'),
@@ -981,40 +962,37 @@ void main() {
     });
   });
 
-  group('us07: StratumTypography.fromYaml font files', () {
-    test(
-      'fo02/us07/fr01/e05: files read into a theme font under the folder and '
-      'the id of the file',
-      () {
-        final typography = StratumTypography.fromYaml(
-          _typography(
-            fonts:
-                '{ inter: { family: Inter }, brand: { family: Brand, '
-                'files: [fonts/Brand-Regular.ttf, fonts/Brand-Bold.OTF] } }',
-          ),
-          source: 'brand',
-          folder: 'assets/themes/brand/',
-        );
+  group('StratumTypography.fromYaml font files', () {
+    test('files read into a theme font under the folder and '
+        'the id of the file', () {
+      final typography = StratumTypography.fromYaml(
+        _typography(
+          fonts:
+              '{ inter: { family: Inter }, brand: { family: Brand, '
+              'files: [fonts/Brand-Regular.ttf, fonts/Brand-Bold.OTF] } }',
+        ),
+        source: 'brand',
+        folder: 'assets/themes/brand/',
+      );
 
-        expect(
-          typography.fonts['brand'],
-          const StratumFontData(
-            family: 'brand/Brand',
-            source: StratumFontSource.theme,
-            files: [
-              'assets/themes/brand/fonts/Brand-Regular.ttf',
-              'assets/themes/brand/fonts/Brand-Bold.OTF',
-            ],
-          ),
-        );
-        expect(
-          () => typography.fonts['brand']!.files.add('fonts/More.ttf'),
-          throwsUnsupportedError,
-        );
-      },
-    );
+      expect(
+        typography.fonts['brand'],
+        const StratumFontData(
+          family: 'brand/Brand',
+          source: StratumFontSource.theme,
+          files: [
+            'assets/themes/brand/fonts/Brand-Regular.ttf',
+            'assets/themes/brand/fonts/Brand-Bold.OTF',
+          ],
+        ),
+      );
+      expect(
+        () => typography.fonts['brand']!.files.add('fonts/More.ttf'),
+        throwsUnsupportedError,
+      );
+    });
 
-    test('fo02/us07/fr01: ttf and otf pass in any case', () {
+    test('ttf and otf pass in any case', () {
       expect(
         _errors(
           _typography(
@@ -1031,49 +1009,49 @@ void main() {
         'expected a path inside the theme folder ending in .ttf or .otf, got';
     final cases = <(String, String, String)>[
       (
-        'fo02/us07/fr02/e12: a .. segment',
+        'a .. segment',
         '{ inter: { family: Inter, files: [../Brand.woff] } }',
         'typography.fonts.inter.files: $invalid "../Brand.woff"',
       ),
       (
-        'fo02/us07/fr02/e12: a .. segment with an accepted extension, apart '
+        'a .. segment with an accepted extension, apart '
             'from the extension rule',
         '{ inter: { family: Inter, files: [fonts/../../Brand.ttf] } }',
         'typography.fonts.inter.files: $invalid "fonts/../../Brand.ttf"',
       ),
       (
-        'fo02/us07/fr02/e12: a leading /',
+        'a leading /',
         '{ inter: { family: Inter, files: [/fonts/Brand.ttf] } }',
         'typography.fonts.inter.files: $invalid "/fonts/Brand.ttf"',
       ),
       (
-        'fo02/us07/fr02/e12: another extension',
+        'another extension',
         '{ inter: { family: Inter, files: [fonts/Brand.woff2] } }',
         'typography.fonts.inter.files: $invalid "fonts/Brand.woff2"',
       ),
       (
-        'fo02/us07/fr02/e12: an entry that is not a string',
+        'an entry that is not a string',
         '{ inter: { family: Inter, files: [5] } }',
         'typography.fonts.inter.files: $invalid 5',
       ),
       (
-        'fo02/us07/fr02/e12: a files value that is not a list',
+        'a files value that is not a list',
         '{ inter: { family: Inter, files: fonts/Brand.ttf } }',
         'typography.fonts.inter.files: $invalid "fonts/Brand.ttf"',
       ),
       (
-        'fo02/us07/fr02/e13: an empty files list',
+        'an empty files list',
         '{ inter: { family: Inter, files: [] } }',
         'typography.fonts.inter.files: expected at least one font file',
       ),
       (
-        'fo02/us07/fr02/e14: files on a Google font',
+        'files on a Google font',
         '{ inter: { family: "Google/Kanit", files: [fonts/Kanit.ttf] } }',
         'typography.fonts.inter.files: '
             'files are not allowed with a Google font',
       ),
       (
-        'fo02/us07/fr02/e15: files with a package',
+        'files with a package',
         '{ inter: { family: Inter, package: brand_fonts, '
             'files: [fonts/Inter.ttf] } }',
         'typography.fonts.inter.package: package is not allowed with files',
@@ -1085,7 +1063,7 @@ void main() {
       });
     }
 
-    test('fo02/us07/fr02/e14: files on a Google font with an empty or unknown '
+    test('files on a Google font with an empty or unknown '
         'name reports that error and google_font_files, not one alone', () {
       const filesError =
           'typography.fonts.inter.files: files are not allowed with a '
@@ -1149,7 +1127,7 @@ void main() {
   });
 
   group('StratumTypography.fromYaml tags and keys', () {
-    test('fo02/us07/s2: normalizes th-TH to th_TH and keeps yaml order', () {
+    test('normalizes th-TH to th_TH and keeps yaml order', () {
       final typography = StratumTypography.fromYaml(
         _typography(
           families:
@@ -1162,7 +1140,7 @@ void main() {
       expect(typography.families.keys, ['th_TH', 'default', 'th']);
     });
 
-    test('fo02/us07/s4, fo02/us07/fr02/e11: reports each unknown key as unknown_key, '
+    test('reports each unknown key as unknown_key, '
         'by position', () {
       final node = _typography(
         fonts: '{ inter: { family: Inter, weight: 400 } }',

@@ -76,7 +76,7 @@ void main() {
       expect(set.light.transparent.black.p3, const Color(0x08000000));
     });
 
-    test('fo03/us10/fr03: the high-contrast overlays keep the light and dark colors '
+    test('the high-contrast overlays keep the light and dark colors '
         'beyond the focus ring', () {
       final set = defaultThemeSet;
       final pairs = [
@@ -162,7 +162,8 @@ void main() {
       expect(defaultThemeSet.light.assets.loading, isNull);
     });
 
-    test('the section 7.10 defaults', () {
+    test('the default light data has the medium widget size, no splash, '
+        'and clamping physics', () {
       final set = defaultThemeSet;
       final light = set.light;
 
@@ -176,30 +177,27 @@ void main() {
       expect(light.transparent, same(StratumTransparentTokens.builtIn));
     });
 
-    test(
-      'fo03/us10/fr01/e05: each data carries the system set of its own mode, '
-      'with no bar mode, rotation lock, or label',
-      () {
-        final set = defaultThemeSet;
-        final system = defaultThemeConfig.system;
+    test('each data carries the system set of its own mode, '
+        'with no bar mode, rotation lock, or label', () {
+      final set = defaultThemeSet;
+      final system = defaultThemeConfig.system;
 
-        expect(set.light.systemStyle, system['light']);
-        expect(set.dark!.systemStyle, system['dark']);
-        expect(set.highContrastLight!.systemStyle, system['highContrastLight']);
-        expect(set.highContrastDark!.systemStyle, system['highContrastDark']);
-        expect(
-          set.dark!.systemStyle.appSwitcherColor,
-          set.dark!.color.background.defaults.normal,
-        );
-        for (final data in [set.light, set.dark!]) {
-          expect(data.systemStyle.barMode, isNull);
-          expect(data.systemStyle.orientations, isNull);
-          expect(data.systemStyle.appSwitcherLabel, isNull);
-        }
-      },
-    );
+      expect(set.light.systemStyle, system['light']);
+      expect(set.dark!.systemStyle, system['dark']);
+      expect(set.highContrastLight!.systemStyle, system['highContrastLight']);
+      expect(set.highContrastDark!.systemStyle, system['highContrastDark']);
+      expect(
+        set.dark!.systemStyle.appSwitcherColor,
+        set.dark!.color.background.defaults.normal,
+      );
+      for (final data in [set.light, set.dark!]) {
+        expect(data.systemStyle.barMode, isNull);
+        expect(data.systemStyle.orientations, isNull);
+        expect(data.systemStyle.appSwitcherLabel, isNull);
+      }
+    });
 
-    test('fo03/us14/fr01/e03: an app theme that sets one high-contrast system '
+    test('an app theme that sets one high-contrast system '
         'key changes that data only', () {
       final set = StratumThemeSet.fromConfig(
         StratumThemeConfig.parse(
@@ -245,7 +243,7 @@ void main() {
       );
     });
 
-    test('fo06_02/us01/fr03: themes s03 INV-46, each data takes the '
+    test('each data takes the '
         'focus set of its own name', () {
       final set = defaultThemeSet;
 
@@ -264,7 +262,7 @@ void main() {
       }
     });
 
-    test('fo06_02/us01/fr03: a config with no focus set throws an '
+    test('a config with no focus set throws an '
         'ArgumentError naming it', () {
       final config = defaultThemeConfig.copyWith(focus: const {});
 
@@ -296,7 +294,7 @@ void main() {
       );
     });
 
-    test('fo08/us07/fr01/e02: an app theme that sets opacity.disabled to '
+    test('an app theme that sets opacity.disabled to '
         '0.3 gives every data 0.3', () {
       final set = StratumThemeSet.fromConfig(
         StratumThemeConfig.parse(
@@ -323,12 +321,12 @@ void main() {
       expect(set.highContrastDark!.opacity.disabled, 0.3);
     });
 
-    test('fo08/us07/fr01/e03: an app theme that leaves opacity out gives '
+    test('an app theme that leaves opacity out gives '
         '0.5', () {
       expect(_oceanSet().light.opacity.disabled, 0.5);
     });
 
-    test('fo03/us10/fr01: border, shadow, and blur come from the theme file at '
+    test('border, shadow, and blur come from the theme file at '
         'the Figma values', () {
       final light = defaultThemeSet.light;
       final levels = [
@@ -378,7 +376,7 @@ void main() {
       }
     });
 
-    test('fo03/us10/fr01: each data colors its shadows from its own set', () {
+    test('each data colors its shadows from its own set', () {
       final set = defaultThemeSet;
       List<Color> colorsOf(StratumThemeData data) => [
         for (final shadow in data.shadow.level2) shadow.color,
@@ -390,101 +388,92 @@ void main() {
       expect(colorsOf(set.highContrastDark!), colorsOf(set.dark!));
     });
 
-    test(
-      'fo03/us10/fr01: a high-contrast overlay of color.<set>.shadow reaches '
-      "that set's shadows only",
-      () {
-        final set = StratumThemeSet.fromConfig(
-          StratumThemeConfig.parse(
-            base: const StratumThemeSource(
-              id: 'stratum-default',
-              folder: 'packages/flutter_stratum_ui/assets/themes/default',
-              yaml: defaultThemeSource,
-            ),
-            layers: const [
-              StratumThemeSource(
-                id: 'contrast',
-                folder: 'themes/contrast',
-                yaml:
-                    '\$schema: stratum-theme/v2.0.0\n'
-                    'color:\n'
-                    '  highContrastDark:\n'
-                    '    shadow:\n'
-                    '      primary: "#FF0000"\n',
-              ),
-            ],
+    test('a high-contrast overlay of color.<set>.shadow reaches '
+        "that set's shadows only", () {
+      final set = StratumThemeSet.fromConfig(
+        StratumThemeConfig.parse(
+          base: const StratumThemeSource(
+            id: 'stratum-default',
+            folder: 'packages/flutter_stratum_ui/assets/themes/default',
+            yaml: defaultThemeSource,
           ),
-        );
-
-        expect(
-          set.highContrastDark!.shadow.level1[1].color,
-          const Color(0xFFFF0000),
-        );
-        expect(
-          set.highContrastDark!.shadow.level1[0].color,
-          const Color(0x59000000),
-        );
-        expect(set.dark!.shadow.level1[1].color, const Color(0x73000000));
-      },
-    );
-
-    test(
-      'fo03/us10/fr01, fo01/us04/fr01/e05: an app theme that sets a level to '
-      '[] gives that level no shadow',
-      () {
-        final set = StratumThemeSet.fromConfig(
-          StratumThemeConfig.parse(
-            base: const StratumThemeSource(
-              id: 'stratum-default',
-              folder: 'packages/flutter_stratum_ui/assets/themes/default',
-              yaml: defaultThemeSource,
+          layers: const [
+            StratumThemeSource(
+              id: 'contrast',
+              folder: 'themes/contrast',
+              yaml:
+                  '\$schema: stratum-theme/v2.0.0\n'
+                  'color:\n'
+                  '  highContrastDark:\n'
+                  '    shadow:\n'
+                  '      primary: "#FF0000"\n',
             ),
-            layers: const [
-              StratumThemeSource(
-                id: 'flat',
-                folder: 'themes/flat',
-                yaml: '\$schema: stratum-theme/v2.0.0\nshadow:\n  "3": []\n',
-              ),
-            ],
+          ],
+        ),
+      );
+
+      expect(
+        set.highContrastDark!.shadow.level1[1].color,
+        const Color(0xFFFF0000),
+      );
+      expect(
+        set.highContrastDark!.shadow.level1[0].color,
+        const Color(0x59000000),
+      );
+      expect(set.dark!.shadow.level1[1].color, const Color(0x73000000));
+    });
+
+    test('an app theme that sets a level to '
+        '[] gives that level no shadow', () {
+      final set = StratumThemeSet.fromConfig(
+        StratumThemeConfig.parse(
+          base: const StratumThemeSource(
+            id: 'stratum-default',
+            folder: 'packages/flutter_stratum_ui/assets/themes/default',
+            yaml: defaultThemeSource,
           ),
-        );
-
-        expect(set.light.shadow.level3, isEmpty);
-        expect(set.light.shadow.level2, hasLength(2));
-      },
-    );
-
-    test(
-      'fo03/us10/fr01: a hand-built config whose layer names a color its set '
-      'lacks throws an ArgumentError naming the path',
-      () {
-        final config = defaultThemeConfig.copyWith(
-          shadow: {
-            ...defaultThemeConfig.shadow,
-            '1': const [
-              StratumShadowLayer(
-                x: 0,
-                y: 1,
-                blur: 2,
-                spread: 0,
-                color: StratumSetLayerColor('shadow.tertiary'),
-              ),
-            ],
-          },
-        );
-
-        expect(
-          () => StratumThemeSet.fromConfig(config),
-          throwsA(
-            isA<ArgumentError>().having(
-              (error) => error.invalidValue,
-              'invalidValue',
-              'shadow.tertiary',
+          layers: const [
+            StratumThemeSource(
+              id: 'flat',
+              folder: 'themes/flat',
+              yaml: '\$schema: stratum-theme/v2.0.0\nshadow:\n  "3": []\n',
             ),
+          ],
+        ),
+      );
+
+      expect(set.light.shadow.level3, isEmpty);
+      expect(set.light.shadow.level2, hasLength(2));
+    });
+
+    test('a hand-built config whose layer names a color its set '
+        'lacks throws an ArgumentError naming the path', () {
+      final config = defaultThemeConfig.copyWith(
+        shadow: {
+          ...defaultThemeConfig.shadow,
+          '1': const [
+            StratumShadowLayer(
+              x: 0,
+              y: 1,
+              blur: 2,
+              spread: 0,
+              color: StratumSetLayerColor('shadow.tertiary'),
+            ),
+          ],
+        },
+      );
+
+      expect(
+        () => StratumThemeSet.fromConfig(config),
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.invalidValue,
+            'invalidValue',
+            'shadow.tertiary',
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
   });
 
   group('StratumThemeSet.pick', () {
@@ -531,7 +520,7 @@ void main() {
     });
   });
 
-  test('D4, 5.4: two sets compare their four data by value', () {
+  test('two sets compare their four data by value', () {
     final light = fakeTheme;
 
     expect(StratumThemeSet(light: light), StratumThemeSet(light: light));

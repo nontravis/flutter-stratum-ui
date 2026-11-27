@@ -43,7 +43,7 @@ types:
 }
 
 void main() {
-  group('s2/q9: the typography stage yields plain values', () {
+  group('the typography stage yields plain values', () {
     test('weights are numbers and window sizes are names', () {
       final (typography, errors) = _read(exists: (name) => true);
 
@@ -67,7 +67,7 @@ void main() {
       );
     });
 
-    test('s2: the convert maps every weight and window size it is given', () {
+    test('the convert maps every weight and window size it is given', () {
       final (typography, _) = _read(exists: (name) => true);
       final converted = convertTypography(typography);
 

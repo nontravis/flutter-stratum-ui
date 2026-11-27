@@ -23,7 +23,7 @@ class _ModalLayout;
 /// one type and be queried under another.
 class _OtherLayout;
 
-/// A parts style value with structural equality (spec P22).
+/// A parts style value with structural equality.
 typedef _PartsStyle = ({WidgetStyle header, WidgetStyle body});
 
 const _red = Color(0xFFFF0000);
@@ -74,7 +74,7 @@ Widget Function(Widget child) _app(
     );
 
 void main() {
-  group('fr01: StratumWidgetProps.resolveStyle layers', () {
+  group('StratumWidgetProps.resolveStyle layers', () {
     testWidgets('own, then app-wide, then customStyle, each replacing only '
         'its fields', (tester) async {
       final style = await _resolve(
@@ -92,7 +92,7 @@ void main() {
       expect(style.backgroundColor, _green);
     });
 
-    testWidgets('fr01/e01: no entry for the type leaves own and '
+    testWidgets('no entry for the type leaves own and '
         'customStyle', (tester) async {
       final style = await _resolve(
         tester,
@@ -104,7 +104,7 @@ void main() {
       expect(style.backgroundColor, _red);
     });
 
-    testWidgets('G14: a subclass gets the entry of its own type only', (
+    testWidgets('a subclass gets the entry of its own type only', (
       tester,
     ) async {
       final style = await _resolve(
@@ -137,7 +137,7 @@ void main() {
   });
 
   group('StratumComponentDefaults', () {
-    testWidgets('D5: the map follows the active theme', (tester) async {
+    testWidgets('the map follows the active theme', (tester) async {
       Map<Type, WidgetStyle> defaults(StratumTheme theme) => {
         _Probe: WidgetStyle(backgroundColor: theme.color.brand.normal),
       };
@@ -205,12 +205,12 @@ void main() {
     });
   });
 
-  group('fo03/us06/fr01: parts', () {
+  group('parts', () {
     const headerStyle = WidgetStyle(opacity: 0.9);
     const bodyStyle = WidgetStyle(opacity: 0.8);
     const partsValue = (header: headerStyle, body: bodyStyle);
 
-    testWidgets('fr01/e02: partsOf is null with no application, with no '
+    testWidgets('partsOf is null with no application, with no '
         'builder, and with no entry for the type', (tester) async {
       Object? alone;
       Object? noBuilder;
@@ -301,7 +301,7 @@ void main() {
       );
     });
 
-    testWidgets('fr01/e03: a value of another type throws a FlutterError '
+    testWidgets('a value of another type throws a FlutterError '
         'naming both types', (tester) async {
       await tester.pumpWidget(
         _app(null, parts: (theme) => {_ModalLayout: headerStyle})(

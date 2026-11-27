@@ -63,25 +63,22 @@ void main() {
       (ThemeMode.system, StratumHighContrastMode.system, _contrastDark),
     ];
     for (final (themeMode, highContrast, expected) in cases) {
-      testWidgets(
-        'fo03/us04/s1, fo03/us04/fr01: ${themeMode.name} with high contrast '
-        '${highContrast.name} picks its data',
-        (tester) async {
-          StratumThemeData? found;
-          await tester.pumpWidget(
-            _host(
-              (data) => found = data,
-              themeMode: themeMode,
-              highContrast: highContrast,
-            ),
-          );
+      testWidgets('${themeMode.name} with high contrast '
+          '${highContrast.name} picks its data', (tester) async {
+        StratumThemeData? found;
+        await tester.pumpWidget(
+          _host(
+            (data) => found = data,
+            themeMode: themeMode,
+            highContrast: highContrast,
+          ),
+        );
 
-          expect(found, same(expected));
-        },
-      );
+        expect(found, same(expected));
+      });
     }
 
-    testWidgets('fr01/e01: system and system on a default media query give '
+    testWidgets('system and system on a default media query give '
         'light without high contrast', (tester) async {
       StratumThemeData? found;
       await tester.pumpWidget(
@@ -135,7 +132,7 @@ void main() {
       expect(found, isNull);
     });
 
-    testWidgets('e2: a live platform brightness flip rebuilds a '
+    testWidgets('a live platform brightness flip rebuilds a '
         'system-mode reader', (tester) async {
       var builds = 0;
       StratumThemeData? found;
@@ -176,7 +173,7 @@ void main() {
       expect(found, same(_dark));
     });
 
-    testWidgets('e2: a live high-contrast flip rebuilds a system-mode '
+    testWidgets('a live high-contrast flip rebuilds a system-mode '
         'reader', (tester) async {
       var builds = 0;
       StratumThemeData? found;
@@ -238,7 +235,7 @@ void main() {
     });
   });
 
-  testWidgets('fr01/e03: of throws a FlutterError naming the application', (
+  testWidgets('of throws a FlutterError naming the application', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -260,7 +257,7 @@ void main() {
     );
   });
 
-  group('fr02: StratumThemeApplication.updateShouldNotify', () {
+  group('StratumThemeApplication.updateShouldNotify', () {
     Future<int> rebuilds(
       WidgetTester tester,
       StratumThemeApplication Function(Widget child) second,
@@ -284,9 +281,7 @@ void main() {
       return builds - 1;
     }
 
-    testWidgets('fr02/e03: the same set and modes rebuild nothing', (
-      tester,
-    ) async {
+    testWidgets('the same set and modes rebuild nothing', (tester) async {
       expect(
         await rebuilds(
           tester,
@@ -305,9 +300,7 @@ void main() {
       );
     });
 
-    testWidgets('fo03/us04/fr02/e01: a new theme mode rebuilds', (
-      tester,
-    ) async {
+    testWidgets('a new theme mode rebuilds', (tester) async {
       expect(
         await rebuilds(
           tester,
@@ -362,9 +355,7 @@ void main() {
         highContrastDark: data,
       ),
     };
-    testWidgets('fo03/us14/fr01: a new app-wide system style rebuilds', (
-      tester,
-    ) async {
+    testWidgets('a new app-wide system style rebuilds', (tester) async {
       expect(
         await rebuilds(
           tester,
@@ -397,7 +388,7 @@ void main() {
       });
     }
 
-    testWidgets('fr02/e03, D4: a set rebuilt over equal data rebuilds '
+    testWidgets('a set rebuilt over equal data rebuilds '
         'nothing', (tester) async {
       expect(
         await rebuilds(
@@ -418,7 +409,7 @@ void main() {
     });
   });
 
-  group('fo03/us10/fr05: StratumThemeApplication.wrap', () {
+  group('StratumThemeApplication.wrap', () {
     testWidgets('copies the theme set, both modes, the component defaults, '
         'and the app-wide system style', (tester) async {
       late Widget wrapped;
@@ -464,9 +455,7 @@ void main() {
       );
     });
 
-    testWidgets('fr05/e02: returns the child with no application above', (
-      tester,
-    ) async {
+    testWidgets('returns the child with no application above', (tester) async {
       late Widget wrapped;
       const child = SizedBox();
       await tester.pumpWidget(
@@ -508,7 +497,7 @@ void main() {
       child: child,
     );
 
-    testWidgets('fo03/us09/fr01/e02: inserts a WindowSizeScope when none is '
+    testWidgets('inserts a WindowSizeScope when none is '
         'above', (tester) async {
       WindowSize? found;
       await tester.pumpWidget(
@@ -536,7 +525,7 @@ void main() {
       expect(find.byType(WindowSizeScope), findsOneWidget);
     });
 
-    testWidgets('fo07/us04/fr02/e09: inserts a KeyboardVisibilityScope when '
+    testWidgets('inserts a KeyboardVisibilityScope when '
         'none is above', (tester) async {
       bool? seen;
       await tester.pumpWidget(
@@ -555,7 +544,7 @@ void main() {
       expect(find.byType(KeyboardVisibilityScope), findsOneWidget);
     });
 
-    testWidgets('fo07/us04/fr02/e09: inserts no KeyboardVisibilityScope '
+    testWidgets('inserts no KeyboardVisibilityScope '
         'under a scope or a second application', (tester) async {
       await tester.pumpWidget(
         KeyboardVisibilityScope(child: app(app(const SizedBox()))),
@@ -564,7 +553,7 @@ void main() {
       expect(find.byType(KeyboardVisibilityScope), findsOneWidget);
     });
 
-    testWidgets('fo07/us04/fr02/e09: the inserted scope publishes a forced '
+    testWidgets('the inserted scope publishes a forced '
         'value', (tester) async {
       addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
       bool? seen;
@@ -585,7 +574,7 @@ void main() {
       expect(seen, isTrue);
     });
 
-    testWidgets('fo07/us04/fr02/e09: an application remounted in one frame '
+    testWidgets('an application remounted in one frame '
         'keeps the inserted scope live', (tester) async {
       addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
       bool? seen;
@@ -611,7 +600,7 @@ void main() {
       expect(seen, isTrue);
     });
 
-    testWidgets('fo07/us04/fr02/e09: two nested applications with no outer '
+    testWidgets('two nested applications with no outer '
         'scope yield one KeyboardVisibilityScope', (tester) async {
       await tester.pumpWidget(app(app(const SizedBox())));
 
@@ -619,10 +608,10 @@ void main() {
     });
   });
 
-  group('fo03/us02/fr01: StratumThemeApplication.controlled', () {
+  group('StratumThemeApplication.controlled', () {
     setUp(ThemeFontLoader.reset);
 
-    testWidgets('fo03/us02/s1: a switch rebuilds each dependent once, with the '
+    testWidgets('a switch rebuilds each dependent once, with the '
         'new data', (tester) async {
       final controller = await StratumThemeController.preload(
         bundle: FakeThemeBundle(themes: {'brand': markTheme('brand-mark')}),
@@ -650,7 +639,7 @@ void main() {
       expect(marks, [false, true]);
     });
 
-    testWidgets('fr02: the same controller and modes rebuild nothing; a new '
+    testWidgets('the same controller and modes rebuild nothing; a new '
         'controller rebuilds', (tester) async {
       final bundle = FakeThemeBundle();
       final first = await StratumThemeController.preload(bundle: bundle);
@@ -794,9 +783,7 @@ void main() {
       expect(found, [null, same(controller)]);
     });
 
-    testWidgets('fo03/us10/fr05: wrap keeps the controller and both modes', (
-      tester,
-    ) async {
+    testWidgets('wrap keeps the controller and both modes', (tester) async {
       final controller = await StratumThemeController.preload(
         bundle: FakeThemeBundle(),
       );
@@ -847,7 +834,7 @@ void main() {
     });
   });
 
-  group('fo03/us05/fr02/e08: a theme with no wait', () {
+  group('a theme with no wait', () {
     setUp(ThemeFontLoader.reset);
 
     testWidgets('StratumThemeApplication(themes:) draws the weights a '
@@ -889,7 +876,7 @@ void main() {
     });
   });
 
-  group('us04/fr03: the screen radius scope', () {
+  group('the screen radius scope', () {
     const channel = EventChannel('stratum_ui/screen_radius');
     BorderRadius all(double r) => BorderRadius.all(Radius.circular(r));
     Map<String, double> corners(double r) => {
@@ -928,220 +915,198 @@ void main() {
       child: child,
     );
 
-    testWidgets(
-      'e07: with no application above the reader nothing publishes the '
-      'probe radius; e03: under the application it does',
-      (tester) async {
-        mockProbe(tester);
-        BorderRadius? radius = BorderRadius.zero;
-        final reader = Builder(
-          builder: (context) {
-            radius = context.deviceWindow.radius;
-            return const SizedBox();
-          },
-        );
+    testWidgets('with no application above the reader nothing publishes the '
+        'probe radius; under the application it does', (tester) async {
+      mockProbe(tester);
+      BorderRadius? radius = BorderRadius.zero;
+      final reader = Builder(
+        builder: (context) {
+          radius = context.deviceWindow.radius;
+          return const SizedBox();
+        },
+      );
 
-        await tester.pumpWidget(reader);
-        await tester.pump();
-        final bare = radius;
-        await tester.pumpWidget(application(reader));
-        await tester.pump();
+      await tester.pumpWidget(reader);
+      await tester.pump();
+      final bare = radius;
+      await tester.pumpWidget(application(reader));
+      await tester.pump();
 
-        expect(bare, isNull);
-        expect(find.byType(ScreenRadiusScope), findsOneWidget);
-        expect(radius, all(46));
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-    );
+      expect(bare, isNull);
+      expect(find.byType(ScreenRadiusScope), findsOneWidget);
+      expect(radius, all(46));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-    testWidgets(
-      'e06: nested applications keep one scope, and the radius follows '
-      'every change event, after the inner application leaves too',
-      (tester) async {
-        mockProbe(tester);
-        BorderRadius? radius;
-        var radiusBuilds = 0;
-        final reader = Builder(
-          builder: (context) {
-            radius = context.deviceWindow.radius;
-            radiusBuilds++;
-            return const SizedBox();
-          },
-        );
-        await tester.pumpWidget(application(application(reader)));
-        await tester.pump();
-        expect(find.byType(ScreenRadiusScope), findsOneWidget);
-        expect(radius, all(46));
+    testWidgets('nested applications keep one scope, and the radius follows '
+        'every change event, after the inner application leaves too', (
+      tester,
+    ) async {
+      mockProbe(tester);
+      BorderRadius? radius;
+      var radiusBuilds = 0;
+      final reader = Builder(
+        builder: (context) {
+          radius = context.deviceWindow.radius;
+          radiusBuilds++;
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(application(application(reader)));
+      await tester.pump();
+      expect(find.byType(ScreenRadiusScope), findsOneWidget);
+      expect(radius, all(46));
 
-        radiusBuilds = 0;
-        sink.success(corners(12));
-        await tester.pump();
-        await tester.pump();
-        final changed = radius;
-        final changedBuilds = radiusBuilds;
-        await tester.pumpWidget(application(reader));
-        sink.success(corners(20));
-        await tester.pump();
-        await tester.pump();
+      radiusBuilds = 0;
+      sink.success(corners(12));
+      await tester.pump();
+      await tester.pump();
+      final changed = radius;
+      final changedBuilds = radiusBuilds;
+      await tester.pumpWidget(application(reader));
+      sink.success(corners(20));
+      await tester.pump();
+      await tester.pump();
 
-        expect(changed, all(12));
-        expect(changedBuilds, 1);
-        expect(radius, all(20));
-        expect(listens, 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      expect(changed, all(12));
+      expect(changedBuilds, 1);
+      expect(radius, all(20));
+      expect(listens, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets(
-      'e06: an application remounted in one frame keeps following change '
-      'events',
-      (tester) async {
-        mockProbe(tester);
-        BorderRadius? radius;
-        final reader = Builder(
-          builder: (context) {
-            radius = context.deviceWindow.radius;
-            return const SizedBox();
-          },
-        );
-        await tester.pumpWidget(application(reader));
-        await tester.pump();
+    testWidgets('an application remounted in one frame keeps following change '
+        'events', (tester) async {
+      mockProbe(tester);
+      BorderRadius? radius;
+      final reader = Builder(
+        builder: (context) {
+          radius = context.deviceWindow.radius;
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(application(reader));
+      await tester.pump();
 
-        await tester.pumpWidget(
-          KeyedSubtree(key: UniqueKey(), child: application(reader)),
-        );
-        await tester.pump();
-        sink.success(corners(20));
-        await tester.pump();
-        await tester.pump();
+      await tester.pumpWidget(
+        KeyedSubtree(key: UniqueKey(), child: application(reader)),
+      );
+      await tester.pump();
+      sink.success(corners(20));
+      await tester.pump();
+      await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(radius, all(20));
-        expect(listens, 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      expect(tester.takeException(), isNull);
+      expect(radius, all(20));
+      expect(listens, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets(
-      'e06: when one of two sibling applications leaves, the other keeps '
-      'following change events',
-      (tester) async {
-        mockProbe(tester);
-        BorderRadius? first;
-        BorderRadius? second;
-        Widget reader(void Function(BorderRadius?) onRadius) => Builder(
-          builder: (context) {
-            onRadius(context.deviceWindow.radius);
-            return const SizedBox();
-          },
-        );
-        final firstApp = application(reader((r) => first = r));
-        await tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Column(
-              children: [firstApp, application(reader((r) => second = r))],
-            ),
+    testWidgets('when one of two sibling applications leaves, the other keeps '
+        'following change events', (tester) async {
+      mockProbe(tester);
+      BorderRadius? first;
+      BorderRadius? second;
+      Widget reader(void Function(BorderRadius?) onRadius) => Builder(
+        builder: (context) {
+          onRadius(context.deviceWindow.radius);
+          return const SizedBox();
+        },
+      );
+      final firstApp = application(reader((r) => first = r));
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [firstApp, application(reader((r) => second = r))],
           ),
-        );
-        await tester.pump();
-        expect([first, second], [all(46), all(46)]);
+        ),
+      );
+      await tester.pump();
+      expect([first, second], [all(46), all(46)]);
 
-        await tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Column(children: [firstApp]),
-          ),
-        );
-        sink.success(corners(20));
-        await tester.pump();
-        await tester.pump();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(children: [firstApp]),
+        ),
+      );
+      sink.success(corners(20));
+      await tester.pump();
+      await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(first, all(20));
-        expect(listens, 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      expect(tester.takeException(), isNull);
+      expect(first, all(20));
+      expect(listens, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets(
-      "fo07/us04/fr03/e09: a remounted application reads the probe's last "
-      'radius before its own first event',
-      (tester) async {
-        mockProbe(tester);
-        final seen = <BorderRadius?>[];
-        final reader = Builder(
-          builder: (context) {
-            seen.add(context.deviceWindow.radius);
-            return const SizedBox();
-          },
-        );
-        await tester.pumpWidget(application(reader));
-        await tester.pump();
-        sink.success(corners(20));
-        await tester.pump();
-        await tester.pump();
-        seen.clear();
+    testWidgets("a remounted application reads the probe's last "
+        'radius before its own first event', (tester) async {
+      mockProbe(tester);
+      final seen = <BorderRadius?>[];
+      final reader = Builder(
+        builder: (context) {
+          seen.add(context.deviceWindow.radius);
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(application(reader));
+      await tester.pump();
+      sink.success(corners(20));
+      await tester.pump();
+      await tester.pump();
+      seen.clear();
 
-        await tester.pumpWidget(
-          KeyedSubtree(key: UniqueKey(), child: application(reader)),
-        );
+      await tester.pumpWidget(
+        KeyedSubtree(key: UniqueKey(), child: application(reader)),
+      );
 
-        expect(seen, isNotEmpty);
-        expect(
-          seen.first,
-          all(20),
-          reason:
-              'the remounted scope seeds from the last event, not from the '
-              'first listen answer (46) and not from null',
-        );
-        expect(listens, 1);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      expect(seen, isNotEmpty);
+      expect(
+        seen.first,
+        all(20),
+        reason:
+            'the remounted scope seeds from the last event, not from the '
+            'first listen answer (46) and not from null',
+      );
+      expect(listens, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets(
-      'fo07/us04/fr03/e09: after every scope has left, a mounted application '
-      "reads no radius until the plugin's next event",
-      (tester) async {
-        mockProbe(tester);
-        final seen = <BorderRadius?>[];
-        final reader = Builder(
-          builder: (context) {
-            seen.add(context.deviceWindow.radius);
-            return const SizedBox();
-          },
-        );
-        await tester.pumpWidget(application(reader));
-        await tester.pump();
-        sink.success(corners(20));
-        await tester.pump();
-        await tester.pump();
-        expect(seen.last, all(20));
+    testWidgets('after every scope has left, a mounted application '
+        "reads no radius until the plugin's next event", (tester) async {
+      mockProbe(tester);
+      final seen = <BorderRadius?>[];
+      final reader = Builder(
+        builder: (context) {
+          seen.add(context.deviceWindow.radius);
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(application(reader));
+      await tester.pump();
+      sink.success(corners(20));
+      await tester.pump();
+      await tester.pump();
+      expect(seen.last, all(20));
 
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump();
-        seen.clear();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      seen.clear();
 
-        await tester.pumpWidget(application(reader));
+      await tester.pumpWidget(application(reader));
 
-        expect(seen, isNotEmpty);
-        expect(
-          seen.first,
-          isNull,
-          reason:
-              'the last scope out cleared the last radius, so the next '
-              "mount's first build has none to seed from",
-        );
-        expect(listens, 2);
+      expect(seen, isNotEmpty);
+      expect(
+        seen.first,
+        isNull,
+        reason:
+            'the last scope out cleared the last radius, so the next '
+            "mount's first build has none to seed from",
+      );
+      expect(listens, 2);
 
-        sink.success(corners(12));
-        await tester.pump();
-        await tester.pump();
+      sink.success(corners(12));
+      await tester.pump();
+      await tester.pump();
 
-        expect(seen.last, all(12));
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
+      expect(seen.last, all(12));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }

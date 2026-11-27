@@ -79,7 +79,7 @@ void main() {
   });
 
   group('component ladders', () {
-    test("fo01/us06/fr03/e07: the default data's caret side ladder reads "
+    test("the default data's caret side ladder reads "
         '10, 12, 14, 16, 20, 24, 32', () {
       final caret = defaultThemeSet.light.component.caret;
 
@@ -89,7 +89,7 @@ void main() {
       );
     });
 
-    test('fo01/us06/fr03/e07: data with no ladders throws an ArgumentError '
+    test('data with no ladders throws an ArgumentError '
         'naming the missing step', () {
       final data = defaultThemeSet.light.copyWith(ladders: const {});
 
@@ -105,7 +105,7 @@ void main() {
       );
     });
 
-    test('fo01/us06/fr03/e07: data whose ladder lacks a step names that '
+    test('data whose ladder lacks a step names that '
         'step', () {
       final data = defaultThemeSet.light.copyWith(
         ladders: const {
@@ -126,7 +126,7 @@ void main() {
       );
     });
 
-    testWidgets("fo03/us10/fr01: the theme data exposes each component's "
+    testWidgets("the theme data exposes each component's "
         'widget-size ladders as a typed set', (tester) async {
       late StratumTheme theme;
       await tester.pumpWidget(
@@ -289,8 +289,8 @@ void main() {
     });
   });
 
-  group('D4: value equality', () {
-    test('D4: a copy with no change equals its source, with the same hash '
+  group('value equality', () {
+    test('a copy with no change equals its source, with the same hash '
         'code', () {
       final data = fakeTheme;
 
@@ -298,7 +298,7 @@ void main() {
       expect(data.copyWith().hashCode, data.hashCode);
     });
 
-    test('D4: a copy that changes one field differs', () {
+    test('a copy that changes one field differs', () {
       final data = fakeTheme;
 
       expect(
@@ -313,7 +313,7 @@ void main() {
       );
     });
 
-    test('D4: StratumAppPalette compares by name and shade content', () {
+    test('StratumAppPalette compares by name and shade content', () {
       StratumAppPalette make(String name) =>
           StratumAppPalette(name, {'500': const Color(0xFF00FF88)});
 
@@ -323,7 +323,7 @@ void main() {
       expect(make('mint').copyWith(name: 'sea'), make('sea'));
     });
 
-    test("R4 Q2: StratumThemeData takes freezed's toString", () {
+    test("StratumThemeData takes freezed's toString", () {
       expect(fakeTheme.toString(), startsWith('StratumThemeData('));
     });
   });

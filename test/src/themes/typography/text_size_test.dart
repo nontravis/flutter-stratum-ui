@@ -28,7 +28,7 @@ TextSize _sizeOf({
 );
 
 void main() {
-  group('textSizeOf window scale, s03 step 4', () {
+  group('textSizeOf window scale', () {
     test('no window size adds no window scale', () {
       final sizes = _sizeOf();
 
@@ -50,7 +50,7 @@ void main() {
       expect(sizes.size, 19);
     });
 
-    test("fo02/us04/fr02/e04: a type's own entry at a smaller window size "
+    test("a type's own entry at a smaller window size "
         'fills an omitted one; a nearer theme-wide entry fills where it is '
         'nearer', () {
       const own = {'desktop': StratumDimension.fixed(3)};
@@ -83,7 +83,7 @@ void main() {
       expect(tablet.size, 16);
     });
 
-    test('fo02/us04/fr02: a nearer own entry wins over a farther theme-wide '
+    test('a nearer own entry wins over a farther theme-wide '
         'one, at a window size neither names exactly', () {
       final sizes = _sizeOf(
         window: 'tablet',
@@ -99,7 +99,7 @@ void main() {
       expect(sizes.size, 19);
     });
 
-    test("fo02/us04/fr02: a type's own map alone fills a window size it "
+    test("a type's own map alone fills a window size it "
         'omits, from the smallest window size it sets', () {
       final sizes = _sizeOf(
         window: 'mobile',
@@ -115,7 +115,7 @@ void main() {
       expect(sizes.size, 19);
     });
 
-    test('fo02/us04/fr02/e01, fo02/us04/fr02/e02, fo02/us04/fr02/e03: the '
+    test('the '
         'theme-wide map fills from the nearest smaller window size, else the '
         'smallest', () {
       const themeScale = {
@@ -142,7 +142,7 @@ void main() {
       expect(watch.size, 18);
     });
 
-    test('fo02/us04/fr02/e05: no window size runs no fill', () {
+    test('no window size runs no fill', () {
       final sizes = _sizeOf(
         ownScale: const {'desktop': StratumDimension.fixed(3)},
       );
@@ -178,25 +178,22 @@ void main() {
     });
   });
 
-  group('textSizeOf size math, s03 steps 5 and 6', () {
-    test(
-      'fo02/us02/fr01/e02: the font size adds the window scale and adjustSize; '
-      'the line box leaves both out',
-      () {
-        final sizes = _sizeOf(
-          window: 'desktop',
-          adjustSize: const StratumDimension.fixed(2),
-        );
+  group('textSizeOf size math', () {
+    test('the font size adds the window scale and adjustSize; '
+        'the line box leaves both out', () {
+      final sizes = _sizeOf(
+        window: 'desktop',
+        adjustSize: const StratumDimension.fixed(2),
+      );
 
-        expect(sizes.size, 17);
-        expect(sizes.fontSize, 19);
-        expect(sizes.lineBox, 24);
-        expect(sizes.drawnFontSize, 19);
-        expect(sizes.drawnLineBox, 24);
-      },
-    );
+      expect(sizes.size, 17);
+      expect(sizes.fontSize, 19);
+      expect(sizes.lineBox, 24);
+      expect(sizes.drawnFontSize, 19);
+      expect(sizes.drawnLineBox, 24);
+    });
 
-    test('fo02/us03/fr01/e01: the scaler scales the line box base on its own, '
+    test('the scaler scales the line box base on its own, '
         'and a percent spaceHeight resolves against the scaled base', () {
       final sizes = _sizeOf(
         window: 'desktop',
@@ -211,14 +208,14 @@ void main() {
     });
   });
 
-  group('textSizeOf fallback, s03 steps 5 and 6', () {
+  group('textSizeOf fallback', () {
     for (final (name, adjustSize) in [
       ('of 0', const StratumDimension.fixed(-17)),
       ('below 0', const StratumDimension.percent(-1.5)),
       ('infinite', const StratumDimension.fixed(double.infinity)),
       ('NaN', const StratumDimension.fixed(double.nan)),
     ]) {
-      test('fo02/us02/fr01/e04: a font size $name draws at base, dropping the '
+      test('a font size $name draws at base, dropping the '
           'window scale and adjustSize; size and the line box keep their '
           'own rules', () {
         final sizes = _sizeOf(window: 'desktop', adjustSize: adjustSize);
@@ -235,7 +232,7 @@ void main() {
       ('infinite', const StratumDimension.fixed(double.infinity), 1.0, 16.0),
       ('NaN', const StratumDimension.fixed(double.nan), 1.0, 16.0),
     ]) {
-      test('fo02/us02/fr01/e05: a line box $name draws at the scaled base, '
+      test('a line box $name draws at the scaled base, '
           'dropping spaceHeight; the font size keeps its own rule', () {
         final sizes = _sizeOf(
           spaceHeight: spaceHeight,
@@ -247,7 +244,7 @@ void main() {
       });
     }
 
-    test('fo02/us02/fr01/e06: both fail together', () {
+    test('both fail together', () {
       final sizes = _sizeOf(
         adjustSize: const StratumDimension.percent(-1),
         spaceHeight: const StratumDimension.fixed(-16),
@@ -273,14 +270,14 @@ void main() {
     }
   });
 
-  group('textSizeOf letter-spacing basis, s03 step 8, fo02/us02/fr01/e07', () {
+  group('textSizeOf letter-spacing basis', () {
     for (final (name, scaleValue) in [
       ('of 0', const StratumDimension.fixed(-16)),
       ('below 0', const StratumDimension.fixed(-20)),
       ('infinite', const StratumDimension.fixed(double.infinity)),
       ('NaN', const StratumDimension.fixed(double.nan)),
     ]) {
-      test('fo02/us02/fr01/e07: a letter-spacing basis $name draws at base, '
+      test('a letter-spacing basis $name draws at base, '
           'dropping the window scale; size keeps its own rule', () {
         final sizes = _sizeOf(
           window: 'desktop',
@@ -291,7 +288,7 @@ void main() {
       });
     }
 
-    test('fo02/us02/fr01/e07: a drawable basis keeps the window scale', () {
+    test('a drawable basis keeps the window scale', () {
       final sizes = _sizeOf(
         window: 'desktop',
         ownScale: const {'desktop': StratumDimension.fixed(3)},
@@ -301,7 +298,7 @@ void main() {
     });
   });
 
-  group('nearestFontSize, fo02/us02/fr02', () {
+  group('nearestFontSize', () {
     test('the closest defined size, the smaller one on a tie', () {
       const defined = [FontSize.s14, FontSize.s18];
 

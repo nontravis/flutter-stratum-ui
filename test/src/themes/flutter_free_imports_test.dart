@@ -68,7 +68,7 @@ List<String> _refused(String entry, {required bool refuseIo}) => [
 ];
 
 void main() {
-  test('minor5: the directive reader reads both quote styles', () {
+  test('the directive reader reads both quote styles', () {
     expect(
       _uris(
         "import \"dart:io\";\nimport 'dart:ui' show Color;\n"
@@ -82,24 +82,24 @@ void main() {
     'lib/src/themes/remote/remote_install_check.dart',
     'lib/src/themes/config/pipeline/parse_values.dart',
   ]) {
-    test('s2, s03/inv13: $entry, a part of the install check, reaches no '
+    test('$entry, a part of the install check, reaches no '
         'Flutter, dart:ui, src.dart barrel, or dart:io', () {
       expect(_refused(entry, refuseIo: true), isEmpty);
     });
   }
 
-  test('s2, s03/inv13: bin/stratum_theme.dart reaches no Flutter, dart:ui, '
+  test('bin/stratum_theme.dart reaches no Flutter, dart:ui, '
       'or src.dart barrel', () {
     expect(_refused('bin/stratum_theme.dart', refuseIo: false), isEmpty);
   });
 
-  test('fo03/us10/fr01/e04, s03/inv33: tools/gen_theme_tokens.dart reaches no '
+  test('tools/gen_theme_tokens.dart reaches no '
       'Flutter, dart:ui, or src.dart barrel, so dart run regenerates the '
       'tokens', () {
     expect(_refused('tools/gen_theme_tokens.dart', refuseIo: false), isEmpty);
   });
 
-  test('minor5, s03/inv13: no file under '
+  test('no file under '
       'lib/src/themes/remote/ imports dart:io, in either quote style', () {
     final files = Directory('lib/src/themes/remote')
         .listSync(recursive: true)

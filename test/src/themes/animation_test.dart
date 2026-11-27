@@ -45,7 +45,7 @@ StratumAnimationConfig _config({
 
 void main() {
   group('StratumAnimation.fromConfig', () {
-    test('fo03/us11/fr01: gives the six levels, each reversing at 64% on '
+    test('gives the six levels, each reversing at 64% on '
         'standard', () {
       final animation = StratumAnimation.fromConfig(_config());
 
@@ -110,7 +110,7 @@ void main() {
       expect(normal.defaultStyle, normal.normal);
     });
 
-    test('fo03/us11/fr01: defaultStyle follows a micro default', () {
+    test('defaultStyle follows a micro default', () {
       final micro = StratumAnimation.fromConfig(_config(defaultLevel: 'micro'));
 
       expect(micro.defaultLevel, StratumMotionLevel.micro);
@@ -118,7 +118,7 @@ void main() {
       expect(micro.defaultStyle.duration, const Duration(milliseconds: 30));
     });
 
-    test('fo03/us11/fr01/e01: two animations that differ only in micro '
+    test('two animations that differ only in micro '
         'are not equal', () {
       const base = StratumAnimation.packageDefault;
       StratumAnimation withMicro(AnimationStyle micro) => StratumAnimation(
@@ -204,7 +204,7 @@ void main() {
       ],
     );
 
-    test('fo05/us05/fr04: animation.transition.big-desktop sets the big '
+    test('animation.transition.big-desktop sets the big '
         'desktop transition', () {
       final animation = StratumAnimation.fromConfig(
         parse('big-desktop').animation,
@@ -214,7 +214,7 @@ void main() {
       expect(animation.transition.desktop, ScreenTransitionType.platform);
     });
 
-    test('fo01/us05/fr01/e05: animation.transition.bigDesktop is '
+    test('animation.transition.bigDesktop is '
         'unknown_key', () {
       expect(
         () => parse('bigDesktop'),
@@ -314,7 +314,7 @@ void main() {
       );
     });
 
-    test('fo03/us11/s1: a change that animates forward runs 125 ms on '
+    test('a change that animates forward runs 125 ms on '
         'easeInOutSine', () {
       const fast = StratumAnimation.packageDefault;
 
@@ -322,7 +322,7 @@ void main() {
       expect(fast.defaultStyle.curve, Curves.easeInOutSine);
     });
 
-    test('fo03/us11/s2: a change that animates back runs 80 ms on '
+    test('a change that animates back runs 80 ms on '
         'easeInOutSine', () {
       const fast = StratumAnimation.packageDefault;
 
@@ -333,7 +333,7 @@ void main() {
       expect(fast.defaultStyle.reverseCurve, Curves.easeInOutSine);
     });
 
-    test('fo03/us11/fr01: carries micro at 30 and 19.2 ms and veryFast at 75 '
+    test('carries micro at 30 and 19.2 ms and veryFast at 75 '
         'and 48 ms', () {
       const motion = StratumAnimation.packageDefault;
 
@@ -355,7 +355,7 @@ void main() {
     });
   });
 
-  group('C1: reduced motion keeps the yaml durations', () {
+  group('reduced motion keeps the yaml durations', () {
     Future<(StratumAnimation, StratumAnimation?)> read(
       WidgetTester tester, {
       required bool disableAnimations,
@@ -381,7 +381,7 @@ void main() {
       return (view, data);
     }
 
-    testWidgets('fr01: with disableAnimations both readers give 77 ms', (
+    testWidgets('with disableAnimations both readers give 77 ms', (
       tester,
     ) async {
       final (view, data) = await read(tester, disableAnimations: true);
@@ -390,18 +390,15 @@ void main() {
       expect(data, same(view));
     });
 
-    testWidgets(
-      'fo03/us11/fr01/e02: with disableAnimations StratumAnimation.of '
-      'gives the yaml micro level',
-      (tester) async {
-        final (view, _) = await read(tester, disableAnimations: true);
+    testWidgets('with disableAnimations StratumAnimation.of '
+        'gives the yaml micro level', (tester) async {
+      final (view, _) = await read(tester, disableAnimations: true);
 
-        expect(view.micro.duration, const Duration(milliseconds: 30));
-        expect(view.micro.reverseDuration, const Duration(microseconds: 19200));
-      },
-    );
+      expect(view.micro.duration, const Duration(milliseconds: 30));
+      expect(view.micro.reverseDuration, const Duration(microseconds: 19200));
+    });
 
-    testWidgets("fr01: with the platform's reduceMotion both readers give "
+    testWidgets("with the platform's reduceMotion both readers give "
         '77 ms', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
@@ -432,7 +429,7 @@ void main() {
   });
 
   group('StratumAnimation.fromConfig transition', () {
-    test('fo05/us05/fr04: maps each window size name to its type', () {
+    test('maps each window size name to its type', () {
       final animation = StratumAnimation.fromConfig(
         _config().copyWith(
           transitions: transitionsOf(
@@ -506,7 +503,7 @@ void main() {
     ]);
   });
 
-  test("fo01/us01/fr01: the default yaml's transition keys equal WindowSize "
+  test("the default yaml's transition keys equal WindowSize "
       'and each names platform', () {
     final document = loadYaml(
       File('assets/themes/default/theme.yaml').readAsStringSync(),
@@ -520,7 +517,7 @@ void main() {
     expect(transition.values.toSet(), {'platform'});
   });
 
-  group('D2, P3: freezed value', () {
+  group('freezed value', () {
     // Built at run time from a parameter, so no const canonicalization
     // makes two values one instance and the checks read `==`.
     AnimationStyle style(int ms) => AnimationStyle(
@@ -546,7 +543,7 @@ void main() {
       defaultLevel: StratumMotionLevel.fast,
     );
 
-    test('D2: == and hashCode cover the six levels StratumAnimation '
+    test('== and hashCode cover the six levels StratumAnimation '
         'inherits', () {
       final base = animation(100);
 
@@ -560,7 +557,7 @@ void main() {
       expect(base.copyWith(verySlow: style(1)), isNot(base));
     });
 
-    test('D2: copyWith replaces one level and keeps every other field', () {
+    test('copyWith replaces one level and keeps every other field', () {
       final copy = animation(100)
           .copyWith(fast: style(250), defaultLevel: StratumMotionLevel.slow);
 
@@ -572,14 +569,14 @@ void main() {
       expect(copy, isA<StratumMotionLevels>());
     });
 
-    test('D2: StratumMotionLevels compares by value and copies', () {
+    test('StratumMotionLevels compares by value and copies', () {
       expect(levels(100), levels(100));
       expect(levels(100).hashCode, levels(100).hashCode);
       expect(levels(100).copyWith(slow: style(9)).slow, style(9));
       expect(levels(100).copyWith(slow: style(9)), isNot(levels(100)));
     });
 
-    test("R4 Q2: both take freezed's toString", () {
+    test("both take freezed's toString", () {
       expect(animation(100).toString(), startsWith('StratumAnimation('));
       expect(levels(100).toString(), startsWith('StratumMotionLevels('));
     });

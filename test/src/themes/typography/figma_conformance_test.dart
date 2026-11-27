@@ -127,8 +127,7 @@ void main() {
       );
       expect(resolved.fontFamily, style.family);
       // The Figma weight, snapped into the weights the package default
-      // loads the family in: body medium (500) draws Inter 600 (FO-02
-      // US-08 FR-02 E04).
+      // loads the family in: body medium (500) draws Inter 600.
       expect(resolved.fontWeight, GoogleFontWeights.snap(style.weight, loaded));
     });
   }
