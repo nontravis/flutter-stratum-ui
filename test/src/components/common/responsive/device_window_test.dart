@@ -159,7 +159,7 @@ void main() {
     expect(isKeyboardVisible, isTrue);
   });
 
-  testWidgets('fo07/us04/s3: fo07/us04/fr02/e04: inside a Scaffold body, the '
+  testWidgets('inside a Scaffold body, the '
       'keyboard reads as open but its height as already consumed', (
     tester,
   ) async {
@@ -372,7 +372,7 @@ void main() {
     expect(isRTL, isFalse);
   });
 
-  testWidgets('fo07/us04/fr01: a height reader does not rebuild when only the '
+  testWidgets('a height reader does not rebuild when only the '
       'width changes', (tester) async {
     setWindowSize(tester, const Size(400, 800));
     addTearDown(tester.view.reset);
@@ -396,9 +396,7 @@ void main() {
 
   const corners = BorderRadius.all(Radius.circular(40));
 
-  testWidgets('fo07/us04/fr03/e01: reads the radii the media settings report', (
-    tester,
-  ) async {
+  testWidgets('reads the radii the media settings report', (tester) async {
     BorderRadius? radius;
     await tester.pumpWidget(
       MediaQuery(
@@ -409,9 +407,7 @@ void main() {
     expect(radius, corners);
   });
 
-  testWidgets('fo07/us04/fr03/e02: reads null when no radius is reported', (
-    tester,
-  ) async {
+  testWidgets('reads null when no radius is reported', (tester) async {
     BorderRadius? radius = corners;
     await tester.pumpWidget(
       MediaQuery(
@@ -422,66 +418,60 @@ void main() {
     expect(radius, isNull);
   });
 
-  testWidgets(
-    'fo07/us04/fr03/e08: a radius reader does not rebuild when only the '
-    'width changes',
-    (tester) async {
-      setWindowSize(tester, const Size(400, 800));
-      addTearDown(tester.view.reset);
-      var radiusReaderBuilds = 0;
-      await tester.pumpWidget(
-        capture((window) {
-          window.radius;
-          radiusReaderBuilds++;
-        }),
-      );
-      radiusReaderBuilds = 0;
-
-      for (var width = 401.0; width <= 420; width++) {
-        setWindowSize(tester, Size(width, 800));
-        await tester.pump();
-      }
-
-      expect(radiusReaderBuilds, 0);
-    },
-  );
-
-  testWidgets(
-    'fo07/us04/fr03/e06: a new radius rebuilds its reader once and no '
-    'height reader',
-    (tester) async {
-      var radiusBuilds = 0;
-      var heightBuilds = 0;
-      // F2: build each reader once and reuse the same instance across both
-      // pumps; a fresh capture() per pumpWidget forces StatelessElement.update
-      // to rebuild every child, so heightBuilds would read 1 either way.
-      final radiusReader = capture((window) {
+  testWidgets('a radius reader does not rebuild when only the '
+      'width changes', (tester) async {
+    setWindowSize(tester, const Size(400, 800));
+    addTearDown(tester.view.reset);
+    var radiusReaderBuilds = 0;
+    await tester.pumpWidget(
+      capture((window) {
         window.radius;
-        radiusBuilds++;
-      });
-      final heightReader = capture((window) {
-        window.height;
-        heightBuilds++;
-      });
-      Widget page(BorderRadius r) => MediaQuery(
-        data: MediaQueryData(displayCornerRadii: r, size: const Size(400, 800)),
-        child: Column(children: [radiusReader, heightReader]),
-      );
-      await tester.pumpWidget(
-        Directionality(textDirection: TextDirection.ltr, child: page(corners)),
-      );
-      radiusBuilds = 0;
-      heightBuilds = 0;
+        radiusReaderBuilds++;
+      }),
+    );
+    radiusReaderBuilds = 0;
 
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: page(const BorderRadius.all(Radius.circular(46))),
-        ),
-      );
+    for (var width = 401.0; width <= 420; width++) {
+      setWindowSize(tester, Size(width, 800));
+      await tester.pump();
+    }
 
-      expect(radiusBuilds, 1);
-      expect(heightBuilds, 0);
-    },
-  );
+    expect(radiusReaderBuilds, 0);
+  });
+
+  testWidgets('a new radius rebuilds its reader once and no '
+      'height reader', (tester) async {
+    var radiusBuilds = 0;
+    var heightBuilds = 0;
+    // Build each reader once and reuse the same instance across both
+    // pumps; a fresh capture() per pumpWidget forces StatelessElement.update
+    // to rebuild every child, so heightBuilds would read 1 either way.
+    final radiusReader = capture((window) {
+      window.radius;
+      radiusBuilds++;
+    });
+    final heightReader = capture((window) {
+      window.height;
+      heightBuilds++;
+    });
+    Widget page(BorderRadius r) => MediaQuery(
+      data: MediaQueryData(displayCornerRadii: r, size: const Size(400, 800)),
+      child: Column(children: [radiusReader, heightReader]),
+    );
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: page(corners)),
+    );
+    radiusBuilds = 0;
+    heightBuilds = 0;
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: page(const BorderRadius.all(Radius.circular(46))),
+      ),
+    );
+
+    expect(radiusBuilds, 1);
+    expect(heightBuilds, 0);
+  });
 }

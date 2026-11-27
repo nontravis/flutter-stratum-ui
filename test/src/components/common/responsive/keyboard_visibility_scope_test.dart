@@ -20,7 +20,7 @@ void main() {
     },
   );
 
-  testWidgets('fo07/us04/fr02/e04: of reads true while a test forces the '
+  testWidgets('of reads true while a test forces the '
       'keyboard shown and the keyboard height reads 0', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
     KeyboardVisibilityScope.setVisibleForTesting(true);
@@ -41,7 +41,7 @@ void main() {
     expect(isVisible, isTrue);
   });
 
-  testWidgets('fo07/us04/s2: fo07/us04/fr02/e02: dependents rebuild once '
+  testWidgets('dependents rebuild once '
       'when the keyboard opens and once when it closes', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
     addTearDown(tester.view.reset);
@@ -84,38 +84,35 @@ void main() {
     expect(dependentBuilds, 2);
   });
 
-  testWidgets(
-    'fo07/us04/fr02: forcing the same value twice on a mounted scope holds '
-    'the value and rebuilds the reader only once',
-    (tester) async {
-      addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
-      var builds = 0;
-      late bool isVisible;
+  testWidgets('forcing the same value twice on a mounted scope holds '
+      'the value and rebuilds the reader only once', (tester) async {
+    addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
+    var builds = 0;
+    late bool isVisible;
 
-      await tester.pumpWidget(
-        KeyboardVisibilityScope(
-          child: readVisibility((v) {
-            builds++;
-            isVisible = v;
-          }),
-        ),
-      );
-      builds = 0;
+    await tester.pumpWidget(
+      KeyboardVisibilityScope(
+        child: readVisibility((v) {
+          builds++;
+          isVisible = v;
+        }),
+      ),
+    );
+    builds = 0;
 
-      KeyboardVisibilityScope.setVisibleForTesting(true);
-      await tester.pump();
-      expect(isVisible, isTrue);
-      expect(builds, 1);
+    KeyboardVisibilityScope.setVisibleForTesting(true);
+    await tester.pump();
+    expect(isVisible, isTrue);
+    expect(builds, 1);
 
-      KeyboardVisibilityScope.setVisibleForTesting(true);
-      await tester.pump();
+    KeyboardVisibilityScope.setVisibleForTesting(true);
+    await tester.pump();
 
-      expect(isVisible, isTrue);
-      expect(builds, 1);
-    },
-  );
+    expect(isVisible, isTrue);
+    expect(builds, 1);
+  });
 
-  testWidgets('fo07/us04/s4: fo07/us04/fr02/e03: of throws a FlutterError '
+  testWidgets('of throws a FlutterError '
       'that names how to wrap the app', (tester) async {
     await tester.pumpWidget(readVisibility((_) {}));
 
@@ -132,7 +129,7 @@ void main() {
     );
   });
 
-  testWidgets('fo07/us04/fr02/e08: a forced value outlives the test that '
+  testWidgets('a forced value outlives the test that '
       'set it (1 of 2)', (tester) async {
     KeyboardVisibilityScope.setVisibleForTesting(true);
     late bool isVisible;
@@ -144,7 +141,7 @@ void main() {
     expect(isVisible, isTrue);
   });
 
-  testWidgets('fo07/us04/fr02/e08: a forced value outlives the test that '
+  testWidgets('a forced value outlives the test that '
       'set it (2 of 2)', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
     late bool isVisible;
@@ -160,7 +157,7 @@ void main() {
     expect(isVisible, isFalse);
   });
 
-  testWidgets('fo07/us04/fr02/e09: hasScope reports a scope above and '
+  testWidgets('hasScope reports a scope above and '
       'registers no dependency', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
     late bool hasScopeWithNoScope;
@@ -198,9 +195,7 @@ void main() {
     expect(builds, 1);
   });
 
-  testWidgets('fo07/us04/fr02: a removed scope ignores later forced values', (
-    tester,
-  ) async {
+  testWidgets('a removed scope ignores later forced values', (tester) async {
     addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
 
     await tester.pumpWidget(
@@ -214,38 +209,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'fo07/us04/fr02: a mounted, forced, and disposed scope leaks no object',
-    (tester) async {
-      addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
+  testWidgets('a mounted, forced, and disposed scope leaks no object', (
+    tester,
+  ) async {
+    addTearDown(() => KeyboardVisibilityScope.setVisibleForTesting(false));
 
-      await tester.pumpWidget(
-        KeyboardVisibilityScope(child: readVisibility((_) {})),
-      );
-      KeyboardVisibilityScope.setVisibleForTesting(true);
-      await tester.pump();
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+    await tester.pumpWidget(
+      KeyboardVisibilityScope(child: readVisibility((_) {})),
+    );
+    KeyboardVisibilityScope.setVisibleForTesting(true);
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
 
-  // Build Gate NFR-U01: n/a — a non-visual context read paints no color,
-  // text, border, focus ring, or icon.
-  // Build Gate NFR-U02: n/a — a non-visual context read holds no focusable
-  // node and sits in no Tab order.
-  // Build Gate NFR-U03: n/a — a non-visual context read runs no animation of
-  // its own; it only forwards the value the operating system reports.
-  // Build Gate NFR-U04: n/a — a non-visual context read renders no text.
-  // Build Gate NFR-U05: n/a — a non-visual context read has no interactive
-  // target.
-  // Build Gate NFR-U06: n/a — a non-visual context read owns no semantics
-  // node.
-  // Build Gate NFR-U07: n/a — a non-visual context read paints no color,
-  // text, border, focus ring, or icon.
-  // Build Gate NFR-U08: n/a — a non-visual context read shows no state
-  // through color or any other cue.
-  // Build Gate NFR-U09: n/a — a non-visual context read has no gesture of
-  // its own to trigger.
-  // Build Gate NFR-E01: n/a — the scope has no look of its own to probe
+  // Build Gate, contrast and labels: n/a — a non-visual context read paints
+  // no color, text, border, focus ring, or icon.
+  // Build Gate, keyboard and focus: n/a — a non-visual context read holds no
+  // focusable node and sits in no Tab order.
+  // Build Gate, reduced motion: n/a — a non-visual context read runs no
+  // animation of its own; it only forwards the value the operating system
+  // reports.
+  // Build Gate, text scale: n/a — a non-visual context read renders no text.
+  // Build Gate, target size: n/a — a non-visual context read has no
+  // interactive target.
+  // Build Gate, screen reader: n/a — a non-visual context read owns no
+  // semantics node.
+  // Build Gate, contrast in every theme: n/a — a non-visual context read
+  // paints no color, text, border, focus ring, or icon.
+  // Build Gate, color-only meaning: n/a — a non-visual context read shows no
+  // state through color or any other cue.
+  // Build Gate, pointer and drag: n/a — a non-visual context read has no
+  // gesture of its own to trigger.
+  // Build Gate, theme look: n/a — the scope has no look of its own to probe
   // across bundled themes.
-  // Build Gate NFR-E02: n/a — the scope has no customStyle type.
+  // Build Gate, custom style: n/a — the scope has no customStyle type.
 }

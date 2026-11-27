@@ -84,43 +84,37 @@ double _pad(WidgetTester tester) {
 const _pageSpaceLayer = 'space:\n  page-space: { mobile: 16, desktop: 32 }\n';
 
 void main() {
-  group('fo07/us02/fr01: the page space token per window size', () {
-    testWidgets(
-      'fo07/us02/s1, fo07/us02/fr01: page-space { mobile: 16, desktop: 32 } '
-      'pads 32 px on desktop',
-      (tester) async {
-        _setView(tester, _desktop.width, _desktop.height);
+  group('the page space token per window size', () {
+    testWidgets('page-space { mobile: 16, desktop: 32 } '
+        'pads 32 px on desktop', (tester) async {
+      _setView(tester, _desktop.width, _desktop.height);
+      final paddings = <double>[];
+
+      await tester.pumpWidget(
+        _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
+      );
+
+      expect(_pad(tester), 32);
+    });
+
+    for (final size in [_mobile, _tablet, _desktop, _watch]) {
+      testWidgets('a page space of 12 pads 12 px on '
+          'a ${size.width} px window', (tester) async {
+        _setView(tester, size.width, size.height);
         final paddings = <double>[];
 
         await tester.pumpWidget(
-          _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
+          _host(
+            _themed('space:\n  page-space: 12\n'),
+            _PageSpaceProbe(paddings: paddings),
+          ),
         );
 
-        expect(_pad(tester), 32);
-      },
-    );
-
-    for (final size in [_mobile, _tablet, _desktop, _watch]) {
-      testWidgets(
-        'fo07/us02/s2, fo07/us02/fr01/e01: a page space of 12 pads 12 px on '
-        'a ${size.width} px window',
-        (tester) async {
-          _setView(tester, size.width, size.height);
-          final paddings = <double>[];
-
-          await tester.pumpWidget(
-            _host(
-              _themed('space:\n  page-space: 12\n'),
-              _PageSpaceProbe(paddings: paddings),
-            ),
-          );
-
-          expect(_pad(tester), 12);
-        },
-      );
+        expect(_pad(tester), 12);
+      });
     }
 
-    testWidgets('fo07/us02/s2, fo07/us02/fr01/e01: a page space of 12 reads no '
+    testWidgets('a page space of 12 reads no '
         'WindowSizeScope, so crossing a breakpoint never rebuilds the probe', (
       tester,
     ) async {
@@ -141,109 +135,89 @@ void main() {
       expect(_pad(tester), 12);
     });
 
-    testWidgets(
-      'fo07/us02/s3: mobile to desktop rebuilds the probe once, at 32 px',
-      (tester) async {
-        _setView(tester, _mobile.width, _mobile.height);
-        final paddings = <double>[];
-        await tester.pumpWidget(
-          _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
-        );
-        paddings.clear();
+    testWidgets('mobile to desktop rebuilds the probe once, at 32 px', (
+      tester,
+    ) async {
+      _setView(tester, _mobile.width, _mobile.height);
+      final paddings = <double>[];
+      await tester.pumpWidget(
+        _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
+      );
+      paddings.clear();
 
-        _setView(tester, _desktop.width, _desktop.height);
-        await tester.pump();
+      _setView(tester, _desktop.width, _desktop.height);
+      await tester.pump();
 
-        expect(paddings, [32]);
-        expect(_pad(tester), 32);
-      },
-    );
+      expect(paddings, [32]);
+      expect(_pad(tester), 32);
+    });
 
-    testWidgets(
-      'fo07/us02/s4, fo07/us02/fr01/e02: tablet pads 16 px, the entry of '
-      'the nearest smaller window size',
-      (tester) async {
-        _setView(tester, _tablet.width, _tablet.height);
-        final paddings = <double>[];
+    testWidgets('tablet pads 16 px, the entry of '
+        'the nearest smaller window size', (tester) async {
+      _setView(tester, _tablet.width, _tablet.height);
+      final paddings = <double>[];
 
-        await tester.pumpWidget(
-          _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
-        );
+      await tester.pumpWidget(
+        _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
+      );
 
-        expect(_pad(tester), 16);
-      },
-    );
+      expect(_pad(tester), 16);
+    });
 
-    testWidgets(
-      'fo07/us02/s5: watch pads 16 px, the entry of the smallest window '
-      'size that has one',
-      (tester) async {
-        _setView(tester, _watch.width, _watch.height);
-        final paddings = <double>[];
+    testWidgets('watch pads 16 px, the entry of the smallest window '
+        'size that has one', (tester) async {
+      _setView(tester, _watch.width, _watch.height);
+      final paddings = <double>[];
 
-        await tester.pumpWidget(
-          _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
-        );
+      await tester.pumpWidget(
+        _host(_themed(_pageSpaceLayer), _PageSpaceProbe(paddings: paddings)),
+      );
 
-        expect(_pad(tester), 16);
-      },
-    );
+      expect(_pad(tester), 16);
+    });
 
-    testWidgets(
-      'fo08/us08/s1: setting page-space.desktop to 40 in the theme pads '
-      '40 px on desktop with no code change',
-      (tester) async {
-        _setView(tester, _desktop.width, _desktop.height);
-        final paddings = <double>[];
+    testWidgets('setting page-space.desktop to 40 in the theme pads '
+        '40 px on desktop with no code change', (tester) async {
+      _setView(tester, _desktop.width, _desktop.height);
+      final paddings = <double>[];
 
-        await tester.pumpWidget(
-          _host(
-            _themed('space:\n  page-space: { mobile: 16, desktop: 40 }\n'),
-            _PageSpaceProbe(paddings: paddings),
-          ),
-        );
+      await tester.pumpWidget(
+        _host(
+          _themed('space:\n  page-space: { mobile: 16, desktop: 40 }\n'),
+          _PageSpaceProbe(paddings: paddings),
+        ),
+      );
 
-        expect(_pad(tester), 40);
-      },
-    );
+      expect(_pad(tester), 40);
+    });
   });
 
-  group('fo07/us02/fr01: the default widget size per window size', () {
+  group('the default widget size per window size', () {
     const split =
         'component:\n  default-size: { mobile: medium, desktop: large }';
 
-    testWidgets(
-      'fo07/us02/s6, fo07/us02/fr01/e06: default-size { mobile: medium, '
-      'desktop: large } gives medium on tablet',
-      (tester) async {
-        _setView(tester, _tablet.width, _tablet.height);
-        final sizes = <WidgetSize>[];
+    testWidgets('default-size { mobile: medium, '
+        'desktop: large } gives medium on tablet', (tester) async {
+      _setView(tester, _tablet.width, _tablet.height);
+      final sizes = <WidgetSize>[];
 
-        await tester.pumpWidget(
-          _host(_themed(split), _SizeProbe(sizes: sizes)),
-        );
+      await tester.pumpWidget(_host(_themed(split), _SizeProbe(sizes: sizes)));
 
-        expect(sizes, [WidgetSize.medium]);
-      },
-    );
+      expect(sizes, [WidgetSize.medium]);
+    });
 
-    testWidgets(
-      'fo07/us02/fr01: default-size { mobile: medium, desktop: large } '
-      'gives large on desktop',
-      (tester) async {
-        _setView(tester, _desktop.width, _desktop.height);
-        final sizes = <WidgetSize>[];
+    testWidgets('default-size { mobile: medium, desktop: large } '
+        'gives large on desktop', (tester) async {
+      _setView(tester, _desktop.width, _desktop.height);
+      final sizes = <WidgetSize>[];
 
-        await tester.pumpWidget(
-          _host(_themed(split), _SizeProbe(sizes: sizes)),
-        );
+      await tester.pumpWidget(_host(_themed(split), _SizeProbe(sizes: sizes)));
 
-        expect(sizes, [WidgetSize.large]);
-      },
-    );
+      expect(sizes, [WidgetSize.large]);
+    });
 
     for (final size in [_mobile, _tablet, _desktop, _watch]) {
-      testWidgets('fo07/us02/fr01/e05: a probe with its own size keeps it on a '
+      testWidgets('a probe with its own size keeps it on a '
           '${size.width} px window', (tester) async {
         _setView(tester, size.width, size.height);
         final sizes = <WidgetSize>[];
@@ -260,7 +234,7 @@ void main() {
     }
   });
 
-  test('fo07/us02/s7, fo07/us02/fr01/e04: every primitive space token of '
+  test('every primitive space token of '
       'the default theme is uniform', () {
     final space = defaultThemeSet.light.space;
     final primitives = space.entries.where(

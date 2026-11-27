@@ -1,8 +1,7 @@
 // The scope draws nothing, owns no semantics node, and takes no input or
-// motion, so of the stratum-audit-widget build gate only NFR-U06 (its
-// child's node reads unchanged) applies; NFR-U01..U05, U07..U09, E01, and
-// E02 are n/a: an internal scope apps never write (D21), with no look,
-// target, gesture, or style.
+// motion, so of the stratum-audit-widget build gate only the screen reader
+// row (its child's node reads unchanged) applies; every other row is n/a: an
+// internal scope apps never write, with no look, target, gesture, or style.
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -170,54 +169,44 @@ class _HeightProbeState extends State<_HeightProbe> {
 void main() {
   setUp(ScreenRadiusScope.reset);
 
-  testWidgets(
-    'fo07/us04/fr03/e03: on iOS publishes the probe radius while Flutter reads null',
-    (tester) async {
-      _mockEvents(tester, [_r46]);
-      BorderRadius? radius;
-
-      await tester.pumpWidget(_reader((r) => radius = r));
-      await tester.pump();
-
-      expect(radius, const BorderRadius.all(Radius.circular(46)));
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
-  testWidgets(
-    'fo07/us04/fr03/e04: an older iOS sends null and radius stays null',
-    (tester) async {
-      _mockEvents(tester, [null]);
-      BorderRadius? radius = BorderRadius.zero;
-
-      await tester.pumpWidget(_reader((r) => radius = r));
-      await tester.pump();
-
-      expect(radius, isNull);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
-  testWidgets(
-    'fo07/us04/fr03: a nil event after a value drops the radius to null',
-    (tester) async {
-      late MockStreamHandlerEventSink sink;
-      _mockProbe(tester, onListen: (s) => sink = s..success(_r46));
-      BorderRadius? radius;
-      await tester.pumpWidget(_reader((r) => radius = r));
-      await tester.pump();
-
-      sink.success(null);
-      await _pumpEvent(tester);
-
-      expect(radius, isNull);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
-  testWidgets('fo07/us04/fr03: a corner the probe leaves out reads zero', (
+  testWidgets('on iOS publishes the probe radius while Flutter reads null', (
     tester,
   ) async {
+    _mockEvents(tester, [_r46]);
+    BorderRadius? radius;
+
+    await tester.pumpWidget(_reader((r) => radius = r));
+    await tester.pump();
+
+    expect(radius, const BorderRadius.all(Radius.circular(46)));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('an older iOS sends null and radius stays null', (tester) async {
+    _mockEvents(tester, [null]);
+    BorderRadius? radius = BorderRadius.zero;
+
+    await tester.pumpWidget(_reader((r) => radius = r));
+    await tester.pump();
+
+    expect(radius, isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a nil event after a value drops the radius to null', (
+    tester,
+  ) async {
+    late MockStreamHandlerEventSink sink;
+    _mockProbe(tester, onListen: (s) => sink = s..success(_r46));
+    BorderRadius? radius;
+    await tester.pumpWidget(_reader((r) => radius = r));
+    await tester.pump();
+
+    sink.success(null);
+    await _pumpEvent(tester);
+
+    expect(radius, isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a corner the probe leaves out reads zero', (tester) async {
     _mockEvents(tester, [
       const {'topLeft': 46, 'topRight': 46.0},
     ]);
@@ -235,9 +224,7 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('fo07/us04/fr03: never overrides a radius Flutter fills', (
-    tester,
-  ) async {
+  testWidgets('never overrides a radius Flutter fills', (tester) async {
     _mockEvents(tester, [_r46]);
     const own = BorderRadius.all(Radius.circular(30));
     BorderRadius? radius;
@@ -253,25 +240,21 @@ void main() {
     expect(radius, own);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets(
-    'fo07/us04/fr03: with no native plugin, iOS reads null and reports no error',
-    (tester) async {
-      BorderRadius? radius = BorderRadius.zero;
-
-      await tester.pumpWidget(_reader((r) => radius = r));
-      await _pumpPlatformReply(tester);
-      await tester.pumpWidget(const SizedBox());
-      await _pumpPlatformReply(tester);
-
-      expect(radius, isNull);
-      expect(tester.takeException(), isNull);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
-  testWidgets('fo07/us04/fr03: an error event is reported and reads null', (
+  testWidgets('with no native plugin, iOS reads null and reports no error', (
     tester,
   ) async {
+    BorderRadius? radius = BorderRadius.zero;
+
+    await tester.pumpWidget(_reader((r) => radius = r));
+    await _pumpPlatformReply(tester);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpPlatformReply(tester);
+
+    expect(radius, isNull);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('an error event is reported and reads null', (tester) async {
     late MockStreamHandlerEventSink sink;
     _mockProbe(tester, onListen: (s) => sink = s..success(_r46));
     BorderRadius? radius;
@@ -293,9 +276,7 @@ void main() {
     ('an event that is not a map', 46.0),
   ];
   for (final (name, event) in malformed) {
-    testWidgets('fo07/us04/fr03: $name is reported and reads null', (
-      tester,
-    ) async {
+    testWidgets('$name is reported and reads null', (tester) async {
       late MockStreamHandlerEventSink sink;
       _mockProbe(tester, onListen: (s) => sink = s..success(_r46));
       BorderRadius? radius;
@@ -310,9 +291,7 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
-  testWidgets('fo07/us04/fr03: the end of the stream keeps the last radius', (
-    tester,
-  ) async {
+  testWidgets('the end of the stream keeps the last radius', (tester) async {
     _mockEvents(tester, [_r46]);
     BorderRadius? radius;
     await tester.pumpWidget(_reader((r) => radius = r));
@@ -335,7 +314,7 @@ void main() {
   // Web never subscribes (`kIsWeb` in `_darwin`); were it to, the
   // MissingPluginException path the no-plugin test proves reads null.
   testWidgets(
-    'fo07/us04/fr03/e05: on Windows, Linux, and Android it listens to no probe',
+    'on Windows, Linux, and Android it listens to no probe',
     (tester) async {
       var listened = false;
       _mockProbe(
@@ -360,9 +339,7 @@ void main() {
     }),
   );
 
-  testWidgets('fo07/us04/fr03: unmounting the scope cancels the probe', (
-    tester,
-  ) async {
+  testWidgets('unmounting the scope cancels the probe', (tester) async {
     var cancels = 0;
     _mockProbe(
       tester,
@@ -378,7 +355,7 @@ void main() {
     expect(cancels, 1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets('fo07/us04/fr03: a failed listen is reported', (tester) async {
+  testWidgets('a failed listen is reported', (tester) async {
     _mockProbe(tester, onListen: (_) => throw PlatformException(code: 'error'));
 
     await tester.pumpWidget(_reader((_) {}));
@@ -387,95 +364,91 @@ void main() {
     expect(tester.takeException(), isA<PlatformException>());
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets(
-    'fo07/us04/fr03: a failed cancel is reported, never an unhandled error',
-    (tester) async {
-      _mockProbe(
-        tester,
-        onListen: (sink) => sink.success(_r46),
-        onCancel: () => throw PlatformException(
-          code: 'error',
-          message: 'No active stream to cancel',
-        ),
-      );
-      await tester.pumpWidget(_reader((_) {}));
-      await tester.pump();
+  testWidgets('a failed cancel is reported, never an unhandled error', (
+    tester,
+  ) async {
+    _mockProbe(
+      tester,
+      onListen: (sink) => sink.success(_r46),
+      onCancel: () => throw PlatformException(
+        code: 'error',
+        message: 'No active stream to cancel',
+      ),
+    );
+    await tester.pumpWidget(_reader((_) {}));
+    await tester.pump();
 
-      await tester.pumpWidget(const SizedBox());
-      await _pumpEvent(tester);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpEvent(tester);
 
-      expect(tester.takeException(), isA<PlatformException>());
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-  );
+    expect(tester.takeException(), isA<PlatformException>());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets(
-    'fo07/us04/fr03/e06: a change event rebuilds the radius reader once and no '
-    'height reader, on the first event, a value change, and a nil event',
-    (tester) async {
-      late MockStreamHandlerEventSink sink;
-      // No value on listen: the first event below is null to value, the
-      // gap left by the old e06, which sent the first value on listen and
-      // only ever measured a later value-to-value change.
-      _mockProbe(tester, onListen: (s) => sink = s);
-      var radiusBuilds = 0;
-      var heightBuilds = 0;
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(size: Size(400, 800)),
-          child: ScreenRadiusScope(
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Column(
-                children: [
-                  Builder(
-                    builder: (c) {
-                      c.deviceWindow.radius;
-                      radiusBuilds++;
-                      return const SizedBox();
-                    },
-                  ),
-                  Builder(
-                    builder: (c) {
-                      c.deviceWindow.height;
-                      heightBuilds++;
-                      return const SizedBox();
-                    },
-                  ),
-                ],
-              ),
+  testWidgets('a change event rebuilds the radius reader once and no '
+      'height reader, on the first event, a value change, and a nil event', (
+    tester,
+  ) async {
+    late MockStreamHandlerEventSink sink;
+    // No value on listen: the first event below is null to value, the
+    // gap left by an older test, which sent the first value on listen and
+    // only ever measured a later value-to-value change.
+    _mockProbe(tester, onListen: (s) => sink = s);
+    var radiusBuilds = 0;
+    var heightBuilds = 0;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(400, 800)),
+        child: ScreenRadiusScope(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              children: [
+                Builder(
+                  builder: (c) {
+                    c.deviceWindow.radius;
+                    radiusBuilds++;
+                    return const SizedBox();
+                  },
+                ),
+                Builder(
+                  builder: (c) {
+                    c.deviceWindow.height;
+                    heightBuilds++;
+                    return const SizedBox();
+                  },
+                ),
+              ],
             ),
           ),
         ),
-      );
-      await tester.pump();
-      radiusBuilds = 0;
-      heightBuilds = 0;
+      ),
+    );
+    await tester.pump();
+    radiusBuilds = 0;
+    heightBuilds = 0;
 
-      sink.success(_r46);
-      await _pumpEvent(tester);
-      expect(radiusBuilds, 1, reason: 'first event, null to value');
-      expect(heightBuilds, 0, reason: 'first event, null to value');
-      radiusBuilds = 0;
-      heightBuilds = 0;
+    sink.success(_r46);
+    await _pumpEvent(tester);
+    expect(radiusBuilds, 1, reason: 'first event, null to value');
+    expect(heightBuilds, 0, reason: 'first event, null to value');
+    radiusBuilds = 0;
+    heightBuilds = 0;
 
-      sink.success(_r12);
-      await _pumpEvent(tester);
-      expect(radiusBuilds, 1, reason: 'later event, value to value');
-      expect(heightBuilds, 0, reason: 'later event, value to value');
-      radiusBuilds = 0;
-      heightBuilds = 0;
+    sink.success(_r12);
+    await _pumpEvent(tester);
+    expect(radiusBuilds, 1, reason: 'later event, value to value');
+    expect(heightBuilds, 0, reason: 'later event, value to value');
+    radiusBuilds = 0;
+    heightBuilds = 0;
 
-      sink.success(null);
-      await _pumpEvent(tester);
-      expect(radiusBuilds, 1, reason: 'nil event, value to null');
-      expect(heightBuilds, 0, reason: 'nil event, value to null');
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-  );
+    sink.success(null);
+    await _pumpEvent(tester);
+    expect(radiusBuilds, 1, reason: 'nil event, value to null');
+    expect(heightBuilds, 0, reason: 'nil event, value to null');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets(
-    'fo07/us04/fr03: the first probe event moves nothing — zero rebuilds, '
+    'the first probe event moves nothing — zero rebuilds, '
     'deactivate, or activate on a non-radius State',
     (tester) async {
       late MockStreamHandlerEventSink sink;
@@ -531,7 +504,7 @@ void main() {
   );
 
   testWidgets(
-    'fo07/us04/fr03: a reverse event (value to null) moves nothing either',
+    'a reverse event (value to null) moves nothing either',
     (tester) async {
       late MockStreamHandlerEventSink sink;
       _mockProbe(tester, onListen: (s) => sink = s..success(_r46));
@@ -585,93 +558,81 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'fo07/us04/fr03: on iOS the pass-through MediaQuery is present before any '
-    'probe event',
-    (tester) async {
-      _mockProbe(tester, onListen: (_) {});
+  testWidgets('on iOS the pass-through MediaQuery is present before any '
+      'probe event', (tester) async {
+    _mockProbe(tester, onListen: (_) {});
 
-      await tester.pumpWidget(
-        const MediaQuery(
-          data: MediaQueryData(),
-          child: ScreenRadiusScope(child: SizedBox()),
-        ),
-      );
-      await tester.pump();
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(),
+        child: ScreenRadiusScope(child: SizedBox()),
+      ),
+    );
+    await tester.pump();
 
-      expect(
-        find.descendant(
-          of: find.byType(ScreenRadiusScope),
-          matching: find.byType(MediaQuery),
-        ),
-        findsOneWidget,
-      );
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+    expect(
+      find.descendant(
+        of: find.byType(ScreenRadiusScope),
+        matching: find.byType(MediaQuery),
+      ),
+      findsOneWidget,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets(
-    'fo07/us04/fr03: on Android the scope inserts no MediaQuery before any '
-    "probe event, matching today's tree",
-    (tester) async {
-      await tester.pumpWidget(
-        const MediaQuery(
-          data: MediaQueryData(),
-          child: ScreenRadiusScope(child: SizedBox()),
-        ),
-      );
-      await tester.pump();
+  testWidgets('on Android the scope inserts no MediaQuery before any '
+      "probe event, matching today's tree", (tester) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(),
+        child: ScreenRadiusScope(child: SizedBox()),
+      ),
+    );
+    await tester.pump();
 
-      expect(
-        find.descendant(
-          of: find.byType(ScreenRadiusScope),
-          matching: find.byType(MediaQuery),
-        ),
-        findsNothing,
-      );
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
-  );
+    expect(
+      find.descendant(
+        of: find.byType(ScreenRadiusScope),
+        matching: find.byType(MediaQuery),
+      ),
+      findsNothing,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets(
-    'fo07/us04/fr03: the first probe value and a later nil keep every State '
-    'below the scope',
-    (tester) async {
-      late MockStreamHandlerEventSink sink;
-      _mockProbe(tester, onListen: (s) => sink = s);
-      final initStates = <int>[];
-      final deactivates = <int>[];
-      final activates = <int>[];
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(),
-          child: ScreenRadiusScope(
-            child: _Counter(
-              initStates,
-              deactivates: deactivates,
-              activates: activates,
-            ),
+  testWidgets('the first probe value and a later nil keep every State '
+      'below the scope', (tester) async {
+    late MockStreamHandlerEventSink sink;
+    _mockProbe(tester, onListen: (s) => sink = s);
+    final initStates = <int>[];
+    final deactivates = <int>[];
+    final activates = <int>[];
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(),
+        child: ScreenRadiusScope(
+          child: _Counter(
+            initStates,
+            deactivates: deactivates,
+            activates: activates,
           ),
         ),
-      );
-      await tester.pump();
-      deactivates.clear();
-      activates.clear();
+      ),
+    );
+    await tester.pump();
+    deactivates.clear();
+    activates.clear();
 
-      sink.success(_r46);
-      await _pumpEvent(tester);
-      sink.success(null);
-      await _pumpEvent(tester);
+    sink.success(_r46);
+    await _pumpEvent(tester);
+    sink.success(null);
+    await _pumpEvent(tester);
 
-      expect(initStates, hasLength(1));
-      expect(deactivates, isEmpty);
-      expect(activates, isEmpty);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+    expect(initStates, hasLength(1));
+    expect(deactivates, isEmpty);
+    expect(activates, isEmpty);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets(
-    'NFR-U06: the child semantics node reads unchanged under a published '
+    'screen reader: the child semantics node reads unchanged under a published '
     'radius',
     (tester) async {
       final semantics = tester.ensureSemantics();

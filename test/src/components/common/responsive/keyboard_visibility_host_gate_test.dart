@@ -16,7 +16,7 @@ void main() {
     },
   );
 
-  testWidgets('fo07/us04/fr02/e05: on the test host the scope reads false '
+  testWidgets('on the test host the scope reads false '
       'whatever the inset and opens no platform channel', (tester) async {
     setInsets(tester, 300);
     addTearDown(tester.view.reset);
@@ -32,21 +32,17 @@ void main() {
     expect(isVisible, isFalse);
   });
 
-  testWidgets(
-    'fo07/us04/fr02/e05: every target platform on the test host opens no '
-    'platform channel',
-    (tester) async {
-      late bool isVisible;
+  testWidgets('every target platform on the test host opens no '
+      'platform channel', (tester) async {
+    late bool isVisible;
 
-      await tester.pumpWidget(
-        KeyboardVisibilityScope(child: readVisibility((v) => isVisible = v)),
-      );
+    await tester.pumpWidget(
+      KeyboardVisibilityScope(child: readVisibility((v) => isVisible = v)),
+    );
 
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
 
-      expect(tester.takeException(), isNull);
-      expect(isVisible, isFalse);
-    },
-    variant: TargetPlatformVariant.all(),
-  );
+    expect(tester.takeException(), isNull);
+    expect(isVisible, isFalse);
+  }, variant: TargetPlatformVariant.all());
 }

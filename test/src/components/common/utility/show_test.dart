@@ -155,7 +155,7 @@ int _semanticsNodeCount(WidgetTester tester) {
 
 void main() {
   group('Show sizes and fades', () {
-    testWidgets('fo06_01/us06/fr01, fo06_01/us06/s1, fo06_01/us06/fr01/e02: hidden content grows '
+    testWidgets('hidden content grows '
         'and fades in over 125 ms by default', (tester) async {
       await _toggle(
         tester,
@@ -172,192 +172,174 @@ void main() {
       expect(_opacity(tester), 1.0);
     });
 
-    testWidgets(
-      'fo06_01/us06/s2: shown content shrinks and fades out over 80 ms, '
-      'then takes no space and is unmounted',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: true)),
-          _row(_show(visible: false)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(_size(tester).width, inExclusiveRange(0, 100));
-        expect(_opacity(tester), inExclusiveRange(0, 1));
+    testWidgets('shown content shrinks and fades out over 80 ms, '
+        'then takes no space and is unmounted', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: true)),
+        _row(_show(visible: false)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(_size(tester).width, inExclusiveRange(0, 100));
+      expect(_opacity(tester), inExclusiveRange(0, 1));
 
-        await tester.pump(const Duration(milliseconds: 40));
-        // One more tick past the 80 ms hide: AnimationController reports
-        // dismissed a tick after its value reaches 0 (isDone is strict `>`).
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-        expect(find.byKey(_content, skipOffstage: false), findsNothing);
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 40));
+      // One more tick past the 80 ms hide: AnimationController reports
+      // dismissed a tick after its value reaches 0 (isDone is strict `>`).
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+      expect(find.byKey(_content, skipOffstage: false), findsNothing);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e01: a rebuild with the same visible runs no '
-      'motion',
-      (tester) async {
-        await tester.pumpWidget(_row(_show(visible: true)));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(_row(_show(visible: true)));
+    testWidgets('a rebuild with the same visible runs no '
+        'motion', (tester) async {
+      await tester.pumpWidget(_row(_show(visible: true)));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_row(_show(visible: true)));
 
-        expect(tester.hasRunningAnimations, isFalse);
-      },
-    );
+      expect(tester.hasRunningAnimations, isFalse);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e03, fo06_01/us06/s9: a 400 ms show, then the theme hide',
-      (tester) async {
-        const slow = Duration(milliseconds: 400);
-        await _toggle(
-          tester,
-          _row(_show(visible: false, duration: slow)),
-          _row(_show(visible: true, duration: slow)),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(_size(tester).width, lessThan(100));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(_size(tester).width, 100);
+    testWidgets('a 400 ms show, then the theme hide', (tester) async {
+      const slow = Duration(milliseconds: 400);
+      await _toggle(
+        tester,
+        _row(_show(visible: false, duration: slow)),
+        _row(_show(visible: true, duration: slow)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_size(tester).width, lessThan(100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_size(tester).width, 100);
 
-        await tester.pumpWidget(_row(_show(visible: false, duration: slow)));
-        await tester.pump(const Duration(milliseconds: 80));
-        // One more tick past the hide: see the fo06_01/us06/s2 comment above.
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpWidget(_row(_show(visible: false, duration: slow)));
+      await tester.pump(const Duration(milliseconds: 80));
+      // One more tick past the hide: see the comment in the shrink test
+      // above.
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01: a caller hide duration sets the hide alone',
-      (tester) async {
-        const slowHide = Duration(milliseconds: 300);
-        await _toggle(
-          tester,
-          _row(_show(visible: false, reverseDuration: slowHide)),
-          _row(_show(visible: true, reverseDuration: slowHide)),
-        );
-        await tester.pump(const Duration(milliseconds: 125));
-        expect(_size(tester), const Size(100, 40));
+    testWidgets('a caller hide duration sets the hide alone', (tester) async {
+      const slowHide = Duration(milliseconds: 300);
+      await _toggle(
+        tester,
+        _row(_show(visible: false, reverseDuration: slowHide)),
+        _row(_show(visible: true, reverseDuration: slowHide)),
+      );
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(_size(tester), const Size(100, 40));
 
-        await tester.pumpWidget(
-          _row(_show(visible: false, reverseDuration: slowHide)),
-        );
-        await tester.pump(const Duration(milliseconds: 200));
-        expect(_size(tester).width, greaterThan(0));
-        await tester.pump(const Duration(milliseconds: 100));
-        // One more tick past the hide: see the fo06_01/us06/s2 comment above.
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpWidget(
+        _row(_show(visible: false, reverseDuration: slowHide)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_size(tester).width, greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 100));
+      // One more tick past the hide: see the comment in the shrink test
+      // above.
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e04: a theme whose default level is normal takes '
-      '200 ms to show and 128 ms to hide',
-      (tester) async {
-        final theme = fakeTheme.copyWith(
-          animation: StratumAnimation.fromConfig(
-            defaultThemeConfig.animation.copyWith(defaultLevel: 'normal'),
-          ),
-        );
-        await _toggle(
-          tester,
-          _row(_show(visible: false), theme: theme),
-          _row(_show(visible: true), theme: theme),
-        );
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(_size(tester).width, lessThan(100));
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(_size(tester).width, 100);
+    testWidgets('a theme whose default level is normal takes '
+        '200 ms to show and 128 ms to hide', (tester) async {
+      final theme = fakeTheme.copyWith(
+        animation: StratumAnimation.fromConfig(
+          defaultThemeConfig.animation.copyWith(defaultLevel: 'normal'),
+        ),
+      );
+      await _toggle(
+        tester,
+        _row(_show(visible: false), theme: theme),
+        _row(_show(visible: true), theme: theme),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_size(tester).width, lessThan(100));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_size(tester).width, 100);
 
-        await tester.pumpWidget(_row(_show(visible: false), theme: theme));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(_size(tester).width, greaterThan(0));
-        await tester.pump(const Duration(milliseconds: 28));
-        // One more tick past the hide: see the fo06_01/us06/s2 comment above.
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpWidget(_row(_show(visible: false), theme: theme));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_size(tester).width, greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 28));
+      // One more tick past the hide: see the comment in the shrink test
+      // above.
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+    });
 
     for (final (name, level) in [
       ('AnimationStyle.noAnimation', AnimationStyle.noAnimation),
       ('an empty AnimationStyle', const AnimationStyle()),
     ]) {
-      testWidgets(
-        'fo06_01/us06/fr01/e06, themes s03 INV-15: a default level of '
-        '$name shows '
-        'and hides at once',
-        (tester) async {
-          final levels = StratumMotionLevels(
+      testWidgets('a default level of '
+          '$name shows '
+          'and hides at once', (tester) async {
+        final levels = StratumMotionLevels(
+          micro: level,
+          veryFast: level,
+          fast: level,
+          normal: level,
+          slow: level,
+          verySlow: level,
+        );
+        final theme = fakeTheme.copyWith(
+          animation: StratumAnimation(
             micro: level,
             veryFast: level,
             fast: level,
             normal: level,
             slow: level,
             verySlow: level,
-          );
-          final theme = fakeTheme.copyWith(
-            animation: StratumAnimation(
-              micro: level,
-              veryFast: level,
-              fast: level,
-              normal: level,
-              slow: level,
-              verySlow: level,
-              appear: levels,
-              defaultLevel: StratumMotionLevel.fast,
-            ),
-          );
-
-          await _toggle(
-            tester,
-            _row(_show(visible: false), theme: theme),
-            _row(_show(visible: true), theme: theme),
-          );
-          await tester.pump();
-          expect(_size(tester), const Size(100, 40));
-          expect(_opacity(tester), 1.0);
-
-          await tester.pumpWidget(_row(_show(visible: false), theme: theme));
-          await tester.pump();
-          expect(_size(tester), Size.zero);
-          expect(find.byKey(_content, skipOffstage: false), findsNothing);
-        },
-      );
-    }
-
-    testWidgets(
-      'fo06_01/us06/fr01/e05: a caller curve runs both ways, backward on '
-      'the hide',
-      (tester) async {
-        Show show({required bool visible}) => Show(
-          visible: visible,
-          curve: Curves.easeIn,
-          child: const KeyedSubtree(key: _content, child: _Box()),
+            appear: levels,
+            defaultLevel: StratumMotionLevel.fast,
+          ),
         );
+
         await _toggle(
           tester,
-          _row(show(visible: false)),
-          _row(show(visible: true)),
+          _row(_show(visible: false), theme: theme),
+          _row(_show(visible: true), theme: theme),
         );
-        await tester.pump(const Duration(milliseconds: 62));
-        expect(
-          _size(tester).width,
-          closeTo(100 * Curves.easeIn.transform(62 / 125), 2),
-        );
+        await tester.pump();
+        expect(_size(tester), const Size(100, 40));
+        expect(_opacity(tester), 1.0);
 
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(_row(show(visible: false)));
-        await tester.pump(const Duration(milliseconds: 20));
-        // 20 ms into an 80 ms hide, the controller reads 0.75 (PD9).
-        expect(
-          _size(tester).width,
-          closeTo(100 * Curves.easeIn.transform(1 - 20 / 80), 2),
-        );
-      },
-    );
+        await tester.pumpWidget(_row(_show(visible: false), theme: theme));
+        await tester.pump();
+        expect(_size(tester), Size.zero);
+        expect(find.byKey(_content, skipOffstage: false), findsNothing);
+      });
+    }
+
+    testWidgets('a caller curve runs both ways, backward on '
+        'the hide', (tester) async {
+      Show show({required bool visible}) => Show(
+        visible: visible,
+        curve: Curves.easeIn,
+        child: const KeyedSubtree(key: _content, child: _Box()),
+      );
+      await _toggle(
+        tester,
+        _row(show(visible: false)),
+        _row(show(visible: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 62));
+      expect(
+        _size(tester).width,
+        closeTo(100 * Curves.easeIn.transform(62 / 125), 2),
+      );
+
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_row(show(visible: false)));
+      await tester.pump(const Duration(milliseconds: 20));
+      // 20 ms into an 80 ms hide, the controller reads 0.75.
+      expect(
+        _size(tester).width,
+        closeTo(100 * Curves.easeIn.transform(1 - 20 / 80), 2),
+      );
+    });
 
     testWidgets('a hide during a show shrinks from where it is', (
       tester,
@@ -376,40 +358,36 @@ void main() {
       expect(_size(tester).width, closeTo(width, 3));
     });
 
-    testWidgets(
-      'fo06_01/us06/s3: fade takes the full size at once and fades in',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: false, transition: ShowTransition.fade)),
-          _row(_show(visible: true, transition: ShowTransition.fade)),
-        );
-        await tester.pump();
-        expect(_size(tester), const Size(100, 40));
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(_opacity(tester), inExclusiveRange(0, 1));
-      },
-    );
+    testWidgets('fade takes the full size at once and fades in', (
+      tester,
+    ) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: false, transition: ShowTransition.fade)),
+        _row(_show(visible: true, transition: ShowTransition.fade)),
+      );
+      await tester.pump();
+      expect(_size(tester), const Size(100, 40));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01: fade fades out at its full size, then takes no '
-      'space',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: true, transition: ShowTransition.fade)),
-          _row(_show(visible: false, transition: ShowTransition.fade)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(_size(tester), const Size(100, 40));
-        expect(_opacity(tester), inExclusiveRange(0, 1));
+    testWidgets('fade fades out at its full size, then takes no '
+        'space', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: true, transition: ShowTransition.fade)),
+        _row(_show(visible: false, transition: ShowTransition.fade)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(_size(tester), const Size(100, 40));
+      expect(_opacity(tester), inExclusiveRange(0, 1));
 
-        await tester.pumpAndSettle();
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets('fo06_01/us06/s4: size grows with no fade', (tester) async {
+    testWidgets('size grows with no fade', (tester) async {
       await _toggle(
         tester,
         _row(_show(visible: false, transition: ShowTransition.size)),
@@ -421,24 +399,23 @@ void main() {
       expect(_opacity(tester), 1.0);
     });
 
-    testWidgets(
-      'fo06_01/us06/fr01: size shrinks with no fade, then takes no space',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: true, transition: ShowTransition.size)),
-          _row(_show(visible: false, transition: ShowTransition.size)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(_size(tester).width, inExclusiveRange(0, 100));
-        expect(_opacity(tester), 1.0);
+    testWidgets('size shrinks with no fade, then takes no space', (
+      tester,
+    ) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: true, transition: ShowTransition.size)),
+        _row(_show(visible: false, transition: ShowTransition.size)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(_size(tester).width, inExclusiveRange(0, 100));
+      expect(_opacity(tester), 1.0);
 
-        await tester.pumpAndSettle();
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets('fo06_01/us06/fr03/e01, fo06_01/us06/s14: hidden content takes no width in a '
+    testWidgets('hidden content takes no width in a '
         'row and no height in a column', (tester) async {
       await tester.pumpWidget(_row(_show(visible: false)));
       expect(_size(tester), Size.zero);
@@ -466,46 +443,40 @@ void main() {
       (TextDirection.ltr, 'top left'),
       (TextDirection.rtl, 'top right'),
     ]) {
-      testWidgets(
-        'fo06_01/us06/fr03/e02: a size change anchors at the $corner',
-        (tester) async {
-          await _toggle(
-            tester,
-            _row(_show(visible: false), direction: direction),
-            _row(_show(visible: true), direction: direction),
-          );
-          await tester.pump(const Duration(milliseconds: 60));
+      testWidgets('a size change anchors at the $corner', (tester) async {
+        await _toggle(
+          tester,
+          _row(_show(visible: false), direction: direction),
+          _row(_show(visible: true), direction: direction),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
 
-          final show = find.byType(Show);
-          final content = find.byKey(_content);
-          expect(_size(tester).width, inExclusiveRange(0, 100));
-          expect(tester.getTopLeft(content).dy, tester.getTopLeft(show).dy);
-          expect(
-            direction == TextDirection.ltr
-                ? tester.getTopLeft(content).dx
-                : tester.getTopRight(content).dx,
-            direction == TextDirection.ltr
-                ? tester.getTopLeft(show).dx
-                : tester.getTopRight(show).dx,
-          );
-        },
-      );
+        final show = find.byType(Show);
+        final content = find.byKey(_content);
+        expect(_size(tester).width, inExclusiveRange(0, 100));
+        expect(tester.getTopLeft(content).dy, tester.getTopLeft(show).dy);
+        expect(
+          direction == TextDirection.ltr
+              ? tester.getTopLeft(content).dx
+              : tester.getTopRight(content).dx,
+          direction == TextDirection.ltr
+              ? tester.getTopLeft(show).dx
+              : tester.getTopRight(show).dx,
+        );
+      });
     }
 
-    testWidgets(
-      'fo06_01/us06/fr03/e06: shown again, the content builds fresh',
-      (tester) async {
-        await tester.pumpWidget(_row(_show(visible: true)));
-        final state = tester.state(find.byType(_Box));
-        await tester.pumpWidget(_row(_show(visible: false)));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(_row(_show(visible: true)));
+    testWidgets('shown again, the content builds fresh', (tester) async {
+      await tester.pumpWidget(_row(_show(visible: true)));
+      final state = tester.state(find.byType(_Box));
+      await tester.pumpWidget(_row(_show(visible: false)));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_row(_show(visible: true)));
 
-        expect(tester.state(find.byType(_Box)), isNot(same(state)));
-      },
-    );
+      expect(tester.state(find.byType(_Box)), isNot(same(state)));
+    });
 
-    testWidgets('FO-06-01 INV-47: the show is not wrapped in the '
+    testWidgets('the show is not wrapped in the '
         'disabled wrapper', (tester) async {
       await tester.pumpWidget(_row(_show(visible: true)));
 
@@ -528,62 +499,56 @@ void main() {
 
   group('Show at rest', () {
     for (final transition in ShowTransition.values) {
-      testWidgets(
-        'fo06_01/us06/fr03/e07, PD7: a shown child in a stretch column '
-        'fills its width '
-        '(${transition.name})',
-        (tester) async {
-          await tester.pumpWidget(
-            themedHost(
-              SizedBox(
-                width: 300,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _show(
-                      visible: true,
-                      transition: transition,
-                      child: const ColoredBox(
-                        key: _content,
-                        color: Color(0xFF000000),
-                        child: Text('Banner'),
-                      ),
+      testWidgets('a shown child in a stretch column '
+          'fills its width '
+          '(${transition.name})', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 300,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _show(
+                    visible: true,
+                    transition: transition,
+                    child: const ColoredBox(
+                      key: _content,
+                      color: Color(0xFF000000),
+                      child: Text('Banner'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          );
+          ),
+        );
 
-          expect(tester.getSize(find.byKey(_content)).width, 300);
-        },
-      );
+        expect(tester.getSize(find.byKey(_content)).width, 300);
+      });
 
-      testWidgets(
-        'fo06_01/us06/fr03/e07, PD6: a shown child paints outside its box, '
-        'unclipped '
-        '(${transition.name})',
-        (tester) async {
-          await tester.pumpWidget(
-            _row(
-              _show(
-                visible: true,
-                transition: transition,
-                child: const CustomPaint(
-                  key: _content,
-                  painter: _Outside(),
-                  child: SizedBox(width: 100, height: 40),
-                ),
+      testWidgets('a shown child paints outside its box, '
+          'unclipped '
+          '(${transition.name})', (tester) async {
+        await tester.pumpWidget(
+          _row(
+            _show(
+              visible: true,
+              transition: transition,
+              child: const CustomPaint(
+                key: _content,
+                painter: _Outside(),
+                child: SizedBox(width: 100, height: 40),
               ),
             ),
-          );
+          ),
+        );
 
-          final show = tester.renderObject(find.byType(Show));
-          expect(show, paints..rect(rect: _Outside.ring));
-          expect(show, paintsExactlyCountTimes(#clipRect, 0));
-        },
-      );
+        final show = tester.renderObject(find.byType(Show));
+        expect(show, paints..rect(rect: _Outside.ring));
+        expect(show, paintsExactlyCountTimes(#clipRect, 0));
+      });
     }
   });
 
@@ -621,33 +586,32 @@ void main() {
       ),
     );
 
-    testWidgets(
-      'fo06_01/us06/fr02/e01, fo06_01/us06/s5: no direction in a left-to-right app '
-      'slides in from the right by its own width while it fades in',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: false, transition: ShowTransition.slide)),
-          _row(_show(visible: true, transition: ShowTransition.slide)),
-        );
-        await tester.pump();
-        expect(left(tester), showLeft(tester) + 100);
-        expect(_size(tester), const Size(100, 40));
+    testWidgets('no direction in a left-to-right app '
+        'slides in from the right by its own width while it fades in', (
+      tester,
+    ) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: false, transition: ShowTransition.slide)),
+        _row(_show(visible: true, transition: ShowTransition.slide)),
+      );
+      await tester.pump();
+      expect(left(tester), showLeft(tester) + 100);
+      expect(_size(tester), const Size(100, 40));
 
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(
-          left(tester),
-          inExclusiveRange(showLeft(tester), showLeft(tester) + 100),
-        );
-        expect(_opacity(tester), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(
+        left(tester),
+        inExclusiveRange(showLeft(tester), showLeft(tester) + 100),
+      );
+      expect(_opacity(tester), inExclusiveRange(0, 1));
 
-        await tester.pump(const Duration(milliseconds: 65));
-        expect(left(tester), showLeft(tester));
-        expect(_opacity(tester), 1.0);
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 65));
+      expect(left(tester), showLeft(tester));
+      expect(_opacity(tester), 1.0);
+    });
 
-    testWidgets('fo06_01/us06/fr02/e02, fo06_01/us06/s6: end under right to left comes from '
+    testWidgets('end under right to left comes from '
         'the left; start comes from the right', (tester) async {
       await slideIn(tester, ShowSlideDirection.end, text: TextDirection.rtl);
       await tester.pump();
@@ -663,41 +627,35 @@ void main() {
       (ShowSlideDirection.bottom, 1),
     ]) {
       for (final text in TextDirection.values) {
-        testWidgets(
-          'fo06_01/us06/fr02/e03: ${direction.name} moves by its own height '
-          'in ${text.name}',
-          (tester) async {
-            await slideIn(tester, direction, text: text);
-            await tester.pump();
+        testWidgets('${direction.name} moves by its own height '
+            'in ${text.name}', (tester) async {
+          await slideIn(tester, direction, text: text);
+          await tester.pump();
 
-            expect(top(tester), showTop(tester) + sign * 40);
-            expect(left(tester), showLeft(tester));
-          },
-        );
+          expect(top(tester), showTop(tester) + sign * 40);
+          expect(left(tester), showLeft(tester));
+        });
       }
     }
 
-    testWidgets(
-      'fo06_01/us06/fr02: a hide slides out toward the same edge, then '
-      'takes no space',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: true, transition: ShowTransition.slide)),
-          _row(_show(visible: false, transition: ShowTransition.slide)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(left(tester), greaterThan(showLeft(tester)));
-        expect(_size(tester), const Size(100, 40));
+    testWidgets('a hide slides out toward the same edge, then '
+        'takes no space', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: true, transition: ShowTransition.slide)),
+        _row(_show(visible: false, transition: ShowTransition.slide)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(left(tester), greaterThan(showLeft(tester)));
+      expect(_size(tester), const Size(100, 40));
 
-        await tester.pump(const Duration(milliseconds: 40));
-        // One more tick past the 80 ms hide: AnimationController reports
-        // dismissed a tick after its value reaches 0 (isDone is strict `>`).
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-        expect(find.byKey(_content, skipOffstage: false), findsNothing);
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 40));
+      // One more tick past the 80 ms hide: AnimationController reports
+      // dismissed a tick after its value reaches 0 (isDone is strict `>`).
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+      expect(find.byKey(_content, skipOffstage: false), findsNothing);
+    });
 
     testWidgets('a hide during a show reverses from where it is', (
       tester,
@@ -720,28 +678,25 @@ void main() {
       expect(_opacity(tester), closeTo(opacity, 0.03));
     });
 
-    testWidgets(
-      'fo06_01/us06/fr02/e04: a slide direction with another transition '
-      'has no effect',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: false, slideDirection: ShowSlideDirection.top)),
-          _row(_show(visible: true, slideDirection: ShowSlideDirection.top)),
-        );
-        await tester.pump(const Duration(milliseconds: 60));
+    testWidgets('a slide direction with another transition '
+        'has no effect', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: false, slideDirection: ShowSlideDirection.top)),
+        _row(_show(visible: true, slideDirection: ShowSlideDirection.top)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
 
-        expect(top(tester), showTop(tester));
-        expect(left(tester), showLeft(tester));
-      },
-    );
+      expect(top(tester), showTop(tester));
+      expect(left(tester), showLeft(tester));
+    });
 
     for (final transition in [
       ShowTransition.slide,
       ShowTransition.size,
       ShowTransition.sizeAndFade,
     ]) {
-      testWidgets('PD6: the show box clips its child while it moves, then '
+      testWidgets('the show box clips its child while it moves, then '
           'stops (${transition.name})', (tester) async {
         await _toggle(
           tester,
@@ -799,7 +754,7 @@ void main() {
     }
 
     // The show's duration (fast level) and the hide's (its 64% reverse
-    // ratio), on the package default `easeInOutSine` curve (PD9).
+    // ratio), on the package default `easeInOutSine` curve.
     const showMs = 125;
     const hideMs = 80;
 
@@ -809,7 +764,7 @@ void main() {
       return Curves.easeInOutSine.transform(visible ? raw : 1 - raw);
     }
 
-    /// The line a change aims at (INV-50), read at the motion value
+    /// The line a change aims at, read at the motion value
     /// [elapsed] ms carries, given it was [atChange] ms in when [now] was
     /// captured and [target] is the new transition's track at the
     /// motion's end.
@@ -842,124 +797,112 @@ void main() {
     ]) {
       for (final visible in [true, false]) {
         final motion = visible ? 'show' : 'hide';
-        testWidgets(
-          'fo06_01/us06/fr01/e07, fo06_01/us06/s15: ${from.name} to ${to.name} '
-          'mid-$motion continues from where it is to the end of '
-          '${to.name}',
-          (tester) async {
-            final atChange = visible ? 60 : 40;
-            await _toggle(
-              tester,
-              _row(_show(visible: !visible, transition: from)),
-              _row(_show(visible: visible, transition: from)),
-            );
-            // Midway: 60 ms of the 125 ms show, 40 ms of the 80 ms hide.
-            await tester.pump(Duration(milliseconds: atChange));
-            final before = look(tester);
+        testWidgets('${from.name} to ${to.name} '
+            'mid-$motion continues from where it is to the end of '
+            '${to.name}', (tester) async {
+          final atChange = visible ? 60 : 40;
+          await _toggle(
+            tester,
+            _row(_show(visible: !visible, transition: from)),
+            _row(_show(visible: visible, transition: from)),
+          );
+          // Midway: 60 ms of the 125 ms show, 40 ms of the 80 ms hide.
+          await tester.pump(Duration(milliseconds: atChange));
+          final before = look(tester);
 
-            // The frame of the change advances no time, so it shows what
-            // the frame before showed.
-            await tester.pumpWidget(
-              _row(_show(visible: visible, transition: to)),
-            );
-            expectLook(look(tester), before);
+          // The frame of the change advances no time, so it shows what
+          // the frame before showed.
+          await tester.pumpWidget(
+            _row(_show(visible: visible, transition: to)),
+          );
+          expectLook(look(tester), before);
 
-            // One motion step later: the blended line, not the held value
-            // and not the end (INV-50).
-            await tester.pump(const Duration(milliseconds: 16));
-            expectLook(
-              look(tester),
-              blendAt(
-                visible,
-                atChange,
-                atChange + 16,
-                before,
-                endOf(to, shown: visible),
-              ),
-            );
+          // One motion step later: the blended line, not the held value
+          // and not the end.
+          await tester.pump(const Duration(milliseconds: 16));
+          expectLook(
+            look(tester),
+            blendAt(
+              visible,
+              atChange,
+              atChange + 16,
+              before,
+              endOf(to, shown: visible),
+            ),
+          );
 
-            // To the motion's last value, a tick before it settles.
-            await tester.pump(Duration(milliseconds: visible ? 49 : 24));
-            expectLook(look(tester), endOf(to, shown: visible));
-          },
-        );
+          // To the motion's last value, a tick before it settles.
+          await tester.pump(Duration(milliseconds: visible ? 49 : 24));
+          expectLook(look(tester), endOf(to, shown: visible));
+        });
       }
     }
 
-    testWidgets(
-      'fo06_01/us06/fr01/e07: a second change mid-blend continues to the '
-      'end of the last transition',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: false, transition: ShowTransition.slide)),
-          _row(_show(visible: true, transition: ShowTransition.slide)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        await tester.pumpWidget(
-          _row(_show(visible: true, transition: ShowTransition.size)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        final before = look(tester);
+    testWidgets('a second change mid-blend continues to the '
+        'end of the last transition', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: false, transition: ShowTransition.slide)),
+        _row(_show(visible: true, transition: ShowTransition.slide)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pumpWidget(
+        _row(_show(visible: true, transition: ShowTransition.size)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      final before = look(tester);
 
-        // The second change, mid-blend from the first, still shows no jump.
-        await tester.pumpWidget(
-          _row(_show(visible: true, transition: ShowTransition.fade)),
-        );
-        expectLook(look(tester), before);
+      // The second change, mid-blend from the first, still shows no jump.
+      await tester.pumpWidget(
+        _row(_show(visible: true, transition: ShowTransition.fade)),
+      );
+      expectLook(look(tester), before);
 
-        await tester.pumpAndSettle();
-        expectLook(look(tester), endOf(ShowTransition.fade, shown: true));
-      },
-    );
+      await tester.pumpAndSettle();
+      expectLook(look(tester), endOf(ShowTransition.fade, shown: true));
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e07: a hide after the change reverses from where '
-      'it is to the end of the new transition',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(_show(visible: false, transition: ShowTransition.slide)),
-          _row(_show(visible: true, transition: ShowTransition.slide)),
-        );
-        await tester.pump(const Duration(milliseconds: 60));
-        await tester.pumpWidget(
-          _row(_show(visible: true, transition: ShowTransition.size)),
-        );
-        // 75 ms of the 125 ms show: the controller reads 0.6.
-        await tester.pump(const Duration(milliseconds: 15));
-        final before = look(tester);
+    testWidgets('a hide after the change reverses from where '
+        'it is to the end of the new transition', (tester) async {
+      await _toggle(
+        tester,
+        _row(_show(visible: false, transition: ShowTransition.slide)),
+        _row(_show(visible: true, transition: ShowTransition.slide)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pumpWidget(
+        _row(_show(visible: true, transition: ShowTransition.size)),
+      );
+      // 75 ms of the 125 ms show: the controller reads 0.6.
+      await tester.pump(const Duration(milliseconds: 15));
+      final before = look(tester);
 
-        await tester.pumpWidget(
-          _row(_show(visible: false, transition: ShowTransition.size)),
-        );
-        expectLook(look(tester), before);
+      await tester.pumpWidget(
+        _row(_show(visible: false, transition: ShowTransition.size)),
+      );
+      expectLook(look(tester), before);
 
-        // 0.6 of the 80 ms hide.
-        await tester.pump(const Duration(milliseconds: 48));
-        expectLook(look(tester), endOf(ShowTransition.size, shown: false));
-      },
-    );
+      // 0.6 of the 80 ms hide.
+      await tester.pump(const Duration(milliseconds: 48));
+      expectLook(look(tester), endOf(ShowTransition.size, shown: false));
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e07: at rest the change takes effect at once',
-      (tester) async {
-        await tester.pumpWidget(
-          _row(_show(visible: true, transition: ShowTransition.slide)),
-        );
-        await tester.pumpWidget(
-          _row(_show(visible: true, transition: ShowTransition.size)),
-        );
-        await tester.pumpWidget(
-          _row(_show(visible: false, transition: ShowTransition.size)),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
+    testWidgets('at rest the change takes effect at once', (tester) async {
+      await tester.pumpWidget(
+        _row(_show(visible: true, transition: ShowTransition.slide)),
+      );
+      await tester.pumpWidget(
+        _row(_show(visible: true, transition: ShowTransition.size)),
+      );
+      await tester.pumpWidget(
+        _row(_show(visible: false, transition: ShowTransition.size)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
 
-        expect(_size(tester).width, inExclusiveRange(0, 100));
-        expect(look(tester).offset, Offset.zero);
-        expect(_opacity(tester), 1.0);
-      },
-    );
+      expect(_size(tester).width, inExclusiveRange(0, 100));
+      expect(look(tester).offset, Offset.zero);
+      expect(_opacity(tester), 1.0);
+    });
   });
 
   group('Show input, focus, and maintainState', () {
@@ -1114,7 +1057,7 @@ void main() {
       expect(outside.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets('fo06_01/us06/fr03/e05, fo06_01/us06/s12: content kept alive keeps its State '
+    testWidgets('content kept alive keeps its State '
         'while hidden, with no size', (tester) async {
       await tester.pumpWidget(_row(_show(visible: true, maintainState: true)));
       final state = tester.state(find.byType(_Box));
@@ -1129,7 +1072,7 @@ void main() {
       expect(tester.state(find.byType(_Box)), same(state));
     });
 
-    testWidgets('fo06_01/us06/fr03/e05: maintainState turned off while hidden '
+    testWidgets('maintainState turned off while hidden '
         'unmounts the kept content', (tester) async {
       await tester.pumpWidget(_row(_show(visible: false, maintainState: true)));
       expect(find.byKey(_content, skipOffstage: false), findsOneWidget);
@@ -1140,72 +1083,62 @@ void main() {
       expect(_size(tester), Size.zero);
     });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e07: a transition changed while hidden under '
-      'maintainState does not paint the next show at the old size',
-      (tester) async {
-        await tester.pumpWidget(
-          _row(
-            _show(
-              visible: false,
-              transition: ShowTransition.fade,
-              maintainState: true,
-            ),
+    testWidgets('a transition changed while hidden under '
+        'maintainState does not paint the next show at the old size', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _row(
+          _show(
+            visible: false,
+            transition: ShowTransition.fade,
+            maintainState: true,
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          _row(
-            _show(
-              visible: false,
-              transition: ShowTransition.size,
-              maintainState: true,
-            ),
+      await tester.pumpWidget(
+        _row(
+          _show(
+            visible: false,
+            transition: ShowTransition.size,
+            maintainState: true,
           ),
-        );
-        await tester.pumpWidget(
-          _row(
-            _show(
-              visible: true,
-              transition: ShowTransition.size,
-              maintainState: true,
-            ),
+        ),
+      );
+      await tester.pumpWidget(
+        _row(
+          _show(
+            visible: true,
+            transition: ShowTransition.size,
+            maintainState: true,
           ),
-        );
+        ),
+      );
 
-        // The flip advances no time: still at the hidden size, not the
-        // stale full size the old `fade` layout left behind (INV-50).
-        expect(_size(tester), Size.zero);
-      },
-    );
+      // The flip advances no time: still at the hidden size, not the
+      // stale full size the old `fade` layout left behind.
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr03/e05: content kept alive stops its tickers while '
-      'hidden',
-      (tester) async {
-        bool ticking() => TickerMode.valuesOf(
-          tester.element(find.byType(_Box, skipOffstage: false)),
-        ).enabled;
-        await tester.pumpWidget(
-          _row(_show(visible: true, maintainState: true)),
-        );
-        expect(ticking(), isTrue);
+    testWidgets('content kept alive stops its tickers while '
+        'hidden', (tester) async {
+      bool ticking() => TickerMode.valuesOf(
+        tester.element(find.byType(_Box, skipOffstage: false)),
+      ).enabled;
+      await tester.pumpWidget(_row(_show(visible: true, maintainState: true)));
+      expect(ticking(), isTrue);
 
-        await tester.pumpWidget(
-          _row(_show(visible: false, maintainState: true)),
-        );
-        await tester.pumpAndSettle();
-        expect(ticking(), isFalse);
+      await tester.pumpWidget(_row(_show(visible: false, maintainState: true)));
+      await tester.pumpAndSettle();
+      expect(ticking(), isFalse);
 
-        await tester.pumpWidget(
-          _row(_show(visible: true, maintainState: true)),
-        );
-        expect(ticking(), isTrue);
-      },
-    );
+      await tester.pumpWidget(_row(_show(visible: true, maintainState: true)));
+      expect(ticking(), isTrue);
+    });
 
-    testWidgets('fo06_01/us06/fr03/e05, fo06_01/us06/s13: content kept alive takes no focus '
+    testWidgets('content kept alive takes no focus '
         'and leaves the semantics tree', (tester) async {
       final handle = tester.ensureSemantics();
       final before = FocusNode(debugLabel: 'before');
@@ -1284,7 +1217,7 @@ void main() {
       expect(_opacity(tester), 1.0);
     });
 
-    testWidgets('fo06_01/us06/fr04: fade runs unchanged', (tester) async {
+    testWidgets('fade runs unchanged', (tester) async {
       await _toggle(
         tester,
         _row(
@@ -1302,67 +1235,59 @@ void main() {
       expect(_opacity(tester), inExclusiveRange(0, 1));
     });
 
-    testWidgets(
-      'fo06_01/us06/fr04/e02: slide hides in place, fades out, then takes '
-      'no space',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(
-            _show(visible: true, transition: ShowTransition.slide),
-            reduced: true,
-          ),
-          _row(
-            _show(visible: false, transition: ShowTransition.slide),
-            reduced: true,
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(
-          tester.getTopLeft(find.byKey(_content)),
-          tester.getTopLeft(find.byType(Show)),
-        );
-        expect(_opacity(tester), inExclusiveRange(0, 1));
+    testWidgets('slide hides in place, fades out, then takes '
+        'no space', (tester) async {
+      await _toggle(
+        tester,
+        _row(
+          _show(visible: true, transition: ShowTransition.slide),
+          reduced: true,
+        ),
+        _row(
+          _show(visible: false, transition: ShowTransition.slide),
+          reduced: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        tester.getTopLeft(find.byKey(_content)),
+        tester.getTopLeft(find.byType(Show)),
+      );
+      expect(_opacity(tester), inExclusiveRange(0, 1));
 
-        await tester.pump(const Duration(milliseconds: 40));
-        // One more tick past the 80 ms hide: AnimationController reports
-        // dismissed a tick after its value reaches 0 (isDone is strict `>`).
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 40));
+      // One more tick past the 80 ms hide: AnimationController reports
+      // dismissed a tick after its value reaches 0 (isDone is strict `>`).
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr04/e03, fo06_01/us06/s8: size shows and hides at once',
-      (tester) async {
-        await _toggle(
-          tester,
-          _row(
-            _show(visible: false, transition: ShowTransition.size),
-            reduced: true,
-          ),
-          _row(
-            _show(visible: true, transition: ShowTransition.size),
-            reduced: true,
-          ),
-        );
-        expect(_size(tester), const Size(100, 40));
-        expect(_opacity(tester), 1.0);
+    testWidgets('size shows and hides at once', (tester) async {
+      await _toggle(
+        tester,
+        _row(
+          _show(visible: false, transition: ShowTransition.size),
+          reduced: true,
+        ),
+        _row(
+          _show(visible: true, transition: ShowTransition.size),
+          reduced: true,
+        ),
+      );
+      expect(_size(tester), const Size(100, 40));
+      expect(_opacity(tester), 1.0);
 
-        await tester.pumpWidget(
-          _row(
-            _show(visible: false, transition: ShowTransition.size),
-            reduced: true,
-          ),
-        );
-        expect(_size(tester), Size.zero);
-        expect(find.byKey(_content, skipOffstage: false), findsNothing);
-      },
-    );
+      await tester.pumpWidget(
+        _row(
+          _show(visible: false, transition: ShowTransition.size),
+          reduced: true,
+        ),
+      );
+      expect(_size(tester), Size.zero);
+      expect(find.byKey(_content, skipOffstage: false), findsNothing);
+    });
 
-    testWidgets('fo06_01/us06/fr04/e04: a caller duration sets the fade', (
-      tester,
-    ) async {
+    testWidgets('a caller duration sets the fade', (tester) async {
       const slow = Duration(milliseconds: 400);
       await _toggle(
         tester,
@@ -1375,7 +1300,7 @@ void main() {
       expect(_opacity(tester), 1.0);
     });
 
-    testWidgets('nfr-u03: the platform reduce-motion flag holds the same', (
+    testWidgets('the platform reduce-motion flag holds the same', (
       tester,
     ) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -1393,105 +1318,92 @@ void main() {
       expect(_size(tester), const Size(100, 40));
     });
 
-    testWidgets(
-      'fo06_01/us06/fr04: reduce motion turned on mid-slide snaps the '
-      'size and the slide at once; only the opacity keeps refitting',
-      (tester) async {
-        // A MediaQuery that stays in the tree throughout, so toggling
-        // `reduced` changes its data in place instead of replacing the
-        // root widget and losing the running motion.
-        Widget host({required bool visible, required bool reduced}) =>
-            MediaQuery(
-              data: MediaQueryData(disableAnimations: reduced),
-              child: _row(
-                _show(visible: visible, transition: ShowTransition.slide),
-              ),
-            );
+    testWidgets('reduce motion turned on mid-slide snaps the '
+        'size and the slide at once; only the opacity keeps refitting', (
+      tester,
+    ) async {
+      // A MediaQuery that stays in the tree throughout, so toggling
+      // `reduced` changes its data in place instead of replacing the
+      // root widget and losing the running motion.
+      Widget host({required bool visible, required bool reduced}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: _row(_show(visible: visible, transition: ShowTransition.slide)),
+      );
 
-        await tester.pumpWidget(host(visible: false, reduced: false));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(host(visible: true, reduced: false));
-        await tester.pump(const Duration(milliseconds: 60));
-        final opacityBefore = _opacity(tester);
+      await tester.pumpWidget(host(visible: false, reduced: false));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(visible: true, reduced: false));
+      await tester.pump(const Duration(milliseconds: 60));
+      final opacityBefore = _opacity(tester);
 
-        await tester.pumpWidget(host(visible: true, reduced: true));
-        expect(_size(tester), const Size(100, 40));
-        expect(
-          tester.getTopLeft(find.byKey(_content)),
-          tester.getTopLeft(find.byType(Show)),
-        );
+      await tester.pumpWidget(host(visible: true, reduced: true));
+      expect(_size(tester), const Size(100, 40));
+      expect(
+        tester.getTopLeft(find.byKey(_content)),
+        tester.getTopLeft(find.byType(Show)),
+      );
 
-        await tester.pump(const Duration(milliseconds: 10));
-        expect(_size(tester), const Size(100, 40));
-        expect(
-          tester.getTopLeft(find.byKey(_content)),
-          tester.getTopLeft(find.byType(Show)),
-        );
-        expect(_opacity(tester), greaterThan(opacityBefore));
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(_size(tester), const Size(100, 40));
+      expect(
+        tester.getTopLeft(find.byKey(_content)),
+        tester.getTopLeft(find.byType(Show)),
+      );
+      expect(_opacity(tester), greaterThan(opacityBefore));
 
-        await tester.pumpAndSettle();
-        expect(_opacity(tester), 1.0);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_opacity(tester), 1.0);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr01/e07: a curve plateau at the end value holds the '
-      'line until the motion settles',
-      (tester) async {
-        const plateau = Interval(0.5, 1.0);
-        Show show({
-          required bool visible,
-          required ShowTransition transition,
-        }) => Show(
-          visible: visible,
-          transition: transition,
-          curve: plateau,
-          child: const KeyedSubtree(key: _content, child: _Box()),
-        );
+    testWidgets('a curve plateau at the end value holds the '
+        'line until the motion settles', (tester) async {
+      const plateau = Interval(0.5, 1.0);
+      Show show({required bool visible, required ShowTransition transition}) =>
+          Show(
+            visible: visible,
+            transition: transition,
+            curve: plateau,
+            child: const KeyedSubtree(key: _content, child: _Box()),
+          );
 
-        await tester.pumpWidget(
-          _row(show(visible: true, transition: ShowTransition.size)),
-        );
-        await tester.pumpWidget(
-          _row(show(visible: false, transition: ShowTransition.size)),
-        );
-        // 60 ms into the 80 ms hide: the curve has read 0 since 40 ms.
-        // `size` keeps the opacity at 1 regardless of t.
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(_opacity(tester), 1.0);
+      await tester.pumpWidget(
+        _row(show(visible: true, transition: ShowTransition.size)),
+      );
+      await tester.pumpWidget(
+        _row(show(visible: false, transition: ShowTransition.size)),
+      );
+      // 60 ms into the 80 ms hide: the curve has read 0 since 40 ms.
+      // `size` keeps the opacity at 1 regardless of t.
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(_opacity(tester), 1.0);
 
-        // The change advances no time: still the held opacity, not a jump
-        // to fade's hidden value of 0 (FO-06-01 US-06 FR-01 E07).
-        await tester.pumpWidget(
-          _row(show(visible: false, transition: ShowTransition.fade)),
-        );
-        expect(_opacity(tester), 1.0);
+      // The change advances no time: still the held opacity, not a jump
+      // to fade's hidden value of 0.
+      await tester.pumpWidget(
+        _row(show(visible: false, transition: ShowTransition.fade)),
+      );
+      expect(_opacity(tester), 1.0);
 
-        await tester.pumpAndSettle();
-        expect(_size(tester), Size.zero);
-      },
-    );
+      await tester.pumpAndSettle();
+      expect(_size(tester), Size.zero);
+    });
 
-    testWidgets(
-      'fo06_01/us06/fr04: reduced motion turned on while mounted holds '
-      'from the next show',
-      (tester) async {
-        Widget host({required bool visible, required bool reduced}) =>
-            MediaQuery(
-              data: MediaQueryData(disableAnimations: reduced),
-              child: themedHost(_show(visible: visible)),
-            );
-        await tester.pumpWidget(host(visible: false, reduced: false));
-        final state = tester.state(find.byType(Show));
+    testWidgets('reduced motion turned on while mounted holds '
+        'from the next show', (tester) async {
+      Widget host({required bool visible, required bool reduced}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: themedHost(_show(visible: visible)),
+      );
+      await tester.pumpWidget(host(visible: false, reduced: false));
+      final state = tester.state(find.byType(Show));
 
-        await tester.pumpWidget(host(visible: false, reduced: true));
-        await tester.pumpWidget(host(visible: true, reduced: true));
-        await tester.pump();
+      await tester.pumpWidget(host(visible: false, reduced: true));
+      await tester.pumpWidget(host(visible: true, reduced: true));
+      await tester.pump();
 
-        expect(tester.state(find.byType(Show)), same(state));
-        expect(_size(tester), const Size(100, 40));
-      },
-    );
+      expect(tester.state(find.byType(Show)), same(state));
+      expect(_size(tester), const Size(100, 40));
+    });
   });
 
   group('Show scales', () {

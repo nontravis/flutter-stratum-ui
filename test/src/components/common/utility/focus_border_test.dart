@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_stratum_theme.dart';
 
-// NFR-U02, NFR-U05, and NFR-U09 n/a: a decorator whose state the caller
-// supplies; each host's gate proves its keys, target, and gesture
-// (focus-style-cleanup design, ## Accessibility and UX).
-// NFR-U04 n/a: the ring draws no text; it follows its child's size.
+// Build Gate rows keyboard and focus, target size, and pointer and drag n/a: a
+// decorator whose state the caller supplies; each host's gate proves its keys,
+// target, and gesture.
+// Build Gate row text scale n/a: the ring draws no text; it follows its
+// child's size.
 
 const _radius = BorderRadius.all(Radius.circular(10));
 
@@ -183,7 +184,7 @@ Future<void> _expectShownLooksOnly(
 void main() {
   group('StratumFocusBorder look', () {
     testWidgets(
-      'fo06_02/us01/fr03: an outside ring shows only when focused, 3 px in '
+      'an outside ring shows only when focused, 3 px in '
       'border.subtle.blue after a 2 px gap at the child radius plus the gap',
       (tester) async {
         for (final state in [FullWidgetState.normal, FullWidgetState.hovered]) {
@@ -201,67 +202,65 @@ void main() {
       },
     );
 
-    testWidgets(
-      'fo06_02/us01/fr03/e07: an outside ring with insideEdge paints the outside '
-      'color and width on the inner edge at the child radius, gap unused',
-      (tester) async {
-        for (final gap in [null, 6.0]) {
-          await tester.pumpWidget(
-            _ring(
-              state: FullWidgetState.focused,
-              insideEdge: true,
-              customStyle: gap == null
-                  ? null
-                  : StratumFocusBorderStyle(gap: WidgetStatePropertyAll(gap)),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          final ring = _painted(tester);
-          expect(
-            ring.color,
-            isSameColorAs(_colors.border.subtle.blue),
-            reason: 'gap $gap',
-          );
-          expect(ring.outer, _rrect(0, 0, 40, 20, 10), reason: 'gap $gap');
-          expect(ring.inner, _rrect(3, 3, 37, 17, 7), reason: 'gap $gap');
-        }
-        for (final state in [FullWidgetState.normal, FullWidgetState.hovered]) {
-          await tester.pumpWidget(_ring(state: state, insideEdge: true));
-          await tester.pumpAndSettle();
-          expect(_hidden(tester), isTrue, reason: '$state');
-        }
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr03: an inside ring paints border.default.normal on the inner '
-      'edge, 3 px when hovered and 2 px when focused, nothing when normal',
-      (tester) async {
-        await tester.pumpWidget(_ring(customStyle: _inside));
-        expect(_hidden(tester), isTrue);
-
+    testWidgets('an outside ring with insideEdge paints the outside '
+        'color and width on the inner edge at the child radius, gap unused', (
+      tester,
+    ) async {
+      for (final gap in [null, 6.0]) {
         await tester.pumpWidget(
-          _ring(customStyle: _inside, state: FullWidgetState.hovered),
+          _ring(
+            state: FullWidgetState.focused,
+            insideEdge: true,
+            customStyle: gap == null
+                ? null
+                : StratumFocusBorderStyle(gap: WidgetStatePropertyAll(gap)),
+          ),
         );
         await tester.pumpAndSettle();
-        var ring = _painted(tester);
-        expect(ring.color, isSameColorAs(_colors.border.defaults.normal));
-        expect(ring.outer, _rrect(0, 0, 40, 20, 10));
-        expect(ring.inner, _rrect(3, 3, 37, 17, 7));
 
-        await tester.pumpWidget(
-          _ring(customStyle: _inside, state: FullWidgetState.focused),
+        final ring = _painted(tester);
+        expect(
+          ring.color,
+          isSameColorAs(_colors.border.subtle.blue),
+          reason: 'gap $gap',
         );
+        expect(ring.outer, _rrect(0, 0, 40, 20, 10), reason: 'gap $gap');
+        expect(ring.inner, _rrect(3, 3, 37, 17, 7), reason: 'gap $gap');
+      }
+      for (final state in [FullWidgetState.normal, FullWidgetState.hovered]) {
+        await tester.pumpWidget(_ring(state: state, insideEdge: true));
         await tester.pumpAndSettle();
-        ring = _painted(tester);
-        expect(ring.color, isSameColorAs(_colors.border.defaults.normal));
-        expect(ring.outer, _rrect(0, 0, 40, 20, 10));
-        expect(ring.inner, _rrect(2, 2, 38, 18, 8));
-      },
-    );
+        expect(_hidden(tester), isTrue, reason: '$state');
+      }
+    });
 
-    testWidgets('fo06_02/us01/fr03/e11: every other FullWidgetState value shows the normal '
+    testWidgets('an inside ring paints border.default.normal on the inner '
+        'edge, 3 px when hovered and 2 px when focused, nothing when normal', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_ring(customStyle: _inside));
+      expect(_hidden(tester), isTrue);
+
+      await tester.pumpWidget(
+        _ring(customStyle: _inside, state: FullWidgetState.hovered),
+      );
+      await tester.pumpAndSettle();
+      var ring = _painted(tester);
+      expect(ring.color, isSameColorAs(_colors.border.defaults.normal));
+      expect(ring.outer, _rrect(0, 0, 40, 20, 10));
+      expect(ring.inner, _rrect(3, 3, 37, 17, 7));
+
+      await tester.pumpWidget(
+        _ring(customStyle: _inside, state: FullWidgetState.focused),
+      );
+      await tester.pumpAndSettle();
+      ring = _painted(tester);
+      expect(ring.color, isSameColorAs(_colors.border.defaults.normal));
+      expect(ring.outer, _rrect(0, 0, 40, 20, 10));
+      expect(ring.inner, _rrect(2, 2, 38, 18, 8));
+    });
+
+    testWidgets('every other FullWidgetState value shows the normal '
         'look, no ring, in either placement', (tester) async {
       const shown = {
         FullWidgetState.normal,
@@ -283,7 +282,7 @@ void main() {
       }
     });
 
-    testWidgets('fo06_02/us01/fr03: a ring around a child with no radius takes the gap as '
+    testWidgets('a ring around a child with no radius takes the gap as '
         'its radius', (tester) async {
       await tester.pumpWidget(
         _ring(state: FullWidgetState.focused, borderRadius: null),
@@ -297,80 +296,71 @@ void main() {
   });
 
   group('StratumFocusBorder levels', () {
-    testWidgets(
-      'fo06_02/us01/fr03/e08: one width for every shown state applies '
-      'to both, and a width per state to each',
-      (tester) async {
-        for (final state in [
-          FullWidgetState.hovered,
-          FullWidgetState.focused,
-        ]) {
-          await tester.pumpWidget(
-            _ring(
-              state: state,
-              customStyle: _inside.copyWith(
-                width: const WidgetStatePropertyAll(4),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(
-            _painted(tester).inner,
-            _rrect(4, 4, 36, 16, 6),
-            reason: '$state',
-          );
-        }
-
-        final perState = _inside.copyWith(
-          width: const WidgetStateProperty.fromMap({
-            WidgetState.hovered: 6,
-            WidgetState.focused: 1,
-          }),
-        );
-        await tester.pumpWidget(
-          _ring(state: FullWidgetState.hovered, customStyle: perState),
-        );
-        await tester.pumpAndSettle();
-        expect(_painted(tester).inner, _rrect(6, 6, 34, 14, 4));
-
-        await tester.pumpWidget(
-          _ring(state: FullWidgetState.focused, customStyle: perState),
-        );
-        await tester.pumpAndSettle();
-        expect(_painted(tester).inner, _rrect(1, 1, 39, 19, 9));
-      },
-    );
-
-    testWidgets(
-      'fo06_02/us01/fr03/e14: each field takes the highest level that '
-      'sets it, and a field no level sets keeps level 0',
-      (tester) async {
+    testWidgets('one width for every shown state applies '
+        'to both, and a width per state to each', (tester) async {
+      for (final state in [FullWidgetState.hovered, FullWidgetState.focused]) {
         await tester.pumpWidget(
           _ring(
-            state: FullWidgetState.focused,
-            parts: const {
-              StratumFocusBorder: StratumFocusBorderStyle(
-                color: WidgetStatePropertyAll(_red),
-                width: WidgetStatePropertyAll(9),
-              ),
-            },
-            customStyle: const StratumFocusBorderStyle(
-              width: WidgetStatePropertyAll(5),
+            state: state,
+            customStyle: _inside.copyWith(
+              width: const WidgetStatePropertyAll(4),
             ),
           ),
         );
         await tester.pumpAndSettle();
+        expect(
+          _painted(tester).inner,
+          _rrect(4, 4, 36, 16, 6),
+          reason: '$state',
+        );
+      }
 
-        final ring = _painted(tester);
-        expect(ring.color, isSameColorAs(_red));
-        // Width 5 from the instance over the app-wide 9; the 2 px gap from
-        // the theme's focus group.
-        expect(ring.inner, _rrect(-2, -2, 42, 22, 12));
-        expect(ring.outer, _rrect(-7, -7, 47, 27, 17));
-      },
-    );
+      final perState = _inside.copyWith(
+        width: const WidgetStateProperty.fromMap({
+          WidgetState.hovered: 6,
+          WidgetState.focused: 1,
+        }),
+      );
+      await tester.pumpWidget(
+        _ring(state: FullWidgetState.hovered, customStyle: perState),
+      );
+      await tester.pumpAndSettle();
+      expect(_painted(tester).inner, _rrect(6, 6, 34, 14, 4));
 
-    testWidgets('fo06_02/us01/fr03/e14, PD4: a level that sets a field for one '
+      await tester.pumpWidget(
+        _ring(state: FullWidgetState.focused, customStyle: perState),
+      );
+      await tester.pumpAndSettle();
+      expect(_painted(tester).inner, _rrect(1, 1, 39, 19, 9));
+    });
+
+    testWidgets('each field takes the highest level that '
+        'sets it, and a field no level sets keeps level 0', (tester) async {
+      await tester.pumpWidget(
+        _ring(
+          state: FullWidgetState.focused,
+          parts: const {
+            StratumFocusBorder: StratumFocusBorderStyle(
+              color: WidgetStatePropertyAll(_red),
+              width: WidgetStatePropertyAll(9),
+            ),
+          },
+          customStyle: const StratumFocusBorderStyle(
+            width: WidgetStatePropertyAll(5),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ring = _painted(tester);
+      expect(ring.color, isSameColorAs(_red));
+      // Width 5 from the instance over the app-wide 9; the 2 px gap from
+      // the theme's focus group.
+      expect(ring.inner, _rrect(-2, -2, 42, 22, 12));
+      expect(ring.outer, _rrect(-7, -7, 47, 27, 17));
+    });
+
+    testWidgets('a level that sets a field for one '
         'state leaves the other state to the level below', (tester) async {
       final hoveredOnly = _inside.copyWith(
         width: const WidgetStateProperty.fromMap({WidgetState.hovered: 6}),
@@ -383,7 +373,7 @@ void main() {
       expect(_painted(tester).inner, _rrect(2, 2, 38, 18, 8));
     });
 
-    testWidgets('fo06_02/us01/fr03/e13: a style at any level restyles only the '
+    testWidgets('a style at any level restyles only the '
         'shown looks', (tester) async {
       await _expectShownLooksOnly(
         tester,
@@ -401,29 +391,24 @@ void main() {
       );
     });
 
-    testWidgets(
-      'fo06_02/us01/fr03/e07, e14: a restyled width keeps insideEdge on '
-      'the inner edge with no gap',
-      (tester) async {
-        await tester.pumpWidget(
-          _ring(
-            state: FullWidgetState.focused,
-            insideEdge: true,
-            customStyle: _redStyle.copyWith(
-              gap: const WidgetStatePropertyAll(6),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('a restyled width keeps insideEdge on '
+        'the inner edge with no gap', (tester) async {
+      await tester.pumpWidget(
+        _ring(
+          state: FullWidgetState.focused,
+          insideEdge: true,
+          customStyle: _redStyle.copyWith(gap: const WidgetStatePropertyAll(6)),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final ring = _painted(tester);
-        expect(ring.color, isSameColorAs(_red));
-        expect(ring.outer, _rrect(0, 0, 40, 20, 10));
-        expect(ring.inner, _rrect(5, 5, 35, 15, 5));
-      },
-    );
+      final ring = _painted(tester);
+      expect(ring.color, isSameColorAs(_red));
+      expect(ring.outer, _rrect(0, 0, 40, 20, 10));
+      expect(ring.inner, _rrect(5, 5, 35, 15, 5));
+    });
 
-    testWidgets('fo03/us06/fr01/e03, Review Focus: a level-1 value of another '
+    testWidgets('a level-1 value of another '
         'type is an error that names both types', (tester) async {
       await tester.pumpWidget(
         _ring(
@@ -442,7 +427,7 @@ void main() {
       );
     });
 
-    testWidgets('fo03/us06/fr01/e05, (j): a WidgetStyle under '
+    testWidgets('a WidgetStyle under '
         'StratumFocusBorder in the styles map fails a debug assert naming '
         'componentPartDefaults and StratumFocusBorderStyle', (tester) async {
       await tester.pumpWidget(
@@ -471,7 +456,7 @@ void main() {
   });
 
   group('StratumFocusBorder second ring and glow', () {
-    testWidgets('fo06_02/us01/fr03/e17: a second ring color draws a ring '
+    testWidgets('a second ring color draws a ring '
         'touching the first, outward from an outside ring, at its width '
         'unless set', (tester) async {
       const green = Color(0xFF00FF00);
@@ -498,7 +483,7 @@ void main() {
       }
     });
 
-    testWidgets('fo06_02/us01/fr03/e17, R10(4): on an inside ring the second '
+    testWidgets('on an inside ring the second '
         'ring stacks inward, touching the first', (tester) async {
       await tester.pumpWidget(
         _ring(
@@ -520,37 +505,33 @@ void main() {
       expect(second.inner, _rrect(4, 4, 36, 16, 6));
     });
 
-    testWidgets(
-      'fo06_02/us01/fr03/e17, R10(4): on an insideEdge ring the second '
-      'ring stacks inward and stays inside the box',
-      (tester) async {
-        await tester.pumpWidget(
-          _ring(
-            state: FullWidgetState.focused,
-            insideEdge: true,
-            customStyle: const StratumFocusBorderStyle(
-              secondRing: WidgetStatePropertyAll((
-                color: Color(0xFF00FF00),
-                width: null,
-              )),
-            ),
+    testWidgets('on an insideEdge ring the second '
+        'ring stacks inward and stays inside the box', (tester) async {
+      await tester.pumpWidget(
+        _ring(
+          state: FullWidgetState.focused,
+          insideEdge: true,
+          customStyle: const StratumFocusBorderStyle(
+            secondRing: WidgetStatePropertyAll((
+              color: Color(0xFF00FF00),
+              width: null,
+            )),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final [second, first] = _rings(tester);
-        expect(first.outer, _rrect(0, 0, 40, 20, 10));
-        expect(first.inner, _rrect(3, 3, 37, 17, 7));
-        expect(second.outer, _rrect(3, 3, 37, 17, 7));
-        expect(second.inner, _rrect(6, 6, 34, 14, 4));
-      },
-    );
+      final [second, first] = _rings(tester);
+      expect(first.outer, _rrect(0, 0, 40, 20, 10));
+      expect(first.inner, _rrect(3, 3, 37, 17, 7));
+      expect(second.outer, _rrect(3, 3, 37, 17, 7));
+      expect(second.inner, _rrect(6, 6, 34, 14, 4));
+    });
 
-    testWidgets('fo06_02/us01/fr03/e17, e13: a nothing look shows neither ring '
+    testWidgets('a nothing look shows neither ring '
         'nor the glow', (tester) async {
       // debugDisableShadows, on by default in tests, drops the maskFilter
-      // _glow reads (test/src/components/common/style/style_decoration_test.dart
-      // s03/inv6 convention).
+      // _glow reads (test/src/components/common/style/style_decoration_test.dart).
       debugDisableShadows = false;
       try {
         await tester.pumpWidget(
@@ -575,7 +556,7 @@ void main() {
       }
     });
 
-    testWidgets('fo06_02/us01/fr03/e18: a glow paints a soft halo along the '
+    testWidgets('a glow paints a soft halo along the '
         "shown ring and never changes the child's layout size", (tester) async {
       debugDisableShadows = false;
       try {
@@ -619,7 +600,7 @@ void main() {
         'StratumFocusBorderStyle.color',
       ),
     ]) {
-      testWidgets('fo06_02/us01/fr03/e19: $name at level 1 or 3 fails a debug '
+      testWidgets('$name at level 1 or 3 fails a debug '
           'assert naming the field', (tester) async {
         await tester.pumpWidget(
           _ring(state: FullWidgetState.focused, customStyle: style),
@@ -650,27 +631,24 @@ void main() {
       });
     }
 
-    testWidgets(
-      'fo06_02/us01/fr03/e19: an inside ring checks both shown states; '
-      'an outside ring checks focused only',
-      (tester) async {
-        const hoveredZero = WidgetStateProperty<double?>.fromMap({
-          WidgetState.hovered: 0,
-          WidgetState.focused: 2,
-        });
-        await tester.pumpWidget(
-          _ring(customStyle: _inside.copyWith(width: hoveredZero)),
-        );
-        expect(tester.takeException(), isA<FlutterError>());
+    testWidgets('an inside ring checks both shown states; '
+        'an outside ring checks focused only', (tester) async {
+      const hoveredZero = WidgetStateProperty<double?>.fromMap({
+        WidgetState.hovered: 0,
+        WidgetState.focused: 2,
+      });
+      await tester.pumpWidget(
+        _ring(customStyle: _inside.copyWith(width: hoveredZero)),
+      );
+      expect(tester.takeException(), isA<FlutterError>());
 
-        await tester.pumpWidget(
-          _ring(customStyle: const StratumFocusBorderStyle(width: hoveredZero)),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      await tester.pumpWidget(
+        _ring(customStyle: const StratumFocusBorderStyle(width: hoveredZero)),
+      );
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets('fo06_02/us01/fr03, Review Focus: a per-state width for the '
+    testWidgets('a per-state width for the '
         'focused look only builds in every state of an outside ring', (
       tester,
     ) async {
@@ -691,73 +669,70 @@ void main() {
   });
 
   group('StratumFocusBorder reach', () {
-    testWidgets(
-      'fo06_03/us03/fr03/e01: an outside ring reaches its gap plus its '
-      "width, plus a second ring's width when one is set",
-      (tester) async {
-        double? reach;
-        Widget host({
-          Map<Type, Object> parts = const {},
-          StratumFocusBorderStyle? customStyle,
-        }) => themedHost(
-          StratumComponentDefaults(
-            styles: const {},
-            parts: parts,
-            child: Builder(
-              builder: (context) {
-                reach = focusBorderOutsideReach(
-                  context,
-                  customStyle: customStyle,
-                );
-                return const SizedBox();
-              },
-            ),
-          ),
-        );
-
-        await tester.pumpWidget(host());
-        expect(reach, 5);
-
-        await tester.pumpWidget(
-          host(
-            parts: const {
-              StratumFocusBorder: StratumFocusBorderStyle(
-                width: WidgetStatePropertyAll(4),
-              ),
+    testWidgets('an outside ring reaches its gap plus its '
+        "width, plus a second ring's width when one is set", (tester) async {
+      double? reach;
+      Widget host({
+        Map<Type, Object> parts = const {},
+        StratumFocusBorderStyle? customStyle,
+      }) => themedHost(
+        StratumComponentDefaults(
+          styles: const {},
+          parts: parts,
+          child: Builder(
+            builder: (context) {
+              reach = focusBorderOutsideReach(
+                context,
+                customStyle: customStyle,
+              );
+              return const SizedBox();
             },
           ),
-        );
-        expect(reach, 6);
+        ),
+      );
 
-        await tester.pumpWidget(
-          host(
-            customStyle: const StratumFocusBorderStyle(
-              gap: WidgetStatePropertyAll(1),
-              secondRing: WidgetStatePropertyAll((
-                color: Color(0xFF00FF00),
-                width: null,
-              )),
+      await tester.pumpWidget(host());
+      expect(reach, 5);
+
+      await tester.pumpWidget(
+        host(
+          parts: const {
+            StratumFocusBorder: StratumFocusBorderStyle(
+              width: WidgetStatePropertyAll(4),
             ),
-          ),
-        );
-        expect(reach, 7);
+          },
+        ),
+      );
+      expect(reach, 6);
 
-        await tester.pumpWidget(
-          host(
-            customStyle: const StratumFocusBorderStyle(
-              secondRing: WidgetStatePropertyAll((
-                color: Color(0xFF00FF00),
-                width: 2,
-              )),
-              glow: WidgetStatePropertyAll([BoxShadow(blurRadius: 40)]),
-            ),
+      await tester.pumpWidget(
+        host(
+          customStyle: const StratumFocusBorderStyle(
+            gap: WidgetStatePropertyAll(1),
+            secondRing: WidgetStatePropertyAll((
+              color: Color(0xFF00FF00),
+              width: null,
+            )),
           ),
-        );
-        expect(reach, 7);
-      },
-    );
+        ),
+      );
+      expect(reach, 7);
 
-    testWidgets('fo06_02/us01/fr03: an inside-placed host style reaches '
+      await tester.pumpWidget(
+        host(
+          customStyle: const StratumFocusBorderStyle(
+            secondRing: WidgetStatePropertyAll((
+              color: Color(0xFF00FF00),
+              width: 2,
+            )),
+            glow: WidgetStatePropertyAll([BoxShadow(blurRadius: 40)]),
+          ),
+        ),
+      );
+      expect(reach, 7);
+    });
+
+    testWidgets('an inside-placed host style reaches '
         'nothing past its child, not the outside floor', (tester) async {
       double? reach;
       await tester.pumpWidget(
@@ -782,9 +757,7 @@ void main() {
       expect(reach, 0);
     });
 
-    testWidgets('fo06_03/us03/fr03/e03: no Stratum theme above, no reach', (
-      tester,
-    ) async {
+    testWidgets('no Stratum theme above, no reach', (tester) async {
       double? reach;
       await tester.pumpWidget(
         Builder(
@@ -799,44 +772,38 @@ void main() {
   });
 
   group('StratumFocusBorder motion', () {
-    testWidgets(
-      "fo06_02/us01/fr03: the ring fades over the theme's fast level on its "
-      'standard curve',
-      (tester) async {
-        final theme = motionTheme(
-          fast: const Duration(milliseconds: 100),
-          standard: const StratumNamedCurve('easeIn'),
-        );
-        await tester.pumpWidget(_ring(theme: theme));
-        await tester.pumpWidget(
-          _ring(state: FullWidgetState.focused, theme: theme),
-        );
+    testWidgets("the ring fades over the theme's fast level on its "
+        'standard curve', (tester) async {
+      final theme = motionTheme(
+        fast: const Duration(milliseconds: 100),
+        standard: const StratumNamedCurve('easeIn'),
+      );
+      await tester.pumpWidget(_ring(theme: theme));
+      await tester.pumpWidget(
+        _ring(state: FullWidgetState.focused, theme: theme),
+      );
 
-        // _Looks is private to focus_border.dart, so the test reads the
-        // TweenAnimationBuilder by its raw, unparameterized type: duration
-        // and curve come from ImplicitlyAnimatedWidget, not the type
-        // argument.
-        final builder = tester.widget<TweenAnimationBuilder>(
-          find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
-        );
-        expect(builder.duration, const Duration(milliseconds: 100));
-        expect(builder.curve, Curves.easeIn);
-        expect(_painted(tester).color.a, 0);
+      // _Looks is private to focus_border.dart, so the test reads the
+      // TweenAnimationBuilder by its raw, unparameterized type: duration
+      // and curve come from ImplicitlyAnimatedWidget, not the type
+      // argument.
+      final builder = tester.widget<TweenAnimationBuilder>(
+        find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
+      );
+      expect(builder.duration, const Duration(milliseconds: 100));
+      expect(builder.curve, Curves.easeIn);
+      expect(_painted(tester).color.a, 0);
 
-        await tester.pump(const Duration(milliseconds: 50));
-        final half = _painted(tester).color.a;
-        expect(half, greaterThan(0));
-        expect(half, lessThan(1));
+      await tester.pump(const Duration(milliseconds: 50));
+      final half = _painted(tester).color.a;
+      expect(half, greaterThan(0));
+      expect(half, lessThan(1));
 
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(
-          _painted(tester).color,
-          isSameColorAs(_colors.border.subtle.blue),
-        );
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_painted(tester).color, isSameColorAs(_colors.border.subtle.blue));
+    });
 
-    testWidgets('fo06_02/us01/fr03: a state flip before the fade settles continues smoothly '
+    testWidgets('a state flip before the fade settles continues smoothly '
         'from the live value, not a restart', (tester) async {
       await tester.pumpWidget(_ring());
       await tester.pumpWidget(_ring(state: FullWidgetState.focused));
@@ -854,57 +821,52 @@ void main() {
   });
 
   group('StratumFocusBorder layout', () {
-    testWidgets(
-      'fo06_02/us01/fr03/e09: no style, state, placement, or width changes the '
-      "child's layout size, position, or State",
-      (tester) async {
-        await tester.pumpWidget(_ring());
-        final probe = tester.state(find.byType(_Probe));
-        final origin = tester.getTopLeft(find.byType(_Probe));
+    testWidgets('no style, state, placement, or width changes the '
+        "child's layout size, position, or State", (tester) async {
+      await tester.pumpWidget(_ring());
+      final probe = tester.state(find.byType(_Probe));
+      final origin = tester.getTopLeft(find.byType(_Probe));
 
-        for (final placement in StratumFocusBorderPlacement.values) {
-          for (final state in [
-            FullWidgetState.normal,
-            FullWidgetState.hovered,
-            FullWidgetState.focused,
-          ]) {
-            for (final insideEdge in [false, true]) {
-              for (final width in [null, 8.0]) {
-                await tester.pumpWidget(
-                  _ring(
-                    state: state,
-                    insideEdge: insideEdge,
-                    customStyle: StratumFocusBorderStyle(
-                      placement: placement,
-                      width: width == null
-                          ? null
-                          : WidgetStatePropertyAll(width),
-                    ),
+      for (final placement in StratumFocusBorderPlacement.values) {
+        for (final state in [
+          FullWidgetState.normal,
+          FullWidgetState.hovered,
+          FullWidgetState.focused,
+        ]) {
+          for (final insideEdge in [false, true]) {
+            for (final width in [null, 8.0]) {
+              await tester.pumpWidget(
+                _ring(
+                  state: state,
+                  insideEdge: insideEdge,
+                  customStyle: StratumFocusBorderStyle(
+                    placement: placement,
+                    width: width == null ? null : WidgetStatePropertyAll(width),
                   ),
-                );
-                await tester.pump(const Duration(milliseconds: 60));
-                final why = '$placement $state $insideEdge $width';
-                expect(
-                  tester.state(find.byType(_Probe)),
-                  same(probe),
-                  reason: why,
-                );
-                expect(
-                  tester.getSize(find.byType(StratumFocusBorder)),
-                  const Size(40, 20),
-                  reason: why,
-                );
-                expect(
-                  tester.getTopLeft(find.byType(_Probe)),
-                  origin,
-                  reason: why,
-                );
-              }
+                ),
+              );
+              await tester.pump(const Duration(milliseconds: 60));
+              final why = '$placement $state $insideEdge $width';
+              expect(
+                tester.state(find.byType(_Probe)),
+                same(probe),
+                reason: why,
+              );
+              expect(
+                tester.getSize(find.byType(StratumFocusBorder)),
+                const Size(40, 20),
+                reason: why,
+              );
+              expect(
+                tester.getTopLeft(find.byType(_Probe)),
+                origin,
+                reason: why,
+              );
             }
           }
         }
-      },
-    );
+      }
+    });
   });
 
   group('StratumFocusBorder contrast', () {
@@ -912,45 +874,40 @@ void main() {
       ('light', defaultThemeSet.light),
       ('dark', defaultThemeSet.dark!),
     ]) {
-      testWidgets(
-        'fo06_02/us01/nf01: in the package default $mode theme the outside '
-        'ring paints border.subtle.blue and the inside ring '
-        'border.default.normal',
-        (tester) async {
-          await tester.pumpWidget(
-            _ring(state: FullWidgetState.focused, theme: theme),
-          );
-          await tester.pumpAndSettle();
-          expect(
-            _painted(tester).color,
-            isSameColorAs(theme.color.border.subtle.blue),
-          );
-          expect(
-            theme.color.border.subtle.blue,
-            isSameColorAs(
-              mode == 'light'
-                  ? const Color(0xFF93C5FD)
-                  : const Color(0xFF1E40AF),
-            ),
-          );
+      testWidgets('in the package default $mode theme the outside '
+          'ring paints border.subtle.blue and the inside ring '
+          'border.default.normal', (tester) async {
+        await tester.pumpWidget(
+          _ring(state: FullWidgetState.focused, theme: theme),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          _painted(tester).color,
+          isSameColorAs(theme.color.border.subtle.blue),
+        );
+        expect(
+          theme.color.border.subtle.blue,
+          isSameColorAs(
+            mode == 'light' ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF),
+          ),
+        );
 
-          await tester.pumpWidget(
-            _ring(
-              customStyle: _inside,
-              state: FullWidgetState.focused,
-              theme: theme,
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(
-            _painted(tester).color,
-            isSameColorAs(theme.color.border.defaults.normal),
-          );
-        },
-      );
+        await tester.pumpWidget(
+          _ring(
+            customStyle: _inside,
+            state: FullWidgetState.focused,
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          _painted(tester).color,
+          isSameColorAs(theme.color.border.defaults.normal),
+        );
+      });
     }
 
-    testWidgets('fo06_02/us01/nf01: swapping the theme while focused lerps the ring color, '
+    testWidgets('swapping the theme while focused lerps the ring color, '
         'not a pop', (tester) async {
       final light = defaultThemeSet.light;
       final dark = defaultThemeSet.dark!;
@@ -980,31 +937,32 @@ void main() {
   });
 
   group('StratumFocusBorder accessibility gate', () {
-    testWidgets('NFR-U06: the ring owns no node; its child reads unchanged', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      final child = Semantics(
-        label: 'Save',
-        button: true,
-        child: const SizedBox(width: 40, height: 20),
-      );
-      await tester.pumpWidget(
-        _ring(state: FullWidgetState.focused, child: child),
-      );
+    testWidgets(
+      'screen reader: the ring owns no node; its child reads unchanged',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final child = Semantics(
+          label: 'Save',
+          button: true,
+          child: const SizedBox(width: 40, height: 20),
+        );
+        await tester.pumpWidget(
+          _ring(state: FullWidgetState.focused, child: child),
+        );
 
-      expect(
-        tester.getSemantics(find.byType(SizedBox).last),
-        isSemantics(label: 'Save', isButton: true),
-      );
-      semantics.dispose();
-    });
+        expect(
+          tester.getSemantics(find.byType(SizedBox).last),
+          isSemantics(label: 'Save', isButton: true),
+        );
+        semantics.dispose();
+      },
+    );
 
     for (final (name, fromMediaQuery) in [
       ('MediaQuery.disableAnimations', true),
       ('the platform reduceMotion flag', false),
     ]) {
-      testWidgets('NFR-U03, fo06_02/us01/fr03/e06: under $name the ring, its '
+      testWidgets('reduced motion: under $name the ring, its '
           'second ring, and its glow take their new look at once', (
         tester,
       ) async {
@@ -1049,26 +1007,23 @@ void main() {
       });
     }
 
-    testWidgets(
-      'NFR-U01 exception, fo06_02/us01/nf01: an app-wide focus style color '
-      'replaces the token that fails 3:1',
-      (tester) async {
-        const strong = Color(0xFF1D4ED8);
-        await tester.pumpWidget(
-          _ring(
-            state: FullWidgetState.focused,
-            theme: defaultThemeSet.light,
-            parts: const {
-              StratumFocusBorder: StratumFocusBorderStyle(
-                color: WidgetStatePropertyAll(strong),
-              ),
-            },
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(_painted(tester).color, isSameColorAs(strong));
-      },
-    );
+    testWidgets('contrast and labels: an app-wide focus style color '
+        'replaces the token that fails 3:1', (tester) async {
+      const strong = Color(0xFF1D4ED8);
+      await tester.pumpWidget(
+        _ring(
+          state: FullWidgetState.focused,
+          theme: defaultThemeSet.light,
+          parts: const {
+            StratumFocusBorder: StratumFocusBorderStyle(
+              color: WidgetStatePropertyAll(strong),
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_painted(tester).color, isSameColorAs(strong));
+    });
 
     Widget highContrast(Widget child) => StratumThemeApplication(
       themes: defaultThemeSet,
@@ -1081,7 +1036,7 @@ void main() {
     );
 
     testWidgets(
-      'NFR-U07, fo06_02/us01/nf01: under high contrast the ring paints the '
+      'contrast in every theme: under high contrast the ring paints the '
       'high-contrast token, and an app-wide focus style still shows its '
       'own color',
       (tester) async {
@@ -1122,24 +1077,27 @@ void main() {
       },
     );
 
-    testWidgets('NFR-U08: focus shows as an outline shape under high '
-        'contrast, not a color change alone', (tester) async {
-      await tester.pumpWidget(
-        highContrast(
-          const StratumFocusBorder(
-            state: FullWidgetState.focused,
-            borderRadius: _radius,
-            child: _Probe(),
+    testWidgets(
+      'color-only meaning: focus shows as an outline shape under high '
+      'contrast, not a color change alone',
+      (tester) async {
+        await tester.pumpWidget(
+          highContrast(
+            const StratumFocusBorder(
+              state: FullWidgetState.focused,
+              borderRadius: _radius,
+              child: _Probe(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final ring = _painted(tester);
-      expect(ring.color.a, greaterThan(0));
-      expect(ring.outer, _rrect(-5, -5, 45, 25, 15));
-    });
+        );
+        await tester.pumpAndSettle();
+        final ring = _painted(tester);
+        expect(ring.color.a, greaterThan(0));
+        expect(ring.outer, _rrect(-5, -5, 45, 25, 15));
+      },
+    );
 
-    testWidgets("NFR-E01: the ring follows the theme's focus group with no "
+    testWidgets("theme look: the ring follows the theme's focus group with no "
         'focus style set', (tester) async {
       const teal = Color(0xFF0D9488);
       await tester.pumpWidget(
@@ -1157,9 +1115,9 @@ void main() {
       expect(ring.inner, _rrect(-4, -4, 44, 24, 14));
     });
 
-    // NFR-E02, one test per field of StratumFocusBorderStyle: the field
+    // Custom style, one test per field of StratumFocusBorderStyle: the field
     // shows, and a second probed field keeps the theme default.
-    testWidgets('NFR-E02: color', (tester) async {
+    testWidgets('custom style: color', (tester) async {
       await tester.pumpWidget(
         _ring(
           state: FullWidgetState.focused,
@@ -1174,7 +1132,7 @@ void main() {
       expect(ring.outer, _rrect(-5, -5, 45, 25, 15));
     });
 
-    testWidgets('NFR-E02: width', (tester) async {
+    testWidgets('custom style: width', (tester) async {
       await tester.pumpWidget(
         _ring(
           state: FullWidgetState.focused,
@@ -1189,7 +1147,7 @@ void main() {
       expect(ring.color, isSameColorAs(_colors.border.subtle.blue));
     });
 
-    testWidgets('NFR-E02: gap', (tester) async {
+    testWidgets('custom style: gap', (tester) async {
       await tester.pumpWidget(
         _ring(
           state: FullWidgetState.focused,
@@ -1204,7 +1162,7 @@ void main() {
       expect(ring.color, isSameColorAs(_colors.border.subtle.blue));
     });
 
-    testWidgets('NFR-E02: radius', (tester) async {
+    testWidgets('custom style: radius', (tester) async {
       await tester.pumpWidget(
         _ring(
           state: FullWidgetState.focused,
@@ -1221,7 +1179,7 @@ void main() {
       expect(ring.color, isSameColorAs(_colors.border.subtle.blue));
     });
 
-    testWidgets('NFR-E02: placement', (tester) async {
+    testWidgets('custom style: placement', (tester) async {
       await tester.pumpWidget(
         _ring(state: FullWidgetState.focused, customStyle: _inside),
       );
@@ -1231,7 +1189,7 @@ void main() {
       expect(ring.color, isSameColorAs(_colors.border.defaults.normal));
     });
 
-    testWidgets('NFR-E02: motion', (tester) async {
+    testWidgets('custom style: motion', (tester) async {
       Widget host(FullWidgetState state) => _ring(
         state: state,
         customStyle: const StratumFocusBorderStyle(
@@ -1252,7 +1210,7 @@ void main() {
       expect(_painted(tester).color, isSameColorAs(_colors.border.subtle.blue));
     });
 
-    testWidgets('NFR-E02: secondRing', (tester) async {
+    testWidgets('custom style: secondRing', (tester) async {
       await tester.pumpWidget(
         _ring(
           state: FullWidgetState.focused,
@@ -1267,7 +1225,7 @@ void main() {
       expect(first.color, isSameColorAs(_colors.border.subtle.blue));
     });
 
-    testWidgets('NFR-E02: glow', (tester) async {
+    testWidgets('custom style: glow', (tester) async {
       // debugDisableShadows, on by default in tests, drops the maskFilter
       // _glow reads.
       debugDisableShadows = false;
