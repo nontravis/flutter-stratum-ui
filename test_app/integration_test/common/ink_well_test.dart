@@ -111,4 +111,52 @@ void main() {
 
     expect(taps, 1);
   }, skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android);
+
+  testWidgets('keyboard and focus: arrow traversal skips a disabled surface in '
+      'directional mode', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    final first = FocusNode();
+    final last = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(last.dispose);
+    const box = SizedBox(width: 200, height: 48);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication.controlled(
+          controller: controller,
+          themeMode: ThemeMode.light,
+          child: MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(navigationMode: NavigationMode.directional),
+            child: child!,
+          ),
+        ),
+        home: Material(
+          child: Column(
+            children: [
+              StratumInkWell(onTap: () {}, focusNode: first, child: box),
+              StratumInkWell(onTap: () {}, disabled: true, child: box),
+              StratumInkWell(onTap: () {}, focusNode: last, child: box),
+            ],
+          ),
+        ),
+      ),
+    );
+    first.requestFocus();
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.arrowDown,
+      physicalKey: PhysicalKeyboardKey.arrowDown,
+    );
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.arrowDown,
+      physicalKey: PhysicalKeyboardKey.arrowDown,
+    );
+    await tester.pump();
+
+    expect(last.hasPrimaryFocus, isTrue);
+  });
 }
