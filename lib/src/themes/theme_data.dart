@@ -8,7 +8,7 @@ part 'generated/theme_data.freezed.dart';
 /// The size of a glyph that sets none: the Figma glyph's own frame in px.
 const double _defaultIconSize = 24;
 
-/// The theme data of one color set (spec section 7.2). Build it through
+/// The theme data of one color set. Build it through
 /// [StratumThemeSet.fromConfig]; change a field through [copyWith]. Every
 /// `copyWith` parameter takes that field's own non-nullable type, so pass a
 /// field only when changing it: there is no "pass null to keep it" form.
@@ -38,11 +38,11 @@ abstract class StratumThemeData with _$StratumThemeData {
     required StratumTypography typography,
 
     /// The yaml values; `StratumTheme.animation` returns them unchanged,
-    /// reduced motion included (spec C1).
+    /// reduced motion included.
     required StratumAnimation animation,
 
     /// `opacity`: `disabled`, the opacity of a disabled component, which the
-    /// component base's disabled wrapper paints (FO-08 US-07).
+    /// component base's disabled wrapper paints.
     required StratumOpacityTokens opacity,
 
     /// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
@@ -60,20 +60,18 @@ abstract class StratumThemeData with _$StratumThemeData {
     /// `system`: the look of the system bars from the theme file's `system`
     /// set for this data's mode, a high-contrast set laid over its base; the
     /// one system bar style the theme exposes and the lowest layer of the
-    /// system style merge (FO-03 US-10 FR-01 E05, US-14 FR-01). Its bar mode,
-    /// rotation lock, and app switcher label stay null: an app sets those in
-    /// code.
+    /// system style merge. Its bar mode, rotation lock, and app switcher
+    /// label stay null: an app sets those in code.
     required SystemStyle systemStyle,
 
     /// `focus`: the focus ring's level 0 from the theme file's `focus` set
     /// for this data's mode, a high-contrast set laid over its base, each
-    /// color from this data's own color set (FO-06-02 US-01 FR-03; themes s03
-    /// INV-46).
+    /// color from this data's own color set.
     required StratumFocusTokens focus,
 
     /// `component`: the widget-size ladders by `<component>.<property>`,
     /// such as `caret.side`, each holding one value per [WidgetSize] step;
-    /// read them through [component] (FO-01 US-06 FR-03).
+    /// read them through [component].
     required Map<String, Map<WidgetSize, double>> ladders,
 
     /// The 64 built-in transparent steps.
@@ -103,7 +101,7 @@ abstract class StratumThemeData with _$StratumThemeData {
       ));
 
   /// The app color [name]. Throws an [ArgumentError] that lists the names
-  /// in [appColors] (spec G13).
+  /// in [appColors].
   Color appColor(String name) =>
       appColors[name] ??
       (throw ArgumentError(
@@ -131,10 +129,10 @@ abstract class StratumThemeData with _$StratumThemeData {
   /// no window scale to the text theme.
   /// Its page transitions install one `StratumPageTransitionsBuilder` of
   /// [animation] for every [TargetPlatform], so every plain Material page
-  /// takes the theme's transition (FO-03 US-08 FR-01 E04). It sets no
+  /// takes the theme's transition. It sets no
   /// system bar style for the app bar, so a Material `AppBar` declares the
   /// style of its own fill, which the system style resolver reads as one
-  /// fill layer (FO-03 US-08 FR-01 E05).
+  /// fill layer.
   ThemeData toThemeData({
     required Locale locale,
     required WindowSize? windowSize,

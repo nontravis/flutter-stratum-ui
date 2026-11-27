@@ -1,13 +1,12 @@
 // Packs a theme folder into a zip and checks a theme zip by the app's own
-// install check (FO-04 US-02). Run it from the app project, so its checks
-// are the flutter_stratum_ui version the app resolves (FR-02 E07):
+// install check. Run it from the app project, so its checks are the
+// flutter_stratum_ui version the app resolves:
 //
 //   dart run flutter_stratum_ui:stratum_theme pack <folder> [options]
 //   dart run flutter_stratum_ui:stratum_theme check <file.zip> [options]
 //
-// It reaches no Flutter library, so `dart run` compiles it in the Dart VM
-// (FO-04 s03 INV-13); of the CLI, only this file reads and writes
-// files.
+// It reaches no Flutter library, so `dart run` compiles it in the Dart VM;
+// of the CLI, only this file reads and writes files.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -38,7 +37,7 @@ const exitUsage = 64;
 
 /// A named folder, zip file, `--app-default` file, or `--out` folder that
 /// cannot be read, or a zip that cannot be written: no file is left
-/// written (plan D-l).
+/// written.
 const exitNoInput = 66;
 
 /// The usage text a usage error prints on the standard error.
@@ -50,7 +49,7 @@ usage: dart run flutter_stratum_ui:stratum_theme <command> <file> [options]
                      [--max-bytes <n>] [--max-entries <n>]''';
 
 /// The app project's own default theme file as a `flutter: assets:` item
-/// names it (FO-04 s03 App default).
+/// names it.
 const _appDefaultAsset = 'assets/themes/default/theme.yaml';
 
 /// The folder item of `flutter: assets:` that covers [_appDefaultAsset]: a
@@ -59,7 +58,7 @@ const _appDefaultFolder = 'assets/themes/default/';
 
 /// The warning a run that reaches the check prints right after the
 /// defaults line when the app project holds its own default theme file
-/// that its `pubspec.yaml` does not list (FR-03 E12).
+/// that its `pubspec.yaml` does not list.
 const appDefaultUnlistedWarning =
     'warning: $_appDefaultAsset is not listed under flutter: assets: in '
     'pubspec.yaml, so the app does not read it and the zip is read over the '
@@ -86,9 +85,9 @@ Future<String?> stratumPackageRoot() async {
 }
 
 /// Runs one `pack` or `check` command of [args] from [workingDirectory],
-/// the app project, and returns its exit status (FO-04 US-02 FR-01 to
-/// FR-03): the defaults line, the problems, and the warnings go to [err],
-/// and the `sha256:<hex>` of a passing run is the only line of [out].
+/// the app project, and returns its exit status: the defaults line, the
+/// problems, and the warnings go to [err], and the `sha256:<hex>` of a
+/// passing run is the only line of [out].
 Future<int> runStratumTheme(
   List<String> args, {
   required StringSink out,
@@ -122,7 +121,7 @@ Future<int> runStratumTheme(
   }
 }
 
-/// One command line, read by hand: no `args` dependency (design S1).
+/// One command line, read by hand: no `args` dependency.
 final class _Command {
   const new({
     required this.pack,
@@ -136,7 +135,7 @@ final class _Command {
 
   /// Reads [args]; throws [_UsageError] for a missing or unknown command or
   /// option, an option given twice or with no value, a cap that is not a
-  /// whole number above 0, or a missing or extra file argument (FR-03 E01).
+  /// whole number above 0, or a missing or extra file argument.
   factory parse(List<String> args) {
     if (args.isEmpty) throw const _UsageError('no command');
     final name = args.first;
@@ -245,7 +244,7 @@ final class _Run {
   final String _cwd;
   final String? _packageRoot;
 
-  /// FR-01: reads the folder and the defaults, takes the id, collects the
+  /// Reads the folder and the defaults, takes the id, collects the
   /// files below its own resolved output path, builds the zip, checks the
   /// built bytes, and writes `<out>/<id>.zip` only once the check passes.
   /// Returns the checksum, or null after a failure it printed — the id
@@ -303,7 +302,7 @@ final class _Run {
     return checksum;
   }
 
-  /// FR-02: reads the zip file and the defaults and checks the zip; returns
+  /// Reads the zip file and the defaults and checks the zip; returns
   /// its checksum, or null after a failure it printed. Throws [_NoInput]
   /// for a target that is not a regular file — a folder, a FIFO, a socket,
   /// or a missing path — before any read, so a FIFO never blocks the run.
@@ -326,9 +325,9 @@ final class _Run {
 
   /// The package default, and the app default: `--app-default`, else the
   /// app project's `assets/themes/default/theme.yaml` when it holds one
-  /// that its `pubspec.yaml` lists under `flutter: assets:` (FR-02 E01 to
-  /// E03, E10), with the ids and folders the controller gives them;
-  /// `appUnlisted` when the project holds that file unlisted (FR-03 E12).
+  /// that its `pubspec.yaml` lists under `flutter: assets:`, with the ids
+  /// and folders the controller gives them; `appUnlisted` when the project
+  /// holds that file unlisted.
   _Defaults _readDefaults() {
     final root = _packageRoot;
     if (root == null) {
@@ -375,12 +374,12 @@ final class _Run {
 
   /// Whether the app project's `pubspec.yaml` holds a `flutter: assets:`
   /// item that covers the app default, the file's own path or its
-  /// folder's, as the app's asset manifest takes them (s03 App default);
+  /// folder's, as the app's asset manifest takes them;
   /// false with no pubspec. Throws [_NoInput] for a pubspec that is not a
   /// regular file, is longer than 1,048,576 bytes, refused after reading
   /// at most that many bytes plus one off the one handle this opens,
   /// cannot be read, is not valid UTF-8 text, or is not yaml, the yaml
-  /// gate's refusals included (FR-03 E09).
+  /// gate's refusals included.
   bool _listsAppDefault() {
     final path = p.join(_cwd, 'pubspec.yaml');
     if (FileSystemEntity.typeSync(path, followLinks: false) ==
@@ -421,7 +420,7 @@ final class _Run {
 
   /// Prints the defaults line, runs the app's install check on [bytes] as
   /// theme [id] with [checksum] and the caps, the stages inline with the
-  /// generated Google family list (plan D-j), and prints the warnings or
+  /// generated Google family list, and prints the warnings or
   /// the problems; true when the check passed.
   Future<bool> _check(
     String id,
@@ -484,7 +483,7 @@ final class _Run {
 
   /// Writes [bytes] to [path] through a private temporary folder beside it
   /// (`mkdtemp`, mode 0700), so a failed write leaves no partial zip, an
-  /// earlier zip stays whole until the new one replaces it (plan D-l), and
+  /// earlier zip stays whole until the new one replaces it, and
   /// no name a planted link could guess is ever opened for writing. Making
   /// that folder is part of the write: an unwritable `--out` fails the same
   /// way a failed write does, never as an unhandled exception.
@@ -510,11 +509,11 @@ final class _Run {
 
   /// Every file under [root] by its path below it, `/` between segments,
   /// leaving out each name that starts with `.`, each `__MACOSX` folder
-  /// with everything under them (FR-01 E02), and the one file whose
+  /// with everything under them, and the one file whose
   /// canonical path is [skip] — the pack's own resolved output zip, so
   /// packing into (or over) the folder it walks never sweeps a last run's
   /// zip back in; throws [_Unsafe] naming the first symbolic link or other
-  /// entry that is neither a file nor a folder (FR-01 E03, plan D-d), never
+  /// entry that is neither a file nor a folder, never
   /// reading it, and [_NoInput] for a folder or file it cannot read.
   static Map<String, List<int>> _collect(String root, {required String skip}) {
     final files = <String, List<int>>{};
@@ -558,7 +557,7 @@ final class _Run {
     return files;
   }
 
-  /// [path] as a message shows it, escaped by the shared rule (plan D-g).
+  /// [path] as a message shows it, escaped by the shared rule.
   static String _shown(String path) => '"${escapeZipText(path)}"';
 
   static String _checksumOf(List<int> bytes) =>

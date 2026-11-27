@@ -22,9 +22,9 @@ mixin _$StratumThemeData {
  StratumPaletteTokens get palette; Map<String, StratumByWindowSize<StratumDimension>> get space; Map<String, StratumByWindowSize<StratumDimension>> get radius; Map<String, StratumByWindowSize<StratumDimension>> get layouts;/// `color.<set>.app`, by name.
  Map<String, Color> get appColors;/// `palette.app`, by ramp, then shade.
  Map<String, Map<String, Color>> get appPalettes; StratumAssetTokens get assets; Map<String, Object?> get extensions; StratumTypography get typography;/// The yaml values; `StratumTheme.animation` returns them unchanged,
-/// reduced motion included (spec C1).
+/// reduced motion included.
  StratumAnimation get animation;/// `opacity`: `disabled`, the opacity of a disabled component, which the
-/// component base's disabled wrapper paints (FO-08 US-07).
+/// component base's disabled wrapper paints.
  StratumOpacityTokens get opacity;/// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
 /// theme file; a widget that needs the usual width reads `md`.
  StratumBorderTokens get border;/// `shadow`: `level1` to `level6`, each a list of `BoxShadow` in Figma
@@ -34,16 +34,14 @@ mixin _$StratumThemeData {
  StratumBlurTokens get blur;/// `system`: the look of the system bars from the theme file's `system`
 /// set for this data's mode, a high-contrast set laid over its base; the
 /// one system bar style the theme exposes and the lowest layer of the
-/// system style merge (FO-03 US-10 FR-01 E05, US-14 FR-01). Its bar mode,
-/// rotation lock, and app switcher label stay null: an app sets those in
-/// code.
+/// system style merge. Its bar mode, rotation lock, and app switcher
+/// label stay null: an app sets those in code.
  SystemStyle get systemStyle;/// `focus`: the focus ring's level 0 from the theme file's `focus` set
 /// for this data's mode, a high-contrast set laid over its base, each
-/// color from this data's own color set (FO-06-02 US-01 FR-03; themes s03
-/// INV-46).
+/// color from this data's own color set.
  StratumFocusTokens get focus;/// `component`: the widget-size ladders by `<component>.<property>`,
 /// such as `caret.side`, each holding one value per [WidgetSize] step;
-/// read them through [component] (FO-01 US-06 FR-03).
+/// read them through [component].
  Map<String, Map<WidgetSize, double>> get ladders;/// The 64 built-in transparent steps.
  StratumTransparentTokens get transparent; StratumByWindowSize<WidgetSize> get defaultWidgetSize; InteractiveInkFeatureFactory get splashFactory; ScrollBehavior get scrollBehavior; ScrollPhysics get physics;
 /// Create a copy of StratumThemeData
@@ -231,10 +229,10 @@ class _StratumThemeData extends StratumThemeData {
 
 @override final  StratumTypography typography;
 /// The yaml values; `StratumTheme.animation` returns them unchanged,
-/// reduced motion included (spec C1).
+/// reduced motion included.
 @override final  StratumAnimation animation;
 /// `opacity`: `disabled`, the opacity of a disabled component, which the
-/// component base's disabled wrapper paints (FO-08 US-07).
+/// component base's disabled wrapper paints.
 @override final  StratumOpacityTokens opacity;
 /// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
 /// theme file; a widget that needs the usual width reads `md`.
@@ -248,22 +246,20 @@ class _StratumThemeData extends StratumThemeData {
 /// `system`: the look of the system bars from the theme file's `system`
 /// set for this data's mode, a high-contrast set laid over its base; the
 /// one system bar style the theme exposes and the lowest layer of the
-/// system style merge (FO-03 US-10 FR-01 E05, US-14 FR-01). Its bar mode,
-/// rotation lock, and app switcher label stay null: an app sets those in
-/// code.
+/// system style merge. Its bar mode, rotation lock, and app switcher
+/// label stay null: an app sets those in code.
 @override final  SystemStyle systemStyle;
 /// `focus`: the focus ring's level 0 from the theme file's `focus` set
 /// for this data's mode, a high-contrast set laid over its base, each
-/// color from this data's own color set (FO-06-02 US-01 FR-03; themes s03
-/// INV-46).
+/// color from this data's own color set.
 @override final  StratumFocusTokens focus;
 /// `component`: the widget-size ladders by `<component>.<property>`,
 /// such as `caret.side`, each holding one value per [WidgetSize] step;
-/// read them through [component] (FO-01 US-06 FR-03).
+/// read them through [component].
  final  Map<String, Map<WidgetSize, double>> _ladders;
 /// `component`: the widget-size ladders by `<component>.<property>`,
 /// such as `caret.side`, each holding one value per [WidgetSize] step;
-/// read them through [component] (FO-01 US-06 FR-03).
+/// read them through [component].
 @override Map<String, Map<WidgetSize, double>> get ladders {
   if (_ladders is EqualUnmodifiableMapView) return _ladders;
   // ignore: implicit_dynamic_type
