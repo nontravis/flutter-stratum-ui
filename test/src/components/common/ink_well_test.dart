@@ -1129,12 +1129,94 @@ void main() {
       expect(changes, [true, false]);
     });
 
-    // autofocus has no activation callback and no shortcuts, so it never
-    // satisfies tapSurfaceTakesFocus's activation check. autofocus still
-    // honors a directional NavigationMode (542001a), which ignores that
-    // check.
+    final directionalSurfaces =
+        <String, StratumInkWell Function(FocusNode, {required bool autofocus})>{
+          'a disabled surface': (node, {required autofocus}) => StratumInkWell(
+            onTap: _noop,
+            disabled: true,
+            autofocus: autofocus,
+            focusNode: node,
+            child: _box,
+          ),
+          'a surface with focus type none': (node, {required autofocus}) =>
+              StratumInkWell(
+                onTap: _noop,
+                focusType: FocusType.none,
+                autofocus: autofocus,
+                focusNode: node,
+                child: _box,
+              ),
+          'a surface that cannot request focus': (node, {required autofocus}) =>
+              StratumInkWell(
+                onTap: _noop,
+                canRequestFocus: false,
+                autofocus: autofocus,
+                focusNode: node,
+                child: _box,
+              ),
+          'a hover-only surface': (node, {required autofocus}) =>
+              StratumInkWell(
+                onHover: (_) {},
+                autofocus: autofocus,
+                focusNode: node,
+                child: _box,
+              ),
+        };
+
+    for (final MapEntry(key: name, value: surface)
+        in directionalSurfaces.entries) {
+      testWidgets('keyboard and focus: $name takes no focus in directional '
+          'mode', (tester) async {
+        final node = _node();
+        final sibling = _node();
+        Widget host({required bool autofocus}) => _directionalAppHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StratumInkWell(onTap: _noop, focusNode: sibling, child: _box),
+              surface(node, autofocus: autofocus),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(host(autofocus: true));
+        await tester.pump();
+        expect(node.hasFocus, isFalse, reason: 'autofocus');
+
+        await tester.pumpWidget(host(autofocus: false));
+        node.requestFocus();
+        await tester.pump();
+        expect(node.hasFocus, isFalse, reason: 'requestFocus');
+
+        sibling.requestFocus();
+        await tester.pump();
+        final stops = <FocusNode?>[];
+        for (var i = 0; i < 3; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          stops.add(FocusManager.instance.primaryFocus);
+        }
+        expect(stops, [sibling, sibling, sibling], reason: 'traversal');
+      });
+    }
+
+    testWidgets('keyboard and focus: an enabled surface with a tap callback '
+        'takes focus in directional mode', (tester) async {
+      final node = _node();
+      await tester.pumpWidget(
+        _directionalAppHost(
+          StratumInkWell(onTap: _noop, focusNode: node, child: _box),
+        ),
+      );
+      node.requestFocus();
+      await tester.pump();
+
+      expect(node.hasPrimaryFocus, isTrue);
+    });
+
     testWidgets(
-      '(pin) autofocus with no activation holds focus in directional mode',
+      'keyboard and focus: autofocus with no activation takes no focus in '
+      'directional mode',
       (tester) async {
         final node = _node();
         await tester.pumpWidget(
@@ -1154,7 +1236,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(node.hasFocus, isTrue);
+        expect(node.hasFocus, isFalse);
       },
     );
 
@@ -3123,35 +3205,38 @@ void main() {
       }
     });
 
-    testWidgets('a key down on a disabled surface shows no overlay and runs '
-        'nothing', (tester) async {
-      var taps = 0;
-      final node = _node();
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(
-            navigationMode: NavigationMode.directional,
-          ),
-          child: themedHost(
-            StratumInkWell(
-              onTap: () => taps++,
-              disabled: true,
-              focusNode: node,
-              child: _box,
+    testWidgets(
+      'keyboard and focus: a disabled surface refuses focus and enter '
+      'runs nothing in directional mode',
+      (tester) async {
+        var taps = 0;
+        final node = _node();
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              navigationMode: NavigationMode.directional,
+            ),
+            child: themedHost(
+              StratumInkWell(
+                onTap: () => taps++,
+                disabled: true,
+                focusNode: node,
+                child: _box,
+              ),
             ),
           ),
-        ),
-      );
-      node.requestFocus();
-      await tester.pump();
-      expect(node.hasPrimaryFocus, isTrue);
+        );
+        node.requestFocus();
+        await tester.pump();
+        expect(node.hasFocus, isFalse);
 
-      await _keyDown(tester, _enterKey);
-      await _expectPressedOverlay(tester, shown: false);
-      await _keyUp(tester, _enterKey);
+        await _keyDown(tester, _enterKey);
+        await _expectPressedOverlay(tester, shown: false);
+        await _keyUp(tester, _enterKey);
 
-      expect(taps, 0);
-    });
+        expect(taps, 0);
+      },
+    );
 
     testWidgets('an activation key plays the tap sound once per press', (
       tester,
@@ -3448,7 +3533,6 @@ void main() {
           child: themedHost(
             StratumInkWell(
               onTap: () => taps++,
-              disabled: directional,
               focusNode: node,
               child: Focus(focusNode: inner, child: _box),
             ),
@@ -3469,9 +3553,9 @@ void main() {
 
       intents = 0;
       await tester.pumpWidget(host(directional: true));
-      node.requestFocus();
+      inner.requestFocus();
       await tester.pump();
-      expect(node.hasPrimaryFocus, isTrue);
+      expect(inner.hasPrimaryFocus, isTrue);
       await _keyDown(tester, _enterKey);
       for (var i = 0; i < 3; i++) {
         await _keyRepeat(tester, _enterKey);

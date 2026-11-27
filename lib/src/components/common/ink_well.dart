@@ -408,10 +408,6 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   bool get _hasActivation => _activates(widget);
 
-  /// Whether the surface has shortcuts but no activation callback, so it
-  /// takes focus without being a button.
-  bool get _shortcutOnly => !_hasActivation && widget.shortcuts.isNotEmpty;
-
   static bool _activates(StratumInkWell surface) =>
       surface.onTap != null ||
       surface.onDoubleTap != null ||
@@ -433,17 +429,6 @@ class _StratumInkWellState extends State<StratumInkWell>
     onSecondaryTap: widget.onSecondaryTap,
     shortcuts: widget.shortcuts,
   );
-
-  /// Whether [StratumInkWell.autofocus] may request focus: not [_disabled],
-  /// a [StratumInkWell.focusType] other than [FocusType.none], and
-  /// [StratumInkWell.canRequestFocus] true. Looser than [_canFocus]: it
-  /// skips the activation-callback check, because a directional
-  /// [NavigationMode] honors autofocus on its own, ignoring that check
-  /// either way (`material/ink_well.dart:1292-1311`, `:1333-1336`).
-  bool get _autofocusEligible =>
-      !_disabled &&
-      widget.focusType != FocusType.none &&
-      widget.canRequestFocus;
 
   bool get _hasRing =>
       widget.focusType == FocusType.focused ||
@@ -526,9 +511,6 @@ class _StratumInkWellState extends State<StratumInkWell>
     _pointerInside.dispose();
     super.dispose();
   }
-
-  static bool _isDirectional(BuildContext context) =>
-      MediaQuery.maybeNavigationModeOf(context) == NavigationMode.directional;
 
   void _handleFocusChange() {
     _syncStates();
@@ -977,7 +959,6 @@ class _StratumInkWellState extends State<StratumInkWell>
     final colors = context.theme.color;
     final disabled = _disabled;
     final canFocus = _canFocus;
-    final shortcutOnly = _shortcutOnly;
     final ringVisible = _ringVisible;
 
     Widget result = InkWell(
@@ -1064,12 +1045,12 @@ class _StratumInkWellState extends State<StratumInkWell>
       );
     }
     // The surface's node sits above InkWell, so a key aimed at it never
-    // meets InkWell's activate action. A directional NavigationMode keeps
-    // the focus InkWell grants there to a surface it builds focusable.
+    // meets InkWell's activate action. Every NavigationMode follows the
+    // one focus rule.
     result = Focus(
       focusNode: _focusNode,
-      canRequestFocus: canFocus || (!shortcutOnly && _isDirectional(context)),
-      autofocus: widget.autofocus && _autofocusEligible,
+      canRequestFocus: canFocus,
+      autofocus: widget.autofocus && canFocus,
       onFocusChange: widget.onFocusChange,
       child: result,
     );
