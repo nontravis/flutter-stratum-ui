@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "dev.stratum.stratum_ui_example"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
