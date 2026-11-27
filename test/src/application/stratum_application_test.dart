@@ -837,11 +837,9 @@ void main() {
               builder: (b) => TextButton(
                 onPressed: () {
                   b.showToast(message: 'Notice');
-                  unawaited(
-                    showDialog<void>(
-                      context: b,
-                      builder: (_) => const Text('Dialog'),
-                    ),
+                  showDialog<void>(
+                    context: b,
+                    builder: (_) => const Text('Dialog'),
                   );
                 },
                 child: const Text('go'),
