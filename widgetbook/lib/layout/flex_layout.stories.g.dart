@@ -39,10 +39,8 @@ builds; the children keep their State.
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleDirectionByWindowSize
-      ..$generatedName = 'ExampleDirectionByWindowSize',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef FlexLayoutScenario = Scenario<FlexLayout, FlexLayoutKnobsArgs>;

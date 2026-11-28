@@ -7,9 +7,12 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+
+final _page = '${CatalogSection.feedback.label}/Update gate';
 
 void main() {
   test('the Update gate Playground has one knob per '
@@ -67,7 +70,7 @@ void main() {
   ) async {
     await openStory<StratumUpdateGate>(
       tester,
-      'Feedback/Update gate/Playground',
+      '$_page/Playground',
       knobs: {'checker': 'required'},
     );
 
@@ -81,7 +84,7 @@ void main() {
   ) async {
     await openStory<StratumUpdateGate>(
       tester,
-      'Feedback/Update gate/Playground',
+      '$_page/Playground',
       knobs: {'checker': 'maintenance'},
     );
 
@@ -93,7 +96,7 @@ void main() {
       'app slot', (tester) async {
     await openStory<StratumUpdateGate>(
       tester,
-      'Feedback/Update gate/Playground',
+      '$_page/Playground',
       knobs: {'checker': 'available'},
     );
 
@@ -112,7 +115,7 @@ void main() {
       'dark mode and right-to-left', (tester) async {
     await openStory<StratumUpdateGate>(
       tester,
-      'Feedback/Update gate/Playground',
+      '$_page/Playground',
       knobs: {'checker': 'available'},
       toolbar: {
         'theme': {'name': 'default · Dark'},
@@ -128,7 +131,7 @@ void main() {
 
   testWidgets('the Update gate Variants show one frame per '
       'status', (tester) async {
-    await openStory<StratumUpdateGate>(tester, 'Feedback/Update gate/Variants');
+    await openStory<StratumUpdateGate>(tester, '$_page/Variants');
     await tester.pumpAndSettle();
 
     for (final status in UpdateStatus.values) {
@@ -141,19 +144,16 @@ void main() {
   });
 
   test('the Update gate page sits under Feedback', () {
-    expect(StratumUpdateGateComponent.path, 'Feedback');
+    expect(StratumUpdateGateComponent.path, CatalogSection.feedback.label);
     expect(components, contains(StratumUpdateGateComponent));
   });
 
   testWidgets('every Update gate story opens without an '
       'error', (tester) async {
-    expect(StratumUpdateGateComponent.stories, hasLength(5));
+    expect(StratumUpdateGateComponent.stories, hasLength(4));
 
     for (final story in StratumUpdateGateComponent.stories) {
-      await openStory<StratumUpdateGate>(
-        tester,
-        'Feedback/Update gate/${story.name}',
-      );
+      await openStory<StratumUpdateGate>(tester, '$_page/${story.name}');
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });

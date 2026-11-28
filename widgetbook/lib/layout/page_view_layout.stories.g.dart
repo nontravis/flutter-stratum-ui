@@ -51,9 +51,8 @@ neighbor pages.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExamplePagedSections..$generatedName = 'ExamplePagedSections',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef PageViewLayoutBuilderScenario =

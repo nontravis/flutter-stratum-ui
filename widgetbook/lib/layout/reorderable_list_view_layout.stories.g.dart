@@ -82,10 +82,8 @@ slot, no second [onReorderEnd] — then moves.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleReorderableSettings
-          ..$generatedName = 'ExampleReorderableSettings',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef ReorderableListViewLayoutBuilderScenario =

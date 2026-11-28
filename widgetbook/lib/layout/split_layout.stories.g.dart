@@ -51,9 +51,8 @@ limits, and draws its own translucent hit layer over the seams.''',
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleListBesideDetail..$generatedName = 'ExampleListBesideDetail',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef SplitLayoutScenario = Scenario<SplitLayout, SplitLayoutKnobsArgs>;

@@ -82,12 +82,6 @@ final $Variants = _Story(
   setup: (_, _, _) => const StratumSlot(),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames((context) => const StratumSlot()),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -95,8 +89,8 @@ final $Accessibility = _Story(
       accessibilityFrames(build: (context) => const StratumSlot()),
 );
 
-final $ExampleAvatarPlaceholder = _Story(
-  name: StoryNames.example('avatar placeholder'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Avatar placeholder')],
   args: _fixedKnobs(),
   builder: (context, args) =>
       const StratumSlot(name: 'Avatar', width: 64, height: 64),

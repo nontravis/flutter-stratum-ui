@@ -1,22 +1,27 @@
+const _displayLabel = '─── Display ─────────────────';
+
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
   /// The Display folder holding the icon, country flag, and payment pages.
-  static const iconsAndLogos = 'Display/Icons & Logos';
+  static const iconsAndLogos = '$_displayLabel/Icons & Logos';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order
 /// Foundation to Overlay.
+///
+/// The seven Figma-category sections carry a Figma-style separator label,
+/// padded with dashes to one length so their trailing rules end near one edge.
 enum CatalogSection {
   foundation('Foundation'),
   layout('Layout'),
   utility('Utility'),
-  control('Control'),
-  disclosure('Disclosure'),
-  display('Display'),
-  feedback('Feedback'),
-  form('Form'),
-  navigation('Navigation'),
-  overlay('Overlay');
+  control('─── Control ─────────────────'),
+  disclosure('─── Disclosure ──────────────'),
+  display(_displayLabel),
+  feedback('─── Feedback ────────────────'),
+  form('─── Form ────────────────────'),
+  navigation('─── Navigation ──────────────'),
+  overlay('─── Overlay ─────────────────');
 
   const CatalogSection(this.label);
 

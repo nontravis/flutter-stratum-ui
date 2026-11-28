@@ -96,10 +96,8 @@ app-wide one.''',
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleScreenWithABottomBar
-      ..$generatedName = 'ExampleScreenWithABottomBar',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef PageLayoutScenario = Scenario<PageLayout, PageLayoutKnobsArgs>;

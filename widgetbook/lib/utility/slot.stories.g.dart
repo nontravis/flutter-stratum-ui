@@ -25,9 +25,8 @@ for a widget not built yet.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleAvatarPlaceholder..$generatedName = 'ExampleAvatarPlaceholder',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef StratumSlotScenario = Scenario<StratumSlot, SlotKnobsArgs>;

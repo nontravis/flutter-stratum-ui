@@ -2,19 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 
 void main() {
-  test('the sections read Foundation to Overlay', () {
+  test('the sections read Foundation to Overlay, the Figma categories '
+      'under separator labels of one length', () {
     expect(CatalogSection.values.map((s) => s.label), [
       'Foundation',
       'Layout',
       'Utility',
-      'Control',
-      'Disclosure',
-      'Display',
-      'Feedback',
-      'Form',
-      'Navigation',
-      'Overlay',
+      '─── Control ─────────────────',
+      '─── Disclosure ──────────────',
+      '─── Display ─────────────────',
+      '─── Feedback ────────────────',
+      '─── Form ────────────────────',
+      '─── Navigation ──────────────',
+      '─── Overlay ─────────────────',
     ]);
+    final separatorLengths = CatalogSection.values
+        .skip(CatalogSection.control.index)
+        .map((s) => s.label.runes.length)
+        .toSet();
+    expect(separatorLengths, hasLength(1));
   });
 
   test('the Icons & Logos folder sits under Display', () {

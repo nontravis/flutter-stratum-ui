@@ -71,14 +71,6 @@ final $Variants = _Story(
   setup: (_, _, _) => const StratumWebZoom(child: StratumSlot(name: _slotName)),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(
-    (context) => const StratumWebZoom(child: StratumSlot(name: _slotName)),
-  ),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -88,8 +80,8 @@ final $Accessibility = _Story(
   ),
 );
 
-final $ExampleZoomableMap = _Story(
-  name: StoryNames.example('zoomable map'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Zoomable map')],
   args: _fixedKnobs(),
   builder: (context, args) => const StratumWebZoom(
     maxScale: 3,

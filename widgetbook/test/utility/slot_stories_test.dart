@@ -68,7 +68,7 @@ void main() {
   });
 
   testWidgets('every Slot story opens without an error', (tester) async {
-    expect(StratumSlotComponent.stories, hasLength(5));
+    expect(StratumSlotComponent.stories, hasLength(4));
 
     for (final story in StratumSlotComponent.stories) {
       await openStory<StratumSlot>(tester, 'Utility/Slot/${story.name}');

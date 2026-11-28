@@ -190,18 +190,6 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
-final $Responsive = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => responsiveFrames(
-    (context) => _gateOf(
-      _checkers.first.valueOf(context),
-      _builders.first.valueOf(context),
-      SlotPreset.slot,
-    ),
-  ),
-);
-
 final $Accessibility = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -216,8 +204,8 @@ final $Accessibility = _Story(
   ),
 );
 
-final $ExampleAvailableDialog = _Story(
-  name: StoryNames.example('available dialog'),
+final $Example = _Story(
+  scenarios: [Scenario(name: 'Available dialog')],
   args: UpdateGateKnobsArgs.fixed(
     checker: _checkers[UpdateStatus.available.index],
     builder: _builders.first,

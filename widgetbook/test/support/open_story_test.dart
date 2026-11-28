@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import 'open_story.dart';
 
-const _playground = 'Feedback/Placeholder page/Playground';
+final _playground =
+    '${CatalogSection.feedback.label}/Placeholder page/Playground';
 const _opener = 'Foundation/Opener/OpenerStory';
 const _openKey = Key('open-dialog');
 const _dialogKey = Key('dialog-body');

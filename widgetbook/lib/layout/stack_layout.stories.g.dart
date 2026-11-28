@@ -34,9 +34,8 @@ says otherwise.''',
     $RecipeListItem..$generatedName = 'RecipeListItem',
     $RecipeToolbar..$generatedName = 'RecipeToolbar',
     $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-    $Responsive..$generatedName = 'Responsive',
     $Accessibility..$generatedName = 'Accessibility',
-    $ExampleBadgeOverAvatar..$generatedName = 'ExampleBadgeOverAvatar',
+    $Example..$generatedName = 'Example',
   ],
 );
 typedef StackLayoutScenario = Scenario<StackLayout, StackLayoutKnobsArgs>;

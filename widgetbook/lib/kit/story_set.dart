@@ -2,14 +2,15 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../shell/catalog_section.dart';
-import '../shell/window_size_addon.dart';
 
 /// The story names every component page uses, in display order.
 abstract final class StoryNames {
   static const playground = 'Playground';
   static const variants = 'Variants';
-  static const responsive = 'Responsive';
   static const accessibility = 'Accessibility';
+
+  /// The one story of real use; each use is a `Scenario` under it.
+  static const example = 'Example';
 
   /// The stories a `Layout` page shows in place of [variants].
   static const recipes = [
@@ -19,15 +20,7 @@ abstract final class StoryNames {
     'Recipe: toolbar',
     'Recipe: page with drawer',
   ];
-
-  static const _examplePrefix = 'Example: ';
-
-  /// The name of the story that shows [use].
-  static String example(String use) => '$_examplePrefix$use';
 }
-
-/// The width every responsive frame scales to.
-const double _responsiveFrameWidth = 320;
 
 /// The state frames [accessibilityFrames] accepts, besides the three it
 /// always shows.
@@ -48,43 +41,41 @@ bool isTileGridPage(Component component) =>
 
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants (the five recipes on a `Layout` page),
-/// Responsive, Accessibility, then one or more `Example: ` stories, and
-/// empty for a tile-grid page, which keeps no story set.
+/// Accessibility, then one Example story that holds at least one local
+/// scenario, and empty for a tile-grid page, which keeps no story set.
+///
+/// Any other story name is a breach: a further use is a scenario of Example.
 List<String> storySetProblems(Component component) {
   if (isTileGridPage(component)) return const [];
   final names = [for (final story in component.stories) story.name];
   final fixed = [
     StoryNames.playground,
     ..._isLayoutPage(component) ? StoryNames.recipes : [StoryNames.variants],
-    StoryNames.responsive,
     StoryNames.accessibility,
+    StoryNames.example,
   ];
   final path = component.fullPath;
   final problems = <String>[
     for (final name in fixed)
       if (!names.contains(name)) '$path: missing story "$name"',
+    for (final name in names.toSet())
+      if (!fixed.contains(name))
+        '$path: "$name" is not a story of the page; show a use as a '
+            'scenario of "${StoryNames.example}"',
+    for (final name in fixed)
+      if (names.where((other) => other == name).length > 1)
+        '$path: story "$name" appears more than once',
   ];
-  final present = names.where(fixed.contains).toList();
+  final present = names.where(fixed.contains).toSet().toList();
   if (!_sameList(present, fixed.where(names.contains).toList())) {
     problems.add('$path: stories must read ${fixed.join(', ')} in that order');
   }
-  final lastFixed = names.lastIndexWhere(fixed.contains);
-  var hasExample = false;
-  for (var i = 0; i < names.length; i++) {
-    if (fixed.contains(names[i])) continue;
-    final isExample = names[i].startsWith(StoryNames.example(''));
-    if (isExample) hasExample = true;
-    if (i < lastFixed) {
-      problems.add('$path: "${names[i]}" must come after Accessibility');
-    } else if (!isExample) {
+  for (final story in component.stories) {
+    if (story.name == StoryNames.example && story.scenarios.isEmpty) {
       problems.add(
-        '$path: "${names[i]}" after Accessibility must start '
-        'with "Example: "',
+        '$path: "${StoryNames.example}" needs at least one scenario',
       );
     }
-  }
-  if (!hasExample) {
-    problems.add('$path: needs at least one "Example: " story');
   }
   return problems;
 }
@@ -95,21 +86,6 @@ bool _sameList(List<String> a, List<String> b) =>
 
 bool _isLayoutPage(Component component) =>
     component.path.split('/').first == CatalogSection.layout.label;
-
-/// Five frames, one per [WindowSize], each [build] under that window size,
-/// shown at [catalogWindowSizes] logical size and scaled to 320 wide.
-Widget responsiveFrames(WidgetBuilder build) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
-    for (final size in WindowSize.values)
-      _Frame(
-        label: size.name,
-        child: _ScaledWindow(size: catalogWindowSizes[size]!, builder: build),
-      ),
-  ],
-);
 
 /// [child] in a box of [height] (and [width] when set): the way to show a
 /// widget that fills its parent in a frame list, since a scrolling frame
@@ -232,41 +208,6 @@ class _Stage extends StatelessWidget {
                   alignment: AlignmentDirectional.topStart,
                   child: Builder(builder: builder),
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// [build] in a window of [size] logical pixels, scaled to 320 wide, in an
-/// [Overlay] of its own so a notice the frame opens draws inside the frame.
-class _ScaledWindow extends StatelessWidget {
-  const _ScaledWindow({required this.size, required this.builder});
-
-  final Size size;
-  final WidgetBuilder builder;
-
-  @override
-  Widget build(BuildContext context) => ContainerLayout(
-    fit: BoxFit.contain,
-    style: WidgetStyle(
-      width: _responsiveFrameWidth,
-      height: _responsiveFrameWidth * size.height / size.width,
-      clipBehavior: Clip.hardEdge,
-    ),
-    child: SizedBox.fromSize(
-      size: size,
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(size: size),
-        child: WindowSizeScope(
-          child: _FrameTheme(
-            child: Overlay.wrap(
-              child: Align(
-                alignment: AlignmentDirectional.topStart,
-                child: Builder(builder: builder),
               ),
             ),
           ),

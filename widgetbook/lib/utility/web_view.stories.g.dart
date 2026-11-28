@@ -116,9 +116,8 @@ window are trusted regardless, since the handshake is visible there.
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleHelpPage..$generatedName = 'ExampleHelpPage',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumWebViewScenario = Scenario<StratumWebView, WebViewKnobsArgs>;

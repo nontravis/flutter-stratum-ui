@@ -36,9 +36,8 @@ accessibility.''',
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleFittedMedia..$generatedName = 'ExampleFittedMedia',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef ContainerLayoutScenario =

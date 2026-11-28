@@ -36,9 +36,8 @@ Android, iOS, macOS, Windows, and Linux it builds [child] alone.
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleZoomableMap..$generatedName = 'ExampleZoomableMap',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef StratumWebZoomScenario = Scenario<StratumWebZoom, WebZoomKnobsArgs>;

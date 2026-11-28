@@ -2,10 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
-import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
-
-import '../support/catalog_theme.dart';
 
 /// Story args of [_Story].
 class _StoryArgs extends StoryArgs<SizedBox> {
@@ -15,26 +12,38 @@ class _StoryArgs extends StoryArgs<SizedBox> {
   List<Arg?> get list => const [];
 }
 
-/// A stub story that only carries a name.
+/// A stub story that only carries a name and its scenarios.
 class _Story extends Story<SizedBox, _StoryArgs> {
-  _Story({required super.name})
+  _Story({required super.name, super.scenarios})
     : super(
         args: const _StoryArgs(),
         builder: (_, _) => const SizedBox.shrink(),
       );
 }
 
+/// A page of stories named [names]; the Example story holds one scenario
+/// unless [exampleScenarios] is false.
 Component _page(
   List<String> names, {
   String path = 'Display',
   String name = 'Stub',
+  bool exampleScenarios = true,
 }) => Component(
   name: name,
   path: path,
-  stories: [for (final name in names) _Story(name: name)],
+  stories: [
+    for (final name in names)
+      _Story(
+        name: name,
+        scenarios: [
+          if (exampleScenarios && name == StoryNames.example)
+            Scenario(name: 'A use'),
+        ],
+      ),
+  ],
 );
 
-const _tail = [StoryNames.responsive, StoryNames.accessibility, 'Example: a'];
+const _tail = [StoryNames.accessibility, StoryNames.example];
 
 /// The label texts [accessibilityFrames] shows, in order.
 Future<List<String>> _labels(WidgetTester tester, Widget frames) async {
@@ -51,30 +60,23 @@ Future<List<String>> _labels(WidgetTester tester, Widget frames) async {
 }
 
 void main() {
-  test('storySetProblems accepts the fixed story order', () {
-    final page = _page([
-      StoryNames.playground,
-      StoryNames.variants,
-      ..._tail,
-      StoryNames.example('b'),
-    ]);
+  test('a page reading Playground, Variants, Accessibility, then one Example '
+      'with scenarios passes', () {
+    final page = _page(['Playground', 'Variants', 'Accessibility', 'Example']);
 
     expect(storySetProblems(page), isEmpty);
   });
 
-  test('a misplaced Example gets one message, not a false '
+  test('a misplaced Example gets one order message, not a false '
       'missing-Example one', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
-      StoryNames.example('a'),
-      StoryNames.responsive,
+      StoryNames.example,
       StoryNames.accessibility,
     ]);
 
-    expect(storySetProblems(page), [
-      contains('"Example: a" must come after Accessibility'),
-    ]);
+    expect(storySetProblems(page), [contains('stories must read')]);
   });
 
   test('storySetProblems reports a story out of order', () {
@@ -89,7 +91,7 @@ void main() {
     expect(storySetProblems(page), [contains('missing story "Variants"')]);
   });
 
-  test('a story after Accessibility must be an Example', () {
+  test('a story after Example is reported', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
@@ -97,7 +99,7 @@ void main() {
       'Extras',
     ]);
 
-    expect(storySetProblems(page), [contains('"Extras" after Accessibility')]);
+    expect(storySetProblems(page), [contains('"Extras" is not a story')]);
   });
 
   test('a story between the fixed ones is reported', () {
@@ -108,31 +110,70 @@ void main() {
       ..._tail,
     ]);
 
-    expect(storySetProblems(page), [contains('"Extras" must come after')]);
+    expect(storySetProblems(page), [contains('"Extras" is not a story')]);
   });
 
   test('a page with no Example story fails', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
-      StoryNames.responsive,
       StoryNames.accessibility,
     ]);
 
-    expect(storySetProblems(page), hasLength(1));
+    expect(storySetProblems(page), [contains('missing story "Example"')]);
   });
 
-  test('one Example story per use', () {
+  test('a second Example-like story fails; a use is a scenario', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
-      StoryNames.responsive,
       StoryNames.accessibility,
-      StoryNames.example('a'),
-      StoryNames.example('b'),
+      StoryNames.example,
+      'Example 2',
     ]);
 
-    expect(storySetProblems(page), isEmpty);
+    expect(storySetProblems(page), [contains('"Example 2" is not a story')]);
+  });
+
+  test('a prefixed use story fails in place of Example', () {
+    const prefixed = '${StoryNames.example}: x';
+    final page = _page([
+      StoryNames.playground,
+      StoryNames.variants,
+      StoryNames.accessibility,
+      prefixed,
+    ]);
+
+    expect(storySetProblems(page), [
+      contains('missing story "Example"'),
+      contains('"$prefixed" is not a story'),
+    ]);
+  });
+
+  test('a repeated Example story fails', () {
+    final page = _page([
+      StoryNames.playground,
+      StoryNames.variants,
+      StoryNames.accessibility,
+      StoryNames.example,
+      StoryNames.example,
+    ]);
+
+    expect(storySetProblems(page), [
+      contains('story "Example" appears more than once'),
+    ]);
+  });
+
+  test('an Example with no local scenario fails', () {
+    final page = _page([
+      StoryNames.playground,
+      StoryNames.variants,
+      ..._tail,
+    ], exampleScenarios: false);
+
+    expect(storySetProblems(page), [
+      contains('"Example" needs at least one scenario'),
+    ]);
   });
 
   test('a Layout page carries Recipes in the Variants '
@@ -201,136 +242,6 @@ void main() {
 
     expect(isTileGridPage(page), isFalse);
     expect(storySetProblems(page), isNotEmpty);
-  });
-
-  testWidgets('responsiveFrames shows each window size', (tester) async {
-    final reads = <WindowSize, Size>{};
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 600)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: responsiveFrames((context) {
-            reads[WindowSizeScope.of(context)] = MediaQuery.sizeOf(context);
-            return const SizedBox(width: 10, height: 10);
-          }),
-        ),
-      ),
-    );
-
-    expect(reads, catalogWindowSizes);
-    for (final size in WindowSize.values) {
-      expect(find.text(size.name), findsOneWidget);
-    }
-  });
-
-  testWidgets('responsiveFrames scales each frame to 320 wide', (tester) async {
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 600)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: responsiveFrames(
-            (context) => SizedBox(
-              key: Key('probe-${WindowSizeScope.of(context).name}'),
-              width: 10,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    // The corners apply the frame's transform: a probe 10 wide in a window
-    // `w` wide shows 10 * 320 / w wide.
-    for (final size in WindowSize.values) {
-      final probe = find.byKey(Key('probe-${size.name}'));
-      final width = tester.getTopRight(probe).dx - tester.getTopLeft(probe).dx;
-      expect(
-        width,
-        closeTo(10 * 320 / catalogWindowSizes[size]!.width, 0.01),
-        reason: size.name,
-      );
-      final frame = find
-          .ancestor(of: probe, matching: find.byType(ContainerLayout))
-          .first;
-      expect(
-        tester.getSize(frame).height,
-        closeTo(
-          320 *
-              catalogWindowSizes[size]!.height /
-              catalogWindowSizes[size]!.width,
-          0.01,
-        ),
-        reason: '${size.name} frame height',
-      );
-    }
-
-    final tops = [
-      for (final size in WindowSize.values)
-        tester.getTopLeft(find.text(size.name)).dy,
-    ];
-    expect(tops, [...tops]..sort(), reason: 'frames follow WindowSize order');
-  });
-
-  testWidgets('each responsive frame resolves the Material '
-      'theme at its own window size', (tester) async {
-    final themes = await loadDefaultThemeSet();
-    final sizes = <WindowSize, double?>{};
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 600)),
-        child: MaterialApp(
-          home: StratumThemeApplication(
-            themes: themes,
-            themeMode: ThemeMode.light,
-            child: responsiveFrames((context) {
-              sizes[WindowSizeScope.of(context)] = Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.fontSize;
-              return const SizedBox(width: 10, height: 10);
-            }),
-          ),
-        ),
-      ),
-    );
-
-    for (final size in WindowSize.values) {
-      expect(
-        sizes[size],
-        themes.light
-            .toThemeData(
-              locale: const Locale('en'),
-              windowSize: size,
-              textScaler: TextScaler.noScaling,
-            )
-            .textTheme
-            .bodyMedium
-            ?.fontSize,
-        reason: size.name,
-      );
-    }
-    expect(sizes[WindowSize.watch], isNot(sizes[WindowSize.bigDesktop]));
-  });
-
-  testWidgets('every responsive frame has an Overlay of its '
-      'own', (tester) async {
-    final overlays = <OverlayState>[];
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 600)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: responsiveFrames((context) {
-            overlays.add(Overlay.of(context));
-            return const SizedBox(width: 10, height: 10);
-          }),
-        ),
-      ),
-    );
-
-    expect(overlays, hasLength(WindowSize.values.length));
-    expect(overlays.toSet(), hasLength(WindowSize.values.length));
   });
 
   testWidgets('every accessibility frame has an Overlay of '

@@ -47,10 +47,8 @@ as on the tab bar that changed [index], stays where it is.
         $RecipeListItem..$generatedName = 'RecipeListItem',
         $RecipeToolbar..$generatedName = 'RecipeToolbar',
         $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
-        $Responsive..$generatedName = 'Responsive',
         $Accessibility..$generatedName = 'Accessibility',
-        $ExampleSwitchStackedViews
-          ..$generatedName = 'ExampleSwitchStackedViews',
+        $Example..$generatedName = 'Example',
       ],
     );
 typedef IndexedStackLayoutScenario =

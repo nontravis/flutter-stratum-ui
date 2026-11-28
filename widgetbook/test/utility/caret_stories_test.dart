@@ -149,7 +149,7 @@ void main() {
   });
 
   testWidgets('every Caret story opens without an error', (tester) async {
-    expect(StratumCaretComponent.stories, hasLength(5));
+    expect(StratumCaretComponent.stories, hasLength(4));
 
     for (final story in StratumCaretComponent.stories) {
       await openStory<StratumCaret>(tester, 'Utility/Caret/${story.name}');

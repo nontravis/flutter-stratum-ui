@@ -7,11 +7,13 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-const _playground = 'Feedback/Toast/Playground';
+final _page = '${CatalogSection.feedback.label}/Toast';
+final _playground = '$_page/Playground';
 
 final _figma = Uri.parse(
   'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
@@ -108,7 +110,7 @@ void main() {
   });
 
   test('the Toast page sits under Feedback', () {
-    expect(StratumToastHostComponent.path, 'Feedback');
+    expect(StratumToastHostComponent.path, CatalogSection.feedback.label);
     expect(StratumToastHostComponent.name, 'Toast');
     expect(components, contains(StratumToastHostComponent));
   });
@@ -219,7 +221,7 @@ void main() {
     expect(StratumToastHostComponent.stories, isNotEmpty);
 
     for (final story in StratumToastHostComponent.stories) {
-      final path = 'Feedback/Toast/${story.name}';
+      final path = '$_page/${story.name}';
       if (story.name == 'Variants') {
         await openStory<StratumToastPlainLook>(tester, path);
       } else {
@@ -229,18 +231,10 @@ void main() {
     }
   });
 
-  testWidgets('the Toast Responsive frames each show a '
-      'trigger under one root host', (tester) async {
-    await openStory<StratumToastHost>(tester, 'Feedback/Toast/Responsive');
-
-    expect(find.text('Show toast'), findsNWidgets(WindowSize.values.length));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('the Toast Variants paint all eight notices, '
       'each with its kind label, and none disappears', (tester) async {
     final semantics = tester.ensureSemantics();
-    await openStory<StratumToastPlainLook>(tester, 'Feedback/Toast/Variants');
+    await openStory<StratumToastPlainLook>(tester, '$_page/Variants');
 
     const labels = {
       FeedbackState.info: 'Info',
@@ -278,7 +272,7 @@ void main() {
 
   testWidgets('the Variants close button reports close '
       'called', (tester) async {
-    await openStory<StratumToastPlainLook>(tester, 'Feedback/Toast/Variants');
+    await openStory<StratumToastPlainLook>(tester, '$_page/Variants');
     expect(find.text('close called'), findsNothing);
 
     await tester.ensureVisible(find.byIcon(StratumIcons.x).first);
@@ -289,7 +283,7 @@ void main() {
 
   testWidgets('the Accessibility 200% text frame draws its '
       'notice at twice the text scale', (tester) async {
-    await openStory<StratumToastHost>(tester, 'Feedback/Toast/Accessibility');
+    await openStory<StratumToastHost>(tester, '$_page/Accessibility');
 
     await tester.tap(find.text('Show toast').first);
     await tester.pump();
@@ -305,7 +299,7 @@ void main() {
       'notice wider than zero', (tester) async {
     await openStory<StratumToastHost>(
       tester,
-      'Feedback/Toast/Accessibility',
+      '$_page/Accessibility',
       toolbar: const {
         'viewport': {'name': 'desktop'},
       },
@@ -324,7 +318,7 @@ void main() {
 
   testWidgets('the Accessibility right-to-left frame draws '
       'its notice right to left', (tester) async {
-    await openStory<StratumToastHost>(tester, 'Feedback/Toast/Accessibility');
+    await openStory<StratumToastHost>(tester, '$_page/Accessibility');
 
     await tester.tap(find.text('Show toast').last);
     await tester.pump();

@@ -21,7 +21,6 @@ class _Page {
     required this.component,
     required this.knobs,
     required this.expectedKnobs,
-    required this.example,
     required this.slots,
     required this.knobChange,
     required this.expectChanged,
@@ -36,9 +35,6 @@ class _Page {
 
   /// The constructor params of the widget, in order.
   final List<String> expectedKnobs;
-
-  /// The use the page's `Example: ` story shows.
-  final String example;
 
   /// The slot names the Playground paints.
   final List<String> slots;
@@ -101,7 +97,6 @@ final _pages = <_Page>[
       'systemStyle',
       'setting',
     ],
-    example: 'screen with a bottom bar',
     slots: [
       'header',
       'left',
@@ -139,7 +134,6 @@ final _pages = <_Page>[
       'scrollBody',
       'customStyle',
     ],
-    example: 'confirmation',
     slots: ['top', 'tab', 'body'],
     knobChange: const MapEntry('showClose', 'false'),
     expectChanged: (tester) => expect(
@@ -195,9 +189,8 @@ void main() {
           [
             StoryNames.playground,
             ...StoryNames.recipes,
-            StoryNames.responsive,
             StoryNames.accessibility,
-            StoryNames.example(p.example),
+            StoryNames.example,
           ],
         );
         expect(storySetProblems(p.component), isEmpty);
@@ -255,13 +248,8 @@ void main() {
         }
       });
 
-      testWidgets('Responsive shows one frame per window '
-          'size and Accessibility shows no Disabled frame', (tester) async {
-        await p.open(tester, 'Layout/${p.name}/Responsive');
-        for (final size in WindowSize.values) {
-          expect(find.text(size.name), findsOneWidget, reason: size.name);
-        }
-
+      testWidgets('Accessibility shows no Disabled '
+          'frame', (tester) async {
         await p.open(tester, 'Layout/${p.name}/Accessibility');
         expect(find.text('200% text'), findsOneWidget);
         expect(find.text('Right to left'), findsOneWidget);

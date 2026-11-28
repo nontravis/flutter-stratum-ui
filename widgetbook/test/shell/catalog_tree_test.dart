@@ -43,6 +43,10 @@ class TestStory extends Story<SizedBox, TestStoryArgs> {
        );
 }
 
+/// A route opening the story at [path], percent-encoded as a link would be.
+String _route(String path) =>
+    Uri(path: '/', queryParameters: {'path': path}).toString();
+
 void main() {
   test('the Icons & Logos folder lists Icons, Country flags, then Payment', () {
     final ordered = orderBySection(components);
@@ -59,8 +63,9 @@ void main() {
   test('no page sits at the old icon and flag paths', () {
     expect([
       for (final component in components)
-        if (component.fullPath == 'Display/Icons' ||
-            component.fullPath == 'Display/Flags and bank logos')
+        if (component.fullPath == '${CatalogSection.display.label}/Icons' ||
+            component.fullPath ==
+                '${CatalogSection.display.label}/Flags and bank logos')
           component.fullPath,
     ], isEmpty);
   });
@@ -83,18 +88,10 @@ void main() {
 
     final ordered = orderBySection(stubs);
 
-    expect(ordered.map((c) => c.path), [
-      'Foundation',
-      'Layout',
-      'Utility',
-      'Control',
-      'Disclosure',
-      'Display',
-      'Feedback',
-      'Form',
-      'Navigation',
-      'Overlay',
-    ]);
+    expect(
+      ordered.map((c) => c.path),
+      CatalogSection.values.map((s) => s.label),
+    );
   });
 
   test('pages of one section sort by name', () {
@@ -174,7 +171,7 @@ void main() {
         isA<ArgumentError>().having(
           (e) => e.toString(),
           'message',
-          contains('Feedback/Toast'),
+          contains('${CatalogSection.feedback.label}/Toast'),
         ),
       ),
     );
@@ -187,8 +184,8 @@ void main() {
           name: 'Toast',
           path: CatalogSection.feedback.label,
           stories: [
-            TestStory(name: 'Example: x'),
-            TestStory(name: 'Example: x'),
+            TestStory(name: 'Example'),
+            TestStory(name: 'Example'),
           ],
         ),
       ]),
@@ -196,7 +193,7 @@ void main() {
         isA<ArgumentError>().having(
           (e) => e.toString(),
           'message',
-          allOf(contains('Toast'), contains('Example: x')),
+          allOf(contains('Toast'), contains('Example')),
         ),
       ),
     );
@@ -218,7 +215,7 @@ void main() {
     );
     final toast = Component(
       name: 'Toast',
-      path: 'Feedback',
+      path: CatalogSection.feedback.label,
       stories: [toastStory],
     );
     final slot = _stub('Slot', CatalogSection.utility);
@@ -227,7 +224,9 @@ void main() {
       WidgetbookApp(
         config: Config(
           components: orderBySection([toast, slot]),
-          initialRoute: '/?path=Feedback/Toast/${toastStory.name}',
+          initialRoute: _route(
+            '${CatalogSection.feedback.label}/Toast/${toastStory.name}',
+          ),
         ),
       ),
     );
@@ -239,7 +238,9 @@ void main() {
     // Section order: Utility (third section) sits above Feedback (seventh).
     final utility = tester.getTopLeft(find.text('Utility')).dy;
     final slotDy = tester.getTopLeft(find.text('Slot')).dy;
-    final feedback = tester.getTopLeft(find.text('Feedback')).dy;
+    final feedback = tester
+        .getTopLeft(find.text(CatalogSection.feedback.label))
+        .dy;
     final toastDy = tester.getTopLeft(find.text('Toast')).dy;
     expect(utility, lessThan(slotDy));
     expect(slotDy, lessThan(feedback));
@@ -284,12 +285,16 @@ void main() {
     await tester.pumpAndSettle();
 
     var previousDy = -1.0;
-    for (final label in ['Foundation', 'Utility', 'Feedback']) {
-      final dy = tester.getTopLeft(find.text(label)).dy;
-      expect(dy, greaterThan(previousDy), reason: label);
+    for (final section in [
+      CatalogSection.foundation,
+      CatalogSection.utility,
+      CatalogSection.feedback,
+    ]) {
+      final dy = tester.getTopLeft(find.text(section.label)).dy;
+      expect(dy, greaterThan(previousDy), reason: section.label);
       previousDy = dy;
     }
-    expect(find.text('Control'), findsNothing);
+    expect(find.text(CatalogSection.control.label), findsNothing);
   });
 
   testWidgets('a Feedback page is listed under Feedback only', (tester) async {
@@ -307,8 +312,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Toast'), findsOneWidget);
-    expect(find.text('Feedback'), findsOneWidget);
-    final feedbackDy = tester.getTopLeft(find.text('Feedback')).dy;
+    final feedbackLabel = find.text(CatalogSection.feedback.label);
+    expect(feedbackLabel, findsOneWidget);
+    final feedbackDy = tester.getTopLeft(feedbackLabel).dy;
     final toastDy = tester.getTopLeft(find.text('Toast')).dy;
     expect(feedbackDy, lessThan(toastDy));
   });

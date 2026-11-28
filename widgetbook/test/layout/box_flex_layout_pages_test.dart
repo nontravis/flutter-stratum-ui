@@ -60,7 +60,6 @@ class _Page {
     required this.component,
     required this.knobs,
     required this.expectedKnobs,
-    required this.example,
     required this.slots,
     required this.knobChange,
     required this.expectChanged,
@@ -77,9 +76,6 @@ class _Page {
   /// The Playground's knob names.
   final List<String?> knobs;
   final List<String> expectedKnobs;
-
-  /// The use the page's `Example: ` story shows.
-  final String example;
 
   /// The slot names the Playground paints.
   final List<String> slots;
@@ -127,7 +123,6 @@ final _pages = <_Page>[
     component: container.ContainerLayoutComponent,
     knobs: [for (final arg in container.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, 'fit', 'child', 'builder'],
-    example: 'fitted media',
     slots: ['content'],
     knobChange: const MapEntry('rotate', '10.0'),
     expectChanged: (tester) => expect(
@@ -142,7 +137,6 @@ final _pages = <_Page>[
     component: column.ColumnLayoutComponent,
     knobs: [for (final arg in column.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, ..._flexKnobs],
-    example: 'styled column',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('gap', '24.0'),
     expectChanged: (tester) => expect(
@@ -156,7 +150,6 @@ final _pages = <_Page>[
     component: row.RowLayoutComponent,
     knobs: [for (final arg in row.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, ..._flexKnobs],
-    example: 'plain row',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('gap', '24.0'),
     expectChanged: (tester) => expect(
@@ -170,7 +163,6 @@ final _pages = <_Page>[
     component: flex.FlexLayoutComponent,
     knobs: [for (final arg in flex.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, 'direction', ..._flexKnobs],
-    example: 'direction by window size',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('direction', 'horizontal'),
     expectChanged: (tester) => expect(
@@ -191,7 +183,6 @@ final _pages = <_Page>[
       'clipBehavior',
       'children',
     ],
-    example: 'badge over avatar',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('alignment', 'center'),
     expectChanged: (tester) => expect(
@@ -221,7 +212,6 @@ final _pages = <_Page>[
       'overflowBuilder',
       'children',
     ],
-    example: 'tags cut to two runs',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('direction', 'vertical'),
     expectChanged: (tester) => expect(
@@ -244,7 +234,6 @@ final _pages = <_Page>[
       'customStyle',
       'setting',
     ],
-    example: 'list beside detail',
     slots: ['child 1', 'child 2'],
     knobChange: const MapEntry('resizable', 'false'),
     expectChanged: (tester) => expect(
@@ -268,7 +257,6 @@ final _pages = <_Page>[
       'clipBehavior',
       'children',
     ],
-    example: 'switch stacked views',
     slots: ['child 1', 'child 2', 'child 3'],
     knobChange: const MapEntry('alignment', 'center'),
     expectChanged: (tester) => expect(
@@ -324,9 +312,8 @@ void main() {
           [
             StoryNames.playground,
             ...StoryNames.recipes,
-            StoryNames.responsive,
             StoryNames.accessibility,
-            StoryNames.example(page.example),
+            StoryNames.example,
           ],
         );
         expect(storySetProblems(page.component), isEmpty);
@@ -405,13 +392,8 @@ void main() {
         }
       });
 
-      testWidgets('Responsive shows one frame per window '
-          'size and Accessibility shows no Disabled frame', (tester) async {
-        await page.open(tester, 'Layout/${page.name}/Responsive');
-        for (final size in WindowSize.values) {
-          expect(find.text(size.name), findsOneWidget, reason: size.name);
-        }
-
+      testWidgets('Accessibility shows no Disabled '
+          'frame', (tester) async {
         await page.open(tester, 'Layout/${page.name}/Accessibility');
         expect(find.text('200% text'), findsOneWidget);
         expect(find.text('Right to left'), findsOneWidget);
