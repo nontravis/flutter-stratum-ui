@@ -16,9 +16,22 @@ Widget _widget({
   WidgetSize? size,
   bool colored = false,
   ThemeMode? themeMode,
+  String? label,
 }) => size == null
-    ? StratumLoadingMore(colored: colored, themeMode: themeMode)
-    : StratumLoadingMore(size: size, colored: colored, themeMode: themeMode);
+    ? StratumLoadingMore(colored: colored, themeMode: themeMode, label: label)
+    : StratumLoadingMore(
+        size: size,
+        colored: colored,
+        themeMode: themeMode,
+        label: label,
+      );
+
+/// [child] under [locale], which picks the language of the built-in labels.
+Widget _localized(Widget child, Locale locale) => Localizations(
+  locale: locale,
+  delegates: const [DefaultWidgetsLocalizations.delegate],
+  child: child,
+);
 
 /// A list of three items with [row] at its end, under the package default
 /// theme set, which holds the spinner side ladder, on the page background of
@@ -233,6 +246,62 @@ void main() {
         ['Item 1', 'Item 2', 'Item 3', 'Loading more'],
       );
       handle.dispose();
+    });
+
+    for (final (locale, builtIn) in [
+      (const Locale('en'), 'Loading more'),
+      (const Locale('th'), 'กำลังโหลดเพิ่ม'),
+    ]) {
+      testWidgets('screen reader: without a label the row reads the built-in '
+          'loading more label in ${locale.languageCode}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_localized(_listHost(_widget()), locale));
+        final node = tester.getSemantics(find.bySemanticsLabel(builtIn));
+        expect(node.getSemanticsData().label, builtIn);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: the label prop replaces the built-in loading '
+        'more label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _localized(
+          _listHost(_widget(label: 'Fetching posts')),
+          const Locale('th'),
+        ),
+      );
+      final node = tester.getSemantics(find.bySemanticsLabel('Fetching posts'));
+      expect(node.getSemanticsData().role, SemanticsRole.loadingSpinner);
+      expect(find.bySemanticsLabel('กำลังโหลดเพิ่ม'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an empty label reads the built-in loading '
+        'more label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_listHost(_widget(label: '')));
+      expect(find.bySemanticsLabel('Loading more'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the row announces the label prop once', (
+      tester,
+    ) async {
+      final announced = announceRecorder(tester);
+      await tester.pumpWidget(_listHost(_widget(label: 'Fetching posts')));
+      await tester.pump();
+      expect(announced, ['Fetching posts']);
+    });
+
+    testWidgets('shows no label text beside the arc when a label is set', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_listHost(_widget(label: 'Fetching posts')));
+      expect(
+        find.descendant(of: _subject, matching: find.byType(Text)),
+        findsNothing,
+      );
     });
 
     testWidgets(

@@ -35,9 +35,9 @@ spinner from the theme's spinner side ladder, in a 40, 48, or 64 px row
 under the default theme. Starts no fetch and takes no callback or scroll
 listener: the app decides when to show the row and when to fetch. Adds no
 semantics node of its own; the spinner reads as a loading spinner with the
-built-in loading more label and announces once each time the row mounts; a
-lazy list that unmounts the row off screen and builds it again announces
-again.
+[label] or else the built-in loading more label and announces once each
+time the row mounts; a lazy list that unmounts the row off screen and
+builds it again announces again.
 
 ## Use when
 
@@ -55,8 +55,9 @@ again.
 
 ## Accessibility
 
-- Announces the built-in loading more label once through the spinner;
-  announce the number of new items from the app when they arrive
+- Announces the [label] or else the built-in loading more label once
+  through the spinner; announce the number of new items from the app when
+  they arrive
 - Honors reduced motion by stopping the spinner's arc on a still frame''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -89,6 +90,7 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
     Arg<WidgetSize?>? size,
     Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
+    Arg<String?>? label,
   }) : this.sizeArg = $initArg(
          'size',
          size,
@@ -102,12 +104,14 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.coloredArg = $initArg('colored', colored, BoolArg(false))!;
+       this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
+       this.labelArg = $initArg('label', label, NullableStringArg(null))!;
 
   LoadingMoreKnobsArgs.fixed({
     WidgetSize? size = WidgetSize.small,
     ThemeMode? themeMode = null,
     bool colored = false,
+    String? label = null,
   }) : this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -118,7 +122,12 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
-       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!;
+       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.labelArg = $initArg(
+         'label',
+         label == null ? null : Arg.fixed(label),
+         null,
+       );
 
   final Arg<WidgetSize?>? sizeArg;
 
@@ -126,12 +135,16 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   final Arg<bool> coloredArg;
 
+  final Arg<String?>? labelArg;
+
   WidgetSize? get size => sizeArg?.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
   bool get colored => coloredArg.value;
 
+  String? get label => labelArg?.value;
+
   @override
-  List<Arg?> get list => [sizeArg, themeModeArg, coloredArg];
+  List<Arg?> get list => [sizeArg, themeModeArg, coloredArg, labelArg];
 }

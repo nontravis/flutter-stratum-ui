@@ -678,12 +678,13 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
   one large) picks the Figma row: `small` a 16 px spinner in a 40 px row, `medium` 24 px in 48 px, `large` 40 px in 64 px
   under the default theme, the spinner side from the theme's spinner ladder. It takes no callback and
   listens to no scroll: the app decides when to show the row and when to fetch, and removes the row when the items
-  arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`) and `themeMode` are its
-  other parameters.
+  arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`), `label` (what a screen reader reads and hears in
+  place of the built-in "Loading more"; null or empty keeps the built-in; never shown on screen), and `themeMode` are
+  its other parameters.
 
 **Short example:** `ListView(children: [...items, if (<isFetchingMore>) const StratumLoadingMore()])`
 
-**Key props:** `size`, `colored`, and `themeMode`, each described above.
+**Key props:** `size`, `colored`, `label`, and `themeMode`, each described above.
 
 **Variants:** `size` small, medium, and large; `colored` false and true.
 
@@ -691,7 +692,7 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
 
 **Responsive props:** —
 
-**Accessibility:** The row adds no node of its own; its spinner reads as a loading spinner with the built-in "Loading more"
+**Accessibility:** The row adds no node of its own; its spinner reads as a loading spinner with the `label` you set, else the built-in "Loading more"
 label (English or Thai "กำลังโหลดเพิ่ม") and announces it once each time the row mounts; a lazy list that unmounts the row off screen and builds it again announces again. Announce the number of new items from the app when
 they arrive. The arc stops on a still frame under reduced motion, and the row keeps its height at any text scale.
 

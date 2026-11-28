@@ -36,7 +36,8 @@ ListView(
   ],
   accessibility: [
     'The spinner inside reads as a loading spinner and announces once when '
-        'the row shows; the row adds no node of its own.',
+        'the row shows, with the label you set or else the built-in one; the '
+        'row adds no node of its own.',
     'The arc shows a still frame when motion is reduced.',
   ],
 );
@@ -101,6 +102,7 @@ final $Playground = _Story(
     size: args.size,
     themeMode: args.themeMode,
     colored: args.colored,
+    label: args.label,
   ),
 );
 

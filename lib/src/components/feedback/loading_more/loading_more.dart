@@ -14,9 +14,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// under the default theme. Starts no fetch and takes no callback or scroll
 /// listener: the app decides when to show the row and when to fetch. Adds no
 /// semantics node of its own; the spinner reads as a loading spinner with the
-/// built-in loading more label and announces once each time the row mounts; a
-/// lazy list that unmounts the row off screen and builds it again announces
-/// again.
+/// [label] or else the built-in loading more label and announces once each
+/// time the row mounts; a lazy list that unmounts the row off screen and
+/// builds it again announces again.
 ///
 /// ## Use when
 ///
@@ -34,8 +34,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// ## Accessibility
 ///
-/// - Announces the built-in loading more label once through the spinner;
-///   announce the number of new items from the app when they arrive
+/// - Announces the [label] or else the built-in loading more label once
+///   through the spinner; announce the number of new items from the app when
+///   they arrive
 /// - Honors reduced motion by stopping the spinner's arc on a still frame
 class StratumLoadingMore extends StratumStatelessWidget {
   const new({
@@ -43,10 +44,15 @@ class StratumLoadingMore extends StratumStatelessWidget {
     super.size = WidgetSize.small,
     super.themeMode,
     this.colored = false,
+    this.label,
   });
 
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
+
+  /// What a screen reader reads and hears when the row shows; null or empty
+  /// reads the built-in loading more label. Never shows on screen.
+  final String? label;
 
   /// The spinner step the Figma row of [rowSize] draws: one ladder step below
   /// the row's own.
@@ -54,6 +60,13 @@ class StratumLoadingMore extends StratumStatelessWidget {
     if (rowSize >= WidgetSize.large) return WidgetSize.medium;
     if (rowSize == WidgetSize.medium) return WidgetSize.small;
     return WidgetSize.tiny;
+  }
+
+  String _spokenLabel(BuildContext context) {
+    final label = this.label;
+    return label == null || label.isEmpty
+        ? builtInLabelsOf(context).loadingMoreLabel
+        : label;
   }
 
   @override
@@ -70,7 +83,7 @@ class StratumLoadingMore extends StratumStatelessWidget {
       child: StratumSpinner(
         size: spinnerSize,
         themeMode: themeMode,
-        label: builtInLabelsOf(context).loadingMoreLabel,
+        label: _spokenLabel(context),
         showLabel: false,
         colored: colored,
       ),

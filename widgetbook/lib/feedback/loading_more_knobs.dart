@@ -7,9 +7,11 @@ class LoadingMoreKnobs {
     this.size = WidgetSize.small,
     this.themeMode,
     this.colored = false,
+    this.label,
   });
 
   final WidgetSize? size;
   final ThemeMode? themeMode;
   final bool colored;
+  final String? label;
 }
