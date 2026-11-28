@@ -1,11 +1,11 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/sample_text.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'indeterminate_progress_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
@@ -84,6 +84,39 @@ Widget _labelled(BuildContext context) => StratumIndeterminateProgressBar(
   helperText: SampleTexts.message.of(context),
 );
 
+const _failedLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
+const _doneLabel = SampleText(th: 'สำเร็จ', en: 'Success');
+const _failedMessage = SampleText(th: 'สแกนไม่สำเร็จ', en: 'Scan failed');
+const _doneMessage = SampleText(th: 'สแกนเสร็จแล้ว', en: 'Scan complete');
+
+/// The error and success outcomes, as the Variants grid draws them.
+final _outcomeStates = [
+  AccessibilityState(
+    name: _failedLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเตือนและข้อความแจ้งความผิดพลาดใต้แถบ',
+      en: 'A warning glyph and the failure message under the bar',
+    ),
+    build: (context) => StratumIndeterminateProgressBar(
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.negative,
+      errorMessage: _failedMessage.of(context),
+    ),
+  ),
+  AccessibilityState(
+    name: _doneLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเครื่องหมายถูกและข้อความแจ้งความสำเร็จใต้แถบ',
+      en: 'A check glyph and the success message under the bar',
+    ),
+    build: (context) => StratumIndeterminateProgressBar(
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.positive,
+      successMessage: _doneMessage.of(context),
+    ),
+  ),
+];
+
 /// Every step of the thickness ladder, plain then colored, then the error
 /// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
 /// step, so those sizes show their nearest step.
@@ -158,9 +191,10 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _labelled, states: _outcomeStates),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+  setup: accessibilitySetup,
 );
 
 const _scanScenario = 'Security app: scanning the phone';

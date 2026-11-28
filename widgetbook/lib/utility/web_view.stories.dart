@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -162,11 +163,12 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(
+  scenarios: accessibilityScenarios(
     build: (context) => _boxedView(_sources.first.valueOf(context)),
   ),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
 );
 
 const _helpScenario = 'E-commerce: help center article';

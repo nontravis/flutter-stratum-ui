@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
@@ -66,6 +67,45 @@ Future<void> openScenario<T extends Widget>(
   String scenario, {
   Map<String, Map<String, String>> toolbar = const {},
   List<Component>? catalog,
+}) => _openScene<T>(
+  tester,
+  helper: 'openScenario',
+  storyPath: storyPath,
+  scenario: scenario,
+  sceneKey: exampleSceneKey,
+  toolbar: toolbar,
+  catalog: catalog,
+);
+
+/// Opens the Accessibility scenario [scenario] of [page] in the whole
+/// catalog, and asserts that a [T] shows inside the scene, as [openScenario]
+/// does with the accessibility scene's key.
+///
+/// [toolbar] and [catalog] work as in [openStory].
+Future<void> openAccessibilityScenario<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+  String scenario, {
+  Map<String, Map<String, String>> toolbar = const {},
+  List<Component>? catalog,
+}) => _openScene<T>(
+  tester,
+  helper: 'openAccessibilityScenario',
+  storyPath: '${page.fullPath}/${StoryNames.accessibility}',
+  scenario: scenario,
+  sceneKey: accessibilitySceneKey,
+  toolbar: toolbar,
+  catalog: catalog,
+);
+
+Future<void> _openScene<T extends Widget>(
+  WidgetTester tester, {
+  required String helper,
+  required String storyPath,
+  required String scenario,
+  required Key sceneKey,
+  required Map<String, Map<String, String>> toolbar,
+  required List<Component>? catalog,
 }) async {
   final config = await _pumpCatalog(
     tester,
@@ -78,14 +118,14 @@ Future<void> openScenario<T extends Widget>(
   expect(
     state.scenario?.name,
     scenario,
-    reason: 'openScenario: no scenario "$scenario" in story "$storyPath"',
+    reason: '$helper: no scenario "$scenario" in story "$storyPath"',
   );
   expect(
-    find.descendant(of: find.byKey(exampleSceneKey), matching: find.byType(T)),
+    find.descendant(of: find.byKey(sceneKey), matching: find.byType(T)),
     findsWidgets,
-    reason: 'openScenario: no $T inside the scene of "$scenario"',
+    reason: '$helper: no $T inside the scene of "$scenario"',
   );
-  _expectToolbar('openScenario', config.addons ?? const [], toolbar);
+  _expectToolbar(helper, config.addons ?? const [], toolbar);
 }
 
 /// Opens the Example scenario [scenario] of the layout page [page] on a
@@ -100,10 +140,26 @@ Future<void> openLayoutScenario<T extends Widget>(
   tester,
   '${page.fullPath}/${StoryNames.example}',
   scenario,
-  toolbar: const {
-    'viewport': {'name': 'desktop'},
-    'locale': {'name': 'th'},
-  },
+  toolbar: _desktopThaiToolbar,
+);
+
+const _desktopThaiToolbar = {
+  'viewport': {'name': 'desktop'},
+  'locale': {'name': 'th'},
+};
+
+/// Opens the Accessibility scenario [scenario] of the layout page [page] on a
+/// desktop viewport in Thai, and asserts that a [T] shows inside the scene, as
+/// [openLayoutScenario] does for an Example scenario.
+Future<void> openLayoutAccessibilityScenario<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+  String scenario,
+) => openAccessibilityScenario<T>(
+  tester,
+  page,
+  scenario,
+  toolbar: _desktopThaiToolbar,
 );
 
 /// The element of Widgetbook's workbench, the one page of its root navigator;
@@ -155,11 +211,28 @@ Future<Config> _pumpCatalog(
   });
   addTearDown(() => watching = false);
   await tester.pumpWidget(WidgetbookApp(key: UniqueKey(), config: config));
-  await tester.pumpAndSettle();
+  await _settle(tester);
 
   rootNavigator = Navigator.of(_workbench(tester), rootNavigator: true);
   expectNoRootRoute(rootNavigator, path);
   return config;
+}
+
+const _settleStep = Duration(milliseconds: 16);
+const _settleBound = Duration(seconds: 2);
+
+/// Pumps at least one [_settleStep], then until no frame is scheduled, or
+/// [_settleBound] passes.
+///
+/// The first step advances fake time, so a ready timer fires even when no
+/// frame is scheduled. Unlike `pumpAndSettle`, it does not throw on an
+/// animation that loops without end, such as a spinner or a shimmer.
+Future<void> _settle(WidgetTester tester) async {
+  var elapsed = Duration.zero;
+  do {
+    await tester.pump(_settleStep);
+    elapsed += _settleStep;
+  } while (tester.binding.hasScheduledFrame && elapsed < _settleBound);
 }
 
 /// Fails when a route sits on Widgetbook's [rootNavigator] above its one

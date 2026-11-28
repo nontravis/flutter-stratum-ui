@@ -1,13 +1,13 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'caret_knobs.dart';
 
@@ -171,13 +171,42 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
+const _turnCaret = SampleText(th: 'หมุนลูกศร', en: 'Turn the caret');
+const _enabledState = SampleText(th: 'ใช้งานได้', en: 'Enabled');
+const _enabledCue = SampleText(
+  th: 'ลูกศรเข้มเต็มที่',
+  en: 'glyph at full strength',
+);
+const _disabledState = SampleText(th: 'ปิดใช้งาน', en: 'Disabled');
+const _disabledCue = SampleText(th: 'ลูกศรจาง', en: 'faded glyph');
+
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: (context) => const StratumCaret(),
+    motionTrigger: MotionTrigger(
+      label: _turnCaret,
+      build: (context, triggered) => StratumCaret(
+        direction: triggered
+            ? StratumCaretDirection.up
+            : StratumCaretDirection.down,
+      ),
+    ),
+    states: [
+      AccessibilityState(
+        name: _enabledState,
+        cue: _enabledCue,
+        build: (_) => const StratumCaret(),
+      ),
+      AccessibilityState(
+        name: _disabledState,
+        cue: _disabledCue,
+        build: (_) => const StratumCaret(disabled: true),
+      ),
+    ],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(
-    build: (context) => const StratumCaret(),
-    disabled: (context) => const StratumCaret(disabled: true),
-  ),
+  setup: accessibilitySetup,
 );
 
 const _bankScenario = 'Banking: choose the account to pay from';

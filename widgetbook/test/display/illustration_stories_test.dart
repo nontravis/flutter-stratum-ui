@@ -287,4 +287,27 @@ void main() {
       containsAll(['assets/themes/default/', '$_artFolder/']),
     );
   });
+
+  test('the Illustration Accessibility story holds the nine scenarios', () {
+    final story = StratumIllustrationComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Illustration Accessibility scenario draws the StratumIllustration', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumIllustration>(
+        tester,
+        StratumIllustrationComponent,
+        name,
+      );
+      expect(tester.takeException(), isNull, reason: name);
+    }
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -173,10 +174,80 @@ final $RecipePageWithDrawer = _Story(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
+/// The sheet's drag handle and its drag.
+const _sheetDrag = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากแผ่นล่างขึ้นหรือลง',
+    en: 'Drag the bottom sheet up or down',
+  ),
+  alternative: SampleText(
+    th: 'กดปุ่มปิด หรือแตะที่จับของแผ่น',
+    en: 'press the close button, or tap the sheet handle',
+  ),
+);
+
+const _openSheet = SampleText(th: 'เปิดแผ่นล่าง', en: 'Open the sheet');
+
+/// The sample modal on a navigator of its own, so the sheet it opens draws
+/// inside the stage; opens one bottom sheet each time [triggered] flips, and
+/// none while a sheet is open.
+class _SheetStage extends StatefulWidget {
+  const _SheetStage({required this.triggered});
+
+  final bool triggered;
+
+  @override
+  State<_SheetStage> createState() => _SheetStageState();
+}
+
+class _SheetStageState extends State<_SheetStage> {
+  final _navigator = GlobalKey<NavigatorState>();
+  var _sheetOpen = false;
+
+  @override
+  void didUpdateWidget(_SheetStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.triggered == widget.triggered || _sheetOpen) return;
+    _sheetOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = _navigator.currentContext;
+      if (!mounted || navigator == null) {
+        _sheetOpen = false;
+        return;
+      }
+      showModalLayout<void>(
+        navigator,
+        type: ModalLayoutType.bottomSheet,
+        useRootNavigator: false,
+        builder: (_) => _sampleModal,
+      ).whenComplete(() => _sheetOpen = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: _navigator,
+    onGenerateRoute: (_) => PageRouteBuilder<void>(
+      pageBuilder: (context, _, _) => _sample(context),
+    ),
+  );
+}
+
+/// The Reduced motion trigger: a bottom sheet opens on each press.
+final _sheetTrigger = MotionTrigger(
+  label: _openSheet,
+  build: (context, triggered) => _SheetStage(triggered: triggered),
+);
+
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _sample,
+    motionTrigger: _sheetTrigger,
+    gestureAlternatives: const [_sheetDrag],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _sample),
+  setup: accessibilitySetup,
 );
 
 const _cartScenario = 'E-commerce: confirm removing an item from the cart';

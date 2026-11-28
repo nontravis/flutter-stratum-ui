@@ -1,12 +1,12 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'skeleton_knobs.dart';
@@ -77,7 +77,7 @@ SkeletonKnobsArgs _fixedKnobs() =>
 StratumSkeleton _frameChild(BuildContext context, SkeletonKnobsArgs args) =>
     const StratumSkeleton(child: SizedBox.shrink());
 
-/// A profile row of an icon, a name, and a line of text.
+/// A profile row of an icon, a title, and a short label.
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard();
 
@@ -92,9 +92,10 @@ class _ProfileCard extends StatelessWidget {
           Expanded(
             child: ColumnLayout(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(SampleTexts.title.of(context)),
-                Text(SampleTexts.message.of(context)),
+                Text(SampleTexts.label.of(context)),
               ],
             ),
           ),
@@ -107,6 +108,20 @@ class _ProfileCard extends StatelessWidget {
 /// [_ProfileCard] with the skeleton mode on or off.
 Widget _card({required bool enabled}) =>
     StratumSkeleton(enabled: enabled, child: const _ProfileCard());
+
+const _loadedLabel = SampleText(th: 'โหลดเสร็จแล้ว', en: 'Loaded');
+
+/// The skeleton mode off: the card shows as it is.
+final _loadedStates = [
+  AccessibilityState(
+    name: _loadedLabel,
+    cue: const SampleText(
+      th: 'ข้อความจริงของการ์ดแทนแถบสีเทา',
+      en: 'The real text of the card in place of grey blocks',
+    ),
+    build: (_) => _card(enabled: false),
+  ),
+];
 
 /// The skeleton mode on and off around the same card.
 Widget _variantsGrid() => ColumnLayout(
@@ -156,9 +171,13 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: (_) => _card(enabled: true),
+    states: _loadedStates,
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: (_) => _card(enabled: true)),
+  setup: accessibilitySetup,
 );
 
 const _socialScenario = 'Social: loading a profile';

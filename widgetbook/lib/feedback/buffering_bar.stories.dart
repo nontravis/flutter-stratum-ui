@@ -1,11 +1,11 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/sample_text.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'buffering_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
@@ -87,6 +87,55 @@ Widget _labelled(BuildContext context) => StratumBufferingBar(
   helperText: SampleTexts.message.of(context),
 );
 
+const _failedLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
+const _doneLabel = SampleText(th: 'สำเร็จ', en: 'Success');
+const _failedMessage = SampleText(th: 'โหลดไม่สำเร็จ', en: 'Loading failed');
+const _doneMessage = SampleText(th: 'โหลดเสร็จแล้ว', en: 'Loaded');
+
+/// The error and success outcomes, as the Variants grid draws them.
+final _outcomeStates = [
+  AccessibilityState(
+    name: _failedLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเตือนและข้อความแจ้งความผิดพลาดใต้แถบ',
+      en: 'A warning glyph and the failure message under the bar',
+    ),
+    build: (context) => StratumBufferingBar(
+      value: 0.4,
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.negative,
+      errorMessage: _failedMessage.of(context),
+    ),
+  ),
+  AccessibilityState(
+    name: _doneLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเครื่องหมายถูกและข้อความแจ้งความสำเร็จใต้แถบ',
+      en: 'A check glyph and the success message under the bar',
+    ),
+    build: (context) => StratumBufferingBar(
+      value: 0.4,
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.positive,
+      successMessage: _doneMessage.of(context),
+    ),
+  ),
+];
+
+/// The Reduced motion trigger: the bar's value changes on each press of the
+/// scenario's button.
+final _valueTrigger = MotionTrigger(
+  label: const SampleText(
+    th: 'เปลี่ยนปริมาณที่บัฟเฟอร์',
+    en: 'Change the buffered amount',
+  ),
+  build: (context, triggered) => StratumBufferingBar(
+    value: triggered ? 0.9 : 0.4,
+    label: SampleTexts.label.of(context),
+    helperText: SampleTexts.message.of(context),
+  ),
+);
+
 /// Every step of the thickness ladder, plain then colored, then the error
 /// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
 /// step, so those sizes show their nearest step.
@@ -164,9 +213,14 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _labelled,
+    motionTrigger: _valueTrigger,
+    states: _outcomeStates,
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+  setup: accessibilitySetup,
 );
 
 const _videoScenario = 'Video: buffering a movie';

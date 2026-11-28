@@ -4,11 +4,8 @@ import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
+import 'support/catalog_pages.dart';
 import 'support/open_story.dart';
-
-/// The Example stories that draw only in a browser, tested in their own
-/// browser file instead.
-const _needsBrowser = {'Utility/Web view'};
 
 /// The toolbar settings every Example scenario opens under: the default
 /// mobile window at 200% text, in each toolbar language.
@@ -25,10 +22,6 @@ const _toastActionOverflows = {
   'Food delivery: rider is arriving',
   'Banking: transfer failed, retry',
 };
-
-/// The longest close time of a notice a scene opens, pumped past so no timer
-/// outlives the test.
-const _noticeCloseTime = Duration(seconds: 10);
 
 /// Any Thai letter, vowel, tone mark, or digit: the Thai block except the
 /// baht sign (U+0E3F), which English prices show too.
@@ -66,7 +59,7 @@ List<String> _sceneTexts(WidgetTester tester) => [
 
 void main() {
   for (final component in components) {
-    if (_needsBrowser.contains(component.fullPath)) continue;
+    if (needsBrowser(component.fullPath)) continue;
     for (final story in component.stories) {
       if (story.name != StoryNames.example) continue;
       for (final scenario in story.scenarios) {
@@ -101,7 +94,7 @@ void main() {
                   ? _sceneTexts(tester).where(_thaiScript.hasMatch).toList()
                   : const <String>[];
               await tester.pumpWidget(const SizedBox());
-              await tester.pump(_noticeCloseTime);
+              await tester.pump(noticeCloseTime);
 
               expect(error, isNull);
               expect(

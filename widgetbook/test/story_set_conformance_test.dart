@@ -2,23 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
-import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-/// Whether [component] sits under the Foundation section, which has no story
-/// set.
-bool _isFoundation(Component component) =>
-    component.path.split('/').first == CatalogSection.foundation.label;
+import 'support/catalog_pages.dart';
 
 void main() {
   test('the catalog holds component pages besides Foundation', () {
-    expect(components.where((c) => !_isFoundation(c)), isNotEmpty);
+    expect(components.where((c) => !isFoundation(c)), isNotEmpty);
   });
 
   test('every catalog page keeps the story set', () {
     final problems = {
       for (final component in components)
-        if (!_isFoundation(component))
+        if (!isFoundation(component))
           component.fullPath: storySetProblems(component),
     };
 
@@ -34,7 +29,7 @@ void main() {
     final namePattern = RegExp(r'^[^:/]+: [^/]+$');
     final problems = <String>[];
     for (final component in components) {
-      if (_isFoundation(component) || isTileGridPage(component)) continue;
+      if (isFoundation(component) || isTileGridPage(component)) continue;
       final scenarios = [
         for (final story in component.stories)
           if (story.name == StoryNames.example) ...story.scenarios,
@@ -70,7 +65,7 @@ void main() {
     // A tile-grid page has no Playground: its one Grid story shows the knobs.
     final shown = {
       for (final component in components)
-        if (!_isFoundation(component) && !isTileGridPage(component))
+        if (!isFoundation(component) && !isTileGridPage(component))
           for (final story in component.stories)
             if (story.name != StoryNames.playground &&
                 story.args.safeList.isNotEmpty)
@@ -89,7 +84,7 @@ void main() {
   test('every catalog page has a description', () {
     final missing = [
       for (final component in components)
-        if (!_isFoundation(component) && component.docComment == null)
+        if (!isFoundation(component) && component.docComment == null)
           component.fullPath,
     ];
 

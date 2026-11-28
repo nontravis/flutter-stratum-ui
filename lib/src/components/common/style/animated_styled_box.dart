@@ -26,12 +26,11 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 /// package default's [Curves.easeInOutSine].
 /// `AnimationStyle.reverseDuration` and `reverseCurve` are not used.
 ///
-/// When the app's [MediaQuery] or the platform asks for less motion
-/// (`disableAnimations`, or the platform's `reduceMotion`), size, spacing,
-/// and alignment jump to the new style while colors, gradients, images,
-/// borders, radius, shadows, blur, and opacity still fade over the full
-/// duration. The fade keeps its duration on every platform, because the
-/// controller uses [AnimationBehavior.preserve].
+/// When `context.reducesMotion` is true, size, spacing, and alignment jump
+/// to the new style while colors, gradients, images, borders, radius,
+/// shadows, blur, and opacity still fade over the full duration. The fade
+/// keeps its duration on every platform, because the controller uses
+/// [AnimationBehavior.preserve].
 class AnimatedStyledBox extends StatefulWidget {
   const new({
     super.key,

@@ -20,6 +20,7 @@ import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.storie
     as reorder;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
 /// The params `ListViewLayout.builder` takes, in constructor order.
@@ -239,6 +240,11 @@ class _Page<T extends Widget> {
     scenario,
     toolbar: toolbar,
   );
+
+  /// Opens the Accessibility scenario [scenario] on desktop in Thai, and
+  /// asserts a [T] shows inside the scene.
+  Future<void> openAccessibility(WidgetTester tester, String scenario) =>
+      openLayoutAccessibilityScenario<T>(tester, component, scenario);
 
   /// Opens the story at [path] on the desktop window size unless [toolbar]
   /// says otherwise: the test font is wider than the catalog's, so the
@@ -612,12 +618,22 @@ void main() {
         }
       });
 
-      testWidgets('Accessibility shows no Disabled '
-          'frame', (tester) async {
-        await page.open(tester, 'Layout/${page.name}/Accessibility');
-        expect(find.text('200% text'), findsOneWidget);
-        expect(find.text('Right to left'), findsOneWidget);
-        expect(find.text('Disabled'), findsNothing);
+      test('Accessibility holds the nine scenarios', () {
+        final story = page.component.stories.singleWhere(
+          (story) => story.name == StoryNames.accessibility,
+        );
+
+        expect([
+          for (final scenario in story.scenarios) scenario.name,
+        ], StoryNames.accessibilityScenarios);
+      });
+
+      testWidgets('each Accessibility scenario opens without an '
+          'error', (tester) async {
+        for (final name in StoryNames.accessibilityScenarios) {
+          await page.openAccessibility(tester, name);
+          expect(tester.takeException(), isNull, reason: name);
+        }
       });
     });
   }
@@ -632,6 +648,35 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('onPageChanged called'), findsOneWidget);
+  });
+
+  testWidgets('the Page view Reduced motion trigger goes to the next page and '
+      'wraps after the last', (tester) async {
+    final page = _pages.firstWhere((page) => page.name == 'PageViewLayout');
+    await page.openAccessibility(tester, StoryNames.reducedMotion);
+    final controller = tester
+        .widget<PageView>(find.byType(PageView))
+        .controller!;
+    expect(controller.page, 0);
+
+    for (final expected in [1, 2, 0]) {
+      await tester.tap(find.text('ไปหน้าถัดไป'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(controller.page, expected.toDouble());
+    }
+  });
+
+  testWidgets('the Page view Reduced motion readout prints the move of the '
+      'pages inside the view\'s fixed box', (tester) async {
+    final page = _pages.firstWhere((page) => page.name == 'PageViewLayout');
+    await page.openAccessibility(tester, StoryNames.reducedMotion);
+
+    await tester.tap(find.text('ไปหน้าถัดไป'));
+    await tester.pumpAndSettle();
+
+    expect(firstFrameMove(tester), greaterThan(0));
   });
 
   group('knob guards and presets', () {

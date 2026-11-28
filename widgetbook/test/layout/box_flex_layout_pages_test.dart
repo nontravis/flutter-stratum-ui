@@ -110,6 +110,11 @@ class _Page<T extends Widget> {
   Future<void> openExample(WidgetTester tester, String scenario) =>
       openLayoutScenario<T>(tester, component, scenario);
 
+  /// Opens the Accessibility scenario [scenario] on desktop in Thai, and
+  /// asserts a [T] shows inside the scene.
+  Future<void> openAccessibility(WidgetTester tester, String scenario) =>
+      openLayoutAccessibilityScenario<T>(tester, component, scenario);
+
   /// Opens the story at [path] on the desktop window size unless [toolbar]
   /// says otherwise: the test font is wider than the catalog's, so the row
   /// layouts overflow the mobile width here and not in the catalog.
@@ -454,12 +459,22 @@ void main() {
         }
       });
 
-      testWidgets('Accessibility shows no Disabled '
-          'frame', (tester) async {
-        await page.open(tester, 'Layout/${page.name}/Accessibility');
-        expect(find.text('200% text'), findsOneWidget);
-        expect(find.text('Right to left'), findsOneWidget);
-        expect(find.text('Disabled'), findsNothing);
+      test('Accessibility holds the nine scenarios', () {
+        final story = page.component.stories.singleWhere(
+          (story) => story.name == StoryNames.accessibility,
+        );
+
+        expect([
+          for (final scenario in story.scenarios) scenario.name,
+        ], StoryNames.accessibilityScenarios);
+      });
+
+      testWidgets('each Accessibility scenario opens without an '
+          'error', (tester) async {
+        for (final name in StoryNames.accessibilityScenarios) {
+          await page.openAccessibility(tester, name);
+          expect(tester.takeException(), isNull, reason: name);
+        }
       });
     });
   }

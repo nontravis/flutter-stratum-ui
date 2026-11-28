@@ -13,6 +13,7 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
 
 /// The pages the Loading folder holds.
 const _loadingPages = [
@@ -89,7 +90,74 @@ Map<WidgetSize, int> _sizeCounts(WidgetTester tester, Finder finder) => {
         .length,
 };
 
+/// The Accessibility scenario opener of each Loading page: it opens one
+/// scenario and asserts that the page's widget draws inside the scene.
+final _accessibilityOpeners =
+    <String, Future<void> Function(WidgetTester, Component, String)>{
+      'Spinner indeterminate':
+          openAccessibilityScenario<StratumSpinnerIndeterminate>,
+      'Spinner': openAccessibilityScenario<StratumSpinner>,
+      'Progress bar': openAccessibilityScenario<StratumProgressBar>,
+      'Indeterminate progress bar':
+          openAccessibilityScenario<StratumIndeterminateProgressBar>,
+      'Segmented bar': openAccessibilityScenario<StratumSegmentedBar>,
+      'Buffering bar': openAccessibilityScenario<StratumBufferingBar>,
+      'Text skeleton': openAccessibilityScenario<StratumTextSkeleton>,
+      'Square skeleton': openAccessibilityScenario<StratumSquareSkeleton>,
+      'Oval skeleton': openAccessibilityScenario<StratumOvalSkeleton>,
+      'List skeleton': openAccessibilityScenario<StratumListSkeleton>,
+      'Skeleton': openAccessibilityScenario<StratumSkeleton>,
+      'Loading more': openAccessibilityScenario<StratumLoadingMore>,
+    };
+
+const _barCues = [
+  'Error · A warning glyph and the failure message under the bar',
+  'Success · A check glyph and the success message under the bar',
+];
+
+/// The High contrast label of each state each Loading page passes.
+const _stateLabels = {
+  'Progress bar': _barCues,
+  'Segmented bar': _barCues,
+  'Buffering bar': _barCues,
+  'Indeterminate progress bar': _barCues,
+  'Spinner': [
+    'Error · A warning glyph in place of the arc',
+    'Success · A check glyph in place of the arc',
+  ],
+  'Skeleton': ['Loaded · The real text of the card in place of grey blocks'],
+};
+
+/// The button label of the Reduced motion trigger of each page that has one.
+const _motionTriggers = {
+  'Progress bar': 'Change the progress',
+  'Segmented bar': 'Complete more stages',
+  'Buffering bar': 'Change the buffered amount',
+};
+
 void main() {
+  for (final MapEntry(key: page, value: open)
+      in _accessibilityOpeners.entries) {
+    test('the $page Accessibility story holds the nine scenarios', () {
+      final story = _page(page).stories
+          .singleWhere((story) => story.name == StoryNames.accessibility);
+
+      expect([
+        for (final scenario in story.scenarios) scenario.name,
+      ], StoryNames.accessibilityScenarios);
+    });
+
+    testWidgets('each $page Accessibility scenario draws its widget', (
+      tester,
+    ) async {
+      for (final name in StoryNames.accessibilityScenarios) {
+        await open(tester, _page(page), name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   test('the Loading pages sit in one Loading folder inside Feedback', () {
     expect(CatalogFolder.loading, startsWith(CatalogSection.feedback.label));
     expect(
@@ -111,6 +179,37 @@ void main() {
       {CatalogSection.feedback.label},
     );
   });
+
+  for (final MapEntry(key: page, value: labels) in _stateLabels.entries) {
+    testWidgets('the $page High contrast scenario shows each state with its '
+        'cue', (tester) async {
+      await _accessibilityOpeners[page]!(
+        tester,
+        _page(page),
+        StoryNames.highContrast,
+      );
+
+      for (final label in labels) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final MapEntry(key: page, value: label) in _motionTriggers.entries) {
+    testWidgets('the $page Reduced motion scenario offers its trigger', (
+      tester,
+    ) async {
+      await _accessibilityOpeners[page]!(
+        tester,
+        _page(page),
+        StoryNames.reducedMotion,
+      );
+
+      expect(find.text(label), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   group('range knobs are sliders', () {
     for (final (page, name) in [

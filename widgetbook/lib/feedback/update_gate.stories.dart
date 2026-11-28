@@ -1,8 +1,9 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-import '../kit/docs/catalog_docs.dart';
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
+import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
@@ -78,12 +79,14 @@ final _checkers = <RequiredPreset<UpdateChecker>>[
 
 /// The app's own screens, stood in as slots: the content a caller passes in, so
 /// a slot stands in.
-Widget _slotScreens(BuildContext context, UpdateGateState gate) =>
-    switch (gate) {
-      UpdateGateRequired() => const StratumSlot(name: _forceUpdateScreen),
-      UpdateGateMaintenance() => const StratumSlot(name: _maintenanceScreen),
-      UpdateGateAvailable() => const StratumSlot(name: _updateDialog),
-    };
+Widget _slotScreens(BuildContext context, UpdateGateState gate) {
+  final status = switch (gate) {
+    UpdateGateRequired() => UpdateStatus.required,
+    UpdateGateMaintenance() => UpdateStatus.maintenance,
+    UpdateGateAvailable() => UpdateStatus.available,
+  };
+  return StratumSlot(name: updateGateStatusSlots[status]!);
+}
 
 final _builders = <RequiredPreset<UpdateGateBuilder>>[
   RequiredPreset('Slots', (context) => _slotScreens),
@@ -193,18 +196,88 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
+/// The gate in a box, answering with [status].
+Widget _gateIn(BuildContext context, UpdateStatus status) => _boxed(
+  _gateOf(
+    _StaticChecker(status),
+    _builders.first.valueOf(context),
+    SlotPreset.slot,
+  ),
+);
+
+/// The stand-in slot the gate shows for each status.
+const updateGateStatusSlots = {
+  UpdateStatus.upToDate: _appSlot,
+  UpdateStatus.available: _updateDialog,
+  UpdateStatus.required: _forceUpdateScreen,
+  UpdateStatus.maintenance: _maintenanceScreen,
+};
+
+/// The text each status's screen carries in place of an icon or color: the
+/// label of the stand-in slot the gate shows.
+final updateGateStatusCues = {
+  for (final MapEntry(:key, :value) in updateGateStatusSlots.entries)
+    key: SampleText(th: 'ป้ายสล็อต $value', en: 'The label of the $value slot'),
+};
+
+/// The name the High contrast scenario prints over each status.
+const updateGateStatusNames = {
+  UpdateStatus.upToDate: SampleText(th: 'เป็นเวอร์ชันล่าสุด', en: 'Up to date'),
+  UpdateStatus.available: SampleText(
+    th: 'มีเวอร์ชันใหม่',
+    en: 'Update available',
+  ),
+  UpdateStatus.required: SampleText(th: 'ต้องอัปเดต', en: 'Update required'),
+  UpdateStatus.maintenance: SampleText(
+    th: 'ปิดปรับปรุง',
+    en: 'Under maintenance',
+  ),
+};
+
+/// One state per [UpdateStatus], each the gate with its screen in a box.
+final _statusStates = [
+  for (final status in UpdateStatus.values)
+    AccessibilityState(
+      name: updateGateStatusNames[status]!,
+      cue: updateGateStatusCues[status]!,
+      build: (context) => _gateIn(context, status),
+    ),
+];
+
+/// The gate the Accessibility scenarios measure: a blocking maintenance
+/// screen, which the gate draws in its own focus scope and route semantics,
+/// with a title and a retry action, so Tab and a screen reader reach a real
+/// control inside the gate.
+Widget _blockingGate(BuildContext context) => _boxed(
+  _gateOf(
+    const _StaticChecker(UpdateStatus.maintenance),
+    _blockingScreen,
+    SlotPreset.slot,
+  ),
+);
+
+Widget _blockingScreen(BuildContext context, UpdateGateState gate) {
+  final UpdateGateMaintenance(:retry) = gate as UpdateGateMaintenance;
+  return Center(
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      gap: context.theme.space.md,
+      children: [
+        Text(_maintenanceTitle.of(context), textAlign: TextAlign.center),
+        _action(context, _retryPart, _retry, retry),
+      ],
+    ),
+  );
+}
+
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _blockingGate,
+    states: _statusStates,
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(
-    build: (context) => _boxed(
-      _gateOf(
-        _checkers.first.valueOf(context),
-        _builders.first.valueOf(context),
-        SlotPreset.slot,
-      ),
-    ),
-  ),
+  setup: accessibilitySetup,
 );
 
 const _bankScenario = 'Banking: security update required before sign-in';

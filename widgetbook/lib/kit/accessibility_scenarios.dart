@@ -1,0 +1,2234 @@
+import 'dart:math' as math;
+import 'dart:ui' show CheckedState, Tristate;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../shell/catalog_themes.dart';
+import 'example_scenario.dart';
+import 'sample_text.dart';
+import 'story_set.dart';
+
+/// The key of the root of every scene [accessibilitySetup] draws, so a test
+/// finds the scene's own widgets apart from the frame around it.
+const accessibilitySceneKey = Key('accessibility scene');
+
+/// The key of the layer that paints a stage's marks.
+const accessibilityMarksKey = Key('accessibility marks');
+
+/// A trigger the Reduced motion scenario fires on the component.
+class MotionTrigger {
+  const MotionTrigger({required this.label, required this.build});
+
+  /// Names the trigger beside its button.
+  final SampleText label;
+
+  /// Builds the component; `triggered` is true after the trigger fired.
+  final Widget Function(BuildContext context, bool triggered) build;
+}
+
+/// One state the High contrast scenario shows, with the cue that tells it
+/// apart without color.
+class AccessibilityState {
+  const AccessibilityState({
+    required this.name,
+    required this.cue,
+    required this.build,
+  });
+
+  final SampleText name;
+
+  /// Names the text, icon, or shape that carries the state.
+  final SampleText cue;
+  final WidgetBuilder build;
+}
+
+/// A gesture of the component and the tap or key action that does the same.
+class GestureAlternative {
+  const GestureAlternative({required this.gesture, required this.alternative});
+
+  final SampleText gesture;
+  final SampleText alternative;
+}
+
+/// The scenarios of a page's Accessibility story, one per name of
+/// [StoryNames.accessibilityScenarios], in that order.
+///
+/// [build] draws the component; [wrap] puts one host around every stage of a
+/// scene (a root the component needs once per tree). [motionTrigger],
+/// [states], and [gestureAlternatives] feed the scenarios that use them.
+List<SceneScenario<TWidget, TArgs>> accessibilityScenarios<
+  TWidget extends Widget,
+  TArgs extends StoryArgs<TWidget>
+>({
+  required WidgetBuilder build,
+  TransitionBuilder? wrap,
+  MotionTrigger? motionTrigger,
+  List<AccessibilityState> states = const [],
+  List<GestureAlternative> gestureAlternatives = const [],
+}) {
+  WidgetBuilder scene(String name) => switch (name) {
+    StoryNames.textScale => (_) => _TextScaleScene(component: build),
+    StoryNames.rightToLeft => (_) => _DirectionScene(component: build),
+    StoryNames.everyTheme => (_) => _EveryThemeScene(component: build),
+    StoryNames.contrastAndLabels => _measuredScene(
+      _Readout.contrastAndLabels,
+      build,
+    ),
+    StoryNames.targetSize => _measuredScene(_Readout.targetSize, build),
+    StoryNames.screenReader => _measuredScene(_Readout.screenReader, build),
+    StoryNames.keyboardAndFocus => (_) => _KeyboardScene(
+      component: build,
+      gestureAlternatives: gestureAlternatives,
+    ),
+    StoryNames.reducedMotion => (_) => _MotionScene(
+      component: build,
+      trigger: motionTrigger,
+    ),
+    StoryNames.highContrast => (_) => _HighContrastScene(
+      component: build,
+      states: states,
+    ),
+    _ => throw ArgumentError.value(name, 'name', 'is not a scenario name'),
+  };
+  WidgetBuilder hosted(String name) {
+    final inner = scene(name);
+    return wrap == null
+        ? inner
+        : (context) => wrap(context, Builder(builder: inner));
+  }
+
+  return [
+    for (final name in StoryNames.accessibilityScenarios)
+      SceneScenario<TWidget, TArgs>(name: name, scene: hosted(name)),
+  ];
+}
+
+/// The `setup:` of an Accessibility story: drops the page widget and draws
+/// the scene of the open scenario, or of the story's first one, under
+/// [accessibilitySceneKey].
+Widget accessibilitySetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) {
+  final scene = sceneOf(context);
+  if (scene == null) {
+    throw StateError(
+      'accessibilitySetup found no scene: the story has no SceneScenario.',
+    );
+  }
+  return KeyedSubtree(
+    key: accessibilitySceneKey,
+    child: Builder(builder: scene),
+  );
+}
+
+WidgetBuilder _measuredScene(_Readout readout, WidgetBuilder component) =>
+    (_) => _SideBySide(
+      children: [_Stage(readout: readout, builder: component)],
+    );
+
+const _stageSize = Size(390, 480);
+const _sceneGap = 16.0;
+const _labelGap = 4.0;
+const _markStrokeWidth = 2.0;
+const _badgeLightInk = Color(0xFFFFFFFF);
+const _badgeDarkInk = Color(0xFF000000);
+
+/// The luminance above which black ink reads better than white: the point
+/// where both give the same contrast ratio.
+const _darkInkAbove = 0.179;
+const _badgePadding = EdgeInsets.symmetric(horizontal: 4);
+
+/// The room a stop needs above it for its number to sit there, outside the
+/// stop; with less room the number sits inside the stop's top-left corner.
+const _badgeRoom = 16.0;
+
+/// How long, by frame timestamps, the Reduced motion readout waits for the
+/// component to move or repaint after a trigger, and then to settle, before
+/// it prints what it has.
+const _motionWindow = Duration(seconds: 1);
+
+/// How long, by frame timestamps, the component must stay as it was after a
+/// change before the readout calls it settled, so a change a component makes
+/// a frame or two after the first one still counts.
+const _settleSpan = Duration(milliseconds: 100);
+const _overflowTolerance = 0.5;
+
+const _scale100 = SampleText(th: 'ตัวอักษร 100%', en: 'Text at 100%');
+const _scale200 = SampleText(th: 'ตัวอักษร 200%', en: 'Text at 200%');
+const _leftToRight = SampleText(th: 'ซ้ายไปขวา', en: 'Left to right');
+const _rightToLeft = SampleText(th: 'ขวาไปซ้าย', en: 'Right to left');
+const _currentTheme = SampleText(th: 'ธีมปัจจุบัน', en: 'Current theme');
+const _escapeLeaves = SampleText(
+  th: 'กด Escape เพื่อออกจากพื้นที่ทดสอบ',
+  en: 'Escape leaves the stage',
+);
+const _noMotionTrigger = SampleText(
+  th: 'หน้านี้ไม่ระบุตัวกระตุ้นการเคลื่อนไหว',
+  en: 'The page names no motion trigger',
+);
+const _triggerToRead = SampleText(
+  th: 'กดตัวกระตุ้นเพื่ออ่านเฟรมแรก',
+  en: 'Trigger it to read the first frame',
+);
+const _firstFrame = SampleText(th: 'เฟรมแรก', en: 'First frame');
+const _framesChanging = SampleText(
+  th: 'จำนวนเฟรมที่ยังเปลี่ยน',
+  en: 'Frames changing',
+);
+const _settled = SampleText(th: 'เมื่อนิ่งแล้ว', en: 'Settled');
+const _framesRepainted = SampleText(
+  th: 'จำนวนเฟรมที่วาดใหม่',
+  en: 'Frames repainted',
+);
+const _movedWord = SampleText(th: 'เลื่อน', en: 'moved');
+const _appearedWord = SampleText(th: 'ปรากฏ', en: 'appeared');
+const _leftWord = SampleText(th: 'หายไป', en: 'left');
+const _width = SampleText(th: 'กว้าง', en: 'width');
+const _height = SampleText(th: 'สูง', en: 'height');
+const _notMeasured = SampleText(
+  th: 'วัดไม่ได้: ส่วนประกอบยังไม่มีกล่อง',
+  en: 'Not measured: the component has no box yet',
+);
+const _noStates = SampleText(
+  th: 'หน้านี้ไม่ระบุสถานะ',
+  en: 'The page names no states',
+);
+
+/// The component at 100% and at 200% text, side by side, with a mark on each
+/// overflow at 200%.
+class _TextScaleScene extends StatelessWidget {
+  const _TextScaleScene({required this.component});
+
+  final WidgetBuilder component;
+
+  @override
+  Widget build(BuildContext context) => _SideBySide(
+    children: [
+      _Labeled(
+        label: _scale100.of(context),
+        child: _Stage(
+          textScaler: const TextScaler.linear(1),
+          builder: component,
+        ),
+      ),
+      _Labeled(
+        label: _scale200.of(context),
+        child: _Stage(
+          textScaler: const TextScaler.linear(2),
+          markOverflow: true,
+          builder: component,
+        ),
+      ),
+    ],
+  );
+}
+
+/// The component left to right and right to left, side by side.
+class _DirectionScene extends StatelessWidget {
+  const _DirectionScene({required this.component});
+
+  final WidgetBuilder component;
+
+  @override
+  Widget build(BuildContext context) => _SideBySide(
+    children: [
+      _Labeled(
+        label: _leftToRight.of(context),
+        child: _Stage(textDirection: TextDirection.ltr, builder: component),
+      ),
+      _Labeled(
+        label: _rightToLeft.of(context),
+        child: _Stage(textDirection: TextDirection.rtl, builder: component),
+      ),
+    ],
+  );
+}
+
+/// The component with each focus stop numbered in traversal order, Tab kept
+/// inside the stage, and beside it the Escape key that leaves the stage and
+/// each gesture alternative.
+class _KeyboardScene extends StatelessWidget {
+  const _KeyboardScene({
+    required this.component,
+    required this.gestureAlternatives,
+  });
+
+  final WidgetBuilder component;
+  final List<GestureAlternative> gestureAlternatives;
+
+  @override
+  Widget build(BuildContext context) => _SideBySide(
+    children: [
+      _Stage(readout: _Readout.focusOrder, builder: component),
+      SizedBox(
+        width: _stageSize.width,
+        child: ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_escapeLeaves.of(context)),
+            for (final item in gestureAlternatives)
+              Text(
+                '${item.gesture.of(context)}: '
+                '${item.alternative.of(context)}',
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// How far one painted box moved and how much its size changed, and how many
+/// boxes appeared or left where no move of theirs can be measured.
+@immutable
+class _Move {
+  const _Move({
+    required this.distance,
+    required this.widthChange,
+    required this.heightChange,
+    this.appeared = 0,
+    this.left = 0,
+  });
+
+  /// The change of one box from [before] to [after], measured on the rect's
+  /// center.
+  _Move.between(Rect before, Rect after)
+    : distance = (after.center - before.center).distance,
+      widthChange = (after.width - before.width).abs(),
+      heightChange = (after.height - before.height).abs(),
+      appeared = 0,
+      left = 0;
+
+  /// The largest change of any single box from [before] to [after], each
+  /// box keyed by its render object and placed in the stage's coordinates.
+  ///
+  /// A box only one side holds moved from or to its nearest spot past an
+  /// edge of the stage; one wholly outside the stage counts in [appeared] or
+  /// [left] instead, and one with no area, which shows nothing, counts not.
+  factory _Move.across(
+    Map<RenderBox, Rect> before,
+    Map<RenderBox, Rect> after,
+  ) {
+    var largest = none;
+    var appeared = 0;
+    var left = 0;
+    void consider(_Move move) {
+      if (move._extent > largest._extent) largest = move;
+    }
+
+    for (final MapEntry(key: box, value: rect) in after.entries) {
+      final was = before[box];
+      if (was != null) {
+        if (was != rect) consider(_Move.between(was, rect));
+      } else if (rect.isEmpty) {
+        continue;
+      } else if (_offStageDistance(rect) case final away?) {
+        consider(_Move(distance: away, widthChange: 0, heightChange: 0));
+      } else {
+        appeared++;
+      }
+    }
+    for (final MapEntry(key: box, value: rect) in before.entries) {
+      if (after.containsKey(box) || rect.isEmpty) continue;
+      if (_offStageDistance(rect) case final away?) {
+        consider(_Move(distance: away, widthChange: 0, heightChange: 0));
+      } else {
+        left++;
+      }
+    }
+    return _Move(
+      distance: largest.distance,
+      widthChange: largest.widthChange,
+      heightChange: largest.heightChange,
+      appeared: appeared,
+      left: left,
+    );
+  }
+
+  static const none = _Move(distance: 0, widthChange: 0, heightChange: 0);
+
+  final double distance;
+  final double widthChange;
+  final double heightChange;
+  final int appeared;
+  final int left;
+
+  bool get isNone => _extent == 0 && appeared == 0 && left == 0;
+
+  double get _extent => math.max(distance, math.max(widthChange, heightChange));
+}
+
+/// How far [rect] must move to lie wholly past the stage edge nearest to it;
+/// null when it lies wholly outside the stage.
+double? _offStageDistance(Rect rect) {
+  if (!rect.overlaps(Offset.zero & _stageSize)) return null;
+  return [
+    rect.right,
+    rect.bottom,
+    _stageSize.width - rect.left,
+    _stageSize.height - rect.top,
+  ].reduce(math.min);
+}
+
+/// What the Reduced motion readout prints after a trigger: the change at the
+/// first frame in which the geometry differs, how many frames it kept
+/// changing, the change once it settled, and how many frames the stage
+/// repainted.
+@immutable
+class _Motion {
+  const _Motion({
+    required this.first,
+    required this.frames,
+    required this.total,
+    required this.repaints,
+  }) : isMeasured = true;
+
+  /// The readout of a trigger fired before the component had a box.
+  const _Motion.unmeasured()
+    : first = _Move.none,
+      frames = 0,
+      total = _Move.none,
+      repaints = 0,
+      isMeasured = false;
+
+  final _Move first;
+  final int frames;
+  final _Move total;
+  final int repaints;
+  final bool isMeasured;
+}
+
+/// The state of one watch of the frames that follow a trigger.
+class _MotionWatch {
+  _MotionWatch({
+    required this.before,
+    required this.painted,
+    required this.sample,
+  });
+
+  final Map<RenderBox, Rect>? before;
+  final int sample;
+
+  /// The boxes of the last frame whose geometry differed, else [before].
+  Map<RenderBox, Rect>? last;
+
+  /// What the stage's layers drew in the last frame that repainted.
+  List<Object?> painted;
+
+  /// The timestamp the current phase began: the first frame read, then the
+  /// first frame that changed.
+  Duration? since;
+
+  /// The timestamp of the first frame since the last change that left the
+  /// component as it was; null while it changes.
+  Duration? quietSince;
+  _Move? first;
+  var frames = 0;
+  var repaints = 0;
+
+  bool get isStill => frames == 0 && repaints == 0;
+}
+
+/// The component under reduced motion, with a button that fires its trigger
+/// and a readout of the frames after each firing: the largest move of any
+/// one painted box, and how many frames the stage repainted, which catches
+/// a turn, a fade, or a color change that moves no box.
+class _MotionScene extends StatefulWidget {
+  const _MotionScene({required this.component, required this.trigger});
+
+  final WidgetBuilder component;
+  final MotionTrigger? trigger;
+
+  @override
+  State<_MotionScene> createState() => _MotionSceneState();
+}
+
+class _MotionSceneState extends State<_MotionScene> {
+  final _stageKey = GlobalKey();
+  final _componentKey = GlobalKey();
+  final _paintKey = GlobalKey();
+
+  /// The readout of the last firing; null before the first. Held apart from
+  /// this State, so printing it never rebuilds the component.
+  final _motion = ValueNotifier<_Motion?>(null);
+  var _triggered = false;
+  var _sample = 0;
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trigger = widget.trigger;
+    return _SideBySide(
+      children: [
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: _labelGap,
+          children: [
+            if (trigger != null) _triggerButton(context, trigger),
+            _PaintWatch(
+              key: _paintKey,
+              child: ReduceMotionScope(
+                reduceMotion: true,
+                child: _Stage(
+                  stageKey: _stageKey,
+                  builder: (context) => KeyedSubtree(
+                    key: _componentKey,
+                    child: trigger == null
+                        ? widget.component(context)
+                        : trigger.build(context, _triggered),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: _stageSize.width,
+              child: ValueListenableBuilder(
+                valueListenable: _motion,
+                builder: (context, motion, _) => ColumnLayout(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final line in _lines(context, trigger, motion))
+                      Text(line),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _triggerButton(BuildContext context, MotionTrigger trigger) {
+    final label = trigger.label.of(context);
+    return StratumInkWell(
+      onTap: _fire,
+      semantics: SemanticsProperties(button: true, label: label),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: EdgeInsets.all(context.theme.space.md),
+          child: Text(
+            label,
+            style: TextStyle(color: context.theme.color.text.color.brand),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<String> _lines(
+    BuildContext context,
+    MotionTrigger? trigger,
+    _Motion? motion,
+  ) {
+    if (trigger == null) return [_noMotionTrigger.of(context)];
+    if (motion == null) return [_triggerToRead.of(context)];
+    if (!motion.isMeasured) return [_notMeasured.of(context)];
+    return [
+      '${_firstFrame.of(context)}: ${_describe(context, motion.first)}',
+      '${_framesChanging.of(context)}: ${motion.frames}',
+      '${_settled.of(context)}: ${_describe(context, motion.total)}',
+      '${_framesRepainted.of(context)}: ${motion.repaints}',
+    ];
+  }
+
+  String _describe(BuildContext context, _Move move) => [
+    '${_movedWord.of(context)} ${_px(move.distance)} px',
+    '${_width.of(context)} ${_px(move.widthChange)} px',
+    '${_height.of(context)} ${_px(move.heightChange)} px',
+    if (move.appeared > 0) '${_appearedWord.of(context)} ${move.appeared}',
+    if (move.left > 0) '${_leftWord.of(context)} ${move.left}',
+  ].join(', ');
+
+  /// Stores the component's boxes and the stage's layers, flips the
+  /// trigger, and watches the frames that follow.
+  void _fire() {
+    final watch = _MotionWatch(
+      before: _componentBoxes(),
+      painted: _painted(),
+      sample: ++_sample,
+    );
+    _motion.value = null;
+    setState(() => _triggered = !_triggered);
+    _watchFrames(watch);
+  }
+
+  /// Reads the boxes and the layers once the next frame ended. The first
+  /// frame in which either differs from the frame before prints at once; the
+  /// watch then counts the frames that keep changing them and prints the
+  /// settled total, until both stay as they were for [_settleSpan] or
+  /// [_motionWindow] has passed in either phase. A newer firing ends the
+  /// watch of an older one.
+  void _watchFrames(_MotionWatch watch) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || watch.sample != _sample) return;
+      final now = WidgetsBinding.instance.currentSystemFrameTimeStamp;
+      final before = watch.before;
+      final after = _componentBoxes();
+      if (before == null || after == null) {
+        _motion.value = const _Motion.unmeasured();
+        return;
+      }
+      final moved = !_Move.across(watch.last ?? before, after).isNone;
+      final painted = _painted();
+      final repainted = !listEquals(painted, watch.painted);
+      watch.since ??= now;
+      if (watch.isStill && (moved || repainted)) watch.since = now;
+      if (moved) {
+        watch.frames++;
+        watch.last = after;
+        watch.first ??= _Move.across(before, after);
+      }
+      if (repainted) {
+        watch.repaints++;
+        watch.painted = painted;
+      }
+      final quietSince = moved || repainted || watch.isStill
+          ? null
+          : watch.quietSince ?? now;
+      watch.quietSince = quietSince;
+      final settled = quietSince != null && now - quietSince >= _settleSpan;
+      final isOver = settled || now - watch.since! >= _motionWindow;
+      if (moved || repainted || isOver) _motion.value = _motionOf(watch);
+      if (!isOver) _watchFrames(watch);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  _Motion _motionOf(_MotionWatch watch) {
+    final last = watch.last;
+    return _Motion(
+      first: watch.first ?? _Move.none,
+      frames: watch.frames,
+      total: last == null ? _Move.none : _Move.across(watch.before!, last),
+      repaints: watch.repaints,
+    );
+  }
+
+  /// What the stage's layers drew last; empty before the stage painted.
+  List<Object?> _painted() =>
+      switch (_paintKey.currentContext?.findRenderObject()) {
+        final _RenderPaintWatch watch => watch.painted(),
+        _ => const [],
+      };
+
+  /// The component's own painted boxes and the boxes of the overlay entries
+  /// it opened, each with its rect in the stage's coordinates; null before
+  /// the component has a box.
+  Map<RenderBox, Rect>? _componentBoxes() {
+    final stage = _stageKey.currentContext?.findRenderObject();
+    final root = _componentKey.currentContext?.findRenderObject();
+    if (stage is! RenderBox || root is! RenderBox) return null;
+    if (!stage.attached || !root.attached || !root.hasSize) return null;
+    return {
+      for (final box in [
+        root,
+        ..._descendantBoxes(root),
+        ..._openedBoxes(root, stage),
+      ])
+        box: MatrixUtils.transformRect(
+          box.getTransformTo(stage),
+          Offset.zero & box.size,
+        ),
+    };
+  }
+
+  /// The boxes of every overlay entry of the stage other than the one that
+  /// holds [root], leaving out a box that covers the whole stage, which only
+  /// lays its entry out.
+  Iterable<RenderBox> _openedBoxes(RenderBox root, RenderBox stage) sync* {
+    final overlay = _componentKey.currentContext
+        ?.findAncestorStateOfType<OverlayState>();
+    final entries = <RenderObject>[];
+    overlay?.context.findRenderObject()?.visitChildren(entries.add);
+    for (final entry in entries) {
+      if (entry is! RenderBox || !entry.hasSize || _holds(entry, root)) {
+        continue;
+      }
+      for (final box in [entry, ..._descendantBoxes(entry)]) {
+        if (box.size.width < stage.size.width ||
+            box.size.height < stage.size.height) {
+          yield box;
+        }
+      }
+    }
+  }
+
+  bool _holds(RenderObject ancestor, RenderObject node) {
+    for (RenderObject? n = node; n != null; n = n.parent) {
+      if (identical(n, ancestor)) return true;
+    }
+    return false;
+  }
+}
+
+/// [child] on a layer of its own, so the Reduced motion readout can tell the
+/// frames in which anything under it drew anew, with no semantics walk.
+class _PaintWatch extends SingleChildRenderObjectWidget {
+  const _PaintWatch({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPaintWatch();
+}
+
+class _RenderPaintWatch extends RenderProxyBox {
+  @override
+  bool get isRepaintBoundary => true;
+
+  /// The layers under this box in paint order, each by identity, since a
+  /// repaint records new picture layers, with the offset, opacity, and
+  /// transform a layer can change in place without a repaint.
+  List<Object?> painted() {
+    final painted = <Object?>[];
+    void visit(Layer? first) {
+      for (var layer = first; layer != null; layer = layer.nextSibling) {
+        painted.add(layer);
+        if (layer is OffsetLayer) painted.add(layer.offset);
+        if (layer is OpacityLayer) painted.add(layer.alpha);
+        if (layer is TransformLayer) painted.add(layer.transform);
+        if (layer is ContainerLayer) visit(layer.firstChild);
+      }
+    }
+
+    final root = layer;
+    if (root is ContainerLayer) visit(root.firstChild);
+    return painted;
+  }
+}
+
+String _px(double value) {
+  final tenths = (value * 10).round() / 10;
+  return tenths == tenths.roundToDouble()
+      ? '${tenths.round()}'
+      : tenths.toStringAsFixed(1);
+}
+
+/// The component once per state with high contrast on, each under its name
+/// and the cue that tells it apart without color.
+class _HighContrastScene extends StatelessWidget {
+  const _HighContrastScene({required this.component, required this.states});
+
+  final WidgetBuilder component;
+  final List<AccessibilityState> states;
+
+  @override
+  Widget build(BuildContext context) {
+    if (states.isEmpty) {
+      return _SideBySide(
+        children: [
+          ColumnLayout(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            gap: _labelGap,
+            children: [
+              _Stage(highContrast: true, builder: component),
+              Text(_noStates.of(context)),
+            ],
+          ),
+        ],
+      );
+    }
+    return _SideBySide(
+      children: [
+        for (final state in states)
+          _Labeled(
+            label: '${state.name.of(context)} · ${state.cue.of(context)}',
+            child: _Stage(highContrast: true, builder: state.build),
+          ),
+      ],
+    );
+  }
+}
+
+/// The component once per bundled theme and mode of the toolbar's list, or
+/// in the ambient theme alone when no list is above.
+class _EveryThemeScene extends StatelessWidget {
+  const _EveryThemeScene({required this.component});
+
+  final WidgetBuilder component;
+
+  @override
+  Widget build(BuildContext context) {
+    final themes = CatalogThemesScope.maybeOf(context);
+    if (themes == null || themes.isEmpty) {
+      return _SideBySide(
+        children: [
+          _Labeled(
+            label: _currentTheme.of(context),
+            child: _Stage(builder: component),
+          ),
+        ],
+      );
+    }
+    return _SideBySide(
+      children: [
+        for (final MapEntry(:key, :value) in themes.entries)
+          _Labeled(
+            label: key,
+            child: _Stage(
+              themes: value.themes,
+              themeMode: value.mode,
+              readout: _Readout.ratios,
+              builder: component,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Stages in a row that wraps, so a narrow window stacks them.
+class _SideBySide extends StatelessWidget {
+  const _SideBySide({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => WrapLayout(
+    scroll: const Scroll(),
+    gap: _sceneGap,
+    runGap: _sceneGap,
+    children: children,
+  );
+}
+
+/// A label above the stage it names.
+class _Labeled extends StatelessWidget {
+  const _Labeled({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: _labelGap,
+    children: [Text(label), child],
+  );
+}
+
+/// [builder] on a bounded stage, under its own window size, [textScaler],
+/// [textDirection], theme, and [highContrast], in an [Overlay] of its own so
+/// a notice the component opens draws inside the stage. The stage has no
+/// `Navigator`, so a route draws outside it.
+///
+/// Each setting falls back to the ambient value. With [markOverflow], a mark
+/// outlines each text and each flex that overflows. With a [readout], the
+/// stage's measured values print under it and its marks paint above it.
+/// [stageKey] sits on the stage's box when no [readout] owns that key.
+class _Stage extends StatelessWidget {
+  const _Stage({
+    this.textScaler,
+    this.textDirection,
+    this.themes,
+    this.themeMode,
+    this.highContrast = false,
+    this.markOverflow = false,
+    this.readout,
+    this.stageKey,
+    required this.builder,
+  });
+
+  final TextScaler? textScaler;
+  final TextDirection? textDirection;
+  final StratumThemeSet? themes;
+  final ThemeMode? themeMode;
+  final bool highContrast;
+  final bool markOverflow;
+  final _Readout? readout;
+  final Key? stageKey;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final readout = this.readout;
+    return readout == null
+        ? _frame(context, null)
+        : _MeasuredStage(readout: readout, frame: _frame);
+  }
+
+  Widget _frame(BuildContext context, _StageParts? parts) {
+    final marksOf = parts?.marksOf ?? (markOverflow ? _overflowMarks : null);
+    final focus = parts?.focus;
+    final overlay = Overlay.wrap(
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Builder(builder: builder),
+      ),
+    );
+    final stage = MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        size: _stageSize,
+        textScaler: textScaler ?? MediaQuery.textScalerOf(context),
+        highContrast: highContrast || MediaQuery.highContrastOf(context),
+      ),
+      child: WindowSizeScope(
+        child: _StageTheme(
+          themes: themes,
+          themeMode: themeMode,
+          highContrast: highContrast,
+          child: Directionality(
+            textDirection: textDirection ?? Directionality.of(context),
+            child: focus == null
+                ? overlay
+                : FocusScope(
+                    node: focus.scope,
+                    child: FocusTraversalGroup(
+                      policy: focus.policy,
+                      child: overlay,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+    final marked = marksOf == null
+        ? stage
+        : _MarkLayer(
+            marksOf: marksOf,
+            palette: _MarkPalette(context),
+            child: stage,
+          );
+    final badges = parts?.badges ?? const <_Badge>[];
+    return ContainerLayout(
+      fit: BoxFit.contain,
+      style: WidgetStyle(
+        width: _stageSize.width,
+        height: _stageSize.height,
+        clipBehavior: Clip.hardEdge,
+      ),
+      child: SizedBox.fromSize(
+        key: parts?.stageKey ?? stageKey,
+        size: _stageSize,
+        child: parts == null
+            ? marked
+            : _BadgeLayer(
+                badges: badges,
+                color: _MarkPalette(context).outline,
+                child: marked,
+              ),
+      ),
+    );
+  }
+}
+
+/// A [StratumThemeApplication] of the stage's own [themes] and [themeMode], else of
+/// the ambient application's, inside the stage, so
+/// the Material theme resolves under the stage's window size and text scale.
+/// The stage paints the active background and default text style itself, as
+/// the toolbar's theme setting does for the page. Without an application
+/// above or a theme set given, the stage has none either.
+class _StageTheme extends StatelessWidget {
+  const _StageTheme({
+    required this.themes,
+    required this.themeMode,
+    required this.highContrast,
+    required this.child,
+  });
+
+  final StratumThemeSet? themes;
+  final ThemeMode? themeMode;
+
+  /// Whether the stage forces the high-contrast data, whatever the toolbar's
+  /// own high-contrast setting says.
+  final bool highContrast;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final outer = context
+        .dependOnInheritedWidgetOfExactType<StratumThemeApplication>();
+    final set = themes ?? outer?.themes;
+    if (set == null) return child;
+    return StratumThemeApplication(
+      themes: set,
+      themeMode: themeMode ?? outer?.themeMode ?? ThemeMode.system,
+      highContrast: highContrast
+          ? StratumHighContrastMode.on
+          : outer?.highContrast ?? StratumHighContrastMode.system,
+      child: Builder(
+        builder: (context) => ContainerLayout(
+          style: WidgetStyle(
+            backgroundColor: StratumThemeApplication.of(context)
+                .color
+                .background
+                .defaults
+                .normal,
+          ),
+          child: DefaultTextStyle(
+            style: Theme.of(context).textTheme.bodyMedium!,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a [_Mark] says; the layer colors it from the theme at paint time, so
+/// a theme change recolors marks with no new measure.
+enum _MarkKind { negative, warning, outline }
+
+/// One outline a [_MarkLayer] paints over the component.
+@immutable
+class _Mark {
+  const _Mark({required this.rect, required this.kind});
+
+  final Rect rect;
+  final _MarkKind kind;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Mark && other.rect == rect && other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(rect, kind);
+}
+
+/// Finds the marks to paint over [layer], in the layer's own coordinates.
+typedef _MarksOf = List<_Mark> Function(RenderBox layer);
+
+/// [child] with the marks [marksOf] finds painted above it in the colors of
+/// [palette], found again at every paint, so they follow whatever the
+/// component lays out last.
+///
+/// The layer takes the child's size and passes pointers and semantics
+/// through, so the marks change neither layout, hit testing, nor the
+/// semantics tree.
+class _MarkLayer extends SingleChildRenderObjectWidget {
+  const _MarkLayer({
+    required this.marksOf,
+    required this.palette,
+    required Widget super.child,
+  }) : super(key: accessibilityMarksKey);
+
+  final _MarksOf marksOf;
+  final _MarkPalette palette;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMarkLayer(marksOf, palette);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMarkLayer renderObject) {
+    renderObject
+      ..marksOf = marksOf
+      ..palette = palette;
+  }
+}
+
+class _RenderMarkLayer extends RenderProxyBox {
+  _RenderMarkLayer(this._marksOf, this._palette);
+
+  _MarksOf _marksOf;
+  _MarkPalette _palette;
+
+  set marksOf(_MarksOf value) {
+    if (_marksOf == value) return;
+    _marksOf = value;
+    markNeedsPaint();
+  }
+
+  set palette(_MarkPalette value) {
+    if (_palette == value) return;
+    _palette = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    for (final mark in _marksOf(this)) {
+      context.canvas.drawRect(
+        mark.rect.shift(offset),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _markStrokeWidth
+          ..color = _palette.of(mark.kind),
+      );
+    }
+  }
+}
+
+/// The focus scope of a stage that numbers its focus stops, the policy that
+/// moves Tab among them, and the way back out on Escape.
+class _StageFocus {
+  /// Skips traversal until [hasStops] turns true, so Tab from outside passes
+  /// over a stage with no stop instead of landing on the empty scope.
+  late final scope = FocusScopeNode(
+    debugLabel: 'accessibility stage',
+    onKeyEvent: _onKey,
+    skipTraversal: true,
+  );
+
+  set hasStops(bool value) => scope.skipTraversal = !value;
+  final policy = _StagePolicy();
+  var _entered = false;
+  FocusNode? _outside;
+
+  void dispose() => scope.dispose();
+
+  /// Puts focus on the scope once, so the first Tab lands on its first stop
+  /// and Tab stays inside the stage, and keeps the node that held focus
+  /// before, for Escape to hand focus back to.
+  void enter() {
+    if (_entered) return;
+    _entered = true;
+    _outside = FocusManager.instance.primaryFocus;
+    scope.requestScopeFocus();
+  }
+
+  /// Escape that no stop inside handled hands focus back out of the stage.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !scope.hasFocus) {
+      return KeyEventResult.ignored;
+    }
+    _leave();
+    return KeyEventResult.handled;
+  }
+
+  /// Focuses the node that held focus before the stage took it, when it is
+  /// still mounted and outside the stage; else moves focus to the scope
+  /// around the stage.
+  void _leave() {
+    final outside = _outside;
+    final isBack =
+        outside != null &&
+        (outside.context?.mounted ?? false) &&
+        outside.canRequestFocus &&
+        !scope.ancestors.contains(outside) &&
+        !outside.ancestors.contains(scope);
+    if (isBack) {
+      outside.requestFocus();
+    } else {
+      scope.unfocus();
+    }
+  }
+}
+
+/// The stage's Tab policy, which also lists the stage's stops in the order
+/// Tab visits them.
+class _StagePolicy extends ReadingOrderTraversalPolicy {
+  /// The stops of [scope] in the order Tab visits them, as Flutter's Tab
+  /// sorts them: the stops of each [FocusTraversalGroup] by that group's
+  /// own policy, nested as the groups nest, and the stops of a nested scope
+  /// in place of the scope. A nested scope that keeps Tab inside itself ends
+  /// the order, since Tab never reaches a stop past it. [groups] maps the
+  /// focus node of each group under [scope] to its policy; [fallback] sorts
+  /// the stops in no group.
+  List<FocusNode> tabOrder(
+    FocusScopeNode scope,
+    Map<FocusNode, FocusTraversalPolicy> groups, {
+    required FocusTraversalPolicy fallback,
+  }) {
+    final order = <FocusNode>[];
+    _visitScope(scope, groups, fallback, order);
+    return order;
+  }
+
+  /// Adds the stops of [scope] to [order] in Tab order; true when Tab, once
+  /// inside [scope], never leaves it.
+  bool _visitScope(
+    FocusScopeNode scope,
+    Map<FocusNode, FocusTraversalPolicy> groups,
+    FocusTraversalPolicy fallback,
+    List<FocusNode> order,
+  ) {
+    final members = <FocusNode?, List<FocusNode>>{};
+    for (final node in _ownDescendants(scope)) {
+      if (groups.containsKey(node) ||
+          (node.canRequestFocus && !node.skipTraversal)) {
+        (members[_groupOf(node, scope, groups)] ??= []).add(node);
+      }
+    }
+    bool visit(FocusNode? group) {
+      final policy = group == null ? fallback : groups[group]!;
+      for (final node in policy.sortDescendants(members[group] ?? [], scope)) {
+        if (groups.containsKey(node)) {
+          if (visit(node)) return true;
+        } else if (node is FocusScopeNode) {
+          if (_visitNested(node, groups, policy, order)) return true;
+        } else {
+          order.add(node);
+        }
+      }
+      return false;
+    }
+
+    return visit(null);
+  }
+
+  /// Adds the stops of the nested [scope], or the scope itself when it has
+  /// none, to [order]; true when Tab stays inside it: its edge behavior keeps
+  /// Tab in, or a scope nested in it does.
+  bool _visitNested(
+    FocusScopeNode scope,
+    Map<FocusNode, FocusTraversalPolicy> groups,
+    FocusTraversalPolicy fallback,
+    List<FocusNode> order,
+  ) {
+    final start = order.length;
+    final holdsInside = _visitScope(scope, groups, fallback, order);
+    if (order.length == start) order.add(scope);
+    return holdsInside ||
+        scope.traversalEdgeBehavior != TraversalEdgeBehavior.parentScope;
+  }
+
+  /// The nearest group node above [node] inside [scope], else null.
+  FocusNode? _groupOf(
+    FocusNode node,
+    FocusScopeNode scope,
+    Map<FocusNode, FocusTraversalPolicy> groups,
+  ) {
+    for (var n = node.parent; n != null && n != scope; n = n.parent) {
+      if (groups.containsKey(n)) return n;
+    }
+    return null;
+  }
+
+  /// The nodes under [node], leaving out what sits inside a nested scope.
+  Iterable<FocusNode> _ownDescendants(FocusNode node) sync* {
+    for (final child in node.children) {
+      yield child;
+      if (child is! FocusScopeNode) yield* _ownDescendants(child);
+    }
+  }
+}
+
+/// What a [_MeasuredStage] hands the frame it draws.
+class _StageParts {
+  const _StageParts({
+    required this.marksOf,
+    required this.stageKey,
+    required this.badges,
+    required this.focus,
+  });
+
+  final _MarksOf marksOf;
+  final Key stageKey;
+  final List<_Badge> badges;
+
+  /// Set when the stage keeps Tab inside itself and numbers its stops.
+  final _StageFocus? focus;
+}
+
+/// A focus stop and where it sits in the stage's coordinates.
+@immutable
+class _SeenStop {
+  const _SeenStop({required this.node, required this.rect});
+
+  final FocusNode node;
+  final Rect rect;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SeenStop && other.node == node && other.rect == rect;
+
+  @override
+  int get hashCode => Object.hash(node, rect);
+}
+
+/// The number of one focus stop, drawn at [at] in the stage's coordinates,
+/// above the stop when [above] and inside its top-left corner otherwise.
+@immutable
+class _Badge {
+  const _Badge({required this.at, required this.number, required this.above});
+
+  final Offset at;
+  final int number;
+  final bool above;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Badge &&
+      other.at == at &&
+      other.number == number &&
+      other.above == above;
+
+  @override
+  int get hashCode => Object.hash(at, number, above);
+}
+
+/// [child] with each [badges] number drawn above it, in an ink that reads on
+/// [color]. A stop with room above it gets its number there, outside the stop,
+/// so the number hides nothing of the stop's own look.
+///
+/// A number takes no pointer and no semantics node, and the stack takes the
+/// child's size, so the numbers change neither layout, hit testing, nor the
+/// semantics tree. The stack stays in place with no badge, so the component
+/// under it keeps its State when the first stops appear.
+class _BadgeLayer extends StatelessWidget {
+  const _BadgeLayer({
+    required this.badges,
+    required this.color,
+    required this.child,
+  });
+
+  final List<_Badge> badges;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = color.computeLuminance() > _darkInkAbove
+        ? _badgeDarkInk
+        : _badgeLightInk;
+    final base = Theme.of(context).textTheme.labelSmall ?? const TextStyle();
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        for (final badge in badges)
+          Positioned(
+            left: badge.at.dx,
+            top: badge.at.dy,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: FractionalTranslation(
+                  translation: Offset(0, badge.above ? -1 : 0),
+                  child: ContainerLayout(
+                    style: WidgetStyle(
+                      backgroundColor: color,
+                      padding: _badgePadding,
+                    ),
+                    child: Text(
+                      '${badge.number}',
+                      textScaler: TextScaler.noScaling,
+                      style: base.copyWith(color: ink),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The marks of [layer]'s subtree that overflow: each text that exceeds its
+/// lines or, with no wrap, its width, and each flex whose children run past
+/// its own size on the main axis.
+List<_Mark> _overflowMarks(RenderBox layer) => [
+  for (final box in _descendantBoxes(layer))
+    if (switch (box) {
+      RenderParagraph() => _textOverflows(box),
+      RenderFlex() => _runsPastMainAxis(box),
+      _ => false,
+    })
+      _Mark(
+        rect: MatrixUtils.transformRect(
+          box.getTransformTo(layer),
+          Offset.zero & box.size,
+        ),
+        kind: _MarkKind.negative,
+      ),
+];
+
+bool _textOverflows(RenderParagraph paragraph) =>
+    paragraph.didExceedMaxLines ||
+    (!paragraph.softWrap &&
+        paragraph.getMaxIntrinsicWidth(double.infinity) >
+            paragraph.size.width + _overflowTolerance);
+
+/// The painted boxes below [root], in no order.
+Iterable<RenderBox> _descendantBoxes(RenderObject root) sync* {
+  final pending = [..._paintedChildren(root)];
+  while (pending.isNotEmpty) {
+    final node = pending.removeLast();
+    if (node is RenderBox && node.hasSize) yield node;
+    pending.addAll(_paintedChildren(node));
+  }
+}
+
+/// The children [node] paints: none of an offstage box, the shown child of
+/// an indexed stack, the slivers a viewport shows, and the children of a
+/// sliver list inside its paint extent; every child otherwise.
+List<RenderObject> _paintedChildren(RenderObject node) {
+  if (node is RenderOffstage && node.offstage) return const [];
+  final children = <RenderObject>[];
+  node.visitChildren(children.add);
+  return switch (node) {
+    RenderIndexedStack(:final index) => [
+      if (index != null && index < children.length) children[index],
+    ],
+    RenderSliverMultiBoxAdaptor() => [
+      for (
+        var child = node.firstChild;
+        child != null;
+        child = node.childAfter(child)
+      )
+        if (child.hasSize && _paintsInSliver(node, child)) child,
+    ],
+    _ => [
+      for (final child in children)
+        if (child is! RenderSliver || (child.geometry?.visible ?? false)) child,
+    ],
+  };
+}
+
+/// Whether [child] lies in [sliver]'s paint extent, as the sliver's own
+/// paint decides.
+bool _paintsInSliver(RenderSliverMultiBoxAdaptor sliver, RenderBox child) {
+  final from = sliver.childMainAxisPosition(child);
+  final extent = sliver.constraints.axis == Axis.horizontal
+      ? child.size.width
+      : child.size.height;
+  return from < sliver.constraints.remainingPaintExtent && from + extent > 0;
+}
+
+bool _runsPastMainAxis(RenderFlex flex) {
+  final horizontal = flex.direction == Axis.horizontal;
+  final extent = horizontal ? flex.size.width : flex.size.height;
+  var start = 0.0;
+  var end = 0.0;
+  for (
+    var child = flex.firstChild;
+    child != null;
+    child = (child.parentData! as FlexParentData).nextSibling
+  ) {
+    final offset = (child.parentData! as FlexParentData).offset;
+    final from = horizontal ? offset.dx : offset.dy;
+    final size = horizontal ? child.size.width : child.size.height;
+    start = math.min(start, from);
+    end = math.max(end, from + size);
+  }
+  return start < -_overflowTolerance || end > extent + _overflowTolerance;
+}
+
+const _snippetLength = 24;
+const _ratioDigits = 2;
+const _fallbackNegative = Color(0xFFD32F2F);
+const _fallbackWarning = Color(0xFFFFA000);
+const _fallbackOutline = Color(0xFF1976D2);
+
+const _noText = SampleText(
+  th: 'ส่วนประกอบนี้ไม่แสดงข้อความ',
+  en: 'This component draws no text',
+);
+const _backgroundNotSolid = SampleText(
+  th: 'พื้นหลังไม่ใช่สีเรียบ',
+  en: 'Background not solid',
+);
+const _noTargets = SampleText(
+  th: 'ไม่มีเป้าหมายที่แตะได้',
+  en: 'No tap targets',
+);
+const _noNodes = SampleText(th: 'ไม่มีโหนดความหมาย', en: 'No semantics nodes');
+const _noFocusStops = SampleText(th: 'ไม่มีจุดโฟกัส', en: 'No focus stops');
+const _roleHeader = SampleText(th: 'บทบาท', en: 'Role');
+const _labelHeader = SampleText(th: 'ป้ายกำกับ', en: 'Label');
+const _valueHeader = SampleText(th: 'ค่า', en: 'Value');
+const _stateHeader = SampleText(th: 'สถานะ', en: 'State');
+
+const _roleButton = SampleText(th: 'ปุ่ม', en: 'button');
+const _roleLink = SampleText(th: 'ลิงก์', en: 'link');
+const _roleTextField = SampleText(th: 'ช่องข้อความ', en: 'text field');
+const _roleSlider = SampleText(th: 'แถบเลื่อน', en: 'slider');
+const _roleHeading = SampleText(th: 'หัวข้อ', en: 'heading');
+const _roleImage = SampleText(th: 'รูปภาพ', en: 'image');
+const _roleCheckbox = SampleText(th: 'ช่องกาเครื่องหมาย', en: 'checkbox');
+const _roleRadio = SampleText(th: 'ปุ่มตัวเลือก', en: 'radio');
+const _roleSwitch = SampleText(th: 'สวิตช์', en: 'switch');
+
+const _stateDisabled = SampleText(th: 'ปิดใช้งาน', en: 'disabled');
+const _stateSelected = SampleText(th: 'เลือกอยู่', en: 'selected');
+const _stateChecked = SampleText(th: 'ติ๊กแล้ว', en: 'checked');
+const _stateUnchecked = SampleText(th: 'ยังไม่ติ๊ก', en: 'unchecked');
+const _stateMixed = SampleText(th: 'ติ๊กบางส่วน', en: 'mixed');
+const _stateOn = SampleText(th: 'เปิด', en: 'on');
+const _stateOff = SampleText(th: 'ปิด', en: 'off');
+const _stateExpanded = SampleText(th: 'ขยายอยู่', en: 'expanded');
+const _stateCollapsed = SampleText(th: 'ย่ออยู่', en: 'collapsed');
+const _stateFocused = SampleText(th: 'โฟกัสอยู่', en: 'focused');
+const _stateRequired = SampleText(th: 'จำเป็น', en: 'required');
+const _stateReadOnly = SampleText(th: 'อ่านอย่างเดียว', en: 'read only');
+
+/// What a stage measures and prints beside its component.
+enum _Readout {
+  ratios,
+  contrastAndLabels,
+  targetSize,
+  screenReader,
+  focusOrder;
+
+  bool get isRenderDerived => this == ratios || this == contrastAndLabels;
+
+  /// Whether the readout follows the focus stops of the stage, which move
+  /// with layout and with the focus tree.
+  bool get followsFocus => this == focusOrder;
+
+  bool get needsSemantics =>
+      this == contrastAndLabels || this == targetSize || this == screenReader;
+}
+
+/// The hit size a target needs: [minimum] everywhere, and the platform's own
+/// guideline above it.
+abstract final class _TargetFloor {
+  static const minimum = Size(24, 24);
+
+  static Size platform(TargetPlatform platform) => switch (platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => const Size(44, 44),
+    _ => const Size(48, 48),
+  };
+
+  static bool isBelow(Size size, Size floor) =>
+      size.width < floor.width || size.height < floor.height;
+}
+
+/// The mark colors of the active theme, or fixed ones with no theme above.
+class _MarkPalette {
+  _MarkPalette(BuildContext context)
+    : _border = StratumThemeApplication.maybeOf(context)?.color.border.color;
+
+  final StratumColorBorderColorTokens? _border;
+
+  Color get negative => _border?.negative ?? _fallbackNegative;
+  Color get warning => _border?.warning ?? _fallbackWarning;
+  Color get outline => _border?.brand ?? _fallbackOutline;
+
+  Color of(_MarkKind kind) => switch (kind) {
+    _MarkKind.negative => negative,
+    _MarkKind.warning => warning,
+    _MarkKind.outline => outline,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MarkPalette && other._border == _border;
+
+  @override
+  int get hashCode => _border.hashCode;
+}
+
+/// One cell of a readout row: a text of its own or labels read in the
+/// toolbar's language.
+@immutable
+class _Cell {
+  const _Cell.text(String this.value) : labels = const [];
+  const _Cell.labels(this.labels) : value = null;
+
+  final String? value;
+  final List<SampleText> labels;
+
+  String of(BuildContext context) =>
+      value ?? labels.map((label) => label.of(context)).join(', ');
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Cell &&
+      other.value == value &&
+      listEquals(other.labels, labels);
+
+  @override
+  int get hashCode => Object.hash(value, Object.hashAll(labels));
+}
+
+@immutable
+class _Row {
+  const _Row(this.cells);
+
+  final List<_Cell> cells;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Row && listEquals(other.cells, cells);
+
+  @override
+  int get hashCode => Object.hashAll(cells);
+}
+
+/// Holds a semantics handle while a scenario is mounted, so the semantics
+/// tree exists although the catalog runs with it off, and reads that tree.
+class _SemanticsWalk {
+  _SemanticsWalk() : _handle = SemanticsBinding.instance.ensureSemantics();
+
+  final SemanticsHandle _handle;
+
+  void dispose() => _handle.dispose();
+
+  /// The nodes of the semantics tree of [box]'s own view whose center lies
+  /// in [box], in one pass over the tree. A node merged into its parent is
+  /// left out, since a screen reader reads the parent alone.
+  List<_SeenNode> nodesIn(RenderBox box) {
+    _semanticsWalks++;
+    final root = box.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root == null) return const [];
+    final area = _globalRect(box);
+    final found = <_SeenNode>[];
+    void visit(SemanticsNode node, Matrix4 parent) {
+      final transform = node.transform;
+      final matrix = transform == null ? parent : parent.multiplied(transform);
+      final rect = MatrixUtils.transformRect(matrix, node.rect);
+      if (!node.isMergedIntoParent &&
+          !node.isInvisible &&
+          area.contains(rect.center)) {
+        found.add(_SeenNode(data: node.getSemanticsData(), rect: rect));
+      }
+      node.visitChildren((child) {
+        visit(child, matrix);
+        return true;
+      });
+    }
+
+    visit(root, Matrix4.identity());
+    return found;
+  }
+}
+
+var _semanticsWalks = 0;
+
+/// How many times the semantics tree was walked since the process began.
+@visibleForTesting
+int get accessibilitySemanticsWalks => _semanticsWalks;
+
+var _focusSorts = 0;
+
+/// How many times the focus stops of a stage were sorted since the process
+/// began.
+@visibleForTesting
+int get accessibilityFocusSorts => _focusSorts;
+
+/// A semantics node read once, with its rect in the coordinates of the view.
+class _SeenNode {
+  const _SeenNode({required this.data, required this.rect});
+
+  final SemanticsData data;
+  final Rect rect;
+}
+
+Rect _globalRect(RenderBox box) =>
+    MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// A tap or key target found in the semantics tree, in the stage's own
+/// logical px.
+class _Target {
+  const _Target({required this.label, required this.rect});
+
+  final String label;
+  final Rect rect;
+
+  /// The size the readout prints, so a mark and its line always agree.
+  Size get printedSize =>
+      Size(rect.width.roundToDouble(), rect.height.roundToDouble());
+}
+
+/// A stage with its measured values printed under it, and its marks painted
+/// above it by a [_MarkLayer] from the last measure.
+///
+/// One post-frame measure reads what the readout needs, queued once per
+/// frame from three sources: the first build, the view's semantics owner
+/// whenever the semantics tree changes, and the layer's paint for a readout
+/// drawn from the render tree. A paint-only loop therefore walks no
+/// semantics tree.
+class _MeasuredStage extends StatefulWidget {
+  const _MeasuredStage({required this.readout, required this.frame});
+
+  final _Readout readout;
+
+  /// Builds the stage from the [_StageParts] the measure keeps current.
+  final Widget Function(BuildContext context, _StageParts parts) frame;
+
+  @override
+  State<_MeasuredStage> createState() => _MeasuredStageState();
+}
+
+class _MeasuredStageState extends State<_MeasuredStage> {
+  final _stageKey = GlobalKey();
+  _SemanticsWalk? _walk;
+  SemanticsOwner? _owner;
+  List<_Row> _rows = const [];
+  List<_Mark> _marks = const [];
+  List<_Badge> _badges = const [];
+  _StageFocus? _focus;
+  List<_SeenStop>? _seenStops;
+  late Color _canvas;
+  var _semanticsDirty = true;
+  var _renderDirty = true;
+  var _queued = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _walk = _newWalk();
+    _attachFocus();
+    _queue();
+  }
+
+  @override
+  void didUpdateWidget(_MeasuredStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.readout == widget.readout) return;
+    _unsubscribe();
+    _walk?.dispose();
+    _walk = _newWalk();
+    _detachFocus();
+    _attachFocus();
+    _rows = const [];
+    _marks = const [];
+    _badges = const [];
+    _repaintLayer();
+    _queue(semantics: true, render: true);
+  }
+
+  @override
+  void dispose() {
+    _unsubscribe();
+    _walk?.dispose();
+    _detachFocus();
+    super.dispose();
+  }
+
+  _SemanticsWalk? _newWalk() =>
+      widget.readout.needsSemantics ? _SemanticsWalk() : null;
+
+  void _attachFocus() {
+    if (!widget.readout.followsFocus) return;
+    _focus = _StageFocus();
+    _seenStops = null;
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  void _detachFocus() {
+    final focus = _focus;
+    if (focus == null) return;
+    FocusManager.instance.removeListener(_onFocus);
+    focus.dispose();
+    _focus = null;
+  }
+
+  /// The focus tree changed, which no frame may follow: asks for one so the
+  /// measure runs, and forgets the seen stops so it sorts them again, since
+  /// a roving group's place in Tab order follows its last-focused stop.
+  void _onFocus() {
+    _seenStops = null;
+    _queue(render: true);
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _canvas = Theme.of(context).canvasColor;
+    return ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: _labelGap,
+      children: [
+        widget.frame(
+          context,
+          _StageParts(
+            marksOf: _marksOf,
+            stageKey: _stageKey,
+            badges: _badges,
+            focus: _focus,
+          ),
+        ),
+        SizedBox(
+          width: _stageSize.width,
+          child: _ReadoutTable(rows: _rows),
+        ),
+      ],
+    );
+  }
+
+  /// Asks for one measure after this frame. The semantics owner's listener
+  /// and the layer's paint only call this: neither may rebuild or repaint at
+  /// that point, since no frame is scheduled from there.
+  void _queue({bool semantics = false, bool render = false}) {
+    _semanticsDirty |= semantics;
+    _renderDirty |= render;
+    if (_queued) return;
+    _queued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _queued = false;
+      _measure();
+    });
+  }
+
+  void _subscribe(RenderBox stage) {
+    final owner = stage.owner?.semanticsOwner;
+    if (identical(owner, _owner)) return;
+    _unsubscribe();
+    _owner = owner?..addListener(_onSemantics);
+  }
+
+  void _unsubscribe() {
+    _owner?.removeListener(_onSemantics);
+    _owner = null;
+  }
+
+  void _onSemantics() => _queue(semantics: true);
+
+  void _repaintLayer() => _stageKey.currentContext
+      ?.findRenderObject()
+      ?.visitChildren((layer) => layer.markNeedsPaint());
+
+  void _measure() {
+    final stage = mounted ? _stageKey.currentContext?.findRenderObject() : null;
+    if (stage is! RenderBox || !stage.attached || !stage.hasSize) return;
+    var rows = _rows;
+    var marks = _marks;
+    var badges = _badges;
+    if (_renderDirty && widget.readout.isRenderDerived) {
+      rows = _ratioRows(stage, _canvas, _widgetFacts());
+    }
+    if (_renderDirty && widget.readout.followsFocus) {
+      final seen = _seenStopsIn(stage);
+      _focus?.hasStops = seen.isNotEmpty;
+      if (seen.isNotEmpty) _focus?.enter();
+      if (!listEquals(seen, _seenStops)) {
+        _seenStops = seen;
+        final stops = _inTabOrder(seen);
+        rows = stops.isEmpty ? _noFocusStopRows : const [];
+        badges = [
+          for (final (index, stop) in stops.indexed)
+            _Badge(
+              at: stop.topLeft,
+              number: index + 1,
+              above: _hasRoomAbove(stop, stops),
+            ),
+        ];
+      }
+    }
+    final walk = _walk;
+    if (_semanticsDirty && walk != null) {
+      _subscribe(stage);
+      final nodes = walk.nodesIn(stage);
+      final toStage = Matrix4.tryInvert(stage.getTransformTo(null));
+      final targets = toStage == null
+          ? const <_Target>[]
+          : _targetsOf(nodes, toStage);
+      switch (widget.readout) {
+        case _Readout.contrastAndLabels:
+          marks = _unlabeledMarks(targets);
+        case _Readout.targetSize:
+          rows = _targetRows(targets);
+          marks = _targetMarks(targets);
+        case _Readout.screenReader:
+          rows = _nodeRows(nodes);
+        case _Readout.ratios || _Readout.focusOrder:
+          break;
+      }
+    }
+    _renderDirty = false;
+    _semanticsDirty = false;
+    if (!listEquals(rows, _rows) || !listEquals(badges, _badges)) {
+      setState(() {
+        _rows = rows;
+        _badges = badges;
+      });
+    }
+    if (!listEquals(marks, _marks)) {
+      _marks = marks;
+      _repaintLayer();
+    }
+  }
+
+  /// The marks of the last measure; a render-derived readout also asks for a
+  /// fresh measure, since its sources move without a semantics update.
+  List<_Mark> _marksOf(RenderBox layer) {
+    if (widget.readout.isRenderDerived || widget.readout.followsFocus) {
+      _queue(render: true);
+    }
+    return _marks;
+  }
+
+  /// Whether a number fits above [stop] without covering another stop: there
+  /// is [_badgeRoom] of stage above it, and no other stop reaches into the
+  /// strip where the number would sit.
+  bool _hasRoomAbove(Rect stop, List<Rect> stops) {
+    if (stop.top < _badgeRoom) return false;
+    final strip = Rect.fromLTWH(
+      stop.left,
+      stop.top - _badgeRoom,
+      _badgeRoom * 2,
+      _badgeRoom,
+    );
+    return !stops.any((other) => other != stop && other.overlaps(strip));
+  }
+
+  /// Each focus stop of the stage's scope with its rect in the stage's own
+  /// coordinates, in no order; cheap, so a measure can tell whether the stops
+  /// changed before it sorts them.
+  List<_SeenStop> _seenStopsIn(RenderBox stage) {
+    final scope = _focus?.scope;
+    if (scope == null) return const [];
+    return [
+      for (final node in scope.traversalDescendants)
+        if (node.context case final BuildContext context when context.mounted)
+          if (context.findRenderObject() case final RenderBox box
+              when box.attached && box.hasSize)
+            _SeenStop(
+              node: node,
+              rect: MatrixUtils.transformRect(
+                box.getTransformTo(stage),
+                Offset.zero & box.size,
+              ),
+            ),
+    ];
+  }
+
+  /// The rects of [seen] in the order Tab visits their stops, each group of
+  /// stops sorted by its own group's policy.
+  List<Rect> _inTabOrder(List<_SeenStop> seen) {
+    final focus = _focus;
+    if (focus == null) return const [];
+    _focusSorts++;
+    final rectOf = {for (final stop in seen) stop.node: stop.rect};
+    final order = focus.policy.tabOrder(
+      focus.scope,
+      _groupPolicies(),
+      fallback: focus.policy,
+    );
+    return [for (final node in order) ?rectOf[node]];
+  }
+
+  /// The policy of each [FocusTraversalGroup] under the stage, by the focus
+  /// node the group puts in the focus tree, read from the element tree
+  /// because that node's type is private to Flutter.
+  Map<FocusNode, FocusTraversalPolicy> _groupPolicies() {
+    final policies = <FocusNode, FocusTraversalPolicy>{};
+    void visit(Element element) {
+      final widget = element.widget;
+      if (widget is FocusTraversalGroup) {
+        element.visitChildren((child) {
+          if (child.widget case Focus(:final focusNode?)) {
+            policies[focusNode] = widget.policy;
+          }
+        });
+      }
+      element.visitChildren(visit);
+    }
+
+    (_stageKey.currentContext as Element?)?.visitChildren(visit);
+    return policies;
+  }
+
+  /// What the widgets under the stage say of their render objects, read from
+  /// the element tree because the render object of a `ColoredBox` is private
+  /// to Flutter, an icon's text is a plain paragraph, and both widgets are
+  /// public in every build mode.
+  _WidgetFacts _widgetFacts() {
+    final facts = _WidgetFacts();
+    void visit(Element element, {required bool inIcon}) {
+      final widget = element.widget;
+      if (element is RenderObjectElement) {
+        if (widget is ColoredBox) {
+          facts.fills[element.renderObject] = widget.color;
+        }
+        if (inIcon && element.renderObject is RenderParagraph) {
+          facts.glyphs.add(element.renderObject);
+        }
+      }
+      final childInIcon = inIcon || widget is Icon;
+      element.visitChildren((child) => visit(child, inIcon: childInIcon));
+    }
+
+    (_stageKey.currentContext as Element?)?.visitChildren(
+      (child) => visit(child, inIcon: false),
+    );
+    return facts;
+  }
+
+  List<_Target> _targetsOf(List<_SeenNode> nodes, Matrix4 toStage) => [
+    for (final node in nodes)
+      if (_isTarget(node.data))
+        _Target(
+          label: node.data.label,
+          rect: MatrixUtils.transformRect(toStage, node.rect),
+        ),
+  ];
+
+  List<_Mark> _unlabeledMarks(List<_Target> targets) => [
+    for (final target in targets)
+      if (target.label.isEmpty)
+        _Mark(rect: target.rect, kind: _MarkKind.negative),
+  ];
+
+  List<_Mark> _targetMarks(List<_Target> targets) => [
+    for (final target in targets)
+      _Mark(rect: target.rect, kind: _targetKind(target.printedSize)),
+  ];
+
+  _MarkKind _targetKind(Size size) {
+    if (_TargetFloor.isBelow(size, _TargetFloor.minimum)) {
+      return _MarkKind.negative;
+    }
+    if (_TargetFloor.isBelow(
+      size,
+      _TargetFloor.platform(defaultTargetPlatform),
+    )) {
+      return _MarkKind.warning;
+    }
+    return _MarkKind.outline;
+  }
+
+  List<_Row> _targetRows(List<_Target> targets) => targets.isEmpty
+      ? const [
+          _Row([
+            _Cell.labels([_noTargets]),
+          ]),
+        ]
+      : [
+          for (final (index, target) in targets.indexed)
+            _Row([
+              _Cell.text('${index + 1}'),
+              _Cell.text(
+                '${target.printedSize.width.round()} × '
+                '${target.printedSize.height.round()} px',
+              ),
+              _Cell.text(target.label),
+            ]),
+        ];
+}
+
+bool _isTarget(SemanticsData data) =>
+    data.flagsCollection.isTextField ||
+    data.hasAction(SemanticsAction.tap) ||
+    data.hasAction(SemanticsAction.longPress) ||
+    data.hasAction(SemanticsAction.increase) ||
+    data.hasAction(SemanticsAction.decrease);
+
+SampleText? _roleOf(SemanticsFlags flags) {
+  if (flags.isButton) return _roleButton;
+  if (flags.isLink) return _roleLink;
+  if (flags.isTextField) return _roleTextField;
+  if (flags.isSlider) return _roleSlider;
+  if (flags.isHeader) return _roleHeading;
+  if (flags.isImage) return _roleImage;
+  if (flags.isChecked != CheckedState.none) {
+    return flags.isInMutuallyExclusiveGroup ? _roleRadio : _roleCheckbox;
+  }
+  if (flags.isToggled != Tristate.none) return _roleSwitch;
+  return null;
+}
+
+List<SampleText> _statesOf(SemanticsFlags flags) => [
+  if (flags.isEnabled == Tristate.isFalse) _stateDisabled,
+  if (flags.isSelected == Tristate.isTrue) _stateSelected,
+  ?switch (flags.isChecked) {
+    CheckedState.isTrue => _stateChecked,
+    CheckedState.isFalse => _stateUnchecked,
+    CheckedState.mixed => _stateMixed,
+    CheckedState.none => null,
+  },
+  ?switch (flags.isToggled) {
+    Tristate.isTrue => _stateOn,
+    Tristate.isFalse => _stateOff,
+    Tristate.none => null,
+  },
+  ?switch (flags.isExpanded) {
+    Tristate.isTrue => _stateExpanded,
+    Tristate.isFalse => _stateCollapsed,
+    Tristate.none => null,
+  },
+  if (flags.isFocused == Tristate.isTrue) _stateFocused,
+  if (flags.isRequired == Tristate.isTrue) _stateRequired,
+  if (flags.isReadOnly) _stateReadOnly,
+];
+
+List<_Row> _nodeRows(List<_SeenNode> nodes) {
+  final rows = <_Row>[];
+  for (final node in nodes) {
+    final data = node.data;
+    final role = _roleOf(data.flagsCollection);
+    final states = _statesOf(data.flagsCollection);
+    if (data.label.isEmpty &&
+        data.value.isEmpty &&
+        role == null &&
+        states.isEmpty &&
+        !_isTarget(data)) {
+      continue;
+    }
+    rows.add(
+      _Row([
+        _Cell.labels([?role]),
+        _Cell.text(data.label),
+        _Cell.text(data.value),
+        _Cell.labels(states),
+      ]),
+    );
+  }
+  if (rows.isEmpty) {
+    return const [
+      _Row([
+        _Cell.labels([_noNodes]),
+      ]),
+    ];
+  }
+  return [
+    const _Row([
+      _Cell.labels([_roleHeader]),
+      _Cell.labels([_labelHeader]),
+      _Cell.labels([_valueHeader]),
+      _Cell.labels([_stateHeader]),
+    ]),
+    ...rows,
+  ];
+}
+
+/// What the widgets under a stage say of their render objects.
+class _WidgetFacts {
+  /// The fill of each `ColoredBox`, by its render object.
+  final fills = <RenderObject, Color>{};
+
+  /// The paragraphs an `Icon` builds to draw its glyph, which are no text.
+  final glyphs = <RenderObject>{};
+}
+
+/// One row per painted text of [stage], in paint order; an icon's glyph is
+/// no text.
+List<_Row> _ratioRows(RenderBox stage, Color canvas, _WidgetFacts facts) {
+  final rows = <_Row>[];
+  void visit(RenderObject node) {
+    if (node is RenderParagraph && !facts.glyphs.contains(node)) {
+      final row = _ratioRow(node, stage, canvas, facts.fills);
+      if (row != null) rows.add(row);
+    }
+    _paintedChildren(node).forEach(visit);
+  }
+
+  visit(stage);
+  if (rows.isEmpty) {
+    return const [
+      _Row([
+        _Cell.labels([_noText]),
+      ]),
+    ];
+  }
+  return rows;
+}
+
+_Row? _ratioRow(
+  RenderParagraph paragraph,
+  RenderBox stage,
+  Color canvas,
+  Map<RenderObject, Color> coloredBoxes,
+) {
+  final text = paragraph.text.toPlainText().trim();
+  final color = paragraph.text.style?.color;
+  if (text.isEmpty || color == null) return null;
+  final snippet = text.length > _snippetLength
+      ? '${text.substring(0, _snippetLength)}…'
+      : text;
+  final background = _solidBackground(paragraph, stage, canvas, coloredBoxes);
+  return _Row([
+    _Cell.text(snippet),
+    background == null
+        ? const _Cell.labels([_backgroundNotSolid])
+        : _Cell.text(
+            '${_contrastRatio(Color.alphaBlend(color, background), background).toStringAsFixed(_ratioDigits)}:1',
+          ),
+  ]);
+}
+
+/// The color a [paragraph] sits on: the fills of its ancestors up to [stage],
+/// blended down to the first opaque one or to [canvas]. Null when a gradient,
+/// an image, or a translucent or masking layer sits between, since none of
+/// them gives one color to read.
+Color? _solidBackground(
+  RenderObject paragraph,
+  RenderObject stage,
+  Color canvas,
+  Map<RenderObject, Color> coloredBoxes,
+) {
+  var base = canvas;
+  final over = <Color>[];
+  for (RenderObject? n = paragraph.parent; n != null; n = n.parent) {
+    if (_blursBackground(n)) return null;
+    final fill = _fillOf(n, coloredBoxes);
+    if (fill != null) {
+      if (fill.a >= 1) {
+        base = fill;
+        break;
+      }
+      over.add(fill);
+    }
+    if (n == stage) break;
+  }
+  for (final fill in over.reversed) {
+    base = Color.alphaBlend(fill, base);
+  }
+  return base;
+}
+
+/// Whether [node] paints something over what is behind it that the readout
+/// cannot reduce to one color: a gradient, an image, a translucent or masking
+/// layer, a decoration or painter whose fill it cannot read.
+bool _blursBackground(RenderObject node) => switch (node) {
+  RenderDecoratedBox(:final decoration) => switch (decoration) {
+    StyleDecoration(:final gradient, :final image) ||
+    BoxDecoration(:final gradient, :final image) ||
+    ShapeDecoration(
+      :final gradient,
+      :final image,
+    ) => gradient != null || image != null,
+    _ => true,
+  },
+  RenderCustomPaint(:final painter, :final foregroundPainter) =>
+    painter != null || foregroundPainter != null,
+  RenderOpacity(:final opacity) => opacity < 1,
+  RenderAnimatedOpacity(:final opacity) => opacity.value < 1,
+  RenderShaderMask() || RenderBackdropFilter() => true,
+  _ => false,
+};
+
+Color? _fillOf(RenderObject node, Map<RenderObject, Color> coloredBoxes) =>
+    switch (node) {
+      RenderDecoratedBox(:final decoration, :final position)
+          when position == DecorationPosition.background =>
+        switch (decoration) {
+          StyleDecoration(:final color) ||
+          BoxDecoration(:final color) ||
+          ShapeDecoration(:final color) => color,
+          _ => null,
+        },
+      RenderPhysicalModel(:final color) ||
+      RenderPhysicalShape(:final color) => color,
+      _ when coloredBoxes.containsKey(node) => coloredBoxes[node],
+      _ => null,
+    };
+
+const _noFocusStopRows = [
+  _Row([
+    _Cell.labels([_noFocusStops]),
+  ]),
+];
+
+/// The rows of a readout, one line each.
+class _ReadoutTable extends StatelessWidget {
+  const _ReadoutTable({required this.rows});
+
+  final List<_Row> rows;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final row in rows)
+        RowLayout(
+          gap: _labelGap,
+          children: [
+            for (final cell in row.cells)
+              Expanded(child: Text(cell.of(context))),
+          ],
+        ),
+    ],
+  );
+}

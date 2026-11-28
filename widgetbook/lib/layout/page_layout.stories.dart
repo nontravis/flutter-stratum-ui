@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -201,8 +202,9 @@ const _samplePage = PageLayout(
 Widget _sample(BuildContext context) =>
     const SizedBox(height: _height, child: _samplePage);
 
-/// The sample page with its blocking loading layer on; the layer shows a
-/// slot, since a spinner never lets a test settle.
+/// The sample page with its blocking loading layer on, the loading look of
+/// the accessibility states; the layer shows a slot, since a spinner never
+/// lets a test settle.
 Widget _loadingSample(BuildContext context) => const SizedBox(
   height: _height,
   child: PageLayout(
@@ -294,11 +296,104 @@ final $RecipePageWithDrawer = _Story(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
+const _defaultState = SampleText(th: 'ปกติ', en: 'Default');
+const _defaultCue = SampleText(
+  th: 'พื้นที่ของหน้าวางครบ ไม่มีชั้นทับ',
+  en: 'The page areas show with no layer over them',
+);
+const _loadingState = SampleText(th: 'กำลังโหลด', en: 'Loading');
+const _loadingCue = SampleText(
+  th: 'ชั้นที่มีป้าย loading layer ครอบทั้งหน้า',
+  en: 'A layer labeled loading layer covers the whole page',
+);
+
+final _pageStates = [
+  const AccessibilityState(
+    name: _defaultState,
+    cue: _defaultCue,
+    build: _sample,
+  ),
+  const AccessibilityState(
+    name: _loadingState,
+    cue: _loadingCue,
+    build: _loadingSample,
+  ),
+];
+
+/// The drawer opens by a swipe from the page edge.
+const _drawerSwipe = GestureAlternative(
+  gesture: SampleText(
+    th: 'ปัดจากขอบหน้าเพื่อเปิดลิ้นชัก',
+    en: 'Swipe from the page edge to open a drawer',
+  ),
+  alternative: SampleText(
+    th: 'กดปุ่มเมนูที่เรียกตัวควบคุมของหน้า; ปิดด้วย Esc หรือแตะฉากหลัง',
+    en:
+        'press a menu button that calls the page controller; close with Esc '
+        'or a tap on the scrim',
+  ),
+);
+
+const _openDrawer = SampleText(th: 'เปิดลิ้นชัก', en: 'Open the drawer');
+
+/// The sample page with a controller that opens its start drawer each time
+/// [triggered] flips.
+class _DrawerStage extends StatefulWidget {
+  const _DrawerStage({required this.triggered});
+
+  final bool triggered;
+
+  @override
+  State<_DrawerStage> createState() => _DrawerStageState();
+}
+
+class _DrawerStageState extends State<_DrawerStage> {
+  final _controller = PageLayoutController();
+
+  @override
+  void didUpdateWidget(_DrawerStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.triggered == widget.triggered) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.openLeft();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _height,
+    child: PageLayout(
+      controller: _controller,
+      header: const StratumSlot(name: 'header'),
+      left: const StratumSlot(name: 'left'),
+      body: const StratumSlot(name: 'body'),
+      footer: const StratumSlot(name: 'footer'),
+    ),
+  );
+}
+
+/// The Reduced motion trigger: the start drawer opens on each press.
+final _drawerTrigger = MotionTrigger(
+  label: _openDrawer,
+  build: (context, triggered) => _DrawerStage(triggered: triggered),
+);
+
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _sample,
+    motionTrigger: _drawerTrigger,
+    states: _pageStates,
+    gestureAlternatives: const [_drawerSwipe],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) =>
-      accessibilityFrames(build: _sample, states: {'Loading': _loadingSample}),
+  setup: accessibilitySetup,
 );
 
 const _foodScenario = 'Food delivery: checkout with the pay bar';
@@ -371,6 +466,7 @@ Widget _pageBody(BuildContext context, List<Widget> children) => ColumnLayout(
 Widget _foodScene(BuildContext context) => _pageScene(
   context,
   PageLayout(
+    loading: true,
     header: Builder(
       builder: (context) => Padding(
         padding: EdgeInsets.all(context.theme.space.md),

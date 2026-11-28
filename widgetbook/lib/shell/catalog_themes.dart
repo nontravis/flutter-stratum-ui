@@ -3,6 +3,27 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 /// One entry of the toolbar's theme list: a theme set shown in one mode.
 typedef CatalogTheme = ({String id, ThemeMode mode, StratumThemeSet themes});
 
+/// Publishes the toolbar's whole theme list to a story, so a scenario can
+/// show the component in every bundled theme and mode.
+class CatalogThemesScope extends InheritedWidget {
+  const CatalogThemesScope({
+    super.key,
+    required this.themes,
+    required super.child,
+  });
+
+  /// The list [catalogThemes] built, keyed by its toolbar label.
+  final Map<String, CatalogTheme> themes;
+
+  /// The theme list above [context], or null when none is.
+  static Map<String, CatalogTheme>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CatalogThemesScope>()?.themes;
+
+  @override
+  bool updateShouldNotify(CatalogThemesScope oldWidget) =>
+      themes != oldWidget.themes;
+}
+
 /// The toolbar's theme list: each theme of [setsById] as `'<id> · Light'`
 /// then `'<id> · Dark'`, in the order [setsById] iterates.
 Map<String, CatalogTheme> catalogThemes(Map<String, StratumThemeSet> setsById) {

@@ -4,21 +4,17 @@ import 'package:material_ui/material_ui.dart' show Theme;
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 
+import 'support/catalog_pages.dart';
 import 'support/open_story.dart';
 
 /// The Playground of each component page that has a story set.
 final _playgrounds = [
   for (final component in components)
-    if (component.path.split('/').first != CatalogSection.foundation.label)
+    if (!isFoundation(component))
       for (final story in component.stories)
         if (story.name == StoryNames.playground) story,
 ];
-
-/// The pages that cannot open on the VM: `webview_flutter` has no platform
-/// implementation there, so the view throws before any preset matters.
-const _needsBrowser = {'Utility/Web view/Playground'};
 
 void main() {
   test('the guard reaches the preset knobs of the catalog', () {
@@ -35,7 +31,7 @@ void main() {
     testWidgets(
       '${story.path} builds with each preset of each preset '
       'knob picked',
-      skip: _needsBrowser.contains(story.path),
+      skip: needsBrowser(story.path),
       (tester) async {
         for (final arg in story.args.safeList) {
           if (arg is! PresetArgBase) continue;

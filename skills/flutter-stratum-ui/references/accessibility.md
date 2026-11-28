@@ -13,3 +13,8 @@
   the resulting locale without registering a delegate of its own. Above `MaterialApp` the platform locale picks the
   language. A component's label prop, such as `StratumInkWell.secondaryTapSemanticsLabel`, replaces its built-in
   label.
+
+## Reduced motion
+
+- **Reduced motion** — `ReduceMotionScope(reduceMotion: ...)` turns reduced motion on for everything below it; see the
+  Reduced motion bullet in `style.md`.

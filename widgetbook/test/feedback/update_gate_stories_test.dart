@@ -7,6 +7,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -218,5 +219,109 @@ void main() {
       await openStory<StratumUpdateGate>(tester, '$_page/${story.name}');
       expect(tester.takeException(), isNull, reason: story.name);
     }
+  });
+
+  test('the Update gate Accessibility story holds the nine scenarios', () {
+    final story = StratumUpdateGateComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets(
+    'each Update gate Accessibility scenario draws the StratumUpdateGate',
+    (tester) async {
+      for (final name in StoryNames.accessibilityScenarios) {
+        await openAccessibilityScenario<StratumUpdateGate>(
+          tester,
+          StratumUpdateGateComponent,
+          name,
+        );
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    },
+  );
+
+  testWidgets('the Update gate High contrast scenario shows each status with '
+      'its cue and its slot label', (tester) async {
+    await openAccessibilityScenario<StratumUpdateGate>(
+      tester,
+      StratumUpdateGateComponent,
+      StoryNames.highContrast,
+    );
+    await tester.pumpAndSettle();
+
+    for (final MapEntry(:key, :value) in updateGateStatusSlots.entries) {
+      final label = find.text(
+        '${updateGateStatusNames[key]!.en} · ${updateGateStatusCues[key]!.en}',
+      );
+      expect(label, findsOneWidget, reason: key.name);
+      expect(
+        find.descendant(
+          of: find
+              .ancestor(of: label, matching: find.byType(ColumnLayout))
+              .first,
+          matching: find.text('❖ $value'),
+        ),
+        findsWidgets,
+        reason: key.name,
+      );
+    }
+  });
+
+  test('each Update gate status carries its own name in Thai and in '
+      'English', () {
+    expect(updateGateStatusNames.keys, UpdateStatus.values);
+    for (final MapEntry(:key, :value) in updateGateStatusNames.entries) {
+      expect(value.th, isNot(value.en), reason: key.name);
+      expect(value.en, isNot(key.name), reason: key.name);
+    }
+  });
+
+  testWidgets('the Update gate Keyboard and focus scenario reaches the '
+      'action of a blocking screen inside the gate\'s own focus scope', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumUpdateGate>(
+      tester,
+      StratumUpdateGateComponent,
+      StoryNames.keyboardAndFocus,
+    );
+    await tester.pump();
+
+    expect(find.text('No focus stops'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    final focused = FocusManager.instance.primaryFocus!;
+    expect(focused.enclosingScope?.debugLabel, 'StratumUpdateGate');
+    expect(
+      find.ancestor(
+        of: find.byWidgetPredicate(
+          (widget) => widget is Focus && widget.focusNode == focused,
+        ),
+        matching: find.byType(StratumUpdateGate),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the Update gate Screen reader scenario lists the action of a '
+      'blocking screen as a labelled button', (tester) async {
+    await openAccessibilityScenario<StratumUpdateGate>(
+      tester,
+      StratumUpdateGateComponent,
+      StoryNames.screenReader,
+    );
+    await tester.pump();
+
+    expect(find.text('No semantics nodes'), findsNothing);
+    expect(find.text('button'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
   });
 }

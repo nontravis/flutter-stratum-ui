@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
@@ -212,10 +213,26 @@ final $RecipePageWithDrawer = _Story(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
+/// The divider's only gesture is the drag that resizes the panes.
+const _dragAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากตัวแบ่งเพื่อปรับขนาดช่อง',
+    en: 'Drag the divider',
+  ),
+  alternative: SampleText(
+    th: 'กดลูกศรซ้ายหรือขวา Home หรือ End ขณะที่โฟกัสอยู่ที่ตัวแบ่ง',
+    en: 'the left or right arrow, Home, or End while the divider has focus',
+  ),
+);
+
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _sample,
+    gestureAlternatives: const [_dragAlternative],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _sample),
+  setup: accessibilitySetup,
 );
 
 const _emailScenario = 'Email: inbox beside the open message';

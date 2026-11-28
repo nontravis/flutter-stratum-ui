@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show ReduceMotionScope;
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
@@ -74,18 +76,12 @@ void main() {
       expect(await read(tester), isTrue);
     });
 
-    testWidgets(
-      'ignores the platform reduceMotion under a MediaQuery that does '
-      'not copy it',
-      (tester) async {
-        useFeatures(
-          tester,
-          const FakeAccessibilityFeatures(reduceMotion: true),
-        );
+    testWidgets('counts the platform reduceMotion under a MediaQuery that does '
+        'not copy it', (tester) async {
+      useFeatures(tester, const FakeAccessibilityFeatures(reduceMotion: true));
 
-        expect(await read(tester, data: const MediaQueryData()), isFalse);
-      },
-    );
+      expect(await read(tester, data: const MediaQueryData()), isTrue);
+    });
 
     testWidgets('rebuilds a reader when the platform reduceMotion flips', (
       tester,
@@ -118,6 +114,114 @@ void main() {
       );
 
       expect(await read(tester, data: const MediaQueryData()), isFalse);
+    });
+
+    /// The result of `context.reducesMotion` below a [ReduceMotionScope] set
+    /// to [scope], inside a [MediaQuery] of [data] when given.
+    Future<bool> readInScope(
+      WidgetTester tester, {
+      required bool scope,
+      MediaQueryData? data,
+    }) async {
+      late bool result;
+      Widget probe = ReduceMotionScope(
+        reduceMotion: scope,
+        child: Builder(
+          builder: (context) {
+            result = context.reducesMotion;
+            return const SizedBox();
+          },
+        ),
+      );
+      if (data != null) probe = MediaQuery(data: data, child: probe);
+      await tester.pumpWidget(probe);
+      return result;
+    }
+
+    testWidgets(
+      'is true below a scope that asks for reduced motion on a platform that '
+      'does not',
+      (tester) async {
+        expect(await readInScope(tester, scope: true), isTrue);
+      },
+    );
+
+    testWidgets(
+      'stays true below a scope set to false while the platform asks for '
+      'reduced motion',
+      (tester) async {
+        useFeatures(
+          tester,
+          const FakeAccessibilityFeatures(reduceMotion: true),
+        );
+
+        expect(await readInScope(tester, scope: false), isTrue);
+      },
+    );
+
+    testWidgets(
+      "stays true below a scope set to false when the app's MediaQuery "
+      'disables animations',
+      (tester) async {
+        expect(
+          await readInScope(
+            tester,
+            scope: false,
+            data: const MediaQueryData(disableAnimations: true),
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'is false below a scope set to false when neither the app nor the '
+      'platform reduces motion',
+      (tester) async {
+        expect(
+          await readInScope(tester, scope: false, data: const MediaQueryData()),
+          isFalse,
+        );
+      },
+    );
+
+    testWidgets('follows the platform with no scope above', (tester) async {
+      useFeatures(tester, const FakeAccessibilityFeatures(reduceMotion: true));
+
+      expect(await read(tester), isTrue);
+    });
+
+    testWidgets('rebuilds a dependent when the scope flips', (tester) async {
+      final reads = <bool>[];
+      late StateSetter flip;
+      var scope = false;
+      // One instance, so only the scope's notification can rebuild it.
+      final probe = Builder(
+        builder: (context) {
+          reads.add(context.reducesMotion);
+          return const SizedBox();
+        },
+      );
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            flip = setState;
+            return ReduceMotionScope(reduceMotion: scope, child: probe);
+          },
+        ),
+      );
+
+      flip(() => scope = true);
+      await tester.pump();
+
+      expect(reads, [false, true]);
+    });
+
+    testWidgets('is exported from the package barrel', (tester) async {
+      expect(
+        const ReduceMotionScope(reduceMotion: true, child: SizedBox()),
+        isA<InheritedWidget>(),
+      );
     });
   });
 

@@ -7,9 +7,12 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/catalog_pages.dart';
+import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
 final _page = '${CatalogSection.feedback.label}/Toast';
@@ -21,6 +24,14 @@ final _figma = Uri.parse(
 );
 
 const _message = 'A sample message to see how text wraps in a narrow space';
+
+/// Lets a notice the test just asked for land and animate in, well inside
+/// its 4 s close time.
+Future<void> _showNotice(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(seconds: 1));
+}
 
 /// Taps the story's `Show toast` trigger and lets the notice animate in,
 /// well inside its 4 s close time.
@@ -42,7 +53,7 @@ Future<void> _pumpNoticeIn(WidgetTester tester) async {
 /// Closes the story so the open notice's close timer goes with it.
 Future<void> _closeStory(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 10));
+  await tester.pump(noticeCloseTime);
 }
 
 /// What an Example scenario draws besides its notice, in Thai.
@@ -309,7 +320,7 @@ void main() {
     testWidgets('comes back on the Show again action after it closes '
         'itself', (tester) async {
       await openFood(tester);
-      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(noticeCloseTime);
       expect(find.text(notice.th), findsNothing);
       final semantics = tester.ensureSemantics();
       expect(
@@ -374,7 +385,7 @@ void main() {
     }
     expect(find.text('Label'), findsNWidgets(4));
 
-    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(noticeCloseTime);
 
     expect(find.byType(StratumToastPlainLook), findsNWidgets(8));
     expect(find.text(_message), findsNWidgets(8));
@@ -392,53 +403,122 @@ void main() {
     expect(find.text('close called'), findsOneWidget);
   });
 
-  testWidgets('the Accessibility 200% text frame draws its '
-      'notice at twice the text scale', (tester) async {
-    await openStory<StratumToastHost>(tester, '$_page/Accessibility');
+  test('the Toast Accessibility story holds the nine scenarios', () {
+    final story = StratumToastHostComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
 
-    await tester.tap(find.text('Show toast').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 1));
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Toast Accessibility scenario draws the toast host', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumToastHost>(
+        tester,
+        StratumToastHostComponent,
+        name,
+      );
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Toast Keyboard and focus scenario numbers the trigger and '
+      'lists the swipe alternative', (tester) async {
+    await openAccessibilityScenario<StratumToastHost>(
+      tester,
+      StratumToastHostComponent,
+      StoryNames.keyboardAndFocus,
+    );
+
+    expect(find.text('1'), findsOneWidget);
+    expect(
+      find.text(
+        'Swipe a notice away: press its close button, or Esc while focus is '
+        'inside it',
+      ),
+      findsOneWidget,
+    );
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Toast Reduced motion scenario shows a notice that reads '
+      'reduced motion, and prints the notice\'s own move and size', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumToastHost>(
+      tester,
+      StratumToastHostComponent,
+      StoryNames.reducedMotion,
+    );
+    expect(find.text(_message), findsNothing);
+
+    await tester.tap(find.text('Show a notice'));
+    await _pumpNoticeIn(tester);
+
+    expect(find.text(_message), findsOneWidget);
+    expect(tester.element(find.text(_message)).reducesMotion, isTrue);
+    expect(find.text('Trigger it to read the first frame'), findsNothing);
+    expect(firstFrameMove(tester), greaterThan(0));
+    expect(tester.takeException(), isNull);
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Toast Text scale scenario draws its notice at twice the '
+      'text scale, wider than zero', (tester) async {
+    await openAccessibilityScenario<StratumToastHost>(
+      tester,
+      StratumToastHostComponent,
+      StoryNames.textScale,
+    );
+
+    await tester.tap(find.text('Show toast').last);
+    await _showNotice(tester);
 
     final notice = tester.element(find.text(_message));
     expect(MediaQuery.textScalerOf(notice).scale(10), 20);
+    expect(tester.getSize(find.text(_message)).width, greaterThan(0));
     await _closeStory(tester);
   });
 
-  testWidgets('the Accessibility 200% text frame draws its '
-      'notice wider than zero', (tester) async {
-    await openStory<StratumToastHost>(
+  testWidgets('the Toast Right to left scenario draws its notice right to '
+      'left', (tester) async {
+    await openAccessibilityScenario<StratumToastHost>(
       tester,
-      '$_page/Accessibility',
-      toolbar: const {
-        'viewport': {'name': 'desktop'},
-      },
+      StratumToastHostComponent,
+      StoryNames.rightToLeft,
     );
 
-    await tester.tap(find.text('Show toast').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 1));
-
-    final size = tester.getSize(find.text(_message));
-    expect(size.width, greaterThan(0), reason: 'the notice must be visible');
-    expect(size.height, greaterThan(0), reason: 'the notice must be visible');
-    await _closeStory(tester);
-  });
-
-  testWidgets('the Accessibility right-to-left frame draws '
-      'its notice right to left', (tester) async {
-    await openStory<StratumToastHost>(tester, '$_page/Accessibility');
-
     await tester.tap(find.text('Show toast').last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 1));
+    await _showNotice(tester);
 
     final notice = tester.element(find.text(_message));
     expect(Directionality.of(notice), TextDirection.rtl);
     expect(MediaQuery.textScalerOf(notice).scale(10), 10);
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Toast High contrast scenario shows the four kinds, each '
+      'with its cue', (tester) async {
+    await openAccessibilityScenario<StratumToastPlainLook>(
+      tester,
+      StratumToastHostComponent,
+      StoryNames.highContrast,
+    );
+
+    expect(find.byType(StratumToastPlainLook), findsNWidgets(4));
+    for (final label in [
+      'Info · A letter i in a circle',
+      'Error · An exclamation mark in a circle',
+      'Warning · An exclamation mark in a triangle',
+      'Success · A check mark in a circle',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     await _closeStory(tester);
   });
 }

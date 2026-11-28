@@ -14,22 +14,25 @@ import 'catalog_themes.dart';
 ThemeAddon<CatalogTheme> stratumThemeAddon(Map<String, CatalogTheme> themes) {
   return ThemeAddon<CatalogTheme>(
     themes,
-    (context, theme, child) => StratumThemeApplication(
-      themes: theme.themes,
-      themeMode: theme.mode,
-      child: Builder(
-        builder: (context) {
-          final data = StratumThemeApplication.of(context);
-          return ContainerLayout(
-            style: WidgetStyle(
-              backgroundColor: data.color.background.defaults.normal,
-            ),
-            child: DefaultTextStyle(
-              style: Theme.of(context).textTheme.bodyMedium!,
-              child: child,
-            ),
-          );
-        },
+    (context, theme, child) => CatalogThemesScope(
+      themes: themes,
+      child: StratumThemeApplication(
+        themes: theme.themes,
+        themeMode: theme.mode,
+        child: Builder(
+          builder: (context) {
+            final data = StratumThemeApplication.of(context);
+            return ContainerLayout(
+              style: WidgetStyle(
+                backgroundColor: data.color.background.defaults.normal,
+              ),
+              child: DefaultTextStyle(
+                style: Theme.of(context).textTheme.bodyMedium!,
+                child: child,
+              ),
+            );
+          },
+        ),
       ),
     ),
   );

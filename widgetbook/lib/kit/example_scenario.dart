@@ -3,35 +3,46 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import 'callback_report.dart';
 
-/// A scenario of an Example story that draws its own [scene].
-class ExampleScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
+/// A scenario that draws its own [scene] in place of the page's component.
+class SceneScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
     extends Scenario<TWidget, TArgs> {
-  ExampleScenario({required super.name, required this.scene});
+  SceneScenario({required super.name, required this.scene});
 
-  /// Builds this scenario's real-world screen around the page's component.
+  /// Builds this scenario's screen around the page's component.
   final WidgetBuilder scene;
 
   @override
   Widget buildWithConfig(BuildContext context, Config config) =>
-      _ExampleSceneScope(
-        scene: scene,
-        child: super.buildWithConfig(context, config),
-      );
+      _SceneScope(scene: scene, child: super.buildWithConfig(context, config));
 }
 
-/// Carries the [scene] of the scenario being built down to [exampleSetup].
-class _ExampleSceneScope extends InheritedWidget {
-  const _ExampleSceneScope({required this.scene, required super.child});
+/// A scenario of an Example story that draws its own scene.
+class ExampleScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
+    extends SceneScenario<TWidget, TArgs> {
+  ExampleScenario({required super.name, required super.scene});
+}
+
+/// Carries the scene of the scenario being built down to a story's `setup:`.
+class _SceneScope extends InheritedWidget {
+  const _SceneScope({required this.scene, required super.child});
 
   final WidgetBuilder scene;
 
   static WidgetBuilder? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ExampleSceneScope>()?.scene;
+      context.dependOnInheritedWidgetOfExactType<_SceneScope>()?.scene;
 
   @override
-  bool updateShouldNotify(_ExampleSceneScope oldWidget) =>
-      scene != oldWidget.scene;
+  bool updateShouldNotify(_SceneScope oldWidget) => scene != oldWidget.scene;
 }
+
+/// The scene of the scenario being built, else the first [SceneScenario] of
+/// the open story, else null.
+WidgetBuilder? sceneOf(BuildContext context) =>
+    _SceneScope.maybeOf(context) ??
+    WidgetbookState.maybeOf(context)?.story?.scenarios
+        .whereType<SceneScenario<Widget, StoryArgs<Widget>>>()
+        .firstOrNull
+        ?.scene;
 
 /// The key of the root of every scene [exampleSetup] draws, so a test finds
 /// the scene's own widgets apart from the frame around it.
@@ -45,12 +56,7 @@ Widget exampleSetup(
   Widget child,
   StoryArgs<Widget> args,
 ) {
-  final scene =
-      _ExampleSceneScope.maybeOf(context) ??
-      WidgetbookState.maybeOf(context)?.story?.scenarios
-          .whereType<ExampleScenario<Widget, StoryArgs<Widget>>>()
-          .firstOrNull
-          ?.scene;
+  final scene = sceneOf(context);
   if (scene == null) {
     throw StateError(
       'exampleSetup found no scene: the story has no ExampleScenario.',

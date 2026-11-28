@@ -4,6 +4,8 @@ import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart'
     as modal;
@@ -11,6 +13,7 @@ import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
 /// One page of this task: the facts the shared tests check.
@@ -56,6 +59,17 @@ class _Page {
       type == PageLayout
       ? openLayoutScenario<PageLayout>(tester, component, scenario)
       : openLayoutScenario<ModalLayout>(tester, component, scenario);
+
+  /// Opens the Accessibility scenario [scenario] of this page and asserts its
+  /// own layout shows inside the scene.
+  Future<void> openAccessibility(WidgetTester tester, String scenario) =>
+      type == PageLayout
+      ? openLayoutAccessibilityScenario<PageLayout>(tester, component, scenario)
+      : openLayoutAccessibilityScenario<ModalLayout>(
+          tester,
+          component,
+          scenario,
+        );
 
   String get playground => 'Layout/$name/Playground';
 
@@ -282,22 +296,78 @@ void main() {
         }
       });
 
-      testWidgets('Accessibility shows no Disabled '
-          'frame', (tester) async {
-        await p.open(tester, 'Layout/${p.name}/Accessibility');
-        expect(find.text('200% text'), findsOneWidget);
-        expect(find.text('Right to left'), findsOneWidget);
-        expect(find.text('Disabled'), findsNothing);
-        expect(
-          find.text('Loading'),
-          p.name == 'PageLayout' ? findsOneWidget : findsNothing,
+      test('Accessibility holds the nine scenarios', () {
+        final story = p.component.stories.singleWhere(
+          (story) => story.name == StoryNames.accessibility,
         );
+
+        expect([
+          for (final scenario in story.scenarios) scenario.name,
+        ], StoryNames.accessibilityScenarios);
+      });
+
+      testWidgets('each Accessibility scenario opens without an '
+          'error', (tester) async {
+        for (final name in StoryNames.accessibilityScenarios) {
+          await p.openAccessibility(tester, name);
+          expect(tester.takeException(), isNull, reason: name);
+        }
       });
     });
   }
 
   group('PageLayout', () {
     final pageLayout = _pages.first;
+
+    testWidgets('the Reduced motion trigger opens the start drawer', (
+      tester,
+    ) async {
+      await openAccessibilityScenario<PageLayout>(
+        tester,
+        pageLayout.component,
+        StoryNames.reducedMotion,
+        toolbar: const {
+          'locale': {'name': 'th'},
+          'viewport': {'name': 'mobile'},
+        },
+      );
+      expect(find.text('❖ left').hitTestable(), findsNothing);
+
+      await tester.tap(find.text('เปิดลิ้นชัก'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('กดตัวกระตุ้นเพื่ออ่านเฟรมแรก'), findsNothing);
+      expect(find.text('❖ left').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the Page layout Example shows its loading look in one '
+        'scene', (tester) async {
+      final loadingPages = <String, bool>{};
+      for (final name in pageLayout.exampleScenes.keys) {
+        await pageLayout.openExample(tester, name);
+        final page = tester.widget<PageLayout>(
+          find
+              .descendant(
+                of: find.byKey(exampleSceneKey),
+                matching: find.byType(PageLayout),
+              )
+              .first,
+        );
+        loadingPages[name] = page.loading;
+        expect(
+          find.descendant(
+            of: find.byKey(exampleSceneKey),
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          page.loading ? findsOneWidget : findsNothing,
+          reason: name,
+        );
+      }
+
+      expect(loadingPages.values.where((loading) => loading), hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('the page layout follows the '
         'toolbar window size', (tester) async {
@@ -355,6 +425,35 @@ void main() {
 
   group('ModalLayout', () {
     final modalLayout = _pages.last;
+
+    testWidgets('the Reduced motion trigger opens one sheet', (tester) async {
+      const thai = {
+        'locale': {'name': 'th'},
+      };
+      await openAccessibilityScenario<ModalLayout>(
+        tester,
+        modalLayout.component,
+        StoryNames.reducedMotion,
+        toolbar: thai,
+      );
+      final scene = find.byKey(accessibilitySceneKey);
+      final close = find.descendant(
+        of: scene,
+        matching: find.byIcon(StratumIcons.x),
+      );
+      expect(close, findsNothing);
+
+      await tester.tap(find.text('เปิดแผ่นล่าง'));
+      await tester.pumpAndSettle();
+
+      expect(close, findsOneWidget, reason: 'one sheet with its close button');
+      expect(firstFrameMove(tester), greaterThan(0));
+
+      await tester.tap(find.text('เปิดแผ่นล่าง'));
+      await tester.pumpAndSettle();
+      expect(close, findsOneWidget, reason: 'a second press adds no sheet');
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('the close button reports onClose '
         'called', (tester) async {

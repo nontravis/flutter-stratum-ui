@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -181,10 +182,79 @@ final $RecipePageWithDrawer = _BuilderStory(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
+/// How many pages the Accessibility scenarios' page view holds.
+const _scenarioPageCount = 3;
+
+/// Jumps to the next page, and back to the first after the last, each time
+/// [triggered] flips.
+///
+/// The Reduced motion scenario alone fires it, always under reduced motion,
+/// and the page view's own reduced-motion page change sits behind its keys,
+/// so the trigger jumps as that change does.
+class _NextPageOnTrigger extends StatefulWidget {
+  const _NextPageOnTrigger({required this.triggered});
+
+  final bool triggered;
+
+  @override
+  State<_NextPageOnTrigger> createState() => _NextPageOnTriggerState();
+}
+
+class _NextPageOnTriggerState extends State<_NextPageOnTrigger> {
+  final _controller = PageController();
+
+  @override
+  void didUpdateWidget(_NextPageOnTrigger oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.triggered == widget.triggered) return;
+    final page = ((_controller.page ?? 0).round() + 1) % _scenarioPageCount;
+    _controller.jumpToPage(page);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 240,
+    child: PageViewLayout.builder(
+      controller: _controller,
+      itemCount: _scenarioPageCount,
+      itemBuilder: (context, index) =>
+          slotItemBuilders.first.valueOf(context)(context, index),
+    ),
+  );
+}
+
+const _nextPageTrigger = MotionTrigger(
+  label: SampleText(th: 'ไปหน้าถัดไป', en: 'Go to the next page'),
+  build: _nextPageBuild,
+);
+
+Widget _nextPageBuild(BuildContext context, bool triggered) =>
+    _NextPageOnTrigger(triggered: triggered);
+
+/// The page view's only gesture is the swipe between pages.
+const _swipeAlternative = GestureAlternative(
+  gesture: SampleText(th: 'ปัดไปหน้าอื่น', en: 'Swipe to another page'),
+  alternative: SampleText(
+    th: 'กดลูกศรตามทิศทางของหน้า, Page Up, Page Down, Home หรือ End เมื่อโฟกัสอยู่ที่มุมมองหน้า',
+    en: 'press the arrow along the pages, Page Up, Page Down, Home, or End while the page view has focus',
+  ),
+);
+
 final $Accessibility = _BuilderStory(
+  scenarios: accessibilityScenarios(
+    build: _sample,
+    motionTrigger: _nextPageTrigger,
+    gestureAlternatives: const [_swipeAlternative],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _sample),
+  setup: accessibilitySetup,
 );
 
 const _hotelScenario = 'Travel: swipe through hotel photos';

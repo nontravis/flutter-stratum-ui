@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
@@ -89,4 +90,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('the Web zoom Accessibility story holds the nine scenarios', () {
+    final story = StratumWebZoomComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Web zoom Accessibility scenario draws the web zoom', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumWebZoom>(
+        tester,
+        StratumWebZoomComponent,
+        name,
+      );
+      expect(tester.takeException(), isNull, reason: name);
+    }
+  });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -315,10 +316,26 @@ final $RecipePageWithDrawer = _BuilderStory(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
+/// The list's drag order is also a pair of keys on the focused item.
+const _dragAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากรายการเพื่อจัดลำดับ',
+    en: 'Drag an item to reorder',
+  ),
+  alternative: SampleText(
+    th: 'กด Alt+ลูกศรขึ้นหรือลง (Alt+Home หรือ Alt+End ไปต้นหรือท้าย) เมื่อโฟกัสอยู่ในรายการ',
+    en: 'press Alt+Up or Alt+Down (Alt+Home or Alt+End for the start or end) while focus is inside the item',
+  ),
+);
+
 final $Accessibility = _BuilderStory(
+  scenarios: accessibilityScenarios(
+    build: _sample,
+    gestureAlternatives: const [_dragAlternative],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _sample),
+  setup: accessibilitySetup,
 );
 
 const _queueScenario = 'Music streaming: reorder the play queue';

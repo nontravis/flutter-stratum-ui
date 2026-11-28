@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -8,7 +9,6 @@ import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
-import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
 import 'toast_knobs.dart';
@@ -233,16 +233,106 @@ StratumToastHost _hostOf(BuildContext context, ToastKnobsArgs args) =>
 StratumToastHost _frameChild(BuildContext context, ToastKnobsArgs args) =>
     const StratumToastHost(child: SizedBox.shrink());
 
-/// One frame of a frame story: a host of its own, nested under the story's
-/// root host; the kit's frame stage gives it the [Overlay] its notice draws
-/// in, under this frame's window size, text scale, and direction.
+/// The component of an Accessibility scenario: a host of its own, nested
+/// under the scenario's root host; the kit's stage gives it the [Overlay] its
+/// notice draws in, under that stage's window size, text scale, and
+/// direction.
 Widget _frame(BuildContext context) => StratumToastHost(
   child: Builder(builder: (context) => _trigger(context, _fixedKnobs())),
 );
 
-/// [frames] under the one root host; every frame's host nests in it
-/// (toast_host.dart: a second root host throws in a debug build).
-Widget _underRootHost(Widget frames) => StratumToastHost(child: frames);
+/// Shows one notice each time [triggered] flips, from the host above
+/// [child].
+class _ShowOnTrigger extends StatefulWidget {
+  const _ShowOnTrigger({required this.triggered, required this.child});
+
+  final bool triggered;
+  final Widget child;
+
+  @override
+  State<_ShowOnTrigger> createState() => _ShowOnTriggerState();
+}
+
+class _ShowOnTriggerState extends State<_ShowOnTrigger> {
+  @override
+  void didUpdateWidget(_ShowOnTrigger oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.triggered == widget.triggered) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context
+        ..dismissAllToasts()
+        ..showToast(message: SampleTexts.message.of(context));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+const _showNotice = SampleText(
+  th: 'แสดงการแจ้งเตือนหนึ่งรายการ',
+  en: 'Show a notice',
+);
+
+/// The Reduced motion trigger: the page's own frame, with one notice shown on
+/// each press of the scenario's button.
+final _noticeTrigger = MotionTrigger(
+  label: _showNotice,
+  build: (context, triggered) => StratumToastHost(
+    child: _ShowOnTrigger(
+      triggered: triggered,
+      child: Builder(builder: (context) => _trigger(context, _fixedKnobs())),
+    ),
+  ),
+);
+
+/// The cue that tells each kind apart without color, as the plain look draws
+/// it.
+const _kindCues = {
+  FeedbackState.info: SampleText(
+    th: 'ตัวอักษร i ในวงกลม',
+    en: 'A letter i in a circle',
+  ),
+  FeedbackState.negative: SampleText(
+    th: 'เครื่องหมายตกใจในวงกลม',
+    en: 'An exclamation mark in a circle',
+  ),
+  FeedbackState.warning: SampleText(
+    th: 'เครื่องหมายตกใจในสามเหลี่ยม',
+    en: 'An exclamation mark in a triangle',
+  ),
+  FeedbackState.positive: SampleText(
+    th: 'เครื่องหมายถูกในวงกลม',
+    en: 'A check mark in a circle',
+  ),
+};
+
+/// One state per kind: the plain look of a notice with no action, as the
+/// Variants grid draws it.
+final _kindStates = [
+  for (final MapEntry(:key, :value) in _kindCues.entries)
+    AccessibilityState(
+      name: _kindSamples[key]!,
+      cue: value,
+      build: (context) => CallbackReport(
+        child: Builder(
+          builder: (context) => StratumToastPlainLook(
+            notice: _noticeOf(context, key, withAction: false),
+          ),
+        ),
+      ),
+    ),
+];
+
+/// The notice's only gesture is the swipe that closes it.
+const _swipeAlternative = GestureAlternative(
+  gesture: SampleText(th: 'ปัดการแจ้งเตือนออก', en: 'Swipe a notice away'),
+  alternative: SampleText(
+    th: 'กดปุ่มปิด หรือกด Esc เมื่อโฟกัสอยู่ในการแจ้งเตือน',
+    en: 'press its close button, or Esc while focus is inside it',
+  ),
+);
 
 /// One notice that stays where it is drawn: no host, so no timer.
 StratumToastNotice _noticeOf(
@@ -522,9 +612,16 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _frame,
+    wrap: (context, child) => StratumToastHost(child: child!),
+    motionTrigger: _noticeTrigger,
+    states: _kindStates,
+    gestureAlternatives: const [_swipeAlternative],
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => _underRootHost(accessibilityFrames(build: _frame)),
+  setup: accessibilitySetup,
 );
 
 final $Example = _Story(

@@ -22,12 +22,14 @@ class _Story extends Story<SizedBox, _StoryArgs> {
 }
 
 /// A page of stories named [names]; the Example story holds
-/// [exampleScenarios] scenarios.
+/// [exampleScenarios] scenarios and the Accessibility story holds
+/// [accessibilityScenarios].
 Component _page(
   List<String> names, {
   String path = 'Display',
   String name = 'Stub',
   int exampleScenarios = 3,
+  List<String> accessibilityScenarios = StoryNames.accessibilityScenarios,
 }) => Component(
   name: name,
   path: path,
@@ -37,28 +39,16 @@ Component _page(
         name: name,
         scenarios: [
           if (name == StoryNames.example)
-            for (var i = 1; i <= exampleScenarios; i++)
-              Scenario(name: 'Use $i'),
+            for (var i = 1; i <= exampleScenarios; i++) Scenario(name: 'Use $i')
+          else if (name == StoryNames.accessibility)
+            for (final scenario in accessibilityScenarios)
+              Scenario(name: scenario),
         ],
       ),
   ],
 );
 
 const _tail = [StoryNames.accessibility, StoryNames.example];
-
-/// The label texts [accessibilityFrames] shows, in order.
-Future<List<String>> _labels(WidgetTester tester, Widget frames) async {
-  await tester.pumpWidget(
-    MediaQuery(
-      data: const MediaQueryData(size: Size(800, 6000)),
-      child: Directionality(textDirection: TextDirection.ltr, child: frames),
-    ),
-  );
-  return [
-    for (final text in tester.widgetList<Text>(find.byType(Text)))
-      text.data ?? '',
-  ];
-}
 
 void main() {
   test('a page reading Playground, Variants, Accessibility, then one Example '
@@ -257,34 +247,6 @@ void main() {
     expect(storySetProblems(page), isNotEmpty);
   });
 
-  testWidgets('every accessibility frame has an Overlay of '
-      'its own, under that frame\'s text scale and direction', (tester) async {
-    final reads = <({OverlayState overlay, double scale, TextDirection dir})>[];
-    Widget probe(BuildContext context) {
-      reads.add((
-        overlay: Overlay.of(context),
-        scale: MediaQuery.textScalerOf(context).scale(10),
-        dir: Directionality.of(context),
-      ));
-      return const SizedBox(width: 10, height: 10);
-    }
-
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 6000)),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: accessibilityFrames(build: probe, disabled: probe),
-        ),
-      ),
-    );
-
-    expect(reads, hasLength(3));
-    expect(reads.map((read) => read.overlay).toSet(), hasLength(3));
-    expect(reads[0].scale, 20);
-    expect(reads[1].dir, TextDirection.rtl);
-  });
-
   testWidgets('fixedBox gives a child that fills its parent a '
       'bounded size inside a scrolling frame list', (tester) async {
     BoxConstraints? seen;
@@ -312,117 +274,37 @@ void main() {
     expect(seen, BoxConstraints.tight(const Size(320, 240)));
   });
 
-  testWidgets('a widget with no loading, error, or empty state '
-      'shows three frames', (tester) async {
-    final labels = await _labels(
-      tester,
-      accessibilityFrames(
-        build: (_) => const SizedBox.shrink(),
-        disabled: (_) => const SizedBox.shrink(),
-      ),
-    );
+  test('a page whose Accessibility story holds the nine scenarios in order '
+      'passes', () {
+    final page = _page([StoryNames.playground, StoryNames.variants, ..._tail]);
 
-    expect(labels, ['200% text', 'Right to left', 'Disabled']);
+    expect(storySetProblems(page), isEmpty);
   });
 
-  testWidgets('a widget with no disabled prop shows no Disabled '
-      'frame', (tester) async {
-    final labels = await _labels(
-      tester,
-      accessibilityFrames(build: (_) => const SizedBox.shrink()),
+  test('a missing accessibility scenario is reported', () {
+    final page = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      accessibilityScenarios: [
+        for (final name in StoryNames.accessibilityScenarios)
+          if (name != StoryNames.highContrast) name,
+      ],
     );
 
-    expect(labels, ['200% text', 'Right to left']);
+    expect(storySetProblems(page), [
+      'Display/Stub: "Accessibility" scenarios must read '
+          '${StoryNames.accessibilityScenarios.join(', ')} in that order',
+    ]);
   });
 
-  testWidgets('accessibilityFrames adds one frame per state', (tester) async {
-    final labels = await _labels(
-      tester,
-      accessibilityFrames(
-        build: (_) => const SizedBox.shrink(),
-        states: {
-          'Loading': (_) => const SizedBox.shrink(),
-          'Empty': (_) => const SizedBox.shrink(),
-        },
-      ),
+  test('accessibility scenarios out of order are reported', () {
+    final page = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      accessibilityScenarios: StoryNames.accessibilityScenarios.reversed
+          .toList(),
     );
 
-    expect(labels, ['200% text', 'Right to left', 'Loading', 'Empty']);
-  });
-
-  testWidgets('accessibilityFrames sets scale and direction', (tester) async {
-    final reads = <String, (TextScaler, TextDirection)>{};
-    WidgetBuilder probe(String key) => (context) {
-      reads[key] = (
-        MediaQuery.textScalerOf(context),
-        Directionality.of(context),
-      );
-      return const SizedBox.shrink();
-    };
-    var calls = 0;
-    await _labels(
-      tester,
-      accessibilityFrames(
-        build: (context) {
-          // Frames build in order: 200% text, then Right to left.
-          probe(calls++ == 0 ? 'scaled' : 'rtl')(context);
-          return const SizedBox.shrink();
-        },
-        disabled: probe('disabled'),
-      ),
-    );
-
-    expect(reads['scaled']!.$1, const TextScaler.linear(2));
-    expect(reads['scaled']!.$2, TextDirection.ltr);
-    expect(reads['rtl']!.$1, TextScaler.noScaling);
-    expect(reads['rtl']!.$2, TextDirection.rtl);
-    expect(reads['disabled']!.$1, TextScaler.noScaling);
-    expect(reads['disabled']!.$2, TextDirection.ltr);
-  });
-
-  testWidgets('the 200% text, Disabled, and state frames '
-      'keep the ambient direction under the toolbar right to left', (
-    tester,
-  ) async {
-    final reads = <String, TextDirection>{};
-    var calls = 0;
-    WidgetBuilder probe(String key) => (context) {
-      reads[key] = Directionality.of(context);
-      return const SizedBox.shrink();
-    };
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(size: Size(800, 6000)),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: accessibilityFrames(
-            build: (context) {
-              // Frames build in order: 200% text, then Right to left.
-              probe(calls++ == 0 ? 'scaled' : 'rtl')(context);
-              return const SizedBox.shrink();
-            },
-            disabled: probe('disabled'),
-            states: {'Loading': probe('state')},
-          ),
-        ),
-      ),
-    );
-
-    expect(reads, {
-      'scaled': TextDirection.rtl,
-      'rtl': TextDirection.rtl,
-      'disabled': TextDirection.rtl,
-      'state': TextDirection.rtl,
-    });
-  });
-
-  test('accessibilityFrames rejects an unknown state key', () {
-    expect(
-      () => accessibilityFrames(
-        build: (_) => const SizedBox.shrink(),
-        states: {'Busy': (_) => const SizedBox.shrink()},
-      ),
-      throwsArgumentError,
-    );
+    expect(storySetProblems(page), [
+      contains('"Accessibility" scenarios must read'),
+    ]);
   });
 }

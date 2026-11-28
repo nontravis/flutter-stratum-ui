@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
@@ -186,9 +187,10 @@ final $RecipePageWithDrawer = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _sample),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _sample),
+  setup: accessibilitySetup,
 );
 
 const _menuScenario = 'Food delivery: menu with pinned categories';

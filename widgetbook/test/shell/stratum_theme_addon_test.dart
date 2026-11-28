@@ -116,6 +116,34 @@ void main() {
     );
   });
 
+  testWidgets('the theme addon publishes every bundled theme to the story', (
+    tester,
+  ) async {
+    final set = await loadDefaultThemeSet();
+    final themes = catalogThemes({'default': set});
+    final addon = stratumThemeAddon(themes);
+
+    Map<String, CatalogTheme>? seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => addon.apply(
+            context,
+            Builder(
+              builder: (context) {
+                seen = CatalogThemesScope.maybeOf(context);
+                return const SizedBox(width: 10, height: 10);
+              },
+            ),
+            themes['default · Light']!,
+          ),
+        ),
+      ),
+    );
+
+    expect(seen, same(themes));
+  });
+
   test('loadCatalogThemes keys each bundled theme', () async {
     final yaml = File('../assets/themes/default/theme.yaml').readAsStringSync();
 

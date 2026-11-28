@@ -1,11 +1,11 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/sample_text.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'spinner_knobs.dart';
@@ -77,6 +77,35 @@ StratumSpinner _frameChild(BuildContext context, SpinnerKnobsArgs args) =>
 /// A spinner with the sample label, the story's own.
 Widget _labelled(BuildContext context) =>
     StratumSpinner(label: SampleTexts.label.of(context));
+
+const _failedLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
+const _doneLabel = SampleText(th: 'สำเร็จ', en: 'Success');
+
+/// The error and success looks, as the Variants grid draws them.
+final _outcomeStates = [
+  AccessibilityState(
+    name: _failedLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเตือนแทนวงโค้ง',
+      en: 'A warning glyph in place of the arc',
+    ),
+    build: (context) => StratumSpinner(
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.negative,
+    ),
+  ),
+  AccessibilityState(
+    name: _doneLabel,
+    cue: const SampleText(
+      th: 'ไอคอนเครื่องหมายถูกแทนวงโค้ง',
+      en: 'A check glyph in place of the arc',
+    ),
+    build: (context) => StratumSpinner(
+      label: SampleTexts.label.of(context),
+      feedbackState: FeedbackState.positive,
+    ),
+  ),
+];
 
 /// One spinner look of the Figma grid: its column name and how it builds.
 typedef _SpinnerLook = ({
@@ -207,9 +236,10 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _labelled, states: _outcomeStates),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+  setup: accessibilitySetup,
 );
 
 const _notesScenario = 'Notes: saving a draft';

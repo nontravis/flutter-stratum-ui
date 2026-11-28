@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/extensions/reduce_motion_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -13,17 +14,19 @@ extension StratumThemeContextExtension on BuildContext {
 
   /// Whether the app or the platform asks for less motion at this context.
   ///
-  /// `disableAnimations` and `reduceMotion` come from the nearest
-  /// [MediaQuery], so an app or a test that sets them reaches every caller and
-  /// a platform change rebuilds it; with no [MediaQuery] above, they come from
-  /// the view's dispatcher.
+  /// A [ReduceMotionScope] set to true above this context asks first; one set
+  /// to false changes nothing. `disableAnimations` and `reduceMotion` come from
+  /// the nearest [MediaQuery], so an app or a test that sets them reaches every
+  /// caller and a platform change rebuilds it, else from the view's dispatcher;
+  /// the platform's `reduceMotion` counts even when a [MediaQuery] says false.
   bool get reducesMotion {
     final features = View.of(this).platformDispatcher.accessibilityFeatures;
     final disable =
         MediaQuery.maybeDisableAnimationsOf(this) ?? features.disableAnimations;
     final reduce =
-        MediaQuery.maybeReduceMotionOf(this) ?? features.reduceMotion;
-    return disable || reduce;
+        (MediaQuery.maybeReduceMotionOf(this) ?? false) ||
+        features.reduceMotion;
+    return (ReduceMotionScope.maybeOf(this) ?? false) || disable || reduce;
   }
 
   /// `StratumTheme.of(this, themeMode: mode)`.

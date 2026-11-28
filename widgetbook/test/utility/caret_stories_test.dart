@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
@@ -8,6 +9,7 @@ import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/utility/caret.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
 final _figma = Uri.parse(
@@ -236,5 +238,84 @@ void main() {
       tester.widget<StratumCaret>(find.byType(StratumCaret)).direction,
       StratumCaretDirection.up,
     );
+  });
+
+  test('the Caret Accessibility story holds the nine scenarios', () {
+    final story = StratumCaretComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Caret Accessibility scenario draws the caret', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumCaret>(
+        tester,
+        StratumCaretComponent,
+        name,
+      );
+      expect(tester.takeException(), isNull, reason: name);
+    }
+  });
+
+  testWidgets('the Caret High contrast scenario shows the enabled and disabled '
+      'carets with their cues', (tester) async {
+    await openAccessibilityScenario<StratumCaret>(
+      tester,
+      StratumCaretComponent,
+      StoryNames.highContrast,
+    );
+
+    expect(find.text('Enabled · glyph at full strength'), findsOneWidget);
+    expect(find.text('Disabled · faded glyph'), findsOneWidget);
+    final carets = tester.widgetList<StratumCaret>(find.byType(StratumCaret));
+    expect(carets.where((caret) => caret.disabled), hasLength(1));
+    expect(carets.where((caret) => !caret.disabled), hasLength(1));
+  });
+
+  testWidgets('the Caret Reduced motion trigger turns the caret up and back '
+      'down', (tester) async {
+    await openAccessibilityScenario<StratumCaret>(
+      tester,
+      StratumCaretComponent,
+      StoryNames.reducedMotion,
+      toolbar: const {
+        'locale': {'name': 'th'},
+      },
+    );
+    StratumCaretDirection direction() =>
+        tester.widget<StratumCaret>(find.byType(StratumCaret)).direction;
+    expect(direction(), StratumCaretDirection.down);
+
+    await tester.tap(find.text('หมุนลูกศร'));
+    await tester.pump();
+    expect(direction(), StratumCaretDirection.up);
+
+    await tester.tap(find.text('หมุนลูกศร'));
+    await tester.pump();
+    expect(direction(), StratumCaretDirection.down);
+  });
+
+  testWidgets('the Caret Reduced motion readout prints no move for a turn in '
+      'place, and the frames it repainted', (tester) async {
+    await openAccessibilityScenario<StratumCaret>(
+      tester,
+      StratumCaretComponent,
+      StoryNames.reducedMotion,
+      toolbar: const {
+        'locale': {'name': 'th'},
+      },
+    );
+
+    await tester.tap(find.text('หมุนลูกศร'));
+    await tester.pumpAndSettle();
+
+    expect(firstFrameMove(tester), 0);
+    expect(framesRepainted(tester), greaterThanOrEqualTo(1));
   });
 }

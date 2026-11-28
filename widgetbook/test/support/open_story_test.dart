@@ -92,10 +92,104 @@ List<Component> _plainCatalog() => [
   Component(name: 'Plain', path: 'Foundation', stories: [_PlainExampleStory()]),
 ];
 
+/// A story that draws [child] as is.
+class _ChildStory extends Story<Widget, _NoSceneArgs> {
+  _ChildStory(Widget child)
+    : super(
+        name: 'ChildStory',
+        args: const _NoSceneArgs(),
+        builder: (_, _) => child,
+      );
+}
+
+const _childPath = 'Foundation/Child/ChildStory';
+
+List<Component> _childCatalog(Widget child) => [
+  Component(name: 'Child', path: 'Foundation', stories: [_ChildStory(child)]),
+];
+
+/// Grows from 0 to 100 wide in half a second, then rests.
+class _Growing extends StatelessWidget {
+  const _Growing();
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 100),
+    duration: const Duration(milliseconds: 500),
+    builder: (_, width, _) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(key: _growKey, width: width, height: 10),
+    ),
+  );
+}
+
+const _growKey = Key('growing');
+
+/// Shows [_timerDoneKey] once a zero-length timer fires, with no frame
+/// scheduled before it does.
+class _AfterTimer extends StatefulWidget {
+  const _AfterTimer();
+
+  @override
+  State<_AfterTimer> createState() => _AfterTimerState();
+}
+
+class _AfterTimerState extends State<_AfterTimer> {
+  var _isDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Timer(Duration.zero, () {
+      if (mounted) setState(() => _isDone = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _isDone ? const SizedBox(key: _timerDoneKey) : const SizedBox.shrink();
+}
+
+const _timerDoneKey = Key('timer done');
+
 NavigatorState _root(WidgetTester tester) =>
     Navigator.of(tester.element(find.byType(_Opener)), rootNavigator: true);
 
 void main() {
+  testWidgets('openStory opens a story whose animation loops without '
+      'end', (tester) async {
+    await openStory<CircularProgressIndicator>(
+      tester,
+      _childPath,
+      catalog: _childCatalog(const CircularProgressIndicator()),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('openStory settles a story whose animation ends', (tester) async {
+    await openStory<_Growing>(
+      tester,
+      _childPath,
+      catalog: _childCatalog(const _Growing()),
+    );
+
+    expect(tester.getSize(find.byKey(_growKey)).width, 100);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('openStory lets a story\'s timer fire when no frame is '
+      'scheduled', (tester) async {
+    await openStory<_AfterTimer>(
+      tester,
+      _childPath,
+      catalog: _childCatalog(const _AfterTimer()),
+    );
+
+    expect(find.byKey(_timerDoneKey), findsOneWidget);
+  });
+
   testWidgets('openStory fails on a knob the story does '
       'not have', (tester) async {
     await expectLater(

@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/sample_text.dart';
 import 'package:stratum_ui_widgetbook/kit/slot_preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -70,20 +71,6 @@ void main() {
     );
 
     expect(find.text(SampleTexts.title.th), findsOneWidget);
-  });
-
-  testWidgets('the Thai placeholder page '
-      'holds 200% text in its Accessibility frames', (tester) async {
-    await openStory<StratumPlaceholderPage>(
-      tester,
-      '$_page/Accessibility',
-      toolbar: {
-        'locale': {'name': 'th'},
-      },
-    );
-
-    expect(tester.takeException(), isNull);
-    expect(find.text(SampleTexts.title.th), findsWidgets);
   });
 
   testWidgets('the Variants story shows seven frames, each '
@@ -169,6 +156,29 @@ void main() {
     for (final story in StratumPlaceholderPageComponent.stories) {
       await openStory<StratumPlaceholderPage>(tester, '$_page/${story.name}');
       expect(tester.takeException(), isNull, reason: story.name);
+    }
+  });
+
+  test('the Placeholder page Accessibility story holds the nine scenarios', () {
+    final story = StratumPlaceholderPageComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Placeholder page Accessibility scenario draws the StratumPlaceholderPage', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumPlaceholderPage>(
+        tester,
+        StratumPlaceholderPageComponent,
+        name,
+      );
+      expect(tester.takeException(), isNull, reason: name);
     }
   });
 }

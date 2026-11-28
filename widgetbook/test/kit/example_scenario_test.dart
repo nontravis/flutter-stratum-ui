@@ -89,6 +89,34 @@ void main() {
     expect(tester.widget<_Scene>(find.byType(_Scene)).name, _names[1]);
   });
 
+  testWidgets('a scene scenario that is not an Example scenario draws its '
+      'own scene through the example setup', (tester) async {
+    final story = _ExampleStory(
+      scenarios: [
+        SceneScenario(name: 'Plain scene', scene: (_) => const _Scene('x')),
+      ],
+    );
+
+    await openScenario<_Scene>(
+      tester,
+      _story,
+      'Plain scene',
+      catalog: _catalog(story),
+    );
+
+    expect(tester.widget<_Scene>(find.byType(_Scene)).name, 'x');
+    expect(find.byKey(_builderChild), findsNothing);
+  });
+
+  testWidgets('an Example scenario is a scene scenario', (tester) async {
+    final scenario = ExampleScenario<Widget, _NoArgs>(
+      name: 'n',
+      scene: (_) => const _Scene('n'),
+    );
+
+    expect(scenario, isA<SceneScenario<Widget, _NoArgs>>());
+  });
+
   testWidgets('a story with no example scenario throws a state '
       'error', (tester) async {
     final story = _ExampleStory(scenarios: [Scenario(name: 'Plain')]);

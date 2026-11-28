@@ -1,11 +1,11 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/sample_text.dart';
-import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'spinner_indeterminate_knobs.dart';
@@ -67,6 +67,10 @@ StratumSpinnerIndeterminate _frameChild(
   BuildContext context,
   SpinnerIndeterminateKnobsArgs args,
 ) => const StratumSpinnerIndeterminate(size: WidgetSize.medium);
+
+/// The arc at the medium size.
+Widget _arc(BuildContext context) =>
+    const StratumSpinnerIndeterminate(size: WidgetSize.medium);
 
 /// The six sizes the Figma spinner pages draw; the ladder has no `huge` step.
 const _spinnerSizes = [
@@ -132,12 +136,10 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _arc),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => accessibilityFrames(
-    build: (context) =>
-        const StratumSpinnerIndeterminate(size: WidgetSize.medium),
-  ),
+  setup: accessibilitySetup,
 );
 
 const _mailScenario = 'Email: sending a message';

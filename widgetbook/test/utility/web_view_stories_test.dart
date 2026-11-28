@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dar
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -177,4 +178,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('the Web view Accessibility story holds the nine scenarios', () {
+    final story = StratumWebViewComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Web view Accessibility scenario draws the web view', (
+    tester,
+  ) async {
+    for (final scenario in $Accessibility.scenarios) {
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => scenario.buildWithConfig(
+            context,
+            Config(appBuilder: _themedThaiApp),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(StratumWebView), findsWidgets, reason: scenario.name);
+      expect(tester.takeException(), isNull, reason: scenario.name);
+    }
+  });
 }

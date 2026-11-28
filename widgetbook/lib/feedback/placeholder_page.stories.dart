@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
@@ -159,10 +160,12 @@ final $Variants = _Story(
 );
 
 final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: (context) => _boxed(_variantOf(context)),
+  ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) =>
-      accessibilityFrames(build: (context) => _boxed(_variantOf(context))),
+  setup: accessibilitySetup,
 );
 
 const _bankScenario = 'Banking: investment tab is coming soon';
