@@ -24,6 +24,11 @@ analyzer:
     - "**/*.freezed.dart"
     - "**/*.gen.dart"
     - "**/generated/**"
+    # WORKAROUND: Flutter 3.50.1 `gen-l10n` writes the deprecated
+    # GlobalMaterialLocalizations and GlobalCupertinoLocalizations delegates
+    # into this generated file; remove when gen-l10n imports them from
+    # material_ui and cupertino_ui.
+    - "lib/src/components/common/l10n/stratum_labels.dart"
     - ".dart_tool/**"
     - ".worktrees/**"
     - ".claude/worktrees/**"
