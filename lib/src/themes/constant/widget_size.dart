@@ -2,21 +2,21 @@
 ///
 /// Compare sizes with the operators, e.g. `size <= WidgetSize.small`.
 enum WidgetSize {
+  extraTiny,
   tiny,
-  extraSmall,
   small,
   medium,
   large,
-  extraLarge,
-  huge;
+  huge,
+  extraHuge;
 
+  bool get isExtraTiny => this == extraTiny;
   bool get isTiny => this == tiny;
-  bool get isExtraSmall => this == extraSmall;
   bool get isSmall => this == small;
   bool get isMedium => this == medium;
   bool get isLarge => this == large;
-  bool get isExtraLarge => this == extraLarge;
   bool get isHuge => this == huge;
+  bool get isExtraHuge => this == extraHuge;
 
   bool operator <(WidgetSize other) => index < other.index;
 

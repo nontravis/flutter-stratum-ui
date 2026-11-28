@@ -1,0 +1,242 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../shell/catalog_section.dart';
+import 'loading_range_knob.dart';
+import 'progress_bar_knobs.dart';
+import 'loading_feedback_knob.dart';
+
+part 'progress_bar.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55686-46732',
+  ),
+  usage: '''
+StratumProgressBar(
+  value: 0.3,
+  label: 'Uploading',
+  size: WidgetSize.medium,
+)''',
+  dos: [
+    'Name the work in the label and show the amount done or left, such as '
+        '"Uploading 3 of 8 files".',
+    'Set the outcome when the work ends, with the error or success message '
+        'beside it.',
+  ],
+  donts: [
+    'Use it when no percent is known; that takes the indeterminate bar.',
+    'Use it for whole countable steps; that takes the segmented bar.',
+  ],
+  accessibility: [
+    'A screen reader hears the label once when the bar shows, the built-in '
+        'loading label when there is none, and once more when the outcome '
+        'turns, with the success or error message or the built-in done or '
+        'failed label.',
+    'It reads the rounded percent on request and never announces a change '
+        'of value.',
+    'The error and success looks add a warning or check glyph and the '
+        'message, so color never carries the outcome alone.',
+    'The fill jumps to a new value when motion is reduced.',
+    'The label, helper text, and message wrap at 200% text scale and the '
+        'bar keeps its thickness.',
+  ],
+);
+
+const meta = Meta(StratumProgressBar.new, argsType: ProgressBarKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Progress bar',
+  path: CatalogFolder.loading,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+ProgressBarKnobsArgs _knobs() => ProgressBarKnobsArgs(
+  value: loadingValueKnob(),
+  feedbackState: loadingFeedbackKnob(),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+ProgressBarKnobsArgs _fixedKnobs() => ProgressBarKnobsArgs.fixed();
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumProgressBar _frameChild(
+  BuildContext context,
+  ProgressBarKnobsArgs args,
+) => const StratumProgressBar(value: 0.4);
+
+/// A bar at 0.4 with the sample label, the story's own.
+Widget _labelled(BuildContext context) => StratumProgressBar(
+  value: 0.4,
+  label: SampleTexts.label.of(context),
+  helperText: SampleTexts.message.of(context),
+);
+
+/// Every step of the thickness ladder, plain then colored, then the error
+/// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
+/// step, so those sizes show their nearest step.
+Widget _variantsGrid() => Builder(
+  builder: (context) => ColumnLayout(
+    scroll: const Scroll(),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: 16,
+    children: [
+      for (final (name, colored, outcome) in [
+        ('Plain', false, null),
+        ('Colored', true, null),
+        ('Error', false, FeedbackState.negative),
+        ('Success', false, FeedbackState.positive),
+        ('Colored error', true, FeedbackState.negative),
+        ('Colored success', true, FeedbackState.positive),
+      ])
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 8,
+          children: [
+            Text(name),
+            for (final size in [
+              WidgetSize.small,
+              WidgetSize.medium,
+              WidgetSize.large,
+            ])
+              SizedBox(
+                width: 280,
+                child: StratumProgressBar(
+                  size: size,
+                  value: 0.25,
+                  colored: colored,
+                  feedbackState: outcome,
+                  label: '${size.name} ${SampleTexts.label.of(context)}',
+                  errorMessage: 'Upload failed',
+                  successMessage: 'Uploaded',
+                ),
+              ),
+          ],
+        ),
+    ],
+  ),
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => StratumProgressBar(
+    size: args.size,
+    themeMode: args.themeMode,
+    value: args.value,
+    label: args.label,
+    helperText: args.helperText,
+    errorMessage: args.errorMessage,
+    successMessage: args.successMessage,
+    showErrorText: args.showErrorText,
+    showSuccessText: args.showSuccessText,
+    colored: args.colored,
+    feedbackState: args.feedbackState,
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => _variantsGrid(),
+);
+
+final $Accessibility = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+);
+
+const _formScenario = 'Government form: uploading a document';
+const _cloudScenario = 'Cloud storage: backing up photos';
+const _gameScenario = 'Game: downloading an update';
+
+const _formTitle = SampleText(
+  th: 'ยื่นคำร้องออนไลน์',
+  en: 'Online application',
+);
+const _uploadLabel = SampleText(
+  th: 'อัปโหลดสำเนาบัตร',
+  en: 'Uploading ID copy',
+);
+const _uploadHelper = SampleText(
+  th: 'อัปโหลดแล้ว 1.2 จาก 2 MB',
+  en: '1.2 of 2 MB uploaded',
+);
+
+const _cloudTitle = SampleText(th: 'สำรองรูปภาพ', en: 'Photo backup');
+const _backupLabel = SampleText(th: 'กำลังสำรองข้อมูล', en: 'Backing up');
+const _backupHelper = SampleText(th: 'เหลืออีก 148 รูป', en: '148 photos left');
+
+const _gameTitle = SampleText(th: 'อัปเดตเกม', en: 'Game update');
+const _downloadLabel = SampleText(th: 'กำลังดาวน์โหลด', en: 'Downloading');
+const _downloadHelper = SampleText(
+  th: 'เหลือประมาณ 4 นาที',
+  en: 'About 4 minutes left',
+);
+
+Widget _screen(
+  BuildContext context, {
+  required SampleText title,
+  required SampleText label,
+  required SampleText helper,
+  required double value,
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(title.of(context)),
+    StratumProgressBar(
+      size: WidgetSize.medium,
+      value: value,
+      label: label.of(context),
+      helperText: helper.of(context),
+    ),
+  ],
+);
+
+Widget _formScene(BuildContext context) => _screen(
+  context,
+  title: _formTitle,
+  label: _uploadLabel,
+  helper: _uploadHelper,
+  value: 0.6,
+);
+
+Widget _cloudScene(BuildContext context) => _screen(
+  context,
+  title: _cloudTitle,
+  label: _backupLabel,
+  helper: _backupHelper,
+  value: 0.35,
+);
+
+Widget _gameScene(BuildContext context) => _screen(
+  context,
+  title: _gameTitle,
+  label: _downloadLabel,
+  helper: _downloadHelper,
+  value: 0.8,
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _formScenario, scene: _formScene),
+    ExampleScenario(name: _cloudScenario, scene: _cloudScene),
+    ExampleScenario(name: _gameScenario, scene: _gameScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

@@ -1,0 +1,79 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows that the next items of a list or feed are loading, in one row at
+/// the list's end.
+///
+/// Also called: Load More Indicator, List Footer Loader.
+///
+/// Draws one row as wide as its parent, a spinner side plus twice the
+/// theme's `space.sm` tall, with an indeterminate [StratumSpinner] centered
+/// in it. The Figma sizes small, medium, and large (`small` by default; a
+/// smaller size takes small, a larger one large) draw a 16, 24, or 40 px
+/// spinner from the theme's spinner side ladder, in a 40, 48, or 64 px row
+/// under the default theme. Starts no fetch and takes no callback or scroll
+/// listener: the app decides when to show the row and when to fetch. Adds no
+/// semantics node of its own; the spinner reads as a loading spinner with the
+/// built-in loading more label and announces once each time the row mounts; a
+/// lazy list that unmounts the row off screen and builds it again announces
+/// again.
+///
+/// ## Use when
+///
+/// - A list or feed fetches its next page after a scroll or a load-more tap,
+///   while loaded items stay visible
+///
+/// ## Don't use when
+///
+/// - A page or a single spot loads from scratch, or a user action must lock
+///   the whole screen; use [StratumSpinner] or the planned FullLoadingModal
+///   instead
+/// - Users move through the list page by page; use the planned
+///   SimplePagination instead
+/// - The load reports a percent; use the progress bar instead
+///
+/// ## Accessibility
+///
+/// - Announces the built-in loading more label once through the spinner;
+///   announce the number of new items from the app when they arrive
+/// - Honors reduced motion by stopping the spinner's arc on a still frame
+class StratumLoadingMore extends StratumStatelessWidget {
+  const new({
+    super.key,
+    super.size = WidgetSize.small,
+    super.themeMode,
+    this.colored = false,
+  });
+
+  /// True: the arc takes the brand color of the Figma set's colored look.
+  final bool colored;
+
+  /// The spinner step the Figma row of [rowSize] draws: one ladder step below
+  /// the row's own.
+  static WidgetSize _spinnerStepOf(WidgetSize rowSize) {
+    if (rowSize >= WidgetSize.large) return WidgetSize.medium;
+    if (rowSize == WidgetSize.medium) return WidgetSize.small;
+    return WidgetSize.tiny;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final padding = theme.space.sm;
+    final spinnerSize = _spinnerStepOf(resolveDefaultSize(context));
+    return ContainerLayout(
+      style: WidgetStyle(
+        height: theme.component.spinner.side(spinnerSize) + 2 * padding,
+        padding: SpaceDirectional.insetAll(padding),
+        alignment: AlignmentDirectional.center,
+      ),
+      child: StratumSpinner(
+        size: spinnerSize,
+        themeMode: themeMode,
+        label: builtInLabelsOf(context).loadingMoreLabel,
+        showLabel: false,
+        colored: colored,
+      ),
+    );
+  }
+}

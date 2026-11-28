@@ -26,8 +26,13 @@ Widget _host(
   TextDirection direction = TextDirection.ltr,
   bool reduced = false,
   TextScaler scaler = TextScaler.noScaling,
+  bool platformReduced = false,
 }) => MediaQuery(
-  data: MediaQueryData(disableAnimations: reduced, textScaler: scaler),
+  data: MediaQueryData(
+    disableAnimations: reduced,
+    reduceMotion: platformReduced,
+    textScaler: scaler,
+  ),
   child: themedHost(swap, theme: theme, textDirection: direction),
 );
 
@@ -1069,19 +1074,13 @@ void main() {
       testWidgets('reduced motion: after one pump the box and the incoming '
           'child sit at the settled target under $leg', (tester) async {
         final app = leg.startsWith('app');
-        if (!app) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(reduceMotion: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
         Widget swap(Key key, {double width = 100}) => _host(
           Swap(
             transition: SwapTransition.sharedAxisHorizontal,
             child: _box(key, width: width, height: width / 5),
           ),
           reduced: app,
+          platformReduced: !app,
         );
         await _swap(tester, swap(_a), swap(_b, width: 60));
         await tester.pump();

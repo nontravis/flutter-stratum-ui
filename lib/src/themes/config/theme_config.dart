@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/focus_tokens.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
@@ -86,8 +87,23 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     required StratumByWindowSize<WidgetSize> defaultWidgetSize,
 
     /// The merged `component` ladders by `<component>.<property>`, such as
-    /// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.
+    /// `caret.side`, each holding the [WidgetSize] steps its Figma set
+    /// draws as fixed px.
     required Map<String, Map<WidgetSize, double>> ladders,
+
+    /// The merged `component` ladders the package default keys by font size
+    /// step, by `<component>.<property>`, such as `text-skeleton.row-height`,
+    /// each holding the [FontSize] steps its Figma set draws as fixed px.
+    @Default(<String, Map<FontSize, double>>{})
+    Map<String, Map<FontSize, double>> fontLadders,
+
+    /// The merged scalar `component` durations by `<component>.<property>`,
+    /// such as `skeleton.shimmer-duration`.
+    @Default(<String, Duration>{}) Map<String, Duration> componentDurations,
+
+    /// The merged scalar `component` percents as fractions from 0.0 to 1.0
+    /// by `<component>.<property>`, such as `skeleton.shimmer-band`.
+    @Default(<String, double>{}) Map<String, double> componentFractions,
 
     /// The merged `extensions` group as plain Dart values: maps with string
     /// keys, lists, strings, numbers, booleans, and null. Never

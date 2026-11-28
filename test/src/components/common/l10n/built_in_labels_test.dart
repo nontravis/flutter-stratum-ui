@@ -73,6 +73,68 @@ void main() {
     });
   });
 
+  group('outcome and progress count labels', () {
+    test('the loading more label reads in English and Thai', () {
+      expect(
+        builtInLabelsFor(const Locale('en')).loadingMoreLabel,
+        'Loading more',
+      );
+      expect(
+        builtInLabelsFor(const Locale('th')).loadingMoreLabel,
+        'กำลังโหลดเพิ่ม',
+      );
+    });
+
+    test('en reads Done, Failed, and the count with both numbers', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.doneLabel, 'Done');
+      expect(labels.failedLabel, 'Failed');
+      expect(labels.progressCountLabel(3, 7), '3 of 7');
+    });
+
+    test('th reads the Thai outcome labels and places both numbers', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.doneLabel, 'เสร็จแล้ว');
+      expect(labels.failedLabel, 'ไม่สำเร็จ');
+      expect(labels.progressCountLabel(3, 7), '3 จาก 7');
+    });
+
+    test('ja, a language the table lacks, reads English', () {
+      final labels = builtInLabelsFor(const Locale('ja'));
+
+      expect(labels.doneLabel, 'Done');
+      expect(labels.failedLabel, 'Failed');
+      expect(labels.progressCountLabel(0, 12), '0 of 12');
+    });
+
+    testWidgets(
+      'builtInLabelsOf reads the three labels in the nearest locale',
+      (tester) async {
+        late String done;
+        late String failed;
+        late String count;
+        await tester.pumpWidget(
+          _localeHost(
+            const Locale('th'),
+            Builder(
+              builder: (context) {
+                final labels = builtInLabelsOf(context);
+                done = labels.doneLabel;
+                failed = labels.failedLabel;
+                count = labels.progressCountLabel(1, 2);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        expect([done, failed, count], ['เสร็จแล้ว', 'ไม่สำเร็จ', '1 จาก 2']);
+      },
+    );
+  });
+
   group('builtInLabelsOf', () {
     testWidgets('reads the nearest Localizations locale', (tester) async {
       final labels = <String>[];

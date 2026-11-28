@@ -25,6 +25,20 @@ class StratumLabelsTh extends StratumLabels {
   String get loadingLabel => 'กำลังโหลด';
 
   @override
+  String get doneLabel => 'เสร็จแล้ว';
+
+  @override
+  String get failedLabel => 'ไม่สำเร็จ';
+
+  @override
+  String get loadingMoreLabel => 'กำลังโหลดเพิ่ม';
+
+  @override
+  String progressCountLabel(int completed, int total) {
+    return '$completed จาก $total';
+  }
+
+  @override
   String get requiredMarker => 'จำเป็น';
 
   @override

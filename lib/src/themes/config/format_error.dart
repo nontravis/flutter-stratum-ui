@@ -27,6 +27,7 @@ enum StratumThemeErrorCode {
   expectedBarIcons,
   expectedBoolean,
   expectedWidgetSize,
+  expectedPercent,
   // Typography
   emptyFonts,
   unknownFontKey,

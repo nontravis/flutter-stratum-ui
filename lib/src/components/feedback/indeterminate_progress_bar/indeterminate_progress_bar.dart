@@ -1,0 +1,180 @@
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows that work is running when its end cannot be measured, as a bar whose
+/// fill moves along the track, with an optional label, helper text, and an
+/// error or success outcome.
+///
+/// Also called: Indeterminate Progress, Busy Bar.
+///
+/// Draws the Figma bar at the theme's progress bar thickness for its widget
+/// size, its two segments moving at constant speed, one cycle taking the
+/// theme's `component.indeterminate-progress-bar.cycle`, and holds a still
+/// band across the middle of the track while `context.reducesMotion` is
+/// true or that cycle is zero, which moves on again when motion returns.
+/// Sends a screen reader one announcement when it shows, the [label] or else
+/// the built-in loading label.
+///
+/// A [feedbackState] of positive or negative fills the whole bar in its Figma
+/// color and shows a check or warning glyph under it, with [successMessage] or
+/// [errorMessage] beside the glyph. It stays until the app sets [feedbackState]
+/// back to null, and sends a screen reader one announcement each time it turns:
+/// the message, else the built-in done or failed label. Null draws the loading
+/// look; [FeedbackState.info] and [FeedbackState.warning] are not supported.
+/// Going back to null announces the loading start again.
+///
+/// ## Use when
+///
+/// - Server work, such as a scan or a report build, runs with no percent or
+///   step count, and a track fits the layout
+///
+/// ## Don't use when
+///
+/// - Progress is measurable as a percent; use [StratumProgressBar] instead
+/// - Progress moves in whole, countable steps; use [StratumSegmentedBar]
+///   instead
+/// - The bar shows media loaded ahead of playback; use [StratumBufferingBar]
+///   instead
+/// - The wait sits in one spot, such as beside a field; use [StratumSpinner]
+///   instead
+///
+/// ## Accessibility
+///
+/// - Reads as a busy loading indicator whose label is [label], else the
+///   built-in loading label in English or Thai, with no value
+/// - Reads the outcome message, not the busy role, once an outcome shows
+/// - Shows the check or warning glyph beside the outcome color, so the
+///   outcome never rests on color alone
+/// - Replaces the moving fill with a still band while motion is reduced
+class StratumIndeterminateProgressBar extends StratumStatefulWidget {
+  const new({
+    super.key,
+    super.size,
+    super.themeMode,
+    this.label,
+    this.helperText,
+    this.errorMessage,
+    this.successMessage,
+    this.showErrorText = true,
+    this.showSuccessText = true,
+    this.colored = false,
+    super.feedbackState,
+  }) : assert(
+         feedbackState != FeedbackState.info &&
+             feedbackState != FeedbackState.warning,
+         'feedbackState supports only negative and positive.',
+       );
+
+  /// The text above the bar, and what a screen reader reads and hears when
+  /// the bar shows; null or empty reads the built-in loading label and shows
+  /// no text.
+  final String? label;
+
+  /// The text under the bar; null or empty shows none.
+  final String? helperText;
+
+  /// What shows under the bar while [feedbackState] is negative, and what a
+  /// screen reader hears when it turns to error; null or empty shows no text
+  /// and hears the built-in failed label.
+  final String? errorMessage;
+
+  /// What shows under the bar while [feedbackState] is positive, and what a
+  /// screen reader hears when it turns to success; null or empty shows no text
+  /// and hears the built-in done label.
+  final String? successMessage;
+
+  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// screen reader still hears it.
+  final bool showErrorText;
+
+  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// screen reader still hears it.
+  final bool showSuccessText;
+
+  /// True: the fill takes the Figma blue of the colored look.
+  final bool colored;
+
+  @override
+  State<StratumIndeterminateProgressBar> createState() =>
+      _StratumIndeterminateProgressBarState();
+}
+
+class _StratumIndeterminateProgressBarState
+    extends State<StratumIndeterminateProgressBar>
+    with SingleTickerProviderStateMixin {
+  /// One cycle of the segments, from 0.0 to 1.0 at constant speed; a bar
+  /// that never stops runs on `Curves.linear`.
+  late final AnimationController _cycle = AnimationController(vsync: this);
+
+  /// The length of one cycle, from the theme.
+  Duration _length(StratumTheme theme) =>
+      theme.component.indeterminateProgressBar.cycle;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncCycle();
+  }
+
+  @override
+  void didUpdateWidget(StratumIndeterminateProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncCycle();
+  }
+
+  @override
+  void dispose() {
+    _cycle.dispose();
+    super.dispose();
+  }
+
+  /// Runs the segments while the work runs, motion is not reduced, and the
+  /// theme's cycle is longer than zero, else stops them.
+  void _syncCycle() {
+    final length = _length(
+      StratumTheme.of(context, themeMode: widget.themeMode),
+    );
+    final runs =
+        widget.feedbackState == null &&
+        !context.reducesMotion &&
+        length > Duration.zero;
+    if (!runs) {
+      _cycle.stop();
+      return;
+    }
+    if (_cycle.duration != length) {
+      _cycle
+        ..stop()
+        ..duration = length;
+    }
+    if (!_cycle.isAnimating) _cycle.repeat();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    return BarFrame(
+      bar: linearBarFill(
+        context: context,
+        theme: theme,
+        size: widget.resolveDefaultSize(context),
+        color: barFillColor(
+          theme,
+          widget.feedbackState,
+          colored: widget.colored,
+        ),
+        value: barFraction(widget.feedbackState, null),
+        cycle: _cycle,
+        holdStill: _length(theme) == Duration.zero,
+      ),
+      feedbackState: widget.feedbackState,
+      themeMode: widget.themeMode,
+      label: widget.label,
+      helperText: widget.helperText,
+      errorMessage: widget.errorMessage,
+      successMessage: widget.successMessage,
+      showErrorText: widget.showErrorText,
+      showSuccessText: widget.showSuccessText,
+    );
+  }
+}

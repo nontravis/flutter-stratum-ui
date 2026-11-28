@@ -128,6 +128,30 @@ abstract class StratumLabels {
   /// **'Loading'**
   String get loadingLabel;
 
+  /// Done label: announced when a loading indicator ends in success and the caller gave no success message.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneLabel;
+
+  /// Failed label: announced when a loading indicator ends in error and the caller gave no error message.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get failedLabel;
+
+  /// Loading more label: what a screen reader reads and announces for the row at a list end that fetches its next items.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more'**
+  String get loadingMoreLabel;
+
+  /// Progress count: how many steps are completed out of the total.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total}'**
+  String progressCountLabel(int completed, int total);
+
   /// Required marker.
   ///
   /// In en, this message translates to:

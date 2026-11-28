@@ -216,10 +216,10 @@ void main() {
     ) async {
       final size = await _readInBuild(
         tester,
-        const _StatelessProbe(size: WidgetSize.huge).resolveDefaultSize,
+        const _StatelessProbe(size: WidgetSize.extraHuge).resolveDefaultSize,
       );
 
-      expect(size, WidgetSize.huge);
+      expect(size, WidgetSize.extraHuge);
     });
 
     testWidgets('falls back to the theme defaultWidgetSize', (tester) async {
@@ -245,7 +245,7 @@ void main() {
     testWidgets('a subclass that overrides resolveTheme sets '
         'the default size', (tester) async {
       final override = fakeTheme.copyWith(
-        defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
+        defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.extraHuge),
       );
       final probe = _StatelessThemeOverrideProbe(overrideTheme: override);
 
@@ -255,7 +255,7 @@ void main() {
         wrap: _themed,
       );
 
-      expect(size, WidgetSize.huge);
+      expect(size, WidgetSize.extraHuge);
     });
   });
 
@@ -657,10 +657,10 @@ void main() {
     testWidgets('resolveDefaultSize returns the given size', (tester) async {
       final size = await _readInBuild(
         tester,
-        const _StatefulProbe(size: WidgetSize.huge).resolveDefaultSize,
+        const _StatefulProbe(size: WidgetSize.extraHuge).resolveDefaultSize,
       );
 
-      expect(size, WidgetSize.huge);
+      expect(size, WidgetSize.extraHuge);
     });
 
     testWidgets(
@@ -679,7 +679,7 @@ void main() {
     testWidgets('a subclass that overrides resolveTheme sets '
         'the default size', (tester) async {
       final override = fakeTheme.copyWith(
-        defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
+        defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.extraHuge),
       );
       final probe = _StatefulThemeOverrideProbe(overrideTheme: override);
 
@@ -689,7 +689,7 @@ void main() {
         wrap: _themed,
       );
 
-      expect(size, WidgetSize.huge);
+      expect(size, WidgetSize.extraHuge);
     });
   });
 }

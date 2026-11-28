@@ -1,0 +1,241 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../shell/catalog_section.dart';
+import 'indeterminate_progress_bar_knobs.dart';
+import 'loading_feedback_knob.dart';
+import 'loading_range_knob.dart';
+
+part 'indeterminate_progress_bar.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55688-46664',
+  ),
+  usage: '''
+StratumIndeterminateProgressBar(
+  label: 'Scanning files',
+  size: WidgetSize.medium,
+)''',
+  dos: [
+    'Name the work in the label, such as "Scanning files", and set the '
+        'outcome when it ends, with the error or success message beside it.',
+  ],
+  donts: [
+    'Use it when a percent is known; that takes the progress bar.',
+    'Use it for whole countable steps; that takes the segmented bar.',
+    'Use it for a wait in one spot, such as beside a field; that takes the '
+        'spinner.',
+  ],
+  accessibility: [
+    'A screen reader reads a busy loading indicator with the label and no '
+        'value, hears the label once when the bar shows, and hears once more '
+        'when the outcome turns, with the success or error message or the '
+        'built-in done or failed label.',
+    'The error and success looks add a warning or check glyph and the '
+        'message, so color never carries the outcome alone.',
+    'The moving fill becomes a still band across the track when motion is '
+        'reduced.',
+    'The label, helper text, and message wrap at 200% text scale and the '
+        'bar keeps its thickness.',
+  ],
+);
+
+const meta = Meta(
+  StratumIndeterminateProgressBar.new,
+  argsType: IndeterminateProgressBarKnobs.new,
+);
+
+final componentMeta = ComponentMeta(
+  name: 'Indeterminate progress bar',
+  path: CatalogFolder.loading,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+IndeterminateProgressBarKnobsArgs _knobs() => IndeterminateProgressBarKnobsArgs(
+  feedbackState: loadingFeedbackKnob(),
+  cycle: barCycleKnob(defaultIndeterminateCycleMilliseconds),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+IndeterminateProgressBarKnobsArgs _fixedKnobs() =>
+    IndeterminateProgressBarKnobsArgs.fixed();
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumIndeterminateProgressBar _frameChild(
+  BuildContext context,
+  IndeterminateProgressBarKnobsArgs args,
+) => const StratumIndeterminateProgressBar();
+
+/// A bar with the sample label and helper text, the story's own.
+Widget _labelled(BuildContext context) => StratumIndeterminateProgressBar(
+  label: SampleTexts.label.of(context),
+  helperText: SampleTexts.message.of(context),
+);
+
+/// Every step of the thickness ladder, plain then colored, then the error
+/// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
+/// step, so those sizes show their nearest step.
+Widget _variantsGrid() => Builder(
+  builder: (context) => ColumnLayout(
+    scroll: const Scroll(),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: 16,
+    children: [
+      for (final (name, colored, outcome) in [
+        ('Plain', false, null),
+        ('Colored', true, null),
+        ('Error', false, FeedbackState.negative),
+        ('Success', false, FeedbackState.positive),
+        ('Colored error', true, FeedbackState.negative),
+        ('Colored success', true, FeedbackState.positive),
+      ])
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 8,
+          children: [
+            Text(name),
+            for (final size in [
+              WidgetSize.small,
+              WidgetSize.medium,
+              WidgetSize.large,
+            ])
+              SizedBox(
+                width: 280,
+                child: StratumIndeterminateProgressBar(
+                  size: size,
+                  colored: colored,
+                  feedbackState: outcome,
+                  label: '${size.name} ${SampleTexts.label.of(context)}',
+                  errorMessage: 'Scan failed',
+                  successMessage: 'Scan complete',
+                ),
+              ),
+          ],
+        ),
+    ],
+  ),
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => StratumIndeterminateProgressBar(
+    size: args.size,
+    themeMode: args.themeMode,
+    label: args.label,
+    helperText: args.helperText,
+    errorMessage: args.errorMessage,
+    successMessage: args.successMessage,
+    showErrorText: args.showErrorText,
+    showSuccessText: args.showSuccessText,
+    colored: args.colored,
+    feedbackState: args.feedbackState,
+  ),
+  setup: (context, child, args) => barStorySetup(
+    context,
+    child,
+    args,
+    durationKey: 'indeterminate-progress-bar.cycle',
+    milliseconds: args.cycle,
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => _variantsGrid(),
+);
+
+final $Accessibility = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+);
+
+const _scanScenario = 'Security app: scanning the phone';
+const _searchScenario = 'Travel: searching for flights';
+const _syncScenario = 'Health: syncing a smartwatch';
+
+const _scanTitle = SampleText(
+  th: 'ความปลอดภัยของเครื่อง',
+  en: 'Device security',
+);
+const _scanLabel = SampleText(th: 'กำลังสแกนแอป', en: 'Scanning apps');
+const _scanHelper = SampleText(
+  th: 'อาจใช้เวลาสักครู่',
+  en: 'This can take a moment',
+);
+
+const _searchTitle = SampleText(
+  th: 'กรุงเทพฯ ไป เชียงใหม่',
+  en: 'Bangkok to Chiang Mai',
+);
+const _searchLabel = SampleText(
+  th: 'กำลังค้นหาเที่ยวบิน',
+  en: 'Searching flights',
+);
+const _searchHelper = SampleText(
+  th: 'กำลังเปรียบเทียบราคาจาก 12 สายการบิน',
+  en: 'Comparing prices from 12 airlines',
+);
+
+const _syncTitle = SampleText(th: 'นาฬิกาของฉัน', en: 'My watch');
+const _syncLabel = SampleText(th: 'กำลังซิงก์ข้อมูล', en: 'Syncing data');
+const _syncHelper = SampleText(
+  th: 'ก้าวเดินและการนอนหลับของสัปดาห์นี้',
+  en: 'Steps and sleep from this week',
+);
+
+Widget _screen(
+  BuildContext context, {
+  required SampleText title,
+  required SampleText label,
+  required SampleText helper,
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(title.of(context)),
+    StratumIndeterminateProgressBar(
+      size: WidgetSize.medium,
+      label: label.of(context),
+      helperText: helper.of(context),
+    ),
+  ],
+);
+
+Widget _scanScene(BuildContext context) =>
+    _screen(context, title: _scanTitle, label: _scanLabel, helper: _scanHelper);
+
+Widget _searchScene(BuildContext context) => _screen(
+  context,
+  title: _searchTitle,
+  label: _searchLabel,
+  helper: _searchHelper,
+);
+
+Widget _syncScene(BuildContext context) =>
+    _screen(context, title: _syncTitle, label: _syncLabel, helper: _syncHelper);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _scanScenario, scene: _scanScene),
+    ExampleScenario(name: _searchScenario, scene: _searchScene),
+    ExampleScenario(name: _syncScenario, scene: _syncScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

@@ -50,7 +50,7 @@ void main() {
       'its action, and resolves a custom style and size the way a Stratum '
       'component does', (tester) async {
     var taps = 0;
-    final card = _Card(size: WidgetSize.huge, onTap: () => taps++);
+    final card = _Card(size: WidgetSize.extraHuge, onTap: () => taps++);
     await tester.pumpWidget(themedHost(card));
 
     // Pressing the card shows the flat overlay and tapping
@@ -71,7 +71,7 @@ void main() {
     // The card resolves a custom style and size through the
     // same base methods every Stratum component reads.
     final custom = _Card(
-      size: WidgetSize.huge,
+      size: WidgetSize.extraHuge,
       customStyle: const WidgetStyle(opacity: 1),
       onTap: () {},
     );
@@ -83,6 +83,6 @@ void main() {
     );
     expect(style.opacity, 1);
     expect(style.padding, _Card._defaults.padding);
-    expect(custom.resolveDefaultSize(context), WidgetSize.huge);
+    expect(custom.resolveDefaultSize(context), WidgetSize.extraHuge);
   });
 }

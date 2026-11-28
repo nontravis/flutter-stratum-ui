@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../widgets/animating_boxes.dart';
 import '../widgets/glass_cards.dart';
+import '../widgets/loading_indicators.dart';
 import 'perf_host.dart';
 import 'perf_kit.dart';
 import 'perf_scene.dart';
@@ -182,8 +183,10 @@ Future<void> Function(WidgetTester tester) _scroll({double distance = 4000}) {
 }
 
 /// The scenes in run order, plus `S6-intrinsic` for the crossAxisIntrinsic ABBA
-/// follow-up and `S7`, a reorder list at rest, for the identity sliver's ABBA:
-/// the S2-plain null control first, so each run measures its own noise before
+/// follow-up, `S7`, a reorder list at rest, for the identity sliver's ABBA, and
+/// `S8-loading`, the running Loading indicators, which ignores the kit: both
+/// sides draw the same widgets, so the scene reads frame cost, not a change.
+/// The S2-plain null control runs first, so each run measures its own noise before
 /// the scenes it judges.
 /// `tools/perf_abba.dart` lists the same keys in its `catalog`.
 final perfScenes = <PerfScene>[
@@ -260,6 +263,11 @@ final perfScenes = <PerfScene>[
           KeyedSubtree(key: ValueKey(index), child: _row(kit, index)),
     ),
     drive: _scroll(),
+  ),
+  PerfScene(
+    'S8-loading',
+    build: (_) => const LoadingIndicators(),
+    drive: (tester) => tester.pump(traceWindow),
   ),
 ];
 

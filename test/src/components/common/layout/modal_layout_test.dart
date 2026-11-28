@@ -345,8 +345,8 @@ void main() {
         edgeMargin: 20,
       );
       expect(w(ModalLayoutSize.medium), 400);
-      expect(w(ModalLayoutSize.large), 800);
-      expect(w(ModalLayoutSize.extraLarge), 1000);
+      expect(w(ModalLayoutSize.large), 600);
+      expect(w(ModalLayoutSize.huge), 800);
       expect(w(ModalLayoutSize.fillWidth), 1360);
     });
     test('a sheet below tablet takes the full width', () {

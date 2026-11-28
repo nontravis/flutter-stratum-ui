@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('values run from smallest to largest', () {
     expect(WidgetSize.values, [
+      WidgetSize.extraTiny,
       WidgetSize.tiny,
-      WidgetSize.extraSmall,
       WidgetSize.small,
       WidgetSize.medium,
       WidgetSize.large,
-      WidgetSize.extraLarge,
       WidgetSize.huge,
+      WidgetSize.extraHuge,
     ]);
   });
 
@@ -18,7 +18,7 @@ void main() {
     test('<', () {
       expect(WidgetSize.small < WidgetSize.medium, isTrue);
       expect(WidgetSize.medium < WidgetSize.medium, isFalse);
-      expect(WidgetSize.huge < WidgetSize.tiny, isFalse);
+      expect(WidgetSize.extraHuge < WidgetSize.tiny, isFalse);
     });
 
     test('<=', () {
@@ -28,27 +28,27 @@ void main() {
     });
 
     test('>', () {
-      expect(WidgetSize.huge > WidgetSize.extraLarge, isTrue);
+      expect(WidgetSize.extraHuge > WidgetSize.huge, isTrue);
       expect(WidgetSize.medium > WidgetSize.medium, isFalse);
-      expect(WidgetSize.tiny > WidgetSize.huge, isFalse);
+      expect(WidgetSize.tiny > WidgetSize.extraHuge, isFalse);
     });
 
     test('>=', () {
       expect(WidgetSize.large >= WidgetSize.medium, isTrue);
       expect(WidgetSize.medium >= WidgetSize.medium, isTrue);
-      expect(WidgetSize.extraSmall >= WidgetSize.small, isFalse);
+      expect(WidgetSize.extraTiny >= WidgetSize.small, isFalse);
     });
   });
 
   test('each is-getter matches only its own value', () {
     for (final size in WidgetSize.values) {
+      expect(size.isExtraTiny, size == WidgetSize.extraTiny);
       expect(size.isTiny, size == WidgetSize.tiny);
-      expect(size.isExtraSmall, size == WidgetSize.extraSmall);
       expect(size.isSmall, size == WidgetSize.small);
       expect(size.isMedium, size == WidgetSize.medium);
       expect(size.isLarge, size == WidgetSize.large);
-      expect(size.isExtraLarge, size == WidgetSize.extraLarge);
       expect(size.isHuge, size == WidgetSize.huge);
+      expect(size.isExtraHuge, size == WidgetSize.extraHuge);
     }
   });
 }

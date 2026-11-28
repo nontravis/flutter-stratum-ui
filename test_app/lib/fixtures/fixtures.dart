@@ -12,6 +12,9 @@ import 'common/reorderable_list_view_layout.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
+import 'feedback/loading_bar.dart';
+import 'feedback/loading_more.dart';
+import 'feedback/loading_spinner.dart';
 import 'feedback/toast_shortcut.dart';
 import 'feedback/update_gate.dart';
 import 'smoke/semantics_id.dart';
@@ -83,6 +86,27 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const SplitLayoutFixture(),
   ),
   'common/web_view': FixtureEntry(builder: (context) => const WebViewFixture()),
+  'feedback/loading_bar': FixtureEntry(
+    builder: (context) => const LoadingBarFixture(),
+  ),
+  'feedback/loading_buffering_bar': FixtureEntry(
+    builder: (context) =>
+        const LoadingBarFixture(kind: LoadingBarKind.buffering),
+  ),
+  'feedback/loading_indeterminate_bar': FixtureEntry(
+    builder: (context) =>
+        const LoadingBarFixture(kind: LoadingBarKind.indeterminate),
+  ),
+  'feedback/loading_more': FixtureEntry(
+    builder: (context) => const LoadingMoreFixture(),
+  ),
+  'feedback/loading_segmented_bar': FixtureEntry(
+    builder: (context) =>
+        const LoadingBarFixture(kind: LoadingBarKind.segmented),
+  ),
+  'feedback/loading_spinner': FixtureEntry(
+    builder: (context) => const LoadingSpinnerFixture(),
+  ),
   'feedback/toast_shortcut': FixtureEntry(
     builder: (context) => const ToastShortcutFixture(),
   ),

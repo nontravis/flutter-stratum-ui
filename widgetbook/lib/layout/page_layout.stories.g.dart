@@ -71,7 +71,8 @@ window crosses into inline panes closes.
 
 While [loading] holds, a layer over the whole page refuses every tap and
 keyboard focus, reads as a live region with the built-in loading label,
-and shows [loadingBuilder]'s widget, else a plain spinner; focus returns
+and shows [loadingBuilder]'s widget, else the theme's `loading` asset when
+the theme sets one, else a plain spinner; focus returns
 to where it sat once [loading] turns false. The layer fades in and out
 over the theme's `fast` level with no other movement.
 

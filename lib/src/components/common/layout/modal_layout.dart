@@ -19,7 +19,7 @@ enum ModalLayoutType {
 }
 
 /// The content width of a [ModalLayout], the Figma
-/// `size` values `MEDIUM`, `LARGE`, `EXTRA_LARGE`, and `FILL_WIDTH`.
+/// `size` values `MEDIUM`, `LARGE`, `HUGE`, and `FILL_WIDTH`.
 ///
 /// Below [WindowSize.tablet] a sheet takes the full window width and
 /// ignores the size.
@@ -27,11 +27,11 @@ enum ModalLayoutSize {
   /// 400 px, the Figma default.
   medium,
 
-  /// 800 px.
+  /// 600 px.
   large,
 
-  /// 1000 px.
-  extraLarge,
+  /// 800 px.
+  huge,
 
   /// The window width less the theme's `lg` space token on each side.
   fillWidth,
@@ -82,8 +82,8 @@ double modalContentWidth({
   final limit = math.max(0.0, windowWidth - 2 * edgeMargin);
   final width = switch (size) {
     ModalLayoutSize.medium => 400.0,
-    ModalLayoutSize.large => 800.0,
-    ModalLayoutSize.extraLarge => 1000.0,
+    ModalLayoutSize.large => 600.0,
+    ModalLayoutSize.huge => 800.0,
     ModalLayoutSize.fillWidth => limit,
   };
   return math.min(width, limit);

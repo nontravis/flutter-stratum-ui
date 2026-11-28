@@ -80,17 +80,17 @@ void main() {
 
   group('component ladders', () {
     test("the default data's caret side ladder reads "
-        '10, 12, 14, 16, 20, 24, 32', () {
+        '8, 10, 14, 16, 20, 24, 32', () {
       final caret = defaultThemeSet.light.component.caret;
 
       expect(
         [for (final size in WidgetSize.values) caret.side(size)],
-        [10, 12, 14, 16, 20, 24, 32],
+        [8, 10, 14, 16, 20, 24, 32],
       );
     });
 
-    test('data with no ladders throws an ArgumentError '
-        'naming the missing step', () {
+    test('data with no ladder at a path throws an ArgumentError naming that '
+        'path', () {
       final data = defaultThemeSet.light.copyWith(ladders: const {});
 
       expect(
@@ -99,31 +99,127 @@ void main() {
           isA<ArgumentError>().having(
             (error) => error.toString(),
             'message',
-            contains('component.caret.side.medium'),
+            contains('component.caret.side'),
           ),
         ),
       );
     });
 
-    test('data whose ladder lacks a step names that '
-        'step', () {
+    test('a ladder holding one step answers every widget size from it', () {
       final data = defaultThemeSet.light.copyWith(
         ladders: const {
           'caret.side': {WidgetSize.small: 14},
         },
       );
 
-      expect(data.component.caret.side(WidgetSize.small), 14);
+      for (final size in WidgetSize.values) {
+        expect(data.component.caret.side(size), 14);
+      }
+    });
+
+    test('a widget size the ladder lacks takes the nearest step, the smaller '
+        'on a tie', () {
+      final data = defaultThemeSet.light.copyWith(
+        ladders: const {
+          'spinner.side': {
+            WidgetSize.small: 24,
+            WidgetSize.large: 48,
+            WidgetSize.extraHuge: 96,
+          },
+        },
+      );
+      final spinner = data.component.spinner;
+
+      expect(spinner.side(WidgetSize.medium), 24);
+      expect(spinner.side(WidgetSize.huge), 48);
+      expect(spinner.side(WidgetSize.extraTiny), 24);
+    });
+
+    test('the default spinner ladder answers extraTiny and extraHuge from its '
+        'own steps and huge from large', () {
+      final spinner = defaultThemeSet.light.component.spinner;
+
+      expect(spinner.side(WidgetSize.extraTiny), 8);
+      expect(spinner.side(WidgetSize.huge), 48);
+      expect(spinner.side(WidgetSize.extraHuge), 96);
+    });
+
+    test('the skeleton shimmer band reads from the theme and throws an '
+        'ArgumentError when the data holds none', () {
+      expect(defaultThemeSet.light.component.skeleton.shimmerBand, 0.8);
+      final bare = defaultThemeSet.light.copyWith(componentFractions: const {});
+
       expect(
-        () => data.component.caret.side(WidgetSize.huge),
+        () => bare.component.skeleton.shimmerBand,
         throwsA(
           isA<ArgumentError>().having(
-            (error) => error.toString(),
+            (error) => error.message,
             'message',
-            contains('component.caret.side.huge'),
+            contains('no percent at this path'),
           ),
         ),
       );
+    });
+
+    test('the skeleton shimmer duration reads from the theme and throws an '
+        'ArgumentError when the data holds none', () {
+      expect(
+        defaultThemeSet.light.component.skeleton.shimmerDuration,
+        const Duration(milliseconds: 1250),
+      );
+      final bare = defaultThemeSet.light.copyWith(componentDurations: const {});
+
+      expect(
+        () => bare.component.skeleton.shimmerDuration,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('no duration at this path'),
+          ),
+        ),
+      );
+    });
+
+    test(
+      'the default text-skeleton ladder answers each font size it holds '
+      'and takes the nearest step for one it lacks, the smaller on a tie',
+      () {
+        final skeleton = defaultThemeSet.light.component.textSkeleton;
+
+        expect(skeleton.rowHeight(FontSize.s20), 34);
+        expect(skeleton.rowHeight(FontSize.s56), 72);
+        expect(skeleton.rowHeight(FontSize.s48), 72);
+        final data = defaultThemeSet.light.copyWith(
+          fontLadders: const {
+            'text-skeleton.row-height': {FontSize.s12: 16, FontSize.s24: 48},
+          },
+        );
+        expect(data.component.textSkeleton.rowHeight(FontSize.s20), 48);
+        expect(data.component.textSkeleton.rowHeight(FontSize.s18), 16);
+      },
+    );
+
+    test('a one-step spinner ladder answers extraTiny and extraHuge from its '
+        'one step', () {
+      final data = defaultThemeSet.light.copyWith(
+        ladders: const {
+          'spinner.side': {WidgetSize.medium: 40},
+        },
+      );
+
+      expect(data.component.spinner.side(WidgetSize.extraTiny), 40);
+      expect(data.component.spinner.side(WidgetSize.extraHuge), 40);
+    });
+
+    test('the default progress-bar ladder answers each widget size from the '
+        'nearest of small, medium, large', () {
+      final bar = defaultThemeSet.light.component.progressBar;
+
+      expect(bar.thickness(WidgetSize.extraTiny), 2);
+      expect(bar.thickness(WidgetSize.tiny), 2);
+      expect(bar.thickness(WidgetSize.huge), 24);
+      expect(bar.thickness(WidgetSize.extraHuge), 24);
     });
 
     testWidgets("the theme data exposes each component's "

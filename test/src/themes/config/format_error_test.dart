@@ -112,6 +112,7 @@ void main() {
         StratumThemeErrorCode.expectedBarIcons: 'expected_bar_icons',
         StratumThemeErrorCode.expectedBoolean: 'expected_boolean',
         StratumThemeErrorCode.expectedWidgetSize: 'expected_widget_size',
+        StratumThemeErrorCode.expectedPercent: 'expected_percent',
         StratumThemeErrorCode.emptyFonts: 'empty_fonts',
         StratumThemeErrorCode.unknownFontKey: 'unknown_font_key',
         StratumThemeErrorCode.invalidTag: 'invalid_tag',

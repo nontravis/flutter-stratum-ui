@@ -149,7 +149,8 @@ class PageLayoutController extends ChangeNotifier {
 ///
 /// While [loading] holds, a layer over the whole page refuses every tap and
 /// keyboard focus, reads as a live region with the built-in loading label,
-/// and shows [loadingBuilder]'s widget, else a plain spinner; focus returns
+/// and shows [loadingBuilder]'s widget, else the theme's `loading` asset when
+/// the theme sets one, else a plain spinner; focus returns
 /// to where it sat once [loading] turns false. The layer fades in and out
 /// over the theme's `fast` level with no other movement.
 ///
@@ -235,9 +236,11 @@ class PageLayout extends StatefulWidget {
   /// Whether a layer blocks the page and reads as busy.
   final bool loading;
 
-  /// Builds what the loading layer shows; null shows a plain spinner from
-  /// theme tokens. The layer keeps the blocking, the announcement, and the
-  /// fade whatever it builds.
+  /// Builds what the loading layer shows; null shows the theme's `loading`
+  /// asset when the theme sets one, centered and scaled to fit a box the
+  /// spinner's extra-huge side, else a plain spinner from theme tokens. The
+  /// layer keeps the blocking, the announcement, and the fade whatever it
+  /// builds.
   final WidgetBuilder? loadingBuilder;
 
   /// Opens and closes the drawers and holds the chosen side pane widths;
@@ -1726,6 +1729,10 @@ class _SlotMedia extends StatelessWidget {
   }
 }
 
+/// The fraction of a full turn the loading layer's arc shows while motion is
+/// reduced: a quarter turn, a clear partial arc.
+const double _stillSpinnerTurn = 0.25;
+
 /// The layer that blocks a [PageLayout] while [loading]:
 /// built only while [loading] holds or its fade-out runs, so its spinner
 /// schedules no frame once hidden.
@@ -1779,6 +1786,27 @@ class _LoadingLayerState extends State<_LoadingLayer>
     if (status.isDismissed && mounted) setState(() {});
   }
 
+  /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
+  /// side, else a plain spinner; the spinner also stands in for an asset that
+  /// fails to load, at its own size in the middle of the box. The arc holds a
+  /// still quarter turn while `context.reducesMotion` is true.
+  Widget _themeContent(StratumTheme theme) {
+    final spinner = CircularProgressIndicator(
+      // A null value spins on Material's own ticker; a value draws a still
+      // arc and runs none.
+      value: context.reducesMotion ? _stillSpinnerTurn : null,
+      color: theme.color.icon.defaults.primary,
+    );
+    if (theme.assets.loading == null) return spinner;
+    return SizedBox.square(
+      dimension: theme.component.spinner.side(WidgetSize.extraHuge),
+      child: StratumThemeAssetView.loading(
+        fit: BoxFit.contain,
+        placeholder: Center(child: spinner),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loading = widget.loading;
@@ -1799,11 +1827,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
                 liveRegion: true,
                 label: builtInLabelsOf(context).loadingLabel,
                 child: Center(
-                  child:
-                      widget.builder?.call(context) ??
-                      CircularProgressIndicator(
-                        color: theme.color.icon.defaults.primary,
-                      ),
+                  child: widget.builder?.call(context) ?? _themeContent(theme),
                 ),
               ),
             ),

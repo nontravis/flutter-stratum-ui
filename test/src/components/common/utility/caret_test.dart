@@ -181,13 +181,13 @@ void main() {
 
   group('StratumCaret size', () {
     const sides = {
+      WidgetSize.extraTiny: 8.0,
       WidgetSize.tiny: 10.0,
-      WidgetSize.extraSmall: 12.0,
       WidgetSize.small: 14.0,
       WidgetSize.medium: 16.0,
       WidgetSize.large: 20.0,
-      WidgetSize.extraLarge: 24.0,
-      WidgetSize.huge: 32.0,
+      WidgetSize.huge: 24.0,
+      WidgetSize.extraHuge: 32.0,
     };
     for (final MapEntry(key: size, value: side) in sides.entries) {
       testWidgets('${size.name} gives the theme ladder step, $side px', (
@@ -478,7 +478,7 @@ void main() {
       final medium = tester.getSize(find.byType(StratumCaret));
 
       await tester.pumpWidget(
-        themedHost(const StratumCaret(size: WidgetSize.huge)),
+        themedHost(const StratumCaret(size: WidgetSize.extraHuge)),
       );
 
       expect(medium, const Size(16, 16));

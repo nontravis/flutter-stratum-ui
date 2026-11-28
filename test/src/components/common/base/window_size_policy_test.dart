@@ -57,13 +57,13 @@ const String _widgetTableProbe = '''
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 double side(WidgetSize s) => switch (s) {
-      WidgetSize.tiny => 8,
-      WidgetSize.extraSmall => 12,
+      WidgetSize.extraTiny => 8,
+      WidgetSize.tiny => 12,
       WidgetSize.small => 16,
       WidgetSize.medium => 20,
       WidgetSize.large => 24,
-      WidgetSize.extraLarge => 32,
-      WidgetSize.huge => 40,
+      WidgetSize.huge => 32,
+      WidgetSize.extraHuge => 40,
     };
 ''';
 

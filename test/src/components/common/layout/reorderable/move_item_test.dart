@@ -155,8 +155,8 @@ void main() {
       expect(topOf(tester, 3), 120);
     }, variant: reducedMotionFlags);
 
-    testWidgets('reduced motion switched on mid-move leaves the running '
-        'fade to finish and settles the list right', (tester) async {
+    testWidgets('reduced motion switched on mid-move ends the running '
+        'motion at once and settles the list right', (tester) async {
       final controller = ReorderableItemsController();
       final theme = normalTheme(const Duration(milliseconds: 250));
       await tester.pumpWidget(
@@ -176,11 +176,9 @@ void main() {
       await tester.pump(halfForward(theme));
       expect(topOf(tester, 0), moreOrLessEquals(40 * mid));
 
-      // Halfway through, the platform flag turns on. No frame even
-      // rebuilds for a bare reduce-motion toggle (MediaQueryData carries
-      // no such field), so the running motion keeps its own timeline:
-      // the gap still closes and the item still fades, with no exception
-      // and no snap.
+      // Halfway through, the platform flag turns on. The list rebuilds
+      // for it at once, so the running motion ends on the next frame: the
+      // gap is closed and the item is in place, with no exception.
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
       addTearDown(
@@ -188,12 +186,13 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(topOf(tester, 0), moreOrLessEquals(40 * mid));
+      expect(topOf(tester, 0), 40);
       expect(topOf(tester, 3), 120);
       expect(enteringOpacity(tester, 2), moreOrLessEquals(mid));
 
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(enteringOpacity(tester, 2), 1);
       expect(harnessOf(tester).ids, [2, 0, 1, 3, 4]);
       expect(topOf(tester, 2), 0);
       expect(topOf(tester, 3), 120);

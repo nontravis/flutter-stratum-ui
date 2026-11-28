@@ -15,10 +15,28 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transition_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
+
+/// The longest duration, in milliseconds, a theme may name: a minute. A
+/// longer or unbounded value would overflow the conversion to microseconds
+/// or leave a ticker repainting with no visible motion.
+const double _maxDurationMilliseconds = 60000;
+
+/// The shortest non-zero duration of a component's looping motion, in
+/// milliseconds: a faster sweep or cycle flickers instead of moving.
+const double _minLoopMilliseconds = 300;
+
+/// The smallest share of its sweep a component's scalar percent may cover: a
+/// thinner band is not visible, yet the sweep still repaints every frame.
+const double _minBandFraction = 0.1;
+
+/// The largest share of its sweep a component's scalar percent may cover: the
+/// whole sweep.
+const double _maxBandFraction = 1;
 
 /// Stage 5: reads the resolved tree into a
 /// [PlainThemeConfig]. Every problem goes to [errors]; the result holds
@@ -88,6 +106,9 @@ final class _Read {
       illustrationRoles: _illustrationRoles(tree['illustrations']),
       defaultWidgetSize: component.defaultSize,
       ladders: component.ladders,
+      fontLadders: component.fontLadders,
+      componentDurations: component.durations,
+      componentFractions: component.fractions,
       extensions: _extensions(tree['extensions']),
     );
   }
@@ -306,11 +327,34 @@ final class _Read {
   ({
     PlainByWindowSize<WidgetSize> defaultSize,
     Map<String, Map<WidgetSize, double>> ladders,
+    Map<String, Map<FontSize, double>> fontLadders,
+    Map<String, Duration> durations,
+    Map<String, double> fractions,
   })
   _component(Object? value) {
     final group = value is Map<String, Object?>
         ? value
         : const <String, Object?>{};
+    final entries = [
+      for (final MapEntry(key: component, value: props) in group.entries)
+        if (component != 'default-size' && props is Map<String, Object?>)
+          for (final MapEntry(key: property, value: steps) in props.entries)
+            ('$component.$property', steps),
+    ];
+    final properties = [
+      for (final (path, steps) in entries)
+        if (steps is Map<String, Object?>) (path, steps),
+    ];
+    final scalars = [
+      for (final (path, value) in entries)
+        if (value is! Map<String, Object?> &&
+            _schema.isLeaf(['component', ...path.split('.')]))
+          (path, value),
+    ];
+    // The package default's value says what a scalar is: a number is
+    // milliseconds, a percent string is a fraction.
+    bool isPercentScalar(String path) =>
+        _schema.baseLeafAt(['component', ...path.split('.')]) is String;
     return (
       defaultSize:
           (group.containsKey('default-size')
@@ -318,16 +362,75 @@ final class _Read {
               : null) ??
           const PlainByWindowSize<WidgetSize>.all(WidgetSize.medium),
       ladders: frozenMap({
-        for (final MapEntry(key: component, value: properties) in group.entries)
-          if (component != 'default-size' && properties is Map<String, Object?>)
-            for (final MapEntry(key: property, value: steps)
-                in properties.entries)
-              '$component.$property': ?_ladder(
-                'component.$component.$property',
-                steps,
-              ),
+        for (final (path, steps) in properties)
+          if (!_isFontLadder(path)) path: ?_ladder('component.$path', steps),
+      }),
+      fontLadders: frozenMap({
+        for (final (path, steps) in properties)
+          if (_isFontLadder(path)) path: ?_fontLadder('component.$path', steps),
+      }),
+      durations: frozenMap({
+        for (final (path, value) in scalars)
+          if (!isPercentScalar(path))
+            path: ?_componentDuration('component.$path', value),
+      }),
+      fractions: frozenMap({
+        for (final (path, value) in scalars)
+          if (isPercentScalar(path))
+            path: ?_componentFraction('component.$path', value),
       }),
     );
+  }
+
+  /// The scalar at [path] as milliseconds: 0, or a value from
+  /// [_minLoopMilliseconds] to [_maxDurationMilliseconds]; reported as
+  /// `expected_duration` otherwise.
+  Duration? _componentDuration(String path, Object? value) =>
+      _milliseconds(value, path, floor: _minLoopMilliseconds);
+
+  /// The percent string at [path] as a fraction from 0.1 to 1.0;
+  /// reported as `expected_percent` otherwise.
+  double? _componentFraction(String path, Object? value) {
+    final match = value is String ? _percent.firstMatch(value) : null;
+    final fraction = match == null ? null : double.parse(match[1]!) / 100;
+    if (fraction != null &&
+        fraction >= _minBandFraction &&
+        fraction <= _maxBandFraction) {
+      return fraction;
+    }
+    _reader.report(
+      StratumThemeErrorCode.expectedPercent,
+      path,
+      'expected "N%" from 10% to 100%, got ${ThemeReader.show(value)}',
+    );
+    return null;
+  }
+
+  /// [value] as a [Duration] when it is a finite number of milliseconds of 0
+  /// or more that is 0 or lies from [floor] to [_maxDurationMilliseconds];
+  /// else reports `expected_duration` at [path] and returns null. The bounds
+  /// are checked before the conversion, so no value overflows it.
+  Duration? _milliseconds(Object? value, String path, {double floor = 0}) {
+    if (value is num && value.isFinite && value >= 0) {
+      if (value == 0 || (value >= floor && value <= _maxDurationMilliseconds)) {
+        return Duration(microseconds: (value * 1000).round());
+      }
+      _reader.report(
+        StratumThemeErrorCode.expectedDuration,
+        path,
+        'expected 0 or a number of milliseconds from '
+        '${floor > 0 ? floor : 0} to $_maxDurationMilliseconds, got '
+        '${ThemeReader.show(value)}',
+      );
+      return null;
+    }
+    _reader.report(
+      StratumThemeErrorCode.expectedDuration,
+      path,
+      'expected a number of milliseconds of 0 or more, got '
+      '${ThemeReader.show(value)}',
+    );
+    return null;
   }
 
   PlainByWindowSize<WidgetSize>? _defaultSize(Object? value) {
@@ -378,23 +481,64 @@ final class _Read {
     return size;
   }
 
-  /// The seven steps of the ladder at [path], each a fixed px within the
-  /// length bound; null when any step is missing or fails. Stage 2 refused
-  /// every other key, so the keys are widget size names.
+  /// The steps of the ladder at [path], each a fixed px within the length
+  /// bound: those the base ladder at the same path holds, in `WidgetSize`
+  /// order. Null when any of them is missing or fails. Stage 2 refused every
+  /// other key, so the keys are widget size names.
   Map<WidgetSize, double>? _ladder(String path, Object? steps) {
     if (steps is! Map<String, Object?>) return null;
     final ladder = <WidgetSize, double>{};
+    final baseSteps = _schema.keysAt(path.split('.'));
+    var complete = true;
     for (final (index, name) in widgetSizeNames.indexed) {
-      final stepPath = '$path.$name';
+      if (baseSteps == null || !baseSteps.containsKey(name)) continue;
       final step = _reader.dimension(
         steps[name],
-        stepPath,
+        '$path.$name',
         percent: false,
         required: true,
       );
-      if (step is FixedDimension) ladder[WidgetSize.values[index]] = step.px;
+      if (step is FixedDimension) {
+        ladder[WidgetSize.values[index]] = step.px;
+      } else {
+        complete = false;
+      }
     }
-    return ladder.length == widgetSizeNames.length ? frozenMap(ladder) : null;
+    return complete ? frozenMap(ladder) : null;
+  }
+
+  /// Whether the package default keys the ladder at [path] by font size
+  /// steps, not by widget sizes.
+  bool _isFontLadder(String path) {
+    final steps = _schema.keysAt(['component', ...path.split('.')]);
+    return steps != null &&
+        steps.isNotEmpty &&
+        steps.keys.every(FontSize.values.asNameMap().containsKey);
+  }
+
+  /// The steps of the font-size ladder at [path], each a fixed px within the
+  /// length bound: those the base ladder at the same path holds, in
+  /// `FontSize` order. Null when any of them is missing or fails.
+  Map<FontSize, double>? _fontLadder(String path, Object? steps) {
+    if (steps is! Map<String, Object?>) return null;
+    final ladder = <FontSize, double>{};
+    final baseSteps = _schema.keysAt(path.split('.'));
+    var complete = true;
+    for (final size in FontSize.values) {
+      if (baseSteps == null || !baseSteps.containsKey(size.name)) continue;
+      final step = _reader.dimension(
+        steps[size.name],
+        '$path.${size.name}',
+        percent: false,
+        required: true,
+      );
+      if (step is FixedDimension) {
+        ladder[size] = step.px;
+      } else {
+        complete = false;
+      }
+    }
+    return complete ? frozenMap(ladder) : null;
   }
 
   /// `PlainThemeConfig` holds this once, un-wrapped by `frozenMap`:
@@ -641,17 +785,8 @@ final class _Read {
     final durations = <String, Duration>{};
     if (node == null) return durations;
     for (final level in levels) {
-      final value = node[level];
-      if (value is num && value.isFinite && value >= 0) {
-        durations[level] = Duration(microseconds: (value * 1000).round());
-        continue;
-      }
-      _reader.report(
-        StratumThemeErrorCode.expectedDuration,
-        'animation.duration.$level',
-        'expected a number of milliseconds of 0 or more, got '
-            '${ThemeReader.show(value)}',
-      );
+      final duration = _milliseconds(node[level], 'animation.duration.$level');
+      if (duration != null) durations[level] = duration;
     }
     return durations;
   }

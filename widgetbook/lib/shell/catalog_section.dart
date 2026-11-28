@@ -1,9 +1,14 @@
 const _displayLabel = '─── Display ─────────────────';
+const _feedbackLabel = '─── Feedback ────────────────';
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
   /// The Display folder holding the icon, country flag, and payment pages.
   static const iconsAndLogos = '$_displayLabel/Icons & Logos';
+
+  /// The Feedback folder holding the twelve Loading pages, as the Figma file
+  /// groups them on its Loading page.
+  static const loading = '$_feedbackLabel/Loading';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order
@@ -18,7 +23,7 @@ enum CatalogSection {
   control('─── Control ─────────────────'),
   disclosure('─── Disclosure ──────────────'),
   display(_displayLabel),
-  feedback('─── Feedback ────────────────'),
+  feedback(_feedbackLabel),
   form('─── Form ────────────────────'),
   navigation('─── Navigation ──────────────'),
   overlay('─── Overlay ─────────────────');

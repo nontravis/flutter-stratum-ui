@@ -240,14 +240,27 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
   `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
 - **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.0.0`) holds `default-size`, a widget size name
-  (`tiny`, `extra-small`, `small`, `medium`, `large`, `extra-large`, `huge`) for every window size or a map of window
-  sizes to names, and one ladder per component property, such as `caret.side`, with all seven widget sizes as px. A
+  (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
+  sizes to names, and one ladder per component property, such as `caret.side`, with the widget sizes its Figma set draws
+  as px (the default theme holds `caret.side`, `spinner.side`, `spinner.stroke`, `spinner.inset`, `spinner.pie-outline`,
+  `spinner.pie-segment`, `spinner.glyph`, `spinner.label-gap`, `progress-bar.thickness`, and `progress-bar.radius`). One ladder, `text-skeleton.row-height`,
+  is keyed by font size steps (`s10` to `s56`) instead; read it as `theme.component.textSkeleton.rowHeight(size)` and
+  `StratumThemeConfig.fontLadders`; a font size it lacks takes the nearest step in px. Three scalars set the length of one looping motion in milliseconds: `skeleton.shimmer-duration` (1250 in the default
+  theme, one skeleton shimmer sweep), `indeterminate-progress-bar.cycle` (1800, one cycle of the bar's two segments), and
+  `buffering-bar.cycle` (400, one stripe period); read them as `theme.component.skeleton.shimmerDuration`,
+  `theme.component.indeterminateProgressBar.cycle`, `theme.component.bufferingBar.cycle`, and
+  `StratumThemeConfig.componentDurations`. One scalar percent, `skeleton.shimmer-band` (`80%` in the default theme, written
+  as a string such as `"50%"` or `50%`), sets the share of the sweep the shimmer's dark band covers; read it as
+  `theme.component.skeleton.shimmerBand` (0.8) and `StratumThemeConfig.componentFractions`, and a value that is not a percent from 10%
+  to 100% is `expected_percent`. A layer's value replaces a scalar, and a negative or non-number duration, or one above 60000, is
+  `expected_duration`; 0 stops the motion (the skeleton shows its plain base color), and a non-zero value below 300 is refused too. An
+  `animation.duration` level is likewise 0 or at most 60000. A
   layer's `default-size` map replaces the base's whole; a ladder merges step by step. A name that is no widget size is
   `expected_widget_size`, a step that is no fixed px within the length bound is `expected_dimension`, and a window size
   in a ladder, a widget size in `default-size`, or an unknown component or property is `unknown_key`. Read the parsed
   values as `StratumThemeConfig.defaultWidgetSize` and `StratumThemeConfig.ladders`. Read a ladder step in code
-  with `theme.component.caret.side(size)`, or `StratumThemeData.component`; a ladder or step the data lacks throws an
-  `ArgumentError` naming `component.<component>.<property>.<step>`.
+  with `theme.component.caret.side(size)`, or `StratumThemeData.component`; a widget size a ladder lacks takes the nearest step it holds, the
+  smaller on a tie, and a ladder the data lacks throws an `ArgumentError` naming `component.<component>.<property>`.
 - Read the theme data, its default widget size, and the window size where a widget sits:
   `context.themeData()` (or `context.themeData(ThemeMode.dark)`), `context.defaultWidgetSize()`, and
   `context.windowSize`. Each throws a `FlutterError`: `themeData` and `defaultWidgetSize` name the missing

@@ -1,0 +1,175 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'spinner_indeterminate.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component =
+    Component<
+      StratumSpinnerIndeterminate,
+      StoryArgs<StratumSpinnerIndeterminate>
+    >;
+typedef _Scenario = StratumSpinnerIndeterminateScenario;
+typedef _Defaults = StratumSpinnerIndeterminateDefaults;
+typedef _Story = StratumSpinnerIndeterminateStory;
+typedef _Args = SpinnerIndeterminateKnobsArgs;
+final StratumSpinnerIndeterminateComponent =
+    Component<
+      StratumSpinnerIndeterminate,
+      StoryArgs<StratumSpinnerIndeterminate>
+    >(
+      name: componentMeta.name ?? 'StratumSpinnerIndeterminate',
+      path: componentMeta.path ?? 'feedback',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Shows a looping arc for work with no outcome to report; [StratumSpinner]
+and the planned Button nest it as their waiting mark.
+
+Also called: Activity Indicator, Loader.
+
+Spins the Figma arc at the theme's spinner side, stroke, and inset for
+its widget size, `medium` when none is passed; [customSize] sets another
+side in logical px, and [StratumSpinnerIndeterminate.fill] takes the
+shorter side of its parent, square, and asks intrinsic queries for no
+size. The stroke and inset of both come from the largest step that fits.
+Holds a still quarter arc while `context.reducesMotion` is true, and stays
+out of the semantics tree: the control that holds it reports the busy
+state.
+
+## Use when
+
+- Building a control that waits inside itself, as the planned Button
+  does while it submits
+
+## Don't use when
+
+- Work needs a waiting mark on a screen, or can end in success or error;
+  use [StratumSpinner] instead
+- A user action must lock the whole screen until it resolves; use the
+  planned FullLoadingModal instead
+
+## Accessibility
+
+- Hides the arc from screen readers; expose the busy state on the
+  control that holds it, such as "Submitting"
+- Honors reduced motion by stopping the arc on a still partial arc
+
+The arc takes the `icon.default.tertiary` token, or `icon.color.brand`
+when [colored] is true; its colors, stroke cap, and stroke alignment are
+passed explicitly, so no Material `Theme` or `ProgressIndicatorTheme`
+above it changes those three; a `ProgressIndicatorTheme.controller`
+above still drives the spin.''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumSpinnerIndeterminateScenario =
+    Scenario<StratumSpinnerIndeterminate, SpinnerIndeterminateKnobsArgs>;
+typedef StratumSpinnerIndeterminateDefaults =
+    Defaults<StratumSpinnerIndeterminate, SpinnerIndeterminateKnobsArgs>;
+
+class StratumSpinnerIndeterminateStory
+    extends Story<StratumSpinnerIndeterminate, SpinnerIndeterminateKnobsArgs> {
+  StratumSpinnerIndeterminateStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    SpinnerIndeterminateKnobsArgs? args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  }) : super(args: args ?? SpinnerIndeterminateKnobsArgs());
+}
+
+class SpinnerIndeterminateKnobsArgs
+    extends StoryArgs<StratumSpinnerIndeterminate> {
+  SpinnerIndeterminateKnobsArgs({
+    Arg<WidgetSize?>? size,
+    Arg<ThemeMode?>? themeMode,
+    Arg<bool>? colored,
+    Arg<double?>? customSize,
+    Arg<bool>? fill,
+  }) : this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(
+           WidgetSize.medium,
+           values: WidgetSize.values,
+         ),
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
+       this.customSizeArg = $initArg(
+         'customSize',
+         customSize,
+         NullableDoubleArg(null),
+       )!,
+       this.fillArg = $initArg('fill', fill, BoolArg(false))!;
+
+  SpinnerIndeterminateKnobsArgs.fixed({
+    WidgetSize? size = WidgetSize.medium,
+    ThemeMode? themeMode = null,
+    bool colored = false,
+    double? customSize = null,
+    bool fill = false,
+  }) : this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.customSizeArg = $initArg(
+         'customSize',
+         customSize == null ? null : Arg.fixed(customSize),
+         null,
+       ),
+       this.fillArg = $initArg('fill', Arg.fixed(fill), null)!;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<bool> coloredArg;
+
+  final Arg<double?>? customSizeArg;
+
+  final Arg<bool> fillArg;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  bool get colored => coloredArg.value;
+
+  double? get customSize => customSizeArg?.value;
+
+  bool get fill => fillArg.value;
+
+  @override
+  List<Arg?> get list => [
+    sizeArg,
+    themeModeArg,
+    coloredArg,
+    customSizeArg,
+    fillArg,
+  ];
+}

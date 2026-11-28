@@ -9,7 +9,7 @@ executables:
 
 environment:
   sdk: ^3.14.0
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   act_thumbhash: ^1.1.0
@@ -44,6 +44,7 @@ dependencies:
   multi_split_view: ^3.6.2
   path: ^1.9.1
   shared_preferences: ^2.5.6
+  skeletonizer: ^3.0.0
   smooth_page_indicator: ^3.0.0
   smooth_sheets: ^1.4.0
   toastification: ^3.2.2

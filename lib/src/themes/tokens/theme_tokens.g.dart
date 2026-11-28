@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart' show BoxShadow;
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 /// A `<group>.color` group that gives its token for a [ColorEnum] name.
@@ -2599,14 +2600,38 @@ final class StratumLayoutTokens {
   double get rightPaneWidth => _read('right-pane-width');
 }
 
-/// The `component` widget-size ladders: one getter per component.
+/// The `component` ladders: one getter per component.
 final class StratumComponentTokens {
-  StratumComponentTokens(this._read);
+  StratumComponentTokens(this._read, this._readFont, this._readDuration, this._readFraction);
 
   final double Function(String path, WidgetSize size) _read;
 
+  final double Function(String path, FontSize size) _readFont;
+
+  final Duration Function(String path) _readDuration;
+
+  final double Function(String path) _readFraction;
+
   /// `component.caret`
   StratumCaretLadders get caret => StratumCaretLadders(_read);
+
+  /// `component.spinner`
+  StratumSpinnerLadders get spinner => StratumSpinnerLadders(_read);
+
+  /// `component.skeleton`
+  StratumSkeletonScalars get skeleton => StratumSkeletonScalars(_readDuration, _readFraction);
+
+  /// `component.text-skeleton`
+  StratumTextSkeletonLadders get textSkeleton => StratumTextSkeletonLadders(_readFont);
+
+  /// `component.progress-bar`
+  StratumProgressBarLadders get progressBar => StratumProgressBarLadders(_read);
+
+  /// `component.indeterminate-progress-bar`
+  StratumIndeterminateProgressBarScalars get indeterminateProgressBar => StratumIndeterminateProgressBarScalars(_readDuration, _readFraction);
+
+  /// `component.buffering-bar`
+  StratumBufferingBarScalars get bufferingBar => StratumBufferingBarScalars(_readDuration, _readFraction);
 }
 
 /// The widget-size ladders of `component.caret`.
@@ -2617,6 +2642,105 @@ final class StratumCaretLadders {
 
   /// `component.caret.side`
   double side(WidgetSize size) => _read('caret.side', size);
+}
+
+/// The widget-size ladders of `component.spinner`.
+final class StratumSpinnerLadders {
+  const StratumSpinnerLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.spinner.side`
+  double side(WidgetSize size) => _read('spinner.side', size);
+
+  /// `component.spinner.stroke`
+  double stroke(WidgetSize size) => _read('spinner.stroke', size);
+
+  /// `component.spinner.inset`
+  double inset(WidgetSize size) => _read('spinner.inset', size);
+
+  /// `component.spinner.pie-outline`
+  double pieOutline(WidgetSize size) => _read('spinner.pie-outline', size);
+
+  /// `component.spinner.pie-segment`
+  double pieSegment(WidgetSize size) => _read('spinner.pie-segment', size);
+
+  /// `component.spinner.glyph`
+  double glyph(WidgetSize size) => _read('spinner.glyph', size);
+
+  /// `component.spinner.label-gap`
+  double labelGap(WidgetSize size) => _read('spinner.label-gap', size);
+}
+
+/// The scalars of `component.skeleton`.
+final class StratumSkeletonScalars {
+  const StratumSkeletonScalars(
+    this._readDuration,
+    this._readFraction,
+  );
+
+  final Duration Function(String path) _readDuration;
+
+  final double Function(String path) _readFraction;
+
+  /// `component.skeleton.shimmer-duration`
+  Duration get shimmerDuration => _readDuration('skeleton.shimmer-duration');
+
+  /// `component.skeleton.shimmer-band`
+  double get shimmerBand => _readFraction('skeleton.shimmer-band');
+}
+
+/// The font-size ladders of `component.text-skeleton`.
+final class StratumTextSkeletonLadders {
+  const StratumTextSkeletonLadders(this._read);
+
+  final double Function(String path, FontSize size) _read;
+
+  /// `component.text-skeleton.row-height`
+  double rowHeight(FontSize size) => _read('text-skeleton.row-height', size);
+}
+
+/// The widget-size ladders of `component.progress-bar`.
+final class StratumProgressBarLadders {
+  const StratumProgressBarLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.progress-bar.thickness`
+  double thickness(WidgetSize size) => _read('progress-bar.thickness', size);
+
+  /// `component.progress-bar.radius`
+  double radius(WidgetSize size) => _read('progress-bar.radius', size);
+}
+
+/// The scalars of `component.indeterminate-progress-bar`.
+final class StratumIndeterminateProgressBarScalars {
+  const StratumIndeterminateProgressBarScalars(
+    this._readDuration,
+    this._readFraction,
+  );
+
+  final Duration Function(String path) _readDuration;
+
+  final double Function(String path) _readFraction;
+
+  /// `component.indeterminate-progress-bar.cycle`
+  Duration get cycle => _readDuration('indeterminate-progress-bar.cycle');
+}
+
+/// The scalars of `component.buffering-bar`.
+final class StratumBufferingBarScalars {
+  const StratumBufferingBarScalars(
+    this._readDuration,
+    this._readFraction,
+  );
+
+  final Duration Function(String path) _readDuration;
+
+  final double Function(String path) _readFraction;
+
+  /// `component.buffering-bar.cycle`
+  Duration get cycle => _readDuration('buffering-bar.cycle');
 }
 
 /// The asset slots of `assets`.

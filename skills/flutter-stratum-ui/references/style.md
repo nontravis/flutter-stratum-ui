@@ -74,5 +74,7 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
   size change drops: a type with a fade, `fadeThrough`, the shared-axis types, and `platform` on Android, Windows,
   and Linux included, still fades over its full duration on the caller's curve, else the theme's `standard` curve, and
   any other type shows the page at once.
-- **Flutter floor** — `flutter_stratum_ui` needs Flutter 3.47 or later, which packages `google_fonts` 9.0.0, `badges`
-  ^4.0.1, and `webview_flutter_wkwebview` ^3.27.0 need.
+- **Flutter floor** — `flutter_stratum_ui` needs Flutter 3.50 or later, which packages `google_fonts` 9.0.0, `badges`
+  ^4.0.1, and `webview_flutter_wkwebview` ^3.27.0 need, and which has `MediaQueryData.reduceMotion`.
+- **Own `MediaQuery`** — a subtree wrapped in its own `MediaQuery` must copy `reduceMotion` (for example
+  `MediaQuery.of(context).copyWith(...)`), or it masks the platform setting.

@@ -169,8 +169,8 @@ final String componentBaseYaml = baseYaml.replaceFirst(
   'component:\n'
       '  default-size: medium\n'
       '  caret:\n'
-      '    side: { tiny: 10, extra-small: 12, small: 14, medium: 16, '
-      'large: 20, extra-large: 24, huge: 32 }\n'
+      '    side: { extra-tiny: 8, tiny: 10, small: 14, medium: 16, '
+      'large: 20, huge: 24, extra-huge: 32 }\n'
       'extensions: {}',
 );
 

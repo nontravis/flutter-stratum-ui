@@ -1,0 +1,43 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+
+import 'loading_range_knob.dart';
+
+/// One field per `StratumBufferingBar` constructor param, the `argsType` of
+/// its stories.
+///
+/// `animated` is no constructor param: false holds the stripes still, as the
+/// app's reduced-motion flag does, so a story can stop the loop.
+///
+/// `cycle` is no constructor param: it sets the theme's
+/// `buffering-bar.cycle`, in milliseconds, for the story.
+class BufferingBarKnobs {
+  const BufferingBarKnobs({
+    this.size,
+    this.themeMode,
+    this.value = 0.4,
+    this.label = 'Loading the video',
+    this.helperText,
+    this.errorMessage = 'Loading failed',
+    this.successMessage = 'Loaded',
+    this.showErrorText = true,
+    this.showSuccessText = true,
+    this.colored = false,
+    this.feedbackState,
+    this.animated = true,
+    this.cycle = defaultBufferingCycleMilliseconds,
+  });
+
+  final WidgetSize? size;
+  final ThemeMode? themeMode;
+  final double? value;
+  final String? label;
+  final String? helperText;
+  final String? errorMessage;
+  final String? successMessage;
+  final bool showErrorText;
+  final bool showSuccessText;
+  final bool colored;
+  final FeedbackState? feedbackState;
+  final bool animated;
+  final int cycle;
+}

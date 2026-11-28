@@ -201,40 +201,51 @@ void main() {
       );
     });
 
-    test('the package default gives 46 classes: the 32 color classes, the '
-        'palette and transparent classes, the space, radius, and layout '
-        'classes, the opacity class, the border, shadow, and blur classes, '
-        'and the component class with its caret ladders', () {
-      final generated = generateThemeTokens(File(themePath).readAsStringSync());
-      final names = RegExp(
-        r'^final class (\w+)',
-        multiLine: true,
-      ).allMatches(generated).map((match) => match[1]!).toList();
+    test(
+      'the package default gives 52 classes: the 40 color and token classes, '
+      'the opacity class, the border, shadow, and blur classes, and the '
+      'component class with its caret, spinner, skeleton, text skeleton, '
+      'and bar tokens',
+      () {
+        final generated = generateThemeTokens(
+          File(themePath).readAsStringSync(),
+        );
+        final names = RegExp(
+          r'^final class (\w+)',
+          multiLine: true,
+        ).allMatches(generated).map((match) => match[1]!).toList();
 
-      expect(names, hasLength(46));
-      expect(
-        names.where((name) => name.startsWith('StratumColor')),
-        hasLength(32),
-      );
-      expect(names.skip(32), [
-        'StratumPaletteTokens',
-        'StratumPaletteRamp',
-        'StratumTransparentTokens',
-        'StratumTransparentRamp',
-        'StratumSpaceTokens',
-        'StratumRadiusTokens',
-        'StratumLayoutTokens',
-        'StratumComponentTokens',
-        'StratumCaretLadders',
-        'StratumAssetTokens',
-        'StratumOpacityTokens',
-        'StratumBorderTokens',
-        'StratumShadowTokens',
-        'StratumBlurTokens',
-      ]);
-      expect(names, contains('StratumColorTextDefaultsTokens'));
-      expect(names, contains('StratumColorBackgroundDefaultsTokens'));
-    });
+        expect(names, hasLength(52));
+        expect(
+          names.where((name) => name.startsWith('StratumColor')),
+          hasLength(32),
+        );
+        expect(names.skip(32), [
+          'StratumPaletteTokens',
+          'StratumPaletteRamp',
+          'StratumTransparentTokens',
+          'StratumTransparentRamp',
+          'StratumSpaceTokens',
+          'StratumRadiusTokens',
+          'StratumLayoutTokens',
+          'StratumComponentTokens',
+          'StratumCaretLadders',
+          'StratumSpinnerLadders',
+          'StratumSkeletonScalars',
+          'StratumTextSkeletonLadders',
+          'StratumProgressBarLadders',
+          'StratumIndeterminateProgressBarScalars',
+          'StratumBufferingBarScalars',
+          'StratumAssetTokens',
+          'StratumOpacityTokens',
+          'StratumBorderTokens',
+          'StratumShadowTokens',
+          'StratumBlurTokens',
+        ]);
+        expect(names, contains('StratumColorTextDefaultsTokens'));
+        expect(names, contains('StratumColorBackgroundDefaultsTokens'));
+      },
+    );
   });
 
   group('ColorEnum lookup', () {
@@ -541,8 +552,8 @@ void main() {
   test('the generator emits one ladder class per component '
       'and one method per property', () {
     const steps =
-        '{ tiny: 1, extra-small: 2, small: 3, medium: 4, large: 5, '
-        'extra-large: 6, huge: 7 }';
+        '{ extra-tiny: 1, tiny: 2, small: 3, medium: 4, large: 5, '
+        'huge: 6, extra-huge: 7 }';
     final generated = generateThemeTokens(
       _yaml(
         '  md: 1',
@@ -555,7 +566,13 @@ void main() {
     );
 
     expect(generated, contains('final class StratumComponentTokens {\n'));
-    expect(generated, contains('  StratumComponentTokens(this._read);\n'));
+    expect(
+      generated,
+      contains(
+        '  StratumComponentTokens(this._read, this._readFont, '
+        'this._readDuration, this._readFraction);\n',
+      ),
+    );
     expect(
       generated,
       contains(
@@ -570,6 +587,78 @@ void main() {
     expect(generated, isNot(contains('defaultSize')));
     expect(generated, isNot(contains('default-size')));
     expect(generated, contains('/// `component.badge.side`'));
+  });
+
+  test('the generator emits the spinner side and progress-bar thickness '
+      'getters from the default theme', () {
+    final generated = generateThemeTokens(File(themePath).readAsStringSync());
+
+    expect(
+      generated,
+      contains(
+        '  StratumSpinnerLadders get spinner =>'
+        ' StratumSpinnerLadders(_read);\n',
+      ),
+    );
+    expect(generated, contains("_read('spinner.side', size);\n"));
+    expect(generated, contains("_read('spinner.stroke', size);\n"));
+    expect(generated, contains("_read('spinner.inset', size);\n"));
+    expect(
+      generated,
+      contains(
+        "double pieOutline(WidgetSize size) => _read('spinner.pie-outline'",
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        "double pieSegment(WidgetSize size) => _read('spinner.pie-segment'",
+      ),
+    );
+    expect(generated, contains("_read('spinner.glyph', size);\n"));
+    expect(generated, contains("_read('spinner.label-gap', size);\n"));
+    expect(
+      generated,
+      contains(
+        '  StratumTextSkeletonLadders get textSkeleton =>'
+        ' StratumTextSkeletonLadders(_readFont);\n',
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        "double rowHeight(FontSize size) => _read('text-skeleton.row-height'",
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        '  StratumProgressBarLadders get progressBar =>'
+        ' StratumProgressBarLadders(_read);\n',
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        '  StratumSkeletonScalars get skeleton =>'
+        ' StratumSkeletonScalars(_readDuration, _readFraction);\n',
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        'Duration get shimmerDuration =>'
+        " _readDuration('skeleton.shimmer-duration');\n",
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        "double get shimmerBand => _readFraction('skeleton.shimmer-band');\n",
+      ),
+    );
+    expect(generated, contains("_read('progress-bar.thickness', size);\n"));
+    expect(generated, contains("_read('progress-bar.radius', size);\n"));
   });
 
   group('byName', () {

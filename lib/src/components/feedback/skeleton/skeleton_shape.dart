@@ -1,0 +1,120 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
+import 'package:skeletonizer/skeletonizer.dart'
+    as skeletonizer
+    show ShimmerEffect;
+
+/// Marks the subtree of a skeleton mode, where one shared shimmer already
+/// paints every [SkeletonShape] while [enabled], so a shape adds no zone of
+/// its own; a disabled mode leaves each shape its own zone.
+///
+/// Private to the skeleton shapes and the skeleton mode, imported by path,
+/// never through the barrel.
+class SkeletonModeScope extends InheritedWidget {
+  const new({super.key, this.enabled = true, required super.child});
+
+  /// Whether the mode paints its subtree as skeleton shapes.
+  final bool enabled;
+
+  /// Whether an enabled skeleton mode sits above [context]; depends on the
+  /// scope, so a shape rebuilds when the mode switches.
+  static bool isActive(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<SkeletonModeScope>()
+          ?.enabled ??
+      false;
+
+  @override
+  bool updateShouldNotify(SkeletonModeScope oldWidget) =>
+      enabled != oldWidget.enabled;
+}
+
+/// The share of the band, from its start, at which the shimmer is at its
+/// darkest: the asymmetric ramp skeletonizer's own shimmer draws.
+const double _bandPeak = 2 / 3;
+
+/// The painting effect of every skeleton shape: a shimmer from
+/// `background.control.loading-1` through `background.control.loading-2`,
+/// swept at constant speed over the theme's
+/// `component.skeleton.shimmer-duration`, its dark band as wide as the
+/// theme's `component.skeleton.shimmer-band` share of the sweep, or the plain
+/// `loading-1` while `context.reducesMotion` is true or that duration is
+/// zero.
+PaintingEffect skeletonEffect(BuildContext context, {ThemeMode? themeMode}) {
+  final theme = StratumTheme.of(context, themeMode: themeMode);
+  final control = theme.color.background.control;
+  final cycle = theme.component.skeleton.shimmerDuration;
+  if (context.reducesMotion || cycle == Duration.zero) {
+    return SolidColorEffect(color: control.skeletonLoading1);
+  }
+  final band = theme.component.skeleton.shimmerBand;
+  // The gradient runs level, so the band starts at the gradient's start and
+  // sits fully off the shape at both ends of the sweep: the sweep runs from
+  // one band back to one shape width on.
+  return skeletonizer.ShimmerEffect.raw(
+    colors: [
+      control.skeletonLoading1,
+      control.skelotonLoading2,
+      control.skeletonLoading1,
+    ],
+    begin: AlignmentDirectional.centerStart,
+    end: AlignmentDirectional.centerEnd,
+    stops: [0, band * _bandPeak, band],
+    lowerBound: -band,
+    upperBound: 1,
+    duration: cycle,
+  );
+}
+
+/// One rounded skeleton bar, hidden from screen readers.
+///
+/// Inside a [SkeletonModeScope] it is a bare `Bone` that the mode paints;
+/// alone it sits in its own `Skeletonizer.zone` with [skeletonEffect]. A null
+/// [width] or [height] fills the space the parent gives on that axis, so the
+/// parent must bound it.
+///
+/// Private to the skeleton shapes, imported by path, never through the
+/// barrel.
+class SkeletonShape extends StatelessWidget {
+  const new({
+    super.key,
+    required this.radius,
+    this.width,
+    this.height,
+    this.themeMode,
+  });
+
+  /// The corner radius in logical px.
+  final double radius;
+
+  /// The width in logical px; null fills the parent's.
+  final double? width;
+
+  /// The height in logical px; null fills the parent's.
+  final double? height;
+
+  /// The theme mode the shimmer colors read, or null for the app's.
+  final ThemeMode? themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    // The Align loosens a tight parent, which would otherwise override the
+    // size, and shrinks to the shape when the parent is loose.
+    final bone = ExcludeSemantics(
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(
+          width: width ?? double.infinity,
+          height: height ?? double.infinity,
+          child: Bone(uniRadius: radius),
+        ),
+      ),
+    );
+    if (SkeletonModeScope.isActive(context)) return bone;
+    return Skeletonizer.zone(
+      effect: skeletonEffect(context, themeMode: themeMode),
+      child: bone,
+    );
+  }
+}

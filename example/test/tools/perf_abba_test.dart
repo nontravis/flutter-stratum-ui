@@ -979,6 +979,7 @@ void main() {
         'S5',
         'S6-intrinsic',
         'S7',
+        'S8-loading',
       ]);
     });
 

@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/config/plain_by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart';
@@ -35,6 +36,9 @@ final class PlainThemeConfig {
     required this.illustrationRoles,
     required this.defaultWidgetSize,
     required this.ladders,
+    required this.fontLadders,
+    required this.componentDurations,
+    required this.componentFractions,
     required this.extensions,
   });
 
@@ -86,9 +90,24 @@ final class PlainThemeConfig {
   final PlainByWindowSize<WidgetSize> defaultWidgetSize;
 
   /// Each `component.<component>.<property>` ladder by its
-  /// `<component>.<property>` key, all seven steps in `WidgetSize` order,
-  /// each a fixed px; unmodifiable.
+  /// `<component>.<property>` key, the steps its Figma set draws in
+  /// `WidgetSize` order, each a fixed px; unmodifiable.
   final Map<String, Map<WidgetSize, double>> ladders;
+
+  /// Each `component.<component>.<property>` ladder the package default keys
+  /// by font size step, by its `<component>.<property>` key, each step a
+  /// fixed px in `FontSize` order; unmodifiable.
+  final Map<String, Map<FontSize, double>> fontLadders;
+
+  /// Each scalar `component.<component>.<property>` duration by its
+  /// `<component>.<property>` key, such as `skeleton.shimmer-duration`;
+  /// unmodifiable.
+  final Map<String, Duration> componentDurations;
+
+  /// Each scalar `component.<component>.<property>` percent as a fraction
+  /// from 0.0 to 1.0 by its `<component>.<property>` key, such as
+  /// `skeleton.shimmer-band`; unmodifiable.
+  final Map<String, double> componentFractions;
 
   /// The merged `extensions` group as plain, unmodifiable Dart values.
   final Map<String, Object?> extensions;

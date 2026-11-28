@@ -105,6 +105,16 @@ Finder get _outer => find
 
 Finder get _loading => find.bySemanticsLabel('Loading');
 
+/// [fakeTheme] whose `loading` asset slot is set.
+final StratumThemeData _withLoadingAsset = fakeTheme.copyWith(
+  assets: StratumAssetTokens.fromMap({
+    'loading': const StratumThemeAsset(
+      kind: StratumAssetKind.svg,
+      path: 'themes/app/loading.svg',
+    ),
+  }),
+);
+
 /// The opacity the loading layer's fade reaches this frame.
 double _opacity(WidgetTester tester) => tester
     .widget<FadeTransition>(
@@ -1018,6 +1028,163 @@ void main() {
       await tester.tap(find.text('Act'), warnIfMissed: false);
       expect(taps, isEmpty);
     });
+
+    testWidgets('UX states: loading shows the theme loading asset in a box the '
+        'spinner extra-huge side and reads Loading', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          const PageLayout(loading: true, body: Text('b')),
+          theme: _withLoadingAsset,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final box = find.ancestor(
+        of: find.byType(StratumThemeAssetView),
+        matching: find.byType(SizedBox),
+      );
+      final side = _withLoadingAsset.component.spinner.side(
+        WidgetSize.extraHuge,
+      );
+      expect(find.byType(StratumThemeAssetView), findsOneWidget);
+      expect(
+        tester
+            .widget<StratumThemeAssetView>(find.byType(StratumThemeAssetView))
+            .fit,
+        BoxFit.contain,
+      );
+      expect(tester.getSize(box.first), Size.square(side));
+      expect(_loading, findsOneWidget);
+    });
+
+    testWidgets(
+      'UX states: loading still shows the plain spinner when the theme '
+      'loading asset fails to load',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(
+            const PageLayout(loading: true, body: Text('b')),
+            theme: _withLoadingAsset,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'UX states: the spinner of a loading asset that fails keeps the size it '
+      'has with no asset, centered in the asset box',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(const PageLayout(loading: true, body: Text('b'))),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        final plain = tester.getSize(find.byType(CircularProgressIndicator));
+
+        await tester.pumpWidget(
+          _host(
+            const PageLayout(loading: true, body: Text('b')),
+            theme: _withLoadingAsset,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump();
+
+        final spinner = find.byType(CircularProgressIndicator);
+        expect(tester.getSize(spinner), plain);
+        final box = find.ancestor(
+          of: find.byType(StratumThemeAssetView),
+          matching: find.byType(SizedBox),
+        );
+        expect(tester.getCenter(spinner), tester.getCenter(box.first));
+      },
+    );
+
+    for (final (source, app, platform) in [
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      for (final (look, theme) in [
+        ('plain', fakeTheme),
+        ('failed asset', _withLoadingAsset),
+      ]) {
+        testWidgets(
+          'reduced motion: with $source reduced motion the $look loading '
+          'spinner holds a still partial arc from the first frame',
+          (tester) async {
+            _view(tester);
+            if (platform) {
+              tester.platformDispatcher.accessibilityFeaturesTestValue =
+                  const FakeAccessibilityFeatures(reduceMotion: true);
+              addTearDown(
+                tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+              );
+            }
+            double? arc() => tester
+                .widget<CircularProgressIndicator>(
+                  find.byType(CircularProgressIndicator),
+                )
+                .value;
+            await tester.pumpWidget(
+              _host(
+                const PageLayout(loading: true, body: Text('b')),
+                theme: theme,
+                media: (data) => data.copyWith(disableAnimations: app),
+              ),
+            );
+            await tester.pump();
+            expect(arc(), allOf(isNotNull, greaterThan(0), lessThan(1)));
+
+            await tester.pump(const Duration(seconds: 2));
+            expect(arc(), allOf(isNotNull, greaterThan(0), lessThan(1)));
+            expect(tester.hasRunningAnimations, isFalse);
+          },
+        );
+      }
+    }
+
+    testWidgets(
+      'UX states: loading shows the plain spinner when the theme sets no '
+      'loading asset',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(const PageLayout(loading: true, body: Text('b'))),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(StratumThemeAssetView), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'UX states: a loadingBuilder wins over the theme loading asset',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              loadingBuilder: (_) => const Text('mine'),
+              body: const Text('b'),
+            ),
+            theme: _withLoadingAsset,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.text('mine'), findsOneWidget);
+        expect(find.byType(StratumThemeAssetView), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
   });
 
   group('PageLayoutController', () {

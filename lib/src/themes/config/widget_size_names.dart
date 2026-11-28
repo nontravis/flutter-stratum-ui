@@ -4,13 +4,13 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 /// `WidgetSize` order. A test pins them to `WidgetSize.values`.
 /// Internal: not exported.
 const widgetSizeNames = <String>[
+  'extra-tiny',
   'tiny',
-  'extra-small',
   'small',
   'medium',
   'large',
-  'extra-large',
   'huge',
+  'extra-huge',
 ];
 
 /// The [WidgetSize] that `theme.yaml` spells [name]; null when [name] is

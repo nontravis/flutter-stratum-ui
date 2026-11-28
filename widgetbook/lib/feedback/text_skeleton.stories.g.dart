@@ -1,0 +1,189 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'text_skeleton.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component =
+    Component<StratumTextSkeleton, StoryArgs<StratumTextSkeleton>>;
+typedef _Scenario = StratumTextSkeletonScenario;
+typedef _Defaults = StratumTextSkeletonDefaults;
+typedef _Story = StratumTextSkeletonStory;
+typedef _Args = TextSkeletonKnobsArgs;
+final StratumTextSkeletonComponent =
+    Component<StratumTextSkeleton, StoryArgs<StratumTextSkeleton>>(
+      name: componentMeta.name ?? 'StratumTextSkeleton',
+      path: componentMeta.path ?? 'feedback',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Holds the place of a line of text, such as a headline or one line of a
+paragraph, while the real copy loads.
+
+Also called: Shimmer, Content Loader.
+
+Draws a bar as tall as [fontSize] at the text scale, inside a row of the
+theme's `text-skeleton.row-height` for that size at the same scale, so the
+layout does not jump when the copy arrives. The bar is [length] of the
+width, on the [align] side, which mirrors in right-to-left text. The
+parent must bound its width; a `Row` child needs an `Expanded`. Runs its
+own shimmer on the theme's loading colors when no skeleton mode surrounds
+it, holds the base color while `context.reducesMotion` is true, and stays
+out of the semantics tree.
+
+## Use when
+
+- Lines of text arrive after a request and their rough number and length
+  are known
+- Several shapes show together; wrap them in one [StratumSkeleton], which
+  paints them on one shimmer, where each bare shape runs its own
+
+## Don't use when
+
+- The loading content is a picture or a rectangular block; use
+  [StratumSquareSkeleton] instead
+- The loading content is round, such as a profile photo; use
+  [StratumOvalSkeleton] instead
+- A whole list of rows is loading; use [StratumListSkeleton] instead
+
+## Accessibility
+
+- Hides the bar from screen readers; mark the region busy from the
+  skeleton mode or from the app
+- Honors reduced motion by showing the shape without the shimmer''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumTextSkeletonScenario =
+    Scenario<StratumTextSkeleton, TextSkeletonKnobsArgs>;
+typedef StratumTextSkeletonDefaults =
+    Defaults<StratumTextSkeleton, TextSkeletonKnobsArgs>;
+
+class StratumTextSkeletonStory
+    extends Story<StratumTextSkeleton, TextSkeletonKnobsArgs> {
+  StratumTextSkeletonStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    TextSkeletonKnobsArgs? args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  }) : super(args: args ?? TextSkeletonKnobsArgs());
+}
+
+class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
+  TextSkeletonKnobsArgs({
+    Arg<ThemeMode?>? themeMode,
+    Arg<FontSize>? fontSize,
+    Arg<StratumTextSkeletonLength>? length,
+    Arg<StratumTextSkeletonAlign>? align,
+    Arg<int>? shimmerDuration,
+    Arg<double>? shimmerBand,
+  }) : this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.fontSizeArg = $initArg(
+         'fontSize',
+         fontSize,
+         EnumArg<FontSize>(FontSize.s16, values: FontSize.values),
+       )!,
+       this.lengthArg = $initArg(
+         'length',
+         length,
+         EnumArg<StratumTextSkeletonLength>(
+           StratumTextSkeletonLength.threeFifths,
+           values: StratumTextSkeletonLength.values,
+         ),
+       )!,
+       this.alignArg = $initArg(
+         'align',
+         align,
+         EnumArg<StratumTextSkeletonAlign>(
+           StratumTextSkeletonAlign.start,
+           values: StratumTextSkeletonAlign.values,
+         ),
+       )!,
+       this.shimmerDurationArg = $initArg(
+         'shimmerDuration',
+         shimmerDuration,
+         IntArg(defaultShimmerMilliseconds),
+       )!,
+       this.shimmerBandArg = $initArg(
+         'shimmerBand',
+         shimmerBand,
+         DoubleArg(defaultShimmerBand),
+       )!;
+
+  TextSkeletonKnobsArgs.fixed({
+    ThemeMode? themeMode = null,
+    FontSize fontSize = FontSize.s16,
+    StratumTextSkeletonLength length = StratumTextSkeletonLength.threeFifths,
+    StratumTextSkeletonAlign align = StratumTextSkeletonAlign.start,
+    int shimmerDuration = defaultShimmerMilliseconds,
+    double shimmerBand = defaultShimmerBand,
+  }) : this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.fontSizeArg = $initArg('fontSize', Arg.fixed(fontSize), null)!,
+       this.lengthArg = $initArg('length', Arg.fixed(length), null)!,
+       this.alignArg = $initArg('align', Arg.fixed(align), null)!,
+       this.shimmerDurationArg = $initArg(
+         'shimmerDuration',
+         Arg.fixed(shimmerDuration),
+         null,
+       )!,
+       this.shimmerBandArg = $initArg(
+         'shimmerBand',
+         Arg.fixed(shimmerBand),
+         null,
+       )!;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<FontSize> fontSizeArg;
+
+  final Arg<StratumTextSkeletonLength> lengthArg;
+
+  final Arg<StratumTextSkeletonAlign> alignArg;
+
+  final Arg<int> shimmerDurationArg;
+
+  final Arg<double> shimmerBandArg;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  FontSize get fontSize => fontSizeArg.value;
+
+  StratumTextSkeletonLength get length => lengthArg.value;
+
+  StratumTextSkeletonAlign get align => alignArg.value;
+
+  int get shimmerDuration => shimmerDurationArg.value;
+
+  double get shimmerBand => shimmerBandArg.value;
+
+  @override
+  List<Arg?> get list => [
+    themeModeArg,
+    fontSizeArg,
+    lengthArg,
+    alignArg,
+    shimmerDurationArg,
+    shimmerBandArg,
+  ];
+}

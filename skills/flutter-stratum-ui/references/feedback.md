@@ -207,13 +207,504 @@ Android back button closes it, and Esc calls `dismiss`.
 
 **Catalog path:** Feedback / Update gate
 
+## Spinner
+
+**When to use and not:** Show that one piece of work runs beside the element it belongs to, such as an upload or a
+save, with an optional label; a wait inside a small control with no outcome takes `StratumSpinnerIndeterminate`, and a
+wait that locks the whole screen takes the planned full loading modal.
+
+- **`StratumSpinner`** — put `StratumSpinner(label: 'Saving')` beside the work. It spins the Figma arc at the theme's
+  `component.spinner.side`, `stroke`, and `inset` steps for its widget size, with the label centered below it in
+  `text.color.primary` (`text.color.positive` or `negative` once an outcome shows) at the `label-gap` of the step (12 px type at
+  extra-tiny, 14 px above); the
+  arc keeps its size at any text scale, does not mirror in right-to-left text, and stops on a still frame under
+  reduced motion. `size` (null takes the theme's default widget size), `themeMode`, `colored` (the brand arc), `label`,
+  `showLabel`, `type`, `value`, `feedbackState`, `successMessage`, and `errorMessage` are its parameters.
+- **`StratumSpinnerType`** — `indeterminate` (the default), `progress`, or `pieFill`. A `progress` or `pieFill` spinner
+  with a `value` from 0.0 to 1.0 (clamped) fills a ring or a pie to it, moving over the theme's motion on
+  `Curves.easeInOutSine` and jumping while motion is reduced; with no `value` it draws the indeterminate arc, and the
+  indeterminate type ignores `value`. The ring sits on a full track in `background.control.progress`; the pie draws
+  an outline ring at every value, 0.0 included, with its sector inside at the `pie-segment` diameter; a plain ring and
+  pie take `icon.default.secondary`, a plain indeterminate arc `icon.default.tertiary`, a colored one
+  `icon.color.brand`. A screen reader reads the rounded percent as the spinner's value on request and
+  is told nothing when `value` changes.
+- **`feedbackState`** — `FeedbackState?`: null (the default) draws the loading look, `FeedbackState.positive` the success
+  look, `FeedbackState.negative` the error look; `info` and `warning` are not supported and assert. Set it on a
+  `StratumSpinner` when its work ends: the spinner swaps its arc or fill at once, with no
+  transition, for a green disc with a check glyph or a red disc with a warning glyph from the medium step up, and for the
+  glyph alone in `icon.color.positive` or `icon.color.negative` at small and below, for every type, a ring or pie included. The look stays until you set
+  `feedbackState` back to null. The glyph comes with the color, so the outcome never rests on color alone.
+- **Label and announcement** — `label` is the text on screen and what a screen reader reads; with none, the screen
+  reader reads the built-in loading label in English or Thai, and no text shows. `showLabel: false` hides the text on
+  screen and keeps it readable. The spinner sends the screen reader one announcement when it shows, never again for a
+  change of label, size, or type, and reads as a loading spinner with that label. Each time `feedbackState` turns to `positive` or `negative` it sends one more announcement: `successMessage` or `errorMessage`, else the built-in "Done" or "Failed"
+  (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A spinner that shows with an outcome already set announces that message, not the loading label. Once an
+  outcome shows, the one node reads the message with no loading role or percent, and returns to the loading node when
+  `feedbackState` goes back to null.
+
+**Short example:** `StratumSpinner(label: 'Saving', size: WidgetSize.small)`
+
+**Key props:** `label`, `showLabel`, `size`, `colored`, `type`, `value`, and `feedbackState`, each described above.
+
+**Variants:** `colored` false and true, at each step of the spinner side ladder, with and without a label; `feedbackState`
+none, success, and error.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a loading spinner with the label and, for a ring or pie with a `value`, the
+rounded percent as its value; the arc and the on-screen text add no node of their own. The arc stops under reduced motion, and the label wraps at 200% text scale.
+
+**Related:** Nests `StratumSpinnerIndeterminate` for its arc; `feedbackState` is shared with the loading bars.
+
+**Catalog path:** Feedback / Loading / Spinner
+
+## Spinner indeterminate
+
+**When to use and not:** Mark a wait inside a control that waits on its own work, such as a button while it submits;
+it has no outcome to show. A wait on a screen that a screen reader must hear takes `StratumSpinner`, above.
+
+- **`StratumSpinnerIndeterminate`** — put `StratumSpinnerIndeterminate(size: WidgetSize.small)` inside the control that waits. It spins the
+  Figma arc at the theme's `component.spinner.side`, `stroke`, and `inset` steps for its widget size, `small` 24 px and `medium` 40 px in the
+  default theme; a size the ladder lacks takes its nearest step, the smaller one on a tie. `size` (a `WidgetSize`, default `medium`), `customSize` (logical px; wins over `size` when set, on the stroke and inset of the
+  largest ladder step that fits), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
+  true in `icon.color.brand`) are its parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the
+  stroke and inset of the largest ladder step that fits, or the theme's default widget size when no axis is bounded; a null `size` no
+  longer fills. No Material `Theme` or `ProgressIndicatorTheme` above it changes its colors, stroke cap, or stroke alignment (a
+  themed `controller` would still drive the spin), and it does not mirror in right-to-left text. Under reduced motion it shows a still quarter arc, and spins on again when motion returns.
+  It adds nothing to the semantics tree: report the busy state on the control that holds it.
+
+**Short example:** `StratumSpinnerIndeterminate(size: WidgetSize.small)`
+
+**Key props:** `size`, `customSize`, `themeMode`, and `colored`, each described above; `.fill()` takes `themeMode` and `colored`.
+
+**Variants:** `colored` false and true, at each step of the spinner side ladder.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The arc is hidden from screen readers and stops under reduced motion; the holder announces the busy
+state, since a wait the screen reader must hear needs the labelled `StratumSpinner`.
+
+**Related:** `StratumSpinner` nests it as its arc; the planned Button and Accordion will nest it as their waiting mark.
+
+**Catalog path:** Feedback / Loading / Spinner indeterminate
+
+## Progress bar
+
+**When to use and not:** Show how far work got, as a bar that fills to a value from 0.0 to 1.0, such as an upload or an
+export that reports a percent; work with no known end takes `StratumIndeterminateProgressBar`, whole countable
+steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `StratumBufferingBar`.
+
+- **`StratumProgressBar`** — put `StratumProgressBar(value: 0.3, label: 'Uploading')` where the bar has room, such as in
+  a form, drawer, or card. It fills the Figma bar at the theme's `component.progress-bar.thickness` step for its widget
+  size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme; a size the ladder lacks takes its nearest
+  step, the smaller one on a tie. The fill grows from the start side, so from the right in right-to-left text, moves to a
+  new `value` over the theme's motion on `Curves.easeInOutSine`, and jumps while motion is reduced; `value` clamps to
+  0.0 to 1.0, and null or NaN draws Material's indeterminate look, a still band across the middle of the track while
+  motion is reduced. The track's corner radius comes from `component.progress-bar.radius`, `small` 0, `medium` 6, and
+  `large` 8 px in the default theme. The fill takes `background.default.normal-inverse`, or
+  `background.color.blue` when `colored`, on a `background.control.progress` track; no Material `Theme` or
+  `ProgressIndicatorTheme` above it changes that look. `size` (null takes the theme's default widget size),
+  `themeMode`, `value`, `label`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
+  `colored`, and `feedbackState` are its parameters.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
+  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: on `positive` the fill moves to the
+  whole bar in `background.color.positive`, on `negative` it keeps its value, so a failed upload at 40% reads 40%, in
+  `background.color.negative` (the whole bar when no value is known), and a check or warning glyph shows under the bar with
+  `successMessage` or `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or
+  `showErrorText: false` hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null.
+  The glyph and message come with the color, so the outcome never rests on color alone.
+- **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
+  label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
+  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing.
+
+**Short example:** `StratumProgressBar(value: 0.3, label: 'Uploading', size: WidgetSize.medium)`
+
+**Key props:** `value`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+described above.
+
+**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a progress bar with the label, else the built-in loading label, the rounded percent
+as its value on request, and `helperText` as its hint; once an outcome shows it reads the outcome message with no
+role or percent. The bar and the on-screen text add no node of their own. The fill jumps under reduced motion, and the
+label, helper text, and message wrap at 200% text scale.
+
+**Related:** `feedbackState` is shared with `StratumSpinner`, `StratumIndeterminateProgressBar`, and
+`StratumSegmentedBar`, which draw the same frame, and `StratumBufferingBar`, which reuses it.
+
+**Catalog path:** Feedback / Loading / Progress bar
+
+## Indeterminate progress bar
+
+**When to use and not:** Show that work is running when its end cannot be measured, such as a scan or a report build on
+a server, as a bar whose fill moves along the track; a known percent takes `StratumProgressBar`, whole countable steps
+take `StratumSegmentedBar`, media loaded ahead of playback takes `StratumBufferingBar`, and a wait in one spot
+takes `StratumSpinner`.
+
+- **`StratumIndeterminateProgressBar`** — put `StratumIndeterminateProgressBar(label: 'Scanning files')` where the bar
+  has room, such as in a form, drawer, or card. It takes no value. It draws the same Figma bar as `StratumProgressBar`:
+  the theme's `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large`
+  24 px in the default theme, a size the ladder lacks taking its nearest step, the track's corner radius from
+  `component.progress-bar.radius`, and the fill in `background.default.normal-inverse`, or `background.color.blue`
+  when `colored`, on a `background.control.progress` track; no Material `Theme` or `ProgressIndicatorTheme` above it
+  changes that look. The fill moves along the track as two segments on Material's indeterminate motion at constant speed, one
+  cycle per the theme's `component.indeterminate-progress-bar.cycle` (1800 ms in the default theme), and while motion is reduced
+  or that cycle is 0 it holds a still band across the middle of the track and moves on again when motion returns. `size` (null takes the
+  theme's default widget size), `themeMode`, `label`, `helperText`, `errorMessage`, `successMessage`,
+  `showErrorText`, `showSuccessText`, `colored`, and `feedbackState` are its parameters.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
+  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: the fill stops and
+  covers the whole bar in `background.color.positive` or `negative`, and a check or warning glyph shows under the bar
+  with `successMessage` or `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or
+  `showErrorText: false` hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null,
+  and the fill moves again. The glyph and message come with the color, so the outcome never rests on color alone.
+- **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
+  label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
+  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show.
+
+**Short example:** `StratumIndeterminateProgressBar(label: 'Scanning files', size: WidgetSize.medium)`
+
+**Key props:** `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each described
+above.
+
+**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a busy loading indicator with the label, else the built-in loading label, no value,
+and `helperText` as its hint; once an outcome shows it reads the outcome message with no role. The bar and the on-screen
+text add no node of their own. The fill holds still under reduced motion, and the label, helper text, and message wrap
+at 200% text scale.
+
+**Related:** `feedbackState` is shared with `StratumSpinner`, `StratumProgressBar`,
+`StratumSegmentedBar`, and `StratumBufferingBar`, whose frame it draws.
+
+**Catalog path:** Feedback / Loading / Indeterminate progress bar
+
+## Segmented bar
+
+**When to use and not:** Show progress through a fixed number of stages, one whole stage at a time, such as a
+five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBar`, work with no known end takes
+`StratumIndeterminateProgressBar`, and media loaded ahead of playback takes `StratumBufferingBar`.
+
+- **`StratumSegmentedBar`** — put `StratumSegmentedBar(segmentCount: 5, completedCount: 2, label: 'Stage 2 of 5')`
+  where the bar has room, such as in a form, drawer, or card. It draws `segmentCount` equal segments (6 by default, at
+  least 1), `completedCount` of them filled from the start side, so from the right in right-to-left text, in
+  `background.default.normal-inverse`, or `background.color.blue` when `colored`, and the rest in the
+  `background.control.progress` track. A null or negative `completedCount` fills no segment and one above
+  `segmentCount` fills every segment. Each segment is as thick as the theme's `component.progress-bar.thickness` step
+  for the widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme, with the corner radius of
+  `component.progress-bar.radius`, `small` 0, `medium` 6, and `large` 8 px, and 2 px (`space.5xs`) between segments.
+  A segment changes color over the theme's motion on `Curves.easeInOutSine` and at once while motion is reduced.
+  `size` (null takes the theme's default widget size), `themeMode`, `segmentCount`, `completedCount`, `label`,
+  `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`, `colored`, `progressCountLabel`,
+  and `feedbackState` are its parameters.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
+  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: `positive` fills every
+  segment in `background.color.positive`, `negative` keeps the completed segments and fills them in
+  `background.color.negative`, and a check or warning glyph shows under the bar with `successMessage` or
+  `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or `showErrorText: false`
+  hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null. The glyph and message
+  come with the color, so the outcome never rests on color alone.
+- **Count words** — a screen reader reads the completed and total count in English or Thai, such as "2 of 6" or
+  "2 จาก 6". Pass `progressCountLabel: (completed, total) => '$completed stages done of $total'` to say it in your own
+  words and word order.
+- **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
+  label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
+  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `completedCount` announces
+  nothing.
+
+**Short example:** `StratumSegmentedBar(segmentCount: 5, completedCount: 2, size: WidgetSize.medium)`
+
+**Key props:** `segmentCount`, `completedCount`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`,
+`colored`, `progressCountLabel`, and `size`, each described above.
+
+**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a progress bar with the label, else the built-in loading label, the count of
+completed segments as its value (0 up to `segmentCount`) with the count words after the label, and `helperText` as its
+hint; once an outcome shows it reads the outcome message with no role or count. The segments and the on-screen text add
+no node of their own. A segment changes at once under reduced motion, and the label, helper text, and message wrap at
+200% text scale.
+
+**Related:** `feedbackState` is shared with `StratumSpinner`, `StratumProgressBar`,
+`StratumIndeterminateProgressBar`, and `StratumBufferingBar`, whose frame it draws.
+
+**Catalog path:** Feedback / Loading / Segmented bar
+
+## Buffering bar
+
+**When to use and not:** Show how much video or audio has loaded ahead of playback, as a bar of moving stripes that
+fills to the buffered amount, beside a player's seek bar; the progress of an upload or download takes
+`StratumProgressBar`, a bar with no buffered amount and nothing playing takes `StratumIndeterminateProgressBar`, and
+whole countable steps take `StratumSegmentedBar`.
+
+- **`StratumBufferingBar`** — put `StratumBufferingBar(value: 0.3, label: 'Loading the video')` where the bar has room,
+  such as under a player. It draws the same Figma bar as `StratumProgressBar`: the theme's
+  `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the
+  default theme, a size the ladder lacks taking its nearest step, the corner radius from `component.progress-bar.radius`,
+  on a `background.control.progress` track; no Material `Theme` or `ProgressIndicatorTheme` above it changes that look.
+  The fill grows from the start side, so from the right in right-to-left text, to `value` over the theme's motion on
+  `Curves.easeInOutSine`, and jumps while motion is reduced; `value` clamps to 0.0 to 1.0, and null or NaN fills the
+  whole bar. Diagonal stripes at 45 degrees move along the filled length, one cycle per the theme's
+  `component.buffering-bar.cycle` (400 ms in the default theme) at constant speed, and stop, still drawn, while motion is reduced,
+  that cycle is 0, and while an outcome shows. The plain
+  bar takes `background.control.progress` for fill and stripes, as the Figma set draws it; `colored` takes
+  `background.color.blue` under white stripes at 30% opacity. `size` (null takes the theme's default widget size),
+  `themeMode`, `value`, `label`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
+  `colored`, and `feedbackState` are its parameters.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
+  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when loading ends: on `positive` the fill moves to the
+  whole bar in `background.color.positive` with no stripes; on `negative` it keeps its value in
+  `background.color.negative` (the whole bar when no value is known) with its stripes still, and a check or warning glyph shows under the bar with `successMessage` or `errorMessage` beside it in
+  `text.color.positive` or `negative`. `showSuccessText: false` or `showErrorText: false` hides the message and keeps
+  the glyph. The look stays until you set `feedbackState` back to null, and the stripes move again. The glyph and message
+  come with the color, so the outcome never rests on color alone.
+- **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
+  label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
+  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing; announce
+  a stall that pauses playback from the player.
+
+**Short example:** `StratumBufferingBar(value: 0.3, label: 'Loading the video', size: WidgetSize.medium)`
+
+**Key props:** `value`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+described above.
+
+**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a progress bar with the label, else the built-in loading label, the rounded percent
+as its value on request, and `helperText` as its hint; with no `value` it reads as a busy loading indicator with no
+value. Once an outcome shows it reads the outcome message with no role or percent. The bar, its stripes, and the
+on-screen text add no node of their own. The stripes stop and the fill jumps under reduced motion, and the label,
+helper text, and message wrap at 200% text scale.
+
+**Related:** `feedbackState` is shared with `StratumSpinner`, `StratumProgressBar`,
+`StratumIndeterminateProgressBar`, and `StratumSegmentedBar`, whose frame it draws.
+
+**Catalog path:** Feedback / Loading / Buffering bar
+
+## Text skeleton
+
+**When to use and not:** Hold the place of lines of text, such as a headline or the lines of a paragraph, while the
+copy loads; a picture or block takes `StratumSquareSkeleton`, a round photo takes `StratumOvalSkeleton`, and a whole
+list of rows takes `StratumListSkeleton`. Group several shapes on one screen under one `StratumSkeleton`: they share its one shimmer and ticker, where each bare shape runs its own.
+
+- **`StratumTextSkeleton`** — put `StratumTextSkeleton(fontSize: FontSize.s16, length:
+  StratumTextSkeletonLength.threeFifths, align: StratumTextSkeletonAlign.end)` where a line of text will arrive. The bar
+  is as tall as the font size at the text scale, inside a row of the theme's `text-skeleton.row-height` for that font size (16, 16, 24, 24, 28, 34, 48, 48, 72 px at
+  10, 12, 14, 16, 18, 20, 24, 36, 56) at the same scale, so the layout does not jump when the copy arrives; `length` (`oneFifth`, `twoFifths`, `half`, `threeFifths`, `fourFifths`,
+  `full`, default `oneFifth`) is its share of the width the parent gives, and `align` (`start`, `center`, `end`,
+  default `start`) is its side, which mirrors in right-to-left text. The bar takes the theme's `radius.xs`. The width
+  must be bounded by the parent; a `Row` child needs an `Expanded`. `fontSize` (a `FontSize`, default `FontSize.s10`), `themeMode`, `length`, and `align`
+  are its parameters.
+- **Shimmer** — a bar shimmers at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` and back on its own `skeletonizer`
+  zone when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is reduced and while its
+  tickers are muted, as under a hidden route.
+
+**Short example:** `StratumTextSkeleton(fontSize: FontSize.s16, length: StratumTextSkeletonLength.full)`
+
+**Key props:** `fontSize`, `length`, `align`, and `themeMode`, each described above.
+
+**Variants:** each `fontSize` from `FontSize.s10` to `FontSize.s56`, each `length`, and each `align`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The bar adds no node to the semantics tree, so a screen reader reads no fake text; mark the region
+busy from the app. The shimmer stops on the base color under reduced motion, and the bar grows with the text scale and
+stays one line tall.
+
+**Related:** `StratumSquareSkeleton`, `StratumOvalSkeleton`, and `StratumListSkeleton` draw the other Figma skeleton
+shapes in the same colors.
+
+**Catalog path:** Feedback / Loading / Text skeleton
+
+## Square skeleton
+
+**When to use and not:** Hold the place of a picture, media tile, or card while it loads, when its final dimensions are
+known; a round item takes `StratumOvalSkeleton`, lines of text take `StratumTextSkeleton`, and a whole list of rows takes
+`StratumListSkeleton`. Group several shapes on one screen under one `StratumSkeleton`: they share its one shimmer and ticker, where each bare shape runs its own.
+
+- **`StratumSquareSkeleton`** — put `StratumSquareSkeleton(dimension: 48)` where the item will arrive. It draws a
+  rounded square of `dimension` logical px in the theme's `radius.sm`; a null `dimension`, the Figma `Free`, fills the
+  space its parent gives, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through
+  `loading-2` runs on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain `loading-1`
+  color while motion is reduced. `dimension` and `themeMode` are its parameters.
+
+**Short example:** `StratumSquareSkeleton(dimension: 48)`
+
+**Key props:** `dimension` and `themeMode`, each described above.
+
+**Variants:** `dimension` at each Figma size from 12 to 64 px, and null.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The shape adds no node to the semantics tree; mark the region busy from the app. The shimmer stops on
+the base color under reduced motion, and a set `dimension` stays fixed at any text scale.
+
+**Related:** `StratumOvalSkeleton`, `StratumTextSkeleton`, and `StratumListSkeleton` draw the other Figma skeleton
+shapes in the same colors.
+
+**Catalog path:** Feedback / Loading / Square skeleton
+
+## Oval skeleton
+
+**When to use and not:** Hold the place of a round picture, such as a profile photo or an avatar, while it loads; a
+square or rectangular item takes `StratumSquareSkeleton`, lines of text take `StratumTextSkeleton`, and a whole list of
+rows takes `StratumListSkeleton`. Group several shapes on one screen under one `StratumSkeleton`: they share its one shimmer and ticker, where each bare shape runs its own.
+
+- **`StratumOvalSkeleton`** — put `StratumOvalSkeleton(dimension: 48)` where the photo will arrive. It draws a circle of
+  `dimension` logical px in the theme's `radius.full`; a null `dimension`, the Figma `Free`, fills the space its parent
+  gives as an oval, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` runs
+  on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is
+  reduced. `dimension` and `themeMode` are its parameters.
+
+**Short example:** `StratumOvalSkeleton(dimension: 48)`
+
+**Key props:** `dimension` and `themeMode`, each described above.
+
+**Variants:** `dimension` at each Figma size from 12 to 64 px, and null.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The shape adds no node to the semantics tree; mark the region busy from the app. The shimmer stops on
+the base color under reduced motion, and a set `dimension` stays fixed at any text scale.
+
+**Related:** `StratumSquareSkeleton`, `StratumTextSkeleton`, and `StratumListSkeleton` draw the other Figma skeleton
+shapes in the same colors.
+
+**Catalog path:** Feedback / Loading / Oval skeleton
+
+## List skeleton
+
+**When to use and not:** Hold the place of one row of a list, feed, or table while it loads, when its rows share one
+layout; stack several for a list. One block of text takes `StratumTextSkeleton`, and one picture or round photo takes
+`StratumSquareSkeleton` or `StratumOvalSkeleton`. Group several shapes on one screen under one `StratumSkeleton`: they share its one shimmer and ticker, where each bare shape runs its own.
+
+- **`StratumListSkeleton`** — put `StratumListSkeleton(dimension: 56)` where a row will arrive. It draws a rounded bar
+  as wide as its parent and `dimension` logical px tall, in the theme's `radius.sm`; a null `dimension`, the Figma
+  `Free`, fills the space its parent gives, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1`
+  through `loading-2` runs on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain
+  `loading-1` color while motion is reduced. `dimension` and `themeMode` are its parameters.
+
+**Short example:** `StratumListSkeleton(dimension: 56)`
+
+**Key props:** `dimension` and `themeMode`, each described above.
+
+**Variants:** `dimension` at each Figma size from 12 to 64 px, and null.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The shape adds no node to the semantics tree; mark the region busy from the app. The shimmer stops on
+the base color under reduced motion, and a set `dimension` stays fixed at any text scale.
+
+**Related:** `StratumTextSkeleton`, `StratumSquareSkeleton`, and `StratumOvalSkeleton` draw the other Figma skeleton
+shapes in the same colors.
+
+**Catalog path:** Feedback / Loading / List skeleton
+
+## Skeleton
+
+**When to use and not:** Turn a real widget tree into skeleton shapes on one shared shimmer while its data loads, so the
+loading screen keeps the real screen's shape with no twin skeleton of your own; one placeholder takes
+`StratumSquareSkeleton`, `StratumOvalSkeleton`, `StratumTextSkeleton`, or `StratumListSkeleton`. Show a load failure in
+the child, never inside the mode. Put every shape of a screen under one `StratumSkeleton`: it runs one shimmer and one ticker, where each bare shape runs its own.
+
+- **`StratumSkeleton`** — wrap the screen: `StratumSkeleton(enabled: isLoading, child: <YourCard>(<placeholder data>))`.
+  While `enabled` (default true) it draws the text, images, and icons of `child` as skeleton shapes in the theme's
+  loading colors on one `skeletonizer` shimmer, ignores taps on `child`, and takes its nodes out of the Tab order.
+  Disabled, it shows `child` as normal, its nodes back in the screen reader tree and the Tab order. A Figma skeleton
+  shape inside `child` joins the one shimmer instead of running its own, and the shimmer holds the plain `loading-1`
+  color while motion is reduced. `enabled`, `child`, and `themeMode` are its parameters.
+
+**Short example:** `StratumSkeleton(enabled: isLoading, child: <YourCard>(<placeholder data>))`
+
+**Key props:** `enabled` and `child` (required), each described above, and `themeMode`.
+
+**Variants:** Enabled and disabled.
+
+**Slots:** `child`.
+
+**Responsive props:** —
+
+**Accessibility:** While enabled, a screen reader reads one busy node with the built-in loading label (English or Thai)
+and none of the child's text; the child's nodes leave the Tab order and take no taps. Once disabled, the child's own
+nodes return. The shimmer stops on the base color under reduced motion, and the shapes follow the child's layout, so
+they grow with its text.
+
+**Related:** `StratumSquareSkeleton`, `StratumOvalSkeleton`, `StratumTextSkeleton`, and `StratumListSkeleton` draw one
+Figma skeleton shape each; inside a `StratumSkeleton` they share its shimmer.
+
+**Catalog path:** Feedback / Loading / Skeleton
+
+## Loading more
+
+**When to use and not:** Show that a list or feed fetches its next items, in one row at its end, while the loaded items
+stay visible. A page or a single spot that loads from scratch takes `StratumSpinner`; page-by-page paging takes the
+planned SimplePagination, and a load that reports a percent takes a progress bar.
+
+- **`StratumLoadingMore`** — add `StratumLoadingMore()` as the last child of the list while the app fetches. It draws
+  one row as wide as its parent, a spinner side plus twice `space.sm` tall, with an indeterminate `StratumSpinner`
+  centered in it and no label on screen. `size` (a `WidgetSize`, default `small`; a smaller size takes small, a larger
+  one large) picks the Figma row: `small` a 16 px spinner in a 40 px row, `medium` 24 px in 48 px, `large` 40 px in 64 px
+  under the default theme, the spinner side from the theme's spinner ladder. It takes no callback and
+  listens to no scroll: the app decides when to show the row and when to fetch, and removes the row when the items
+  arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`) and `themeMode` are its
+  other parameters.
+
+**Short example:** `ListView(children: [...items, if (<isFetchingMore>) const StratumLoadingMore()])`
+
+**Key props:** `size`, `colored`, and `themeMode`, each described above.
+
+**Variants:** `size` small, medium, and large; `colored` false and true.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The row adds no node of its own; its spinner reads as a loading spinner with the built-in "Loading more"
+label (English or Thai "กำลังโหลดเพิ่ม") and announces it once each time the row mounts; a lazy list that unmounts the row off screen and builds it again announces again. Announce the number of new items from the app when
+they arrive. The arc stops on a still frame under reduced motion, and the row keeps its height at any text scale.
+
+**Related:** `StratumSpinner` draws the arc it nests; `StratumSpinnerIndeterminate` draws the arc alone.
+
+**Catalog path:** Feedback / Loading / Loading more
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
 - `StratumAlert` (Alert): planned
 - `StratumCallout` (Callout): planned
-- `StratumLoading` (Loading): planned
 - `StratumModal` (Modal): planned
 - `StratumMarketingModal` (Marketing modal): planned
 - `StratumState` (State): planned

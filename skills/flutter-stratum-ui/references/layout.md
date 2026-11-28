@@ -434,7 +434,7 @@ beside `style`, which draws the box.
   height left unwrapped, with no second scroll view around it.
 - **Type and size** — `type: ModalLayoutType.bottomSheet`, `.floating`, or `.modal`; null picks a bottom sheet
   below the tablet window size and a centered modal at tablet and up. `size: ModalLayoutSize.medium` (400, the
-  default), `.large` (800), `.extraLarge` (1000), or `.fillWidth` (the window less the theme's `lg` space on each
+  default), `.large` (600), `.huge` (800), or `.fillWidth` (the window less the theme's `lg` space on each
   side); every width clamps to the window less that margin on each side, and below tablet a bottom sheet takes the
   full width and a floating sheet the width less 8 on each side, both ignoring `size`.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
@@ -502,7 +502,8 @@ beside `style`, which draws the box.
 - **Keyboard** — the page above `footer` ends at the keyboard's top, so `bottom` rides above it and `footer` stays
   docked under it; `resizeToAvoidKeyboard: false` lets the keyboard cover the page.
 - **Loading** — `loading: true` fades in a layer that refuses taps and keyboard focus and reads as "Loading"; focus
-  returns to where it sat once `loading` turns false. Pass `loadingBuilder:` to draw your own spinner.
+  returns to where it sat once `loading` turns false. The layer shows the theme's `loading` asset when the theme sets
+  one, else a plain spinner; pass `loadingBuilder:` to draw your own.
 - **Style** — `customStyle: PageLayoutStyle(outer:, header:, top:, tab:, left:, body:, right:, bottom:, footer:,
   snack:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.

@@ -1,0 +1,167 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../shell/catalog_section.dart';
+import 'loading_more_knobs.dart';
+
+part 'loading_more.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=4189-1182',
+  ),
+  usage: '''
+ListView(
+  children: [
+    ...items,
+    if (isFetching) const StratumLoadingMore(),
+  ],
+)''',
+  dos: [
+    'Show it at the end of a list while the app fetches the next items, and '
+        'remove it when they arrive.',
+    'Announce the number of new items from the app when they arrive.',
+  ],
+  donts: [
+    'Expect it to fetch: it takes no callback and listens to no scroll; the '
+        'app decides when to fetch.',
+    'Use it for a page or a single spot that loads from scratch; that takes '
+        'the spinner.',
+  ],
+  accessibility: [
+    'The spinner inside reads as a loading spinner and announces once when '
+        'the row shows; the row adds no node of its own.',
+    'The arc shows a still frame when motion is reduced.',
+  ],
+);
+
+const meta = Meta(StratumLoadingMore.new, argsType: LoadingMoreKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Loading more',
+  path: CatalogFolder.loading,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+LoadingMoreKnobsArgs _knobs() => LoadingMoreKnobsArgs();
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+LoadingMoreKnobsArgs _fixedKnobs() => LoadingMoreKnobsArgs.fixed();
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumLoadingMore _frameChild(
+  BuildContext context,
+  LoadingMoreKnobsArgs args,
+) => const StratumLoadingMore();
+
+/// The row as wide as the frame the story gives it, as it sits at a list's end.
+Widget _row(BuildContext context) =>
+    fixedBox(width: 320, height: 48, child: const StratumLoadingMore());
+
+/// The three sizes of the Figma set, plain then colored.
+Widget _variantsGrid() => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: 16,
+  children: [
+    for (final colored in [false, true])
+      for (final size in const [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ])
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 4,
+          children: [
+            Text('${colored ? 'Colored' : 'Plain'} ${size.name}'),
+            SizedBox(
+              width: 320,
+              child: StratumLoadingMore(size: size, colored: colored),
+            ),
+          ],
+        ),
+  ],
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => StratumLoadingMore(
+    size: args.size,
+    themeMode: args.themeMode,
+    colored: args.colored,
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => _variantsGrid(),
+);
+
+final $Accessibility = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => accessibilityFrames(build: _row),
+);
+
+const _socialScenario = 'Social: end of a feed';
+const _newsScenario = 'News: end of a headline list';
+const _shopScenario = 'Shopping: end of search results';
+
+const _posts = [
+  SampleText(th: 'วันหยุดที่ทะเล', en: 'A day off at the beach'),
+  SampleText(th: 'อาหารเช้าวันนี้', en: 'Breakfast today'),
+  SampleText(th: 'เดินป่าตอนเช้า', en: 'A morning hike'),
+];
+const _headlines = [
+  SampleText(th: 'ราคาน้ำมันปรับลง', en: 'Fuel prices go down'),
+  SampleText(th: 'ฝนตกหนักทั่วภาคเหนือ', en: 'Heavy rain across the north'),
+  SampleText(th: 'รถไฟฟ้าสายใหม่เปิดให้บริการ', en: 'A new rail line opens'),
+];
+const _products = [
+  SampleText(th: 'หูฟังไร้สาย ฿1,290', en: 'Wireless earbuds ฿1,290'),
+  SampleText(th: 'สายชาร์จ USB-C ฿199', en: 'USB-C cable ฿199'),
+  SampleText(th: 'ที่ชาร์จเร็ว 30 วัตต์ ฿450', en: '30 W fast charger ฿450'),
+];
+
+/// The [items] of a list with the loading row at its end.
+Widget _listEnd(BuildContext context, List<SampleText> items) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    for (final item in items)
+      Padding(
+        padding: EdgeInsets.all(context.theme.space.md),
+        child: Text(item.of(context)),
+      ),
+    const StratumLoadingMore(),
+  ],
+);
+
+Widget _socialScene(BuildContext context) => _listEnd(context, _posts);
+
+Widget _newsScene(BuildContext context) => _listEnd(context, _headlines);
+
+Widget _shopScene(BuildContext context) => _listEnd(context, _products);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _socialScenario, scene: _socialScene),
+    ExampleScenario(name: _newsScenario, scene: _newsScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

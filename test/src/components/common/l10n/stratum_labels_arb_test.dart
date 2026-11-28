@@ -10,7 +10,13 @@ const _dir = 'lib/src/components/common/l10n';
 
 /// The value each ARB placeholder takes: a getter with arguments passes
 /// it, and the ARB text is filled with it before the generated compare.
-const _placeholders = <String, Object>{'position': 2, 'count': 5, 'key': 'F8'};
+const _placeholders = <String, Object>{
+  'position': 2,
+  'count': 5,
+  'key': 'F8',
+  'completed': 3,
+  'total': 7,
+};
 
 /// Each built-in string kind's ARB key and the generated getter that
 /// reads it.
@@ -20,6 +26,13 @@ final _getters = <String, String Function(StratumLabels)>{
   'collapsed': (labels) => labels.collapsed,
   'removeTagLabel': (labels) => labels.removeTagLabel,
   'loadingLabel': (labels) => labels.loadingLabel,
+  'doneLabel': (labels) => labels.doneLabel,
+  'failedLabel': (labels) => labels.failedLabel,
+  'loadingMoreLabel': (labels) => labels.loadingMoreLabel,
+  'progressCountLabel': (labels) => labels.progressCountLabel(
+    _placeholders['completed']! as int,
+    _placeholders['total']! as int,
+  ),
   'requiredMarker': (labels) => labels.requiredMarker,
   'showMenuLabel': (labels) => labels.showMenuLabel,
   'retryLabel': (labels) => labels.retryLabel,
@@ -68,9 +81,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 22 built-in string kinds', () {
+  test('the table holds exactly the 26 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(22));
+    expect(_getters, hasLength(26));
   });
 
   test('the retry label stays in both tables', () {

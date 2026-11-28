@@ -80,6 +80,9 @@ StratumThemeConfig convertThemeConfig(PlainThemeConfig plain) =>
       illustrationRoles: plain.illustrationRoles,
       defaultWidgetSize: convertByWindowSize(plain.defaultWidgetSize),
       ladders: plain.ladders,
+      fontLadders: plain.fontLadders,
+      componentDurations: plain.componentDurations,
+      componentFractions: plain.componentFractions,
       extensions: plain.extensions,
     );
 

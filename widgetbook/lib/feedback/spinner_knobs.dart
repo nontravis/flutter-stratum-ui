@@ -1,0 +1,32 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+
+/// One field per `StratumSpinner` constructor param, the `argsType` of its
+/// stories.
+///
+/// `label` is a plain text knob, not a preset: the catalog's preset guard
+/// settles every story, which a spinner that spins on never does.
+class SpinnerKnobs {
+  const SpinnerKnobs({
+    this.size,
+    this.themeMode,
+    this.type = StratumSpinnerType.indeterminate,
+    this.value = 0.4,
+    this.label = 'Saving',
+    this.showLabel = true,
+    this.colored = false,
+    this.feedbackState,
+    this.successMessage,
+    this.errorMessage,
+  });
+
+  final WidgetSize? size;
+  final ThemeMode? themeMode;
+  final StratumSpinnerType type;
+  final double? value;
+  final String? label;
+  final bool showLabel;
+  final bool colored;
+  final FeedbackState? feedbackState;
+  final String? successMessage;
+  final String? errorMessage;
+}

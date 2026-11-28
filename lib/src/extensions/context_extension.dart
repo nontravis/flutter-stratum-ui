@@ -13,15 +13,17 @@ extension StratumThemeContextExtension on BuildContext {
 
   /// Whether the app or the platform asks for less motion at this context.
   ///
-  /// `disableAnimations` comes from the nearest [MediaQuery], so an app or a
-  /// test that sets it reaches every caller, else from the platform.
-  /// `MediaQueryData` has no `reduceMotion` field, so that flag always comes
-  /// from the view's dispatcher.
+  /// `disableAnimations` and `reduceMotion` come from the nearest
+  /// [MediaQuery], so an app or a test that sets them reaches every caller and
+  /// a platform change rebuilds it; with no [MediaQuery] above, they come from
+  /// the view's dispatcher.
   bool get reducesMotion {
     final features = View.of(this).platformDispatcher.accessibilityFeatures;
     final disable =
         MediaQuery.maybeDisableAnimationsOf(this) ?? features.disableAnimations;
-    return disable || features.reduceMotion;
+    final reduce =
+        MediaQuery.maybeReduceMotionOf(this) ?? features.reduceMotion;
+    return disable || reduce;
   }
 
   /// `StratumTheme.of(this, themeMode: mode)`.

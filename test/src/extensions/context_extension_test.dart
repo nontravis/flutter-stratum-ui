@@ -57,10 +57,57 @@ void main() {
       );
     });
 
-    testWidgets('is true for the platform reduceMotion', (tester) async {
+    testWidgets("is true for the app's MediaQuery reduceMotion", (
+      tester,
+    ) async {
+      expect(
+        await read(tester, data: const MediaQueryData(reduceMotion: true)),
+        isTrue,
+      );
+    });
+
+    testWidgets('is true for the platform reduceMotion with no MediaQuery', (
+      tester,
+    ) async {
       useFeatures(tester, const FakeAccessibilityFeatures(reduceMotion: true));
 
-      expect(await read(tester, data: const MediaQueryData()), isTrue);
+      expect(await read(tester), isTrue);
+    });
+
+    testWidgets(
+      'ignores the platform reduceMotion under a MediaQuery that does '
+      'not copy it',
+      (tester) async {
+        useFeatures(
+          tester,
+          const FakeAccessibilityFeatures(reduceMotion: true),
+        );
+
+        expect(await read(tester, data: const MediaQueryData()), isFalse);
+      },
+    );
+
+    testWidgets('rebuilds a reader when the platform reduceMotion flips', (
+      tester,
+    ) async {
+      final seen = <bool>[];
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Builder(
+            builder: (context) {
+              seen.add(context.reducesMotion);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(seen.last, isFalse);
+
+      useFeatures(tester, const FakeAccessibilityFeatures(reduceMotion: true));
+      await tester.pump();
+
+      expect(seen.last, isTrue);
     });
 
     testWidgets("lets the app's MediaQuery override the platform "

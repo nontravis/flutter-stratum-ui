@@ -1,0 +1,296 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'indeterminate_progress_bar.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component =
+    Component<
+      StratumIndeterminateProgressBar,
+      StoryArgs<StratumIndeterminateProgressBar>
+    >;
+typedef _Scenario = StratumIndeterminateProgressBarScenario;
+typedef _Defaults = StratumIndeterminateProgressBarDefaults;
+typedef _Story = StratumIndeterminateProgressBarStory;
+typedef _Args = IndeterminateProgressBarKnobsArgs;
+final StratumIndeterminateProgressBarComponent =
+    Component<
+      StratumIndeterminateProgressBar,
+      StoryArgs<StratumIndeterminateProgressBar>
+    >(
+      name: componentMeta.name ?? 'StratumIndeterminateProgressBar',
+      path: componentMeta.path ?? 'feedback',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Shows that work is running when its end cannot be measured, as a bar whose
+fill moves along the track, with an optional label, helper text, and an
+error or success outcome.
+
+Also called: Indeterminate Progress, Busy Bar.
+
+Draws the Figma bar at the theme's progress bar thickness for its widget
+size, its two segments moving at constant speed, one cycle taking the
+theme's `component.indeterminate-progress-bar.cycle`, and holds a still
+band across the middle of the track while `context.reducesMotion` is
+true or that cycle is zero, which moves on again when motion returns.
+Sends a screen reader one announcement when it shows, the [label] or else
+the built-in loading label.
+
+A [feedbackState] of positive or negative fills the whole bar in its Figma
+color and shows a check or warning glyph under it, with [successMessage] or
+[errorMessage] beside the glyph. It stays until the app sets [feedbackState]
+back to null, and sends a screen reader one announcement each time it turns:
+the message, else the built-in done or failed label. Null draws the loading
+look; [FeedbackState.info] and [FeedbackState.warning] are not supported.
+Going back to null announces the loading start again.
+
+## Use when
+
+- Server work, such as a scan or a report build, runs with no percent or
+  step count, and a track fits the layout
+
+## Don't use when
+
+- Progress is measurable as a percent; use [StratumProgressBar] instead
+- Progress moves in whole, countable steps; use [StratumSegmentedBar]
+  instead
+- The bar shows media loaded ahead of playback; use [StratumBufferingBar]
+  instead
+- The wait sits in one spot, such as beside a field; use [StratumSpinner]
+  instead
+
+## Accessibility
+
+- Reads as a busy loading indicator whose label is [label], else the
+  built-in loading label in English or Thai, with no value
+- Reads the outcome message, not the busy role, once an outcome shows
+- Shows the check or warning glyph beside the outcome color, so the
+  outcome never rests on color alone
+- Replaces the moving fill with a still band while motion is reduced''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumIndeterminateProgressBarScenario =
+    Scenario<
+      StratumIndeterminateProgressBar,
+      IndeterminateProgressBarKnobsArgs
+    >;
+typedef StratumIndeterminateProgressBarDefaults =
+    Defaults<
+      StratumIndeterminateProgressBar,
+      IndeterminateProgressBarKnobsArgs
+    >;
+
+class StratumIndeterminateProgressBarStory
+    extends
+        Story<
+          StratumIndeterminateProgressBar,
+          IndeterminateProgressBarKnobsArgs
+        > {
+  StratumIndeterminateProgressBarStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    IndeterminateProgressBarKnobsArgs? args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  }) : super(args: args ?? IndeterminateProgressBarKnobsArgs());
+}
+
+class IndeterminateProgressBarKnobsArgs
+    extends StoryArgs<StratumIndeterminateProgressBar> {
+  IndeterminateProgressBarKnobsArgs({
+    Arg<WidgetSize?>? size,
+    Arg<ThemeMode?>? themeMode,
+    Arg<String?>? label,
+    Arg<String?>? helperText,
+    Arg<String?>? errorMessage,
+    Arg<String?>? successMessage,
+    Arg<bool>? showErrorText,
+    Arg<bool>? showSuccessText,
+    Arg<bool>? colored,
+    Arg<FeedbackState?>? feedbackState,
+    Arg<int>? cycle,
+  }) : this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.labelArg = $initArg(
+         'label',
+         label,
+         NullableStringArg('Scanning files'),
+       )!,
+       this.helperTextArg = $initArg(
+         'helperText',
+         helperText,
+         NullableStringArg(null),
+       )!,
+       this.errorMessageArg = $initArg(
+         'errorMessage',
+         errorMessage,
+         NullableStringArg('Scan failed'),
+       )!,
+       this.successMessageArg = $initArg(
+         'successMessage',
+         successMessage,
+         NullableStringArg('Scan complete'),
+       )!,
+       this.showErrorTextArg = $initArg(
+         'showErrorText',
+         showErrorText,
+         BoolArg(true),
+       )!,
+       this.showSuccessTextArg = $initArg(
+         'showSuccessText',
+         showSuccessText,
+         BoolArg(true),
+       )!,
+       this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
+       this.feedbackStateArg = $initArg(
+         'feedbackState',
+         feedbackState,
+         NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
+       )!,
+       this.cycleArg = $initArg(
+         'cycle',
+         cycle,
+         IntArg(defaultIndeterminateCycleMilliseconds),
+       )!;
+
+  IndeterminateProgressBarKnobsArgs.fixed({
+    WidgetSize? size = null,
+    ThemeMode? themeMode = null,
+    String? label = 'Scanning files',
+    String? helperText = null,
+    String? errorMessage = 'Scan failed',
+    String? successMessage = 'Scan complete',
+    bool showErrorText = true,
+    bool showSuccessText = true,
+    bool colored = false,
+    FeedbackState? feedbackState = null,
+    int cycle = defaultIndeterminateCycleMilliseconds,
+  }) : this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.labelArg = $initArg(
+         'label',
+         label == null ? null : Arg.fixed(label),
+         null,
+       ),
+       this.helperTextArg = $initArg(
+         'helperText',
+         helperText == null ? null : Arg.fixed(helperText),
+         null,
+       ),
+       this.errorMessageArg = $initArg(
+         'errorMessage',
+         errorMessage == null ? null : Arg.fixed(errorMessage),
+         null,
+       ),
+       this.successMessageArg = $initArg(
+         'successMessage',
+         successMessage == null ? null : Arg.fixed(successMessage),
+         null,
+       ),
+       this.showErrorTextArg = $initArg(
+         'showErrorText',
+         Arg.fixed(showErrorText),
+         null,
+       )!,
+       this.showSuccessTextArg = $initArg(
+         'showSuccessText',
+         Arg.fixed(showSuccessText),
+         null,
+       )!,
+       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.feedbackStateArg = $initArg(
+         'feedbackState',
+         feedbackState == null ? null : Arg.fixed(feedbackState),
+         null,
+       ),
+       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<String?>? labelArg;
+
+  final Arg<String?>? helperTextArg;
+
+  final Arg<String?>? errorMessageArg;
+
+  final Arg<String?>? successMessageArg;
+
+  final Arg<bool> showErrorTextArg;
+
+  final Arg<bool> showSuccessTextArg;
+
+  final Arg<bool> coloredArg;
+
+  final Arg<FeedbackState?>? feedbackStateArg;
+
+  final Arg<int> cycleArg;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  String? get label => labelArg?.value;
+
+  String? get helperText => helperTextArg?.value;
+
+  String? get errorMessage => errorMessageArg?.value;
+
+  String? get successMessage => successMessageArg?.value;
+
+  bool get showErrorText => showErrorTextArg.value;
+
+  bool get showSuccessText => showSuccessTextArg.value;
+
+  bool get colored => coloredArg.value;
+
+  FeedbackState? get feedbackState => feedbackStateArg?.value;
+
+  int get cycle => cycleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    sizeArg,
+    themeModeArg,
+    labelArg,
+    helperTextArg,
+    errorMessageArg,
+    successMessageArg,
+    showErrorTextArg,
+    showSuccessTextArg,
+    coloredArg,
+    feedbackStateArg,
+    cycleArg,
+  ];
+}

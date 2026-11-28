@@ -966,13 +966,6 @@ void main() {
           'second ring, and its glow take their new look at once', (
         tester,
       ) async {
-        if (!fromMediaQuery) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(reduceMotion: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
         // debugDisableShadows, on by default in tests, drops the
         // maskFilter _glow reads.
         debugDisableShadows = false;
@@ -987,7 +980,10 @@ void main() {
             ]),
           );
           Widget host(FullWidgetState state) => MediaQuery(
-            data: MediaQueryData(disableAnimations: fromMediaQuery),
+            data: MediaQueryData(
+              disableAnimations: fromMediaQuery,
+              reduceMotion: !fromMediaQuery,
+            ),
             child: _ring(state: state, customStyle: style),
           );
           await tester.pumpWidget(host(FullWidgetState.normal));

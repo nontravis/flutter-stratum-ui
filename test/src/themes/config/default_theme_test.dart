@@ -210,6 +210,10 @@ void main() {
         config.color.dark['background.default.surface-inverse'],
         const Color(0xFFF5F6F7),
       );
+      expect(
+        config.color.light['text.color.positive'],
+        const Color(0xFF008236),
+      );
     },
   );
 
@@ -471,16 +475,86 @@ void main() {
     }
   });
 
-  test('the default caret side ladder reads 10, 12, 14, '
-      '16, 20, 24, 32 from tiny to huge', () {
-    expect(
-      [
-        for (final size in WidgetSize.values)
-          config.ladders['caret.side']![size],
-      ],
-      [10, 12, 14, 16, 20, 24, 32],
-    );
-    expect(config.ladders.keys, ['caret.side']);
+  test('the default theme holds the caret, spinner, and '
+      'progress-bar ladders with the steps their Figma sets draw', () {
+    expect(config.ladders.keys, [
+      'caret.side',
+      'spinner.side',
+      'spinner.stroke',
+      'spinner.inset',
+      'spinner.pie-outline',
+      'spinner.pie-segment',
+      'spinner.glyph',
+      'spinner.label-gap',
+      'progress-bar.thickness',
+      'progress-bar.radius',
+    ]);
+    expect(config.ladders['caret.side'], {
+      WidgetSize.extraTiny: 8,
+      WidgetSize.tiny: 10,
+      WidgetSize.small: 14,
+      WidgetSize.medium: 16,
+      WidgetSize.large: 20,
+      WidgetSize.huge: 24,
+      WidgetSize.extraHuge: 32,
+    });
+    expect(config.ladders['spinner.side'], {
+      WidgetSize.extraTiny: 8,
+      WidgetSize.tiny: 16,
+      WidgetSize.small: 24,
+      WidgetSize.medium: 40,
+      WidgetSize.large: 48,
+      WidgetSize.extraHuge: 96,
+    });
+    const spinnerSteps = [
+      WidgetSize.extraTiny,
+      WidgetSize.tiny,
+      WidgetSize.small,
+      WidgetSize.medium,
+      WidgetSize.large,
+      WidgetSize.extraHuge,
+    ];
+    const spinnerLadders = {
+      'spinner.stroke': [1.0, 2.0, 2.0, 3.0, 4.0, 5.0],
+      'spinner.inset': [0.0, 2.0, 4.0, 4.0, 4.0, 4.0],
+      'spinner.pie-outline': [1.0, 1.0, 1.0, 2.0, 2.0, 3.0],
+      'spinner.pie-segment': [6.0, 8.0, 12.0, 24.0, 32.0, 76.0],
+      'spinner.glyph': [8.0, 16.0, 24.0, 20.0, 24.0, 24.0],
+      'spinner.label-gap': [4.0, 0.0, 0.0, 0.0, 2.0, 4.0],
+    };
+    for (final MapEntry(:key, :value) in spinnerLadders.entries) {
+      expect(config.ladders[key], {
+        for (final (index, step) in spinnerSteps.indexed) step: value[index],
+      }, reason: key);
+    }
+    expect(config.fontLadders.keys, ['text-skeleton.row-height']);
+    expect(config.componentDurations, {
+      'skeleton.shimmer-duration': const Duration(milliseconds: 1250),
+      'indeterminate-progress-bar.cycle': const Duration(milliseconds: 1800),
+      'buffering-bar.cycle': const Duration(milliseconds: 400),
+    });
+    expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
+    expect(config.fontLadders['text-skeleton.row-height'], {
+      FontSize.s10: 16,
+      FontSize.s12: 16,
+      FontSize.s14: 24,
+      FontSize.s16: 24,
+      FontSize.s18: 28,
+      FontSize.s20: 34,
+      FontSize.s24: 48,
+      FontSize.s36: 48,
+      FontSize.s56: 72,
+    });
+    expect(config.ladders['progress-bar.thickness'], {
+      WidgetSize.small: 2,
+      WidgetSize.medium: 8,
+      WidgetSize.large: 24,
+    });
+    expect(config.ladders['progress-bar.radius'], {
+      WidgetSize.small: 0,
+      WidgetSize.medium: 6,
+      WidgetSize.large: 8,
+    });
   });
 
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];

@@ -1,0 +1,204 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The number of segments the Figma bar draws.
+const int _figmaSegmentCount = 6;
+
+/// Shows progress through a fixed number of stages, as a row of segments
+/// that fill one whole segment at a time, with an optional label, helper
+/// text, and an error or success outcome.
+///
+/// Also called: Stepper Bar, Step Progress.
+///
+/// Draws [segmentCount] equal segments at the theme's progress bar thickness
+/// for its widget size, [completedCount] of them filled from the start side
+/// in the fill color and the rest in the track color. A segment changes
+/// color over the theme's motion on `Curves.easeInOutSine`, at once while
+/// `context.reducesMotion` is true. Sends a screen reader one announcement
+/// when it shows, the [label] or else the built-in loading label, and none
+/// for a change of [completedCount].
+///
+/// A [feedbackState] of positive or negative shows a check or warning glyph
+/// under the bar, with [successMessage] or [errorMessage] beside the glyph.
+/// Success fills every segment in its color; error keeps the completed segments
+/// and fills them in its color. It stays until the app sets [feedbackState]
+/// back to null, and sends a screen reader one announcement each time it turns:
+/// the message, else the built-in done or failed label. Null
+/// draws the loading look; [FeedbackState.info] and [FeedbackState.warning]
+/// are not supported. Going back to null announces the loading
+/// start again.
+///
+/// ## Use when
+///
+/// - A task has countable stages, such as a five-stage pipeline, and users
+///   care how many are done
+///
+/// ## Don't use when
+///
+/// - Progress is a smooth percent; use [StratumProgressBar] instead
+/// - The task has no known end; use [StratumIndeterminateProgressBar] instead
+/// - The bar shows media loaded ahead of playback; use [StratumBufferingBar]
+///   instead
+///
+/// ## Accessibility
+///
+/// - Reads as a progress bar whose label is [label], else the built-in
+///   loading label in English or Thai
+/// - Reads the number of completed segments as its value, and the count
+///   words, such as "2 of 6", with the label, on request and never announced
+/// - Reads the outcome message, not the progress role or the count, once an
+///   outcome shows
+/// - Shows the check or warning glyph beside the outcome color, so the
+///   outcome never rests on color alone
+/// - Changes a segment at once while motion is reduced
+///
+/// A [completedCount] of null or below 0 fills no segment; one above
+/// [segmentCount] fills every segment.
+class StratumSegmentedBar extends StratumStatefulWidget {
+  const new({
+    super.key,
+    super.size,
+    super.themeMode,
+    this.segmentCount = _figmaSegmentCount,
+    this.completedCount,
+    this.label,
+    this.helperText,
+    this.errorMessage,
+    this.successMessage,
+    this.showErrorText = true,
+    this.showSuccessText = true,
+    this.colored = false,
+    this.progressCountLabel,
+    super.feedbackState,
+  }) : assert(segmentCount > 0, 'A segmented bar needs at least 1 segment.'),
+       assert(
+         feedbackState != FeedbackState.info &&
+             feedbackState != FeedbackState.warning,
+         'feedbackState supports only negative and positive.',
+       );
+
+  /// How many segments the bar draws, at least 1; the bar's width must hold
+  /// the gaps between them, `(segmentCount - 1)` times the theme's `space.5xs`,
+  /// or the row overflows.
+  final int segmentCount;
+
+  /// How many whole segments fill from the start side, clamped to 0 to
+  /// [segmentCount]; null fills none.
+  final int? completedCount;
+
+  /// The text above the bar, and what a screen reader reads and hears when
+  /// the bar shows; null or empty reads the built-in loading label and shows
+  /// no text.
+  final String? label;
+
+  /// The text under the bar; null or empty shows none.
+  final String? helperText;
+
+  /// What shows under the bar while [feedbackState] is negative, and what a
+  /// screen reader hears when it turns to error; null or empty shows no text
+  /// and hears the built-in failed label.
+  final String? errorMessage;
+
+  /// What shows under the bar while [feedbackState] is positive, and what a
+  /// screen reader hears when it turns to success; null or empty shows no text
+  /// and hears the built-in done label.
+  final String? successMessage;
+
+  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// screen reader still hears it.
+  final bool showErrorText;
+
+  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// screen reader still hears it.
+  final bool showSuccessText;
+
+  /// True: the fill takes the Figma blue of the colored look.
+  final bool colored;
+
+  /// The words a screen reader reads for the count of completed segments out
+  /// of the total, in place of the built-in "2 of 6" in English or Thai.
+  ///
+  /// The counts change as the work goes on, so the caller gets both numbers
+  /// and keeps its own word order.
+  final String Function(int completed, int total)? progressCountLabel;
+
+  @override
+  State<StratumSegmentedBar> createState() => _StratumSegmentedBarState();
+}
+
+class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
+  /// The segments that fill, from the start side, while the work runs.
+  int get _completed =>
+      (widget.completedCount ?? 0).clamp(0, math.max(0, widget.segmentCount));
+
+  /// The segments that show the fill color: all of them on success.
+  int get _filled => widget.feedbackState == FeedbackState.positive
+      ? widget.segmentCount
+      : _completed;
+
+  /// The theme's motion on the sine curve, none while motion is reduced.
+  AnimationStyle? _motion(StratumTheme theme) {
+    if (context.reducesMotion) return null;
+    final motion = theme.animation.normal;
+    return AnimationStyle(
+      duration: motion.duration,
+      curve: motion.curve ?? Curves.easeInOutSine,
+    );
+  }
+
+  String _countText() =>
+      widget.progressCountLabel?.call(_completed, widget.segmentCount) ??
+      builtInLabelsOf(context)
+          .progressCountLabel(_completed, widget.segmentCount);
+
+  Widget _bar(StratumTheme theme) {
+    final size = widget.resolveDefaultSize(context);
+    final ladders = theme.component.progressBar;
+    final fill = barFillColor(
+      theme,
+      widget.feedbackState,
+      colored: widget.colored,
+    );
+    final track = theme.color.background.control.progress;
+    final style = WidgetStyle(
+      height: ladders.thickness(size),
+      borderRadius: BorderRadius.circular(ladders.radius(size)),
+      animationStyle: _motion(theme),
+    );
+    return RowLayout(
+      gap: theme.space.xs5,
+      children: [
+        for (var index = 0; index < widget.segmentCount; index++)
+          Expanded(
+            child: ContainerLayout(
+              style: style.copyWith(
+                backgroundColor: index < _filled ? fill : track,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    return BarFrame(
+      bar: _bar(theme),
+      feedbackState: widget.feedbackState,
+      themeMode: widget.themeMode,
+      label: widget.label,
+      helperText: widget.helperText,
+      errorMessage: widget.errorMessage,
+      successMessage: widget.successMessage,
+      showErrorText: widget.showErrorText,
+      showSuccessText: widget.showSuccessText,
+      semanticsValue: '$_completed',
+      semanticsMax: '${widget.segmentCount}',
+      semanticsValueText: widget.feedbackState == null ? _countText() : null,
+    );
+  }
+}

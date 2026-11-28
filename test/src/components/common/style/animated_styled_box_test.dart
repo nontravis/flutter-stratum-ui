@@ -819,11 +819,10 @@ void main() {
       expect(_fillColor(tester), Color.lerp(_red, _blue, 0.5));
     });
 
-    testWidgets('(pin) the platform reduceMotion still applies under a '
-        'MediaQuery without disableAnimations', (tester) async {
-      useFeatures(tester, const FakeAccessibilityFeatures(reduceMotion: true));
+    testWidgets('(pin) the MediaQuery reduceMotion still applies without '
+        'disableAnimations', (tester) async {
       Widget build(WidgetStyle style) => MediaQuery(
-        data: const MediaQueryData(),
+        data: const MediaQueryData(reduceMotion: true),
         child: _host(style, child: null),
       );
 

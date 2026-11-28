@@ -20,6 +20,26 @@
   "@loadingLabel": {
     "description": "Loading label."
   },
+  "doneLabel": "Done",
+  "@doneLabel": {
+    "description": "Done label: announced when a loading indicator ends in success and the caller gave no success message."
+  },
+  "failedLabel": "Failed",
+  "@failedLabel": {
+    "description": "Failed label: announced when a loading indicator ends in error and the caller gave no error message."
+  },
+  "loadingMoreLabel": "Loading more",
+  "@loadingMoreLabel": {
+    "description": "Loading more label: what a screen reader reads and announces for the row at a list end that fetches its next items."
+  },
+  "progressCountLabel": "{completed} of {total}",
+  "@progressCountLabel": {
+    "description": "Progress count: how many steps are completed out of the total.",
+    "placeholders": {
+      "completed": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "requiredMarker": "Required",
   "@requiredMarker": {
     "description": "Required marker."

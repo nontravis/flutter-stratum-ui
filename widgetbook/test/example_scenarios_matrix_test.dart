@@ -79,6 +79,14 @@ void main() {
                 component.name == 'Toast' &&
                 _toastActionOverflows.contains(scenario.name),
             (tester) async {
+              // The Loading widgets loop for ever and hold still only under
+              // reduced motion, so the catalog's pumpAndSettle needs it to
+              // settle; every other widget behaves the same either way.
+              tester.platformDispatcher.accessibilityFeaturesTestValue =
+                  const FakeAccessibilityFeatures(disableAnimations: true);
+              addTearDown(
+                tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+              );
               // The scene's root `Builder`: this test checks errors and the
               // language, not the page's centerpiece, which each page's own
               // test names.

@@ -14,14 +14,20 @@ StratumThemeData _withLoading(StratumAssetKind kind, String path) =>
       }),
     );
 
-Widget _view(StratumThemeData theme, {bool disableAnimations = false}) =>
-    MediaQuery(
-      data: MediaQueryData(disableAnimations: disableAnimations),
-      child: themedHost(
-        const StratumThemeAssetView.loading(placeholder: _placeholder),
-        theme: theme,
-      ),
-    );
+Widget _view(
+  StratumThemeData theme, {
+  bool disableAnimations = false,
+  bool reduceMotion = false,
+}) => MediaQuery(
+  data: MediaQueryData(
+    disableAnimations: disableAnimations,
+    reduceMotion: reduceMotion,
+  ),
+  child: themedHost(
+    const StratumThemeAssetView.loading(placeholder: _placeholder),
+    theme: theme,
+  ),
+);
 
 void main() {
   final kinds = <(StratumAssetKind, String, Type)>[
@@ -118,11 +124,11 @@ void main() {
       'first frame too, under the platform reduce-motion flag alone', (
     tester,
   ) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(reduceMotion: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(
-      _view(_withLoading(StratumAssetKind.image, 'themes/app/loading.png')),
+      _view(
+        _withLoading(StratumAssetKind.image, 'themes/app/loading.png'),
+        reduceMotion: true,
+      ),
     );
 
     expect(

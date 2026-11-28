@@ -1,0 +1,157 @@
+import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows how far work got, as a bar that fills to a value from the start
+/// side, with an optional label, helper text, and an error or success
+/// outcome.
+///
+/// Also called: Progress Indicator, Linear Progress.
+///
+/// Fills the Figma bar at the theme's progress bar thickness for its widget
+/// size, to [value] over the theme's motion on `Curves.easeInOutSine`,
+/// jumping while `context.reducesMotion` is true. The fill grows from the
+/// right in right-to-left text. Sends a screen reader one announcement when
+/// it shows, the [label] or else the built-in loading label, and none for a
+/// change of [value].
+///
+/// A [feedbackState] of positive fills the whole bar in its Figma color;
+/// negative keeps the fill at [value] in its Figma color, so a failed upload
+/// at 40% reads 40%, and fills the whole bar when there is no value. Either
+/// shows a check or warning glyph under the bar, with [successMessage] or
+/// [errorMessage] beside the glyph. It stays until the app sets [feedbackState]
+/// back to null, and sends a screen reader one announcement each time it turns:
+/// the message, else the built-in done or failed label. Null draws the loading
+/// look; [FeedbackState.info] and [FeedbackState.warning] are not supported.
+/// Going back to null announces the loading start again.
+///
+/// ## Use when
+///
+/// - An upload, download, or export reports a percent, and the bar has room
+///   in a form, drawer, or card
+///
+/// ## Don't use when
+///
+/// - No percent is known; use [StratumIndeterminateProgressBar]
+///   instead
+/// - Progress moves in whole, countable steps; use [StratumSegmentedBar]
+///   instead
+/// - The bar shows media loaded ahead of playback; use [StratumBufferingBar]
+///   instead
+///
+/// ## Accessibility
+///
+/// - Reads as a progress bar whose label is [label], else the built-in
+///   loading label in English or Thai
+/// - Reads the rounded percent of [value] as its value, on request and never
+///   announced
+/// - Reads the outcome message, not the progress role or the percent, once an
+///   outcome shows
+/// - Shows the check or warning glyph beside the outcome color, so the
+///   outcome never rests on color alone
+/// - Jumps to a new value while motion is reduced
+///
+/// A bar with no [value], or a NaN one, draws the indeterminate look, a still
+/// band while motion is reduced.
+class StratumProgressBar extends StratumStatefulWidget {
+  const new({
+    super.key,
+    super.size,
+    super.themeMode,
+    this.value,
+    this.label,
+    this.helperText,
+    this.errorMessage,
+    this.successMessage,
+    this.showErrorText = true,
+    this.showSuccessText = true,
+    this.colored = false,
+    super.feedbackState,
+  }) : assert(
+         feedbackState != FeedbackState.info &&
+             feedbackState != FeedbackState.warning,
+         'feedbackState supports only negative and positive.',
+       );
+
+  /// The filled fraction from 0.0 to 1.0, clamped to that range; null or NaN
+  /// draws the indeterminate look.
+  final double? value;
+
+  /// The text above the bar, and what a screen reader reads and hears when
+  /// the bar shows; null or empty reads the built-in loading label and shows
+  /// no text.
+  final String? label;
+
+  /// The text under the bar; null or empty shows none.
+  final String? helperText;
+
+  /// What shows under the bar while [feedbackState] is negative, and what a
+  /// screen reader hears when it turns to error; null or empty shows no text
+  /// and hears the built-in failed label.
+  final String? errorMessage;
+
+  /// What shows under the bar while [feedbackState] is positive, and what a
+  /// screen reader hears when it turns to success; null or empty shows no text
+  /// and hears the built-in done label.
+  final String? successMessage;
+
+  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// screen reader still hears it.
+  final bool showErrorText;
+
+  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// screen reader still hears it.
+  final bool showSuccessText;
+
+  /// True: the fill takes the Figma blue of the colored look.
+  final bool colored;
+
+  @override
+  State<StratumProgressBar> createState() => _StratumProgressBarState();
+}
+
+class _StratumProgressBarState extends State<StratumProgressBar> {
+  /// The rounded percent a screen reader reads, while the work runs.
+  String? get _percent => loadingPercent(loadingFraction(widget.value));
+
+  /// The fill at [value] in the color of the outcome.
+  Widget _fill(StratumTheme theme, double? value) => linearBarFill(
+    context: context,
+    theme: theme,
+    size: widget.resolveDefaultSize(context),
+    color: barFillColor(theme, widget.feedbackState, colored: widget.colored),
+    value: value,
+  );
+
+  /// The bar, its fill moving over the theme's motion, at once while motion
+  /// is reduced.
+  Widget _bar(StratumTheme theme) {
+    final target = barFraction(widget.feedbackState, widget.value);
+    if (target == null) return _fill(theme, null);
+    // A level built with no duration or curve takes none and easeInOutSine.
+    final motion = theme.animation.normal;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: target),
+      duration: loadingFillDuration(context, theme.animation),
+      curve: motion.curve ?? Curves.easeInOutSine,
+      builder: (context, shown, _) => _fill(theme, shown),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    return BarFrame(
+      bar: _bar(theme),
+      feedbackState: widget.feedbackState,
+      themeMode: widget.themeMode,
+      label: widget.label,
+      helperText: widget.helperText,
+      errorMessage: widget.errorMessage,
+      successMessage: widget.successMessage,
+      showErrorText: widget.showErrorText,
+      showSuccessText: widget.showSuccessText,
+      semanticsValue: _percent,
+    );
+  }
+}

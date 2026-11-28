@@ -25,6 +25,20 @@ class StratumLabelsEn extends StratumLabels {
   String get loadingLabel => 'Loading';
 
   @override
+  String get doneLabel => 'Done';
+
+  @override
+  String get failedLabel => 'Failed';
+
+  @override
+  String get loadingMoreLabel => 'Loading more';
+
+  @override
+  String progressCountLabel(int completed, int total) {
+    return '$completed of $total';
+  }
+
+  @override
   String get requiredMarker => 'Required';
 
   @override

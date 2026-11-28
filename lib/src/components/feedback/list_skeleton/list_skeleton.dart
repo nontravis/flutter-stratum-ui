@@ -1,0 +1,54 @@
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Holds the place of one row of a list, such as a feed item or a search
+/// result, while it loads.
+///
+/// Also called: Shimmer, Content Loader.
+///
+/// Draws a rounded bar as wide as its parent and [dimension] logical px
+/// tall, or fills the space its parent gives when [dimension] is null, so
+/// the parent must bound it. Inside a Column or ListView, which leave a
+/// height unbounded, give a [dimension]. Runs its own shimmer on the theme's
+/// loading colors when no skeleton mode surrounds it, holds the base color
+/// while `context.reducesMotion` is true, and stays out of the semantics
+/// tree.
+///
+/// ## Use when
+///
+/// - A list, feed, or table is loading and its rows share one layout
+/// - Several shapes show together; wrap them in one [StratumSkeleton], which
+///   paints them on one shimmer, where each bare shape runs its own
+///
+/// ## Don't use when
+///
+/// - One block of text is loading; use [StratumTextSkeleton] instead
+/// - One picture or one round photo is loading; use [StratumSquareSkeleton]
+///   or [StratumOvalSkeleton] instead
+///
+/// ## Accessibility
+///
+/// - Hides the shape from screen readers; mark the region busy from the
+///   skeleton mode or from the app
+/// - Honors reduced motion by showing the shape without the shimmer
+class StratumListSkeleton extends StratumStatelessWidget {
+  const new({super.key, super.themeMode, this.dimension})
+    : assert(
+        dimension == null || dimension >= 0,
+        'A skeleton dimension cannot be negative.',
+      );
+
+  /// The row height in logical px; null fills the parent's space.
+  final double? dimension;
+
+  /// False: the shape is decoration and adds no node to the semantics tree.
+  @override
+  bool get contributesSemantics => false;
+
+  @override
+  Widget build(BuildContext context) => SkeletonShape(
+    radius: StratumTheme.of(context, themeMode: themeMode).radius.sm,
+    height: dimension,
+    themeMode: themeMode,
+  );
+}

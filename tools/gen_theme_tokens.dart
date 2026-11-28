@@ -111,6 +111,9 @@ String generateThemeTokens(String yaml) {
       "import 'package:flutter_stratum_ui/src/themes/constant/color.dart';",
     )
     ..writeln(
+      "import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';",
+    )
+    ..writeln(
       "import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';",
     )
     ..writeln()
@@ -493,49 +496,134 @@ void _dimensions(StringBuffer out, String group, Iterable<String> keys) {
 /// The `component` group: `StratumComponentTokens` with one getter per
 /// component, each a `Stratum<Component>Ladders` with one method per
 /// property that reads the ladder `<component>.<property>` for a widget
-/// size. `default-size` is a scalar, not a component, so it gets no getter.
+/// size, or for a font size when the property's keys are font size steps
+/// (`s10`, `s12`, ...). A component holds one kind of ladder, or only
+/// scalars: a number of milliseconds read as a `Duration`, or a percent
+/// string read as a fraction from 0.0 to 1.0.
+/// `default-size` is a scalar, not a component, so it gets no getter.
 void _components(StringBuffer out, Map<String, Object?> group) {
   final components = {
     for (final MapEntry(:key, :value) in group.entries)
       if (key != 'default-size') key: _map(value, 'component.$key'),
   };
+  final kinds = {
+    for (final MapEntry(:key, :value) in components.entries)
+      key: _ladderKind(key, value),
+  };
   final names = _names(components.keys, 'component');
   out
     ..writeln()
-    ..writeln(
-      '/// The `component` widget-size ladders: one getter per component.',
-    )
+    ..writeln('/// The `component` ladders: one getter per component.')
     ..writeln('final class StratumComponentTokens {')
-    ..writeln('  StratumComponentTokens(this._read);')
+    ..writeln(
+      '  StratumComponentTokens(this._read, this._readFont, '
+      'this._readDuration, this._readFraction);',
+    )
     ..writeln()
-    ..writeln('  final double Function(String path, WidgetSize size) _read;');
+    ..writeln('  final double Function(String path, WidgetSize size) _read;')
+    ..writeln()
+    ..writeln('  final double Function(String path, FontSize size) _readFont;')
+    ..writeln()
+    ..writeln('  final Duration Function(String path) _readDuration;')
+    ..writeln()
+    ..writeln('  final double Function(String path) _readFraction;');
   for (final MapEntry(:key, value: name) in names.entries) {
-    final className = 'Stratum${_pascal(name)}Ladders';
+    final suffix = kinds[key] == _LadderKind.scalar ? 'Scalars' : 'Ladders';
+    final className = 'Stratum${_pascal(name)}$suffix';
+    final reader = switch (kinds[key]!) {
+      _LadderKind.font => '_readFont',
+      _LadderKind.scalar => '_readDuration, _readFraction',
+      _LadderKind.widget => '_read',
+    };
     out
       ..writeln()
       ..writeln('  /// `component.$key`')
-      ..writeln('  $className get $name => $className(_read);');
+      ..writeln('  $className get $name => $className($reader);');
   }
   out.writeln('}');
   for (final MapEntry(:key, value: name) in names.entries) {
     final properties = _names(components[key]!.keys, 'component.$key');
+    if (kinds[key] == _LadderKind.scalar) {
+      out
+        ..writeln()
+        ..writeln('/// The scalars of `component.$key`.')
+        ..writeln('final class Stratum${_pascal(name)}Scalars {')
+        ..writeln('  const Stratum${_pascal(name)}Scalars(')
+        ..writeln('    this._readDuration,')
+        ..writeln('    this._readFraction,')
+        ..writeln('  );')
+        ..writeln()
+        ..writeln('  final Duration Function(String path) _readDuration;')
+        ..writeln()
+        ..writeln('  final double Function(String path) _readFraction;');
+      for (final MapEntry(key: property, value: getter) in properties.entries) {
+        final isDuration = components[key]![property] is num;
+        out
+          ..writeln()
+          ..writeln('  /// `component.$key.$property`')
+          ..writeln(
+            isDuration
+                ? "  Duration get $getter => _readDuration('$key.$property');"
+                : "  double get $getter => _readFraction('$key.$property');",
+          );
+      }
+      out.writeln('}');
+      continue;
+    }
+    final step = kinds[key] == _LadderKind.font ? 'FontSize' : 'WidgetSize';
     out
       ..writeln()
-      ..writeln('/// The widget-size ladders of `component.$key`.')
+      ..writeln(
+        '/// The ${step == 'FontSize' ? 'font' : 'widget'}-size ladders of '
+        '`component.$key`.',
+      )
       ..writeln('final class Stratum${_pascal(name)}Ladders {')
       ..writeln('  const Stratum${_pascal(name)}Ladders(this._read);')
       ..writeln()
-      ..writeln('  final double Function(String path, WidgetSize size) _read;');
+      ..writeln('  final double Function(String path, $step size) _read;');
     for (final MapEntry(key: property, value: method) in properties.entries) {
       out
         ..writeln()
         ..writeln('  /// `component.$key.$property`')
         ..writeln(
-          "  double $method(WidgetSize size) => _read('$key.$property', size);",
+          "  double $method($step size) => _read('$key.$property', size);",
         );
     }
     out.writeln('}');
   }
+}
+
+enum _LadderKind { widget, font, scalar }
+
+final _fontStep = RegExp(r'^s\d+$');
+
+final _percentScalar = RegExp(r'^\d+(?:\.\d+)?%$');
+
+bool _isPercent(Object? value) =>
+    value is String && _percentScalar.hasMatch(value);
+
+/// Whether the properties of [component] are ladders keyed by widget sizes,
+/// ladders keyed by font size steps, or scalars (a number of milliseconds or
+/// a percent string); stops on a mix.
+_LadderKind _ladderKind(String component, Map<String, Object?> properties) {
+  final kinds = {
+    for (final MapEntry(:key, :value) in properties.entries)
+      key: value is num || _isPercent(value)
+          ? _LadderKind.scalar
+          : _map(
+              value,
+              'component.$component.$key',
+            ).keys.every(_fontStep.hasMatch)
+          ? _LadderKind.font
+          : _LadderKind.widget,
+  };
+  if (kinds.values.toSet().length > 1) {
+    throw FormatException(
+      'component.$component mixes widget size ladders, font size ladders, '
+      'and scalars',
+    );
+  }
+  return kinds.values.firstOrNull ?? _LadderKind.widget;
 }
 
 void _assets(StringBuffer out, Iterable<String> slots) {

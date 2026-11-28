@@ -1,0 +1,252 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../shell/catalog_section.dart';
+import 'buffering_bar_knobs.dart';
+import 'loading_feedback_knob.dart';
+import 'loading_range_knob.dart';
+
+part 'buffering_bar.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55687-47756',
+  ),
+  usage: '''
+StratumBufferingBar(
+  value: 0.3,
+  label: 'Loading the video',
+  size: WidgetSize.medium,
+)''',
+  dos: [
+    'Announce a stall that pauses playback, such as "Buffering", from the '
+        'player, not each change of the buffered amount.',
+    'Set the outcome when loading ends, with the error or success message '
+        'beside it.',
+  ],
+  donts: [
+    'Use it for the progress of an upload or download; that takes the '
+        'progress bar.',
+    'Use it when no buffered amount is known and nothing plays; that takes '
+        'the indeterminate bar.',
+  ],
+  accessibility: [
+    'A screen reader hears the label once when the bar shows, the built-in '
+        'loading label when there is none, and once more when the outcome '
+        'turns, with the success or error message or the built-in done or '
+        'failed label.',
+    'It reads the rounded percent on request and never announces a change '
+        'of the buffered amount.',
+    'The error and success looks add a warning or check glyph and the '
+        'message, so color never carries the outcome alone.',
+    'The stripes stop, still drawn, and the fill jumps to a new value when '
+        'motion is reduced.',
+    'The label, helper text, and message wrap at 200% text scale and the '
+        'bar keeps its thickness.',
+  ],
+);
+
+const meta = Meta(StratumBufferingBar.new, argsType: BufferingBarKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Buffering bar',
+  path: CatalogFolder.loading,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+BufferingBarKnobsArgs _knobs() => BufferingBarKnobsArgs(
+  value: loadingValueKnob(),
+  feedbackState: loadingFeedbackKnob(),
+  cycle: barCycleKnob(defaultBufferingCycleMilliseconds),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+BufferingBarKnobsArgs _fixedKnobs() => BufferingBarKnobsArgs.fixed();
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumBufferingBar _frameChild(
+  BuildContext context,
+  BufferingBarKnobsArgs args,
+) => const StratumBufferingBar(value: 0.4);
+
+/// A bar at 0.4 with the sample label and helper text, the story's own.
+Widget _labelled(BuildContext context) => StratumBufferingBar(
+  value: 0.4,
+  label: SampleTexts.label.of(context),
+  helperText: SampleTexts.message.of(context),
+);
+
+/// Every step of the thickness ladder, plain then colored, then the error
+/// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
+/// step, so those sizes show their nearest step.
+Widget _variantsGrid() => Builder(
+  builder: (context) => ColumnLayout(
+    scroll: const Scroll(),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: 16,
+    children: [
+      for (final (name, colored, outcome) in [
+        ('Plain', false, null),
+        ('Colored', true, null),
+        ('Error', false, FeedbackState.negative),
+        ('Success', false, FeedbackState.positive),
+        ('Colored error', true, FeedbackState.negative),
+        ('Colored success', true, FeedbackState.positive),
+      ])
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 8,
+          children: [
+            Text(name),
+            for (final size in [
+              WidgetSize.small,
+              WidgetSize.medium,
+              WidgetSize.large,
+            ])
+              SizedBox(
+                width: 280,
+                child: StratumBufferingBar(
+                  size: size,
+                  value: 0.25,
+                  colored: colored,
+                  feedbackState: outcome,
+                  label: '${size.name} ${SampleTexts.label.of(context)}',
+                  errorMessage: 'Loading failed',
+                  successMessage: 'Loaded',
+                ),
+              ),
+          ],
+        ),
+    ],
+  ),
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => StratumBufferingBar(
+    size: args.size,
+    themeMode: args.themeMode,
+    value: args.value,
+    label: args.label,
+    helperText: args.helperText,
+    errorMessage: args.errorMessage,
+    successMessage: args.successMessage,
+    showErrorText: args.showErrorText,
+    showSuccessText: args.showSuccessText,
+    colored: args.colored,
+    feedbackState: args.feedbackState,
+  ),
+  setup: (context, child, args) => barStorySetup(
+    context,
+    child,
+    args,
+    durationKey: 'buffering-bar.cycle',
+    milliseconds: args.cycle,
+    animated: args.animated,
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => _variantsGrid(),
+);
+
+final $Accessibility = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => accessibilityFrames(build: _labelled),
+);
+
+const _videoScenario = 'Video: buffering a movie';
+const _musicScenario = 'Music: buffering a stream';
+const _podcastScenario = 'Podcast: buffering an episode';
+
+const _videoTitle = SampleText(th: 'ภาพยนตร์ตอนที่ 1', en: 'Movie, part 1');
+const _videoLabel = SampleText(th: 'กำลังโหลดวิดีโอ', en: 'Buffering video');
+const _videoHelper = SampleText(
+  th: 'โหลดล่วงหน้าอีก 30 วินาที',
+  en: '30 seconds buffered ahead',
+);
+
+const _musicTitle = SampleText(th: 'เพลงวันฝนพรำ', en: 'Rainy Day Song');
+const _musicLabel = SampleText(th: 'กำลังโหลดเพลง', en: 'Buffering song');
+const _musicHelper = SampleText(
+  th: 'สัญญาณอ่อน กำลังโหลดต่อ',
+  en: 'Weak signal, still loading',
+);
+
+const _podcastTitle = SampleText(th: 'พอดแคสต์เช้านี้', en: 'Morning podcast');
+const _podcastLabel = SampleText(th: 'กำลังโหลดตอน', en: 'Buffering episode');
+const _podcastHelper = SampleText(
+  th: 'เล่นต่อได้ใน 5 วินาที',
+  en: 'Plays again in 5 seconds',
+);
+
+Widget _screen(
+  BuildContext context, {
+  required SampleText title,
+  required SampleText label,
+  required SampleText helper,
+  required double value,
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(title.of(context)),
+    StratumBufferingBar(
+      size: WidgetSize.medium,
+      value: value,
+      colored: true,
+      label: label.of(context),
+      helperText: helper.of(context),
+    ),
+  ],
+);
+
+Widget _videoScene(BuildContext context) => _screen(
+  context,
+  title: _videoTitle,
+  label: _videoLabel,
+  helper: _videoHelper,
+  value: 0.6,
+);
+
+Widget _musicScene(BuildContext context) => _screen(
+  context,
+  title: _musicTitle,
+  label: _musicLabel,
+  helper: _musicHelper,
+  value: 0.3,
+);
+
+Widget _podcastScene(BuildContext context) => _screen(
+  context,
+  title: _podcastTitle,
+  label: _podcastLabel,
+  helper: _podcastHelper,
+  value: 0.45,
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _videoScenario, scene: _videoScene),
+    ExampleScenario(name: _musicScenario, scene: _musicScene),
+    ExampleScenario(name: _podcastScenario, scene: _podcastScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

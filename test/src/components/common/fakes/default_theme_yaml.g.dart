@@ -1311,7 +1311,27 @@ focus:                       # the focus ring's level 0, the Figma FocusBorder l
 component:                   # the theme's widget sizes
   default-size: medium
   caret:
-    side: { tiny: 10, extra-small: 12, small: 14, medium: 16, large: 20, extra-large: 24, huge: 32 }
+    side: { extra-tiny: 8, tiny: 10, small: 14, medium: 16, large: 20, huge: 24, extra-huge: 32 }
+  spinner:
+    side: { extra-tiny: 8, tiny: 16, small: 24, medium: 40, large: 48, extra-huge: 96 }
+    stroke: { extra-tiny: 1, tiny: 2, small: 2, medium: 3, large: 4, extra-huge: 5 }
+    inset: { extra-tiny: 0, tiny: 2, small: 4, medium: 4, large: 4, extra-huge: 4 }
+    pie-outline: { extra-tiny: 1, tiny: 1, small: 1, medium: 2, large: 2, extra-huge: 3 }
+    pie-segment: { extra-tiny: 6, tiny: 8, small: 12, medium: 24, large: 32, extra-huge: 76 }
+    glyph: { extra-tiny: 8, tiny: 16, small: 24, medium: 20, large: 24, extra-huge: 24 }
+    label-gap: { extra-tiny: 4, tiny: 0, small: 0, medium: 0, large: 2, extra-huge: 4 }
+  skeleton:
+    shimmer-duration: 1250   # milliseconds one shimmer sweep takes
+    shimmer-band: 80%        # the share of the sweep the dark band of the shimmer covers
+  text-skeleton:
+    row-height: { s10: 16, s12: 16, s14: 24, s16: 24, s18: 28, s20: 34, s24: 48, s36: 48, s56: 72 }
+  progress-bar:
+    thickness: { small: 2, medium: 8, large: 24 }
+    radius: { small: 0, medium: 6, large: 8 }
+  indeterminate-progress-bar:
+    cycle: 1800              # milliseconds one cycle of the two moving segments takes
+  buffering-bar:
+    cycle: 400               # milliseconds the stripes take to move one stripe period
 
 illustrations:               # the svg files a theme names, and the role colors they paint in
   files: {}                  # empty: a theme adds each illustration name; a value is a path, or a { light, dark } pair

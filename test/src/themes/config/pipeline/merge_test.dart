@@ -263,13 +263,13 @@ color:
       ]);
 
       expect(_at(merged.tree, 'component.caret.side'), {
+        'extra-tiny': 8,
         'tiny': 10,
-        'extra-small': 12,
         'small': 14,
         'medium': 18,
         'large': 20,
-        'extra-large': 24,
-        'huge': 32,
+        'huge': 24,
+        'extra-huge': 32,
       });
       expect(merged.origins['component.caret.side.medium']?.source, 1);
       expect(merged.origins['component.caret.side.tiny']?.source, 0);

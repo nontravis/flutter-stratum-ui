@@ -100,17 +100,28 @@ Open only the reference your task needs.
 
 ### Feedback: [references/feedback.md](references/feedback.md)
 
-| Class                    | Figma name       | Status              |
-|--------------------------|------------------|---------------------|
-| `StratumAlert`           | Alert            | planned             |
-| `StratumCallout`         | Callout          | planned             |
-| `StratumLoading`         | Loading          | planned             |
-| `StratumModal`           | Modal            | planned             |
-| `StratumMarketingModal`  | Marketing modal  | planned             |
-| `StratumState`           | State            | planned             |
-| `StratumToastHost`       | Toast            | built, look pending |
-| `StratumPlaceholderPage` | Placeholder page | built               |
-| `StratumUpdateGate`      | Update gate      | built               |
+| Class                             | Figma name                 | Status              |
+|-----------------------------------|----------------------------|---------------------|
+| `StratumAlert`                    | Alert                      | planned             |
+| `StratumCallout`                  | Callout                    | planned             |
+| `StratumSpinner`                  | Spinner                    | built               |
+| `StratumSpinnerIndeterminate`     | Spinner indeterminate      | built               |
+| `StratumProgressBar`              | Progress bar               | built               |
+| `StratumIndeterminateProgressBar` | Indeterminate progress bar | built               |
+| `StratumSegmentedBar`             | Segmented bar              | built               |
+| `StratumBufferingBar`             | Buffering bar              | built               |
+| `StratumTextSkeleton`             | Text skeleton              | built               |
+| `StratumSquareSkeleton`           | Square skeleton            | built               |
+| `StratumOvalSkeleton`             | Oval skeleton              | built               |
+| `StratumListSkeleton`             | List skeleton              | built               |
+| `StratumSkeleton`                 | Skeleton                   | built               |
+| `StratumLoadingMore`              | Loading more               | built               |
+| `StratumModal`                    | Modal                      | planned             |
+| `StratumMarketingModal`           | Marketing modal            | planned             |
+| `StratumState`                    | State                      | planned             |
+| `StratumToastHost`                | Toast                      | built, look pending |
+| `StratumPlaceholderPage`          | Placeholder page           | built               |
+| `StratumUpdateGate`               | Update gate                | built               |
 
 ### Form: [references/form.md](references/form.md)
 

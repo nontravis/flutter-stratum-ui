@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/src/animations/stratum_page_transitions_builder.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
-import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 
@@ -71,9 +70,24 @@ abstract class StratumThemeData with _$StratumThemeData {
     required StratumFocusTokens focus,
 
     /// `component`: the widget-size ladders by `<component>.<property>`,
-    /// such as `caret.side`, each holding one value per [WidgetSize] step;
-    /// read them through [component].
+    /// such as `caret.side`, each holding the [WidgetSize] steps its Figma
+    /// set draws; read them through [component].
     required Map<String, Map<WidgetSize, double>> ladders,
+
+    /// `component`: the ladders keyed by font size step, by
+    /// `<component>.<property>`, such as `text-skeleton.row-height`; read
+    /// them through [component].
+    @Default(<String, Map<FontSize, double>>{})
+    Map<String, Map<FontSize, double>> fontLadders,
+
+    /// `component`: the scalar durations by `<component>.<property>`, such as
+    /// `skeleton.shimmer-duration`; read them through [component].
+    @Default(<String, Duration>{}) Map<String, Duration> componentDurations,
+
+    /// `component`: the scalar percents as fractions from 0.0 to 1.0 by
+    /// `<component>.<property>`, such as `skeleton.shimmer-band`; read them
+    /// through [component].
+    @Default(<String, double>{}) Map<String, double> componentFractions,
 
     /// The 64 built-in transparent steps.
     @Default(StratumTransparentTokens.builtIn)
@@ -100,18 +114,87 @@ abstract class StratumThemeData with _$StratumThemeData {
   const new _();
 
   /// The widget-size ladders of every component, read as
-  /// `component.caret.side(size)`. A ladder or step this data lacks makes
-  /// the read throw an [ArgumentError] naming
-  /// `component.<component>.<property>.<step>`.
-  StratumComponentTokens get component => StratumComponentTokens(_ladderStep);
+  /// `component.caret.side(size)`. A widget size the ladder lacks takes the
+  /// nearest step it holds, the smaller on a tie. A ladder this data lacks
+  /// makes the read throw an [ArgumentError] naming `component.<path>`.
+  StratumComponentTokens get component => StratumComponentTokens(
+    _ladderStep,
+    _fontLadderStep,
+    _componentDuration,
+    _componentFraction,
+  );
 
-  double _ladderStep(String path, WidgetSize size) =>
-      ladders[path]?[size] ??
+  Duration _componentDuration(String path) =>
+      componentDurations[path] ??
       (throw ArgumentError.value(
-        'component.$path.${widgetSizeNames[size.index]}',
+        'component.$path',
         'path',
-        'no ladder step at this path in the theme data',
+        'no duration at this path in the theme data',
       ));
+
+  double _componentFraction(String path) =>
+      componentFractions[path] ??
+      (throw ArgumentError.value(
+        'component.$path',
+        'path',
+        'no percent at this path in the theme data',
+      ));
+
+  double _ladderStep(String path, WidgetSize size) {
+    final ladder = ladders[path];
+    if (ladder == null || ladder.isEmpty) {
+      throw ArgumentError.value(
+        'component.$path',
+        'path',
+        'no ladder at this path in the theme data',
+      );
+    }
+    return ladder[size] ?? ladder[_nearestStep(ladder, size)]!;
+  }
+
+  /// The font-size ladder read like [_ladderStep]: a font size the ladder
+  /// lacks takes the step nearest in px, the smaller on a tie.
+  double _fontLadderStep(String path, FontSize size) {
+    final ladder = fontLadders[path];
+    if (ladder == null || ladder.isEmpty) {
+      throw ArgumentError.value(
+        'component.$path',
+        'path',
+        'no ladder at this path in the theme data',
+      );
+    }
+    return ladder[size] ?? ladder[_nearestFontStep(ladder, size)]!;
+  }
+
+  static FontSize _nearestFontStep(
+    Map<FontSize, double> ladder,
+    FontSize size,
+  ) {
+    var nearest = ladder.keys.first;
+    for (final step in ladder.keys) {
+      final gap = (step.value - size.value).abs();
+      final best = (nearest.value - size.value).abs();
+      if (gap < best || (gap == best && step.value < nearest.value)) {
+        nearest = step;
+      }
+    }
+    return nearest;
+  }
+
+  static WidgetSize _nearestStep(
+    Map<WidgetSize, double> ladder,
+    WidgetSize size,
+  ) {
+    var nearest = ladder.keys.first;
+    for (final step in ladder.keys) {
+      final gap = (step.index - size.index).abs();
+      final best = (nearest.index - size.index).abs();
+      if (gap < best || (gap == best && step.index < nearest.index)) {
+        nearest = step;
+      }
+    }
+    return nearest;
+  }
 
   /// The app color [name]. Throws an [ArgumentError] that lists the names
   /// in [appColors].

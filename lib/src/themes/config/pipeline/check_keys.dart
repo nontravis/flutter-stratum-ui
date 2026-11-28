@@ -88,6 +88,15 @@ final class ThemeSchema {
     return node is Map<String, Object?> ? node : null;
   }
 
+  /// The value the package default holds at [path] when it is one value, not
+  /// a map; null when it holds a map there or nothing.
+  Object? baseLeafAt(List<String> path) {
+    final node = _baseAt(path);
+    return identical(node, _absent) || node is Map<String, Object?>
+        ? null
+        : node;
+  }
+
   bool _baseHoldsLeaf(List<String> path) {
     final node = _baseAt(path);
     return !identical(node, _absent) && node is! Map<String, Object?>;

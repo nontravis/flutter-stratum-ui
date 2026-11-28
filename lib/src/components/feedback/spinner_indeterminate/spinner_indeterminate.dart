@@ -1,0 +1,223 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows a looping arc for work with no outcome to report; [StratumSpinner]
+/// and the planned Button nest it as their waiting mark.
+///
+/// Also called: Activity Indicator, Loader.
+///
+/// Spins the Figma arc at the theme's spinner side, stroke, and inset for
+/// its widget size, `medium` when none is passed; [customSize] sets another
+/// side in logical px, and [StratumSpinnerIndeterminate.fill] takes the
+/// shorter side of its parent, square, and asks intrinsic queries for no
+/// size. The stroke and inset of both come from the largest step that fits.
+/// Holds a still quarter arc while `context.reducesMotion` is true, and stays
+/// out of the semantics tree: the control that holds it reports the busy
+/// state.
+///
+/// ## Use when
+///
+/// - Building a control that waits inside itself, as the planned Button
+///   does while it submits
+///
+/// ## Don't use when
+///
+/// - Work needs a waiting mark on a screen, or can end in success or error;
+///   use [StratumSpinner] instead
+/// - A user action must lock the whole screen until it resolves; use the
+///   planned FullLoadingModal instead
+///
+/// ## Accessibility
+///
+/// - Hides the arc from screen readers; expose the busy state on the
+///   control that holds it, such as "Submitting"
+/// - Honors reduced motion by stopping the arc on a still partial arc
+///
+/// The arc takes the `icon.default.tertiary` token, or `icon.color.brand`
+/// when [colored] is true; its colors, stroke cap, and stroke alignment are
+/// passed explicitly, so no Material `Theme` or `ProgressIndicatorTheme`
+/// above it changes those three; a `ProgressIndicatorTheme.controller`
+/// above still drives the spin.
+class StratumSpinnerIndeterminate extends StratumStatelessWidget {
+  const new({
+    super.key,
+    super.size = WidgetSize.medium,
+    super.themeMode,
+    this.colored = false,
+    this.customSize,
+  }) : assert(
+         customSize == null || (customSize > 0 && customSize < double.infinity),
+         'customSize must be a finite, positive number of logical pixels.',
+       ),
+       _fills = false;
+
+  /// The arc that fills the shorter side of its parent, square.
+  const new fill({super.key, super.themeMode, this.colored = false})
+    : customSize = null,
+      _fills = true;
+
+  /// True: the arc takes the brand color of the Figma set's colored look.
+  final bool colored;
+
+  /// The arc's side in logical px; wins over `size` when set.
+  final double? customSize;
+
+  final bool _fills;
+
+  /// The fraction of a full turn the arc shows while motion is reduced: a
+  /// quarter turn, a clear partial arc.
+  static const double _stillTurn = 0.25;
+
+  /// False: the arc is decorative and adds no node to the semantics tree.
+  @override
+  bool get contributesSemantics => false;
+
+  @override
+  Widget build(BuildContext context) {
+    // The Align loosens a tight parent, which would otherwise stretch the arc
+    // off square, and shrinks to the arc when the parent is loose.
+    return ExcludeSemantics(
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: _fills
+            ? _IntrinsicFreeBox(
+                fallbackSide: resolveTheme(context).component.spinner
+                    .side(resolveDefaultSize(context)),
+                child: LayoutBuilder(builder: _fillingArc),
+              )
+            : _arc(context),
+      ),
+    );
+  }
+
+  /// The arc of [customSize] when set, else of the widget size's step, at
+  /// that step's side.
+  Widget _arc(BuildContext context) {
+    final custom = customSize;
+    // A release build skips the assert: a side that is no finite, positive
+    // number falls back to the widget size's step.
+    if (custom != null && custom.isFinite && custom > 0) {
+      return _arcAtSide(context, custom);
+    }
+    final step = resolveDefaultSize(context);
+    return _arcOfSide(
+      context,
+      step,
+      resolveTheme(context).component.spinner.side(step),
+    );
+  }
+
+  /// The arc at [side], on the stroke and inset of the largest ladder step
+  /// that fits it.
+  Widget _arcAtSide(BuildContext context, double side) {
+    final ladders = resolveTheme(context).component.spinner;
+    final step = WidgetSize.values.lastWhere(
+      (candidate) => ladders.side(candidate) <= side,
+      orElse: () => WidgetSize.values.first,
+    );
+    return _arcOfSide(context, step, side);
+  }
+
+  /// The arc at the shorter bounded side of [constraints], or on the theme
+  /// default step when no axis is bounded.
+  Widget _fillingArc(BuildContext context, BoxConstraints constraints) {
+    final bounded = [
+      constraints.maxWidth,
+      constraints.maxHeight,
+    ].where((extent) => extent.isFinite);
+    if (bounded.isEmpty) return _arc(context);
+    return _arcAtSide(context, bounded.reduce(math.min));
+  }
+
+  Widget _arcOfSide(BuildContext context, WidgetSize step, double side) {
+    final ladders = resolveTheme(context).component.spinner;
+    final inset = ladders.inset(step);
+    final icon = resolveTheme(context).color.icon;
+    return SizedBox.square(
+      dimension: side,
+      child: CircularProgressIndicator(
+        // A null value spins on Material's own ticker; a value draws a
+        // still arc and runs none.
+        value: context.reducesMotion ? _stillTurn : null,
+        // ignore: deprecated_member_use, the 2024 look has no other switch until the flag's default flips
+        year2023: false,
+        // The padding sits outside the constraints: the box stays `side`.
+        constraints: BoxConstraints.tightFor(
+          width: side - 2 * inset,
+          height: side - 2 * inset,
+        ),
+        padding: EdgeInsets.all(inset),
+        strokeWidth: ladders.stroke(step),
+        strokeCap: StrokeCap.round,
+        strokeAlign: CircularProgressIndicator.strokeAlignInside,
+        valueColor: AlwaysStoppedAnimation(
+          colored ? icon.color.brand : icon.defaults.tertiary,
+        ),
+        backgroundColor: const Color(0x00000000),
+      ),
+    );
+  }
+}
+
+/// Holds the arc that fills its parent: answers every intrinsic and dry
+/// layout query itself, since the [LayoutBuilder] inside cannot, with no
+/// preferred size and the side the arc would take under the constraints.
+class _IntrinsicFreeBox extends SingleChildRenderObjectWidget {
+  const new({required this.fallbackSide, super.child});
+
+  /// The side when no axis is bounded.
+  final double fallbackSide;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderIntrinsicFreeBox(fallbackSide);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderIntrinsicFreeBox renderObject,
+  ) => renderObject.fallbackSide = fallbackSide;
+}
+
+class _RenderIntrinsicFreeBox extends RenderProxyBox {
+  new(this._fallbackSide);
+
+  double _fallbackSide;
+
+  set fallbackSide(double value) {
+    if (value == _fallbackSide) return;
+    _fallbackSide = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final bounded = [
+      constraints.maxWidth,
+      constraints.maxHeight,
+    ].where((extent) => extent.isFinite);
+    final side = bounded.isEmpty ? _fallbackSide : bounded.reduce(math.min);
+    return constraints.constrain(Size.square(side));
+  }
+}

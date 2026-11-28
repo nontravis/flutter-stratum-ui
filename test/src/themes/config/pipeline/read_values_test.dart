@@ -81,8 +81,45 @@ List<String> _componentProblems(String body) =>
     problems(_read([layer(body)], base: componentBaseYaml).$2);
 
 const _widgetSizes =
-    'expected one of tiny, extra-small, small, medium, large, extra-large, '
-    'huge, got';
+    'expected one of extra-tiny, tiny, small, medium, large, huge, '
+    'extra-huge, got';
+
+/// [componentBaseYaml] with the spinner and progress-bar ladders of the
+/// default theme beside the caret's.
+final String _threeLaddersBase = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  spinner:\n'
+      '    side: { extra-tiny: 8, tiny: 16, small: 24, medium: 40, large: 48, '
+      'extra-huge: 96 }\n'
+      '  progress-bar:\n'
+      '    thickness: { small: 2, medium: 8, large: 24 }\n'
+      'extensions: {}',
+);
+
+/// [componentBaseYaml] with a ladder keyed by font size steps beside the
+/// caret's.
+final String _fontLadderBase = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  text-skeleton:\n'
+      '    row-height: { s12: 16, s24: 48, s56: 72 }\n'
+      'extensions: {}',
+);
+
+/// [componentBaseYaml] with a scalar duration beside the caret's ladder.
+final String _durationBase = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  skeleton:\n'
+      '    shimmer-duration: 1500\n'
+      'extensions: {}',
+);
+
+/// [componentBaseYaml] with a scalar percent beside the caret's ladder.
+final String _percentBase = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  skeleton:\n'
+      '    shimmer-band: 50%\n'
+      'extensions: {}',
+);
 
 /// [baseYaml] with the default `illustrations` group: no files, three roles.
 final String _baseWithIllustrations = baseYaml.replaceFirst(
@@ -2312,8 +2349,8 @@ shadow:
       ),
       (
         'a step past the length bound',
-        'huge: 10001',
-        'layer1 component.caret.side.huge: expected a number from -10000 '
+        'extra-huge: 10001',
+        'layer1 component.caret.side.extra-huge: expected a number from -10000 '
             'to 10000, got 10001 [expected_dimension]',
       ),
       (
@@ -2338,30 +2375,252 @@ shadow:
       });
     }
 
-    test('a base ladder without huge is required at the '
-        'missing step', () {
-      final base = componentBaseYaml.replaceFirst(', huge: 32', '');
-      final (_, errors) = _read([], base: base);
+    test('a base ladder holding some steps is valid, and reads only those', () {
+      final base = componentBaseYaml.replaceFirst(
+        ', huge: 24, extra-huge: 32',
+        '',
+      );
+      final (config, errors) = _read([], base: base);
 
-      expect(problems(errors), [
-        'base component.caret.side.huge: required [required]',
+      expect(problems(errors), isEmpty);
+      expect(config.ladders['caret.side']!.keys, [
+        WidgetSize.extraTiny,
+        WidgetSize.tiny,
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
       ]);
     });
 
-    test('a layer step merges over the other six', () {
+    test('a merged ladder lacking a step the base ladder holds is required at '
+        'the missing step', () {
+      final (_, errors) = _read([
+        layer('component:\n  caret:\n    side: { medium: null }'),
+      ], base: componentBaseYaml);
+
+      expect(problems(errors), [
+        'layer1 component.caret.side.medium: required [required]',
+      ]);
+    });
+
+    test('a layer step outside a partial base ladder is an unknown key', () {
+      final (_, errors) = _read([
+        layer('component:\n  spinner:\n    side: { huge: 60 }'),
+      ], base: _threeLaddersBase);
+
+      expect(problems(errors), [
+        'layer1 component.spinner.side.huge: unknown key "huge" [unknown_key]',
+      ]);
+    });
+
+    test('a ladder keyed by font size steps reads apart from the widget size '
+        'ladders and merges step by step', () {
+      final (config, errors) = _read([
+        layer('component:\n  text-skeleton:\n    row-height: { s24: 50 }'),
+      ], base: _fontLadderBase);
+
+      expect(problems(errors), isEmpty);
+      expect(config.fontLadders['text-skeleton.row-height'], {
+        FontSize.s12: 16,
+        FontSize.s24: 50,
+        FontSize.s56: 72,
+      });
+      expect(config.ladders.keys, ['caret.side']);
+    });
+
+    test('a font size ladder refuses a widget size and a font size step the '
+        'base ladder lacks', () {
+      final (_, errors) = _read([
+        layer(
+          'component:\n  text-skeleton:\n    row-height: '
+          '{ medium: 20, s18: 30 }',
+        ),
+      ], base: _fontLadderBase);
+
+      const row = 'layer1 component.text-skeleton.row-height';
+      expect(problems(errors), [
+        '$row.medium: unknown key "medium" [unknown_key]',
+        '$row.s18: unknown key "s18" [unknown_key]',
+      ]);
+    });
+
+    test('a scalar component duration reads in milliseconds apart from the '
+        'ladders and a layer replaces it', () {
+      final (base, baseErrors) = _read(const [], base: _durationBase);
+      final (config, errors) = _read([
+        layer('component:\n  skeleton:\n    shimmer-duration: 900'),
+      ], base: _durationBase);
+
+      expect(problems(baseErrors), isEmpty);
+      expect(base.componentDurations, {
+        'skeleton.shimmer-duration': const Duration(milliseconds: 1500),
+      });
+      expect(problems(errors), isEmpty);
+      expect(config.componentDurations, {
+        'skeleton.shimmer-duration': const Duration(milliseconds: 900),
+      });
+      expect(config.ladders.keys, ['caret.side']);
+    });
+
+    test('a scalar component duration refuses a negative number and a '
+        'string', () {
+      for (final value in ['-5', '"slow"']) {
+        final (_, errors) = _read([
+          layer('component:\n  skeleton:\n    shimmer-duration: $value'),
+        ], base: _durationBase);
+
+        const row = 'layer1 component.skeleton.shimmer-duration';
+        const expected = 'expected a number of milliseconds of 0 or more';
+        expect(problems(errors), [
+          '$row: $expected, got $value [expected_duration]',
+        ], reason: value);
+      }
+    });
+
+    test('a scalar component percent reads as a fraction apart from the '
+        'durations and a layer replaces it', () {
+      final (base, baseErrors) = _read(const [], base: _percentBase);
+      final (config, errors) = _read([
+        layer('component:\n  skeleton:\n    shimmer-band: 80%'),
+      ], base: _percentBase);
+
+      expect(problems(baseErrors), isEmpty);
+      expect(base.componentFractions, {'skeleton.shimmer-band': 0.5});
+      expect(problems(errors), isEmpty);
+      expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
+      expect(config.componentDurations, isEmpty);
+    });
+
+    test(
+      'a scalar component percent reads at its 10% floor and 100% ceiling',
+      () {
+        for (final (value, expected) in [('10%', 0.1), ('100%', 1.0)]) {
+          final (config, errors) = _read([
+            layer('component:\n  skeleton:\n    shimmer-band: $value'),
+          ], base: _percentBase);
+
+          expect(problems(errors), isEmpty, reason: value);
+          expect(config.componentFractions['skeleton.shimmer-band'], expected);
+        }
+      },
+    );
+
+    test('a scalar component percent refuses 0%, 0.0001%, under 10%, over '
+        '100%, a plain number, '
+        'and a word', () {
+      for (final (value, shown) in [
+        ('0%', '"0%"'),
+        ('0.0001%', '"0.0001%"'),
+        ('9.9%', '"9.9%"'),
+        ('101%', '"101%"'),
+        ('50', '50'),
+        ('"wide"', '"wide"'),
+      ]) {
+        final (config, errors) = _read([
+          layer('component:\n  skeleton:\n    shimmer-band: $value'),
+        ], base: _percentBase);
+
+        const row = 'layer1 component.skeleton.shimmer-band';
+        const expected = 'expected "N%" from 10% to 100%';
+        expect(problems(errors), [
+          '$row: $expected, got $shown [expected_percent]',
+        ], reason: value);
+        expect(config.componentFractions, isEmpty, reason: value);
+      }
+    });
+
+    group('a millisecond value outside the theme bounds', () {
+      const shimmer = (
+        'layer1 component.skeleton.shimmer-duration',
+        'component:\n  skeleton:\n    shimmer-duration: ',
+      );
+      const level = (
+        'layer1 animation.duration.fast',
+        'animation:\n  duration:\n    fast: ',
+      );
+
+      for (final value in [
+        '1e306',
+        '9223372036854775807',
+        '1000000000',
+        '60001',
+      ]) {
+        for (final (path, yaml) in [shimmer, level]) {
+          test('$value is an expected_duration error at $path', () {
+            final (_, errors) = _read([
+              layer('$yaml$value'),
+            ], base: path == level.$1 ? baseYaml : _durationBase);
+
+            expect(problems(errors), hasLength(1));
+            expect(problems(errors).single, startsWith('$path: expected '));
+            expect(problems(errors).single, endsWith('[expected_duration]'));
+          });
+        }
+      }
+
+      for (final value in ['0.5', '0.001', '299']) {
+        test('$value is refused below the shimmer floor', () {
+          final (config, errors) = _read([
+            layer('${shimmer.$2}$value'),
+          ], base: _durationBase);
+
+          expect(problems(errors), hasLength(1));
+          expect(
+            problems(errors).single,
+            startsWith('${shimmer.$1}: expected 0 or a number'),
+          );
+          expect(config.componentDurations, isEmpty);
+        });
+      }
+
+      test('0 and the bounds read: the shimmer takes 0, 300, and 60000', () {
+        for (final (value, expected) in [
+          ('0', Duration.zero),
+          ('300', const Duration(milliseconds: 300)),
+          ('60000', const Duration(minutes: 1)),
+        ]) {
+          final (config, errors) = _read([
+            layer('${shimmer.$2}$value'),
+          ], base: _durationBase);
+
+          expect(problems(errors), isEmpty, reason: value);
+          expect(
+            config.componentDurations['skeleton.shimmer-duration'],
+            expected,
+          );
+        }
+      });
+
+      test('0, a short value, and 60000 read as an animation level', () {
+        for (final (value, expected) in [
+          ('0', Duration.zero),
+          ('0.5', const Duration(microseconds: 500)),
+          ('60000', const Duration(minutes: 1)),
+        ]) {
+          final (config, errors) = _read([
+            layer('${level.$2}$value'),
+          ], base: baseYaml);
+
+          expect(problems(errors), isEmpty, reason: value);
+          expect(config.animation.durations['fast'], expected);
+        }
+      });
+    });
+
+    test('a layer step merges over the base ladder steps', () {
       final (config, errors) = _read([
         layer('component:\n  caret:\n    side: { medium: 18 }'),
       ], base: componentBaseYaml);
 
       expect(problems(errors), isEmpty);
       expect(config.ladders['caret.side'], {
+        WidgetSize.extraTiny: 8,
         WidgetSize.tiny: 10,
-        WidgetSize.extraSmall: 12,
         WidgetSize.small: 14,
         WidgetSize.medium: 18,
         WidgetSize.large: 20,
-        WidgetSize.extraLarge: 24,
-        WidgetSize.huge: 32,
+        WidgetSize.huge: 24,
+        WidgetSize.extraHuge: 32,
       });
     });
 
@@ -2379,18 +2638,33 @@ shadow:
       );
     });
 
-    test('the default ladder reads 10 to 32 from tiny to '
-        'huge', () {
-      final (config, errors) = _read([], base: componentBaseYaml);
+    test('the three default ladders hold the steps their '
+        'Figma sets draw', () {
+      final (config, errors) = _read([], base: _threeLaddersBase);
 
       expect(problems(errors), isEmpty);
-      expect(
-        [
-          for (final size in WidgetSize.values)
-            config.ladders['caret.side']![size],
-        ],
-        [10, 12, 14, 16, 20, 24, 32],
-      );
+      expect(config.ladders['caret.side'], {
+        WidgetSize.extraTiny: 8,
+        WidgetSize.tiny: 10,
+        WidgetSize.small: 14,
+        WidgetSize.medium: 16,
+        WidgetSize.large: 20,
+        WidgetSize.huge: 24,
+        WidgetSize.extraHuge: 32,
+      });
+      expect(config.ladders['spinner.side'], {
+        WidgetSize.extraTiny: 8,
+        WidgetSize.tiny: 16,
+        WidgetSize.small: 24,
+        WidgetSize.medium: 40,
+        WidgetSize.large: 48,
+        WidgetSize.extraHuge: 96,
+      });
+      expect(config.ladders['progress-bar.thickness'], {
+        WidgetSize.small: 2,
+        WidgetSize.medium: 8,
+        WidgetSize.large: 24,
+      });
     });
 
     test('the ladders are unmodifiable', () {
@@ -2420,7 +2694,7 @@ shadow:
               (match) => '-${match[0]!.toLowerCase()}',
             ),
         ]);
-        expect(widgetSizeOfName('extra-large'), WidgetSize.extraLarge);
+        expect(widgetSizeOfName('extra-huge'), WidgetSize.extraHuge);
         expect(widgetSizeOfName('giant'), isNull);
       },
     );

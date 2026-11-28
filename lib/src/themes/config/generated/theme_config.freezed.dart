@@ -45,8 +45,16 @@ mixin _$StratumThemeConfig {
 /// paints in, each fixed or a token of the color set.
  StratumIllustrationRolesConfig get illustrationRoles;/// The widget size each window size reads, from `component.default-size`.
  StratumByWindowSize<WidgetSize> get defaultWidgetSize;/// The merged `component` ladders by `<component>.<property>`, such as
-/// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.
- Map<String, Map<WidgetSize, double>> get ladders;/// The merged `extensions` group as plain Dart values: maps with string
+/// `caret.side`, each holding the [WidgetSize] steps its Figma set
+/// draws as fixed px.
+ Map<String, Map<WidgetSize, double>> get ladders;/// The merged `component` ladders the package default keys by font size
+/// step, by `<component>.<property>`, such as `text-skeleton.row-height`,
+/// each holding the [FontSize] steps its Figma set draws as fixed px.
+ Map<String, Map<FontSize, double>> get fontLadders;/// The merged scalar `component` durations by `<component>.<property>`,
+/// such as `skeleton.shimmer-duration`.
+ Map<String, Duration> get componentDurations;/// The merged scalar `component` percents as fractions from 0.0 to 1.0
+/// by `<component>.<property>`, such as `skeleton.shimmer-band`.
+ Map<String, double> get componentFractions;/// The merged `extensions` group as plain Dart values: maps with string
 /// keys, lists, strings, numbers, booleans, and null. Never
 /// alias-resolved and never checked.
  Map<String, Object?> get extensions;
@@ -61,20 +69,20 @@ $StratumThemeConfigCopyWith<StratumThemeConfig> get copyWith => _$StratumThemeCo
 @override
 bool operator ==(Object other) {
   final _this = this as StratumThemeConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumThemeConfig&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.assets, _this.assets)&&const DeepCollectionEquality().equals(other.space, _this.space)&&const DeepCollectionEquality().equals(other.radius, _this.radius)&&const DeepCollectionEquality().equals(other.layouts, _this.layouts)&&const DeepCollectionEquality().equals(other.palette, _this.palette)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.typography, _this.typography) || other.typography == _this.typography)&&(identical(other.animation, _this.animation) || other.animation == _this.animation)&&const DeepCollectionEquality().equals(other.opacity, _this.opacity)&&const DeepCollectionEquality().equals(other.border, _this.border)&&const DeepCollectionEquality().equals(other.shadow, _this.shadow)&&const DeepCollectionEquality().equals(other.blur, _this.blur)&&const DeepCollectionEquality().equals(other.system, _this.system)&&const DeepCollectionEquality().equals(other.focus, _this.focus)&&const DeepCollectionEquality().equals(other.illustrationFiles, _this.illustrationFiles)&&(identical(other.illustrationRoles, _this.illustrationRoles) || other.illustrationRoles == _this.illustrationRoles)&&(identical(other.defaultWidgetSize, _this.defaultWidgetSize) || other.defaultWidgetSize == _this.defaultWidgetSize)&&const DeepCollectionEquality().equals(other.ladders, _this.ladders)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumThemeConfig&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.assets, _this.assets)&&const DeepCollectionEquality().equals(other.space, _this.space)&&const DeepCollectionEquality().equals(other.radius, _this.radius)&&const DeepCollectionEquality().equals(other.layouts, _this.layouts)&&const DeepCollectionEquality().equals(other.palette, _this.palette)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.typography, _this.typography) || other.typography == _this.typography)&&(identical(other.animation, _this.animation) || other.animation == _this.animation)&&const DeepCollectionEquality().equals(other.opacity, _this.opacity)&&const DeepCollectionEquality().equals(other.border, _this.border)&&const DeepCollectionEquality().equals(other.shadow, _this.shadow)&&const DeepCollectionEquality().equals(other.blur, _this.blur)&&const DeepCollectionEquality().equals(other.system, _this.system)&&const DeepCollectionEquality().equals(other.focus, _this.focus)&&const DeepCollectionEquality().equals(other.illustrationFiles, _this.illustrationFiles)&&(identical(other.illustrationRoles, _this.illustrationRoles) || other.illustrationRoles == _this.illustrationRoles)&&(identical(other.defaultWidgetSize, _this.defaultWidgetSize) || other.defaultWidgetSize == _this.defaultWidgetSize)&&const DeepCollectionEquality().equals(other.ladders, _this.ladders)&&const DeepCollectionEquality().equals(other.fontLadders, _this.fontLadders)&&const DeepCollectionEquality().equals(other.componentDurations, _this.componentDurations)&&const DeepCollectionEquality().equals(other.componentFractions, _this.componentFractions)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumThemeConfig;
-  return Object.hashAll([runtimeType,_this.name,const DeepCollectionEquality().hash(_this.assets),const DeepCollectionEquality().hash(_this.space),const DeepCollectionEquality().hash(_this.radius),const DeepCollectionEquality().hash(_this.layouts),const DeepCollectionEquality().hash(_this.palette),_this.color,_this.typography,_this.animation,const DeepCollectionEquality().hash(_this.opacity),const DeepCollectionEquality().hash(_this.border),const DeepCollectionEquality().hash(_this.shadow),const DeepCollectionEquality().hash(_this.blur),const DeepCollectionEquality().hash(_this.system),const DeepCollectionEquality().hash(_this.focus),const DeepCollectionEquality().hash(_this.illustrationFiles),_this.illustrationRoles,_this.defaultWidgetSize,const DeepCollectionEquality().hash(_this.ladders),const DeepCollectionEquality().hash(_this.extensions)]);
+  return Object.hashAll([runtimeType,_this.name,const DeepCollectionEquality().hash(_this.assets),const DeepCollectionEquality().hash(_this.space),const DeepCollectionEquality().hash(_this.radius),const DeepCollectionEquality().hash(_this.layouts),const DeepCollectionEquality().hash(_this.palette),_this.color,_this.typography,_this.animation,const DeepCollectionEquality().hash(_this.opacity),const DeepCollectionEquality().hash(_this.border),const DeepCollectionEquality().hash(_this.shadow),const DeepCollectionEquality().hash(_this.blur),const DeepCollectionEquality().hash(_this.system),const DeepCollectionEquality().hash(_this.focus),const DeepCollectionEquality().hash(_this.illustrationFiles),_this.illustrationRoles,_this.defaultWidgetSize,const DeepCollectionEquality().hash(_this.ladders),const DeepCollectionEquality().hash(_this.fontLadders),const DeepCollectionEquality().hash(_this.componentDurations),const DeepCollectionEquality().hash(_this.componentFractions),const DeepCollectionEquality().hash(_this.extensions)]);
 }
 
 @override
 String toString() {
   final _this = this as StratumThemeConfig;
-  return 'StratumThemeConfig(name: ${_this.name}, assets: ${_this.assets}, space: ${_this.space}, radius: ${_this.radius}, layouts: ${_this.layouts}, palette: ${_this.palette}, color: ${_this.color}, typography: ${_this.typography}, animation: ${_this.animation}, opacity: ${_this.opacity}, border: ${_this.border}, shadow: ${_this.shadow}, blur: ${_this.blur}, system: ${_this.system}, focus: ${_this.focus}, illustrationFiles: ${_this.illustrationFiles}, illustrationRoles: ${_this.illustrationRoles}, defaultWidgetSize: ${_this.defaultWidgetSize}, ladders: ${_this.ladders}, extensions: ${_this.extensions})';
+  return 'StratumThemeConfig(name: ${_this.name}, assets: ${_this.assets}, space: ${_this.space}, radius: ${_this.radius}, layouts: ${_this.layouts}, palette: ${_this.palette}, color: ${_this.color}, typography: ${_this.typography}, animation: ${_this.animation}, opacity: ${_this.opacity}, border: ${_this.border}, shadow: ${_this.shadow}, blur: ${_this.blur}, system: ${_this.system}, focus: ${_this.focus}, illustrationFiles: ${_this.illustrationFiles}, illustrationRoles: ${_this.illustrationRoles}, defaultWidgetSize: ${_this.defaultWidgetSize}, ladders: ${_this.ladders}, fontLadders: ${_this.fontLadders}, componentDurations: ${_this.componentDurations}, componentFractions: ${_this.componentFractions}, extensions: ${_this.extensions})';
 }
 
 
@@ -85,7 +93,7 @@ abstract mixin class $StratumThemeConfigCopyWith<$Res>  {
   factory $StratumThemeConfigCopyWith(StratumThemeConfig value, $Res Function(StratumThemeConfig) _then) = _$StratumThemeConfigCopyWithImpl;
 @useResult
 $Res call({
- String name, Map<String, StratumThemeAsset> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, Map<String, Map<WidgetSize, double>> ladders, Map<String, Object?> extensions
+ String name, Map<String, StratumThemeAsset> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, Map<String, Map<WidgetSize, double>> ladders, Map<String, Map<FontSize, double>> fontLadders, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
 });
 
 
@@ -102,7 +110,7 @@ class _$StratumThemeConfigCopyWithImpl<$Res>
 
 /// Create a copy of StratumThemeConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? assets = null,Object? space = null,Object? radius = null,Object? layouts = null,Object? palette = null,Object? color = null,Object? typography = null,Object? animation = null,Object? opacity = null,Object? border = null,Object? shadow = null,Object? blur = null,Object? system = null,Object? focus = null,Object? illustrationFiles = null,Object? illustrationRoles = null,Object? defaultWidgetSize = null,Object? ladders = null,Object? extensions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? assets = null,Object? space = null,Object? radius = null,Object? layouts = null,Object? palette = null,Object? color = null,Object? typography = null,Object? animation = null,Object? opacity = null,Object? border = null,Object? shadow = null,Object? blur = null,Object? system = null,Object? focus = null,Object? illustrationFiles = null,Object? illustrationRoles = null,Object? defaultWidgetSize = null,Object? ladders = null,Object? fontLadders = null,Object? componentDurations = null,Object? componentFractions = null,Object? extensions = null,}) {
   return _then(StratumThemeConfig(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,assets: null == assets ? _self.assets : assets // ignore: cast_nullable_to_non_nullable
@@ -123,7 +131,10 @@ as Map<String, StratumFocusTokens>,illustrationFiles: null == illustrationFiles 
 as Map<String, StratumIllustrationFile>,illustrationRoles: null == illustrationRoles ? _self.illustrationRoles : illustrationRoles // ignore: cast_nullable_to_non_nullable
 as StratumIllustrationRolesConfig,defaultWidgetSize: null == defaultWidgetSize ? _self.defaultWidgetSize : defaultWidgetSize // ignore: cast_nullable_to_non_nullable
 as StratumByWindowSize<WidgetSize>,ladders: null == ladders ? _self.ladders : ladders // ignore: cast_nullable_to_non_nullable
-as Map<String, Map<WidgetSize, double>>,extensions: null == extensions ? _self.extensions : extensions // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<WidgetSize, double>>,fontLadders: null == fontLadders ? _self.fontLadders : fontLadders // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<FontSize, double>>,componentDurations: null == componentDurations ? _self.componentDurations : componentDurations // ignore: cast_nullable_to_non_nullable
+as Map<String, Duration>,componentFractions: null == componentFractions ? _self.componentFractions : componentFractions // ignore: cast_nullable_to_non_nullable
+as Map<String, double>,extensions: null == extensions ? _self.extensions : extensions // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }
@@ -172,7 +183,7 @@ $StratumIllustrationRolesConfigCopyWith<$Res> get illustrationRoles {
 
 
 class _StratumThemeConfig implements StratumThemeConfig {
-  const _StratumThemeConfig({required this.name, required  Map<String, StratumThemeAsset> assets, required  Map<String, StratumByWindowSize<StratumDimension>> space, required  Map<String, StratumByWindowSize<StratumDimension>> radius, required  Map<String, StratumByWindowSize<StratumDimension>> layouts, required  Map<String, Color> palette, required this.color, required this.typography, required this.animation, required  Map<String, double> opacity, required  Map<String, double> border, required  Map<String, List<StratumShadowLayer>> shadow, required  Map<String, double> blur, required  Map<String, SystemStyle> system, required  Map<String, StratumFocusTokens> focus, required  Map<String, StratumIllustrationFile> illustrationFiles, required this.illustrationRoles, required this.defaultWidgetSize, required  Map<String, Map<WidgetSize, double>> ladders, required  Map<String, Object?> extensions}): _assets = assets,_space = space,_radius = radius,_layouts = layouts,_palette = palette,_opacity = opacity,_border = border,_shadow = shadow,_blur = blur,_system = system,_focus = focus,_illustrationFiles = illustrationFiles,_ladders = ladders,_extensions = extensions;
+  const _StratumThemeConfig({required this.name, required  Map<String, StratumThemeAsset> assets, required  Map<String, StratumByWindowSize<StratumDimension>> space, required  Map<String, StratumByWindowSize<StratumDimension>> radius, required  Map<String, StratumByWindowSize<StratumDimension>> layouts, required  Map<String, Color> palette, required this.color, required this.typography, required this.animation, required  Map<String, double> opacity, required  Map<String, double> border, required  Map<String, List<StratumShadowLayer>> shadow, required  Map<String, double> blur, required  Map<String, SystemStyle> system, required  Map<String, StratumFocusTokens> focus, required  Map<String, StratumIllustrationFile> illustrationFiles, required this.illustrationRoles, required this.defaultWidgetSize, required  Map<String, Map<WidgetSize, double>> ladders,  Map<String, Map<FontSize, double>> fontLadders = const <String, Map<FontSize, double>>{},  Map<String, Duration> componentDurations = const <String, Duration>{},  Map<String, double> componentFractions = const <String, double>{}, required  Map<String, Object?> extensions}): _assets = assets,_space = space,_radius = radius,_layouts = layouts,_palette = palette,_opacity = opacity,_border = border,_shadow = shadow,_blur = blur,_system = system,_focus = focus,_illustrationFiles = illustrationFiles,_ladders = ladders,_fontLadders = fontLadders,_componentDurations = componentDurations,_componentFractions = componentFractions,_extensions = extensions;
   
 
 @override final  String name;
@@ -320,14 +331,51 @@ class _StratumThemeConfig implements StratumThemeConfig {
 /// The widget size each window size reads, from `component.default-size`.
 @override final  StratumByWindowSize<WidgetSize> defaultWidgetSize;
 /// The merged `component` ladders by `<component>.<property>`, such as
-/// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.
+/// `caret.side`, each holding the [WidgetSize] steps its Figma set
+/// draws as fixed px.
  final  Map<String, Map<WidgetSize, double>> _ladders;
 /// The merged `component` ladders by `<component>.<property>`, such as
-/// `caret.side`, each holding all seven [WidgetSize] steps as fixed px.
+/// `caret.side`, each holding the [WidgetSize] steps its Figma set
+/// draws as fixed px.
 @override Map<String, Map<WidgetSize, double>> get ladders {
   if (_ladders is EqualUnmodifiableMapView) return _ladders;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_ladders);
+}
+
+/// The merged `component` ladders the package default keys by font size
+/// step, by `<component>.<property>`, such as `text-skeleton.row-height`,
+/// each holding the [FontSize] steps its Figma set draws as fixed px.
+ final  Map<String, Map<FontSize, double>> _fontLadders;
+/// The merged `component` ladders the package default keys by font size
+/// step, by `<component>.<property>`, such as `text-skeleton.row-height`,
+/// each holding the [FontSize] steps its Figma set draws as fixed px.
+@override@JsonKey() Map<String, Map<FontSize, double>> get fontLadders {
+  if (_fontLadders is EqualUnmodifiableMapView) return _fontLadders;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_fontLadders);
+}
+
+/// The merged scalar `component` durations by `<component>.<property>`,
+/// such as `skeleton.shimmer-duration`.
+ final  Map<String, Duration> _componentDurations;
+/// The merged scalar `component` durations by `<component>.<property>`,
+/// such as `skeleton.shimmer-duration`.
+@override@JsonKey() Map<String, Duration> get componentDurations {
+  if (_componentDurations is EqualUnmodifiableMapView) return _componentDurations;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_componentDurations);
+}
+
+/// The merged scalar `component` percents as fractions from 0.0 to 1.0
+/// by `<component>.<property>`, such as `skeleton.shimmer-band`.
+ final  Map<String, double> _componentFractions;
+/// The merged scalar `component` percents as fractions from 0.0 to 1.0
+/// by `<component>.<property>`, such as `skeleton.shimmer-band`.
+@override@JsonKey() Map<String, double> get componentFractions {
+  if (_componentFractions is EqualUnmodifiableMapView) return _componentFractions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_componentFractions);
 }
 
 /// The merged `extensions` group as plain Dart values: maps with string
@@ -354,18 +402,18 @@ _$StratumThemeConfigCopyWith<_StratumThemeConfig> get copyWith => __$StratumThem
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumThemeConfig&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.assets, _assets)&&const DeepCollectionEquality().equals(other.space, _space)&&const DeepCollectionEquality().equals(other.radius, _radius)&&const DeepCollectionEquality().equals(other.layouts, _layouts)&&const DeepCollectionEquality().equals(other.palette, _palette)&&(identical(other.color, color) || other.color == color)&&(identical(other.typography, typography) || other.typography == typography)&&(identical(other.animation, animation) || other.animation == animation)&&const DeepCollectionEquality().equals(other.opacity, _opacity)&&const DeepCollectionEquality().equals(other.border, _border)&&const DeepCollectionEquality().equals(other.shadow, _shadow)&&const DeepCollectionEquality().equals(other.blur, _blur)&&const DeepCollectionEquality().equals(other.system, _system)&&const DeepCollectionEquality().equals(other.focus, _focus)&&const DeepCollectionEquality().equals(other.illustrationFiles, _illustrationFiles)&&(identical(other.illustrationRoles, illustrationRoles) || other.illustrationRoles == illustrationRoles)&&(identical(other.defaultWidgetSize, defaultWidgetSize) || other.defaultWidgetSize == defaultWidgetSize)&&const DeepCollectionEquality().equals(other.ladders, _ladders)&&const DeepCollectionEquality().equals(other.extensions, _extensions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumThemeConfig&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.assets, _assets)&&const DeepCollectionEquality().equals(other.space, _space)&&const DeepCollectionEquality().equals(other.radius, _radius)&&const DeepCollectionEquality().equals(other.layouts, _layouts)&&const DeepCollectionEquality().equals(other.palette, _palette)&&(identical(other.color, color) || other.color == color)&&(identical(other.typography, typography) || other.typography == typography)&&(identical(other.animation, animation) || other.animation == animation)&&const DeepCollectionEquality().equals(other.opacity, _opacity)&&const DeepCollectionEquality().equals(other.border, _border)&&const DeepCollectionEquality().equals(other.shadow, _shadow)&&const DeepCollectionEquality().equals(other.blur, _blur)&&const DeepCollectionEquality().equals(other.system, _system)&&const DeepCollectionEquality().equals(other.focus, _focus)&&const DeepCollectionEquality().equals(other.illustrationFiles, _illustrationFiles)&&(identical(other.illustrationRoles, illustrationRoles) || other.illustrationRoles == illustrationRoles)&&(identical(other.defaultWidgetSize, defaultWidgetSize) || other.defaultWidgetSize == defaultWidgetSize)&&const DeepCollectionEquality().equals(other.ladders, _ladders)&&const DeepCollectionEquality().equals(other.fontLadders, _fontLadders)&&const DeepCollectionEquality().equals(other.componentDurations, _componentDurations)&&const DeepCollectionEquality().equals(other.componentFractions, _componentFractions)&&const DeepCollectionEquality().equals(other.extensions, _extensions));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,name,const DeepCollectionEquality().hash(_assets),const DeepCollectionEquality().hash(_space),const DeepCollectionEquality().hash(_radius),const DeepCollectionEquality().hash(_layouts),const DeepCollectionEquality().hash(_palette),color,typography,animation,const DeepCollectionEquality().hash(_opacity),const DeepCollectionEquality().hash(_border),const DeepCollectionEquality().hash(_shadow),const DeepCollectionEquality().hash(_blur),const DeepCollectionEquality().hash(_system),const DeepCollectionEquality().hash(_focus),const DeepCollectionEquality().hash(_illustrationFiles),illustrationRoles,defaultWidgetSize,const DeepCollectionEquality().hash(_ladders),const DeepCollectionEquality().hash(_extensions)]);
+    return Object.hashAll([runtimeType,name,const DeepCollectionEquality().hash(_assets),const DeepCollectionEquality().hash(_space),const DeepCollectionEquality().hash(_radius),const DeepCollectionEquality().hash(_layouts),const DeepCollectionEquality().hash(_palette),color,typography,animation,const DeepCollectionEquality().hash(_opacity),const DeepCollectionEquality().hash(_border),const DeepCollectionEquality().hash(_shadow),const DeepCollectionEquality().hash(_blur),const DeepCollectionEquality().hash(_system),const DeepCollectionEquality().hash(_focus),const DeepCollectionEquality().hash(_illustrationFiles),illustrationRoles,defaultWidgetSize,const DeepCollectionEquality().hash(_ladders),const DeepCollectionEquality().hash(_fontLadders),const DeepCollectionEquality().hash(_componentDurations),const DeepCollectionEquality().hash(_componentFractions),const DeepCollectionEquality().hash(_extensions)]);
 }
 
 @override
 String toString() {
-    return 'StratumThemeConfig(name: $name, assets: $assets, space: $space, radius: $radius, layouts: $layouts, palette: $palette, color: $color, typography: $typography, animation: $animation, opacity: $opacity, border: $border, shadow: $shadow, blur: $blur, system: $system, focus: $focus, illustrationFiles: $illustrationFiles, illustrationRoles: $illustrationRoles, defaultWidgetSize: $defaultWidgetSize, ladders: $ladders, extensions: $extensions)';
+    return 'StratumThemeConfig(name: $name, assets: $assets, space: $space, radius: $radius, layouts: $layouts, palette: $palette, color: $color, typography: $typography, animation: $animation, opacity: $opacity, border: $border, shadow: $shadow, blur: $blur, system: $system, focus: $focus, illustrationFiles: $illustrationFiles, illustrationRoles: $illustrationRoles, defaultWidgetSize: $defaultWidgetSize, ladders: $ladders, fontLadders: $fontLadders, componentDurations: $componentDurations, componentFractions: $componentFractions, extensions: $extensions)';
 }
 
 
@@ -376,7 +424,7 @@ abstract mixin class _$StratumThemeConfigCopyWith<$Res> implements $StratumTheme
   factory _$StratumThemeConfigCopyWith(_StratumThemeConfig value, $Res Function(_StratumThemeConfig) _then) = __$StratumThemeConfigCopyWithImpl;
 @override @useResult
 $Res call({
- String name, Map<String, StratumThemeAsset> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, Map<String, Map<WidgetSize, double>> ladders, Map<String, Object?> extensions
+ String name, Map<String, StratumThemeAsset> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, Map<String, Map<WidgetSize, double>> ladders, Map<String, Map<FontSize, double>> fontLadders, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
 });
 
 
@@ -393,7 +441,7 @@ class __$StratumThemeConfigCopyWithImpl<$Res>
 
 /// Create a copy of StratumThemeConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? assets = null,Object? space = null,Object? radius = null,Object? layouts = null,Object? palette = null,Object? color = null,Object? typography = null,Object? animation = null,Object? opacity = null,Object? border = null,Object? shadow = null,Object? blur = null,Object? system = null,Object? focus = null,Object? illustrationFiles = null,Object? illustrationRoles = null,Object? defaultWidgetSize = null,Object? ladders = null,Object? extensions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? assets = null,Object? space = null,Object? radius = null,Object? layouts = null,Object? palette = null,Object? color = null,Object? typography = null,Object? animation = null,Object? opacity = null,Object? border = null,Object? shadow = null,Object? blur = null,Object? system = null,Object? focus = null,Object? illustrationFiles = null,Object? illustrationRoles = null,Object? defaultWidgetSize = null,Object? ladders = null,Object? fontLadders = null,Object? componentDurations = null,Object? componentFractions = null,Object? extensions = null,}) {
   return _then(_StratumThemeConfig(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,assets: null == assets ? _self._assets : assets // ignore: cast_nullable_to_non_nullable
@@ -414,7 +462,10 @@ as Map<String, StratumFocusTokens>,illustrationFiles: null == illustrationFiles 
 as Map<String, StratumIllustrationFile>,illustrationRoles: null == illustrationRoles ? _self.illustrationRoles : illustrationRoles // ignore: cast_nullable_to_non_nullable
 as StratumIllustrationRolesConfig,defaultWidgetSize: null == defaultWidgetSize ? _self.defaultWidgetSize : defaultWidgetSize // ignore: cast_nullable_to_non_nullable
 as StratumByWindowSize<WidgetSize>,ladders: null == ladders ? _self._ladders : ladders // ignore: cast_nullable_to_non_nullable
-as Map<String, Map<WidgetSize, double>>,extensions: null == extensions ? _self._extensions : extensions // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<WidgetSize, double>>,fontLadders: null == fontLadders ? _self._fontLadders : fontLadders // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<FontSize, double>>,componentDurations: null == componentDurations ? _self._componentDurations : componentDurations // ignore: cast_nullable_to_non_nullable
+as Map<String, Duration>,componentFractions: null == componentFractions ? _self._componentFractions : componentFractions // ignore: cast_nullable_to_non_nullable
+as Map<String, double>,extensions: null == extensions ? _self._extensions : extensions // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }

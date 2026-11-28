@@ -1,0 +1,201 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../shell/catalog_section.dart';
+import 'loading_range_knob.dart';
+import 'spinner_indeterminate_knobs.dart';
+
+part 'spinner_indeterminate.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55676-46613',
+  ),
+  usage: '''
+StratumSpinnerIndeterminate(
+  size: WidgetSize.small,
+)''',
+  dos: [
+    'Put it inside a control that waits on its own work, such as a button '
+        'while it submits.',
+    'Report the busy state on the control that holds it.',
+  ],
+  donts: [
+    'Use it alone for a wait the screen reader must hear; that takes '
+        'StratumSpinner.',
+    'Use it to lock the whole screen; that takes the planned full loading '
+        'modal.',
+  ],
+  accessibility: [
+    'The arc stays out of the semantics tree; the control that holds it '
+        'announces the busy state.',
+    'The arc shows a still quarter arc when motion is reduced.',
+  ],
+);
+
+const meta = Meta(
+  StratumSpinnerIndeterminate.new,
+  argsType: SpinnerIndeterminateKnobs.new,
+);
+
+final componentMeta = ComponentMeta(
+  name: 'Spinner indeterminate',
+  path: CatalogFolder.loading,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+SpinnerIndeterminateKnobsArgs _knobs() =>
+    SpinnerIndeterminateKnobsArgs(customSize: spinnerCustomSizeKnob());
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+SpinnerIndeterminateKnobsArgs _fixedKnobs() =>
+    SpinnerIndeterminateKnobsArgs.fixed();
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumSpinnerIndeterminate _frameChild(
+  BuildContext context,
+  SpinnerIndeterminateKnobsArgs args,
+) => const StratumSpinnerIndeterminate(size: WidgetSize.medium);
+
+/// The six sizes the Figma spinner pages draw; the ladder has no `huge` step.
+const _spinnerSizes = [
+  WidgetSize.extraTiny,
+  WidgetSize.tiny,
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.extraHuge,
+];
+
+/// Every size of the set, plain then colored.
+Widget _variantsGrid() => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: 16,
+  children: [
+    for (final colored in [false, true])
+      ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: 8,
+        children: [
+          Text(colored ? 'Colored' : 'Plain'),
+          WrapLayout(
+            gap: 16,
+            runGap: 16,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              for (final size in _spinnerSizes)
+                ColumnLayout(
+                  gap: 4,
+                  children: [
+                    StratumSpinnerIndeterminate(size: size, colored: colored),
+                    Text(size.name),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+  ],
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => args.fill
+      ? StratumSpinnerIndeterminate.fill(
+          themeMode: args.themeMode,
+          colored: args.colored,
+        )
+      : StratumSpinnerIndeterminate(
+          size: args.size,
+          customSize: args.customSize,
+          themeMode: args.themeMode,
+          colored: args.colored,
+        ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => _variantsGrid(),
+);
+
+final $Accessibility = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => accessibilityFrames(
+    build: (context) =>
+        const StratumSpinnerIndeterminate(size: WidgetSize.medium),
+  ),
+);
+
+const _mailScenario = 'Email: sending a message';
+const _shopScenario = 'Shopping: placing an order';
+const _musicScenario = 'Music: connecting to a speaker';
+
+const _mailSubject = SampleText(
+  th: 'เรื่อง: นัดประชุมวันจันทร์',
+  en: 'Subject: Monday meeting',
+);
+const _sending = SampleText(th: 'กำลังส่ง', en: 'Sending');
+const _cartTotal = SampleText(
+  th: 'ตะกร้า 3 ชิ้น ฿890',
+  en: 'Cart: 3 items, ฿890',
+);
+const _placing = SampleText(th: 'กำลังสั่งซื้อ', en: 'Placing the order');
+const _speakerName = SampleText(
+  th: 'ลำโพงห้องนั่งเล่น',
+  en: 'Living room speaker',
+);
+const _connecting = SampleText(
+  th: 'กำลังเชื่อมต่อ',
+  en: 'Connecting to the speaker',
+);
+
+/// A control that waits inside itself: the arc beside its [label].
+Widget _waitingControl(BuildContext context, SampleText label) => RowLayout(
+  gap: context.theme.space.sm,
+  children: [
+    const StratumSpinnerIndeterminate(size: WidgetSize.small),
+    Flexible(child: Text(label.of(context))),
+  ],
+);
+
+Widget _screen(BuildContext context, SampleText line, SampleText waiting) =>
+    ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.md,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [Text(line.of(context)), _waitingControl(context, waiting)],
+    );
+
+Widget _mailScene(BuildContext context) =>
+    _screen(context, _mailSubject, _sending);
+
+Widget _shopScene(BuildContext context) =>
+    _screen(context, _cartTotal, _placing);
+
+Widget _musicScene(BuildContext context) =>
+    _screen(context, _speakerName, _connecting);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _mailScenario, scene: _mailScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _musicScenario, scene: _musicScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);
