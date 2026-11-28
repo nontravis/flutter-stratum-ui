@@ -10,6 +10,13 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
+/// Each Example scenario with the Thai text its scene draws once.
+const _exampleScenes = {
+  'Real estate: zoom into the floor plan': 'ผังห้อง 2 ห้องนอน',
+  'Travel: zoom the airport terminal map': 'แผนผังอาคารผู้โดยสาร',
+  'Education: zoom a diagram in a lesson': 'วงจรของน้ำ',
+};
+
 void main() {
   test('the Web zoom Playground has one knob per constructor '
       'param', () {
@@ -64,4 +71,22 @@ void main() {
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });
+
+  for (final MapEntry(key: name, value: text) in _exampleScenes.entries) {
+    testWidgets('each Example scenario draws its own scene in '
+        'Thai: $name', (tester) async {
+      await openScenario<StratumWebZoom>(
+        tester,
+        'Utility/Web zoom/Example',
+        name,
+        toolbar: const {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

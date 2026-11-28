@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
@@ -168,17 +170,101 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Fitted media')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    width: 180,
-    height: 80,
-    child: ContainerLayout(
-      style: stylePreset('Padded').build(context),
+const _musicScenario = 'Music streaming: playlist cover with a track count';
+const _bankScenario = 'Banking: promo banner on the home screen';
+const _chatScenario = 'Chat: photo message in a conversation';
+
+const _trackCount = SampleText(th: '24 เพลง', en: '24 tracks');
+const _promoText = SampleText(
+  th: 'ฝากประจำดอกเบี้ย 2.5% ต่อปี',
+  en: 'Fixed deposit at 2.5% a year',
+);
+const _photoCaption = SampleText(
+  th: 'ดูรูปนี้สิ ถึงแล้ว',
+  en: 'Look, I am here',
+);
+const _photoTime = SampleText(th: '14:30', en: '14:30');
+
+/// A wide cover fitted to a square box with `fit`, clipped to its rounded
+/// corners, with the track count drawn over its corner.
+Widget _musicScene(BuildContext context) => StackLayout(
+  children: [
+    ContainerLayout(
       fit: BoxFit.cover,
-      child: const StratumSlot(name: 'media', width: 120, height: 120),
+      style: WidgetStyle(
+        width: 200,
+        height: 200,
+        borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        clipBehavior: Clip.hardEdge,
+      ),
+      child: const StratumSlot(name: 'playlist cover', width: 320, height: 200),
+    ),
+    PositionedDirectional(
+      bottom: 8,
+      end: 8,
+      child: ContainerLayout(
+        style: WidgetStyle(
+          padding: EdgeInsets.all(context.theme.space.xs),
+          borderRadius: BorderRadius.circular(context.theme.radius.lg),
+          backgroundColor: context.theme.color.background.color.gray,
+        ),
+        child: Text(_trackCount.of(context)),
+      ),
+    ),
+  ],
+);
+
+/// A strip tilted by its own `rotate`, with the rate beside the offer art.
+Widget _bankScene(BuildContext context) => Padding(
+  padding: EdgeInsets.all(context.theme.space.md * 2),
+  child: ContainerLayout(
+    rotate: -4,
+    style: WidgetStyle(
+      width: 280,
+      padding: EdgeInsets.all(context.theme.space.sm),
+      borderRadius: BorderRadius.circular(context.theme.radius.lg),
+      backgroundColor: context.theme.color.background.color.gray,
+    ),
+    child: RowLayout(
+      gap: context.theme.space.sm,
+      children: [
+        Flexible(child: Text(_promoText.of(context))),
+        const StratumSlot(name: 'offer art', width: 72),
+      ],
     ),
   ),
+);
+
+/// A bubble that wraps a photo, its caption, and its time at the end, kept to
+/// a fixed width.
+Widget _chatScene(BuildContext context) => ContainerLayout(
+  style: WidgetStyle(
+    maxWidth: 240,
+    padding: EdgeInsets.all(context.theme.space.sm),
+    borderRadius: BorderRadius.circular(context.theme.radius.lg),
+    backgroundColor: context.theme.color.background.color.gray,
+  ),
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    children: [
+      const StratumSlot(name: 'photo', height: 120),
+      Text(_photoCaption.of(context)),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Text(_photoTime.of(context)),
+      ),
+    ],
+  ),
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _musicScenario, scene: _musicScene),
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

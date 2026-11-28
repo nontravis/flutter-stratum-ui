@@ -3,6 +3,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
@@ -80,11 +82,103 @@ final $Accessibility = _Story(
   ),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Zoomable map')],
-  args: _fixedKnobs(),
-  builder: (context, args) => const StratumWebZoom(
+const _homeScenario = 'Real estate: zoom into the floor plan';
+const _travelScenario = 'Travel: zoom the airport terminal map';
+const _lessonScenario = 'Education: zoom a diagram in a lesson';
+
+const _floorPlanTitle = SampleText(
+  th: 'ผังห้อง 2 ห้องนอน',
+  en: '2-bedroom plan',
+);
+const _floorPlanHint = SampleText(
+  th: 'ซูมดูขนาดห้องแต่ละห้อง',
+  en: 'Zoom in to see each room',
+);
+
+const _terminalTitle = SampleText(
+  th: 'แผนผังอาคารผู้โดยสาร',
+  en: 'Terminal map',
+);
+const _gates = [
+  SampleText(th: 'ประตู A1', en: 'Gate A1'),
+  SampleText(th: 'ประตู A2', en: 'Gate A2'),
+  SampleText(th: 'ประตู B7', en: 'Gate B7'),
+];
+
+const _lessonTitle = SampleText(th: 'วงจรของน้ำ', en: 'The water cycle');
+const _lessonText = SampleText(
+  th: 'น้ำระเหยจากทะเล รวมตัวเป็นเมฆ แล้วตกลงมาเป็นฝน',
+  en: 'Water evaporates from the sea, forms clouds, and falls as rain.',
+);
+
+Widget _homeScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      Text(_floorPlanTitle.of(context)),
+      Text(_floorPlanHint.of(context)),
+      const StratumWebZoom(
+        maxScale: 3,
+        child: StratumSlot(name: 'floor plan', width: 320, height: 240),
+      ),
+    ],
+  );
+}
+
+Widget _travelScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      Text(_terminalTitle.of(context)),
+      StratumWebZoom(
+        maxScale: 4,
+        child: ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: space.sm,
+          children: [
+            const StratumSlot(name: 'terminal map', width: 320, height: 200),
+            WrapLayout(
+              gap: space.sm,
+              runGap: space.xs,
+              children: [for (final gate in _gates) Text(gate.of(context))],
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _lessonScene(BuildContext context) {
+  final space = context.theme.space;
+  return StratumWebZoom(
     maxScale: 3,
-    child: StratumSlot(name: 'Map', width: 320, height: 240),
-  ),
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+      children: [
+        Text(_lessonTitle.of(context)),
+        Text(_lessonText.of(context)),
+        const StratumSlot(name: 'water cycle diagram', height: 200),
+      ],
+    ),
+  );
+}
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _homeScenario, scene: _homeScene),
+    ExampleScenario(name: _travelScenario, scene: _travelScene),
+    ExampleScenario(name: _lessonScenario, scene: _lessonScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

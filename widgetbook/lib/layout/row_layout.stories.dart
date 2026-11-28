@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -159,14 +161,127 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _rideScenario = 'Ride hailing: trip progress from pickup to drop-off';
+const _shopScenario = 'E-commerce: price beside the old price';
+const _fitnessScenario = 'Fitness: steps, calories, and distance';
+
+const _pickup = SampleText(th: 'รับ 14:30', en: 'Pickup 14:30');
+const _dropOff = SampleText(th: 'ถึงปลายทาง 14:55', en: 'Drop-off 14:55');
+
+const _price = SampleText(th: '฿890', en: '฿890');
+const _oldPrice = SampleText(th: '฿1,290', en: '฿1,290');
+const _discount = SampleText(th: 'ลด 31%', en: '31% off');
+
+const _stepsValue = SampleText(th: '8,420 ก้าว', en: '8,420 steps');
+const _caloriesValue = SampleText(th: '312 แคลอรี่', en: '312 kcal');
+const _distanceValue = SampleText(th: '5.6 กม.', en: '5.6 km');
+
+/// The pickup time, a line with the car on it, and the drop-off time.
+Widget _rideScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    RowLayout(
+      gap: context.theme.space.sm,
+      children: [
+        Flexible(flex: 2, child: Text(_pickup.of(context))),
+        Flexible(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              height: 4,
+              backgroundColor: context.theme.color.border.color.gray,
+            ),
+          ),
+        ),
+        const Icon(StratumIcons.car),
+        Flexible(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              height: 4,
+              backgroundColor: context.theme.color.border.color.gray,
+            ),
+          ),
+        ),
+        Flexible(
+          flex: 2,
+          child: Text(_dropOff.of(context), textAlign: TextAlign.end),
+        ),
+      ],
+    ),
+    const StratumSlot(name: 'route map', height: 96),
+  ],
+);
+
+/// The price, the struck old price, and the discount tag on one baseline.
+Widget _shopScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    const StratumSlot(name: 'product photo', width: 160, height: 96),
+    RowLayout(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      gap: context.theme.space.sm,
+      children: [
+        Flexible(child: Text(_price.of(context))),
+        Flexible(
+          child: Text(
+            _oldPrice.of(context),
+            style: const TextStyle(decoration: TextDecoration.lineThrough),
+          ),
+        ),
+        Flexible(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsets.all(context.theme.space.xs),
+              borderRadius: BorderRadius.circular(context.theme.radius.lg),
+              backgroundColor: context.theme.color.background.color.gray,
+            ),
+            child: Text(_discount.of(context)),
+          ),
+        ),
+      ],
+    ),
+  ],
+);
+
+/// One stat: its icon over its value.
+Widget _stat(BuildContext context, IconData icon, SampleText value) =>
+    ColumnLayout(
+      gap: context.theme.space.xs,
+      mainAxisSize: MainAxisSize.min,
+      children: [Icon(icon), Text(value.of(context))],
+    );
+
+/// The day's three stats side by side, over the week's chart.
+Widget _fitnessScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    RowLayout(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        Flexible(child: _stat(context, StratumIcons.footprints, _stepsValue)),
+        Flexible(child: _stat(context, StratumIcons.flame, _caloriesValue)),
+        Flexible(
+          child: _stat(context, StratumIcons.navigationArrow, _distanceValue),
+        ),
+      ],
+    ),
+    const StratumSlot(name: 'weekly chart', height: 80),
+  ],
+);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Plain row')],
+  scenarios: [
+    ExampleScenario(name: _rideScenario, scene: _rideScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
+  ],
   args: _fixedKnobs(),
-  builder: (context, args) => RowLayout(
-    gap: context.theme.space.sm,
-    children: const [
-      StratumSlot(name: 'icon'),
-      StratumSlot(name: 'label'),
-    ],
-  ),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

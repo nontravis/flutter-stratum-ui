@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
@@ -177,15 +179,157 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _cartScenario = 'E-commerce: confirm removing an item from the cart';
+const _rideScenario = 'Ride hailing: choose a ride type';
+const _otpScenario = 'Banking: enter the one-time code';
+
+const _removeTitle = SampleText(
+  th: 'เอาสินค้าออกจากตะกร้า',
+  en: 'Remove from basket',
+);
+const _productName = SampleText(
+  th: 'เสื้อยืดผ้าฝ้ายสีครีม',
+  en: 'Cream cotton T-shirt',
+);
+const _productPrice = SampleText(th: '฿590', en: '฿590');
+const _removePart = 'remove button';
+const _keepPart = 'keep button';
+
+const _rideTitle = SampleText(th: 'เลือกประเภทรถ', en: 'Choose a ride');
+
+/// One ride type of the ride scene: its name, fare, and arrival time.
+class _Ride {
+  const _Ride(this.name, this.fare, this.eta);
+
+  final SampleText name;
+  final SampleText fare;
+  final SampleText eta;
+}
+
+const _rides = [
+  _Ride(
+    SampleText(th: 'ประหยัด', en: 'Economy'),
+    SampleText(th: '฿120', en: '฿120'),
+    SampleText(th: 'ถึงใน 4 นาที', en: '4 min away'),
+  ),
+  _Ride(
+    SampleText(th: 'พรีเมียม', en: 'Premium'),
+    SampleText(th: '฿210', en: '฿210'),
+    SampleText(th: 'ถึงใน 6 นาที', en: '6 min away'),
+  ),
+  _Ride(
+    SampleText(th: 'รถตู้', en: 'Van'),
+    SampleText(th: '฿340', en: '฿340'),
+    SampleText(th: 'ถึงใน 9 นาที', en: '9 min away'),
+  ),
+];
+
+const _otpTitle = SampleText(th: 'กรอกรหัสยืนยัน', en: 'Enter the code');
+const _otpPhone = SampleText(
+  th: 'ส่งรหัสไปที่ 08x-xxx-4521',
+  en: 'Code sent to 08x-xxx-4521',
+);
+const _otpResend = SampleText(
+  th: 'ส่งรหัสอีกครั้งใน 00:45',
+  en: 'Resend the code in 00:45',
+);
+const _otpFieldPart = 'code field';
+
+Widget _cartScene(BuildContext context) => _frame(
+  ModalLayout(
+    top: Builder(builder: (context) => Text(_removeTitle.of(context))),
+    body: Builder(
+      builder: (context) => ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        children: [
+          RowLayout(
+            gap: context.theme.space.sm,
+            children: [
+              const Icon(StratumIcons.shoppingCart),
+              Flexible(child: Text(_productName.of(context))),
+            ],
+          ),
+          Text(_productPrice.of(context)),
+          const StratumSlot(name: _removePart),
+          const StratumSlot(name: _keepPart),
+        ],
+      ),
+    ),
+    showClose: false,
+  ),
+);
+
+Widget _rideScene(BuildContext context) => _frame(
+  ModalLayout(
+    top: Builder(builder: (context) => Text(_rideTitle.of(context))),
+    body: Builder(
+      builder: (context) => ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        children: [
+          for (final ride in _rides)
+            StratumInkWell(
+              onTap: reportCallback(context, 'onTap'),
+              child: RowLayout(
+                gap: context.theme.space.sm,
+                style: WidgetStyle(
+                  padding: EdgeInsets.all(context.theme.space.sm),
+                ),
+                children: [
+                  const Icon(StratumIcons.car),
+                  Flexible(
+                    flex: 2,
+                    child: ColumnLayout(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(ride.name.of(context)),
+                        Text(ride.eta.of(context)),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      ride.fare.of(context),
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+    showClose: false,
+  ),
+);
+
+Widget _otpScene(BuildContext context) => _frame(
+  ModalLayout(
+    top: Builder(builder: (context) => Text(_otpTitle.of(context))),
+    body: Builder(
+      builder: (context) => ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        children: [
+          Text(_otpPhone.of(context)),
+          const StratumSlot(name: _otpFieldPart),
+          Text(_otpResend.of(context)),
+        ],
+      ),
+    ),
+    showClose: false,
+  ),
+);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Confirmation')],
+  scenarios: [
+    ExampleScenario(name: _cartScenario, scene: _cartScene),
+    ExampleScenario(name: _rideScenario, scene: _rideScene),
+    ExampleScenario(name: _otpScenario, scene: _otpScene),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => _frame(
-    const ModalLayout(
-      top: StratumSlot(name: 'title'),
-      body: StratumSlot(name: 'message'),
-      showClose: false,
-    ),
-  ),
+  setup: exampleSetup,
 );

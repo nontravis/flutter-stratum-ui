@@ -2,9 +2,12 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
@@ -204,16 +207,232 @@ final $Accessibility = _Story(
   ),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Available dialog')],
-  args: UpdateGateKnobsArgs.fixed(
-    checker: _checkers[UpdateStatus.available.index],
-    builder: _builders.first,
-    child: SlotPreset.slot,
+const _bankScenario = 'Banking: security update required before sign-in';
+const _rideScenario = 'Ride hailing: service paused for maintenance';
+const _foodScenario = 'Food delivery: new version offered on launch';
+
+/// The height of the phone-sized box each Example scene draws at the default
+/// text size; the gate fills the height its parent gives it.
+const double _sceneHeight = 480;
+
+const _bankName = SampleText(th: 'ธนาคารใจดี', en: 'Jaidee Bank');
+const _signInHint = SampleText(
+  th: 'เข้าสู่ระบบด้วย PIN 6 หลัก',
+  en: 'Sign in with your 6-digit PIN',
+);
+const _requiredTitle = SampleText(
+  th: 'ต้องอัปเดตความปลอดภัยก่อนเข้าสู่ระบบ',
+  en: 'A security update is required before sign-in',
+);
+const _requiredMessage = SampleText(
+  th: 'อัปเดตเป็นเวอร์ชัน 3.2 เพื่อใช้งานบัญชีของคุณต่อ',
+  en: 'Update to version 3.2 to keep using your account',
+);
+const _updateNow = SampleText(th: 'อัปเดตตอนนี้', en: 'Update now');
+const _updatePart = 'update button';
+
+const _rideAppName = SampleText(th: 'เรียกรถด่วน', en: 'Quick Ride');
+const _pickup = SampleText(
+  th: 'รับที่ สยามสแควร์ ซอย 3',
+  en: 'Pickup at Siam Square Soi 3',
+);
+const _maintenanceTitle = SampleText(
+  th: 'ระบบเรียกรถพักปรับปรุง',
+  en: 'Ride booking is paused for maintenance',
+);
+const _maintenanceMessage = SampleText(
+  th: 'กลับมาให้บริการอีกครั้งประมาณ 16:00',
+  en: 'Back in service around 16:00',
+);
+const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
+const _retryPart = 'retry button';
+const _mapPart = 'pickup map';
+
+const _restaurantsTitle = SampleText(
+  th: 'ร้านอาหารใกล้คุณ',
+  en: 'Restaurants near you',
+);
+const _restaurants = [
+  SampleText(th: 'ข้าวมันไก่ป้าแดง ฿60', en: 'Pa Daeng Chicken Rice ฿60'),
+  SampleText(th: 'ก๋วยเตี๋ยวเรือลุงชัย ฿45', en: 'Uncle Chai Boat Noodles ฿45'),
+  SampleText(th: 'ส้มตำครกใหญ่ ฿80', en: 'Big Mortar Papaya Salad ฿80'),
+];
+const _availableTitle = SampleText(
+  th: 'มีเวอร์ชันใหม่ให้ใช้งาน',
+  en: 'A new version is available',
+);
+const _availableMessage = SampleText(
+  th: 'สั่งอาหารได้เร็วขึ้นและมีโปรโมชันใหม่',
+  en: 'Order faster and see new promotions',
+);
+const _later = SampleText(th: 'ไว้ทีหลัง', en: 'Later');
+const _laterPart = 'later button';
+
+/// The gate of an Example scene: [checker] answers, [builder] draws the app's
+/// own screens, and [app] is the app the gate covers.
+StratumUpdateGate _sceneGate(
+  UpdateChecker checker,
+  UpdateGateBuilder builder,
+  Widget app,
+) => StratumUpdateGate(
+  checker: checker,
+  builder: builder,
+  child: Navigator(
+    onGenerateRoute: (settings) =>
+        PageRouteBuilder<void>(pageBuilder: (context, _, _) => app),
   ),
-  builder: (context, args) => _gateOf(
+);
+
+/// A phone-sized box for a scene, taller as the text grows: the gate fills
+/// the height its parent gives it.
+Widget _sceneBox(BuildContext context, Widget gate) =>
+    fixedBox(height: _sceneHeight * sceneTextScale(context), child: gate);
+
+/// An app screen of padded [children], top to bottom.
+Widget _appScreen(BuildContext context, List<Widget> children) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: children,
+);
+
+/// The button the gate screen needs, with no built component yet: a slot
+/// named [part] that calls [onTap] and reads as a button labelled [label];
+/// the ink well keeps the platform's minimum tap target.
+Widget _action(
+  BuildContext context,
+  String part,
+  SampleText label,
+  VoidCallback onTap,
+) => StratumInkWell(
+  onTap: onTap,
+  semantics: SemanticsProperties(button: true, label: label.of(context)),
+  child: ExcludeSemantics(child: StratumSlot(name: part)),
+);
+
+/// A gate screen: the app's [header] on top, then a centered notice of
+/// [icon], [title], and [message] with one [action].
+Widget _noticeScreen(
+  BuildContext context, {
+  required List<Widget> header,
+  required IconData icon,
+  required SampleText title,
+  required SampleText message,
+  required Widget action,
+}) => ColumnLayout(
+  children: [
+    _appScreen(context, header),
+    Expanded(
+      child: Center(
+        child: ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          gap: context.theme.space.md,
+          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.lg)),
+          children: [
+            Icon(icon),
+            Text(title.of(context), textAlign: TextAlign.center),
+            Text(message.of(context), textAlign: TextAlign.center),
+            action,
+          ],
+        ),
+      ),
+    ),
+  ],
+);
+
+Widget _bankScene(BuildContext context) => _sceneBox(
+  context,
+  _sceneGate(
+    _checkers[UpdateStatus.required.index].valueOf(context),
+    (context, gate) => _noticeScreen(
+      context,
+      header: [Text(_bankName.of(context)), Text(_signInHint.of(context))],
+      icon: StratumIcons.shield,
+      title: _requiredTitle,
+      message: _requiredMessage,
+      action: _action(
+        context,
+        _updatePart,
+        _updateNow,
+        reportCallback(context, 'onUpdate'),
+      ),
+    ),
+    const SizedBox.shrink(),
+  ),
+);
+
+Widget _rideScene(BuildContext context) => _sceneBox(
+  context,
+  _sceneGate(_checkers[UpdateStatus.maintenance.index].valueOf(context), (
+    context,
+    gate,
+  ) {
+    final UpdateGateMaintenance(:retry) = gate as UpdateGateMaintenance;
+    return _noticeScreen(
+      context,
+      header: [
+        Text(_rideAppName.of(context)),
+        Text(_pickup.of(context)),
+        const StratumSlot(name: _mapPart, height: 96),
+      ],
+      icon: StratumIcons.wrench,
+      title: _maintenanceTitle,
+      message: _maintenanceMessage,
+      action: _action(context, _retryPart, _retry, retry),
+    );
+  }, const SizedBox.shrink()),
+);
+
+Widget _foodScene(BuildContext context) => _sceneBox(
+  context,
+  _sceneGate(
     _checkers[UpdateStatus.available.index].valueOf(context),
-    _builders.first.valueOf(context),
-    args.child,
+    (context, gate) {
+      final UpdateGateAvailable(:dismiss) = gate as UpdateGateAvailable;
+      final theme = context.theme;
+      final scrim = theme.color.background.defaults.normalInverse;
+      return ContainerLayout(
+        style: WidgetStyle(
+          backgroundColor: scrim.withValues(
+            alpha: scrim.a * theme.data.opacity.scrim,
+          ),
+        ),
+        child: Center(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsets.all(theme.space.md),
+              backgroundColor: theme.color.background.defaults.surface,
+              borderRadius: BorderRadius.circular(theme.radius.lg),
+            ),
+            child: ColumnLayout(
+              mainAxisSize: MainAxisSize.min,
+              gap: theme.space.sm,
+              children: [
+                Text(_availableTitle.of(context)),
+                Text(_availableMessage.of(context)),
+                _action(context, _laterPart, _later, dismiss),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+    Builder(
+      builder: (context) => _appScreen(context, [
+        Text(_restaurantsTitle.of(context)),
+        for (final restaurant in _restaurants) Text(restaurant.of(context)),
+      ]),
+    ),
   ),
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _rideScenario, scene: _rideScene),
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

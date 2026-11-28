@@ -1,8 +1,10 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
@@ -178,42 +180,183 @@ final $Accessibility = _Story(
   ),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Dropdown trigger')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => const _DropdownTriggers(),
-);
+const _bankScenario = 'Banking: choose the account to pay from';
+const _shopScenario = 'E-commerce: expand delivery details at checkout';
+const _newsScenario = 'News: show more replies under a comment';
 
-/// A closed and an open dropdown trigger, each a label with a caret.
-class _DropdownTriggers extends StatelessWidget {
-  const _DropdownTriggers();
+const _payTitle = SampleText(th: 'จ่ายบิลค่าไฟ', en: 'Pay electricity bill');
+const _payAmount = SampleText(th: '฿1,250', en: '฿1,250');
+const _payFrom = SampleText(th: 'จ่ายจาก', en: 'Pay from');
+const _account = SampleText(
+  th: 'บัญชีออมทรัพย์ •• 4821',
+  en: 'Savings account •• 4821',
+);
+const _balance = SampleText(th: 'คงเหลือ ฿12,450', en: 'Balance ฿12,450');
+
+const _checkoutTitle = SampleText(th: 'สรุปคำสั่งซื้อ', en: 'Order summary');
+const _orderTotal = SampleText(th: 'รวม ฿1,890', en: 'Total ฿1,890');
+const _deliveryHeader = SampleText(
+  th: 'รายละเอียดการจัดส่ง',
+  en: 'Delivery details',
+);
+const _deliveryLines = [
+  SampleText(th: 'ส่งถึง คุณสมศรี ใจดี', en: 'Deliver to Somsri Jaidee'),
+  SampleText(th: 'ภายใน 2 วันทำการ', en: 'Within 2 working days'),
+];
+
+const _commentAuthor = SampleText(th: 'คุณสมชาย', en: 'Somchai');
+const _commentBody = SampleText(
+  th: 'ข่าวนี้น่าสนใจมาก หวังว่าจะมีการแก้ไขเร็ว ๆ นี้',
+  en: 'This story matters a lot. I hope it gets fixed soon.',
+);
+const _showReplies = SampleText(
+  th: 'ดูการตอบกลับ 4 รายการ',
+  en: 'Show 4 replies',
+);
+const _hideReplies = SampleText(th: 'ซ่อนการตอบกลับ', en: 'Hide replies');
+const _replies = [
+  SampleText(th: 'ขอบคุณที่แบ่งปันครับ', en: 'Thanks for sharing.'),
+  SampleText(th: 'เห็นด้วยเลย', en: 'Agreed.'),
+  SampleText(th: 'หวังว่าจะเร็ว ๆ นี้', en: 'Hope it is soon.'),
+  SampleText(th: 'ติดตามอยู่เหมือนกัน', en: 'Following this too.'),
+];
+
+/// A header row that opens [body] below it and turns its caret.
+class _Expandable extends StatefulWidget {
+  const _Expandable({required this.header, required this.body});
+
+  /// The header's label, given whether the section is open.
+  final String Function(BuildContext context, bool isOpen) header;
+  final List<Widget> Function(BuildContext context) body;
+
+  @override
+  State<_Expandable> createState() => _ExpandableState();
+}
+
+class _ExpandableState extends State<_Expandable> {
+  bool _isOpen = false;
 
   @override
   Widget build(BuildContext context) {
-    final label = SampleTexts.label.of(context);
+    final space = context.theme.space;
     return ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 12,
+      gap: space.sm,
       children: [
-        RowLayout(
-          gap: 8,
-          children: [
-            Text(label),
-            const StratumCaret(size: WidgetSize.small),
-          ],
-        ),
-        RowLayout(
-          gap: 8,
-          children: [
-            Text(label),
-            const StratumCaret(
-              size: WidgetSize.small,
-              direction: StratumCaretDirection.up,
+        StratumInkWell(
+          onTap: () => setState(() => _isOpen = !_isOpen),
+          semantics: SemanticsProperties(
+            button: true,
+            expanded: _isOpen,
+            label: widget.header(context, _isOpen),
+          ),
+          child: ExcludeSemantics(
+            child: RowLayout(
+              gap: space.sm,
+              children: [
+                Flexible(child: Text(widget.header(context, _isOpen))),
+                StratumCaret(
+                  size: WidgetSize.small,
+                  direction: _isOpen
+                      ? StratumCaretDirection.up
+                      : StratumCaretDirection.down,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
+        if (_isOpen) ...widget.body(context),
       ],
     );
   }
 }
+
+Widget _bankScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      Text(_payTitle.of(context)),
+      Text(_payAmount.of(context)),
+      Text(_payFrom.of(context)),
+      StratumInkWell(
+        onTap: reportCallback(context, 'onTap'),
+        semantics: SemanticsProperties(
+          button: true,
+          label: _account.of(context),
+        ),
+        child: ExcludeSemantics(
+          child: RowLayout(
+            gap: space.sm,
+            children: [
+              const Icon(StratumIcons.bank),
+              Flexible(
+                child: ColumnLayout(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_account.of(context)),
+                    Text(_balance.of(context)),
+                  ],
+                ),
+              ),
+              const StratumCaret(size: WidgetSize.small),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _shopScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.md,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      Text(_checkoutTitle.of(context)),
+      Text(_orderTotal.of(context)),
+      _Expandable(
+        header: (context, isOpen) => _deliveryHeader.of(context),
+        body: (context) => [
+          for (final line in _deliveryLines) Text(line.of(context)),
+        ],
+      ),
+    ],
+  );
+}
+
+Widget _newsScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      Text(_commentAuthor.of(context)),
+      Text(_commentBody.of(context)),
+      _Expandable(
+        header: (context, isOpen) =>
+            (isOpen ? _hideReplies : _showReplies).of(context),
+        body: (context) => [
+          for (final reply in _replies) Text(reply.of(context)),
+        ],
+      ),
+    ],
+  );
+}
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _newsScenario, scene: _newsScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

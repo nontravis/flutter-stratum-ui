@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../shell/catalog_section.dart';
 import 'slot_knobs.dart';
@@ -89,9 +91,106 @@ final $Accessibility = _Story(
       accessibilityFrames(build: (context) => const StratumSlot()),
 );
 
+const _chatScenario = 'Chat: contact list with avatars still to build';
+const _homeScenario = 'Real estate: listing with the photo still to build';
+const _musicScenario = 'Music streaming: player with album art still to build';
+
+const _avatarPart = 'avatar';
+const _photoPart = 'listing photo';
+const _coverPart = 'album cover';
+
+const _contacts = [
+  (
+    name: SampleText(th: 'คุณสมศรี ใจดี', en: 'Somsri Jaidee'),
+    message: SampleText(th: 'ถึงร้านแล้วนะคะ', en: 'I am at the shop'),
+  ),
+  (
+    name: SampleText(th: 'พี่แดง', en: 'Daeng'),
+    message: SampleText(th: 'ประมาณ 14:30 ครับ', en: 'Around 14:30'),
+  ),
+  (
+    name: SampleText(th: 'ป้านิ่ม', en: 'Auntie Nim'),
+    message: SampleText(th: 'ขอบคุณจ้ะ', en: 'Thank you'),
+  ),
+];
+
+const _listingPrice = SampleText(th: '฿3,250,000', en: '฿3,250,000');
+const _listingTitle = SampleText(
+  th: 'คอนโด 2 ห้องนอน ใกล้รถไฟฟ้า',
+  en: '2-bedroom condo near the skytrain',
+);
+const _listingSize = SampleText(
+  th: '58 ตร.ม. · ชั้น 12',
+  en: '58 sq m · 12th floor',
+);
+
+const _trackTitle = SampleText(th: 'รอยยิ้มในสายฝน', en: 'Smile in the Rain');
+const _trackArtist = SampleText(th: 'วงสายลมเหนือ', en: 'Sai Lom Nuea');
+const _trackTime = SampleText(th: '01:42 / 03:35', en: '01:42 / 03:35');
+
+Widget _chatScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    gap: space.md,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      for (final contact in _contacts)
+        RowLayout(
+          gap: space.md,
+          children: [
+            const StratumSlot(name: _avatarPart, width: 56, height: 56),
+            Flexible(
+              child: ColumnLayout(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(contact.name.of(context)),
+                  Text(contact.message.of(context)),
+                ],
+              ),
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
+Widget _homeScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      const StratumSlot(name: _photoPart, height: 180),
+      Text(_listingPrice.of(context)),
+      Text(_listingTitle.of(context)),
+      Text(_listingSize.of(context)),
+    ],
+  );
+}
+
+Widget _musicScene(BuildContext context) {
+  final space = context.theme.space;
+  return ColumnLayout(
+    gap: space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(space.md)),
+    children: [
+      const StratumSlot(name: _coverPart, width: 220, height: 220),
+      Text(_trackTitle.of(context)),
+      Text(_trackArtist.of(context)),
+      Text(_trackTime.of(context)),
+    ],
+  );
+}
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Avatar placeholder')],
+  scenarios: [
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+    ExampleScenario(name: _homeScenario, scene: _homeScene),
+    ExampleScenario(name: _musicScenario, scene: _musicScene),
+  ],
   args: _fixedKnobs(),
-  builder: (context, args) =>
-      const StratumSlot(name: 'Avatar', width: 64, height: 64),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

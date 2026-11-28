@@ -4,8 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -185,17 +187,208 @@ final $Accessibility = _BuilderStory(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _BuilderStory(
-  scenarios: [Scenario(name: 'Paged sections')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    height: 200,
-    child: PageViewLayout.builder(
-      style: stylePreset('Card').build(context),
-      itemCount: 4,
-      itemBuilder: (context, index) =>
-          StratumSlot(name: SampleTexts.title.of(context), height: 120),
+const _hotelScenario = 'Travel: swipe through hotel photos';
+const _storiesScenario = 'News: swipe between top stories';
+const _goalsScenario = 'Fitness: onboarding goal pages';
+
+/// The height every page draws in at the default text size.
+const _sceneHeight = 280.0;
+
+const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+/// [pages] swiped in a bounded height that grows with the text, each page
+/// drawn by [pageBuilder] with its `n / total` position.
+Widget _pagedScene<T>(
+  BuildContext context, {
+  required List<T> pages,
+  required Widget Function(BuildContext context, T page, String position)
+  pageBuilder,
+}) => SizedBox(
+  height: _sceneHeight * sceneTextScale(context),
+  child: PageViewLayout.builder(
+    itemCount: pages.length,
+    itemBuilder: (context, index) => ContainerLayout(
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      child: pageBuilder(
+        context,
+        pages[index],
+        '${index + 1} / ${pages.length}',
+      ),
     ),
   ),
+);
+
+class _HotelPhoto {
+  const _HotelPhoto({required this.caption, required this.detail});
+
+  final SampleText caption;
+  final SampleText detail;
+}
+
+const _hotelPhotos = [
+  _HotelPhoto(
+    caption: SampleText(th: 'ล็อบบี้', en: 'Lobby'),
+    detail: SampleText(th: 'ล็อบบี้เปิด 24 ชั่วโมง', en: 'Lobby open 24 hours'),
+  ),
+  _HotelPhoto(
+    caption: SampleText(th: 'ห้องพักวิวแม่น้ำ', en: 'River view room'),
+    detail: SampleText(
+      th: 'ห้องดีลักซ์วิวแม่น้ำ ฿1,850 / คืน',
+      en: 'Deluxe river view room ฿1,850 / night',
+    ),
+  ),
+  _HotelPhoto(
+    caption: SampleText(th: 'สระว่ายน้ำ', en: 'Pool'),
+    detail: SampleText(
+      th: 'สระว่ายน้ำเปิด 07:00 – 20:00',
+      en: 'Pool open 07:00 – 20:00',
+    ),
+  ),
+  _HotelPhoto(
+    caption: SampleText(th: 'ห้องอาหารเช้า', en: 'Breakfast room'),
+    detail: SampleText(
+      th: 'อาหารเช้ารวมในราคาห้อง',
+      en: 'Breakfast included in the room rate',
+    ),
+  ),
+];
+
+Widget _hotelScene(BuildContext context) => _pagedScene(
+  context,
+  pages: _hotelPhotos,
+  pageBuilder: (context, photo, position) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    children: [
+      const Expanded(child: StratumSlot(name: 'hotel photo')),
+      Text('${photo.caption.of(context)} · $position', style: _titleStyle),
+      Text(photo.detail.of(context)),
+    ],
+  ),
+);
+
+class _TopStory {
+  const _TopStory({
+    required this.headline,
+    required this.summary,
+    required this.caption,
+  });
+
+  final SampleText headline;
+  final SampleText summary;
+  final SampleText caption;
+}
+
+const _topStories = [
+  _TopStory(
+    headline: SampleText(
+      th: 'รถไฟฟ้าสายใหม่เปิดทดลองวิ่งสัปดาห์หน้า',
+      en: 'New metro line opens for trial runs next week',
+    ),
+    summary: SampleText(
+      th: 'ผู้โดยสารนั่งฟรีตลอดช่วงทดลอง 2 สัปดาห์',
+      en: 'Riders travel free during the two-week trial',
+    ),
+    caption: SampleText(th: '14:30', en: '14:30'),
+  ),
+  _TopStory(
+    headline: SampleText(
+      th: 'ราคาทองปรับลง ฿150 ในรอบวัน',
+      en: 'Gold price drops ฿150 in a day',
+    ),
+    summary: SampleText(
+      th: 'นักวิเคราะห์คาดว่าราคาจะนิ่งในสัปดาห์นี้',
+      en: 'Analysts expect the price to hold this week',
+    ),
+    caption: SampleText(th: '12:45', en: '12:45'),
+  ),
+  _TopStory(
+    headline: SampleText(
+      th: 'ฝนตกหนักในกรุงเทพฯ เตือนน้ำท่วมขัง',
+      en: 'Heavy rain in Bangkok, flooding warned',
+    ),
+    summary: SampleText(
+      th: 'กรมอุตุฯ เตือนฝนต่อเนื่องถึงเย็น',
+      en: 'The weather office warns of rain until evening',
+    ),
+    caption: SampleText(th: '11:20', en: '11:20'),
+  ),
+];
+
+Widget _storiesScene(BuildContext context) => _pagedScene(
+  context,
+  pages: _topStories,
+  pageBuilder: (context, story, position) => ColumnLayout(
+    scroll: const Scroll(),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    children: [
+      const StratumSlot(name: 'story image', height: 96),
+      Text(story.headline.of(context), style: _titleStyle),
+      Text(story.summary.of(context)),
+      Text('${story.caption.of(context)} · $position'),
+    ],
+  ),
+);
+
+class _Goal {
+  const _Goal({required this.title, required this.hint, required this.icon});
+
+  final SampleText title;
+  final SampleText hint;
+  final IconData icon;
+}
+
+const _goals = [
+  _Goal(
+    title: SampleText(th: 'ลดน้ำหนัก', en: 'Lose weight'),
+    hint: SampleText(
+      th: 'เดินและเล่นคาร์ดิโอสัปดาห์ละ 4 วัน',
+      en: 'Walk and do cardio 4 days a week',
+    ),
+    icon: StratumIcons.fire,
+  ),
+  _Goal(
+    title: SampleText(th: 'สร้างกล้ามเนื้อ', en: 'Build muscle'),
+    hint: SampleText(
+      th: 'ยกน้ำหนักสัปดาห์ละ 3 วัน',
+      en: 'Lift weights 3 days a week',
+    ),
+    icon: StratumIcons.barbell,
+  ),
+  _Goal(
+    title: SampleText(th: 'วิ่ง 5 กิโลเมตร', en: 'Run 5 km'),
+    hint: SampleText(
+      th: 'เริ่มจากวิ่งสลับเดิน 20 นาที',
+      en: 'Start with 20 minutes of run and walk',
+    ),
+    icon: StratumIcons.personSimpleRun,
+  ),
+];
+
+Widget _goalsScene(BuildContext context) => _pagedScene(
+  context,
+  pages: _goals,
+  pageBuilder: (context, goal, position) => ColumnLayout(
+    scroll: const Scroll(),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.md,
+    children: [
+      Icon(goal.icon),
+      Text(goal.title.of(context), style: _titleStyle),
+      Text(goal.hint.of(context)),
+      Text(position),
+    ],
+  ),
+);
+
+final $Example = _BuilderStory(
+  scenarios: [
+    ExampleScenario(name: _hotelScenario, scene: _hotelScene),
+    ExampleScenario(name: _storiesScenario, scene: _storiesScene),
+    ExampleScenario(name: _goalsScenario, scene: _goalsScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

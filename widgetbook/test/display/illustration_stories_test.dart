@@ -14,6 +14,8 @@ import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import 'package:yaml/yaml.dart';
 
+import '../support/open_story.dart';
+
 final _page = '${CatalogSection.display.label}/Illustration';
 const _artFolder = 'assets/themes/default/illustrations';
 const _placeholderFiles = {
@@ -24,6 +26,13 @@ const _placeholderFiles = {
 };
 final _hexColor = RegExp(r'#[0-9A-Fa-f]{6}');
 const _keyColors = {'#000000', '#FF00FF', '#00FFFF'};
+
+/// The Thai texts only that scene shows, its empty-state line first.
+const _exampleScenes = {
+  'E-commerce: empty cart': ['ตะกร้าของคุณยังว่าง', 'รวม ฿0.00'],
+  'Email: inbox is all caught up': ['อ่านครบทุกฉบับแล้ว', 'ซิงก์ล่าสุด 14:30'],
+  'Travel: no flights match the dates': ['ไม่พบเที่ยวบินในวันที่เลือก'],
+};
 
 /// Opens the story at [path] in the catalog built from its real theme
 /// loader, so every catalog theme carries the app's `default` layer, with the
@@ -144,7 +153,11 @@ void main() {
     );
     expect(
       [for (final scenario in component.stories.last.scenarios) scenario.name],
-      ['Empty state'],
+      [
+        'E-commerce: empty cart',
+        'Email: inbox is all caught up',
+        'Travel: no flights match the dates',
+      ],
     );
   });
 
@@ -212,6 +225,27 @@ void main() {
     expect(illustration.semanticLabel, isNull);
     expect(_boxSize(tester), const Size(240, 180));
   });
+
+  for (final MapEntry(key: name, value: texts) in _exampleScenes.entries) {
+    testWidgets('each Example scenario draws its own scene in '
+        'Thai: $name', (tester) async {
+      await openScenario<StratumIllustration>(
+        tester,
+        '$_page/Example',
+        name,
+        toolbar: {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+      await _settleArt(tester);
+
+      for (final thai in texts) {
+        expect(find.text(thai), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('the catalog assets hold only the placeholder art', () {
     final assets = [

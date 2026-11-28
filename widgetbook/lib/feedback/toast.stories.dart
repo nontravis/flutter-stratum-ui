@@ -4,6 +4,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -178,10 +179,7 @@ ToastKnobsArgs _knobs() => ToastKnobsArgs(
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-ToastKnobsArgs _fixedKnobs({
-  FeedbackState kind = FeedbackState.info,
-  Preset<StratumToastAction>? action,
-}) => ToastKnobsArgs.fixed(
+ToastKnobsArgs _fixedKnobs() => ToastKnobsArgs.fixed(
   child: SlotPreset.slot,
   builder: _builders.first,
   closeButtonLabel: _closeLabels.first,
@@ -189,8 +187,8 @@ ToastKnobsArgs _fixedKnobs({
   focusShortcuts: _focusShortcuts.first,
   focusShortcutHint: _shortcutHints.first,
   message: _messages.first,
-  action: action ?? _actions.first,
-  kind: kind,
+  action: _actions.first,
+  kind: FeedbackState.info,
   placement: _placements.first,
   customStyle: widgetStylePresets.first,
 );
@@ -290,6 +288,227 @@ Widget _variantsGrid() => CallbackReport(
   ),
 );
 
+const _foodScenario = 'Food delivery: rider is arriving';
+const _bankScenario = 'Banking: transfer failed, retry';
+const _chatScenario = 'Chat: message sent while offline';
+
+/// The text of the notice each Example scenario shows over its screen.
+const toastExampleNotices = {
+  _foodScenario: SampleText(
+    th: 'ไรเดอร์สมชายใกล้ถึงแล้ว อีก 3 นาที',
+    en: 'Rider Somchai is almost there, 3 minutes away',
+  ),
+  _bankScenario: SampleText(
+    th: 'โอนเงิน ฿1,250 ไม่สำเร็จ',
+    en: 'The ฿1,250 transfer did not go through',
+  ),
+  _chatScenario: SampleText(
+    th: 'ข้อความจะถูกส่งเมื่อกลับมาออนไลน์',
+    en: 'Your message sends when you are back online',
+  ),
+};
+
+const _callRider = SampleText(th: 'โทรหาไรเดอร์', en: 'Call rider');
+const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
+
+const _shopName = SampleText(
+  th: 'ร้านข้าวมันไก่ป้าแดง',
+  en: 'Pa Daeng Chicken Rice',
+);
+const _orderEta = SampleText(th: 'ถึงเวลา 14:30', en: 'Arrives at 14:30');
+const _riderName = SampleText(th: 'ไรเดอร์สมชาย', en: 'Rider Somchai');
+const _mapPart = 'order map';
+
+const _transferTitle = SampleText(th: 'ตรวจสอบการโอน', en: 'Review transfer');
+const _transferAmount = SampleText(th: '฿1,250', en: '฿1,250');
+const _recipient = SampleText(th: 'ถึง คุณสมศรี ใจดี', en: 'To Somsri Jaidee');
+const _transferTime = SampleText(th: 'วันนี้ 14:30', en: 'Today 14:30');
+
+const _chatName = SampleText(th: 'พี่แดง', en: 'Daeng');
+const _chatMessages = [
+  SampleText(th: 'ถึงร้านกี่โมงคะ', en: 'What time do you get to the shop?'),
+  SampleText(th: 'ประมาณ 14:30 ครับ', en: 'Around 14:30'),
+  SampleText(th: 'โอเคค่ะ รอนะคะ', en: 'Okay, I will wait'),
+];
+
+/// The label of the action that shows a scene's notice again.
+const toastShowAgain = SampleText(th: 'แสดงอีกครั้ง', en: 'Show again');
+
+/// Shows its notice after the first frame, so the notice shows without a
+/// tap, again in the new language after the toolbar language switches, and
+/// again on a tap of the `Show again` action under [child], so the scene
+/// keeps its component after the notice closes itself.
+class _ReplayableNotice extends StatefulWidget {
+  const _ReplayableNotice({
+    required this.message,
+    required this.kind,
+    this.action,
+    required this.child,
+  });
+
+  final SampleText message;
+  final FeedbackState kind;
+  final SampleText? action;
+  final Widget child;
+
+  @override
+  State<_ReplayableNotice> createState() => _ReplayableNoticeState();
+}
+
+class _ReplayableNoticeState extends State<_ReplayableNotice> {
+  Locale? _shownIn;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context);
+    if (locale == _shownIn) return;
+    _shownIn = locale;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _show();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      widget.child,
+      StratumInkWell(
+        onTap: _show,
+        semantics: SemanticsProperties(
+          button: true,
+          label: toastShowAgain.of(context),
+        ),
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: EdgeInsets.all(context.theme.space.md),
+            child: Text(
+              toastShowAgain.of(context),
+              style: TextStyle(color: context.theme.color.text.color.brand),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// Closes the notice on show, if any, and shows it in the current language.
+  void _show() {
+    final action = widget.action;
+    context
+      ..dismissAllToasts()
+      ..showToast(
+        message: widget.message.of(context),
+        kind: widget.kind,
+        action: action == null
+            ? null
+            : StratumToastAction(
+                label: action.of(context),
+                onPressed: reportCallback(context, 'onPressed'),
+              ),
+      );
+  }
+}
+
+/// One root host over [screen], which shows the scenario's notice of kind
+/// [kind] on open, with an action labelled [action] when set.
+Widget _screenWithNotice({
+  required String scenario,
+  required FeedbackState kind,
+  SampleText? action,
+  required Widget screen,
+}) => StratumToastHost(
+  child: _ReplayableNotice(
+    message: toastExampleNotices[scenario]!,
+    kind: kind,
+    action: action,
+    child: screen,
+  ),
+);
+
+Widget _foodScene(BuildContext context) => _screenWithNotice(
+  scenario: _foodScenario,
+  kind: FeedbackState.info,
+  action: _callRider,
+  screen: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.md,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        const StratumSlot(name: _mapPart, height: 160),
+        Text(_shopName.of(context)),
+        RowLayout(
+          gap: context.theme.space.sm,
+          children: [
+            const Icon(StratumIcons.motorcycle),
+            Flexible(
+              child: ColumnLayout(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_riderName.of(context)),
+                  Text(_orderEta.of(context)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ),
+);
+
+Widget _bankScene(BuildContext context) => _screenWithNotice(
+  scenario: _bankScenario,
+  kind: FeedbackState.negative,
+  action: _retry,
+  screen: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        Text(_transferTitle.of(context)),
+        Text(_transferAmount.of(context)),
+        Text(_recipient.of(context)),
+        Text(_transferTime.of(context)),
+      ],
+    ),
+  ),
+);
+
+Widget _chatScene(BuildContext context) => _screenWithNotice(
+  scenario: _chatScenario,
+  kind: FeedbackState.warning,
+  screen: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        RowLayout(
+          gap: context.theme.space.sm,
+          children: [
+            const Icon(StratumIcons.wifiSlash),
+            Text(_chatName.of(context)),
+          ],
+        ),
+        for (final message in _chatMessages)
+          ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsets.all(context.theme.space.sm),
+              backgroundColor: context.theme.color.background.color.gray,
+            ),
+            child: Text(message.of(context)),
+          ),
+      ],
+    ),
+  ),
+);
+
 final $Playground = _Story(
   args: _knobs(),
   setup: reportingSetup,
@@ -309,8 +528,12 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Error with action')],
-  args: _fixedKnobs(kind: FeedbackState.negative, action: _withAction),
-  setup: reportingSetup,
-  builder: _hostOf,
+  scenarios: [
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

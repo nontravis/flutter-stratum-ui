@@ -15,6 +15,13 @@ final _figma = Uri.parse(
   'Design-System-4-by-Nonthawit?node-id=40000310-9233',
 );
 
+/// Each Example scenario with the Thai text its scene draws once.
+const _exampleScenes = {
+  'Chat: contact list with avatars still to build': 'คุณสมศรี ใจดี',
+  'Real estate: listing with the photo still to build': '฿3,250,000',
+  'Music streaming: player with album art still to build': 'รอยยิ้มในสายฝน',
+};
+
 void main() {
   test('the Slot Playground has one knob per constructor '
       'param', () {
@@ -75,4 +82,22 @@ void main() {
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });
+
+  for (final MapEntry(key: name, value: text) in _exampleScenes.entries) {
+    testWidgets('each Example scenario draws its own scene in '
+        'Thai: $name', (tester) async {
+      await openScenario<StratumSlot>(
+        tester,
+        'Utility/Slot/Example',
+        name,
+        toolbar: const {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

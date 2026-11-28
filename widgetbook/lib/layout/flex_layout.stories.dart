@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -161,14 +163,155 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Direction by window size')],
-  args: _fixedKnobs(),
-  builder: (context, args) => FlexLayout(
-    direction: WindowSizeScope.of(context).index < WindowSize.tablet.index
-        ? Axis.vertical
-        : Axis.horizontal,
-    gap: context.theme.space.sm,
-    children: slotChildren(2),
+const _cartScenario = 'E-commerce: cart items beside the order total';
+const _newsScenario = 'News: article with related stories';
+const _hotelScenario =
+    'Hotel booking: price breakdown beside the cancellation policy';
+
+/// One priced line of a scene: a name and its price.
+class _PriceLine {
+  const _PriceLine(this.name, this.price);
+
+  final SampleText name;
+  final SampleText price;
+}
+
+const _cartLines = [
+  _PriceLine(
+    SampleText(th: 'เสื้อยืดคอกลม', en: 'Crew neck tee'),
+    SampleText(th: '฿890', en: '฿890'),
   ),
+  _PriceLine(
+    SampleText(th: 'ถุงผ้า', en: 'Tote bag'),
+    SampleText(th: '฿350', en: '฿350'),
+  ),
+];
+const _cartTotal = SampleText(th: 'ยอดรวม ฿1,240', en: 'Total ฿1,240');
+
+const _headline = SampleText(
+  th: 'ทีมชาติไทยชนะ 2-1 ในนัดสุดท้าย',
+  en: 'Thailand win 2-1 in the final match',
+);
+const _relatedTitle = SampleText(
+  th: 'ข่าวที่เกี่ยวข้อง',
+  en: 'Related stories',
+);
+const _relatedStories = [
+  SampleText(th: 'โค้ชเผยแผนเกมรับ', en: 'Coach explains the defence'),
+  SampleText(th: 'แฟนบอลเต็มสนาม', en: 'Fans fill the stadium'),
+];
+
+const _roomLines = [
+  _PriceLine(
+    SampleText(th: 'ค่าห้อง 2 คืน', en: 'Room, 2 nights'),
+    SampleText(th: '฿3,600', en: '฿3,600'),
+  ),
+  _PriceLine(
+    SampleText(th: 'ภาษีและค่าบริการ', en: 'Tax and service'),
+    SampleText(th: '฿540', en: '฿540'),
+  ),
+];
+const _policyTitle = SampleText(
+  th: 'นโยบายการยกเลิก',
+  en: 'Cancellation policy',
+);
+const _policyText = SampleText(
+  th: 'ยกเลิกฟรีก่อน 12:00 ของวันเข้าพัก',
+  en: 'Free cancellation before 12:00 on check-in day',
+);
+
+/// Panels sit side by side from the tablet window size up, and stack below.
+Axis _axisOf(BuildContext context) =>
+    WindowSizeScope.of(context).index < WindowSize.tablet.index
+    ? Axis.vertical
+    : Axis.horizontal;
+
+/// One priced line: the name at the start, the price at the end.
+Widget _priceLine(BuildContext context, _PriceLine line) => RowLayout(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  gap: context.theme.space.sm,
+  children: [
+    Flexible(child: Text(line.name.of(context))),
+    Text(line.price.of(context)),
+  ],
+);
+
+/// A bordered panel: side by side it takes its [flex] share of the width;
+/// stacked it takes its content's height, so its text never runs past a
+/// share of the window height.
+Widget _panel(BuildContext context, List<Widget> children, {int flex = 1}) {
+  final panel = ContainerLayout(
+    style: WidgetStyle(
+      padding: EdgeInsets.all(context.theme.space.sm),
+      borderRadius: BorderRadius.circular(context.theme.radius.lg),
+      backgroundColor: context.theme.color.background.color.gray,
+    ),
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: children,
+    ),
+  );
+  return _axisOf(context) == Axis.horizontal
+      ? Flexible(flex: flex, child: panel)
+      : panel;
+}
+
+Widget _cartScene(BuildContext context) => FlexLayout(
+  direction: _axisOf(context),
+  gap: context.theme.space.md,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    _panel(context, [
+      for (final line in _cartLines) _priceLine(context, line),
+    ], flex: 2),
+    _panel(context, [
+      Text(_cartTotal.of(context)),
+      const StratumSlot(name: 'promo code'),
+    ]),
+  ],
+);
+
+Widget _newsScene(BuildContext context) => FlexLayout(
+  direction: _axisOf(context),
+  gap: context.theme.space.md,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    _panel(context, [
+      const StratumSlot(name: 'article photo', height: 80),
+      Text(_headline.of(context)),
+    ], flex: 2),
+    _panel(context, [
+      Text(_relatedTitle.of(context)),
+      for (final story in _relatedStories) Text(story.of(context)),
+    ]),
+  ],
+);
+
+Widget _hotelScene(BuildContext context) => FlexLayout(
+  direction: _axisOf(context),
+  gap: context.theme.space.md,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    _panel(context, [for (final line in _roomLines) _priceLine(context, line)]),
+    _panel(context, [
+      Text(_policyTitle.of(context)),
+      Text(_policyText.of(context)),
+      const StratumSlot(name: 'cancellation timeline', height: 40),
+    ]),
+  ],
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _cartScenario, scene: _cartScene),
+    ExampleScenario(name: _newsScenario, scene: _newsScene),
+    ExampleScenario(name: _hotelScenario, scene: _hotelScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

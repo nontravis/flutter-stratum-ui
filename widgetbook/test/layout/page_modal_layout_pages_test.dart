@@ -24,6 +24,7 @@ class _Page {
     required this.slots,
     required this.knobChange,
     required this.expectChanged,
+    required this.exampleScenes,
   });
 
   final String name;
@@ -45,6 +46,16 @@ class _Page {
   /// Expects the built layout to carry the [knobChange] value, so a deleted
   /// knob line in the Playground fails here.
   final void Function(WidgetTester tester) expectChanged;
+
+  /// Each Example scenario name and a Thai text only that scene shows.
+  final Map<String, String> exampleScenes;
+
+  /// Opens [scenario] of this page's Example story on desktop in Thai;
+  /// `openLayoutScenario` matches its type exactly, so it names the layout.
+  Future<void> openExample(WidgetTester tester, String scenario) =>
+      type == PageLayout
+      ? openLayoutScenario<PageLayout>(tester, component, scenario)
+      : openLayoutScenario<ModalLayout>(tester, component, scenario);
 
   String get playground => 'Layout/$name/Playground';
 
@@ -114,6 +125,11 @@ final _pages = <_Page>[
           .map((layout) => layout.resizeToAvoidKeyboard),
       contains(false),
     ),
+    exampleScenes: const {
+      'Food delivery: checkout with the pay bar': 'รวมทั้งหมด ฿140',
+      'Chat: conversation with the message composer': 'ออเดอร์พร้อมรับแล้วค่ะ',
+      'Banking: home with bottom navigation': 'ยอดเงินคงเหลือ ฿48,250',
+    },
   ),
   _Page(
     name: 'ModalLayout',
@@ -140,6 +156,12 @@ final _pages = <_Page>[
       _layoutsAbove<ModalLayout>(tester).map((layout) => layout.showClose),
       contains(false),
     ),
+    exampleScenes: const {
+      'E-commerce: confirm removing an item from the cart':
+          'เสื้อยืดผ้าฝ้ายสีครีม',
+      'Ride hailing: choose a ride type': 'พรีเมียม',
+      'Banking: enter the one-time code': 'ส่งรหัสไปที่ 08x-xxx-4521',
+    },
   ),
 ];
 
@@ -248,6 +270,18 @@ void main() {
         }
       });
 
+      testWidgets('each ${p.name} Example scenario draws its own scene in '
+          'Thai', (tester) async {
+        for (final MapEntry(key: name, value: thai)
+            in p.exampleScenes.entries) {
+          await p.openExample(tester, name);
+
+          expect(find.byType(p.type), findsWidgets, reason: name);
+          expect(find.text(thai), findsOneWidget, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+        }
+      });
+
       testWidgets('Accessibility shows no Disabled '
           'frame', (tester) async {
         await p.open(tester, 'Layout/${p.name}/Accessibility');
@@ -331,6 +365,18 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('onClose called'), findsOneWidget);
+    });
+
+    testWidgets('a ride row in the Ride hailing scenario reports onTap '
+        'called', (tester) async {
+      await modalLayout.openExample(tester, 'Ride hailing: choose a ride type');
+      expect(find.text('onTap called'), findsNothing);
+
+      await tester.tap(find.text('พรีเมียม'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('onTap called'), findsOneWidget);
     });
 
     testWidgets('the modal layout rearranges from mobile '

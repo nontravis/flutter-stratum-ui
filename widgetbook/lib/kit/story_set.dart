@@ -39,10 +39,14 @@ const _tileGridPagePaths = {
 bool isTileGridPage(Component component) =>
     _tileGridPagePaths.contains(component.fullPath);
 
+/// The fewest scenarios an Example story holds, and that count in words for
+/// the breach message.
+const _exampleScenarioMinimum = (count: 3, word: 'three');
+
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants (the five recipes on a `Layout` page),
-/// Accessibility, then one Example story that holds at least one local
-/// scenario, and empty for a tile-grid page, which keeps no story set.
+/// Accessibility, then one Example story that holds at least three local
+/// scenarios, and empty for a tile-grid page, which keeps no story set.
 ///
 /// Any other story name is a breach: a further use is a scenario of Example.
 List<String> storySetProblems(Component component) {
@@ -71,9 +75,11 @@ List<String> storySetProblems(Component component) {
     problems.add('$path: stories must read ${fixed.join(', ')} in that order');
   }
   for (final story in component.stories) {
-    if (story.name == StoryNames.example && story.scenarios.isEmpty) {
+    if (story.name == StoryNames.example &&
+        story.scenarios.length < _exampleScenarioMinimum.count) {
       problems.add(
-        '$path: "${StoryNames.example}" needs at least one scenario',
+        '$path: "${StoryNames.example}" needs at least '
+        '${_exampleScenarioMinimum.word} scenarios',
       );
     }
   }

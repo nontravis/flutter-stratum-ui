@@ -21,6 +21,13 @@ final _glyphBox = find.descendant(
   matching: find.byType(ContainerLayout),
 );
 
+/// Each Example scenario with the Thai text its scene draws once.
+const _exampleScenes = {
+  'Banking: choose the account to pay from': 'บัญชีออมทรัพย์ •• 4821',
+  'E-commerce: expand delivery details at checkout': 'รายละเอียดการจัดส่ง',
+  'News: show more replies under a comment': 'ดูการตอบกลับ 4 รายการ',
+};
+
 void main() {
   test('the Caret Playground has one knob per constructor '
       'param', () {
@@ -155,5 +162,79 @@ void main() {
       await openStory<StratumCaret>(tester, 'Utility/Caret/${story.name}');
       expect(tester.takeException(), isNull, reason: story.name);
     }
+  });
+
+  for (final MapEntry(key: name, value: text) in _exampleScenes.entries) {
+    testWidgets('each Example scenario draws its own scene in '
+        'Thai: $name', (tester) async {
+      await openScenario<StratumCaret>(
+        tester,
+        'Utility/Caret/Example',
+        name,
+        toolbar: const {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the checkout header opens the delivery lines and turns its '
+      'caret up', (tester) async {
+    await openScenario<StratumCaret>(
+      tester,
+      'Utility/Caret/Example',
+      'E-commerce: expand delivery details at checkout',
+      toolbar: const {
+        'viewport': {'name': 'mobile'},
+        'locale': {'name': 'th'},
+      },
+    );
+    StratumCaretDirection direction() =>
+        tester.widget<StratumCaret>(find.byType(StratumCaret)).direction;
+    expect(find.text('ภายใน 2 วันทำการ'), findsNothing);
+    expect(direction(), StratumCaretDirection.down);
+
+    await tester.tap(find.text('รายละเอียดการจัดส่ง'));
+    await tester.pump();
+
+    expect(find.text('ภายใน 2 วันทำการ'), findsOneWidget);
+    expect(direction(), StratumCaretDirection.up);
+  });
+
+  testWidgets('the replies row opens four replies and turns its '
+      'caret up', (tester) async {
+    await openScenario<StratumCaret>(
+      tester,
+      'Utility/Caret/Example',
+      'News: show more replies under a comment',
+      toolbar: const {
+        'viewport': {'name': 'mobile'},
+        'locale': {'name': 'th'},
+      },
+    );
+    const replies = [
+      'ขอบคุณที่แบ่งปันครับ',
+      'เห็นด้วยเลย',
+      'หวังว่าจะเร็ว ๆ นี้',
+      'ติดตามอยู่เหมือนกัน',
+    ];
+    for (final reply in replies) {
+      expect(find.text(reply), findsNothing);
+    }
+
+    await tester.tap(find.text('ดูการตอบกลับ 4 รายการ'));
+    await tester.pump();
+
+    for (final reply in replies) {
+      expect(find.text(reply), findsOneWidget, reason: reply);
+    }
+    expect(
+      tester.widget<StratumCaret>(find.byType(StratumCaret)).direction,
+      StratumCaretDirection.up,
+    );
   });
 }

@@ -1,9 +1,13 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -207,20 +211,199 @@ final $Accessibility = _BuilderStory(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _BuilderStory(
-  scenarios: [Scenario(name: 'Photo grid')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    height: 320,
-    child: GridViewLayout.builder(
-      style: stylePreset('Card').build(context),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 140,
-      ),
-      itemCount: 12,
-      itemBuilder: (context, index) =>
-          StratumSlot(name: 'photo ${index + 1}', height: 96),
+const _photoScenario = 'Photo gallery: recent photos';
+const _shopScenario = 'E-commerce: products in a category';
+const _cuisineScenario = 'Food delivery: choose a cuisine';
+
+/// The height every Example scene gives its grid, since a vertical scroll
+/// needs a bounded height.
+const _sceneHeight = 360.0;
+
+const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+/// A scene: [title] over [grid], which takes the rest of the height.
+Widget _titled(BuildContext context, SampleText title, Widget grid) => SizedBox(
+  height: _sceneHeight * sceneTextScale(context),
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      Text(title.of(context), style: _titleStyle),
+      Expanded(child: grid),
+    ],
+  ),
+);
+
+const _photoTitle = SampleText(th: 'ภาพล่าสุด', en: 'Recent photos');
+
+const _photoDates = [
+  SampleText(th: 'วันนี้ 14:30', en: 'Today 14:30'),
+  SampleText(th: 'วันนี้ 09:12', en: 'Today 09:12'),
+  SampleText(th: 'เมื่อวาน 18:45', en: 'Yesterday 18:45'),
+  SampleText(th: 'เมื่อวาน 12:03', en: 'Yesterday 12:03'),
+  SampleText(th: '24 พ.ย. 16:20', en: '24 Nov 16:20'),
+  SampleText(th: '24 พ.ย. 08:55', en: '24 Nov 08:55'),
+  SampleText(th: '22 พ.ย. 19:40', en: '22 Nov 19:40'),
+  SampleText(th: '22 พ.ย. 11:15', en: '22 Nov 11:15'),
+];
+
+Widget _photoScene(BuildContext context) => _titled(
+  context,
+  _photoTitle,
+  GridViewLayout.builder(
+    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 150,
+      mainAxisExtent: 180 * sceneTextScale(context),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+    ),
+    itemCount: _photoDates.length,
+    itemBuilder: (context, index) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        const StratumSlot(name: 'photo', height: 88),
+        Text(_photoDates[index].of(context)),
+      ],
     ),
   ),
+);
+
+const _shopTitle = SampleText(th: 'เสื้อผ้าผู้ชาย', en: 'Menswear');
+
+class _Product {
+  const _Product({required this.name, required this.price});
+
+  final SampleText name;
+  final SampleText price;
+}
+
+const _products = [
+  _Product(
+    name: SampleText(th: 'เสื้อยืดคอกลม', en: 'Crew-neck T-shirt'),
+    price: SampleText(th: '฿250', en: '฿250'),
+  ),
+  _Product(
+    name: SampleText(th: 'กางเกงยีนส์ขายาว', en: 'Slim jeans'),
+    price: SampleText(th: '฿1,250', en: '฿1,250'),
+  ),
+  _Product(
+    name: SampleText(th: 'รองเท้าผ้าใบ', en: 'Canvas sneakers'),
+    price: SampleText(th: '฿990', en: '฿990'),
+  ),
+  _Product(
+    name: SampleText(th: 'กระเป๋าผ้าสะพาย', en: 'Canvas tote bag'),
+    price: SampleText(th: '฿390', en: '฿390'),
+  ),
+  _Product(
+    name: SampleText(th: 'หมวกแก๊ป', en: 'Baseball cap'),
+    price: SampleText(th: '฿320', en: '฿320'),
+  ),
+  _Product(
+    name: SampleText(th: 'ถุงเท้า 3 คู่', en: 'Socks, 3 pairs'),
+    price: SampleText(th: '฿150', en: '฿150'),
+  ),
+];
+
+Widget _shopScene(BuildContext context) => _titled(
+  context,
+  _shopTitle,
+  GridViewLayout.builder(
+    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 170,
+      mainAxisExtent: 208 * sceneTextScale(context),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+    ),
+    itemCount: _products.length,
+    itemBuilder: (context, index) {
+      final product = _products[index];
+      return ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        children: [
+          const StratumSlot(name: 'product photo', height: 88),
+          Text(product.name.of(context), maxLines: 2),
+          Text(product.price.of(context), style: _titleStyle),
+        ],
+      );
+    },
+  ),
+);
+
+const _cuisineTitle = SampleText(
+  th: 'วันนี้กินอะไรดี',
+  en: 'What to eat today',
+);
+
+class _Cuisine {
+  const _Cuisine({required this.name, required this.shops});
+
+  final SampleText name;
+  final SampleText shops;
+}
+
+const _cuisines = [
+  _Cuisine(
+    name: SampleText(th: 'อาหารไทย', en: 'Thai'),
+    shops: SampleText(th: '48 ร้าน', en: '48 shops'),
+  ),
+  _Cuisine(
+    name: SampleText(th: 'อาหารญี่ปุ่น', en: 'Japanese'),
+    shops: SampleText(th: '31 ร้าน', en: '31 shops'),
+  ),
+  _Cuisine(
+    name: SampleText(th: 'อาหารอิตาเลียน', en: 'Italian'),
+    shops: SampleText(th: '17 ร้าน', en: '17 shops'),
+  ),
+  _Cuisine(
+    name: SampleText(th: 'อาหารเกาหลี', en: 'Korean'),
+    shops: SampleText(th: '24 ร้าน', en: '24 shops'),
+  ),
+];
+
+Widget _cuisineTile(BuildContext context, _Cuisine cuisine) => StratumInkWell(
+  onTap: reportCallback(context, 'onTap'),
+  child: ContainerLayout(
+    style: WidgetStyle(
+      padding: EdgeInsets.all(context.theme.space.md),
+      backgroundColor: context.theme.color.background.color.gray,
+    ),
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        const Icon(StratumIcons.forkKnife),
+        Text(cuisine.name.of(context), style: _titleStyle),
+        Text(cuisine.shops.of(context)),
+      ],
+    ),
+  ),
+);
+
+Widget _cuisineScene(BuildContext context) => _titled(
+  context,
+  _cuisineTitle,
+  GridViewLayout.builder(
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      mainAxisExtent: 136 * sceneTextScale(context),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+    ),
+    itemCount: _cuisines.length,
+    itemBuilder: (context, index) => _cuisineTile(context, _cuisines[index]),
+  ),
+);
+
+final $Example = _BuilderStory(
+  scenarios: [
+    ExampleScenario(name: _photoScenario, scene: _photoScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _cuisineScenario, scene: _cuisineScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

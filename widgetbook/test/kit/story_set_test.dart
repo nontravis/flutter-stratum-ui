@@ -21,13 +21,13 @@ class _Story extends Story<SizedBox, _StoryArgs> {
       );
 }
 
-/// A page of stories named [names]; the Example story holds one scenario
-/// unless [exampleScenarios] is false.
+/// A page of stories named [names]; the Example story holds
+/// [exampleScenarios] scenarios.
 Component _page(
   List<String> names, {
   String path = 'Display',
   String name = 'Stub',
-  bool exampleScenarios = true,
+  int exampleScenarios = 3,
 }) => Component(
   name: name,
   path: path,
@@ -36,8 +36,9 @@ Component _page(
       _Story(
         name: name,
         scenarios: [
-          if (exampleScenarios && name == StoryNames.example)
-            Scenario(name: 'A use'),
+          if (name == StoryNames.example)
+            for (var i = 1; i <= exampleScenarios; i++)
+              Scenario(name: 'Use $i'),
         ],
       ),
   ],
@@ -164,16 +165,28 @@ void main() {
     ]);
   });
 
-  test('an Example with no local scenario fails', () {
+  for (final count in [0, 2]) {
+    test('an Example with $count scenarios fails', () {
+      final page = _page([
+        StoryNames.playground,
+        StoryNames.variants,
+        ..._tail,
+      ], exampleScenarios: count);
+
+      expect(storySetProblems(page), [
+        contains('"Example" needs at least three scenarios'),
+      ]);
+    });
+  }
+
+  test('an Example with three scenarios passes', () {
     final page = _page([
       StoryNames.playground,
       StoryNames.variants,
       ..._tail,
-    ], exampleScenarios: false);
+    ], exampleScenarios: 3);
 
-    expect(storySetProblems(page), [
-      contains('"Example" needs at least one scenario'),
-    ]);
+    expect(storySetProblems(page), isEmpty);
   });
 
   test('a Layout page carries Recipes in the Variants '

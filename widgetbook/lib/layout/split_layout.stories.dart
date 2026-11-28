@@ -3,8 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -216,17 +218,94 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _emailScenario = 'Email: inbox beside the open message';
+const _videoScenario = 'Video streaming: player beside the live chat';
+const _estateScenario = 'Real estate: map beside the listings';
+
+const _emailSubject = SampleText(
+  th: 'ใบเสนอราคางานออกแบบ',
+  en: 'Design work quotation',
+);
+const _emailSender = SampleText(
+  th: 'จาก ร้านสตูดิโอใบไม้ 13:05',
+  en: 'From Baimai Studio 13:05',
+);
+const _emailBody = SampleText(
+  th: 'ส่งใบเสนอราคา ฿18,000 ตามที่คุยกันไว้',
+  en: 'Here is the ฿18,000 quotation we discussed',
+);
+
+const _chatLines = [
+  SampleText(th: 'สมชาย: ไลฟ์วันนี้สนุกมาก', en: 'Somchai: Today is great'),
+  SampleText(
+    th: 'มะลิ: ขอสูตรน้ำจิ้มหน่อยค่ะ',
+    en: 'Mali: Can I have the sauce recipe?',
+  ),
+];
+
+const _listings = [
+  SampleText(th: 'คอนโดอารีย์ ฿4.5M', en: 'Ari condo ฿4.5M'),
+  SampleText(th: 'ทาวน์โฮมลาดพร้าว ฿3.2M', en: 'Lat Phrao townhome ฿3.2M'),
+];
+
+/// [panes] on a bounded height, the size a split needs, taller as the text
+/// grows.
+Widget _splitScene(BuildContext context, List<SplitPane> panes) => SizedBox(
+  height: _height * sceneTextScale(context),
+  child: SplitLayout(panes: panes),
+);
+
+/// A pane of text that scrolls when a narrow pane wraps it past its height.
+Widget _textPane(BuildContext context, List<Widget> children) => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
+  children: children,
+);
+
+Widget _emailScene(BuildContext context) => _splitScene(context, [
+  const SplitPane(
+    size: 160,
+    min: 120,
+    child: StratumSlot(name: 'message list'),
+  ),
+  SplitPane(
+    child: _textPane(context, [
+      Text(_emailSubject.of(context)),
+      Text(_emailSender.of(context)),
+      Text(_emailBody.of(context)),
+    ]),
+  ),
+]);
+
+Widget _videoScene(BuildContext context) => _splitScene(context, [
+  const SplitPane(flex: 2, child: StratumSlot(name: 'live player')),
+  SplitPane(
+    min: 160,
+    child: _textPane(context, [
+      for (final line in _chatLines) Text(line.of(context)),
+    ]),
+  ),
+]);
+
+Widget _estateScene(BuildContext context) => _splitScene(context, [
+  const SplitPane(flex: 2, child: StratumSlot(name: 'map')),
+  SplitPane(
+    min: 160,
+    child: _textPane(context, [
+      for (final listing in _listings) Text(listing.of(context)),
+    ]),
+  ),
+]);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'List beside detail')],
+  scenarios: [
+    ExampleScenario(name: _emailScenario, scene: _emailScene),
+    ExampleScenario(name: _videoScenario, scene: _videoScene),
+    ExampleScenario(name: _estateScenario, scene: _estateScene),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => const SizedBox(
-    height: _height,
-    child: SplitLayout(
-      panes: [
-        SplitPane(size: 160, min: 120, child: StratumSlot(name: 'list')),
-        SplitPane(child: StratumSlot(name: 'detail')),
-      ],
-    ),
-  ),
+  setup: exampleSetup,
 );

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
+import 'package:stratum_ui_widgetbook/layout/column_layout.stories.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -59,6 +61,37 @@ List<Component> _catalog({required bool useRootNavigator}) => [
   ),
 ];
 
+/// Story args of [_PlainExampleStory].
+class _NoSceneArgs extends StoryArgs<Widget> {
+  const _NoSceneArgs();
+
+  @override
+  List<Arg?> get list => const [];
+}
+
+/// An Example story whose one scene is a bare text: no layout of its own.
+class _PlainExampleStory extends Story<Widget, _NoSceneArgs> {
+  _PlainExampleStory()
+    : super(
+        name: 'Example',
+        args: const _NoSceneArgs(),
+        setup: exampleSetup,
+        builder: (_, _) => const SizedBox.shrink(),
+        scenarios: [
+          ExampleScenario(
+            name: _plainScenario,
+            scene: (_) => const Text('plain'),
+          ),
+        ],
+      );
+}
+
+const _plainScenario = 'Chat: a plain line';
+
+List<Component> _plainCatalog() => [
+  Component(name: 'Plain', path: 'Foundation', stories: [_PlainExampleStory()]),
+];
+
 NavigatorState _root(WidgetTester tester) =>
     Navigator.of(tester.element(find.byType(_Opener)), rootNavigator: true);
 
@@ -113,6 +146,43 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('openScenario fails on a scenario the story does '
+      'not have', (tester) async {
+    await expectLater(
+      openScenario<StratumPlaceholderPage>(
+        tester,
+        '${CatalogSection.feedback.label}/Placeholder page/Example',
+        'Nope',
+      ),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('openLayoutScenario opens a layout page\'s Example '
+      'scenario and finds its widget', (tester) async {
+    await openLayoutScenario<ColumnLayout>(
+      tester,
+      ColumnLayoutComponent,
+      'Banking: transfer receipt',
+    );
+
+    expect(find.byType(ColumnLayout), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('openScenario fails when the widget shows only outside the '
+      'scene, in the frame around it', (tester) async {
+    await expectLater(
+      openScenario<ColumnLayout>(
+        tester,
+        'Foundation/Plain/Example',
+        _plainScenario,
+        catalog: _plainCatalog(),
+      ),
+      throwsA(isA<TestFailure>()),
+    );
   });
 
   testWidgets('a story that opens a dialog on the root '

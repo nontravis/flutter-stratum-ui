@@ -6,6 +6,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -320,37 +321,176 @@ final $Accessibility = _BuilderStory(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _BuilderStory(
-  scenarios: [Scenario(name: 'Reorderable settings')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) =>
-      const SizedBox(height: 240, child: _ReorderableSettings()),
-);
+const _queueScenario = 'Music streaming: reorder the play queue';
+const _tripScenario = 'Travel: reorder the stops on a trip';
+const _topicsScenario = 'News: reorder followed topics';
 
-/// The Example's list: it holds the item order and applies each drop in
-/// `onReorderItem` with `insert(to, removeAt(from))`, so a dropped item stays
-/// where it lands.
-class _ReorderableSettings extends StatefulWidget {
-  const _ReorderableSettings();
+const _sceneHeight = 360.0;
+
+const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+/// A reorderable list under [title] whose rows come from [itemBuilder], given
+/// each item and its row index. It holds the item order and applies each
+/// drop in `onReorderItem` with `insert(to, removeAt(from))`, so a dropped
+/// item stays where it lands.
+class _ReorderableScene<T extends Object> extends StatefulWidget {
+  const _ReorderableScene({
+    required this.title,
+    required this.items,
+    required this.itemBuilder,
+  });
+
+  final SampleText title;
+  final List<T> items;
+  final Widget Function(BuildContext context, T item, int index) itemBuilder;
 
   @override
-  State<_ReorderableSettings> createState() => _ReorderableSettingsState();
+  State<_ReorderableScene<T>> createState() => _ReorderableSceneState<T>();
 }
 
-class _ReorderableSettingsState extends State<_ReorderableSettings> {
-  final _order = [for (var i = 1; i <= 6; i++) i];
+class _ReorderableSceneState<T extends Object>
+    extends State<_ReorderableScene<T>> {
+  late final List<T> _order = [...widget.items];
 
   void _move(int from, int to) =>
       setState(() => _order.insert(to, _order.removeAt(from)));
 
   @override
-  Widget build(BuildContext context) => ReorderableListViewLayout.builder(
-    itemCount: _order.length,
-    itemBuilder: (context, index) => StratumSlot(
-      key: ValueKey('item ${_order[index]}'),
-      name: 'item ${_order[index]}',
+  Widget build(BuildContext context) => SizedBox(
+    height: _sceneHeight,
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        Text(widget.title.of(context), style: _titleStyle),
+        Expanded(
+          child: ReorderableListViewLayout.builder(
+            itemCount: _order.length,
+            itemBuilder: (context, index) => ContainerLayout(
+              key: ValueKey(_order[index]),
+              style: WidgetStyle(
+                padding: EdgeInsets.symmetric(vertical: context.theme.space.sm),
+              ),
+              child: RowLayout(
+                gap: context.theme.space.md,
+                children: [
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(StratumIcons.dotsSixVertical),
+                  ),
+                  Flexible(
+                    child: widget.itemBuilder(context, _order[index], index),
+                  ),
+                ],
+              ),
+            ),
+            onReorderItem: _move,
+          ),
+        ),
+      ],
     ),
-    onReorderItem: _move,
   );
 }
+
+/// A two-line row: [title] over [detail].
+Widget _twoLines(BuildContext context, SampleText title, SampleText detail) =>
+    ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title.of(context), style: _titleStyle),
+        Text(detail.of(context)),
+      ],
+    );
+
+const _queueTitle = SampleText(th: 'คิวเพลงถัดไป', en: 'Up next');
+
+class _Track {
+  const _Track({required this.title, required this.artist});
+
+  final SampleText title;
+  final SampleText artist;
+}
+
+const _tracks = [
+  _Track(
+    title: SampleText(th: 'Midnight Train', en: 'Midnight Train'),
+    artist: SampleText(th: 'วงลมหนาว', en: 'Cool Wind Band'),
+  ),
+  _Track(
+    title: SampleText(th: 'Golden Hour', en: 'Golden Hour'),
+    artist: SampleText(th: 'นางสาวมะลิ', en: 'Mali'),
+  ),
+  _Track(
+    title: SampleText(th: 'Riverside', en: 'Riverside'),
+    artist: SampleText(th: 'วงลมหนาว', en: 'Cool Wind Band'),
+  ),
+  _Track(
+    title: SampleText(th: 'Neon Rain', en: 'Neon Rain'),
+    artist: SampleText(th: 'ดีเจเมฆ', en: 'DJ Mek'),
+  ),
+  _Track(
+    title: SampleText(th: 'Slow Dance', en: 'Slow Dance'),
+    artist: SampleText(th: 'นางสาวมะลิ', en: 'Mali'),
+  ),
+];
+
+Widget _queueScene(BuildContext context) => _ReorderableScene<_Track>(
+  title: _queueTitle,
+  items: _tracks,
+  itemBuilder: (context, track, _) =>
+      _twoLines(context, track.title, track.artist),
+);
+
+const _tripTitle = SampleText(
+  th: 'ทริปภาคกลาง 3 วัน',
+  en: '3-day central trip',
+);
+
+const _stops = [
+  SampleText(th: 'กรุงเทพฯ', en: 'Bangkok'),
+  SampleText(th: 'อยุธยา', en: 'Ayutthaya'),
+  SampleText(th: 'ลพบุรี', en: 'Lopburi'),
+];
+
+/// The day of the trip a stop at row [index] falls on: the rows read in
+/// visiting order, so a drag renumbers them.
+SampleText _dayOf(int index) =>
+    SampleText(th: 'วันที่ ${index + 1}', en: 'Day ${index + 1}');
+
+Widget _tripScene(BuildContext context) => _ReorderableScene<SampleText>(
+  title: _tripTitle,
+  items: _stops,
+  itemBuilder: (context, place, index) =>
+      _twoLines(context, place, _dayOf(index)),
+);
+
+const _topicsTitle = SampleText(
+  th: 'หัวข้อข่าวที่ติดตาม',
+  en: 'Followed topics',
+);
+
+const _topics = [
+  SampleText(th: 'เศรษฐกิจ', en: 'Economy'),
+  SampleText(th: 'กีฬา', en: 'Sport'),
+  SampleText(th: 'เทคโนโลยี', en: 'Tech'),
+  SampleText(th: 'สภาพอากาศ', en: 'Weather'),
+];
+
+Widget _topicsScene(BuildContext context) => _ReorderableScene<SampleText>(
+  title: _topicsTitle,
+  items: _topics,
+  itemBuilder: (context, topic, _) => Text(topic.of(context)),
+);
+
+final $Example = _BuilderStory(
+  scenarios: [
+    ExampleScenario(name: _queueScenario, scene: _queueScene),
+    ExampleScenario(name: _tripScenario, scene: _tripScene),
+    ExampleScenario(name: _topicsScenario, scene: _topicsScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

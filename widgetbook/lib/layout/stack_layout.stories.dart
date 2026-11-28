@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -149,13 +151,106 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Badge over avatar')],
-  args: _fixedKnobs(),
-  builder: (context, args) => const StackLayout(
-    children: [
-      StratumSlot(name: 'avatar', width: 64, height: 64),
-      PositionedDirectional(top: 0, end: 0, child: StratumSlot(name: 'badge')),
-    ],
+const _socialScenario = 'Social media: unread count on a profile photo';
+const _videoScenario = 'Video streaming: duration over a thumbnail';
+const _estateScenario = 'Real estate: price tag over a listing photo';
+
+const _profileName = SampleText(th: 'สมศรี ใจดี', en: 'Somsri Jaidee');
+const _unreadCount = SampleText(th: '12', en: '12');
+const _videoTitle = SampleText(
+  th: 'สอนทำข้าวมันไก่ใน 15 นาที',
+  en: 'Chicken rice in 15 minutes',
+);
+const _videoDuration = SampleText(th: '12:45', en: '12:45');
+const _listingTitle = SampleText(
+  th: 'คอนโดใกล้รถไฟฟ้า 2 ห้องนอน',
+  en: 'Two-bedroom condo near the skytrain',
+);
+const _listingPrice = SampleText(th: '฿4.5M', en: '฿4.5M');
+
+/// A small rounded label drawn over a corner of a photo.
+Widget _overlayLabel(BuildContext context, String text) => ContainerLayout(
+  style: WidgetStyle(
+    padding: EdgeInsets.all(context.theme.space.xs),
+    borderRadius: BorderRadius.circular(context.theme.radius.lg),
+    backgroundColor: context.theme.color.background.color.gray,
   ),
+  child: Text(text),
+);
+
+/// A profile photo with its unread count pinned to the top corner.
+Widget _socialScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    StackLayout(
+      clipBehavior: Clip.none,
+      children: [
+        const StratumSlot(name: 'profile photo', width: 64, height: 64),
+        PositionedDirectional(
+          top: -8,
+          end: -8,
+          child: _overlayLabel(context, _unreadCount.of(context)),
+        ),
+      ],
+    ),
+    Text(_profileName.of(context)),
+  ],
+);
+
+/// A thumbnail with the play icon centered and the duration at its corner.
+Widget _videoScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    StackLayout(
+      children: [
+        const StratumSlot(name: 'thumbnail', width: 240, height: 135),
+        const Positioned.fill(
+          child: Center(child: Icon(StratumIcons.playCircle)),
+        ),
+        PositionedDirectional(
+          bottom: 8,
+          end: 8,
+          child: _overlayLabel(context, _videoDuration.of(context)),
+        ),
+      ],
+    ),
+    Text(_videoTitle.of(context)),
+  ],
+);
+
+/// A listing photo with its price tag at the top start corner.
+Widget _estateScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    StackLayout(
+      children: [
+        const StratumSlot(name: 'listing photo', width: 260, height: 160),
+        PositionedDirectional(
+          top: 8,
+          start: 8,
+          child: _overlayLabel(context, _listingPrice.of(context)),
+        ),
+      ],
+    ),
+    Text(_listingTitle.of(context)),
+  ],
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _socialScenario, scene: _socialScene),
+    ExampleScenario(name: _videoScenario, scene: _videoScene),
+    ExampleScenario(name: _estateScenario, scene: _estateScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

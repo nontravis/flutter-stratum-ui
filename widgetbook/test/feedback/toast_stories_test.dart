@@ -31,11 +31,39 @@ Future<void> _showToast(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Pumps the frames a notice shown by a frame callback takes to land and
+/// animate in: the host adds it one frame later, and it draws a frame after.
+Future<void> _pumpNoticeIn(WidgetTester tester) async {
+  for (var frame = 0; frame < 5; frame++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 /// Closes the story so the open notice's close timer goes with it.
 Future<void> _closeStory(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 10));
 }
+
+/// What an Example scenario draws besides its notice, in Thai.
+class _SceneTexts {
+  const _SceneTexts({required this.screen, this.action});
+
+  final String screen;
+  final String? action;
+}
+
+const _sceneTexts = {
+  'Food delivery: rider is arriving': _SceneTexts(
+    screen: 'ไรเดอร์สมชาย',
+    action: 'โทรหาไรเดอร์',
+  ),
+  'Banking: transfer failed, retry': _SceneTexts(
+    screen: '฿1,250',
+    action: 'ลองอีกครั้ง',
+  ),
+  'Chat: message sent while offline': _SceneTexts(screen: 'พี่แดง'),
+};
 
 void main() {
   test('one knob per host param and showToast param', () {
@@ -217,6 +245,88 @@ void main() {
     await _closeStory(tester);
   });
 
+  for (final MapEntry(key: name, value: text) in toastExampleNotices.entries) {
+    testWidgets('the Example scenario "$name" shows its notice over its own '
+        'screen in Thai', (tester) async {
+      await openScenario<StratumToastHost>(
+        tester,
+        '$_page/Example',
+        name,
+        toolbar: {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text(text.th), findsOneWidget);
+      final drawn = _sceneTexts[name]!;
+      expect(find.text(drawn.screen), findsOneWidget);
+      if (drawn.action case final action?) {
+        expect(find.text(action), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await _closeStory(tester);
+    });
+  }
+
+  group('the Example notice', () {
+    const scenario = 'Food delivery: rider is arriving';
+    final notice = toastExampleNotices[scenario]!;
+
+    Future<void> openFood(WidgetTester tester) async {
+      await openScenario<StratumToastHost>(
+        tester,
+        '$_page/Example',
+        scenario,
+        toolbar: {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('switches to the toolbar language the Developer picks', (
+      tester,
+    ) async {
+      await openFood(tester);
+      expect(find.text(notice.th), findsOneWidget);
+
+      WidgetbookState.of(tester.element(find.text(notice.th))).updateQueryField(
+        groupName: 'locale',
+        fieldName: 'name',
+        fieldValue: 'en',
+      );
+      await _pumpNoticeIn(tester);
+
+      expect(find.text(notice.en), findsOneWidget);
+      expect(find.text(notice.th), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _closeStory(tester);
+    });
+
+    testWidgets('comes back on the Show again action after it closes '
+        'itself', (tester) async {
+      await openFood(tester);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(notice.th), findsNothing);
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(find.text(toastShowAgain.th)),
+        isSemantics(isButton: true, label: toastShowAgain.th),
+      );
+      semantics.dispose();
+
+      await tester.tap(find.text(toastShowAgain.th));
+      await _pumpNoticeIn(tester);
+
+      expect(find.text(notice.th), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _closeStory(tester);
+    });
+  });
+
   testWidgets('every Toast story opens without an error', (tester) async {
     expect(StratumToastHostComponent.stories, isNotEmpty);
 
@@ -229,6 +339,7 @@ void main() {
       }
       expect(tester.takeException(), isNull, reason: story.name);
     }
+    await _closeStory(tester);
   });
 
   testWidgets('the Toast Variants paint all eight notices, '

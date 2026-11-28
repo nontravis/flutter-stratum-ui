@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -181,18 +183,148 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _hotelScenario = 'Travel: hotel amenities';
+const _jobScenario = 'Job board: required skills cut to two runs';
+const _foodScenario = 'Food delivery: pick dietary filters';
+
+const _breakfast = SampleText(th: 'อาหารเช้า', en: 'Breakfast');
+const _pool = SampleText(th: 'สระว่ายน้ำ', en: 'Pool');
+const _wifi = SampleText(th: 'ไวไฟฟรี', en: 'Free Wi-Fi');
+const _parking = SampleText(th: 'ที่จอดรถ', en: 'Parking');
+
+const _skillsTitle = SampleText(th: 'ทักษะที่ต้องการ', en: 'Required skills');
+const _skills = [
+  SampleText(th: 'Flutter', en: 'Flutter'),
+  SampleText(th: 'Dart', en: 'Dart'),
+  SampleText(th: 'Firebase', en: 'Firebase'),
+  SampleText(th: 'REST API', en: 'REST API'),
+  SampleText(th: 'Git', en: 'Git'),
+  SampleText(th: 'CI/CD', en: 'CI/CD'),
+  SampleText(th: 'SQL', en: 'SQL'),
+  SampleText(th: 'Figma', en: 'Figma'),
+  SampleText(th: 'Testing', en: 'Testing'),
+  SampleText(th: 'Kotlin', en: 'Kotlin'),
+];
+
+const _halal = SampleText(th: 'ฮาลาล', en: 'Halal');
+const _vegan = SampleText(th: 'มังสวิรัติ', en: 'Vegan');
+const _noPeanuts = SampleText(th: 'ไม่ใส่ถั่ว', en: 'No peanuts');
+const _mild = SampleText(th: 'เผ็ดน้อย', en: 'Mild spice');
+const _dietaryFilters = [_halal, _vegan, _noPeanuts, _mild];
+
+/// The width every scene wraps at, narrow enough for a second run.
+const _sceneWidth = 260.0;
+
+/// A rounded tag: an optional [icon] beside [label], which wraps when it is
+/// wider than a run.
+Widget _tag(BuildContext context, String label, {IconData? icon}) =>
+    ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsets.all(context.theme.space.xs),
+        borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        backgroundColor: context.theme.color.background.color.gray,
+      ),
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        gap: context.theme.space.xs,
+        children: [
+          ?icon == null ? null : Icon(icon),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    );
+
+Widget _hotelScene(BuildContext context) => SizedBox(
+  width: _sceneWidth,
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    gap: context.theme.space.sm,
+    children: [
+      const StratumSlot(name: 'hotel photo', height: 64),
+      WrapLayout(
+        gap: context.theme.space.sm,
+        runGap: context.theme.space.sm,
+        children: [
+          _tag(context, _pool.of(context), icon: StratumIcons.swimmingPool),
+          _tag(context, _wifi.of(context), icon: StratumIcons.wifiHigh),
+          _tag(context, _breakfast.of(context), icon: StratumIcons.coffee),
+          _tag(context, _parking.of(context), icon: StratumIcons.car),
+        ],
+      ),
+    ],
+  ),
+);
+
+Widget _jobScene(BuildContext context) => SizedBox(
+  width: _sceneWidth,
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    gap: context.theme.space.sm,
+    children: [
+      const StratumSlot(name: 'company logo', height: 48),
+      Text(_skillsTitle.of(context)),
+      WrapLayout(
+        gap: context.theme.space.sm,
+        runGap: context.theme.space.sm,
+        maxRuns: 2,
+        overflowBuilder: (context, hiddenCount) => _tag(
+          context,
+          SampleText(th: '+$hiddenCount', en: '+$hiddenCount').of(context),
+        ),
+        children: [
+          for (final skill in _skills) _tag(context, skill.of(context)),
+        ],
+      ),
+    ],
+  ),
+);
+
+/// The dietary filters a shopper picks: a tap picks a filter or drops it. A
+/// picked filter shows a check and reads as selected to a screen reader, so
+/// the pick never rests on color alone.
+class _DietaryFilters extends StatefulWidget {
+  const _DietaryFilters();
+
+  @override
+  State<_DietaryFilters> createState() => _DietaryFiltersState();
+}
+
+class _DietaryFiltersState extends State<_DietaryFilters> {
+  final _picked = <SampleText>{};
+
+  @override
+  Widget build(BuildContext context) => WrapLayout(
+    gap: context.theme.space.sm,
+    runGap: context.theme.space.sm,
+    children: [
+      for (final filter in _dietaryFilters)
+        StratumInkWell(
+          semantics: SemanticsProperties(selected: _picked.contains(filter)),
+          onTap: () => _toggle(filter),
+          child: _tag(
+            context,
+            filter.of(context),
+            icon: _picked.contains(filter) ? StratumIcons.check : null,
+          ),
+        ),
+    ],
+  );
+
+  void _toggle(SampleText filter) => setState(() {
+    if (!_picked.remove(filter)) _picked.add(filter);
+  });
+}
+
+Widget _foodScene(BuildContext context) =>
+    const SizedBox(width: _sceneWidth, child: _DietaryFilters());
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Tags cut to two runs')],
+  scenarios: [
+    ExampleScenario(name: _hotelScenario, scene: _hotelScene),
+    ExampleScenario(name: _jobScenario, scene: _jobScene),
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    width: 320,
-    child: WrapLayout(
-      gap: context.theme.space.sm,
-      maxRuns: 2,
-      overflowBuilder: (context, hiddenCount) =>
-          StratumSlot(name: '+$hiddenCount'),
-      children: [for (var i = 1; i <= 12; i++) StratumSlot(name: 'tag $i')],
-    ),
-  ),
+  setup: exampleSetup,
 );

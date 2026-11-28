@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -156,15 +158,103 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _foodScenario = 'Food delivery: order status steps';
+const _bankScenario = 'Banking: transfer receipt';
+const _travelScenario = 'Travel: boarding pass';
+
+const _orderedStep = SampleText(
+  th: 'สั่งอาหารแล้ว 14:30',
+  en: 'Order placed 14:30',
+);
+const _cookingStep = SampleText(
+  th: 'ร้านกำลังทำอาหาร 14:38',
+  en: 'Kitchen is cooking 14:38',
+);
+const _onTheWayStep = SampleText(
+  th: 'ไรเดอร์กำลังไปส่ง 14:52',
+  en: 'Rider is on the way 14:52',
+);
+
+const _transferDone = SampleText(th: 'โอนเงินสำเร็จ', en: 'Transfer complete');
+const _transferAmount = SampleText(th: '฿1,250', en: '฿1,250');
+const _transferRecipient = SampleText(
+  th: 'ถึง คุณสมศรี ใจดี',
+  en: 'To Somsri Jaidee',
+);
+const _transferReference = SampleText(
+  th: 'เลขอ้างอิง 202611281430',
+  en: 'Reference 202611281430',
+);
+const _transferTime = SampleText(th: 'วันนี้ 14:30', en: 'Today 14:30');
+
+const _flightRoute = SampleText(
+  th: 'เที่ยวบิน 102 กรุงเทพ - เชียงใหม่',
+  en: 'Flight 102 Bangkok - Chiang Mai',
+);
+const _gateAndSeat = SampleText(
+  th: 'ประตู B7 ที่นั่ง 14A',
+  en: 'Gate B7 seat 14A',
+);
+const _boardingTime = SampleText(th: 'ขึ้นเครื่อง 14:30', en: 'Boarding 14:30');
+
+/// One order step: its icon beside its text.
+Widget _step(BuildContext context, IconData icon, SampleText text) => RowLayout(
+  gap: context.theme.space.sm,
+  children: [
+    Icon(icon),
+    Flexible(child: Text(text.of(context))),
+  ],
+);
+
+/// The steps of an order stacked in time order, over the rider's map.
+Widget _foodScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    _step(context, StratumIcons.check, _orderedStep),
+    _step(context, StratumIcons.forkKnife, _cookingStep),
+    _step(context, StratumIcons.motorcycle, _onTheWayStep),
+    const StratumSlot(name: 'rider map', height: 80),
+  ],
+);
+
+/// A receipt: the amount first, then who, which transfer, and when.
+Widget _bankScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    const StratumSlot(name: 'bank logo', width: 96, height: 32),
+    const Icon(StratumIcons.checkCircle),
+    Text(_transferDone.of(context)),
+    Text(_transferAmount.of(context)),
+    Text(_transferRecipient.of(context)),
+    Text(_transferReference.of(context)),
+    Text(_transferTime.of(context)),
+  ],
+);
+
+/// A boarding pass: the trip facts above the code to scan.
+Widget _travelScene(BuildContext context) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(_flightRoute.of(context)),
+    Text(_gateAndSeat.of(context)),
+    Text(_boardingTime.of(context)),
+    const StratumSlot(name: 'QR code', width: 120, height: 120),
+  ],
+);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Styled column')],
+  scenarios: [
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _travelScenario, scene: _travelScene),
+  ],
   args: _fixedKnobs(),
-  builder: (context, args) => ColumnLayout(
-    style: stylePreset('Card').build(context),
-    gap: context.theme.space.sm,
-    children: const [
-      StratumSlot(name: 'title'),
-      StratumSlot(name: 'body'),
-    ],
-  ),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

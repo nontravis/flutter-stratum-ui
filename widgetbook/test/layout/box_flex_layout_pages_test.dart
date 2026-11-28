@@ -53,24 +53,27 @@ const _flexKnobs = [
 ];
 
 /// One layout page and what its stories paint.
-class _Page {
+class _Page<T extends Widget> {
   const _Page({
     required this.name,
-    required this.type,
     required this.component,
     required this.knobs,
     required this.expectedKnobs,
     required this.slots,
     required this.knobChange,
     required this.expectChanged,
+    required this.exampleScenes,
     this.countKnob = 'children',
     this.count = 5,
     this.hidesSlots = false,
   });
 
-  /// The page name, equal to the layout class.
+  /// The page name, equal to the layout class [T].
   final String name;
-  final Type type;
+
+  /// The layout class the page shows.
+  Type get type => T;
+
   final Component component;
 
   /// The Playground's knob names.
@@ -87,6 +90,10 @@ class _Page {
   /// knob line in the Playground fails here.
   final void Function(WidgetTester tester) expectChanged;
 
+  /// The Example scenarios in story order, each with a Thai text only that
+  /// scene shows.
+  final Map<String, String> exampleScenes;
+
   /// The knob that sets how many slots the Playground arranges, and a count
   /// it accepts that differs from the default.
   final String countKnob;
@@ -96,6 +103,12 @@ class _Page {
   final bool hidesSlots;
 
   String get playground => 'Layout/$name/Playground';
+
+  /// Opens the Example scenario [scenario] on desktop in Thai, and asserts a
+  /// [T] shows inside the scene. Not named `openScenario`, which would shadow
+  /// the top-level helper here.
+  Future<void> openExample(WidgetTester tester, String scenario) =>
+      openLayoutScenario<T>(tester, component, scenario);
 
   /// Opens the story at [path] on the desktop window size unless [toolbar]
   /// says otherwise: the test font is wider than the catalog's, so the row
@@ -116,10 +129,9 @@ class _Page {
   );
 }
 
-final _pages = <_Page>[
-  _Page(
+final _pages = <_Page<Widget>>[
+  _Page<ContainerLayout>(
     name: 'ContainerLayout',
-    type: ContainerLayout,
     component: container.ContainerLayoutComponent,
     knobs: [for (final arg in container.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, 'fit', 'child', 'builder'],
@@ -129,11 +141,15 @@ final _pages = <_Page>[
       _layoutsAbove<ContainerLayout>(tester).map((layout) => layout.rotate),
       contains(10),
     ),
+    exampleScenes: {
+      'Music streaming: playlist cover with a track count': '24 เพลง',
+      'Banking: promo banner on the home screen': 'ฝากประจำดอกเบี้ย 2.5% ต่อปี',
+      'Chat: photo message in a conversation': 'ดูรูปนี้สิ ถึงแล้ว',
+    },
     countKnob: '',
   ),
-  _Page(
+  _Page<ColumnLayout>(
     name: 'ColumnLayout',
-    type: ColumnLayout,
     component: column.ColumnLayoutComponent,
     knobs: [for (final arg in column.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, ..._flexKnobs],
@@ -143,10 +159,14 @@ final _pages = <_Page>[
       _layoutsAbove<ColumnLayout>(tester).map((layout) => layout.gap),
       contains(24),
     ),
+    exampleScenes: {
+      'Food delivery: order status steps': 'ไรเดอร์กำลังไปส่ง 14:52',
+      'Banking: transfer receipt': 'โอนเงินสำเร็จ',
+      'Travel: boarding pass': 'เที่ยวบิน 102 กรุงเทพ - เชียงใหม่',
+    },
   ),
-  _Page(
+  _Page<RowLayout>(
     name: 'RowLayout',
-    type: RowLayout,
     component: row.RowLayoutComponent,
     knobs: [for (final arg in row.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, ..._flexKnobs],
@@ -156,10 +176,14 @@ final _pages = <_Page>[
       _layoutsAbove<RowLayout>(tester).map((layout) => layout.gap),
       contains(24),
     ),
+    exampleScenes: {
+      'Ride hailing: trip progress from pickup to drop-off': 'ถึงปลายทาง 14:55',
+      'E-commerce: price beside the old price': 'ลด 31%',
+      'Fitness: steps, calories, and distance': '312 แคลอรี่',
+    },
   ),
-  _Page(
+  _Page<FlexLayout>(
     name: 'FlexLayout',
-    type: FlexLayout,
     component: flex.FlexLayoutComponent,
     knobs: [for (final arg in flex.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, 'direction', ..._flexKnobs],
@@ -169,10 +193,15 @@ final _pages = <_Page>[
       _layoutsAbove<FlexLayout>(tester).map((layout) => layout.direction),
       contains(Axis.horizontal),
     ),
+    exampleScenes: {
+      'E-commerce: cart items beside the order total': 'ยอดรวม ฿1,240',
+      'News: article with related stories': 'ข่าวที่เกี่ยวข้อง',
+      'Hotel booking: price breakdown beside the cancellation policy':
+          'นโยบายการยกเลิก',
+    },
   ),
-  _Page(
+  _Page<StackLayout>(
     name: 'StackLayout',
-    type: StackLayout,
     component: stack.StackLayoutComponent,
     knobs: [for (final arg in stack.$Playground.args.list) arg?.name],
     expectedKnobs: [
@@ -189,10 +218,15 @@ final _pages = <_Page>[
       _layoutsAbove<StackLayout>(tester).map((layout) => layout.alignment),
       contains(Alignment.center),
     ),
+    exampleScenes: {
+      'Social media: unread count on a profile photo': 'สมศรี ใจดี',
+      'Video streaming: duration over a thumbnail': 'สอนทำข้าวมันไก่ใน 15 นาที',
+      'Real estate: price tag over a listing photo':
+          'คอนโดใกล้รถไฟฟ้า 2 ห้องนอน',
+    },
   ),
-  _Page(
+  _Page<WrapLayout>(
     name: 'WrapLayout',
-    type: WrapLayout,
     component: wrap.WrapLayoutComponent,
     knobs: [for (final arg in wrap.$Playground.args.list) arg?.name],
     expectedKnobs: [
@@ -218,10 +252,14 @@ final _pages = <_Page>[
       _layoutsAbove<WrapLayout>(tester).map((layout) => layout.direction),
       contains(Axis.vertical),
     ),
+    exampleScenes: {
+      'Travel: hotel amenities': 'อาหารเช้า',
+      'Job board: required skills cut to two runs': 'ทักษะที่ต้องการ',
+      'Food delivery: pick dietary filters': 'ไม่ใส่ถั่ว',
+    },
   ),
-  _Page(
+  _Page<SplitLayout>(
     name: 'SplitLayout',
-    type: SplitLayout,
     component: split.SplitLayoutComponent,
     knobs: [for (final arg in split.$Playground.args.list) arg?.name],
     expectedKnobs: [
@@ -240,12 +278,17 @@ final _pages = <_Page>[
       _layoutsAbove<SplitLayout>(tester).map((layout) => layout.resizable),
       contains(false),
     ),
+    exampleScenes: {
+      'Email: inbox beside the open message': 'ใบเสนอราคางานออกแบบ',
+      'Video streaming: player beside the live chat':
+          'สมชาย: ไลฟ์วันนี้สนุกมาก',
+      'Real estate: map beside the listings': 'ทาวน์โฮมลาดพร้าว ฿3.2M',
+    },
     countKnob: 'panes',
     count: 4,
   ),
-  _Page(
+  _Page<IndexedStackLayout>(
     name: 'IndexedStackLayout',
-    type: IndexedStackLayout,
     component: indexed.IndexedStackLayoutComponent,
     knobs: [for (final arg in indexed.$Playground.args.list) arg?.name],
     expectedKnobs: [
@@ -264,6 +307,13 @@ final _pages = <_Page>[
           .map((layout) => layout.alignment),
       contains(Alignment.center),
     ),
+    exampleScenes: {
+      "Banking: bottom tabs keep each tab's place": 'ยอดเงินคงเหลือ ฿12,480',
+      'E-commerce: checkout steps keep what was typed':
+          'ที่อยู่จัดส่ง ซอยอารีย์ 1',
+      'Music streaming: switch between lyrics and queue':
+          'ฝนตกทุกคืนวันอาทิตย์',
+    },
     hidesSlots: true,
   ),
 ];
@@ -392,6 +442,18 @@ void main() {
         }
       });
 
+      testWidgets('each ${page.name} Example scenario draws its own scene '
+          'in Thai', (tester) async {
+        expect(page.exampleScenes, hasLength(3));
+        for (final MapEntry(key: scenario, value: thai)
+            in page.exampleScenes.entries) {
+          await page.openExample(tester, scenario);
+
+          expect(find.text(thai), findsOneWidget, reason: scenario);
+          expect(tester.takeException(), isNull, reason: scenario);
+        }
+      });
+
       testWidgets('Accessibility shows no Disabled '
           'frame', (tester) async {
         await page.open(tester, 'Layout/${page.name}/Accessibility');
@@ -413,6 +475,137 @@ void main() {
 
     expect(find.text('❖ child 1'), findsNothing);
     expect(find.text('❖ child 2'), findsOneWidget);
+  });
+
+  testWidgets('the news scene puts related stories below the article on a '
+      'mobile window and beside it on desktop', (tester) async {
+    const scenario = 'News: article with related stories';
+    const headline = 'ทีมชาติไทยชนะ 2-1 ในนัดสุดท้าย';
+    const related = 'ข่าวที่เกี่ยวข้อง';
+
+    for (final size in [WindowSize.mobile, WindowSize.desktop]) {
+      await openScenario<StratumSlot>(
+        tester,
+        'Layout/FlexLayout/Example',
+        scenario,
+        toolbar: {
+          'viewport': {'name': size.name},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(tester.takeException(), isNull, reason: size.name);
+      final article = tester.getTopLeft(find.text(headline));
+      final stories = tester.getTopLeft(find.text(related));
+      if (size == WindowSize.mobile) {
+        expect(stories.dy, greaterThan(article.dy), reason: size.name);
+      } else {
+        expect(stories.dx, greaterThan(article.dx), reason: size.name);
+      }
+    }
+  });
+
+  testWidgets('a tab tap shows its view and marks the tab selected', (
+    tester,
+  ) async {
+    final page = _pages.firstWhere((page) => page.name == 'IndexedStackLayout');
+    await page.openExample(
+      tester,
+      "Banking: bottom tabs keep each tab's place",
+    );
+
+    expect(find.text('ยอดเงินคงเหลือ ฿12,480'), findsOneWidget);
+    expect(find.text('บัตรเดบิตลงท้าย 4821'), findsNothing);
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.text('หน้าหลัก')),
+      isSemantics(isSelected: true, hasSelectedState: true, label: 'หน้าหลัก'),
+    );
+
+    await tester.tap(find.text('บัตร'));
+    await tester.pump();
+
+    expect(find.text('บัตรเดบิตลงท้าย 4821'), findsOneWidget);
+    expect(find.text('ยอดเงินคงเหลือ ฿12,480'), findsNothing);
+    expect(
+      tester.getSemantics(find.text('บัตร')),
+      isSemantics(isSelected: true, hasSelectedState: true, label: 'บัตร'),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the checkout quantity survives a switch to another tab', (
+    tester,
+  ) async {
+    final page = _pages.firstWhere((page) => page.name == 'IndexedStackLayout');
+    await page.openExample(
+      tester,
+      'E-commerce: checkout steps keep what was typed',
+    );
+
+    expect(find.text('จำนวน 1'), findsOneWidget);
+    await tester.tap(find.byIcon(StratumIcons.plus));
+    await tester.pump();
+    expect(find.text('จำนวน 2'), findsOneWidget);
+
+    await tester.tap(find.text('ชำระเงิน'));
+    await tester.pump();
+    expect(find.text('จำนวน 2'), findsNothing);
+
+    await tester.tap(find.text('ที่อยู่'));
+    await tester.pump();
+    expect(find.text('จำนวน 2'), findsOneWidget);
+  });
+
+  testWidgets('the job scene cuts the skills to two runs and shows the '
+      'hidden count', (tester) async {
+    final page = _pages.firstWhere((page) => page.name == 'WrapLayout');
+    await page.openExample(
+      tester,
+      'Job board: required skills cut to two runs',
+    );
+
+    final count = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text && RegExp(r'^\+\d+$').hasMatch(widget.data ?? ''),
+    );
+    expect(count, findsOneWidget);
+    expect(find.text('Kotlin'), findsNothing);
+  });
+
+  testWidgets('a dietary filter tap picks it with a check and a selected '
+      'state, and a second tap drops it', (tester) async {
+    final page = _pages.firstWhere((page) => page.name == 'WrapLayout');
+    await page.openExample(tester, 'Food delivery: pick dietary filters');
+    final semantics = tester.ensureSemantics();
+    final check = find.descendant(
+      of: find.ancestor(
+        of: find.text('ไม่ใส่ถั่ว'),
+        matching: find.byType(StratumInkWell),
+      ),
+      matching: find.byIcon(StratumIcons.check),
+    );
+    expect(check, findsNothing);
+
+    await tester.tap(find.text('ไม่ใส่ถั่ว'));
+    await tester.pump();
+
+    expect(check, findsOneWidget);
+    expect(find.byIcon(StratumIcons.check), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('ไม่ใส่ถั่ว')),
+      isSemantics(isSelected: true, hasSelectedState: true),
+    );
+
+    await tester.tap(find.text('ไม่ใส่ถั่ว'));
+    await tester.pump();
+
+    expect(check, findsNothing);
+    expect(
+      tester.getSemantics(find.text('ไม่ใส่ถั่ว')),
+      isSemantics(isSelected: false, hasSelectedState: true),
+    );
+    semantics.dispose();
   });
 
   testWidgets('the page with drawer recipe shows its drawer '

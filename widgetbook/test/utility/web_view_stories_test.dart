@@ -12,6 +12,40 @@ import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/knob_probe.dart';
+import 'web_view_theme_yaml.g.dart';
+
+/// Each Example scenario with the Thai text its scene draws once.
+const _exampleScenes = {
+  'E-commerce: help center article': 'นโยบายการคืนสินค้า',
+  'Insurance: read the policy terms before buying':
+      'เงื่อนไขกรมธรรม์ประกันเดินทาง',
+  'Ticketing: venue guide from the organizer': 'คู่มือสถานที่จัดงาน',
+};
+
+/// The package default theme, parsed from its embedded yaml: the browser run
+/// has neither `dart:io` nor an asset bundle.
+final _defaultThemes = StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: const StratumThemeSource(
+      id: 'stratum-default',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: defaultThemeYaml,
+    ),
+  ),
+);
+
+/// The app a scenario is built under: the default theme, in Thai.
+Widget _themedThaiApp(BuildContext context, Widget child) =>
+    StratumThemeApplication(
+      themes: _defaultThemes,
+      themeMode: ThemeMode.light,
+      child: MaterialApp(
+        locale: const Locale('th'),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('en'), Locale('th')],
+        home: Scaffold(body: child),
+      ),
+    );
 
 void main() {
   test('the Web view Playground has one knob per constructor '
@@ -121,4 +155,26 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(StratumWebView), findsOneWidget);
   });
+
+  for (final (index, MapEntry(key: name, value: text))
+      in _exampleScenes.entries.indexed) {
+    testWidgets('each Example scenario draws its own scene in '
+        'Thai: $name', (tester) async {
+      final scenario = $Example.scenarios[index];
+      expect(scenario.name, name);
+
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => scenario.buildWithConfig(
+            context,
+            Config(appBuilder: _themedThaiApp),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

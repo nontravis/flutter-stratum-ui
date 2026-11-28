@@ -4,7 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
@@ -298,16 +301,166 @@ final $Accessibility = _Story(
       accessibilityFrames(build: _sample, states: {'Loading': _loadingSample}),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Screen with a bottom bar')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => const SizedBox(
-    height: _height,
-    child: PageLayout(
-      header: StratumSlot(name: 'header'),
-      body: StratumSlot(name: 'body'),
-      bottom: StratumSlot(name: 'bottom bar'),
+const _foodScenario = 'Food delivery: checkout with the pay bar';
+const _chatScenario = 'Chat: conversation with the message composer';
+const _bankScenario = 'Banking: home with bottom navigation';
+
+const _checkoutTitle = SampleText(th: 'ตะกร้าของคุณ', en: 'Your basket');
+const _orderLines = [
+  SampleText(th: 'ข้าวมันไก่ต้ม x2  ฿100', en: 'Boiled chicken rice x2  ฿100'),
+  SampleText(th: 'น้ำเก๊กฮวย x1  ฿25', en: 'Chrysanthemum tea x1  ฿25'),
+  SampleText(th: 'ค่าจัดส่ง  ฿15', en: 'Delivery fee  ฿15'),
+];
+const _payTotal = SampleText(th: 'รวมทั้งหมด ฿140', en: 'Total ฿140');
+const _payButtonPart = 'pay button';
+
+const _chatName = SampleText(th: 'ร้านกาแฟบ้านสวน', en: 'Baan Suan Coffee');
+
+/// One chat message of the chat scene and whether the customer sent it.
+class _ChatMessage {
+  const _ChatMessage(this.text, {this.fromCustomer = false});
+
+  final SampleText text;
+  final bool fromCustomer;
+}
+
+const _chatMessages = [
+  _ChatMessage(
+    SampleText(th: 'ออเดอร์พร้อมรับแล้วค่ะ', en: 'Your order is ready'),
+  ),
+  _ChatMessage(
+    SampleText(
+      th: 'ขอบคุณครับ ไปถึงสิบนาที',
+      en: 'Thanks, I arrive in ten minutes',
+    ),
+    fromCustomer: true,
+  ),
+  _ChatMessage(
+    SampleText(
+      th: 'ได้เลยค่ะ เก็บไว้ให้นะคะ',
+      en: 'Sure, we will keep it for you',
     ),
   ),
+];
+const _composerPart = 'message composer';
+
+const _bankGreeting = SampleText(th: 'สวัสดี คุณสมศรี', en: 'Hello, Somsri');
+const _bankBalance = SampleText(
+  th: 'ยอดเงินคงเหลือ ฿48,250',
+  en: 'Balance ฿48,250',
+);
+const _bankRecent = [
+  SampleText(th: 'ร้านสะดวกซื้อ  -฿85', en: 'Corner shop  -฿85'),
+  SampleText(th: 'เงินเดือน  +฿32,000', en: 'Salary  +฿32,000'),
+];
+const _bottomNavPart = 'bottom navigation';
+
+/// [page] on a phone-sized height, taller as the text grows.
+Widget _pageScene(BuildContext context, PageLayout page) =>
+    fixedBox(height: _height * sceneTextScale(context), child: page);
+
+/// A page body of [children] that scrolls, as a page body does.
+Widget _pageBody(BuildContext context, List<Widget> children) => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: children,
+);
+
+Widget _foodScene(BuildContext context) => _pageScene(
+  context,
+  PageLayout(
+    header: Builder(
+      builder: (context) => Padding(
+        padding: EdgeInsets.all(context.theme.space.md),
+        child: Text(_checkoutTitle.of(context)),
+      ),
+    ),
+    body: Builder(
+      builder: (context) => _pageBody(context, [
+        for (final line in _orderLines) Text(line.of(context)),
+      ]),
+    ),
+    bottom: Builder(
+      builder: (context) => RowLayout(
+        gap: context.theme.space.md,
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+        children: [
+          Flexible(child: Text(_payTotal.of(context))),
+          const Flexible(child: StratumSlot(name: _payButtonPart)),
+        ],
+      ),
+    ),
+  ),
+);
+
+Widget _chatScene(BuildContext context) => _pageScene(
+  context,
+  PageLayout(
+    header: Builder(
+      builder: (context) => RowLayout(
+        gap: context.theme.space.sm,
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+        children: [
+          const Icon(StratumIcons.chat),
+          Flexible(child: Text(_chatName.of(context))),
+        ],
+      ),
+    ),
+    body: Builder(
+      builder: (context) => _pageBody(context, [
+        for (final message in _chatMessages)
+          Align(
+            alignment: message.fromCustomer
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
+            child: ContainerLayout(
+              style: WidgetStyle(
+                padding: EdgeInsets.all(context.theme.space.sm),
+                backgroundColor: message.fromCustomer
+                    ? context.theme.color.background.color.sky
+                    : context.theme.color.background.color.gray,
+              ),
+              child: Text(message.text.of(context)),
+            ),
+          ),
+      ]),
+    ),
+    footer: const StratumSlot(name: _composerPart),
+  ),
+);
+
+Widget _bankScene(BuildContext context) => _pageScene(
+  context,
+  PageLayout(
+    header: Builder(
+      builder: (context) => RowLayout(
+        gap: context.theme.space.sm,
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+        children: [
+          const Icon(StratumIcons.wallet),
+          Flexible(child: Text(_bankGreeting.of(context))),
+        ],
+      ),
+    ),
+    body: Builder(
+      builder: (context) => _pageBody(context, [
+        Text(_bankBalance.of(context)),
+        for (final item in _bankRecent) Text(item.of(context)),
+      ]),
+    ),
+    bottom: const StratumSlot(name: _bottomNavPart),
+  ),
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -169,15 +171,196 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Switch stacked views')],
-  args: _fixedKnobs(),
-  builder: (context, args) => const IndexedStackLayout(
-    index: 1,
+const _bankScenario = "Banking: bottom tabs keep each tab's place";
+const _checkoutScenario = 'E-commerce: checkout steps keep what was typed';
+const _musicScenario = 'Music streaming: switch between lyrics and queue';
+
+const _balance = SampleText(
+  th: 'ยอดเงินคงเหลือ ฿12,480',
+  en: 'Balance ฿12,480',
+);
+const _debitCard = SampleText(
+  th: 'บัตรเดบิตลงท้าย 4821',
+  en: 'Debit card ending 4821',
+);
+const _accountOwner = SampleText(th: 'คุณสมศรี ใจดี', en: 'Somsri Jaidee');
+
+const _address = SampleText(
+  th: 'ที่อยู่จัดส่ง ซอยอารีย์ 1',
+  en: 'Deliver to Soi Ari 1',
+);
+const _payment = SampleText(
+  th: 'ชำระด้วยบัตรลงท้าย 4821',
+  en: 'Pay with the card ending 4821',
+);
+const _reviewTotal = SampleText(
+  th: 'รวมทั้งหมด ฿1,240',
+  en: 'Order total ฿1,240',
+);
+
+const _quantityLabel = SampleText(th: 'จำนวน', en: 'Quantity');
+
+const _lyrics = [
+  SampleText(th: 'ฝนตกทุกคืนวันอาทิตย์', en: 'Rain falls every Sunday night'),
+  SampleText(th: 'เธอยังนั่งฟังเพลงเดิม', en: 'You still play the same song'),
+];
+const _nextTrack = SampleText(
+  th: 'เพลงถัดไป: ลมหนาวที่ริมโขง 3:42',
+  en: 'Up next: Winter Wind by the Mekong 3:42',
+);
+
+/// A row of equal-width tabs over [views], showing the view of the tab last
+/// tapped; the stack keeps every other view alive, so each keeps its state.
+/// The active tab is bold and reads as selected to a screen reader. A
+/// [header] sits above the stack.
+class _TabbedViews extends StatefulWidget {
+  const _TabbedViews({required this.tabs, required this.views, this.header});
+
+  final List<SampleText> tabs;
+  final List<Widget> views;
+  final Widget? header;
+
+  @override
+  State<_TabbedViews> createState() => _TabbedViewsState();
+}
+
+class _TabbedViewsState extends State<_TabbedViews> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    gap: context.theme.space.md,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
     children: [
-      StratumSlot(name: 'home view'),
-      StratumSlot(name: 'search view'),
-      StratumSlot(name: 'profile view'),
+      ?widget.header,
+      IndexedStackLayout(index: _index, children: widget.views),
+      RowLayout(
+        children: [
+          for (final (i, tab) in widget.tabs.indexed)
+            Expanded(
+              child: StratumInkWell(
+                semantics: SemanticsProperties(selected: i == _index),
+                onTap: () => setState(() => _index = i),
+                child: Padding(
+                  padding: EdgeInsets.all(context.theme.space.sm),
+                  child: Text(
+                    tab.of(context),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: i == _index
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ],
-  ),
+  );
+}
+
+/// A quantity the shopper raises with the plus tap target; its count lives in
+/// this widget's state, so it survives a switch to another view.
+class _Quantity extends StatefulWidget {
+  const _Quantity();
+
+  @override
+  State<_Quantity> createState() => _QuantityState();
+}
+
+class _QuantityState extends State<_Quantity> {
+  int _count = 1;
+
+  @override
+  Widget build(BuildContext context) => RowLayout(
+    gap: context.theme.space.sm,
+    children: [
+      Flexible(child: Text('${_quantityLabel.of(context)} $_count')),
+      StratumInkWell(
+        onTap: () => setState(() => _count++),
+        child: Padding(
+          padding: EdgeInsets.all(context.theme.space.sm),
+          child: const Icon(StratumIcons.plus),
+        ),
+      ),
+    ],
+  );
+}
+
+/// One view: its text above the part with no built component.
+Widget _view(BuildContext context, List<Widget> children) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  children: children,
+);
+
+Widget _bankScene(BuildContext context) => _TabbedViews(
+  tabs: const [
+    SampleText(th: 'หน้าหลัก', en: 'Home'),
+    SampleText(th: 'บัตร', en: 'Cards'),
+    SampleText(th: 'โปรไฟล์', en: 'Profile'),
+  ],
+  views: [
+    _view(context, [
+      Text(_balance.of(context)),
+      const StratumSlot(name: 'spending chart', height: 80),
+    ]),
+    _view(context, [
+      Text(_debitCard.of(context)),
+      const StratumSlot(name: 'card art', height: 80),
+    ]),
+    _view(context, [
+      Text(_accountOwner.of(context)),
+      const StratumSlot(name: 'profile photo', height: 80),
+    ]),
+  ],
+);
+
+Widget _checkoutScene(BuildContext context) => _TabbedViews(
+  tabs: const [
+    SampleText(th: 'ที่อยู่', en: 'Address'),
+    SampleText(th: 'ชำระเงิน', en: 'Payment'),
+    SampleText(th: 'ตรวจสอบ', en: 'Review'),
+  ],
+  views: [
+    _view(context, [
+      Text(_address.of(context)),
+      const _Quantity(),
+      const StratumSlot(name: 'address field'),
+    ]),
+    _view(context, [
+      Text(_payment.of(context)),
+      const StratumSlot(name: 'card number field'),
+    ]),
+    _view(context, [
+      Text(_reviewTotal.of(context)),
+      const StratumSlot(name: 'order items', height: 80),
+    ]),
+  ],
+);
+
+Widget _musicScene(BuildContext context) => _TabbedViews(
+  header: const StratumSlot(name: 'album art', height: 80),
+  tabs: const [
+    SampleText(th: 'เนื้อเพลง', en: 'Lyrics'),
+    SampleText(th: 'คิว', en: 'Queue'),
+  ],
+  views: [
+    _view(context, [for (final line in _lyrics) Text(line.of(context))]),
+    _view(context, [Text(_nextTrack.of(context))]),
+  ],
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
+    ExampleScenario(name: _musicScenario, scene: _musicScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

@@ -148,6 +148,68 @@ void main() {
     expect(components, contains(StratumUpdateGateComponent));
   });
 
+  const exampleScenes = {
+    'Banking: security update required before sign-in': (
+      'ต้องอัปเดตความปลอดภัยก่อนเข้าสู่ระบบ',
+      'ธนาคารใจดี',
+    ),
+    'Ride hailing: service paused for maintenance': (
+      'ระบบเรียกรถพักปรับปรุง',
+      'รับที่ สยามสแควร์ ซอย 3',
+    ),
+    'Food delivery: new version offered on launch': (
+      'มีเวอร์ชันใหม่ให้ใช้งาน',
+      'ร้านอาหารใกล้คุณ',
+    ),
+  };
+
+  testWidgets('each Example scenario draws its own scene in '
+      'Thai', (tester) async {
+    for (final MapEntry(key: name, value: (text, context))
+        in exampleScenes.entries) {
+      await openScenario<StratumUpdateGate>(
+        tester,
+        '$_page/Example',
+        name,
+        toolbar: {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(find.text(text), findsOneWidget, reason: name);
+      expect(find.text(context), findsOneWidget, reason: name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+  });
+
+  testWidgets('the Later action closes the update dialog over the restaurant '
+      'list', (tester) async {
+    await openScenario<StratumUpdateGate>(
+      tester,
+      '$_page/Example',
+      'Food delivery: new version offered on launch',
+      toolbar: {
+        'viewport': {'name': 'mobile'},
+        'locale': {'name': 'th'},
+      },
+    );
+    expect(find.text('มีเวอร์ชันใหม่ให้ใช้งาน'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel('ไว้ทีหลัง'),
+      findsOneWidget,
+      reason: 'the later button slot reads as its action',
+    );
+    semantics.dispose();
+
+    await tester.tap(find.text('❖ later button'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('มีเวอร์ชันใหม่ให้ใช้งาน'), findsNothing);
+    expect(find.text('ร้านอาหารใกล้คุณ'), findsOneWidget);
+  });
+
   testWidgets('every Update gate story opens without an '
       'error', (tester) async {
     expect(StratumUpdateGateComponent.stories, hasLength(4));

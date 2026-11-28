@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
@@ -216,18 +218,355 @@ final $Accessibility = _BuilderStory(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
-final $Example = _BuilderStory(
-  scenarios: [Scenario(name: 'Styled list')],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    height: 240,
-    child: ListViewLayout.builder(
-      style: stylePreset('Card').build(context),
-      gap: context.theme.space.sm,
-      itemCount: 12,
-      itemBuilder: (context, index) =>
-          StratumSlot(name: 'row ${index + 1}', height: 36),
+const _chatScenario = 'Chat: conversation history';
+const _newsScenario = 'News: endless article feed';
+const _bankScenario = 'Banking: transactions grouped by day';
+
+/// The height every Example scene gives its list, since a vertical scroll
+/// needs a bounded height.
+const _sceneHeight = 360.0;
+
+const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+/// A scene: [title] over [list], which takes the rest of the height.
+Widget _titled(BuildContext context, SampleText title, Widget list) => SizedBox(
+  height: _sceneHeight,
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      Text(title.of(context), style: _titleStyle),
+      Expanded(child: list),
+    ],
+  ),
+);
+
+const _chatTitle = SampleText(
+  th: 'แชทกับร้านป้าแดง',
+  en: 'Chat with Pa Daeng shop',
+);
+const _you = SampleText(th: 'คุณ', en: 'You');
+const _daeng = SampleText(th: 'พี่แดง', en: 'Daeng');
+
+class _Message {
+  const _Message({required this.text, required this.time, required this.mine});
+
+  final SampleText text;
+  final SampleText time;
+  final bool mine;
+}
+
+const _messages = [
+  _Message(
+    text: SampleText(
+      th: 'ข้าวมันไก่พร้อมแล้วนะคะ',
+      en: 'Your chicken rice is ready',
+    ),
+    time: SampleText(th: '14:02', en: '14:02'),
+    mine: false,
+  ),
+  _Message(
+    text: SampleText(
+      th: 'ขอบคุณค่ะ เดี๋ยวไปรับ',
+      en: 'Thank you, I will pick it up',
+    ),
+    time: SampleText(th: '14:03', en: '14:03'),
+    mine: true,
+  ),
+  _Message(
+    text: SampleText(
+      th: 'รับที่หน้าร้านได้เลยค่ะ',
+      en: 'You can pick it up at the counter',
+    ),
+    time: SampleText(th: '14:05', en: '14:05'),
+    mine: false,
+  ),
+  _Message(
+    text: SampleText(
+      th: 'ขออีกหนึ่งกล่องได้ไหมคะ',
+      en: 'Could I have one more box?',
+    ),
+    time: SampleText(th: '14:06', en: '14:06'),
+    mine: true,
+  ),
+  _Message(
+    text: SampleText(th: 'ได้ค่ะ ฿60 นะคะ', en: 'Sure, that is ฿60'),
+    time: SampleText(th: '14:07', en: '14:07'),
+    mine: false,
+  ),
+  _Message(
+    text: SampleText(th: 'โอนแล้วนะคะ', en: 'I have transferred it'),
+    time: SampleText(th: '14:08', en: '14:08'),
+    mine: true,
+  ),
+];
+
+Widget _bubble(BuildContext context, _Message message) => Align(
+  alignment: message.mine
+      ? AlignmentDirectional.centerEnd
+      : AlignmentDirectional.centerStart,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 280),
+    child: ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsets.all(context.theme.space.sm),
+        backgroundColor: context.theme.color.background.color.gray,
+      ),
+      child: ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${(message.mine ? _you : _daeng).of(context)} ${message.time.of(context)}',
+            style: _titleStyle,
+          ),
+          Text(message.text.of(context)),
+        ],
+      ),
     ),
   ),
+);
+
+Widget _chatScene(BuildContext context) => _titled(
+  context,
+  _chatTitle,
+  ListViewLayout.builder(
+    gap: context.theme.space.sm,
+    itemCount: _messages.length,
+    itemBuilder: (context, index) => _bubble(context, _messages[index]),
+  ),
+);
+
+const _newsTitle = SampleText(th: 'ข่าวล่าสุด', en: 'Latest news');
+
+class _Article {
+  const _Article({
+    required this.headline,
+    required this.source,
+    required this.time,
+  });
+
+  final SampleText headline;
+  final SampleText source;
+  final SampleText time;
+}
+
+const _morningDaily = SampleText(th: 'ข่าวเช้า', en: 'Morning Daily');
+const _cityToday = SampleText(th: 'เมืองไทยวันนี้', en: 'City Today');
+
+const _articles = [
+  _Article(
+    headline: SampleText(
+      th: 'ค่าไฟเดือนหน้าคงที่ ไม่ปรับขึ้น',
+      en: 'Electricity rate holds next month',
+    ),
+    source: _morningDaily,
+    time: SampleText(th: '14:30', en: '14:30'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'รถไฟฟ้าสายใหม่เปิดทดลองวิ่งสัปดาห์หน้า',
+      en: 'New metro line opens for trial runs next week',
+    ),
+    source: _cityToday,
+    time: SampleText(th: '13:10', en: '13:10'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'ราคาทองปรับลง ฿150 ในรอบวัน',
+      en: 'Gold price drops ฿150 in a day',
+    ),
+    source: SampleText(th: 'ตลาดการเงิน', en: 'Market Wire'),
+    time: SampleText(th: '12:45', en: '12:45'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'ฝนตกหนักในกรุงเทพฯ เตือนน้ำท่วมขังบางพื้นที่',
+      en: 'Heavy rain in Bangkok, flooding warned in some areas',
+    ),
+    source: _morningDaily,
+    time: SampleText(th: '11:20', en: '11:20'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'ทีมชาติไทยชนะ 2-1 ในนัดเปิดสนาม',
+      en: 'Thailand wins 2-1 in the opening match',
+    ),
+    source: SampleText(th: 'กีฬาสด', en: 'Sport Live'),
+    time: SampleText(th: '10:05', en: '10:05'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'งานเทศกาลอาหารริมทางเริ่มวันศุกร์',
+      en: 'Street food festival starts on Friday',
+    ),
+    source: _cityToday,
+    time: SampleText(th: '09:30', en: '09:30'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'แอปจองคิวโรงพยาบาลเปิดให้ใช้ทั่วประเทศ',
+      en: 'Hospital queue app opens nationwide',
+    ),
+    source: SampleText(th: 'เทคไทม์', en: 'Tech Time'),
+    time: SampleText(th: '09:00', en: '09:00'),
+  ),
+  _Article(
+    headline: SampleText(
+      th: 'อุณหภูมิลดลง อากาศเย็นสบายช่วงเช้า',
+      en: 'Cooler mornings as the temperature falls',
+    ),
+    source: _morningDaily,
+    time: SampleText(th: '08:15', en: '08:15'),
+  ),
+];
+
+Widget _articleRow(BuildContext context, _Article article) => ContainerLayout(
+  style: WidgetStyle(
+    padding: EdgeInsets.symmetric(vertical: context.theme.space.sm),
+  ),
+  child: RowLayout(
+    gap: context.theme.space.sm,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const StratumSlot(name: 'article image', width: 80, height: 64),
+      Flexible(
+        child: ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(article.headline.of(context), style: _titleStyle),
+            Text('${article.source.of(context)} · ${article.time.of(context)}'),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+
+/// An endless feed: no `itemCount`, so the list asks for the next article
+/// as the reader scrolls and the data wraps around.
+Widget _newsScene(BuildContext context) => _titled(
+  context,
+  _newsTitle,
+  ListViewLayout.builder(
+    itemCount: null,
+    itemBuilder: (context, index) =>
+        _articleRow(context, _articles[index % _articles.length]),
+  ),
+);
+
+const _bankTitle = SampleText(th: 'รายการเดินบัญชี', en: 'Account activity');
+
+sealed class _BankRow {
+  const _BankRow();
+}
+
+class _Day extends _BankRow {
+  const _Day(this.label);
+
+  final SampleText label;
+}
+
+class _Transaction extends _BankRow {
+  const _Transaction({
+    required this.name,
+    required this.time,
+    required this.amount,
+    required this.incoming,
+  });
+
+  final SampleText name;
+  final SampleText time;
+  final SampleText amount;
+  final bool incoming;
+}
+
+const _bankRows = <_BankRow>[
+  _Day(SampleText(th: 'วันนี้', en: 'Today')),
+  _Transaction(
+    name: SampleText(th: 'เงินเดือน', en: 'Salary'),
+    time: SampleText(th: '09:00', en: '09:00'),
+    amount: SampleText(th: '+฿28,500', en: '+฿28,500'),
+    incoming: true,
+  ),
+  _Transaction(
+    name: SampleText(th: 'ร้านกาแฟมุมถนน', en: 'Corner Coffee'),
+    time: SampleText(th: '08:40', en: '08:40'),
+    amount: SampleText(th: '-฿85', en: '-฿85'),
+    incoming: false,
+  ),
+  _Day(SampleText(th: 'เมื่อวาน', en: 'Yesterday')),
+  _Transaction(
+    name: SampleText(th: 'ค่ารถไฟฟ้า', en: 'Metro fare'),
+    time: SampleText(th: '18:10', en: '18:10'),
+    amount: SampleText(th: '-฿44', en: '-฿44'),
+    incoming: false,
+  ),
+  _Transaction(
+    name: SampleText(th: 'ตลาดสดบางกะปิ', en: 'Bangkapi Market'),
+    time: SampleText(th: '12:30', en: '12:30'),
+    amount: SampleText(th: '-฿320', en: '-฿320'),
+    incoming: false,
+  ),
+  _Transaction(
+    name: SampleText(th: 'โอนจากคุณสมศรี', en: 'Transfer from Somsri'),
+    time: SampleText(th: '10:15', en: '10:15'),
+    amount: SampleText(th: '+฿1,250', en: '+฿1,250'),
+    incoming: true,
+  ),
+  _Day(SampleText(th: 'จันทร์ที่ 24 พ.ย.', en: 'Mon, 24 Nov')),
+  _Transaction(
+    name: SampleText(th: 'ค่าน้ำประปา', en: 'Water bill'),
+    time: SampleText(th: '16:00', en: '16:00'),
+    amount: SampleText(th: '-฿186', en: '-฿186'),
+    incoming: false,
+  ),
+  _Transaction(
+    name: SampleText(th: 'ร้านข้าวมันไก่ป้าแดง', en: 'Pa Daeng Chicken Rice'),
+    time: SampleText(th: '12:05', en: '12:05'),
+    amount: SampleText(th: '-฿120', en: '-฿120'),
+    incoming: false,
+  ),
+];
+
+Widget _bankRow(BuildContext context, _BankRow row) => switch (row) {
+  _Day(:final label) => Text(label.of(context), style: _titleStyle),
+  _Transaction(:final name, :final time, :final amount, :final incoming) =>
+    RowLayout(
+      gap: context.theme.space.sm,
+      children: [
+        Icon(incoming ? StratumIcons.arrowDownLeft : StratumIcons.arrowUpRight),
+        Flexible(
+          child: ColumnLayout(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [Text(name.of(context)), Text(time.of(context))],
+          ),
+        ),
+        Text(amount.of(context), style: _titleStyle),
+      ],
+    ),
+};
+
+Widget _bankScene(BuildContext context) => _titled(
+  context,
+  _bankTitle,
+  ListViewLayout.builder(
+    gap: context.theme.space.sm,
+    itemCount: _bankRows.length,
+    itemBuilder: (context, index) => _bankRow(context, _bankRows[index]),
+  ),
+);
+
+final $Example = _BuilderStory(
+  scenarios: [
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+    ExampleScenario(name: _newsScenario, scene: _newsScene),
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );

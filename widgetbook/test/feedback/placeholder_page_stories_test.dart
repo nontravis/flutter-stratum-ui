@@ -127,6 +127,41 @@ void main() {
     expect(components, contains(StratumPlaceholderPageComponent));
   });
 
+  const exampleScenes = {
+    'Banking: investment tab is coming soon': (
+      'การลงทุนเร็ว ๆ นี้',
+      'สวัสดี คุณสมศรี',
+    ),
+    'E-commerce: live shopping opens next month': (
+      'ไลฟ์ช้อปปิ้งเปิดเดือนหน้า',
+      'ผ้าซิ่นไหมมัดหมี่ ฿1,250',
+    ),
+    'Fitness: coach booking is not ready yet': (
+      'การจองโค้ชยังไม่พร้อม',
+      'โค้ชของฉัน',
+    ),
+  };
+
+  testWidgets('each Example scenario draws its own scene in '
+      'Thai', (tester) async {
+    for (final MapEntry(key: name, value: (text, context))
+        in exampleScenes.entries) {
+      await openScenario<StratumPlaceholderPage>(
+        tester,
+        '$_page/Example',
+        name,
+        toolbar: {
+          'viewport': {'name': 'mobile'},
+          'locale': {'name': 'th'},
+        },
+      );
+
+      expect(find.text(text), findsOneWidget, reason: name);
+      expect(find.text(context), findsOneWidget, reason: name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+  });
+
   testWidgets('every Placeholder page story opens without '
       'an error', (tester) async {
     expect(StratumPlaceholderPageComponent.stories, hasLength(4));

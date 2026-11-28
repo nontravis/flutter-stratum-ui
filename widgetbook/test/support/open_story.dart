@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
 import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/src/core/workbench/workbench.dart';
@@ -27,6 +29,93 @@ import 'catalog_theme.dart';
 ///
 /// Uses `dart:io` through the theme loader, so it runs on the VM only.
 Future<void> openStory<T extends Widget>(
+  WidgetTester tester,
+  String path, {
+  Map<String, String> knobs = const {},
+  Map<String, Map<String, String>> toolbar = const {},
+  List<Component>? catalog,
+}) async {
+  final config = await _pumpCatalog(
+    tester,
+    path,
+    knobs: knobs,
+    toolbar: toolbar,
+    catalog: catalog,
+  );
+
+  expect(find.byType(T), findsWidgets);
+  final state = WidgetbookState.of(tester.element(find.byType(T).first));
+  _expectKnobs(state.story!, knobs);
+  _expectToolbar('openStory', config.addons ?? const [], toolbar);
+}
+
+/// Opens the Example scenario [scenario] of the story at [storyPath] in the
+/// whole catalog, and asserts that a [T] shows inside the scene and that
+/// [toolbar] applied.
+///
+/// A [T] the frame around the scene builds (the callback report's
+/// `ColumnLayout`, a theme's `ContainerLayout`) does not count, so name the
+/// scene's own centerpiece.
+///
+/// Fails with a reason naming [scenario] when the story has no scenario of
+/// that name, since Widgetbook then opens no scenario. [toolbar] and
+/// [catalog] work as in [openStory]; the root-navigator check is the same.
+Future<void> openScenario<T extends Widget>(
+  WidgetTester tester,
+  String storyPath,
+  String scenario, {
+  Map<String, Map<String, String>> toolbar = const {},
+  List<Component>? catalog,
+}) async {
+  final config = await _pumpCatalog(
+    tester,
+    '$storyPath/$scenario',
+    toolbar: toolbar,
+    catalog: catalog,
+  );
+
+  final state = WidgetbookState.of(_workbench(tester));
+  expect(
+    state.scenario?.name,
+    scenario,
+    reason: 'openScenario: no scenario "$scenario" in story "$storyPath"',
+  );
+  expect(
+    find.descendant(of: find.byKey(exampleSceneKey), matching: find.byType(T)),
+    findsWidgets,
+    reason: 'openScenario: no $T inside the scene of "$scenario"',
+  );
+  _expectToolbar('openScenario', config.addons ?? const [], toolbar);
+}
+
+/// Opens the Example scenario [scenario] of the layout page [page] on a
+/// desktop viewport in Thai, and asserts that a [T] shows inside the scene,
+/// as [openScenario] does: `find.byType` matches the exact runtime type, so
+/// name the page's own layout widget, not `Widget`.
+Future<void> openLayoutScenario<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+  String scenario,
+) => openScenario<T>(
+  tester,
+  '${page.fullPath}/${StoryNames.example}',
+  scenario,
+  toolbar: const {
+    'viewport': {'name': 'desktop'},
+    'locale': {'name': 'th'},
+  },
+);
+
+/// The element of Widgetbook's workbench, the one page of its root navigator;
+/// no public widget sits in that page.
+BuildContext _workbench(WidgetTester tester) =>
+    // ignore: invalid_use_of_internal_member
+    tester.element(find.byType(Workbench));
+
+/// Pumps the whole catalog at [path] with [knobs] and [toolbar] in the route,
+/// and fails when a route sits on Widgetbook's root navigator, then or on any
+/// later frame. Returns the catalog config.
+Future<Config> _pumpCatalog(
   WidgetTester tester,
   String path, {
   Map<String, String> knobs = const {},
@@ -68,22 +157,9 @@ Future<void> openStory<T extends Widget>(
   await tester.pumpWidget(WidgetbookApp(key: UniqueKey(), config: config));
   await tester.pumpAndSettle();
 
-  expect(find.byType(T), findsWidgets);
-  final story = tester.element(find.byType(T).first);
-  // Workbench is the one page of the root navigator and holds the story; no
-  // public widget sits in that page.
-  rootNavigator = Navigator.of(
-    // ignore: invalid_use_of_internal_member
-    tester.element(find.byType(Workbench)),
-    rootNavigator: true,
-  );
-  _expectApplied(
-    WidgetbookState.of(story),
-    config.addons ?? const [],
-    knobs: knobs,
-    toolbar: toolbar,
-  );
+  rootNavigator = Navigator.of(_workbench(tester), rootNavigator: true);
   expectNoRootRoute(rootNavigator, path);
+  return config;
 }
 
 /// Fails when a route sits on Widgetbook's [rootNavigator] above its one
@@ -103,17 +179,12 @@ void expectNoRootRoute(NavigatorState rootNavigator, String path) {
   }
 }
 
-/// Fails when a knob or toolbar value passed to [openStory] did not reach the
-/// story: Widgetbook ignores a key that names no knob or addon and decodes a
-/// value it does not know as the default, so the story would open at its
-/// defaults and a test would pass against them.
-void _expectApplied(
-  WidgetbookState state,
-  List<Addon<dynamic>> toolbarAddons, {
-  required Map<String, String> knobs,
-  required Map<String, Map<String, String>> toolbar,
-}) {
-  final args = {for (final arg in state.story!.args.safeList) arg.name: arg};
+/// Fails when a knob value passed to [openStory] did not reach [story]:
+/// Widgetbook ignores a key that names no knob and decodes a value it does
+/// not know as the default, so the story would open at its defaults and a
+/// test would pass against them.
+void _expectKnobs(Story story, Map<String, String> knobs) {
+  final args = {for (final arg in story.args.safeList) arg.name: arg};
   for (final MapEntry(:key, :value) in knobs.entries) {
     final arg = args[key];
     if (arg == null) {
@@ -125,17 +196,26 @@ void _expectApplied(
       reason: 'openStory: knob "$key" did not decode "$value"',
     );
   }
+}
+
+/// Fails when a toolbar value passed to [openStory] or [openScenario] did not
+/// reach its addon, for the same reason as [_expectKnobs].
+void _expectToolbar(
+  String helper,
+  List<Addon<dynamic>> toolbarAddons,
+  Map<String, Map<String, String>> toolbar,
+) {
   final addons = {for (final addon in toolbarAddons) addon.groupName: addon};
   for (final MapEntry(:key, :value) in toolbar.entries) {
     final addon = addons[key];
     if (addon == null) {
-      fail('openStory: no toolbar addon "$key"; there are ${addons.keys}');
+      fail('$helper: no toolbar addon "$key"; there are ${addons.keys}');
     }
     final group = QueryGroup(value);
     expect(
       addon.valueToQueryGroup(addon.valueFromQueryGroup(group)).toParam(),
       group.toParam(),
-      reason: 'openStory: toolbar "$key" did not decode $value',
+      reason: '$helper: toolbar "$key" did not decode $value',
     );
   }
 }

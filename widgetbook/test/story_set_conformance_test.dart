@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -26,6 +27,36 @@ void main() {
       isEmpty,
       reason: '$problems',
     );
+  });
+
+  test('every Example scenario is an ExampleScenario named "<App type>: '
+      '<use>", with a distinct App type per page', () {
+    final namePattern = RegExp(r'^[^:/]+: [^/]+$');
+    final problems = <String>[];
+    for (final component in components) {
+      if (_isFoundation(component) || isTileGridPage(component)) continue;
+      final scenarios = [
+        for (final story in component.stories)
+          if (story.name == StoryNames.example) ...story.scenarios,
+      ];
+      final appTypes = <String>[];
+      for (final scenario in scenarios) {
+        final label = '${component.fullPath}: "${scenario.name}"';
+        if (scenario is! ExampleScenario) {
+          problems.add('$label is not an ExampleScenario');
+        }
+        if (!namePattern.hasMatch(scenario.name)) {
+          problems.add('$label does not read "<App type>: <use>"');
+          continue;
+        }
+        appTypes.add(scenario.name.split(':').first.trim().toLowerCase());
+      }
+      if (appTypes.toSet().length != appTypes.length) {
+        problems.add('${component.fullPath}: App types repeat in $appTypes');
+      }
+    }
+
+    expect(problems, isEmpty, reason: problems.join('\n'));
   });
 
   test('the Icons, Country flags, and Payment pages are the catalog tile-grid '

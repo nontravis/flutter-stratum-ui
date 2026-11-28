@@ -3,6 +3,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
@@ -57,10 +58,41 @@ final componentMeta = ComponentMeta(
 /// The width every Variants and example frame draws at, in px.
 const _variantWidth = 200.0;
 
-const _emptyStateText = SampleText(
-  th: 'ยังไม่มีรายการ',
-  en: 'Nothing here yet',
+const _cartScenario = 'E-commerce: empty cart';
+const _inboxScenario = 'Email: inbox is all caught up';
+const _flightScenario = 'Travel: no flights match the dates';
+
+const _cartLine = SampleText(
+  th: 'ตะกร้าของคุณยังว่าง',
+  en: 'Your cart is empty',
 );
+const _cartShop = SampleText(th: 'ร้านผ้าไหมบ้านนา', en: 'Baan Na Silk Shop');
+const _cartTotal = SampleText(th: 'รวม ฿0.00', en: 'Total ฿0.00');
+const _inboxMailbox = SampleText(
+  th: 'somsri@example.com',
+  en: 'somsri@example.com',
+);
+const _inboxSynced = SampleText(
+  th: 'ซิงก์ล่าสุด 14:30',
+  en: 'Last synced 14:30',
+);
+const _inboxTitle = SampleText(th: 'กล่องจดหมาย', en: 'Inbox');
+const _inboxLine = SampleText(
+  th: 'อ่านครบทุกฉบับแล้ว',
+  en: 'You are all caught up',
+);
+const _flightRoute = SampleText(
+  th: 'กรุงเทพฯ ไป เชียงใหม่',
+  en: 'Bangkok to Chiang Mai',
+);
+const _flightDates = SampleText(th: '12 - 14 ธ.ค.', en: '12 - 14 Dec');
+const _flightLine = SampleText(
+  th: 'ไม่พบเที่ยวบินในวันที่เลือก',
+  en: 'No flights on the dates you picked',
+);
+
+const _continueShoppingPart = 'continue shopping button';
+const _changeDatesPart = 'change dates';
 
 /// A fresh set of knobs: one per constructor param other than `height`, in
 /// constructor order.
@@ -146,21 +178,56 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _labelled),
 );
 
+/// The illustration, then [line], as an empty state draws them.
+List<Widget> _emptyState(
+  BuildContext context,
+  StratumIllustrationName name,
+  SampleText line,
+) => [StratumIllustration(name, width: _variantWidth), Text(line.of(context))];
+
+Widget _cartScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(_cartShop.of(context)),
+    ..._emptyState(context, StratumIllustrationName.listIsEmpty, _cartLine),
+    Text(_cartTotal.of(context)),
+    const StratumSlot(name: _continueShoppingPart),
+  ],
+);
+
+Widget _inboxScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(_inboxTitle.of(context)),
+    Text(_inboxMailbox.of(context)),
+    ..._emptyState(context, StratumIllustrationName.done, _inboxLine),
+    Text(_inboxSynced.of(context)),
+  ],
+);
+
+Widget _flightScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(_flightRoute.of(context)),
+    Text(_flightDates.of(context)),
+    ..._emptyState(context, StratumIllustrationName.searching, _flightLine),
+    const StratumSlot(name: _changeDatesPart),
+  ],
+);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Empty state')],
+  scenarios: [
+    ExampleScenario(name: _cartScenario, scene: _cartScene),
+    ExampleScenario(name: _inboxScenario, scene: _inboxScene),
+    ExampleScenario(name: _flightScenario, scene: _flightScene),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => Builder(
-    builder: (context) => ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: 8,
-      children: [
-        const StratumIllustration(
-          IllustrationPlaceholders.flat,
-          width: _variantWidth,
-        ),
-        Text(_emptyStateText.of(context)),
-      ],
-    ),
-  ),
+  setup: exampleSetup,
 );

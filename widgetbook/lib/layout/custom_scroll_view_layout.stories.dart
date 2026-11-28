@@ -3,8 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/scene_scale.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
 import '../shell/catalog_section.dart';
@@ -189,23 +191,315 @@ final $Accessibility = _Story(
   setup: (_, _, _) => accessibilityFrames(build: _sample),
 );
 
+const _menuScenario = 'Food delivery: menu with pinned categories';
+const _agendaScenario = 'Calendar: agenda with pinned day headers';
+const _albumScenario = 'Music streaming: album page with a large cover';
+
+const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
+
+/// The height of a pinned header at the default text scale.
+const _headerHeight = 40.0;
+
+/// A row of a scene's list: [title] and a [detail] such as a price or time.
+class _Entry {
+  const _Entry({required this.title, required this.detail});
+
+  final SampleText title;
+  final SampleText detail;
+}
+
+/// A titled run of entries whose header pins over them.
+class _Group {
+  const _Group({required this.title, required this.entries});
+
+  final SampleText title;
+  final List<_Entry> entries;
+}
+
+/// A header that stays at the top of the view while its group scrolls under
+/// it.
+class _PinnedHeader extends SliverPersistentHeaderDelegate {
+  const _PinnedHeader(this.child, this.extent);
+
+  final Widget child;
+
+  /// The height of the header, grown with the text scale.
+  final double extent;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+
+  @override
+  bool shouldRebuild(_PinnedHeader oldDelegate) =>
+      child != oldDelegate.child || extent != oldDelegate.extent;
+}
+
+EdgeInsets _rowPadding(BuildContext context) => EdgeInsets.symmetric(
+  horizontal: context.theme.space.md,
+  vertical: context.theme.space.sm,
+);
+
+Widget _entryRow(
+  BuildContext context,
+  _Entry entry, {
+  required bool detailFirst,
+}) {
+  final detail = Text(entry.detail.of(context), style: _titleStyle);
+  final title = Flexible(child: Text(entry.title.of(context)));
+  return ContainerLayout(
+    style: WidgetStyle(padding: _rowPadding(context)),
+    child: RowLayout(
+      gap: context.theme.space.md,
+      mainAxisAlignment: detailFirst
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.spaceBetween,
+      children: detailFirst ? [detail, title] : [title, detail],
+    ),
+  );
+}
+
+/// One [group]: its header pinned over its entries.
+Widget _group(BuildContext context, _Group group, {required bool detailFirst}) {
+  final scale = sceneTextScale(context);
+  return SliverMainAxisGroup(
+    slivers: [
+      SliverPersistentHeader(
+        pinned: true,
+        delegate: _PinnedHeader(
+          ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsets.symmetric(horizontal: context.theme.space.md),
+              backgroundColor: context.theme.color.background.color.gray,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(group.title.of(context), style: _titleStyle),
+            ),
+          ),
+          _headerHeight * scale,
+        ),
+      ),
+      SliverList.builder(
+        itemCount: group.entries.length,
+        itemBuilder: (context, index) =>
+            _entryRow(context, group.entries[index], detailFirst: detailFirst),
+      ),
+    ],
+  );
+}
+
+/// A scene's first sliver: [title] above an optional [lead] part.
+Widget _intro(BuildContext context, SampleText title, {Widget? lead}) =>
+    SliverToBoxAdapter(
+      child: ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+        children: [
+          ?lead,
+          Text(title.of(context), style: _titleStyle),
+        ],
+      ),
+    );
+
+Widget _scrollScene(List<Widget> slivers) => SizedBox(
+  height: _height,
+  child: CustomScrollViewLayout(slivers: slivers),
+);
+
+const _shopName = SampleText(
+  th: 'ร้านข้าวมันไก่ป้าแดง',
+  en: 'Pa Daeng Chicken Rice',
+);
+
+const _menu = [
+  _Group(
+    title: SampleText(th: 'อาหารจานเดียว', en: 'Single dishes'),
+    entries: [
+      _Entry(
+        title: SampleText(th: 'ข้าวมันไก่ต้ม', en: 'Boiled chicken rice'),
+        detail: SampleText(th: '฿60', en: '฿60'),
+      ),
+      _Entry(
+        title: SampleText(th: 'ข้าวมันไก่ทอด', en: 'Fried chicken rice'),
+        detail: SampleText(th: '฿65', en: '฿65'),
+      ),
+      _Entry(
+        title: SampleText(th: 'ข้าวมันไก่รวม', en: 'Mixed chicken rice'),
+        detail: SampleText(th: '฿70', en: '฿70'),
+      ),
+    ],
+  ),
+  _Group(
+    title: SampleText(th: 'เครื่องดื่ม', en: 'Drinks'),
+    entries: [
+      _Entry(
+        title: SampleText(th: 'ชาเย็น', en: 'Thai iced tea'),
+        detail: SampleText(th: '฿35', en: '฿35'),
+      ),
+      _Entry(
+        title: SampleText(th: 'น้ำเก๊กฮวย', en: 'Chrysanthemum tea'),
+        detail: SampleText(th: '฿30', en: '฿30'),
+      ),
+      _Entry(
+        title: SampleText(th: 'น้ำเปล่า', en: 'Water'),
+        detail: SampleText(th: '฿10', en: '฿10'),
+      ),
+    ],
+  ),
+  _Group(
+    title: SampleText(th: 'ของหวาน', en: 'Desserts'),
+    entries: [
+      _Entry(
+        title: SampleText(th: 'ข้าวเหนียวมะม่วง', en: 'Mango sticky rice'),
+        detail: SampleText(th: '฿90', en: '฿90'),
+      ),
+      _Entry(
+        title: SampleText(th: 'กล้วยบวชชี', en: 'Bananas in coconut milk'),
+        detail: SampleText(th: '฿45', en: '฿45'),
+      ),
+      _Entry(
+        title: SampleText(th: 'ไอศกรีมกะทิ', en: 'Coconut ice cream'),
+        detail: SampleText(th: '฿40', en: '฿40'),
+      ),
+    ],
+  ),
+];
+
+Widget _menuScene(BuildContext context) => _scrollScene([
+  _intro(context, _shopName),
+  for (final group in _menu) _group(context, group, detailFirst: false),
+]);
+
+const _agendaTitle = SampleText(th: 'นัดหมายสัปดาห์นี้', en: 'This week');
+
+const _agenda = [
+  _Group(
+    title: SampleText(th: 'จันทร์ที่ 1 ธ.ค.', en: 'Mon, 1 Dec'),
+    entries: [
+      _Entry(
+        title: SampleText(th: 'ประชุมทีมรายสัปดาห์', en: 'Weekly team meeting'),
+        detail: SampleText(th: '09:00', en: '09:00'),
+      ),
+      _Entry(
+        title: SampleText(th: 'พบทันตแพทย์', en: 'Dentist visit'),
+        detail: SampleText(th: '13:30', en: '13:30'),
+      ),
+    ],
+  ),
+  _Group(
+    title: SampleText(th: 'อังคารที่ 2 ธ.ค.', en: 'Tue, 2 Dec'),
+    entries: [
+      _Entry(
+        title: SampleText(th: 'ส่งงานให้ลูกค้า', en: 'Deliver work to client'),
+        detail: SampleText(th: '10:00', en: '10:00'),
+      ),
+      _Entry(
+        title: SampleText(th: 'ออกกำลังกายกับเพื่อน', en: 'Gym with friends'),
+        detail: SampleText(th: '18:30', en: '18:30'),
+      ),
+    ],
+  ),
+  _Group(
+    title: SampleText(th: 'พุธที่ 3 ธ.ค.', en: 'Wed, 3 Dec'),
+    entries: [
+      _Entry(
+        title: SampleText(
+          th: 'ไปรับพ่อที่สนามบิน',
+          en: 'Pick up Dad at the airport',
+        ),
+        detail: SampleText(th: '08:00', en: '08:00'),
+      ),
+      _Entry(
+        title: SampleText(th: 'ข้าวกลางวันกับทีม', en: 'Team lunch'),
+        detail: SampleText(th: '12:00', en: '12:00'),
+      ),
+      _Entry(
+        title: SampleText(
+          th: 'ชำระค่าประกัน ฿4,200',
+          en: 'Pay insurance ฿4,200',
+        ),
+        detail: SampleText(th: '16:30', en: '16:30'),
+      ),
+    ],
+  ),
+];
+
+Widget _agendaScene(BuildContext context) => _scrollScene([
+  _intro(context, _agendaTitle),
+  for (final group in _agenda) _group(context, group, detailFirst: true),
+]);
+
+const _albumTitle = SampleText(
+  th: 'ราตรีกรุงเทพ · วงลมหนาว',
+  en: 'Bangkok Nights · Cool Wind Band',
+);
+
+const _tracks = [
+  _Entry(
+    title: SampleText(th: 'Midnight Train', en: 'Midnight Train'),
+    detail: SampleText(th: '3:45', en: '3:45'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Golden Hour', en: 'Golden Hour'),
+    detail: SampleText(th: '4:12', en: '4:12'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Riverside', en: 'Riverside'),
+    detail: SampleText(th: '3:28', en: '3:28'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Neon Rain', en: 'Neon Rain'),
+    detail: SampleText(th: '5:02', en: '5:02'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Slow Dance', en: 'Slow Dance'),
+    detail: SampleText(th: '3:56', en: '3:56'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Last Bus Home', en: 'Last Bus Home'),
+    detail: SampleText(th: '4:30', en: '4:30'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Paper Lanterns', en: 'Paper Lanterns'),
+    detail: SampleText(th: '3:10', en: '3:10'),
+  ),
+  _Entry(
+    title: SampleText(th: 'Morning Light', en: 'Morning Light'),
+    detail: SampleText(th: '4:48', en: '4:48'),
+  ),
+];
+
+Widget _albumScene(BuildContext context) => _scrollScene([
+  _intro(
+    context,
+    _albumTitle,
+    lead: const StratumSlot(name: 'album cover', height: 180),
+  ),
+  SliverList.builder(
+    itemCount: _tracks.length,
+    itemBuilder: (context, index) =>
+        _entryRow(context, _tracks[index], detailFirst: false),
+  ),
+]);
+
 final $Example = _Story(
-  scenarios: [Scenario(name: 'Pinned header list')],
+  scenarios: [
+    ExampleScenario(name: _menuScenario, scene: _menuScene),
+    ExampleScenario(name: _agendaScenario, scene: _agendaScene),
+    ExampleScenario(name: _albumScenario, scene: _albumScene),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => SizedBox(
-    height: _height,
-    child: CustomScrollViewLayout(
-      slivers: [
-        SliverToBoxAdapter(
-          child: StratumSlot(name: SampleTexts.title.of(context), height: 48),
-        ),
-        SliverList.builder(
-          itemCount: 12,
-          itemBuilder: (context, index) =>
-              StratumSlot(name: 'row ${index + 1}', height: 36),
-        ),
-      ],
-    ),
-  ),
+  setup: exampleSetup,
 );

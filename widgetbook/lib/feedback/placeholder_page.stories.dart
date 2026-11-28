@@ -3,6 +3,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -164,11 +165,122 @@ final $Accessibility = _Story(
       accessibilityFrames(build: (context) => _boxed(_variantOf(context))),
 );
 
-final $Example = _Story(
-  scenarios: [Scenario(name: 'Not-built screen')],
-  args: _fixedKnobs(),
-  builder: (context, args) => StratumPlaceholderPage(
-    title: SampleTexts.title.of(context),
-    message: SampleTexts.message.of(context),
+const _bankScenario = 'Banking: investment tab is coming soon';
+const _shopScenario = 'E-commerce: live shopping opens next month';
+const _fitnessScenario = 'Fitness: coach booking is not ready yet';
+
+/// The height of the phone-sized screen each Example scene draws; the page
+/// fills the height its parent gives it.
+const double _sceneHeight = 480;
+
+const _bankGreeting = SampleText(th: 'สวัสดี คุณสมศรี', en: 'Hello, Somsri');
+const _bankBalance = SampleText(
+  th: 'ยอดคงเหลือ ฿12,450',
+  en: 'Balance ฿12,450',
+);
+const _investTitle = SampleText(
+  th: 'การลงทุนเร็ว ๆ นี้',
+  en: 'Investing is coming soon',
+);
+const _investMessage = SampleText(
+  th: 'แท็บลงทุนจะเปิดให้ใช้งานในเวอร์ชันถัดไป',
+  en: 'The Invest tab opens in the next version',
+);
+const _tabBarPart = 'bottom tab bar';
+
+const _shopName = SampleText(th: 'ร้านผ้าไหมบ้านนา', en: 'Baan Na Silk Shop');
+const _shopProduct = SampleText(
+  th: 'ผ้าซิ่นไหมมัดหมี่ ฿1,250',
+  en: 'Mudmee silk skirt cloth ฿1,250',
+);
+const _liveTitle = SampleText(
+  th: 'ไลฟ์ช้อปปิ้งเปิดเดือนหน้า',
+  en: 'Live shopping opens next month',
+);
+const _liveMessage = SampleText(
+  th: 'ชมสินค้าสดและสั่งซื้อระหว่างไลฟ์ได้เร็ว ๆ นี้',
+  en: 'Watch products live and order during the stream',
+);
+
+const _coachesTitle = SampleText(th: 'โค้ชของฉัน', en: 'My coaches');
+const _bookingTitle = SampleText(
+  th: 'การจองโค้ชยังไม่พร้อม',
+  en: 'Coach booking is not ready yet',
+);
+const _bookingMessage = SampleText(
+  th: 'เรากำลังเตรียมตารางเวลาโค้ชให้คุณ ลองกลับมาใหม่ภายหลัง',
+  en: 'We are preparing coach schedules; check back later',
+);
+const _headerPart = 'screen header';
+
+/// A phone-sized screen: [top] over [page], which takes the rest, over
+/// [bottom] when set.
+Widget _screen({required Widget top, required Widget page, Widget? bottom}) =>
+    fixedBox(
+      height: _sceneHeight,
+      child: ColumnLayout(
+        children: [
+          top,
+          Expanded(child: page),
+          ?bottom,
+        ],
+      ),
+    );
+
+Widget _bankScene(BuildContext context) => _screen(
+  top: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.xs,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [Text(_bankGreeting.of(context)), Text(_bankBalance.of(context))],
   ),
+  page: StratumPlaceholderPage(
+    title: _investTitle.of(context),
+    message: _investMessage.of(context),
+    icon: const Icon(StratumIcons.chartLineUp),
+  ),
+  bottom: const StratumSlot(name: _tabBarPart),
+);
+
+Widget _shopScene(BuildContext context) => _screen(
+  top: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.xs,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [Text(_shopName.of(context)), Text(_shopProduct.of(context))],
+  ),
+  page: StratumPlaceholderPage(
+    title: _liveTitle.of(context),
+    message: _liveMessage.of(context),
+    icon: const Icon(StratumIcons.video),
+  ),
+);
+
+Widget _fitnessScene(BuildContext context) => _screen(
+  top: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const StratumSlot(name: _headerPart),
+      ColumnLayout(
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+        children: [Text(_coachesTitle.of(context))],
+      ),
+    ],
+  ),
+  page: StratumPlaceholderPage(
+    title: _bookingTitle.of(context),
+    message: _bookingMessage.of(context),
+    icon: const Icon(StratumIcons.calendar),
+  ),
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
 );
