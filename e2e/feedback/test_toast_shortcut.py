@@ -163,6 +163,7 @@ def _tab_from_last_control_skips_the_notice(page: Any) -> None:
 
 
 @pytest.mark.web
+@pytest.mark.level1
 def test_option_t_then_f8_reach_the_notice_and_esc_returns_to_the_field(
     driver: Any, platform: str, app_id: str
 ) -> None:

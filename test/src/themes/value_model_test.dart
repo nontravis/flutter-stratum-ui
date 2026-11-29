@@ -47,6 +47,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/page_layout/page_safe_area.dart',
   'lib/src/components/common/model/page_layout/page_side.dart',
   'lib/src/components/common/model/responsive/responsive.dart',
+  'lib/src/components/common/model/shortcut/stratum_key.dart',
   'lib/src/components/common/model/split_layout/split_divider_state.dart',
   'lib/src/components/common/model/split_layout/split_pane.dart',
   'lib/src/components/common/model/web_view/web_view_error.dart',

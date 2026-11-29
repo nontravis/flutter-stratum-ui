@@ -53,6 +53,18 @@ final _getters = <String, String Function(StratumLabels)>{
   'noticeWarningLabel': (labels) => labels.noticeWarningLabel,
   'noticeNegativeLabel': (labels) => labels.noticeNegativeLabel,
   'noticeShortcutHint': (labels) => labels.noticeShortcutHint('F8'),
+  'shiftKeyName': (labels) => labels.shiftKeyName,
+  'controlKeyName': (labels) => labels.controlKeyName,
+  'optionKeyName': (labels) => labels.optionKeyName,
+  'commandKeyName': (labels) => labels.commandKeyName,
+  'escapeKeyName': (labels) => labels.escapeKeyName,
+  'spaceKeyName': (labels) => labels.spaceKeyName,
+  'upArrowKeyName': (labels) => labels.upArrowKeyName,
+  'downArrowKeyName': (labels) => labels.downArrowKeyName,
+  'leftArrowKeyName': (labels) => labels.leftArrowKeyName,
+  'rightArrowKeyName': (labels) => labels.rightArrowKeyName,
+  'returnKeyName': (labels) => labels.returnKeyName,
+  'backspaceKeyName': (labels) => labels.backspaceKeyName,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -81,9 +93,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 26 built-in string kinds', () {
+  test('the table holds exactly the 38 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(26));
+    expect(_getters, hasLength(38));
   });
 
   test('the retry label stays in both tables', () {

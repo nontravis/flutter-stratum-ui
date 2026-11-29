@@ -12,6 +12,7 @@ import 'common/reorderable_list_view_layout.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
+import 'display/shortcut.dart';
 import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
@@ -86,6 +87,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const SplitLayoutFixture(),
   ),
   'common/web_view': FixtureEntry(builder: (context) => const WebViewFixture()),
+  'display/shortcut': FixtureEntry(
+    builder: (context) => const ShortcutFixture(),
+  ),
   'feedback/loading_bar': FixtureEntry(
     builder: (context) => const LoadingBarFixture(),
   ),

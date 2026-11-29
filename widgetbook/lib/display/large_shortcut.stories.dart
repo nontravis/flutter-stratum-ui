@@ -1,0 +1,301 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/accessibility_scenarios.dart';
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/style_presets.dart';
+import '../shell/catalog_section.dart';
+import 'large_shortcut_knobs.dart';
+
+part 'large_shortcut.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=56034-101553',
+  ),
+  usage: '''
+// An onboarding step that teaches quick search.
+const StratumLargeShortcut(
+  keys: [StratumKey.command(), StratumKey.character('K')],
+)
+
+// Black caps on a dark surface that sink while the user holds the keys.
+const StratumLargeShortcut(
+  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('Z')],
+  darkKeys: true,
+  showBackground: false,
+  pressesOnKey: true,
+)''',
+  dos: [
+    'Keep the combination to five keys or fewer, so it stays readable at a '
+        'glance.',
+    'Pair it with text that names the action, such as "Search everything".',
+    'Turn on pressesOnKey where the user is invited to try the shortcut.',
+  ],
+  donts: [
+    'Use it beside a menu item or in a table cell; use the Shortcut group '
+        'there.',
+    'Show Command on Windows or Linux; show Control there instead.',
+    'Bind the shortcut through the caps: the app\'s own Shortcuts and '
+        'Actions run it.',
+  ],
+  accessibility: [
+    'Reads one phrase of the key names, such as "Command K"; semanticLabel '
+        'replaces it, and a key\'s label replaces its name.',
+    'The caps take no focus and no tap, and never take a key event from the '
+        'app.',
+    'The sink jumps when motion is reduced, and the caps grow with text.',
+  ],
+);
+
+const _commandK = [StratumKey.command(), StratumKey.character('K')];
+
+final _keyLists = <RequiredPreset<List<StratumKey>>>[
+  RequiredPreset('Command K', (context) => _commandK),
+  RequiredPreset(
+    'Command Shift P',
+    (context) => const [
+      StratumKey.command(),
+      StratumKey.shift(),
+      StratumKey.character('P'),
+    ],
+  ),
+  RequiredPreset(
+    'Ctrl Alt Delete',
+    (context) => const [
+      StratumKey.control(label: 'Ctrl'),
+      StratumKey.option(label: 'Alt'),
+      StratumKey.character('Delete', logicalKey: LogicalKeyboardKey.delete),
+    ],
+  ),
+  RequiredPreset('Every Figma key', (context) => _figmaKeys),
+];
+
+const _searchLabel = SampleText(th: 'ค้นหาทุกอย่าง', en: 'Search everything');
+
+final _semanticLabels = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample', (context) => _searchLabel.of(context)),
+];
+
+const meta = Meta(StratumLargeShortcut.new, argsType: LargeShortcutKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Large shortcut',
+  path: CatalogSection.display.label,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+LargeShortcutKnobsArgs _knobs() => LargeShortcutKnobsArgs(
+  keys: requiredPresetKnob('keys', _keyLists),
+  semanticLabel: presetKnob('semanticLabel', _semanticLabels),
+  customStyle: presetKnob('customStyle', widgetStylePresets),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+LargeShortcutKnobsArgs _fixedKnobs() => LargeShortcutKnobsArgs.fixed(
+  keys: _keyLists.first,
+  semanticLabel: _semanticLabels.first,
+  customStyle: widgetStylePresets.first,
+);
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumLargeShortcut _frameChild(
+  BuildContext context,
+  LargeShortcutKnobsArgs args,
+) => const StratumLargeShortcut(keys: _commandK);
+
+/// Every key Figma's set shows, in the order Figma draws them.
+const _figmaKeys = [
+  StratumKey.shift(),
+  StratumKey.control(),
+  StratumKey.option(),
+  StratumKey.command(),
+  StratumKey.character('S'),
+];
+
+/// Every darkKeys and showBackground value of the Figma set.
+Widget _variantsGrid(BuildContext context) => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  children: [
+    for (final darkKeys in const [false, true])
+      for (final showBackground in const [true, false])
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: context.theme.space.xs4,
+          children: [
+            Text('darkKeys: $darkKeys, showBackground: $showBackground'),
+            StratumLargeShortcut(
+              keys: _figmaKeys,
+              darkKeys: darkKeys,
+              showBackground: showBackground,
+            ),
+          ],
+        ),
+  ],
+);
+
+/// A shortcut that listens to its keys.
+Widget _component(BuildContext context) =>
+    const StratumLargeShortcut(keys: _commandK, pressesOnKey: true);
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: (context, args) => StratumLargeShortcut(
+    keys: args.keys.valueOf(context),
+    showBackground: args.showBackground,
+    darkKeys: args.darkKeys,
+    pressesOnKey: args.pressesOnKey,
+    semanticLabel: args.semanticLabel.build(context),
+    customStyle: args.customStyle.build(context),
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (context, _, _) => _variantsGrid(context),
+);
+
+final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _component),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
+);
+
+const _notesScenario = 'Note-taking: onboarding teaches quick search';
+const _photoScenario = 'Photo editor: redo tip on a dark canvas';
+const _sheetScenario = 'Spreadsheet: shortcut reference panel';
+
+const _notesTitle = SampleText(
+  th: 'หาโน้ตไหนก็เจอในพริบตา',
+  en: 'Find any note in a blink',
+);
+const _notesBody = SampleText(
+  th: 'ลองกดคีย์ลัดนี้ แล้วพิมพ์ "ประชุมทีม 12 มี.ค."',
+  en: 'Try this shortcut, then type "Team meeting 12 Mar".',
+);
+const _notesPart = 'onboarding step dots, 2 of 4';
+
+const _redoTip = SampleText(
+  th: 'ย้อนกลับมากไป? ทำซ้ำด้วย',
+  en: 'Undid too much? Redo with',
+);
+const _canvasPart = 'photo canvas, beach_sunset.jpg';
+
+const _sheetTitle = SampleText(th: 'คีย์ลัดที่ใช้บ่อย', en: 'Common shortcuts');
+const _sumColumn = SampleText(th: 'รวมยอดทั้งคอลัมน์', en: 'Sum the column');
+const _selectRow = SampleText(th: 'เลือกทั้งแถว', en: 'Select the whole row');
+const _newSheet = SampleText(th: 'เพิ่มชีตใหม่', en: 'Add a new sheet');
+
+Widget _notesScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(
+      _notesTitle.of(context),
+      style: StratumTextStyle.header.s20.build(context),
+    ),
+    Text(_notesBody.of(context)),
+    const StratumLargeShortcut(keys: _commandK, pressesOnKey: true),
+    const StratumSlot(name: _notesPart),
+  ],
+);
+
+Widget _photoScene(BuildContext context) {
+  final onColorText = StratumTextStyle.body.colorPrimaryOnColor.build(context);
+  return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    gap: context.theme.space.md,
+    style: WidgetStyle(
+      backgroundColor: context.theme.color.background.defaults.surfaceInverse,
+      padding: EdgeInsets.all(context.theme.space.md),
+    ),
+    children: [
+      const StratumSlot(name: _canvasPart),
+      WrapLayout(
+        gap: context.theme.space.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(_redoTip.of(context), style: onColorText),
+          const StratumLargeShortcut(
+            keys: [
+              StratumKey.command(),
+              StratumKey.shift(),
+              StratumKey.character('Z'),
+            ],
+            darkKeys: true,
+            showBackground: false,
+            pressesOnKey: true,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// One reference row: [label] above its shortcut.
+Widget _referenceRow(
+  BuildContext context,
+  SampleText label,
+  List<StratumKey> keys,
+) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.xs2,
+  children: [
+    Text(label.of(context)),
+    StratumLargeShortcut(keys: keys, showBackground: false),
+  ],
+);
+
+Widget _sheetScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.md,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(
+      _sheetTitle.of(context),
+      style: StratumTextStyle.header.s18.build(context),
+    ),
+    _referenceRow(context, _sumColumn, const [
+      StratumKey.option(),
+      StratumKey.character('='),
+    ]),
+    _referenceRow(context, _selectRow, const [
+      StratumKey.shift(),
+      StratumKey.character('Space'),
+    ]),
+    _referenceRow(context, _newSheet, const [
+      StratumKey.shift(),
+      StratumKey.character('F11', logicalKey: LogicalKeyboardKey.f11),
+    ]),
+  ],
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _notesScenario, scene: _notesScene),
+    ExampleScenario(name: _photoScenario, scene: _photoScene),
+    ExampleScenario(name: _sheetScenario, scene: _sheetScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

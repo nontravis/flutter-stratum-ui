@@ -94,7 +94,9 @@ Open only the reference your task needs.
 | `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImageAndVideoPlaceholder`     | Image and video placeholder | planned                                   |
-| `StratumShortcut`                     | Shortcut                    | planned                                   |
+| `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
+| `StratumShortcutGroup`                | Shortcut group              | built                                     |
+| `StratumLargeShortcut`                | Large shortcut              | built                                     |
 | `StratumStep`                         | Step                        | planned                                   |
 | `StratumTable`                        | Table                       | planned                                   |
 

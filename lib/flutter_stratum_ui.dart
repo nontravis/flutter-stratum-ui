@@ -18,6 +18,7 @@ export 'package:flutter/services.dart';
 export 'package:flutter/widget_previews.dart';
 export 'package:flutter_animate/flutter_animate.dart'
     hide NumDurationExtensions;
+export 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 export 'package:flutter_svg/flutter_svg.dart';
 export 'package:gap/gap.dart';
 export 'package:material_ui/material_ui.dart' hide Badge;

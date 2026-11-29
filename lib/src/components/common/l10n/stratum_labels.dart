@@ -253,6 +253,78 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Press {key} to reach it'**
   String noticeShortcutHint(String key);
+
+  /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get shiftKeyName;
+
+  /// Control key name: the word a screen reader reads for the Control key, and the word a large shortcut cap shows in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Control'**
+  String get controlKeyName;
+
+  /// Option key name: the word a screen reader reads for the Option (Alt) key, and the word a large shortcut cap shows in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Option'**
+  String get optionKeyName;
+
+  /// Command key name: the word a screen reader reads for the Command (Meta) key, and the word a large shortcut cap shows in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get commandKeyName;
+
+  /// Escape key name: the word a screen reader reads for the Escape key.
+  ///
+  /// In en, this message translates to:
+  /// **'Escape'**
+  String get escapeKeyName;
+
+  /// Space key name: the word a screen reader reads for the Space bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get spaceKeyName;
+
+  /// Up arrow key name: the word a screen reader reads for the Up arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'Up arrow'**
+  String get upArrowKeyName;
+
+  /// Down arrow key name: the word a screen reader reads for the Down arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'Down arrow'**
+  String get downArrowKeyName;
+
+  /// Left arrow key name: the word a screen reader reads for the Left arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'Left arrow'**
+  String get leftArrowKeyName;
+
+  /// Right arrow key name: the word a screen reader reads for the Right arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'Right arrow'**
+  String get rightArrowKeyName;
+
+  /// Return key name: the word a screen reader reads for the Return (Enter) key.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get returnKeyName;
+
+  /// Backspace key name: the word a screen reader reads for the Backspace key.
+  ///
+  /// In en, this message translates to:
+  /// **'Backspace'**
+  String get backspaceKeyName;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

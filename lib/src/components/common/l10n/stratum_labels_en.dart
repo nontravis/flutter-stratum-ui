@@ -92,4 +92,40 @@ class StratumLabelsEn extends StratumLabels {
   String noticeShortcutHint(String key) {
     return 'Press $key to reach it';
   }
+
+  @override
+  String get shiftKeyName => 'Shift';
+
+  @override
+  String get controlKeyName => 'Control';
+
+  @override
+  String get optionKeyName => 'Option';
+
+  @override
+  String get commandKeyName => 'Command';
+
+  @override
+  String get escapeKeyName => 'Escape';
+
+  @override
+  String get spaceKeyName => 'Space';
+
+  @override
+  String get upArrowKeyName => 'Up arrow';
+
+  @override
+  String get downArrowKeyName => 'Down arrow';
+
+  @override
+  String get leftArrowKeyName => 'Left arrow';
+
+  @override
+  String get rightArrowKeyName => 'Right arrow';
+
+  @override
+  String get returnKeyName => 'Return';
+
+  @override
+  String get backspaceKeyName => 'Backspace';
 }

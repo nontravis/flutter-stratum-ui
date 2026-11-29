@@ -47,10 +47,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(328));
-    expect(config.color.dark, hasLength(328));
-    expect(config.color.highContrastLight, hasLength(328));
-    expect(config.color.highContrastDark, hasLength(328));
+    expect(config.color.light, hasLength(334));
+    expect(config.color.dark, hasLength(334));
+    expect(config.color.highContrastLight, hasLength(334));
+    expect(config.color.highContrastDark, hasLength(334));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -217,6 +217,36 @@ void main() {
     },
   );
 
+  test('the dark keycap colors read the same in light and dark, and the '
+      'light keycap colors turn dark in dark', () {
+    const darkKeys = {
+      'keycap.dark-top': Color(0xFF4D4D4D),
+      'keycap.dark-bottom': Color(0xFF333333),
+      'keycap.dark-shadow': Color(0xFF1A1A1A),
+    };
+    const lightKeysInLight = {
+      'keycap.light-top': Color(0xFFF2F2F2),
+      'keycap.light-bottom': Color(0xFFD9D9D9),
+      'keycap.light-shadow': Color(0xFFBFBFBF),
+    };
+    const lightKeysInDark = {
+      'keycap.light-top': Color(0xFF4D4D4D),
+      'keycap.light-bottom': Color(0xFF333333),
+      'keycap.light-shadow': Color(0xFF1A1A1A),
+    };
+
+    for (final MapEntry(:key, :value) in darkKeys.entries) {
+      expect(config.color.light[key], value, reason: 'light $key');
+      expect(config.color.dark[key], value, reason: 'dark $key');
+    }
+    for (final MapEntry(:key, :value) in lightKeysInLight.entries) {
+      expect(config.color.light[key], value, reason: 'light $key');
+    }
+    for (final MapEntry(:key, :value) in lightKeysInDark.entries) {
+      expect(config.color.dark[key], value, reason: 'dark $key');
+    }
+  });
+
   test('the high-contrast sets equal light and dark save the focus ring '
       'token', () {
     const ring = 'border.subtle.blue';
@@ -334,7 +364,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 328 leaves, each an alias or a '
+  test('the raw yaml gives each color set 334 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -342,7 +372,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(328), reason: 'color.$set');
+      expect(leaves, hasLength(334), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });
@@ -475,8 +505,9 @@ void main() {
     }
   });
 
-  test('the default theme holds the caret, spinner, and '
-      'progress-bar ladders with the steps their Figma sets draw', () {
+  test('the default theme holds the caret, spinner, progress-bar, shortcut, '
+      'shortcut group, and large shortcut ladders with the steps their Figma '
+      'sets draw', () {
     expect(config.ladders.keys, [
       'caret.side',
       'spinner.side',
@@ -488,6 +519,19 @@ void main() {
       'spinner.label-gap',
       'progress-bar.thickness',
       'progress-bar.radius',
+      'shortcut.side',
+      'shortcut.glyph',
+      'shortcut.depth',
+      'shortcut.radius',
+      'shortcut.inset',
+      'shortcut-group.gap',
+      'large-shortcut.depth',
+      'large-shortcut.height',
+      'large-shortcut.character-size',
+      'large-shortcut.shift-min-width',
+      'large-shortcut.control-min-width',
+      'large-shortcut.option-min-width',
+      'large-shortcut.command-min-width',
     ]);
     expect(config.ladders['caret.side'], {
       WidgetSize.extraTiny: 8,
@@ -555,6 +599,33 @@ void main() {
       WidgetSize.medium: 6,
       WidgetSize.large: 8,
     });
+    const shortcutLadders = {
+      'shortcut.side': [14.0, 18.0, 22.0],
+      'shortcut.glyph': [12.0, 14.0, 16.0],
+      'shortcut.depth': [2.0, 2.0, 2.0],
+      'shortcut.radius': [6.0, 6.0, 8.0],
+      'shortcut.inset': [2.0, 3.0, 4.0],
+      'shortcut-group.gap': [2.0, 3.0, 4.0],
+    };
+    for (final MapEntry(:key, :value) in shortcutLadders.entries) {
+      expect(config.ladders[key], {
+        WidgetSize.small: value[0],
+        WidgetSize.medium: value[1],
+        WidgetSize.large: value[2],
+      }, reason: key);
+    }
+    const largeShortcutLadders = {
+      'large-shortcut.depth': 4.0,
+      'large-shortcut.height': 48.0,
+      'large-shortcut.character-size': 24.0,
+      'large-shortcut.shift-min-width': 104.0,
+      'large-shortcut.control-min-width': 58.0,
+      'large-shortcut.option-min-width': 58.0,
+      'large-shortcut.command-min-width': 80.0,
+    };
+    for (final MapEntry(:key, :value) in largeShortcutLadders.entries) {
+      expect(config.ladders[key], {WidgetSize.medium: value}, reason: key);
+    }
   });
 
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];

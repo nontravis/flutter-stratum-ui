@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// [child] under a bare [Localizations] for [locale] that holds widgets
@@ -133,6 +134,50 @@ void main() {
         expect([done, failed, count], ['เสร็จแล้ว', 'ไม่สำเร็จ', '1 จาก 2']);
       },
     );
+  });
+
+  group('key name labels', () {
+    final names = <String, String Function(StratumLabels)>{
+      'Shift': (labels) => labels.shiftKeyName,
+      'Control': (labels) => labels.controlKeyName,
+      'Option': (labels) => labels.optionKeyName,
+      'Command': (labels) => labels.commandKeyName,
+      'Escape': (labels) => labels.escapeKeyName,
+      'Space': (labels) => labels.spaceKeyName,
+      'Up arrow': (labels) => labels.upArrowKeyName,
+      'Down arrow': (labels) => labels.downArrowKeyName,
+      'Left arrow': (labels) => labels.leftArrowKeyName,
+      'Right arrow': (labels) => labels.rightArrowKeyName,
+      'Return': (labels) => labels.returnKeyName,
+      'Backspace': (labels) => labels.backspaceKeyName,
+    };
+
+    for (final MapEntry(key: word, value: read) in names.entries) {
+      test('$word reads the same English word in English and Thai', () {
+        expect(read(builtInLabelsFor(const Locale('en'))), word);
+        expect(read(builtInLabelsFor(const Locale('th'))), word);
+      });
+    }
+
+    testWidgets('builtInLabelsOf reads the words under a Thai locale', (
+      tester,
+    ) async {
+      late List<String> read;
+      await tester.pumpWidget(
+        _localeHost(
+          const Locale('th'),
+          Builder(
+            builder: (context) {
+              final labels = builtInLabelsOf(context);
+              read = [for (final value in names.values) value(labels)];
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(read, names.keys.toList());
+    });
   });
 
   group('builtInLabelsOf', () {

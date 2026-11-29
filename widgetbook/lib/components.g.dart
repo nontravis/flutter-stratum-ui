@@ -10,7 +10,10 @@ import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 import 'package:stratum_ui_widgetbook/display/flags.stories.dart' as _stratum_ui_widgetbook_display_flags_stories;
 import 'package:stratum_ui_widgetbook/display/icons.stories.dart' as _stratum_ui_widgetbook_display_icons_stories;
 import 'package:stratum_ui_widgetbook/display/illustration.stories.dart' as _stratum_ui_widgetbook_display_illustration_stories;
+import 'package:stratum_ui_widgetbook/display/large_shortcut.stories.dart' as _stratum_ui_widgetbook_display_large_shortcut_stories;
 import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
+import 'package:stratum_ui_widgetbook/display/shortcut.stories.dart' as _stratum_ui_widgetbook_display_shortcut_stories;
+import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_shortcut_group_stories;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart' as _stratum_ui_widgetbook_feedback_buffering_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart' as _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_list_skeleton_stories;
@@ -53,7 +56,10 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_flags_stories.FlagsPageComponent,
   _stratum_ui_widgetbook_display_icons_stories.IconsPageComponent,
   _stratum_ui_widgetbook_display_illustration_stories.StratumIllustrationComponent,
+  _stratum_ui_widgetbook_display_large_shortcut_stories.StratumLargeShortcutComponent,
   _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
+  _stratum_ui_widgetbook_display_shortcut_stories.StratumShortcutComponent,
+  _stratum_ui_widgetbook_display_shortcut_group_stories.StratumShortcutGroupComponent,
   _stratum_ui_widgetbook_feedback_buffering_bar_stories.StratumBufferingBarComponent,
   _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories.StratumIndeterminateProgressBarComponent,
   _stratum_ui_widgetbook_feedback_list_skeleton_stories.StratumListSkeletonComponent,

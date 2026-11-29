@@ -1,0 +1,78 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/shortcut.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+
+import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
+
+final _page = components.singleWhere(
+  (component) => component.name == 'Shortcut',
+);
+
+void main() {
+  test('the Shortcut page sits under Display', () {
+    expect(_page.path, CatalogSection.display.label);
+  });
+
+  testWidgets('each Shortcut Accessibility scenario draws its widget', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumShortcut>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every Figma key at each style, size, '
+      'and state, and a disabled cap', (tester) async {
+    final set = await tester.runAsync(loadDefaultThemeSet);
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: set!,
+        themeMode: ThemeMode.light,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: Builder(
+              builder: (context) => $Variants.setup(
+                context,
+                const SizedBox.shrink(),
+                $Variants.args,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final caps = tester.widgetList<StratumShortcut>(
+      find.byType(StratumShortcut),
+    );
+    expect(caps, hasLength(2 * 2 * 3 * 5 + 1));
+    expect(caps.where((cap) => cap.disabled), hasLength(1));
+    expect(
+      caps.where((cap) => cap.state == FullWidgetState.pressed),
+      hasLength(2 * 3 * 5),
+    );
+  });
+
+  testWidgets('the Playground onPressed knob reports each press', (
+    tester,
+  ) async {
+    await openStory<StratumShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'onPressed': 'true'},
+    );
+
+    await tester.tap(find.byType(StratumShortcut));
+    await tester.pump();
+
+    expect(find.text('onPressed called'), findsOneWidget);
+  });
+}

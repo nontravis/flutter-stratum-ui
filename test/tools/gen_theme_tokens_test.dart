@@ -202,10 +202,10 @@ void main() {
     });
 
     test(
-      'the package default gives 52 classes: the 40 color and token classes, '
+      'the package default gives 56 classes: the 41 color and token classes, '
       'the opacity class, the border, shadow, and blur classes, and the '
       'component class with its caret, spinner, skeleton, text skeleton, '
-      'and bar tokens',
+      'bar, shortcut, shortcut group, and large shortcut tokens',
       () {
         final generated = generateThemeTokens(
           File(themePath).readAsStringSync(),
@@ -215,12 +215,12 @@ void main() {
           multiLine: true,
         ).allMatches(generated).map((match) => match[1]!).toList();
 
-        expect(names, hasLength(52));
+        expect(names, hasLength(56));
         expect(
           names.where((name) => name.startsWith('StratumColor')),
-          hasLength(32),
+          hasLength(33),
         );
-        expect(names.skip(32), [
+        expect(names.skip(33), [
           'StratumPaletteTokens',
           'StratumPaletteRamp',
           'StratumTransparentTokens',
@@ -236,6 +236,9 @@ void main() {
           'StratumProgressBarLadders',
           'StratumIndeterminateProgressBarScalars',
           'StratumBufferingBarScalars',
+          'StratumShortcutLadders',
+          'StratumShortcutGroupLadders',
+          'StratumLargeShortcutLadders',
           'StratumAssetTokens',
           'StratumOpacityTokens',
           'StratumBorderTokens',
@@ -659,6 +662,69 @@ void main() {
     );
     expect(generated, contains("_read('progress-bar.thickness', size);\n"));
     expect(generated, contains("_read('progress-bar.radius', size);\n"));
+  });
+
+  test('the generator emits the shortcut ladders from the default theme', () {
+    final generated = generateThemeTokens(File(themePath).readAsStringSync());
+
+    expect(
+      generated,
+      contains(
+        '  StratumShortcutLadders get shortcut =>'
+        ' StratumShortcutLadders(_read);\n',
+      ),
+    );
+    for (final name in ['side', 'glyph', 'depth', 'radius', 'inset']) {
+      expect(
+        generated,
+        contains(
+          "  double $name(WidgetSize size) => _read('shortcut.$name', size);\n",
+        ),
+      );
+    }
+    expect(
+      generated,
+      contains(
+        '  StratumShortcutGroupLadders get shortcutGroup =>'
+        ' StratumShortcutGroupLadders(_read);\n',
+      ),
+    );
+    expect(
+      generated,
+      contains(
+        "  double gap(WidgetSize size) => _read('shortcut-group.gap', size);\n",
+      ),
+    );
+  });
+
+  test('the generator emits the large shortcut ladders from the default '
+      'theme', () {
+    final generated = generateThemeTokens(File(themePath).readAsStringSync());
+
+    expect(
+      generated,
+      contains(
+        '  StratumLargeShortcutLadders get largeShortcut =>'
+        ' StratumLargeShortcutLadders(_read);\n',
+      ),
+    );
+    for (final (name, yamlName) in [
+      ('depth', 'depth'),
+      ('height', 'height'),
+      ('characterSize', 'character-size'),
+      ('shiftMinWidth', 'shift-min-width'),
+      ('controlMinWidth', 'control-min-width'),
+      ('optionMinWidth', 'option-min-width'),
+      ('commandMinWidth', 'command-min-width'),
+    ]) {
+      expect(
+        generated,
+        contains(
+          '  double $name(WidgetSize size) =>'
+          " _read('large-shortcut.$yamlName', size);\n",
+        ),
+      );
+    }
   });
 
   group('byName', () {

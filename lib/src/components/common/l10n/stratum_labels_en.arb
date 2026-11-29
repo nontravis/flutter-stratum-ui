@@ -114,5 +114,53 @@
     "placeholders": {
       "key": {"type": "String"}
     }
+  },
+  "shiftKeyName": "Shift",
+  "@shiftKeyName": {
+    "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."
+  },
+  "controlKeyName": "Control",
+  "@controlKeyName": {
+    "description": "Control key name: the word a screen reader reads for the Control key, and the word a large shortcut cap shows in lower case."
+  },
+  "optionKeyName": "Option",
+  "@optionKeyName": {
+    "description": "Option key name: the word a screen reader reads for the Option (Alt) key, and the word a large shortcut cap shows in lower case."
+  },
+  "commandKeyName": "Command",
+  "@commandKeyName": {
+    "description": "Command key name: the word a screen reader reads for the Command (Meta) key, and the word a large shortcut cap shows in lower case."
+  },
+  "escapeKeyName": "Escape",
+  "@escapeKeyName": {
+    "description": "Escape key name: the word a screen reader reads for the Escape key."
+  },
+  "spaceKeyName": "Space",
+  "@spaceKeyName": {
+    "description": "Space key name: the word a screen reader reads for the Space bar."
+  },
+  "upArrowKeyName": "Up arrow",
+  "@upArrowKeyName": {
+    "description": "Up arrow key name: the word a screen reader reads for the Up arrow key."
+  },
+  "downArrowKeyName": "Down arrow",
+  "@downArrowKeyName": {
+    "description": "Down arrow key name: the word a screen reader reads for the Down arrow key."
+  },
+  "leftArrowKeyName": "Left arrow",
+  "@leftArrowKeyName": {
+    "description": "Left arrow key name: the word a screen reader reads for the Left arrow key."
+  },
+  "rightArrowKeyName": "Right arrow",
+  "@rightArrowKeyName": {
+    "description": "Right arrow key name: the word a screen reader reads for the Right arrow key."
+  },
+  "returnKeyName": "Return",
+  "@returnKeyName": {
+    "description": "Return key name: the word a screen reader reads for the Return (Enter) key."
+  },
+  "backspaceKeyName": "Backspace",
+  "@backspaceKeyName": {
+    "description": "Backspace key name: the word a screen reader reads for the Backspace key."
   }
 }

@@ -134,7 +134,7 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
 @valueModel
 abstract class StratumColorSets with _$StratumColorSets {
   const factory({
-    /// 328 entries for the package default.
+    /// 334 entries for the package default.
     required Map<String, Color> light,
     required Map<String, Color> dark,
 

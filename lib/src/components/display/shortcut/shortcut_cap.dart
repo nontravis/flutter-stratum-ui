@@ -1,0 +1,316 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart' show RenderEditable, RenderParagraph;
+import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// One key cap: the look every shortcut widget draws for one key.
+///
+/// A [StratumShortcutStyle.button] cap stands on its depth and sinks the
+/// whole decorated cap by it while pressed: while [state] is pressed, while
+/// [pressesOnKey] is true and its hardware key is down, or while its tap
+/// surface is pressed. A [StratumShortcutStyle.subtle] cap never sinks.
+/// Not exported: the shortcut widgets build it.
+class ShortcutCap extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.keyboardKey,
+    this.style = StratumShortcutStyle.button,
+    super.size,
+    super.state,
+    this.onColor = false,
+    this.pressesOnKey = false,
+    this.onPressed,
+    this.semanticLabel,
+    this.customStyle,
+  });
+
+  /// The key the cap shows and, with [pressesOnKey], follows.
+  final StratumKey keyboardKey;
+
+  final StratumShortcutStyle style;
+
+  /// True: the cap takes the look drawn for a dark or brand surface.
+  final bool onColor;
+
+  /// True: a raised cap sinks while its hardware key is down; a subtle cap
+  /// ignores it.
+  final bool pressesOnKey;
+
+  /// Called on a tap, Enter, or Space; null takes no focus and no tap.
+  final VoidCallback? onPressed;
+
+  /// The label of the cap's own semantics node; null forms no node, for a
+  /// caller that reads several caps as one phrase.
+  final String? semanticLabel;
+
+  /// Laid over the cap's theme look; a raised cap adds its depth margin to
+  /// any custom margin and owns its pressed shadow, so it still sinks.
+  final WidgetStyle? customStyle;
+
+  /// Whether the cap follows its hardware key: only a raised cap sinks, so
+  /// a subtle one adds no keyboard handler.
+  bool get _followsKey => pressesOnKey && style == StratumShortcutStyle.button;
+
+  @override
+  State<ShortcutCap> createState() => _ShortcutCapState();
+}
+
+class _ShortcutCapState extends State<ShortcutCap> {
+  /// The line height of the glyph as a multiple of its size: one line as
+  /// tall as the glyph, so the cap's face holds it without growing.
+  static const double _glyphLineHeight = 1;
+
+  /// Whether the cap's hardware key is down, while the cap follows it.
+  bool _keyDown = false;
+
+  /// Whether the cap's tap surface reports a press.
+  bool _surfacePressed = false;
+
+  bool get _sinks =>
+      widget.style == StratumShortcutStyle.button &&
+      (widget.state == FullWidgetState.pressed || _keyDown || _surfacePressed);
+
+  // MARK: - Lifecycle
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget._followsKey) _listen();
+  }
+
+  @override
+  void didUpdateWidget(ShortcutCap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget._followsKey != oldWidget._followsKey) {
+      if (widget._followsKey) {
+        _listen();
+      } else {
+        PressedKeySource.instance.removeListener(_onKeysChanged);
+        _keyDown = false;
+      }
+    } else if (widget.keyboardKey != oldWidget.keyboardKey) {
+      _keyDown = _readKeyDown();
+    }
+    if (widget.onPressed == null) _surfacePressed = false;
+  }
+
+  @override
+  void dispose() {
+    if (widget._followsKey) {
+      PressedKeySource.instance.removeListener(_onKeysChanged);
+    }
+    super.dispose();
+  }
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.resolveTheme(context);
+    final size = widget.resolveDefaultSize(context);
+    final ladders = theme.component.shortcut;
+    final onPressed = widget.onPressed;
+    final label = widget.semanticLabel;
+    final hasTapSurface = onPressed != null;
+    final glyphSize = ladders.glyph(size);
+    final glyphStyle = _glyphStyle(glyphSize)
+        .build(context)
+        .copyWith(
+          height: _glyphLineHeight,
+          leadingDistribution: TextLeadingDistribution.even,
+        );
+    final textScaler =
+        MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
+    final glyphLine =
+        textScaler.scale(glyphStyle.fontSize ?? glyphSize) * _glyphLineHeight;
+    return Semantics(
+      container: label != null && !hasTapSurface,
+      label: hasTapSurface ? null : label,
+      child: ContainerLayout(
+        style: _style(theme, size, glyphLine),
+        interaction: hasTapSurface
+            ? Interaction(
+                onTap: onPressed,
+                onHighlightChanged: _onSurfacePressed,
+              )
+            : null,
+        semantics: hasTapSurface && label != null
+            ? SemanticsProperties(label: label)
+            : null,
+        child: ExcludeSemantics(
+          // Centers the glyph in the cap's minimum face while hugging it, as
+          // an alignment in the style would stretch the cap to its parent.
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              widget.keyboardKey.glyph(),
+              style: glyphStyle,
+              maxLines: 1,
+              softWrap: false,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // MARK: - Key and surface
+
+  void _listen() {
+    _keyDown = _readKeyDown();
+    PressedKeySource.instance.addListener(_onKeysChanged);
+  }
+
+  bool _readKeyDown() =>
+      widget._followsKey &&
+      widget.keyboardKey.isDownIn(PressedKeySource.instance.value);
+
+  /// Rebuilds only when this cap's own key flips, since the source
+  /// notifies on a change to any key.
+  void _onKeysChanged() {
+    final down = _readKeyDown();
+    if (down != _keyDown) setState(() => _keyDown = down);
+  }
+
+  void _onSurfacePressed(bool pressed) {
+    if (pressed != _surfacePressed) setState(() => _surfacePressed = pressed);
+  }
+
+  // MARK: - Look
+
+  /// Figma draws the glyph at 500, a weight the theme's mono font does not
+  /// load; 600 is the weight it draws instead, so the cap asks for it.
+  StratumTextStyle _glyphStyle(double glyphSize) {
+    final text = StratumTextStyle.body.size(glyphSize).semiBold.mono;
+    return widget.onColor ? text.colorPrimaryOnColor : text.colorSecondary;
+  }
+
+  /// The theme look, then [ShortcutCap.customStyle], then the depth margin
+  /// on top of any custom margin and the pressed shadow, which the cap
+  /// always owns. [glyphLine] is the glyph's laid-out line height.
+  WidgetStyle _style(
+    StratumThemeData theme,
+    WidgetSize size,
+    double glyphLine,
+  ) {
+    final ladders = theme.component.shortcut;
+    final raised = widget.style == StratumShortcutStyle.button;
+    final depth = ladders.depth(size);
+    final faceHeight = raised ? ladders.side(size) : ladders.side(size) + depth;
+    // One glyph sits centered in a square as wide as the cap's whole box, as
+    // Figma draws it, also when the text scale grows the box; more glyphs
+    // hug their text inside the side insets.
+    final isSingle = widget.keyboardKey.glyph().characters.length == 1;
+    final boxHeight = math.max(faceHeight, glyphLine) + (raised ? depth : 0);
+    final look = _look(theme, raised, depth).merge(
+      WidgetStyle(
+        padding: isSingle
+            ? null
+            : SpaceDirectional.insetSymmetric(horizontal: ladders.inset(size)),
+        minHeight: faceHeight,
+        minWidth: isSingle ? boxHeight : null,
+        borderRadius: BorderRadius.circular(ladders.radius(size)),
+        animationStyle: _motion(theme.animation.veryFast),
+      ),
+    );
+    final styled = look.merge(widget.customStyle);
+    final sinks = _sinks;
+    final margin = styled.margin ?? EdgeInsets.zero;
+    return styled.copyWith(
+      margin: !raised
+          ? margin
+          : margin.add(
+              sinks
+                  ? EdgeInsets.only(top: depth)
+                  : EdgeInsets.only(bottom: depth),
+            ),
+      dropShadow: sinks ? const [] : styled.dropShadow,
+    );
+  }
+
+  /// The fill, border, and shadow of the cap's style and surface.
+  WidgetStyle _look(StratumThemeData theme, bool raised, double depth) {
+    final colors = theme.color;
+    final borderWidth = theme.border.sm;
+    if (widget.onColor) {
+      return WidgetStyle(
+        backgroundColor: theme.transparent.white.p12,
+        border: Border.all(
+          color: raised
+              ? colors.border.defaults.onColor
+              : colors.border.control.shadedOnColor,
+          width: borderWidth,
+        ),
+        dropShadow: raised
+            ? _shadow(colors.transparent.p10Inverse, depth)
+            : null,
+      );
+    }
+    if (!raised) {
+      return WidgetStyle(
+        backgroundColor: colors.button.shaded.normal,
+        border: Border.all(
+          color: colors.border.control.shaded,
+          width: borderWidth,
+        ),
+      );
+    }
+    return WidgetStyle(
+      backgroundColor: colors.transparent.p6Inverse,
+      border: Border.all(
+        color: colors.border.defaults.normal,
+        width: borderWidth,
+      ),
+      dropShadow: _shadow(colors.transparent.p10Inverse, depth),
+    );
+  }
+
+  /// The raised cap's hard shadow, filling its depth below the face.
+  static List<BoxShadow> _shadow(Color color, double depth) => [
+    BoxShadow(color: color, offset: Offset(0, depth)),
+  ];
+
+  /// The theme's level with the package's default curve when it names none.
+  static AnimationStyle _motion(AnimationStyle level) => AnimationStyle(
+    duration: level.duration ?? Duration.zero,
+    curve: level.curve ?? Curves.easeInOutSine,
+  );
+}
+
+/// Lets a shortcut grow with the text scale exactly once.
+///
+/// Inline in a paragraph, which already scales each inline widget by its
+/// text scale, [child] reads no text scale of its own; elsewhere it reads
+/// the nearest [MediaQuery]'s. Not exported: the shortcut widgets wrap
+/// their caps in it.
+class ShortcutTextScale extends StatelessWidget {
+  const new({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMediaQuery = MediaQuery.maybeTextScalerOf(context) != null;
+    if (!hasMediaQuery || !_isInline(context)) return child;
+    return MediaQuery.withNoTextScaling(child: child);
+  }
+
+  /// Whether a paragraph lays [context] out inline before a [MediaQuery]
+  /// sets its text scale: a [MediaQuery] nearer than the paragraph means
+  /// the caller set the scale inside the span itself.
+  static bool _isInline(BuildContext context) {
+    var isInline = false;
+    context.visitAncestorElements((ancestor) {
+      if (ancestor.widget is MediaQuery) return false;
+      final renderObject = ancestor is RenderObjectElement
+          ? ancestor.renderObject
+          : null;
+      isInline =
+          renderObject is RenderParagraph || renderObject is RenderEditable;
+      return !isInline;
+    });
+    return isInline;
+  }
+}

@@ -1,0 +1,189 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'shortcut_group.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component =
+    Component<StratumShortcutGroup, StoryArgs<StratumShortcutGroup>>;
+typedef _Scenario = StratumShortcutGroupScenario;
+typedef _Defaults = StratumShortcutGroupDefaults;
+typedef _Story = StratumShortcutGroupStory;
+typedef _Args = ShortcutGroupKnobsArgs;
+final StratumShortcutGroupComponent =
+    Component<StratumShortcutGroup, StoryArgs<StratumShortcutGroup>>(
+      name: componentMeta.name ?? 'StratumShortcutGroup',
+      path: componentMeta.path ?? 'display',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Shows a full keyboard shortcut as a row of key caps read as one combined
+action.
+
+Also called: Keyboard Shortcut, Hotkey. Place it beside the action it
+triggers. With [pressesOnKey] each cap sinks while its hardware key is
+down, so holding Command and S sinks both caps.
+
+## Use when
+
+- A menu item, tooltip, or command palette entry shows its shortcut
+- A hint sits on a dark or brand-colored surface, even for a single key;
+  set [onColor]
+
+## Don't use when
+
+- One key stands alone on a regular surface, or it is Escape beside a
+  close control; use [StratumShortcut] instead
+- The shortcut is the main thing being taught; use
+  [StratumLargeShortcut] instead
+
+## Content
+
+- Order the keys by platform convention and end with the action key
+- Show Command on macOS and Control on Windows and Linux
+- Use the [StratumShortcutStyle.subtle] style in dense rows such as menu
+  items, so the hint does not compete with the label
+- List only the keys to show: a gap reads as a missing key
+
+## Accessibility
+
+- Reads one phrase of the key names joined by spaces, such as
+  "Command Shift P"; [semanticLabel] replaces it, and a key's own label
+  replaces its name; the pressed look is never announced
+- The caps are display-only: they take no focus and no tap
+- Never handles a key event: the app's shortcuts and a focused field get
+  every key while the caps listen''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumShortcutGroupScenario =
+    Scenario<StratumShortcutGroup, ShortcutGroupKnobsArgs>;
+typedef StratumShortcutGroupDefaults =
+    Defaults<StratumShortcutGroup, ShortcutGroupKnobsArgs>;
+
+class StratumShortcutGroupStory
+    extends Story<StratumShortcutGroup, ShortcutGroupKnobsArgs> {
+  StratumShortcutGroupStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
+  ShortcutGroupKnobsArgs({
+    required Arg<RequiredPreset<List<StratumKey>>> keys,
+    Arg<StratumShortcutStyle>? style,
+    Arg<WidgetSize?>? size,
+    Arg<bool>? onColor,
+    Arg<bool>? pressesOnKey,
+    required Arg<Preset<String>> semanticLabel,
+    required Arg<Preset<WidgetStyle>> customStyle,
+  }) : this.keysArg = $initArg('keys', keys, null)!,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<StratumShortcutStyle>(
+           StratumShortcutStyle.button,
+           values: StratumShortcutStyle.values,
+         ),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.onColorArg = $initArg('onColor', onColor, BoolArg(false))!,
+       this.pressesOnKeyArg = $initArg(
+         'pressesOnKey',
+         pressesOnKey,
+         BoolArg(false),
+       )!,
+       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+
+  ShortcutGroupKnobsArgs.fixed({
+    required RequiredPreset<List<StratumKey>> keys,
+    StratumShortcutStyle style = StratumShortcutStyle.button,
+    WidgetSize? size = null,
+    bool onColor = false,
+    bool pressesOnKey = false,
+    required Preset<String> semanticLabel,
+    required Preset<WidgetStyle> customStyle,
+  }) : this.keysArg = $initArg('keys', Arg.fixed(keys), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.onColorArg = $initArg('onColor', Arg.fixed(onColor), null)!,
+       this.pressesOnKeyArg = $initArg(
+         'pressesOnKey',
+         Arg.fixed(pressesOnKey),
+         null,
+       )!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         Arg.fixed(semanticLabel),
+         null,
+       )!,
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!;
+
+  final Arg<RequiredPreset<List<StratumKey>>> keysArg;
+
+  final Arg<StratumShortcutStyle> styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<bool> onColorArg;
+
+  final Arg<bool> pressesOnKeyArg;
+
+  final Arg<Preset<String>> semanticLabelArg;
+
+  final Arg<Preset<WidgetStyle>> customStyleArg;
+
+  RequiredPreset<List<StratumKey>> get keys => keysArg.value;
+
+  StratumShortcutStyle get style => styleArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  bool get onColor => onColorArg.value;
+
+  bool get pressesOnKey => pressesOnKeyArg.value;
+
+  Preset<String> get semanticLabel => semanticLabelArg.value;
+
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    keysArg,
+    styleArg,
+    sizeArg,
+    onColorArg,
+    pressesOnKeyArg,
+    semanticLabelArg,
+    customStyleArg,
+  ];
+}

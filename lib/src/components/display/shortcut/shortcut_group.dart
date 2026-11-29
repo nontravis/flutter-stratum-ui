@@ -1,0 +1,103 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows a full keyboard shortcut as a row of key caps read as one combined
+/// action.
+///
+/// Also called: Keyboard Shortcut, Hotkey. Place it beside the action it
+/// triggers. With [pressesOnKey] each cap sinks while its hardware key is
+/// down, so holding Command and S sinks both caps.
+///
+/// ## Use when
+///
+/// - A menu item, tooltip, or command palette entry shows its shortcut
+/// - A hint sits on a dark or brand-colored surface, even for a single key;
+///   set [onColor]
+///
+/// ## Don't use when
+///
+/// - One key stands alone on a regular surface, or it is Escape beside a
+///   close control; use [StratumShortcut] instead
+/// - The shortcut is the main thing being taught; use
+///   [StratumLargeShortcut] instead
+///
+/// ## Content
+///
+/// - Order the keys by platform convention and end with the action key
+/// - Show Command on macOS and Control on Windows and Linux
+/// - Use the [StratumShortcutStyle.subtle] style in dense rows such as menu
+///   items, so the hint does not compete with the label
+/// - List only the keys to show: a gap reads as a missing key
+///
+/// ## Accessibility
+///
+/// - Reads one phrase of the key names joined by spaces, such as
+///   "Command Shift P"; [semanticLabel] replaces it, and a key's own label
+///   replaces its name; the pressed look is never announced
+/// - The caps are display-only: they take no focus and no tap
+/// - Never handles a key event: the app's shortcuts and a focused field get
+///   every key while the caps listen
+class StratumShortcutGroup extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.keys,
+    this.style = StratumShortcutStyle.button,
+    super.size,
+    this.onColor = false,
+    this.pressesOnKey = false,
+    this.semanticLabel,
+    this.customStyle,
+  });
+
+  /// The keys, one cap each, in reading order; must not be empty.
+  final List<StratumKey> keys;
+
+  final StratumShortcutStyle style;
+
+  /// True: the caps take the look drawn for a dark or brand surface.
+  final bool onColor;
+
+  /// True: each cap sinks while its hardware key is down. False, the
+  /// default, adds no keyboard handler.
+  final bool pressesOnKey;
+
+  /// What a screen reader reads in place of the joined key names.
+  final String? semanticLabel;
+
+  /// Laid over the row box; the caps keep the theme look.
+  final WidgetStyle? customStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(keys.isNotEmpty, 'StratumShortcutGroup needs at least one key.');
+    if (keys.isEmpty) return const ContainerLayout();
+    final theme = resolveTheme(context);
+    final size = resolveDefaultSize(context);
+    final labels = builtInLabelsOf(context);
+    return Semantics(
+      container: true,
+      label:
+          semanticLabel ?? keys.map((key) => key.spokenName(labels)).join(' '),
+      child: ShortcutTextScale(
+        // Caps that do not fit the width wrap onto the next line, as text
+        // does, rather than shrink below their drawn size.
+        child: WrapLayout(
+          style: resolveStyle(context, const WidgetStyle(), customStyle),
+          gap: theme.component.shortcutGroup.gap(size),
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final key in keys)
+              ShortcutCap(
+                keyboardKey: key,
+                style: style,
+                size: size,
+                onColor: onColor,
+                pressesOnKey: pressesOnKey,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

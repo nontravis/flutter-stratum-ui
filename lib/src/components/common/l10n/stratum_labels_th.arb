@@ -25,5 +25,17 @@
   "noticeInfoLabel": "ข้อมูล",
   "noticeWarningLabel": "คำเตือน",
   "noticeNegativeLabel": "ข้อผิดพลาด",
-  "noticeShortcutHint": "กด {key} เพื่อไปที่การแจ้งเตือนนี้"
+  "noticeShortcutHint": "กด {key} เพื่อไปที่การแจ้งเตือนนี้",
+  "shiftKeyName": "Shift",
+  "controlKeyName": "Control",
+  "optionKeyName": "Option",
+  "commandKeyName": "Command",
+  "escapeKeyName": "Escape",
+  "spaceKeyName": "Space",
+  "upArrowKeyName": "Up arrow",
+  "downArrowKeyName": "Down arrow",
+  "leftArrowKeyName": "Left arrow",
+  "rightArrowKeyName": "Right arrow",
+  "returnKeyName": "Return",
+  "backspaceKeyName": "Backspace"
 }

@@ -1,0 +1,88 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Shows one keyboard key as a key cap.
+///
+/// Also called: Keycap, Kbd. A [StratumShortcutStyle.button] cap stands
+/// raised on its depth; with [pressesOnKey] it sinks while its hardware key
+/// is down and comes back on release, so a screen that teaches a shortcut
+/// answers the user's fingers. A [StratumShortcutStyle.subtle] cap is flat
+/// and never sinks.
+///
+/// ## Use when
+///
+/// - The whole shortcut is one key, such as Enter or Tab, beside a menu item
+///   or tooltip
+/// - Building your own key layout, such as a shortcut reference grid
+///
+/// ## Don't use when
+///
+/// - Two or more keys must read as one combination, or the key sits on a
+///   dark surface; use [StratumShortcutGroup] instead
+/// - The shortcut is the main thing being taught; use
+///   [StratumLargeShortcut] instead
+///
+/// ## Content
+///
+/// - Write the key as printed on the keyboard, such as "Enter" or "K", with
+///   named keys in title case
+/// - Do not show a key the platform lacks, such as Command on Windows
+///
+/// ## Accessibility
+///
+/// - Reads the key's name in words, such as "Command" for the command glyph;
+///   [semanticLabel] or the key's own label replaces it; the pressed look is
+///   never announced
+/// - With [onPressed], reads as a button that Tab reaches and Enter, Space,
+///   or a tap runs; its target grows to the platform minimum
+/// - Never handles a key event: the app's shortcuts and a focused field get
+///   every key while the cap listens
+class StratumShortcut extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.keyboardKey,
+    this.style = StratumShortcutStyle.button,
+    super.size,
+    super.state,
+    super.disabled,
+    this.pressesOnKey = false,
+    this.onPressed,
+    this.semanticLabel,
+    this.customStyle,
+  });
+
+  /// The key the cap shows; named so because `key` is the widget's own key.
+  final StratumKey keyboardKey;
+
+  final StratumShortcutStyle style;
+
+  /// True: the cap sinks while its hardware key is down. False, the default,
+  /// adds no keyboard handler.
+  final bool pressesOnKey;
+
+  /// Called on a tap, Enter, or Space; null takes no focus and no tap.
+  final VoidCallback? onPressed;
+
+  /// What a screen reader reads in place of the key's name.
+  final String? semanticLabel;
+
+  /// Laid over the cap's theme look. A raised cap adds its depth to any
+  /// margin and owns its pressed shadow, so it still sinks.
+  final WidgetStyle? customStyle;
+
+  @override
+  Widget build(BuildContext context) => ShortcutTextScale(
+    child: ShortcutCap(
+      keyboardKey: keyboardKey,
+      style: style,
+      size: size,
+      state: state,
+      pressesOnKey: pressesOnKey,
+      onPressed: onPressed,
+      semanticLabel:
+          semanticLabel ?? keyboardKey.spokenName(builtInLabelsOf(context)),
+      customStyle: resolveStyle(context, const WidgetStyle(), customStyle),
+    ),
+  );
+}

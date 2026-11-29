@@ -25,6 +25,7 @@ final class StratumColorTokens {
       brand = StratumColorBrandTokens._(colors),
       button = StratumColorButtonTokens._(colors),
       icon = StratumColorIconTokens._(colors),
+      keycap = StratumColorKeycapTokens._(colors),
       misc = StratumColorMiscTokens._(colors),
       shadow = StratumColorShadowTokens._(colors),
       state = StratumColorStateTokens._(colors),
@@ -45,6 +46,9 @@ final class StratumColorTokens {
 
   /// `icon`
   final StratumColorIconTokens icon;
+
+  /// `keycap`
+  final StratumColorKeycapTokens keycap;
 
   /// `misc`
   final StratumColorMiscTokens misc;
@@ -276,6 +280,12 @@ final class StratumColorTokens {
     'icon.on-color.teal': icon.onColor.teal,
     'icon.on-color.violet': icon.onColor.violet,
     'icon.on-color.yellow': icon.onColor.yellow,
+    'keycap.dark-bottom': keycap.darkBottom,
+    'keycap.dark-shadow': keycap.darkShadow,
+    'keycap.dark-top': keycap.darkTop,
+    'keycap.light-bottom': keycap.lightBottom,
+    'keycap.light-shadow': keycap.lightShadow,
+    'keycap.light-top': keycap.lightTop,
     'misc.highlight': misc.highlight,
     'misc.rating-emoji-parts': misc.ratingEmojiParts,
     'misc.scrollbar': misc.scrollbar,
@@ -1490,6 +1500,35 @@ final class StratumColorIconOnColorTokens {
   final Color yellow;
 }
 
+/// The `keycap` group of each color set.
+final class StratumColorKeycapTokens {
+  StratumColorKeycapTokens._(Map<String, Color> colors)
+    : darkBottom = _color(colors, 'keycap.dark-bottom'),
+      darkShadow = _color(colors, 'keycap.dark-shadow'),
+      darkTop = _color(colors, 'keycap.dark-top'),
+      lightBottom = _color(colors, 'keycap.light-bottom'),
+      lightShadow = _color(colors, 'keycap.light-shadow'),
+      lightTop = _color(colors, 'keycap.light-top');
+
+  /// `keycap.dark-bottom`
+  final Color darkBottom;
+
+  /// `keycap.dark-shadow`
+  final Color darkShadow;
+
+  /// `keycap.dark-top`
+  final Color darkTop;
+
+  /// `keycap.light-bottom`
+  final Color lightBottom;
+
+  /// `keycap.light-shadow`
+  final Color lightShadow;
+
+  /// `keycap.light-top`
+  final Color lightTop;
+}
+
 /// The `misc` group of each color set.
 final class StratumColorMiscTokens {
   StratumColorMiscTokens._(Map<String, Color> colors)
@@ -2632,6 +2671,15 @@ final class StratumComponentTokens {
 
   /// `component.buffering-bar`
   StratumBufferingBarScalars get bufferingBar => StratumBufferingBarScalars(_readDuration, _readFraction);
+
+  /// `component.shortcut`
+  StratumShortcutLadders get shortcut => StratumShortcutLadders(_read);
+
+  /// `component.shortcut-group`
+  StratumShortcutGroupLadders get shortcutGroup => StratumShortcutGroupLadders(_read);
+
+  /// `component.large-shortcut`
+  StratumLargeShortcutLadders get largeShortcut => StratumLargeShortcutLadders(_read);
 }
 
 /// The widget-size ladders of `component.caret`.
@@ -2741,6 +2789,66 @@ final class StratumBufferingBarScalars {
 
   /// `component.buffering-bar.cycle`
   Duration get cycle => _readDuration('buffering-bar.cycle');
+}
+
+/// The widget-size ladders of `component.shortcut`.
+final class StratumShortcutLadders {
+  const StratumShortcutLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.shortcut.side`
+  double side(WidgetSize size) => _read('shortcut.side', size);
+
+  /// `component.shortcut.glyph`
+  double glyph(WidgetSize size) => _read('shortcut.glyph', size);
+
+  /// `component.shortcut.depth`
+  double depth(WidgetSize size) => _read('shortcut.depth', size);
+
+  /// `component.shortcut.radius`
+  double radius(WidgetSize size) => _read('shortcut.radius', size);
+
+  /// `component.shortcut.inset`
+  double inset(WidgetSize size) => _read('shortcut.inset', size);
+}
+
+/// The widget-size ladders of `component.shortcut-group`.
+final class StratumShortcutGroupLadders {
+  const StratumShortcutGroupLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.shortcut-group.gap`
+  double gap(WidgetSize size) => _read('shortcut-group.gap', size);
+}
+
+/// The widget-size ladders of `component.large-shortcut`.
+final class StratumLargeShortcutLadders {
+  const StratumLargeShortcutLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.large-shortcut.depth`
+  double depth(WidgetSize size) => _read('large-shortcut.depth', size);
+
+  /// `component.large-shortcut.height`
+  double height(WidgetSize size) => _read('large-shortcut.height', size);
+
+  /// `component.large-shortcut.character-size`
+  double characterSize(WidgetSize size) => _read('large-shortcut.character-size', size);
+
+  /// `component.large-shortcut.shift-min-width`
+  double shiftMinWidth(WidgetSize size) => _read('large-shortcut.shift-min-width', size);
+
+  /// `component.large-shortcut.control-min-width`
+  double controlMinWidth(WidgetSize size) => _read('large-shortcut.control-min-width', size);
+
+  /// `component.large-shortcut.option-min-width`
+  double optionMinWidth(WidgetSize size) => _read('large-shortcut.option-min-width', size);
+
+  /// `component.large-shortcut.command-min-width`
+  double commandMinWidth(WidgetSize size) => _read('large-shortcut.command-min-width', size);
 }
 
 /// The asset slots of `assets`.

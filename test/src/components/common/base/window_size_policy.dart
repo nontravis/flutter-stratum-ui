@@ -123,12 +123,19 @@ final class WindowSizePolicyChecker {
     await _resolveEnums();
     final hits = <String>[];
     for (final file in _dartFilesUnder(root, overlays: overlays)) {
+      if (!_isAnalyzed(file)) continue;
       hits.addAll(_fileHits[file] ??= await _resolveFileHits(file));
     }
     await _store.flush();
     hits.sort();
     return hits;
   }
+
+  /// Whether some analysis context analyzes `file`, so a file the project's
+  /// `analyzer.exclude` lists stays out of the scan.
+  bool _isAnalyzed(String file) => _collection.contexts.any(
+    (context) => context.contextRoot.isAnalyzed(file),
+  );
 
   /// The rule hits of one file, from a fresh resolution.
   Future<List<String>> _resolveFileHits(String file) async {
