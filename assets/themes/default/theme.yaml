@@ -503,7 +503,7 @@ color:
         white: "{transparent.white.100}"
         yellow: "{palette.yellow.700}"
       control:
-        destructive: "#FF000005"
+        destructive: "#FF00000A"
         shaded: "{transparent.black.2}"
         shaded-on-color: "{transparent.white.4}"
         solid: "{transparent.black.4}"
@@ -685,7 +685,7 @@ color:
         primary-inverse: "{transparent.white.100}"
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.black.50}"
-        secondary-inverse: "{transparent.white.40}"
+        secondary-inverse: "{transparent.white.60}"
         tertiary: "{transparent.black.25}"
         tertiary-inverse: "{transparent.white.25}"
       on-color:
@@ -973,8 +973,8 @@ color:
         yellow: "{palette.yellow.400}"
       default:
         primary: "{transparent.white.100}"
-        primary-inverse: "{palette.gray.800}"
-        primary-on-color: "{transparent.white.90}"
+        primary-inverse: "{transparent.black.80}"
+        primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.white.60}"
         tertiary: "{transparent.white.25}"
       on-color:
