@@ -801,12 +801,27 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
-    for (final (key, texts, minWidth) in [
-      (const StratumKey.shift(), ['⇧', 'shift'], shiftMinWidth),
-      (const StratumKey.control(), ['⌃', 'control'], controlMinWidth),
-      (const StratumKey.option(), ['⌥', 'option'], optionMinWidth),
-      (const StratumKey.command(), ['⌘', 'command'], commandMinWidth),
-      (const StratumKey.character('K'), ['K'], 0.0),
+    for (final (key, texts, minWidth, inset) in [
+      (const StratumKey.shift(), ['⇧', 'shift'], shiftMinWidth, modifierInset),
+      (
+        const StratumKey.control(),
+        ['⌃', 'control'],
+        controlMinWidth,
+        modifierInset,
+      ),
+      (
+        const StratumKey.option(),
+        ['⌥', 'option'],
+        optionMinWidth,
+        modifierInset,
+      ),
+      (
+        const StratumKey.command(),
+        ['⌘', 'command'],
+        commandMinWidth,
+        modifierInset,
+      ),
+      (const StratumKey.character('K'), ['K'], 0.0, characterInset),
     ]) {
       testWidgets('text scale: at twice the text size the ${texts.last} cap '
           'grows its text, keeps its minimum width, and clips nothing', (
@@ -831,10 +846,14 @@ void main() {
           expect(scaled.width, greaterThan(restSizes[text]!.width));
           expect(scaled.height, greaterThan(restSizes[text]!.height));
           final face = capFaceRect(tester, text);
-          final painted = tester.getRect(find.text(text));
-          expect(face.width, greaterThanOrEqualTo(minWidth), reason: text);
-          expect(face.expandToInclude(painted), face, reason: text);
+          expect(face.expandToInclude(tester.getRect(find.text(text))), face);
         }
+        // The minimum width is drawn as given, not scaled with the text.
+        final wordWidth = tester.getRect(find.text(texts.last)).width;
+        expect(
+          capFaceRect(tester, texts.last).width,
+          moreOrLessEquals(math.max(minWidth, wordWidth + 2 * inset)),
+        );
       });
     }
 

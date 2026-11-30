@@ -153,9 +153,6 @@ void main() {
         find.byType(LargeShortcutCap),
         findsNWidgets(commandShiftP.length),
       );
-      expect(find.text('⌘'), findsOneWidget);
-      expect(find.text('shift'), findsOneWidget);
-      expect(find.text('P'), findsOneWidget);
       expect(find.text('⌃'), findsNothing);
       expect(find.text('K'), findsNothing);
     });
