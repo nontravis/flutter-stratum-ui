@@ -36,6 +36,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///   never announced
 /// - With [onPressed], reads as a button that Tab reaches and Enter, Space,
 ///   or a tap runs; its target grows to the platform minimum
+/// - An empty [semanticLabel] asserts in debug builds; wrap the widget in
+///   [ExcludeSemantics] for no screen-reader node
 /// - Never handles a key event: the app's shortcuts and a focused field get
 ///   every key while the cap listens
 class StratumShortcut extends StratumStatelessWidget {
@@ -50,7 +52,11 @@ class StratumShortcut extends StratumStatelessWidget {
     this.onPressed,
     this.semanticLabel,
     this.customStyle,
-  });
+  }) : assert(
+         semanticLabel == null || semanticLabel.length > 0,
+         'semanticLabel must not be empty; wrap the widget in '
+         'ExcludeSemantics to drop its semantics node.',
+       );
 
   /// The key the cap shows; named so because `key` is the widget's own key.
   final StratumKey keyboardKey;

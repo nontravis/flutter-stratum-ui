@@ -898,6 +898,20 @@ void main() {
       handle.dispose();
     });
 
+    test('an empty semanticLabel asserts in debug builds, with or without '
+        'onPressed', () {
+      for (final onPressed in [null, _press]) {
+        expect(
+          () => _widget(semanticLabel: '', onPressed: onPressed),
+          throwsAssertionError,
+        );
+        expect(
+          () => _widget(semanticLabel: ' ', onPressed: onPressed),
+          returnsNormally,
+        );
+      }
+    });
+
     testWidgets('screen reader: semanticLabel replaces the key name', (
       tester,
     ) async {

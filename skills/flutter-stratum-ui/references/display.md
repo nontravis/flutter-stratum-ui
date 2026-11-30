@@ -271,6 +271,7 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
 - **`disabled`** — with `onPressed`, refuses taps and keys and reports disabled.
 - **`semanticLabel`** — what a screen reader reads in place of the key's name.
+  `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for `StratumShortcut`;
   a raised cap adds its depth to any margin you set and owns its pressed shadow, so it still sinks. It sets no glyph
   color: the glyph takes the theme's text tokens.
@@ -318,6 +319,7 @@ row, add `style: StratumShortcutStyle.subtle`.
 - **`pressesOnKey`** — true sinks each `button` cap while its hardware key is down, so holding Command and S sinks both;
   it never handles a key event. False, the default, adds no keyboard handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
+  `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the row box (for example a fill or padding behind the caps), after the
   app-wide default for `StratumShortcutGroup`; the caps keep the theme look.
 
@@ -363,6 +365,7 @@ own `Shortcuts` and `Actions` do that.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to the platform minimum. Null takes no focus and no tap.
 - **`semanticLabel`** — what a screen reader reads in place of the key's name.
+  `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for
   `StratumLargeShortcut`; the cap adds its depth to any margin you set and owns its pressed shadow, so it still sinks.
 
@@ -412,6 +415,7 @@ surface, add `darkKeys: true, showBackground: false`.
 - **`pressesOnKey`** — true sinks each cap 4 px while its hardware key is down, with its shadow gone; it never handles a
   key event. False, the default, adds no keyboard handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
+  `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the plate (or over the bare row without `showBackground`), after the
   app-wide default for `StratumLargeShortcutGroup`; the caps keep the theme look.
 

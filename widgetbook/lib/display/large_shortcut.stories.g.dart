@@ -55,6 +55,8 @@ teaches a key answers the user's fingers.
   never announced
 - With [onPressed], reads as a button that Tab reaches and Enter, Space,
   or a tap runs; its target grows to the platform minimum
+- An empty [semanticLabel] asserts in debug builds; wrap the widget in
+  [ExcludeSemantics] for no screen-reader node
 - Never handles a key event: the app's shortcuts and a focused field get
   every key while the cap listens''',
       stories: [

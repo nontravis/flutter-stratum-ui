@@ -419,6 +419,20 @@ void main() {
       handle.dispose();
     });
 
+    test('an empty semanticLabel asserts in debug builds, with or without '
+        'onPressed', () {
+      for (final onPressed in [null, _press]) {
+        expect(
+          () => _widget(semanticLabel: '', onPressed: onPressed),
+          throwsAssertionError,
+        );
+        expect(
+          () => _widget(semanticLabel: ' ', onPressed: onPressed),
+          returnsNormally,
+        );
+      }
+    });
+
     testWidgets('semanticLabel replaces the spoken name', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(

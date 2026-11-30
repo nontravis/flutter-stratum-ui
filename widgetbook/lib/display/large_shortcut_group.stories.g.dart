@@ -55,6 +55,8 @@ behind the caps, and [darkKeys] draws black caps with white text. With
   "Command K"; [semanticLabel] replaces it, and a key's own label
   replaces its name; the pressed look is never announced
 - The caps are display-only: they take no focus and no tap
+- An empty [semanticLabel] asserts in debug builds; wrap the widget in
+  [ExcludeSemantics] for no screen-reader node
 - Never handles a key event: the app's shortcuts and a focused field get
   every key while the caps listen''',
       stories: [

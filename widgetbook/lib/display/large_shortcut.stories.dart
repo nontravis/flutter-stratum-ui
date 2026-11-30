@@ -51,6 +51,8 @@ const StratumLargeShortcut(
         'event from the app.',
     'With onPressed it reads as a button that Tab reaches and Enter, Space, '
         'or a tap runs, with a platform-size target.',
+    'An empty semanticLabel stops a debug build; wrap the widget in '
+        'ExcludeSemantics for no screen-reader node.',
     'The sink jumps when motion is reduced, and the cap grows with text.',
   ],
 );

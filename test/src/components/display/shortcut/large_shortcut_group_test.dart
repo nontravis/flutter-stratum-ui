@@ -789,6 +789,11 @@ void main() {
       handle.dispose();
     });
 
+    test('an empty semanticLabel asserts in debug builds', () {
+      expect(() => _widget(semanticLabel: ''), throwsAssertionError);
+      expect(() => _widget(semanticLabel: ' '), returnsNormally);
+    });
+
     testWidgets('screen reader: semanticLabel replaces the phrase', (
       tester,
     ) async {
