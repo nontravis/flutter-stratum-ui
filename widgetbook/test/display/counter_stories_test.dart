@@ -102,7 +102,64 @@ void main() {
         reason: variant.name,
       );
     }
+    final brand = set.light.color.brand.normal;
+    for (final counter in counters.where(
+      (item) =>
+          item.badgeColor == StratumBadgeColor.white &&
+          item.variant != StratumCounterVariant.filled,
+    )) {
+      expect(
+        find.ancestor(
+          of: find.byWidget(counter),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is ContainerLayout &&
+                widget.style?.backgroundColor == brand,
+          ),
+        ),
+        findsOneWidget,
+        reason: 'white ${counter.variant.name} sits on the brand surface',
+      );
+    }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Playground and the Example scene put a white light look '
+      'on the brand surface', (tester) async {
+    Finder onBrand(Finder of) => find.ancestor(
+      of: of,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is ContainerLayout &&
+            widget.style?.backgroundColor ==
+                StratumTheme.of(tester.element(of)).color.brand.normal,
+      ),
+    );
+    Finder whiteLight() => find.byWidgetPredicate(
+      (widget) =>
+          widget is StratumCounter &&
+          widget.badgeColor == StratumBadgeColor.white &&
+          widget.variant != StratumCounterVariant.filled,
+    );
+
+    await openStory<StratumCounter>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'variant': 'subtle', 'color': 'white'},
+    );
+    expect(whiteLight(), findsOneWidget);
+    expect(onBrand(whiteLight()), findsOneWidget);
+
+    await openScenario<StratumCounter>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      'E-commerce - items in the cart',
+    );
+    expect(whiteLight(), findsWidgets);
+    for (var i = 0; i < whiteLight().evaluate().length; i++) {
+      expect(onBrand(whiteLight().at(i)), findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the Playground draws a counter with its count', (tester) async {

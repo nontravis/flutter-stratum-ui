@@ -114,6 +114,28 @@ Widget _labeled(BuildContext context) =>
 
 const _sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
+/// The surface a white counter of a light look sits on: the look paints for
+/// dark and colored surfaces, and is invisible on a light page.
+Widget _onBrandSurface(BuildContext context, Widget child) => ContainerLayout(
+  style: WidgetStyle(
+    backgroundColor: context.theme.color.brand.normal,
+    borderRadius: BorderRadius.circular(context.theme.radius.md),
+    padding: SpaceDirectional.insetAll(context.theme.space.sm),
+  ),
+  child: child,
+);
+
+/// Whether a counter of [color] and [variant] is a white light look, which
+/// paints for a dark or colored surface.
+bool _paintsOnColor(StratumBadgeColor color, StratumCounterVariant variant) =>
+    color == StratumBadgeColor.white && variant != StratumCounterVariant.filled;
+
+/// [counter] on the brand surface when it is a white light look, else alone.
+Widget _surfaced(BuildContext context, StratumCounter counter) =>
+    _paintsOnColor(counter.badgeColor, counter.variant)
+    ? _onBrandSurface(context, counter)
+    : counter;
+
 /// The counters of the Variants story, one block per variant: every hue, black,
 /// and white, each size, then one, two, and three shown characters.
 Widget _variantBlock(BuildContext context, StratumCounterVariant variant) =>
@@ -127,7 +149,10 @@ Widget _variantBlock(BuildContext context, StratumCounterVariant variant) =>
           runGap: 8,
           children: [
             for (final color in StratumBadgeColor.values)
-              StratumCounter(count: 12, variant: variant, color: color),
+              _surfaced(
+                context,
+                StratumCounter(count: 12, variant: variant, color: color),
+              ),
           ],
         ),
         WrapLayout(
@@ -161,9 +186,24 @@ Widget _variantsGrid(BuildContext context) => ColumnLayout(
   ],
 );
 
+/// The Playground's setup: [hugSetup] with a white counter of a light look on
+/// the brand surface. It reads the knobs, for [child] is Widgetbook's own
+/// builder, not the counter.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  CounterKnobsArgs args,
+) => hugSetup(
+  context,
+  _paintsOnColor(args.color, args.variant)
+      ? _onBrandSurface(context, child)
+      : child,
+  args,
+);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: hugSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumCounter(
     count: args.count,
     max: args.max,
@@ -263,6 +303,8 @@ const _transfersWaiting = SampleText(
 const _cart = SampleText(th: 'ตะกร้าสินค้า', en: 'Cart');
 const _cartTotal = SampleText(th: 'รวม ฿1,290', en: 'Total ฿1,290');
 
+const _bonus = SampleText(th: 'แต้มสะสมวันนี้', en: 'Points today');
+
 const _transfers = SampleText(
   th: 'รายการโอนรออนุมัติ',
   en: 'Pending transfers',
@@ -337,6 +379,29 @@ Widget _shopScene(BuildContext context) => _card(
       ),
     ),
     Text(_cartTotal.of(context)),
+    _onBrandSurface(
+      context,
+      WrapLayout(
+        gap: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            _bonus.of(context),
+            style: StratumTextStyle.body.colorPrimaryOnColor.build(context),
+          ),
+          const StratumCounter(
+            count: 12,
+            variant: StratumCounterVariant.subtle,
+            color: StratumBadgeColor.white,
+          ),
+          const StratumCounter(
+            count: 5,
+            variant: StratumCounterVariant.outline,
+            color: StratumBadgeColor.white,
+          ),
+        ],
+      ),
+    ),
   ],
 );
 

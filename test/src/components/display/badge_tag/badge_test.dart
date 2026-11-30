@@ -232,23 +232,41 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               _badge(color: StratumBadgeColor.indigo, onRemove: _noop),
-              for (final color in [
-                StratumBadgeColor.black,
-                StratumBadgeColor.white,
-              ]) ...[
-                _badge(color: color, onRemove: _noop),
-                _badge(
-                  variant: StratumBadgeVariant.outline,
-                  color: color,
-                  onRemove: _noop,
+              _badge(color: StratumBadgeColor.black, onRemove: _noop),
+              _badge(
+                variant: StratumBadgeVariant.outline,
+                color: StratumBadgeColor.black,
+                onRemove: _noop,
+              ),
+              _badge(
+                variant: StratumBadgeVariant.subtle,
+                color: StratumBadgeColor.black,
+                onRemove: _noop,
+              ),
+              _badge(
+                variant: StratumBadgeVariant.ghost,
+                color: StratumBadgeColor.black,
+              ),
+              _badge(color: StratumBadgeColor.white, onRemove: _noop),
+              // The light white looks paint for a dark surface.
+              ColoredBox(
+                color: _tokens.background.defaults.normalInverse,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final variant in [
+                      StratumBadgeVariant.outline,
+                      StratumBadgeVariant.subtle,
+                      StratumBadgeVariant.ghost,
+                    ])
+                      _badge(
+                        variant: variant,
+                        color: StratumBadgeColor.white,
+                        onRemove: _noop,
+                      ),
+                  ],
                 ),
-                _badge(
-                  variant: StratumBadgeVariant.subtle,
-                  color: color,
-                  onRemove: _noop,
-                ),
-                _badge(variant: StratumBadgeVariant.ghost, color: color),
-              ],
+              ),
             ],
           ),
         ),
@@ -838,8 +856,8 @@ void main() {
         );
       });
 
-      testWidgets('white maps to the normal default tokens of each variant in '
-          'the $name theme', (tester) async {
+      testWidgets('white maps to the normal default tokens when filled and the '
+          'on-color tokens otherwise in the $name theme', (tester) async {
         final tokens = theme.color;
         Future<void> look(StratumBadgeVariant variant) => tester.pumpWidget(
           _pageHost(
@@ -856,45 +874,128 @@ void main() {
         );
 
         await look(StratumBadgeVariant.outline);
-        expect(_fills(tester), _has(tokens.background.control.input));
-        expect(_borders(tester), _has(tokens.border.defaults.contrast));
+        expect(_fills(tester), isEmpty);
+        expect(_borders(tester), _has(tokens.border.defaults.onColor));
         expect(
           _labelStyle(tester).color,
-          isSameColorAs(tokens.text.defaults.primary),
+          isSameColorAs(tokens.text.defaults.primaryOnColor),
         );
 
         await look(StratumBadgeVariant.subtle);
-        expect(_fills(tester), _has(tokens.button.shaded.normal));
-
-        await look(StratumBadgeVariant.ghost);
+        expect(_fills(tester), _has(tokens.background.subtle.white));
+        expect(_borders(tester), _has(tokens.border.control.shadedOnColor));
         expect(
           _labelStyle(tester).color,
-          isSameColorAs(tokens.text.defaults.primary),
+          isSameColorAs(tokens.text.defaults.primaryOnColor),
+        );
+
+        await look(StratumBadgeVariant.ghost);
+        expect(_fills(tester), isEmpty);
+        expect(_borders(tester), isEmpty);
+        expect(
+          _labelStyle(tester).color,
+          isSameColorAs(tokens.text.defaults.primaryOnColor),
         );
       });
     }
 
-    for (final variant in StratumBadgeVariant.values.where(
-      (variant) => variant != StratumBadgeVariant.filled,
-    )) {
-      testWidgets('white paints the fill, border, and text black paints in '
-          'the ${variant.name} variant', (tester) async {
-        Future<(List<Color>, List<Color>, Color?)> paint(
-          StratumBadgeColor color,
-        ) async {
-          await tester.pumpWidget(
-            _pageHost(_badge(variant: variant, color: color)),
-          );
-          return (_fills(tester), _borders(tester), _labelStyle(tester).color);
-        }
+    for (final (color, variant, role) in [
+      (
+        StratumBadgeColor.black,
+        StratumBadgeVariant.filled,
+        'icon.default.primary-inverse',
+      ),
+      (
+        StratumBadgeColor.black,
+        StratumBadgeVariant.outline,
+        'icon.default.primary',
+      ),
+      (
+        StratumBadgeColor.black,
+        StratumBadgeVariant.subtle,
+        'icon.default.primary',
+      ),
+      (
+        StratumBadgeColor.black,
+        StratumBadgeVariant.ghost,
+        'icon.default.primary',
+      ),
+      (
+        StratumBadgeColor.white,
+        StratumBadgeVariant.filled,
+        'icon.default.primary',
+      ),
+      (
+        StratumBadgeColor.white,
+        StratumBadgeVariant.outline,
+        'icon.default.primary-on-color',
+      ),
+      (
+        StratumBadgeColor.white,
+        StratumBadgeVariant.subtle,
+        'icon.default.primary-on-color',
+      ),
+      (
+        StratumBadgeColor.white,
+        StratumBadgeVariant.ghost,
+        'icon.default.primary-on-color',
+      ),
+    ]) {
+      testWidgets('${color.name} ${variant.name} draws the icon and the close '
+          'glyph with the $role token', (tester) async {
+        const primary = Color(0xFF0A0A01);
+        const inverse = Color(0xFF0A0A02);
+        const onColor = Color(0xFF0A0A03);
+        final theme = _light.copyWith(
+          color: StratumColorTokens.fromMap({
+            ...defaultThemeConfig.color.light,
+            'icon.default.primary': primary,
+            'icon.default.primary-inverse': inverse,
+            'icon.default.primary-on-color': onColor,
+          }),
+        );
+        final expected = switch (role) {
+          'icon.default.primary-inverse' => inverse,
+          'icon.default.primary-on-color' => onColor,
+          _ => primary,
+        };
+        await tester.pumpWidget(
+          _pageHost(
+            _badge(
+              variant: variant,
+              color: color,
+              icon: const _IconProbe(),
+              onRemove: _noop,
+            ),
+            theme: theme,
+          ),
+        );
 
-        final black = await paint(StratumBadgeColor.black);
-        final white = await paint(StratumBadgeColor.white);
-        expect(white.$1, black.$1);
-        expect(white.$2, black.$2);
-        expect(white.$3, black.$3);
+        expect(_IconProbe.seen!.color, isSameColorAs(expected));
+        // The glyph rests at 0.6 opacity.
+        expect(
+          _glyphColor(tester),
+          isSameColorAs(expected.withValues(alpha: 0.6)),
+        );
       });
     }
+
+    testWidgets('a white subtle badge draws no text shadow under its icon or '
+        'close glyph, for its fill is translucent', (tester) async {
+      await tester.pumpWidget(
+        _pageHost(
+          _badge(
+            variant: StratumBadgeVariant.subtle,
+            color: StratumBadgeColor.white,
+            icon: const _IconProbe(),
+            onRemove: _noop,
+          ),
+        ),
+      );
+
+      expect(_IconProbe.seen!.shadows ?? const [], isEmpty);
+      expect(_strokeCount(tester), 2);
+    });
 
     test(
       'the inherited color holds the hue, and black and white hold none',

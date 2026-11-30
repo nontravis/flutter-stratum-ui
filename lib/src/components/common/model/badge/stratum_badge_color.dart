@@ -27,8 +27,9 @@ enum StratumBadgeColor {
   /// light fill with dark text in the dark theme.
   black(null),
 
-  /// The opposite of [black]: a light fill with dark text in the light theme,
-  /// and a dark fill with light text in the dark theme.
+  /// The opposite of [black] when filled: a light fill with dark text in the
+  /// light theme, and a dark fill with light text in the dark theme. In the
+  /// other looks it is white for a dark or colored surface, in both themes.
   white(null);
 
   new(this.hue);

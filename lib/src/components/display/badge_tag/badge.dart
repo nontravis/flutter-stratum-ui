@@ -73,6 +73,8 @@ class StratumBadge extends StratumStatelessWidget {
 
   /// The hue, black, or white; the constructor takes it as `color`. The
   /// inherited `color` holds the hue only, and null for black and white.
+  /// White in a look other than filled paints for a dark or colored surface,
+  /// white in both themes.
   final StratumBadgeColor badgeColor;
 
   @override
@@ -116,6 +118,7 @@ class StratumBadge extends StratumStatelessWidget {
       label: label,
       labelStyle: _labelStyleOf(ladder.labelSize(size), size),
       labelColor: look.foreground,
+      iconColor: look.icon,
       leading: _iconSlot(
         theme,
         side: ladder.icon(size),
@@ -204,6 +207,26 @@ class StratumBadge extends StratumStatelessWidget {
     );
   }
 
+  /// The white look of the light variants: made for a dark or colored
+  /// surface, white in both themes.
+  _BadgeLook _whiteLook(StratumColorTokens c) => switch (variant) {
+    StratumBadgeVariant.subtle => _BadgeLook(
+      fill: c.background.subtle.white,
+      border: c.border.control.shadedOnColor,
+      foreground: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+    StratumBadgeVariant.outline => _BadgeLook(
+      border: c.border.defaults.onColor,
+      foreground: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+    _ => _BadgeLook(
+      foreground: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+  };
+
   /// The fill, border, and text colors of [variant]: the black or white look
   /// for [StratumBadgeColor.black] or [StratumBadgeColor.white], else the hue
   /// of [badgeColor].
@@ -211,6 +234,10 @@ class StratumBadge extends StratumStatelessWidget {
     final hue = badgeColor.hue;
     if (hue == null) {
       final black = badgeColor == StratumBadgeColor.black;
+      if (!black && variant != StratumBadgeVariant.filled) {
+        return _whiteLook(c);
+      }
+      final primary = c.icon.defaults.primary;
       return switch (variant) {
         StratumBadgeVariant.filled => _BadgeLook(
           fill: black
@@ -220,19 +247,23 @@ class StratumBadge extends StratumStatelessWidget {
           foreground: black
               ? c.text.defaults.primaryInverse
               : c.text.defaults.primary,
+          icon: black ? c.icon.defaults.primaryInverse : primary,
         ),
         StratumBadgeVariant.outline => _BadgeLook(
           fill: c.background.control.input,
           border: c.border.defaults.contrast,
           foreground: c.text.defaults.primary,
+          icon: primary,
         ),
         StratumBadgeVariant.subtle => _BadgeLook(
           fill: c.button.shaded.normal,
           border: c.border.control.shaded,
           foreground: c.text.defaults.primary,
+          icon: primary,
         ),
         StratumBadgeVariant.ghost => _BadgeLook(
           foreground: c.text.defaults.primary,
+          icon: primary,
         ),
       };
     }

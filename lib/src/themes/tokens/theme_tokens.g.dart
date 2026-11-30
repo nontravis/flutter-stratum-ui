@@ -146,6 +146,7 @@ final class StratumColorTokens {
     'background.subtle.teal': background.subtle.teal,
     'background.subtle.violet': background.subtle.violet,
     'background.subtle.warning': background.subtle.warning,
+    'background.subtle.white': background.subtle.white,
     'background.subtle.yellow': background.subtle.yellow,
     'border.color.black': border.color.black,
     'border.color.blue': border.color.blue,
@@ -687,6 +688,7 @@ final class StratumColorBackgroundSubtleTokens {
       teal = _color(colors, 'background.subtle.teal'),
       violet = _color(colors, 'background.subtle.violet'),
       warning = _color(colors, 'background.subtle.warning'),
+      white = _color(colors, 'background.subtle.white'),
       yellow = _color(colors, 'background.subtle.yellow');
 
   /// `background.subtle.blue`
@@ -742,6 +744,9 @@ final class StratumColorBackgroundSubtleTokens {
 
   /// `background.subtle.warning`
   final Color warning;
+
+  /// `background.subtle.white`
+  final Color white;
 
   /// `background.subtle.yellow`
   final Color yellow;

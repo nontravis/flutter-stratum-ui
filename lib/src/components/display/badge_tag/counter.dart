@@ -68,6 +68,8 @@ class StratumCounter extends StratumStatelessWidget {
 
   /// The hue, black, or white; the constructor takes it as `color`. The
   /// inherited `color` holds the hue only, and null for black and white.
+  /// White in a look other than filled paints for a dark or colored surface,
+  /// white in both themes.
   final StratumBadgeColor badgeColor;
 
   @override
@@ -178,6 +180,20 @@ class StratumCounter extends StratumStatelessWidget {
     return semiBold ? style.semiBold : style.medium;
   }
 
+  /// The white look of the light variants: made for a dark or colored
+  /// surface, white in both themes.
+  _CounterLook _whiteLook(StratumColorTokens c) => switch (variant) {
+    StratumCounterVariant.subtle => _CounterLook(
+      fill: c.background.subtle.white,
+      border: c.border.control.shadedOnColor,
+      foreground: c.text.defaults.primaryOnColor,
+    ),
+    _ => _CounterLook(
+      border: c.border.defaults.onColor,
+      foreground: c.text.defaults.primaryOnColor,
+    ),
+  };
+
   /// The fill, border, and text colors of [variant]: the black or white look
   /// for [StratumBadgeColor.black] or [StratumBadgeColor.white], else the hue
   /// of [badgeColor].
@@ -185,6 +201,9 @@ class StratumCounter extends StratumStatelessWidget {
     final hue = badgeColor.hue;
     if (hue == null) {
       final black = badgeColor == StratumBadgeColor.black;
+      if (!black && variant != StratumCounterVariant.filled) {
+        return _whiteLook(c);
+      }
       return switch (variant) {
         StratumCounterVariant.filled => _CounterLook(
           fill: black
@@ -230,16 +249,12 @@ class StratumCounter extends StratumStatelessWidget {
   }
 }
 
-/// What one variant and hue paint.
+/// What one variant and hue paint; [fill] is null where the look draws none.
 class _CounterLook {
-  const new({
-    required this.foreground,
-    required this.fill,
-    required this.border,
-  });
+  const new({required this.foreground, required this.border, this.fill});
 
   final Color foreground;
-  final Color fill;
+  final Color? fill;
   final Color border;
 }
 

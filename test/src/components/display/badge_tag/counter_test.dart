@@ -494,8 +494,8 @@ void main() {
         );
       });
 
-      testWidgets('white maps to the normal default tokens in the $name '
-          'theme', (tester) async {
+      testWidgets('white maps to the normal default tokens when filled and the '
+          'on-color tokens otherwise in the $name theme', (tester) async {
         final tokens = theme.color;
         Future<void> look(StratumCounterVariant variant) => tester.pumpWidget(
           _pageHost(
@@ -512,46 +512,20 @@ void main() {
         );
 
         await look(StratumCounterVariant.outline);
-        expect(_fills(tester), _has(tokens.background.control.input));
-        expect(_borders(tester), _has(tokens.border.defaults.contrast));
+        expect(_fills(tester), isEmpty);
+        expect(_borders(tester), _has(tokens.border.defaults.onColor));
         expect(
           _textStyle(tester, '3').color,
-          isSameColorAs(tokens.text.defaults.primary),
+          isSameColorAs(tokens.text.defaults.primaryOnColor),
         );
 
         await look(StratumCounterVariant.subtle);
-        expect(_fills(tester), _has(tokens.button.shaded.normal));
-        expect(_borders(tester), _has(tokens.border.control.shaded));
+        expect(_fills(tester), _has(tokens.background.subtle.white));
+        expect(_borders(tester), _has(tokens.border.control.shadedOnColor));
         expect(
           _textStyle(tester, '3').color,
-          isSameColorAs(tokens.text.defaults.primary),
+          isSameColorAs(tokens.text.defaults.primaryOnColor),
         );
-      });
-    }
-
-    for (final variant in StratumCounterVariant.values.where(
-      (variant) => variant != StratumCounterVariant.filled,
-    )) {
-      testWidgets('white paints the fill, border, and text black paints in '
-          'the ${variant.name} variant', (tester) async {
-        Future<(List<Color>, List<Color>, Color?)> paint(
-          StratumBadgeColor color,
-        ) async {
-          await tester.pumpWidget(
-            _pageHost(_counter(variant: variant, color: color)),
-          );
-          return (
-            _fills(tester),
-            _borders(tester),
-            _textStyle(tester, '3').color,
-          );
-        }
-
-        final black = await paint(StratumBadgeColor.black);
-        final white = await paint(StratumBadgeColor.white);
-        expect(white.$1, black.$1);
-        expect(white.$2, black.$2);
-        expect(white.$3, black.$3);
       });
     }
 

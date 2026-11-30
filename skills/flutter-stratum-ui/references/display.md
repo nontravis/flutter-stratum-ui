@@ -306,7 +306,8 @@ add `onRemove: () => setState(() => removed = true)`.
   ends in an ellipsis on one line, and wraps once the platform enlarges text.
 - **`variant`** — `StratumBadgeVariant.filled` (default), `outline`, `subtle`, or `ghost` (hue text only).
 - **`color`** — a `StratumBadgeColor`: one of the 19 hues (`brand` is the default), `black`, or `white`. `black` and
-  `white` draw a dark and a light look that swap in a dark theme.
+  `white` draw a dark and a light look that swap in a dark theme, except `white` in `outline`, `subtle`, and `ghost`,
+  which is for a dark or colored surface and stays white in a light and a dark theme.
 - **`icon`** — a widget before the label; the badge sizes it and hides it from the screen reader.
 - **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
 - **`onRemove`** — shows a close button, one Tab stop; the app removes the item. Activating it announces "Removed
@@ -345,7 +346,8 @@ item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `Stra
 - **`count`** — the number to show; a negative number shows as given.
 - **`max`** — the largest number shown in full (default 99, above zero); a `count` above it reads `"$max+"`.
 - **`variant`** — `StratumCounterVariant.filled` (default), `subtle`, or `outline`.
-- **`color`** — a `StratumBadgeColor`: a hue (`brand` is the default), `black`, or `white`.
+- **`color`** — a `StratumBadgeColor`: a hue (`brand` is the default), `black`, or `white`. `white` in `subtle` and
+  `outline` is for a dark or colored surface and stays white in a light and a dark theme.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). It is a circle at one or two characters
   and a pill for wider text.
 - **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.

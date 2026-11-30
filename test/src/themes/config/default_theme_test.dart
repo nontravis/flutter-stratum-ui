@@ -94,10 +94,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(296));
-    expect(config.color.dark, hasLength(296));
-    expect(config.color.highContrastLight, hasLength(296));
-    expect(config.color.highContrastDark, hasLength(296));
+    expect(config.color.light, hasLength(297));
+    expect(config.color.dark, hasLength(297));
+    expect(config.color.highContrastLight, hasLength(297));
+    expect(config.color.highContrastDark, hasLength(297));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -411,7 +411,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 296 leaves, each an alias or a '
+  test('the raw yaml gives each color set 297 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -419,7 +419,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(296), reason: 'color.$set');
+      expect(leaves, hasLength(297), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });

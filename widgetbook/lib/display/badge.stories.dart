@@ -143,6 +143,28 @@ Widget _removable(BuildContext context) => StratumBadge(
   onRemove: () {},
 );
 
+/// The surface a white badge of a light look sits on: the look paints for dark
+/// and colored surfaces, and is invisible on a light page.
+Widget _onBrandSurface(BuildContext context, Widget child) => ContainerLayout(
+  style: WidgetStyle(
+    backgroundColor: context.theme.color.brand.normal,
+    borderRadius: BorderRadius.circular(context.theme.radius.md),
+    padding: SpaceDirectional.insetAll(context.theme.space.sm),
+  ),
+  child: child,
+);
+
+/// Whether a badge of [color] and [variant] is a white light look, which paints
+/// for a dark or colored surface.
+bool _paintsOnColor(StratumBadgeColor color, StratumBadgeVariant variant) =>
+    color == StratumBadgeColor.white && variant != StratumBadgeVariant.filled;
+
+/// [badge] on the brand surface when it is a white light look, else alone.
+Widget _surfaced(BuildContext context, StratumBadge badge) =>
+    _paintsOnColor(badge.badgeColor, badge.variant)
+    ? _onBrandSurface(context, badge)
+    : badge;
+
 /// The badges of the Variants story, one block per variant: every hue, black,
 /// and white, then each size.
 Widget _variantBlock(BuildContext context, StratumBadgeVariant variant) {
@@ -157,7 +179,10 @@ Widget _variantBlock(BuildContext context, StratumBadgeVariant variant) {
         runGap: 8,
         children: [
           for (final color in StratumBadgeColor.values)
-            StratumBadge(label: label, variant: variant, color: color),
+            _surfaced(
+              context,
+              StratumBadge(label: label, variant: variant, color: color),
+            ),
         ],
       ),
       WrapLayout(
@@ -221,9 +246,24 @@ Widget _variantsGrid(BuildContext context) => ColumnLayout(
   ],
 );
 
+/// The Playground's setup: [reportingSetup] with a white badge of a light look
+/// on the brand surface. It reads the knobs, for [child] is Widgetbook's own
+/// builder, not the badge.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  BadgeKnobsArgs args,
+) => reportingSetup(
+  context,
+  _paintsOnColor(args.color, args.variant)
+      ? _onBrandSurface(context, child)
+      : child,
+  args,
+);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumBadge(
     label: args.label.valueOf(context),
     variant: args.variant,
@@ -327,6 +367,9 @@ const _paid = SampleText(th: 'ชำระแล้ว', en: 'Paid');
 
 const _orderNumber = SampleText(th: 'คำสั่งซื้อ #2041', en: 'Order #2041');
 const _orderTotal = SampleText(th: 'รวม ฿1,290', en: 'Total ฿1,290');
+const _promoTitle = SampleText(th: 'โปรโมชันวันนี้', en: 'Today only');
+const _newMenu = SampleText(th: 'เมนูใหม่', en: 'New');
+const _limited = SampleText(th: 'จำนวนจำกัด', en: 'Limited');
 const _paymentPending = SampleText(th: 'รอชำระเงิน', en: 'Payment pending');
 const _freeShipping = SampleText(th: 'ส่งฟรี', en: 'Free shipping');
 
@@ -410,6 +453,35 @@ Widget _deliveryScene(BuildContext context) => _card(
         ),
         Text(_orderEta.of(context)),
       ],
+    ),
+    _onBrandSurface(
+      context,
+      WrapLayout(
+        gap: 8,
+        runGap: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            _promoTitle.of(context),
+            style: StratumTextStyle.body.colorPrimaryOnColor.build(context),
+          ),
+          StratumBadge(
+            label: _newMenu.of(context),
+            variant: StratumBadgeVariant.subtle,
+            color: StratumBadgeColor.white,
+          ),
+          StratumBadge(
+            label: _freeShipping.of(context),
+            variant: StratumBadgeVariant.outline,
+            color: StratumBadgeColor.white,
+          ),
+          StratumBadge(
+            label: _limited.of(context),
+            variant: StratumBadgeVariant.ghost,
+            color: StratumBadgeColor.white,
+          ),
+        ],
+      ),
     ),
   ],
 );

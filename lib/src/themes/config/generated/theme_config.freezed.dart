@@ -512,7 +512,7 @@ $StratumIllustrationRolesConfigCopyWith<$Res> get illustrationRoles {
 /// @nodoc
 mixin _$StratumColorSets {
 
-/// 296 entries for the package default.
+/// 297 entries for the package default.
  Map<String, Color> get light; Map<String, Color> get dark;/// Always full: [light] with the `highContrastLight` overlay applied.
  Map<String, Color> get highContrastLight;/// Always full: [dark] with the `highContrastDark` overlay applied.
  Map<String, Color> get highContrastDark;
@@ -589,9 +589,9 @@ class _StratumColorSets implements StratumColorSets {
   const _StratumColorSets({required  Map<String, Color> light, required  Map<String, Color> dark, required  Map<String, Color> highContrastLight, required  Map<String, Color> highContrastDark}): _light = light,_dark = dark,_highContrastLight = highContrastLight,_highContrastDark = highContrastDark;
   
 
-/// 296 entries for the package default.
+/// 297 entries for the package default.
  final  Map<String, Color> _light;
-/// 296 entries for the package default.
+/// 297 entries for the package default.
 @override Map<String, Color> get light {
   if (_light is EqualUnmodifiableMapView) return _light;
   // ignore: implicit_dynamic_type

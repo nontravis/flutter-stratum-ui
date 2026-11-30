@@ -478,6 +478,7 @@ color:
         teal: "{palette.teal.50}"
         violet: "{palette.violet.50}"
         warning: "{palette.amber.50}"
+        white: "{transparent.white.10}"
         yellow: "{palette.yellow.50}"
     border:
       color:
@@ -806,6 +807,7 @@ color:
         teal: "{palette.teal.950}"
         violet: "{palette.violet.950}"
         warning: "{palette.amber.950}"
+        white: "{transparent.white.10}"
         yellow: "{palette.yellow.950}"
     border:
       color:
