@@ -511,6 +511,55 @@ void main() {
     });
   });
 
+  group('ModalLayout Playground placement', () {
+    final modalLayout = _pages.last;
+
+    // The knob value (null: left unset) and the type each window draws.
+    const cases = [
+      (WindowSize.mobile, 'modal', ModalLayoutType.modal),
+      (WindowSize.mobile, 'bottomSheet', ModalLayoutType.bottomSheet),
+      (WindowSize.mobile, 'floating', ModalLayoutType.floating),
+      (WindowSize.mobile, null, ModalLayoutType.bottomSheet),
+      (WindowSize.tablet, 'modal', ModalLayoutType.modal),
+      (WindowSize.tablet, 'bottomSheet', ModalLayoutType.bottomSheet),
+      (WindowSize.tablet, 'floating', ModalLayoutType.floating),
+      (WindowSize.tablet, null, ModalLayoutType.modal),
+    ];
+
+    for (final (window, knob, drawn) in cases) {
+      testWidgets('the ${knob ?? 'unset'} type draws as a ${drawn.name} on '
+          '${window.name}', (tester) async {
+        await modalLayout.open(
+          tester,
+          modalLayout.playground,
+          knobs: {'type': ?knob},
+          viewport: window.name,
+        );
+
+        expect(tester.takeException(), isNull);
+        final stage = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(ModalLayout),
+                matching: find.byType(Navigator),
+              )
+              .first,
+        );
+        final modal = tester.getRect(find.byType(ModalLayout));
+        expect(modal.height, lessThan(stage.height), reason: 'content height');
+        expect(modal.center.dx, closeTo(stage.center.dx, 0.5));
+        if (drawn == ModalLayoutType.modal) {
+          expect(modal.center.dy, closeTo(stage.center.dy, 0.5));
+        } else {
+          expect(modal.bottom, closeTo(stage.bottom, 0.5));
+        }
+        if (window == WindowSize.tablet && drawn == ModalLayoutType.modal) {
+          expect(modal.width, lessThan(stage.width));
+        }
+      });
+    }
+  });
+
   group('SplitLayout', () {
     testWidgets('the Start pane 30% preset holds at three '
         'panes', (tester) async {

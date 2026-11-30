@@ -1,4 +1,9 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+// The library's own resolution of a null type; it is not public API, and a
+// copy here could drift from it.
+// ignore: implementation_imports
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
+    show resolveModalLayoutType;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
@@ -115,9 +120,22 @@ ModalLayout _frameChild(BuildContext context, ModalLayoutKnobsArgs args) =>
 /// The sample modal in its frame, the layout every frame story shows.
 Widget _sample(BuildContext context) => _frame(_sampleModal);
 
+/// Where an app draws a modal layout of [type]: a modal in the middle of the
+/// screen, a bottom sheet or floating sheet against its bottom edge.
+Alignment _alignmentOf(ModalLayoutType type) => switch (type) {
+  ModalLayoutType.modal => Alignment.center,
+  ModalLayoutType.bottomSheet ||
+  ModalLayoutType.floating => Alignment.bottomCenter,
+};
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: (context, child, args) => alignedPlaygroundSetup(
+    context,
+    child,
+    args,
+    _alignmentOf(resolveModalLayoutType(args.type, context.windowSize)),
+  ),
   builder: (context, args) => ModalLayout(
     top: slotFor(context, args.top, name: 'top'),
     tab: slotFor(context, args.tab, name: 'tab'),

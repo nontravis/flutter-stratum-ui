@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
@@ -26,8 +25,8 @@ final _fillPagePaths = {
   '${CatalogSection.utility.label}/Web zoom',
 };
 
-/// The Layout page that hugs: a modal draws over a screen and stays narrower
-/// than a wide window.
+/// The Layout page that hugs and places its layout by the `type` knob, so it
+/// is neither centered nor filling; its own page test checks the placement.
 final _hugLayoutPagePath = '${CatalogSection.layout.label}/ModalLayout';
 
 bool _fills(Component component) =>
@@ -74,8 +73,10 @@ void main() {
           final given = tester.renderObject<RenderBox>(child).constraints;
           expect(given.minWidth, 0, reason: 'stretched on width: $given');
           expect(given.minHeight, 0, reason: 'stretched on height: $given');
-          final off = tester.getCenter(child) - tester.getCenter(stage);
-          expect(off.distance, lessThan(0.5), reason: 'off center by $off');
+          if (component.fullPath != _hugLayoutPagePath) {
+            final off = tester.getCenter(child) - tester.getCenter(stage);
+            expect(off.distance, lessThan(0.5), reason: 'off center by $off');
+          }
         }
 
         await tester.pumpWidget(const SizedBox());
