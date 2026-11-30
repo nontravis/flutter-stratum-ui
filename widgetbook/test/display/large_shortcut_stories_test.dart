@@ -32,7 +32,7 @@ void main() {
   });
 
   testWidgets('the Variants story draws every Figma darkMode, state, and key '
-      'value', (tester) async {
+      'value, and a disabled cap with onPressed', (tester) async {
     tester.view
       ..physicalSize = const Size(1600, 1200)
       ..devicePixelRatio = 1;

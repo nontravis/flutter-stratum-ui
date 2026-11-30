@@ -646,8 +646,8 @@ void main() {
       expect(_capHasFocus(), isFalse);
     });
 
-    testWidgets('a disabled cap dims and reads as not enabled, with or '
-        'without onPressed', (tester) async {
+    testWidgets('screen reader: a disabled cap dims and reads as not '
+        'enabled, with or without onPressed', (tester) async {
       final handle = tester.ensureSemantics();
       for (final onPressed in [null, _press]) {
         await tester.pumpWidget(

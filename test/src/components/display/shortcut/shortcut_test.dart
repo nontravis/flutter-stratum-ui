@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,11 @@ StratumThemeData _withAccessibleSecondary(StratumThemeData theme) =>
             : _accessibleLightGlyph,
       }),
     );
+
+bool _capHasFocus() =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<StratumShortcut>() !=
+    null;
 
 var _presses = 0;
 void _press() => _presses++;
@@ -456,6 +462,55 @@ void main() {
         isSemantics(hasEnabledState: true, isEnabled: false),
       );
       handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled cap dims and reads as not '
+        'enabled, with or without onPressed', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final onPressed in [null, _press]) {
+        await tester.pumpWidget(
+          themedHost(_widget(onPressed: onPressed, disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        final dimmer = find.ancestor(
+          of: find.byType(ShortcutCap),
+          matching: find.byType(AnimatedOpacity),
+        );
+        final reason = 'onPressed: $onPressed';
+
+        expect(
+          tester.widget<AnimatedOpacity>(dimmer.first).opacity,
+          fakeTheme.opacity.disabled,
+          reason: reason,
+        );
+        expect(
+          tester.getSemantics(_subject),
+          isSemantics(hasEnabledState: true, isEnabled: false),
+          reason: reason,
+        );
+        expect(
+          find.bySemanticsLabel('Command'),
+          findsOneWidget,
+          reason: reason,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a focused cap that turns disabled loses focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_widget(onPressed: _press)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_capHasFocus(), isTrue);
+
+      await tester.pumpWidget(
+        _keyboardHost(_widget(onPressed: _press, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_capHasFocus(), isFalse);
     });
 
     testWidgets('under right to left the side insets mirror and the glyph '
