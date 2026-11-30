@@ -178,6 +178,13 @@ const _stageConstraints = BoxConstraints(
   maxWidth: _stageWidth,
   maxHeight: _stageMaxHeight,
 );
+
+/// The space between a stage's border and its component, on every side.
+const _stagePadding = 12.0;
+
+/// The width of a stage's box inside its border: the component's width and
+/// the padding on both sides.
+const _stageBoxWidth = _stageWidth + _stagePadding * 2;
 const _sceneGap = 16.0;
 const _labelGap = 4.0;
 const _markStrokeWidth = 2.0;
@@ -943,6 +950,7 @@ final _cardCaptionStyle = StratumTextStyle.body.s12.colorTertiary;
 final _cardBodyStyle = StratumTextStyle.body.s14;
 const _fallbackBorder = Color(0xFFBDBDBD);
 const _fallbackBorderWidth = 1.0;
+const _fallbackHeaderFill = Colors.black12;
 
 /// One Accessibility case as a card: its title, a muted description, the
 /// stage in a border, then [below] under the stage in the body text style.
@@ -970,7 +978,7 @@ class _ScenarioCard extends StatelessWidget {
     final body = theme == null ? null : _cardBodyStyle.build(context);
     return ContainerLayout(
       key: accessibilityCardKey,
-      style: WidgetStyle(width: _stageWidth + borderWidth * 2),
+      style: WidgetStyle(width: _stageBoxWidth + borderWidth * 2),
       child: ColumnLayout(
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: _labelGap,
@@ -1005,7 +1013,8 @@ class _ScenarioCard extends StatelessWidget {
 }
 
 /// [builder] on a stage 390 wide and as tall as the component and the
-/// entries it opens, at most 480, shown as a card under [title] and [description]. The stage has its own
+/// entries it opens, at most 480, with 12 px of padding inside the card's
+/// border on every side, shown as a card under [title] and [description]. The stage has its own
 /// window size, [textScaler], [textDirection], theme, and [highContrast],
 /// and an [Overlay] of its own so a notice the component opens draws inside
 /// the stage. The stage has no `Navigator`, so a route draws outside it.
@@ -1064,7 +1073,9 @@ class _Stage extends StatelessWidget {
 
   /// The overlay lays out at 390 by 480, so content that fills its parent,
   /// the component or an entry it opens, takes 480; the [_HugStage] around
-  /// it takes the height of what the component and its entries draw.
+  /// it takes the height of what the component and its entries draw. The
+  /// stage's window, theme, and background sit above the padding, so the
+  /// padding takes the stage's own background.
   Widget _frame(BuildContext context, _StageParts? parts) {
     final marksOf = parts?.marksOf ?? (markOverflow ? _overflowMarks : null);
     final focus = parts?.focus;
@@ -1075,38 +1086,12 @@ class _Stage extends StatelessWidget {
         child: _HugContent(child: Builder(builder: builder)),
       ),
     );
-    final stage = MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        size: _stageWindow,
-        textScaler: textScaler ?? MediaQuery.textScalerOf(context),
-        highContrast: highContrast || MediaQuery.highContrastOf(context),
-      ),
-      child: WindowSizeScope(
-        child: _StageTheme(
-          themes: themes,
-          themeMode: themeMode,
-          highContrast: highContrast,
-          child: Directionality(
-            textDirection: textDirection ?? Directionality.of(context),
-            child: focus == null
-                ? overlay
-                : FocusScope(
-                    node: focus.scope,
-                    child: FocusTraversalGroup(
-                      policy: focus.policy,
-                      child: overlay,
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
     final marked = marksOf == null
-        ? stage
+        ? overlay
         : _MarkLayer(
             marksOf: marksOf,
             palette: _MarkPalette(context),
-            child: stage,
+            child: overlay,
           );
     final badges = parts?.badges ?? const <_Badge>[];
     final fitted = ContainerLayout(
@@ -1127,9 +1112,38 @@ class _Stage extends StatelessWidget {
       ),
     );
     final paintKey = this.paintKey;
-    return paintKey == null
-        ? fitted
-        : _PaintWatch(key: paintKey, child: fitted);
+    final padded = ContainerLayout(
+      style: WidgetStyle(padding: const EdgeInsets.all(_stagePadding)),
+      child: paintKey == null
+          ? fitted
+          : _PaintWatch(key: paintKey, child: fitted),
+    );
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        size: _stageWindow,
+        textScaler: textScaler ?? MediaQuery.textScalerOf(context),
+        highContrast: highContrast || MediaQuery.highContrastOf(context),
+      ),
+      child: WindowSizeScope(
+        child: _StageTheme(
+          themes: themes,
+          themeMode: themeMode,
+          highContrast: highContrast,
+          child: Directionality(
+            textDirection: textDirection ?? Directionality.of(context),
+            child: focus == null
+                ? padded
+                : FocusScope(
+                    node: focus.scope,
+                    child: FocusTraversalGroup(
+                      policy: focus.policy,
+                      child: padded,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -1597,25 +1611,48 @@ class _SeenStop {
   int get hashCode => Object.hash(node, rect);
 }
 
-/// The number of one focus stop, drawn at [at] in the stage's coordinates,
-/// above the stop when [above] and inside its top-left corner otherwise.
+/// The [label] of one focus stop or node, its number or the numbers of the
+/// nodes that share a corner, drawn at [at] in the stage's coordinates, above
+/// the stop when [above] and inside its top-left corner otherwise.
 @immutable
 class _Badge {
-  const _Badge({required this.at, required this.number, required this.above});
+  const _Badge({required this.at, required this.label, required this.above});
 
   final Offset at;
-  final int number;
+  final String label;
   final bool above;
 
   @override
   bool operator ==(Object other) =>
       other is _Badge &&
       other.at == at &&
-      other.number == number &&
+      other.label == label &&
       other.above == above;
 
   @override
-  int get hashCode => Object.hash(at, number, above);
+  int get hashCode => Object.hash(at, label, above);
+}
+
+/// The numbers of the nodes that share one badge, and the node the badge
+/// sits on: the one whose top-left corner is the leftmost, then the highest.
+@immutable
+class _BadgeGroup {
+  const _BadgeGroup({required this.numbers, required this.stop});
+
+  final List<int> numbers;
+  final Rect stop;
+
+  String get label => numbers.join(', ');
+
+  _BadgeGroup mergedWith(_BadgeGroup other) {
+    final otherFirst =
+        other.stop.left < stop.left ||
+        (other.stop.left == stop.left && other.stop.top < stop.top);
+    return _BadgeGroup(
+      numbers: [...numbers, ...other.numbers]..sort(),
+      stop: otherFirst ? other.stop : stop,
+    );
+  }
 }
 
 /// [child] with each [badges] number drawn above it, in an ink that reads on
@@ -1662,7 +1699,7 @@ class _BadgeLayer extends StatelessWidget {
                       padding: _badgePadding,
                     ),
                     child: Text(
-                      '${badge.number}',
+                      badge.label,
                       textScaler: TextScaler.noScaling,
                       style: base.copyWith(color: ink),
                     ),
@@ -1786,11 +1823,16 @@ const _noTargets = SampleText(
 );
 const _noNodes = SampleText(th: 'ไม่มีโหนดความหมาย', en: 'No semantics nodes');
 const _noFocusStops = SampleText(th: 'ไม่มีจุดโฟกัส', en: 'No focus stops');
+const _numberHeader = SampleText(th: '#', en: '#');
+const _textHeader = SampleText(th: 'ข้อความ', en: 'Text');
+const _ratioHeader = SampleText(th: 'ความต่างสี', en: 'Contrast ratio');
+const _sizeHeader = SampleText(th: 'ขนาด', en: 'Size');
 const _roleHeader = SampleText(th: 'บทบาท', en: 'Role');
 const _labelHeader = SampleText(th: 'ป้ายกำกับ', en: 'Label');
 const _valueHeader = SampleText(th: 'ค่า', en: 'Value');
 const _stateHeader = SampleText(th: 'สถานะ', en: 'State');
 
+const _roleText = SampleText(th: 'ข้อความ', en: 'text');
 const _roleButton = SampleText(th: 'ปุ่ม', en: 'button');
 const _roleLink = SampleText(th: 'ลิงก์', en: 'link');
 const _roleTextField = SampleText(th: 'ช่องข้อความ', en: 'text field');
@@ -1830,6 +1872,9 @@ enum _Readout {
 
   bool get needsSemantics =>
       this == contrastAndLabels || this == targetSize || this == screenReader;
+
+  /// Whether the first column of the readout numbers its rows.
+  bool get hasNumberColumn => this == targetSize || this == screenReader;
 }
 
 /// The hit size a target needs: [minimum] everywhere, and the platform's own
@@ -1894,18 +1939,23 @@ class _Cell {
   int get hashCode => Object.hash(value, Object.hashAll(labels));
 }
 
+/// One row of a readout; a header row names the columns under it.
 @immutable
 class _Row {
-  const _Row(this.cells);
+  const _Row(this.cells) : isHeader = false;
+  const _Row.header(this.cells) : isHeader = true;
 
   final List<_Cell> cells;
+  final bool isHeader;
 
   @override
   bool operator ==(Object other) =>
-      other is _Row && listEquals(other.cells, cells);
+      other is _Row &&
+      other.isHeader == isHeader &&
+      listEquals(other.cells, cells);
 
   @override
-  int get hashCode => Object.hashAll(cells);
+  int get hashCode => Object.hash(isHeader, Object.hashAll(cells));
 }
 
 /// Holds a semantics handle while a scenario is mounted, so the semantics
@@ -2109,7 +2159,13 @@ class _MeasuredStageState extends State<_MeasuredStage> {
           focus: _focus,
         ),
       ),
-      [if (_rows.isNotEmpty) _ReadoutTable(rows: _rows)],
+      [
+        if (_rows.isNotEmpty)
+          _ReadoutTable(
+            rows: _rows,
+            hasNumberColumn: widget.readout.hasNumberColumn,
+          ),
+      ],
     );
   }
 
@@ -2152,7 +2208,7 @@ class _MeasuredStageState extends State<_MeasuredStage> {
     var marks = _marks;
     var badges = _badges;
     if (_renderDirty && widget.readout.isRenderDerived) {
-      rows = _ratioRows(stage, _canvas, _widgetFacts());
+      rows = _ratioRows(stage, _stageCanvas(), _widgetFacts());
     }
     if (_renderDirty && widget.readout.followsFocus) {
       final seen = _seenStopsIn(stage);
@@ -2166,7 +2222,7 @@ class _MeasuredStageState extends State<_MeasuredStage> {
           for (final (index, stop) in stops.indexed)
             _Badge(
               at: stop.topLeft,
-              number: index + 1,
+              label: '${index + 1}',
               above: _hasRoomAbove(stop, stops),
             ),
         ];
@@ -2187,7 +2243,9 @@ class _MeasuredStageState extends State<_MeasuredStage> {
           rows = _targetRows(targets);
           marks = _targetMarks(targets);
         case _Readout.screenReader:
-          rows = _nodeRows(nodes);
+          final readable = _readableNodes(nodes);
+          rows = _nodeRows(readable);
+          badges = toStage == null ? const [] : _nodeBadges(readable, toStage);
         case _Readout.ratios || _Readout.focusOrder:
           break;
       }
@@ -2206,6 +2264,20 @@ class _MeasuredStageState extends State<_MeasuredStage> {
     }
   }
 
+  /// What a text with no fill of its own sits on: the background the stage's
+  /// theme paints, over the page's canvas, or the canvas alone with no theme.
+  Color _stageCanvas() {
+    final context = _stageKey.currentContext;
+    final background = context == null
+        ? null
+        : StratumThemeApplication.maybeOf(context)
+              ?.color
+              .background
+              .defaults
+              .normal;
+    return background == null ? _canvas : Color.alphaBlend(background, _canvas);
+  }
+
   /// The marks of the last measure; a render-derived readout also asks for a
   /// fresh measure, since its sources move without a semantics update.
   List<_Mark> _marksOf(RenderBox layer) {
@@ -2213,6 +2285,75 @@ class _MeasuredStageState extends State<_MeasuredStage> {
       _queue(render: true);
     }
     return _marks;
+  }
+
+  /// The number of each of [readable]'s nodes, the one its readout row
+  /// carries, at the node's top-left corner in the stage's coordinates. Nodes
+  /// whose badges would overlap share one badge that reads each of their
+  /// numbers.
+  List<_Badge> _nodeBadges(List<_SeenNode> readable, Matrix4 toStage) {
+    final rects = [
+      for (final node in readable)
+        MatrixUtils.transformRect(toStage, node.rect),
+    ];
+    final groups = [
+      for (final (index, rect) in rects.indexed)
+        _BadgeGroup(numbers: [index + 1], stop: rect),
+    ];
+    while (_mergeOverlapping(groups, rects)) {}
+    return [
+      for (final group in groups)
+        _Badge(
+          at: group.stop.topLeft,
+          label: group.label,
+          above: _hasRoomAbove(group.stop, rects),
+        ),
+    ];
+  }
+
+  /// Merges the first two of [groups] whose badges overlap once laid out;
+  /// false when none do.
+  bool _mergeOverlapping(List<_BadgeGroup> groups, List<Rect> stops) {
+    final placed = [for (final group in groups) _badgeRect(group, stops)];
+    for (var i = 0; i < groups.length; i++) {
+      for (var j = i + 1; j < groups.length; j++) {
+        if (!placed[i].overlaps(placed[j])) continue;
+        groups[i] = groups[i].mergedWith(groups[j]);
+        groups.removeAt(j);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Where the badge of [group] lies in the stage, as the badge layer lays it
+  /// out.
+  Rect _badgeRect(_BadgeGroup group, List<Rect> stops) {
+    final size = _badgeSize(group.label);
+    final top = _hasRoomAbove(group.stop, stops)
+        ? group.stop.top - size.height
+        : group.stop.top;
+    return Offset(group.stop.left, top) & size;
+  }
+
+  /// The size of a badge that reads [label], in the text style the badge
+  /// layer draws it in.
+  Size _badgeSize(String label) {
+    final context = _stageKey.currentContext;
+    if (context == null) return Size(_badgeRoom * 2, _badgeRoom);
+    final style = DefaultTextStyle.of(context).style
+        .merge(Theme.of(context).textTheme.labelSmall);
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final size = painter.size;
+    painter.dispose();
+    return Size(
+      size.width + _badgePadding.horizontal,
+      size.height + _badgePadding.vertical,
+    );
   }
 
   /// Whether a number fits above [stop] without covering another stop: there
@@ -2352,6 +2493,11 @@ class _MeasuredStageState extends State<_MeasuredStage> {
           ]),
         ]
       : [
+          const _Row.header([
+            _Cell.labels([_numberHeader]),
+            _Cell.labels([_sizeHeader]),
+            _Cell.labels([_labelHeader]),
+          ]),
           for (final (index, target) in targets.indexed)
             _Row([
               _Cell.text('${index + 1}'),
@@ -2409,29 +2555,22 @@ List<SampleText> _statesOf(SemanticsFlags flags) => [
   if (flags.isReadOnly) _stateReadOnly,
 ];
 
-List<_Row> _nodeRows(List<_SeenNode> nodes) {
-  final rows = <_Row>[];
-  for (final node in nodes) {
-    final data = node.data;
-    final role = _roleOf(data.flagsCollection);
-    final states = _statesOf(data.flagsCollection);
-    if (data.label.isEmpty &&
-        data.value.isEmpty &&
-        role == null &&
-        states.isEmpty &&
-        !_isTarget(data)) {
-      continue;
-    }
-    rows.add(
-      _Row([
-        _Cell.labels([?role]),
-        _Cell.text(data.label),
-        _Cell.text(data.value),
-        _Cell.labels(states),
-      ]),
-    );
-  }
-  if (rows.isEmpty) {
+/// The nodes a screen reader reads: one with a label, a value, a role, a
+/// state, or a tap or key action.
+List<_SeenNode> _readableNodes(List<_SeenNode> nodes) => [
+  for (final node in nodes)
+    if (node.data.label.isNotEmpty ||
+        node.data.value.isNotEmpty ||
+        _roleOf(node.data.flagsCollection) != null ||
+        _statesOf(node.data.flagsCollection).isNotEmpty ||
+        _isTarget(node.data))
+      node,
+];
+
+/// One numbered row per node of [readable], the number the stage paints on
+/// that node, under a header row.
+List<_Row> _nodeRows(List<_SeenNode> readable) {
+  if (readable.isEmpty) {
     return const [
       _Row([
         _Cell.labels([_noNodes]),
@@ -2439,13 +2578,21 @@ List<_Row> _nodeRows(List<_SeenNode> nodes) {
     ];
   }
   return [
-    const _Row([
+    const _Row.header([
+      _Cell.labels([_numberHeader]),
       _Cell.labels([_roleHeader]),
       _Cell.labels([_labelHeader]),
       _Cell.labels([_valueHeader]),
       _Cell.labels([_stateHeader]),
     ]),
-    ...rows,
+    for (final (index, node) in readable.indexed)
+      _Row([
+        _Cell.text('${index + 1}'),
+        _Cell.labels([_roleOf(node.data.flagsCollection) ?? _roleText]),
+        _Cell.text(node.data.label),
+        _Cell.text(node.data.value),
+        _Cell.labels(_statesOf(node.data.flagsCollection)),
+      ]),
   ];
 }
 
@@ -2478,7 +2625,13 @@ List<_Row> _ratioRows(RenderBox stage, Color canvas, _WidgetFacts facts) {
       ]),
     ];
   }
-  return rows;
+  return [
+    const _Row.header([
+      _Cell.labels([_textHeader]),
+      _Cell.labels([_ratioHeader]),
+    ]),
+    ...rows,
+  ];
 }
 
 _Row? _ratioRow(
@@ -2577,24 +2730,59 @@ const _noFocusStopRows = [
   ]),
 ];
 
-/// The rows of a readout, one line each.
+/// What an empty cell of a readout shows.
+const _emptyCell = '—';
+const _cellPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+
+/// The rows of a readout as a table with a line around it and between every
+/// row and column. A header row is bold on a tinted surface; a cell that
+/// wraps stays in its row. With [hasNumberColumn], the first column takes
+/// only the width of its numbers.
 class _ReadoutTable extends StatelessWidget {
-  const _ReadoutTable({required this.rows});
+  const _ReadoutTable({required this.rows, this.hasNumberColumn = false});
 
   final List<_Row> rows;
+  final bool hasNumberColumn;
 
   @override
-  Widget build(BuildContext context) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final row in rows)
-        RowLayout(
-          gap: _labelGap,
-          children: [
-            for (final cell in row.cells)
-              Expanded(child: Text(cell.of(context))),
-          ],
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final theme = StratumThemeApplication.maybeOf(context);
+    final line = theme?.color.border.defaults.normal ?? _fallbackBorder;
+    final lineWidth = theme?.border.sm ?? _fallbackBorderWidth;
+    final headerFill =
+        theme?.color.background.defaults.surface ?? _fallbackHeaderFill;
+    final headerStyle = theme == null
+        ? DefaultTextStyle.of(context).style
+              .copyWith(fontWeight: FontWeight.bold)
+        : _cardBodyStyle.bold.build(context);
+    final columns = rows.first.cells.length;
+    return Table(
+      border: TableBorder.all(color: line, width: lineWidth),
+      defaultVerticalAlignment: TableCellVerticalAlignment.top,
+      columnWidths: {
+        if (hasNumberColumn && columns > 1) 0: const IntrinsicColumnWidth(),
+      },
+      children: [
+        for (final row in rows)
+          TableRow(
+            decoration: row.isHeader ? BoxDecoration(color: headerFill) : null,
+            children: [
+              for (final cell in row.cells)
+                Padding(
+                  padding: _cellPadding,
+                  child: Text(
+                    _textOf(context, cell),
+                    style: row.isHeader ? headerStyle : null,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  String _textOf(BuildContext context, _Cell cell) {
+    final text = cell.of(context);
+    return text.isEmpty ? _emptyCell : text;
+  }
 }

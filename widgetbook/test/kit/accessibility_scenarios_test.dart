@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
@@ -372,6 +373,22 @@ void _expectOnStage(WidgetTester tester, Finder entry) {
   );
 }
 
+/// The bordered box that holds the stage.
+Finder _stageFrame() => find
+    .ancestor(
+      of: find.byKey(accessibilityStageKey),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is ContainerLayout && widget.style?.border != null,
+      ),
+    )
+    .first;
+
+/// The weight a text draws with; a text that sets none draws at 400.
+int _weightOf(WidgetTester tester, Finder text) =>
+    (tester.renderObject<RenderParagraph>(text).text.style?.fontWeight ??
+            FontWeight.w400)
+        .value;
+
 /// The card that holds the one widget [part] finds.
 Element _cardOf(WidgetTester tester, Finder part) => tester.element(
   find.ancestor(of: part, matching: find.byKey(accessibilityCardKey)),
@@ -398,6 +415,14 @@ Finder _ratioLines() {
 }
 
 const _targetKey = ValueKey('target');
+const _titleKey = ValueKey('title');
+
+/// A text at 4.48:1 on a white fill, whatever the surroundings.
+final _grayOnWhite = ContainerLayout(
+  style: WidgetStyle(backgroundColor: const Color(0xFFFFFFFF)),
+  child: const Text('Hi', style: TextStyle(color: Color(0xFF777777))),
+);
+const _payKey = ValueKey('pay');
 const _wideText = 'A long wide label that wraps';
 
 /// A component whose own tap flips a flag and rebuilds [builder], with no
@@ -773,6 +798,26 @@ void main() {
       const Size(390, 480),
     );
     expect(tester.getSize(find.byKey(_fillKey)).height, 480);
+  });
+
+  testWidgets('a stage keeps 12 px between its border and the component on '
+      'every side while the component stays 390 wide', (tester) async {
+    await _pumpThemed(
+      tester,
+      StoryNames.contrastAndLabels,
+      const SizedBox(width: 100, height: 120),
+    );
+
+    final stage = tester.getRect(find.byKey(accessibilityStageKey));
+    final frame = tester.getRect(_stageFrame());
+    final border = StratumThemeApplication.of(
+      tester.element(find.byKey(accessibilityCardKey)),
+    ).border.sm;
+    expect(stage.size, const Size(390, 120));
+    expect(stage.left - frame.left, border + 12);
+    expect(stage.top - frame.top, border + 12);
+    expect(frame.right - stage.right, border + 12);
+    expect(frame.bottom - stage.bottom, border + 12);
   });
 
   testWidgets('the card title draws at a size the default theme defines', (
@@ -1462,6 +1507,303 @@ void main() {
     await _pumpScene(tester, StoryNames.screenReader, _mergedButton());
 
     expect(find.text('button'), findsOneWidget);
+  });
+
+  testWidgets('the readout is a table with an outer border and a line between '
+      'every row and column, its header row on a tinted surface', (
+    tester,
+  ) async {
+    await _pumpThemed(
+      tester,
+      StoryNames.contrastAndLabels,
+      const Text('Hi', style: TextStyle(color: Color(0xFF777777))),
+    );
+
+    final theme = StratumThemeApplication.of(
+      tester.element(find.byKey(accessibilityCardKey)),
+    );
+    final table = tester.widget<Table>(find.byType(Table));
+    expect(
+      table.border,
+      TableBorder.all(
+        color: theme.color.border.defaults.normal,
+        width: theme.border.sm,
+      ),
+    );
+    expect(table.children, hasLength(2));
+    final header = table.children.first.decoration as BoxDecoration;
+    expect(header.color, theme.color.background.defaults.surface);
+    expect(table.children.last.decoration, isNull);
+  });
+
+  testWidgets('the readout header row is bold and a body cell is regular', (
+    tester,
+  ) async {
+    await _pumpThemed(tester, StoryNames.contrastAndLabels, _grayOnWhite);
+
+    final header = _weightOf(tester, find.text('Contrast ratio'));
+    final body = _weightOf(tester, find.text('4.48:1'));
+    expect(header, greaterThanOrEqualTo(600));
+    expect(body, lessThan(600));
+  });
+
+  testWidgets('the readout shows a dash in an empty cell', (tester) async {
+    await _pumpScene(
+      tester,
+      StoryNames.screenReader,
+      Semantics(
+        button: true,
+        label: 'Pay',
+        onTap: () {},
+        child: const SizedBox.square(dimension: 48),
+      ),
+    );
+
+    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('Pay'), findsOneWidget);
+  });
+
+  testWidgets('the readout keeps a long label wrapped inside its row', (
+    tester,
+  ) async {
+    await _pumpScene(
+      tester,
+      StoryNames.screenReader,
+      Semantics(
+        button: true,
+        label: List.filled(12, 'A long label').join(' '),
+        onTap: () {},
+        child: const SizedBox.square(dimension: 48),
+      ),
+    );
+
+    final table = find.byType(Table);
+    final label = find.descendant(
+      of: table,
+      matching: find.textContaining('A long label'),
+    );
+    final role = find.descendant(of: table, matching: find.text('button'));
+    expect(tester.widget<Table>(table).children, hasLength(2));
+    expect(
+      tester.getSize(label).height,
+      greaterThan(tester.getSize(role).height * 1.5),
+    );
+    expect(
+      tester.getRect(table).contains(tester.getRect(label).bottomRight),
+      isTrue,
+    );
+    expect(tester.getTopLeft(label).dy, tester.getTopLeft(role).dy);
+  });
+
+  testWidgets('Screen reader numbers each node in a # column that matches the '
+      'number painted on the node, and names a node with no role text', (
+    tester,
+  ) async {
+    await _pumpScene(
+      tester,
+      StoryNames.screenReader,
+      Padding(
+        padding: const EdgeInsets.only(top: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              label: 'Title',
+              child: const SizedBox(key: _titleKey, width: 100, height: 20),
+            ),
+            Semantics(
+              button: true,
+              label: 'Pay',
+              onTap: () {},
+              child: const SizedBox(key: _payKey, width: 100, height: 48),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final table = find.byType(Table);
+    Finder cell(String text) =>
+        find.descendant(of: table, matching: find.text(text));
+    expect(cell('#'), findsOneWidget);
+    expect(cell('text'), findsOneWidget);
+    expect(cell('button'), findsOneWidget);
+    for (final (number, label, key) in [
+      ('1', 'Title', _titleKey),
+      ('2', 'Pay', _payKey),
+    ]) {
+      expect(
+        tester.getTopLeft(cell(number)).dy,
+        tester.getTopLeft(cell(label)).dy,
+      );
+      expect(
+        tester.getTopLeft(cell(number)).dx,
+        lessThan(tester.getTopLeft(cell(label)).dx),
+      );
+      final badge = tester.getRect(
+        find
+            .ancestor(
+              of: find.descendant(
+                of: find.byKey(accessibilityStageKey),
+                matching: find.text(number),
+              ),
+              matching: find.byType(ContainerLayout),
+            )
+            .first,
+      );
+      final node = tester.getRect(find.byKey(key));
+      expect(badge.left, node.left, reason: 'node $number');
+      expect(badge.top, lessThanOrEqualTo(node.top), reason: 'node $number');
+    }
+  });
+
+  testWidgets('Screen reader paints one badge for nodes that share a top-left '
+      'corner, reading each of their numbers', (tester) async {
+    await _pumpScene(
+      tester,
+      StoryNames.screenReader,
+      Padding(
+        padding: const EdgeInsets.only(top: 40),
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: 'Group',
+          child: Semantics(
+            button: true,
+            label: 'Pay',
+            onTap: () {},
+            child: const SizedBox(width: 100, height: 20),
+          ),
+        ),
+      ),
+    );
+
+    final table = find.byType(Table);
+    final stage = find.byKey(accessibilityStageKey);
+    expect(
+      find.descendant(of: table, matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: table, matching: find.text('2')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: stage, matching: find.text('1, 2')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: stage, matching: find.text('1')), findsNothing);
+    expect(find.descendant(of: stage, matching: find.text('2')), findsNothing);
+  });
+
+  for (final (gap, labels) in [
+    (8.0, ['1, 2']),
+    (100.0, ['1', '2']),
+  ]) {
+    testWidgets('Screen reader paints ${labels.length} badge(s) for two nodes '
+        'at the same top $gap px apart', (tester) async {
+      await _pumpScene(
+        tester,
+        StoryNames.screenReader,
+        Padding(
+          padding: const EdgeInsets.only(top: 40),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                label: 'A',
+                child: SizedBox(width: gap, height: 20),
+              ),
+              Semantics(
+                label: 'B',
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final stage = find.byKey(accessibilityStageKey);
+      final badges = find.descendant(
+        of: stage,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Text && RegExp(r'^\d+(, \d+)*$').hasMatch(widget.data!),
+        ),
+      );
+      expect(badges, findsNWidgets(labels.length));
+      for (final label in labels) {
+        expect(
+          find.descendant(of: stage, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+    });
+  }
+
+  testWidgets('Target size outlines a target with its own rect inside the '
+      'padded stage', (tester) async {
+    await _pumpScene(
+      tester,
+      StoryNames.targetSize,
+      Padding(
+        padding: const EdgeInsets.only(left: 30, top: 10),
+        child: Semantics(
+          onTap: () {},
+          label: 'Add',
+          child: const SizedBox(key: _targetKey, width: 20, height: 20),
+        ),
+      ),
+    );
+
+    final target = tester.getRect(find.byKey(_targetKey));
+    final stage = tester.getTopLeft(find.byKey(accessibilityStageKey));
+    expect(target.topLeft - stage, const Offset(30, 10));
+    expect(
+      tester.renderObject(find.byKey(accessibilityMarksKey)),
+      _marked(rect: const Rect.fromLTWH(30, 10, 20, 20)),
+    );
+  });
+
+  testWidgets('an Every theme stage paints its own background in the 12 px '
+      'band around the component', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final set = await loadDefaultThemeSet();
+    final themes = catalogThemes({'default': set});
+    final scenario = accessibilityScenarios<Widget, _NoArgs>(
+      build: (_) => const SizedBox(width: 100, height: 40),
+    ).singleWhere((s) => s.name == StoryNames.everyTheme);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: CatalogThemesScope(
+            themes: themes,
+            child: Builder(builder: scenario.scene),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final dark = find.byKey(accessibilityStageKey).at(1);
+    final background = StratumThemeApplication.of(tester.element(dark))
+        .color
+        .background
+        .defaults
+        .normal;
+    expect(background, isNot(const Color(0xFFFFFFFF)));
+    for (final band in const [
+      Offset(-6, 20),
+      Offset(396, 20),
+      Offset(200, -6),
+      Offset(200, 46),
+    ]) {
+      final pixel = await _pixelAt(tester, dark, band);
+      expect(pixel.toARGB32(), background.toARGB32(), reason: '$band');
+    }
   });
 
   for (final scenario in [
