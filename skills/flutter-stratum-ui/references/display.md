@@ -269,7 +269,7 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to 44 px on iOS, 48 px on Android, and 24 px on desktop and web. Null takes no focus and no tap.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
-- **`disabled`** — with `onPressed`, refuses taps and keys and reports disabled.
+- **`disabled`** — dims the cap and reports it disabled; with `onPressed` it also refuses taps, keys, and focus.
 - **`semanticLabel`** — what a screen reader reads in place of the key's name.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for `StratumShortcut`;
@@ -360,7 +360,7 @@ own `Shortcuts` and `Actions` do that.
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
   current mode.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
-- **`disabled`** — with `onPressed`, refuses taps and keys and reports disabled.
+- **`disabled`** — dims the cap and reports it disabled; with `onPressed` it also refuses taps, keys, and focus.
 - **`pressesOnKey`** — true sinks the cap 4 px while its hardware key is down, with its shadow gone; it never handles
   a key event. False, the default, adds no keyboard handler.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
