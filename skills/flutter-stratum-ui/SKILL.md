@@ -102,6 +102,7 @@ Open only the reference your task needs.
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |
+| `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
 | `StratumStep`                         | Step                        | planned                                   |
 | `StratumTable`                        | Table                       | planned                                   |
 | `StratumVideo`                        | Video                       | built                                     |

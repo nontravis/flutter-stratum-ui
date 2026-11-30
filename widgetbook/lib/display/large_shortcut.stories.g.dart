@@ -22,41 +22,41 @@ final StratumLargeShortcutComponent =
       name: componentMeta.name ?? 'StratumLargeShortcut',
       path: componentMeta.path ?? 'display',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Shows a keyboard shortcut as large key caps, for moments when learning
-the shortcut is the main point.
+      docComment: r'''Shows one keyboard key as a large key cap.
 
-Each modifier cap shows its glyph above its word, such as "command"; a
-character cap shows its character. [showBackground] draws the plate
-behind the caps, and [darkKeys] draws black caps with white text. With
-[pressesOnKey] each cap sinks while its hardware key is down.
+A modifier cap shows its glyph above its word, such as "command"; a
+character cap shows its character. The cap stands raised on its depth;
+[darkKeys] draws it black with white text, and with [pressesOnKey] it sinks
+while its hardware key is down and comes back on release, so a screen that
+teaches a key answers the user's fingers.
 
 ## Use when
 
-- An onboarding step, empty state, or feature callout introduces a
-  shortcut
-- A shortcut reference panel lists combinations for users to memorize
+- Building your own layout of large keys, such as a keyboard map in an
+  onboarding step
 
 ## Don't use when
 
-- The combination sits beside an action label, as in a menu item or
-  table cell; use [StratumShortcutGroup] instead
-- One key cap is needed to build your own layout; use [StratumShortcut]
-  instead
+- Two or more keys must read as one combination; use
+  [StratumLargeShortcutGroup] instead
+- The key sits beside an action label, as in a menu item or tooltip; use
+  [StratumShortcut] instead
 
 ## Content
 
-- Keep the combination to five keys or fewer, so it stays readable at a
-  glance
-- Pair it with text that names the action, such as "Search everything"
+- Write the key as printed on the keyboard, such as "Enter" or "K", with
+  named keys in title case
+- Do not show a key the platform lacks, such as Command on Windows
 
 ## Accessibility
 
-- Reads one phrase of the key names joined by spaces, such as
-  "Command K"; [semanticLabel] replaces it, and a key's own label
-  replaces its name; the pressed look is never announced
-- The caps are display-only: they take no focus and no tap
+- Reads the key's name in words, such as "Command" for the command glyph;
+  [semanticLabel] or the key's own label replaces it; the pressed look is
+  never announced
+- With [onPressed], reads as a button that Tab reaches and Enter, Space,
+  or a tap runs; its target grows to the platform minimum
 - Never handles a key event: the app's shortcuts and a focused field get
-  every key while the caps listen''',
+  every key while the cap listens''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -85,46 +85,53 @@ class StratumLargeShortcutStory
 
 class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   LargeShortcutKnobsArgs({
-    required Arg<RequiredPreset<List<StratumKey>>> keys,
-    Arg<bool>? showBackground,
+    required Arg<RequiredPreset<StratumKey>> keyboardKey,
     Arg<bool>? darkKeys,
+    Arg<FullWidgetState>? state,
     Arg<bool>? pressesOnKey,
+    Arg<bool>? onPressed,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
-  }) : this.keysArg = $initArg('keys', keys, null)!,
-       this.showBackgroundArg = $initArg(
-         'showBackground',
-         showBackground,
-         BoolArg(true),
-       )!,
+  }) : this.keyboardKeyArg = $initArg('keyboardKey', keyboardKey, null)!,
        this.darkKeysArg = $initArg('darkKeys', darkKeys, BoolArg(false))!,
+       this.stateArg = $initArg(
+         'state',
+         state,
+         EnumArg<FullWidgetState>(
+           FullWidgetState.normal,
+           values: FullWidgetState.values,
+         ),
+       )!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
          BoolArg(false),
        )!,
+       this.onPressedArg = $initArg('onPressed', onPressed, BoolArg(false))!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   LargeShortcutKnobsArgs.fixed({
-    required RequiredPreset<List<StratumKey>> keys,
-    bool showBackground = true,
+    required RequiredPreset<StratumKey> keyboardKey,
     bool darkKeys = false,
+    FullWidgetState state = FullWidgetState.normal,
     bool pressesOnKey = false,
+    bool onPressed = false,
     required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
-  }) : this.keysArg = $initArg('keys', Arg.fixed(keys), null)!,
-       this.showBackgroundArg = $initArg(
-         'showBackground',
-         Arg.fixed(showBackground),
+  }) : this.keyboardKeyArg = $initArg(
+         'keyboardKey',
+         Arg.fixed(keyboardKey),
          null,
        )!,
        this.darkKeysArg = $initArg('darkKeys', Arg.fixed(darkKeys), null)!,
+       this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          Arg.fixed(pressesOnKey),
          null,
        )!,
+       this.onPressedArg = $initArg('onPressed', Arg.fixed(onPressed), null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
@@ -136,25 +143,29 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
          null,
        )!;
 
-  final Arg<RequiredPreset<List<StratumKey>>> keysArg;
-
-  final Arg<bool> showBackgroundArg;
+  final Arg<RequiredPreset<StratumKey>> keyboardKeyArg;
 
   final Arg<bool> darkKeysArg;
 
+  final Arg<FullWidgetState> stateArg;
+
   final Arg<bool> pressesOnKeyArg;
+
+  final Arg<bool> onPressedArg;
 
   final Arg<Preset<String>> semanticLabelArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
-  RequiredPreset<List<StratumKey>> get keys => keysArg.value;
-
-  bool get showBackground => showBackgroundArg.value;
+  RequiredPreset<StratumKey> get keyboardKey => keyboardKeyArg.value;
 
   bool get darkKeys => darkKeysArg.value;
 
+  FullWidgetState get state => stateArg.value;
+
   bool get pressesOnKey => pressesOnKeyArg.value;
+
+  bool get onPressed => onPressedArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
 
@@ -162,10 +173,11 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   @override
   List<Arg?> get list => [
-    keysArg,
-    showBackgroundArg,
+    keyboardKeyArg,
     darkKeysArg,
+    stateArg,
     pressesOnKeyArg,
+    onPressedArg,
     semanticLabelArg,
     customStyleArg,
   ];

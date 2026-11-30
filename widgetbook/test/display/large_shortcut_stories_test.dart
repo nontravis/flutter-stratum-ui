@@ -31,9 +31,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Variants story draws every Figma darkKeys and '
-      'showBackground value with every Figma key', (tester) async {
-    // A window wide enough for the five Figma caps in the test font.
+  testWidgets('the Variants story draws every Figma darkMode, state, and key '
+      'value', (tester) async {
     tester.view
       ..physicalSize = const Size(1600, 1200)
       ..devicePixelRatio = 1;
@@ -59,31 +58,70 @@ void main() {
       ),
     );
 
-    final shortcuts = tester.widgetList<StratumLargeShortcut>(
+    final caps = tester.widgetList<StratumLargeShortcut>(
       find.byType(StratumLargeShortcut),
     );
     expect(tester.takeException(), isNull);
-    expect(shortcuts, hasLength(2 * 2));
-    expect(shortcuts.where((shortcut) => shortcut.darkKeys), hasLength(2));
+    expect(caps, hasLength(2 * 2 * 5));
+    expect(caps.where((cap) => cap.darkKeys), hasLength(2 * 5));
     expect(
-      shortcuts.where((shortcut) => shortcut.showBackground),
-      hasLength(2),
+      caps.where((cap) => cap.state == FullWidgetState.pressed),
+      hasLength(2 * 5),
     );
-    expect(shortcuts.every((shortcut) => shortcut.keys.length == 5), isTrue);
   });
 
-  testWidgets('the Playground keys knob draws the picked key list', (
+  testWidgets('the Playground keyboardKey knob draws the picked key', (
     tester,
   ) async {
     await openStory<StratumLargeShortcut>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'keys': 'Command Shift P'},
+      knobs: {'keyboardKey': 'Esc'},
     );
 
-    expect(find.text('command'), findsOneWidget);
-    expect(find.text('shift'), findsOneWidget);
-    expect(find.text('P'), findsOneWidget);
-    expect(find.text('K'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(StratumLargeShortcut),
+        matching: find.text('Esc'),
+      ),
+      findsOneWidget,
+    );
   });
+
+  testWidgets('the Playground onPressed knob shows onPressed called on a tap', (
+    tester,
+  ) async {
+    await openStory<StratumLargeShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'onPressed': 'true'},
+    );
+
+    await tester.tap(find.byType(StratumLargeShortcut));
+    await tester.pump();
+
+    expect(find.text('onPressed called'), findsOneWidget);
+  });
+
+  for (final (knob, value, matches)
+      in <(String, String, bool Function(StratumLargeShortcut))>[
+        ('darkKeys', 'true', (cap) => cap.darkKeys),
+        ('state', 'pressed', (cap) => cap.state == FullWidgetState.pressed),
+        ('pressesOnKey', 'true', (cap) => cap.pressesOnKey),
+        ('semanticLabel', 'Sample', (cap) => cap.semanticLabel != null),
+        ('customStyle', 'Outlined', (cap) => cap.customStyle != null),
+      ]) {
+    testWidgets('the Playground $knob knob reaches the cap', (tester) async {
+      await openStory<StratumLargeShortcut>(
+        tester,
+        '${_page.fullPath}/${StoryNames.playground}',
+        knobs: {knob: value},
+      );
+
+      final cap = tester.widget<StratumLargeShortcut>(
+        find.byType(StratumLargeShortcut),
+      );
+      expect(matches(cap), isTrue);
+    });
+  }
 }

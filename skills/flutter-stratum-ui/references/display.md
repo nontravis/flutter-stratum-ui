@@ -240,15 +240,16 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 **Accessibility:** A screen reader reads the key's name in words ("Command", "Escape", "Up arrow"), in English under every
 locale; a `label` replaces it.
 
-**Inline in text:** `StratumShortcut`, `StratumShortcutGroup`, and `StratumLargeShortcut` each sit in a `WidgetSpan` of
-`Text.rich` as is: the paragraph scales the whole cap, depth included, with the text scale once, and the cap adds none.
+**Inline in text:** `StratumShortcut`, `StratumShortcutGroup`, `StratumLargeShortcut`, and
+`StratumLargeShortcutGroup` each sit in a `WidgetSpan` of `Text.rich` as is: the paragraph scales the whole cap,
+depth included, with the text scale once, and the cap adds none.
 
 ## Shortcut
 
 **When to use and not:** Show one keyboard key as a key cap, beside a menu item or tooltip, or in your own key layout;
 not two or more keys that read as one combination or a key on a dark surface (use `StratumShortcutGroup`),
-nor the shortcut a screen mainly teaches (use `StratumLargeShortcut`). It never binds or runs the shortcut:
-the app's own `Shortcuts` and `Actions` do that.
+nor a single key a screen mainly teaches (use `StratumLargeShortcut`), nor a combination it mainly teaches (use
+`StratumLargeShortcutGroup`). It never binds or runs the shortcut: the app's own `Shortcuts` and `Actions` do that.
 
 **Short example:** `const StratumShortcut(keyboardKey: StratumKey.character('K'))`; for a cap that sinks while the user
 holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), pressesOnKey: true)`.
@@ -297,7 +298,7 @@ stays. Both looks' secondary glyph, on the raised look's 6 % fill and on the sub
 **When to use and not:** Show a full keyboard shortcut as one row of key caps read as one action, beside a menu item,
 tooltip, or command palette entry, or any hint on a dark or brand surface, even a single key (set `onColor`); not one
 key alone on a regular surface (use `StratumShortcut`), nor the shortcut a screen mainly teaches (use
-`StratumLargeShortcut`). It never binds or runs the shortcut: the app's own `Shortcuts` and `Actions` do that.
+`StratumLargeShortcutGroup`). It never binds or runs the shortcut: the app's own `Shortcuts` and `Actions` do that.
 
 **Short example:**
 `const StratumShortcutGroup(keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('P')])`; in a menu
@@ -340,13 +341,62 @@ app that needs AA there sets a darker `brand.normal` in its theme.
 
 ## LargeShortcut
 
+**When to use and not:** Show one keyboard key as a large key cap in your own layout, such as a keyboard map in an
+onboarding step; not two or more keys that read as one combination (use `StratumLargeShortcutGroup`), nor a key beside
+an action label such as a menu item or tooltip (use `StratumShortcut`). It never binds or runs the shortcut: the app's
+own `Shortcuts` and `Actions` do that.
+
+**Short example:** `const StratumLargeShortcut(keyboardKey: StratumKey.command())`; on a dark surface, add
+`darkKeys: true`; for a cap that sinks while the user holds Command, add `pressesOnKey: true`.
+
+**Key props:**
+
+- **`keyboardKey`** — a `StratumKey` (see Shortcut key); named so because `key` is the widget's own key. A modifier cap
+  shows its glyph above its word in lower case ("command"), and a key's `label` shows as given in place of the word; a
+  character cap shows its character.
+- **`darkKeys`** — true draws a black cap with white text; false (default) a light cap with dark text, which the default
+  dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
+  current mode.
+- **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
+- **`pressesOnKey`** — true sinks the cap 4 px while its hardware key is down, with its shadow gone; it never handles
+  a key event. False, the default, adds no keyboard handler.
+- **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
+  and grows its target to the platform minimum. Null takes no focus and no tap.
+- **`semanticLabel`** — what a screen reader reads in place of the key's name.
+- **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for
+  `StratumLargeShortcut`; the cap adds its depth to any margin you set and owns its pressed shadow, so it still sinks.
+
+The widget takes no `size`: the cap height, depth, character size, and the modifier cap's minimum width come from the
+theme's `component.large-shortcut` ladders at the default size. Under the default theme the cap stands 52 px tall: a
+48 px face and 4 px of depth. A larger text scale widens the cap past its minimum width instead of clipping its word.
+
+**Variants:** `darkKeys` off and on; pressed while its key is held, while pressed by pointer or key with `onPressed`, or
+by `state`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node that reads the key's name in words ("Command" for the command glyph); a key's `label` or
+`semanticLabel` replaces it. With `onPressed` a button that Tab reaches and Enter, Space, or a tap runs. The pressed
+look is never announced. The sink runs on the theme's `veryFast` level and jumps under reduced motion. The glyph, word,
+and cap grow with the text scale; the depth stays. Both looks pass text contrast in every bundled theme: in a dark theme
+the light cap turns dark, since the dark set's `keycap.light-*` colors are dark, so its light text reads. An app theme
+that sets its own dark `keycap.light-top` and `keycap.light-bottom` keeps them dark enough for its light text.
+
+**Related:** `StratumLargeShortcutGroup` shows a combination on a plate; `StratumKey` names the key.
+
+**Catalog path:** Display / Large shortcut
+
+## LargeShortcutGroup
+
 **When to use and not:** Show a keyboard shortcut as large key caps where learning it is the main point: an onboarding
 step, an empty state, a feature callout, or a shortcut reference panel; not beside a menu item or in a table cell (use
-`StratumShortcutGroup`), nor one cap in your own layout (use `StratumShortcut`). Keep it to five keys or fewer, and pair
+`StratumShortcutGroup`), nor one large cap in your own layout (use `StratumLargeShortcut`). Keep it to five keys or fewer, and pair
 it with text that names the action. It never binds or runs the shortcut: the app's own `Shortcuts` and `Actions` do
 that.
 
-**Short example:** `const StratumLargeShortcut(keys: [StratumKey.command(), StratumKey.character('K')])`; on a dark
+**Short example:** `const StratumLargeShortcutGroup(keys: [StratumKey.command(), StratumKey.character('K')])`; on a dark
 surface, add `darkKeys: true, showBackground: false`.
 
 **Key props:**
@@ -363,13 +413,13 @@ surface, add `darkKeys: true, showBackground: false`.
   key event. False, the default, adds no keyboard handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
 - **`customStyle`** — a `WidgetStyle` laid over the plate (or over the bare row without `showBackground`), after the
-  app-wide default for `StratumLargeShortcut`; the caps keep the theme look.
+  app-wide default for `StratumLargeShortcutGroup`; the caps keep the theme look.
 
 The widget takes no `size`: the cap height, depth, character size, and the modifier caps' minimum widths come from the
 theme's `component.large-shortcut` ladders at the default size. A larger text scale widens a cap past its minimum width
 instead of clipping its word.
 Caps that do not fit the width wrap onto the next line in key order, with the same gap, inside the one plate; a cap
-never shrinks below its drawn size or clips.
+never shrinks below its drawn size or clips. Under the default theme the group stands 64 px tall with its plate.
 
 **Variants:** `darkKeys` off and on; `showBackground` on and off.
 
@@ -384,9 +434,10 @@ scale; the depth stays. Both looks pass text contrast in every bundled theme: in
 since the dark set's `keycap.light-*` colors are dark, so their light text reads. An app theme that sets its own dark
 `keycap.light-top` and `keycap.light-bottom` keeps them dark enough for its light text.
 
-**Related:** `StratumShortcutGroup` shows a compact combination; `StratumKey` names each key.
+**Related:** `StratumShortcutGroup` shows a compact combination; `StratumLargeShortcut` shows one large cap;
+`StratumKey` names each key.
 
-**Catalog path:** Display / Large shortcut
+**Catalog path:** Display / Large shortcut group
 
 ## Badge
 

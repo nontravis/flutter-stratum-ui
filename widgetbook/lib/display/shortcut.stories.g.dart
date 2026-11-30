@@ -39,8 +39,8 @@ and never sinks.
 
 - Two or more keys must read as one combination, or the key sits on a
   dark surface; use [StratumShortcutGroup] instead
-- The shortcut is the main thing being taught; use
-  [StratumLargeShortcut] instead
+- The shortcut is the main thing being taught; use [StratumLargeShortcut]
+  instead
 
 ## Content
 

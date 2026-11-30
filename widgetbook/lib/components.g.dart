@@ -15,6 +15,7 @@ import 'package:stratum_ui_widgetbook/display/icons.stories.dart' as _stratum_ui
 import 'package:stratum_ui_widgetbook/display/illustration.stories.dart' as _stratum_ui_widgetbook_display_illustration_stories;
 import 'package:stratum_ui_widgetbook/display/image.stories.dart' as _stratum_ui_widgetbook_display_image_stories;
 import 'package:stratum_ui_widgetbook/display/large_shortcut.stories.dart' as _stratum_ui_widgetbook_display_large_shortcut_stories;
+import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_large_shortcut_group_stories;
 import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut.stories.dart' as _stratum_ui_widgetbook_display_shortcut_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_shortcut_group_stories;
@@ -69,6 +70,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_illustration_stories.StratumIllustrationComponent,
   _stratum_ui_widgetbook_display_image_stories.StratumImageComponent,
   _stratum_ui_widgetbook_display_large_shortcut_stories.StratumLargeShortcutComponent,
+  _stratum_ui_widgetbook_display_large_shortcut_group_stories.StratumLargeShortcutGroupComponent,
   _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
   _stratum_ui_widgetbook_display_shortcut_stories.StratumShortcutComponent,
   _stratum_ui_widgetbook_display_shortcut_group_stories.StratumShortcutGroupComponent,

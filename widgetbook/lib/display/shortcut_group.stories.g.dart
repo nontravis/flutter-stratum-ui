@@ -40,7 +40,7 @@ down, so holding Command and S sinks both caps.
 - One key stands alone on a regular surface, or it is Escape beside a
   close control; use [StratumShortcut] instead
 - The shortcut is the main thing being taught; use
-  [StratumLargeShortcut] instead
+  [StratumLargeShortcutGroup] instead
 
 ## Content
 

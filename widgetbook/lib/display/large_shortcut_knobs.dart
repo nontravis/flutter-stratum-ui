@@ -6,18 +6,22 @@ import '../kit/preset.dart';
 /// its stories.
 class LargeShortcutKnobs {
   const LargeShortcutKnobs({
-    required this.keys,
-    this.showBackground = true,
+    required this.keyboardKey,
     this.darkKeys = false,
+    this.state = FullWidgetState.normal,
     this.pressesOnKey = false,
+    this.onPressed = false,
     required this.semanticLabel,
     required this.customStyle,
   });
 
-  final RequiredPreset<List<StratumKey>> keys;
-  final bool showBackground;
+  final RequiredPreset<StratumKey> keyboardKey;
   final bool darkKeys;
+  final FullWidgetState state;
   final bool pressesOnKey;
+
+  /// Whether the cap reports each press.
+  final bool onPressed;
   final Preset<String> semanticLabel;
   final Preset<WidgetStyle> customStyle;
 }
