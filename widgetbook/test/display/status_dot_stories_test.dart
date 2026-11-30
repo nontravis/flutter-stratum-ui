@@ -5,6 +5,7 @@ import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
@@ -123,6 +124,20 @@ void main() {
         dot.color,
     }, containsAll(ColorEnum.values));
     expect(tester.takeException(), isNull);
+  });
+
+  test('the Playground offers a size knob with the steps the theme ladder '
+      'holds, opening at medium', () {
+    final knob =
+        _page.stories
+                .singleWhere((story) => story.name == StoryNames.playground)
+                .args
+                .safeList
+                .singleWhere((arg) => arg.name == 'size')
+            as NullableEnumArg<WidgetSize>;
+
+    expect(knob.value, WidgetSize.medium);
+    expect(knob.values, [WidgetSize.medium]);
   });
 
   testWidgets('the Playground draws a dot', (tester) async {

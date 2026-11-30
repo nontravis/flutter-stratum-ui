@@ -86,6 +86,10 @@ final _styles = <Preset<WidgetStyle>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
+  size: NullableEnumArg<WidgetSize>(
+    WidgetSize.medium,
+    values: const [WidgetSize.medium],
+  ),
   semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -121,6 +125,7 @@ final $Playground = _Story(
   setup: hugSetup,
   builder: (context, args) => StratumStatusDot(
     color: args.color,
+    size: args.size,
     semanticsLabel: args.semanticsLabel.build(context),
     customStyle: args.customStyle.build(context),
   ),

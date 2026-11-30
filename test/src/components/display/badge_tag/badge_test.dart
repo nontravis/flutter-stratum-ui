@@ -496,7 +496,7 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip under 32 px keeps a 24 px target
+      // The declared exception: a chip up to 32 px tall keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
       expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [

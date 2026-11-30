@@ -368,7 +368,7 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip under 32 px keeps a 24 px target
+      // The declared exception: a chip of 32 px or less keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
       expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [
@@ -396,29 +396,34 @@ void main() {
       (TargetPlatform.android, 48.0),
       (TargetPlatform.macOS, 24.0),
     ]) {
-      testWidgets('target size: on ${platform.name} a chip of 32 px takes the '
-          '$minimum px platform target and one of 31 px keeps 24 px', (
-        tester,
-      ) async {
-        final handle = tester.ensureSemantics();
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          for (final (height, target) in [(31.0, 24.0), (32.0, minimum)]) {
-            await tester.pumpWidget(themedHost(_row(height: height)));
-            expect(
-              tester
-                  .getSemantics(find.bySemanticsLabel('Remove $_label'))
-                  .rect
-                  .size,
-              Size.square(target),
-              reason: '$height px chip',
-            );
+      testWidgets(
+        'target size: on ${platform.name} a chip of 32 px or less '
+        'keeps 24 px and one of 33 px takes the $minimum px platform target',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          debugDefaultTargetPlatformOverride = platform;
+          try {
+            for (final (height, target) in [
+              (31.0, 24.0),
+              (32.0, 24.0),
+              (33.0, minimum),
+            ]) {
+              await tester.pumpWidget(themedHost(_row(height: height)));
+              expect(
+                tester
+                    .getSemantics(find.bySemanticsLabel('Remove $_label'))
+                    .rect
+                    .size,
+                Size.square(target),
+                reason: '$height px chip',
+              );
+            }
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+            handle.dispose();
           }
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-          handle.dispose();
-        }
-      });
+        },
+      );
 
       testWidgets('target size: on ${platform.name} a chip grown past 32 px by '
           'enlarged text takes the $minimum px platform target', (

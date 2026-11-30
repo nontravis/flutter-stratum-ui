@@ -495,7 +495,7 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip under 32 px keeps a 24 px target
+      // The declared exception: a chip up to 32 px tall keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
       expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [
@@ -516,6 +516,21 @@ void main() {
       await tester.tapAt(Offset(x, tag.bottom + 9));
       await tester.pump();
       expect(calls, 2);
+      handle.dispose();
+    });
+
+    testWidgets('target size: a large tag, 32 px tall, keeps the 24 px close '
+        'target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _tag(size: WidgetSize.large, onRemove: _noop),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 32);
+      final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
+      expect(node.rect.size, const Size(24, 24));
       handle.dispose();
     });
 

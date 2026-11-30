@@ -577,6 +577,47 @@ void main() {
       expect(cursor(tester), SystemMouseCursors.forbidden);
     });
 
+    testWidgets('a tap surface with no activation callback shows the default '
+        'pointer, not its own cursor, under a disabled ancestor', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumDisabled(
+            disabled: true,
+            child: StratumInkWell(
+              mouseCursor: SystemMouseCursors.text,
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+      await hover(tester, over: find.byType(StratumInkWell));
+
+      expect(cursor(tester), SystemMouseCursors.basic);
+    });
+
+    testWidgets('a tap surface with only a long press shows the forbidden '
+        'cursor while its component is disabled', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: StratumInkWell(
+              onLongPress: () {},
+              mouseCursor: SystemMouseCursors.text,
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+      await hover(tester, over: find.byType(StratumInkWell));
+
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+    });
+
     testWidgets('a disabled tap surface still gives an ancestor detector the '
         'tap and runs none of its own', (tester) async {
       var outer = 0;

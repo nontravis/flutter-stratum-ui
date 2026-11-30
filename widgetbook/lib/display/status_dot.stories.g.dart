@@ -79,12 +79,18 @@ class StratumStatusDotStory
 class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
   StatusDotKnobsArgs({
     Arg<ColorEnum>? color,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.colorArg = $initArg(
          'color',
          color,
          EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
@@ -95,9 +101,15 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   StatusDotKnobsArgs.fixed({
     ColorEnum color = ColorEnum.brand,
+    WidgetSize? size = null,
     required Preset<String> semanticsLabel,
     required Preset<WidgetStyle> customStyle,
   }) : this.colorArg = $initArg('color', Arg.fixed(color), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
          Arg.fixed(semanticsLabel),
@@ -111,16 +123,20 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   final Arg<ColorEnum> colorArg;
 
+  final Arg<WidgetSize?>? sizeArg;
+
   final Arg<Preset<String>> semanticsLabelArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   ColorEnum get color => colorArg.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
-  List<Arg?> get list => [colorArg, semanticsLabelArg, customStyleArg];
+  List<Arg?> get list => [colorArg, sizeArg, semanticsLabelArg, customStyleArg];
 }

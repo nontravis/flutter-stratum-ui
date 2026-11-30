@@ -249,6 +249,12 @@ class StratumInkWell extends StatefulWidget {
 
   /// Turns off the hover and press overlay.
   final bool disabledPressAnimation;
+
+  /// The cursor over the surface; null is the default.
+  ///
+  /// A disabled surface with an activation callback shows the forbidden
+  /// cursor instead. A lone disabled surface with none keeps this; under a
+  /// disabled ancestor component it shows the default pointer.
   final MouseCursor? mouseCursor;
   final FocusNode? focusNode;
 
@@ -972,7 +978,9 @@ class _StratumInkWellState extends State<StratumInkWell>
       onSecondaryTap: disabled || widget.onSecondaryTap == null
           ? null
           : _handlePointerSecondaryTap,
-      mouseCursor: disabled ? SystemMouseCursors.forbidden : widget.mouseCursor,
+      mouseCursor: disabled && _hasActivation
+          ? SystemMouseCursors.forbidden
+          : widget.mouseCursor,
       focusNode: _inkFocusNode ??= _InkFocusNode(() => _focusNode),
       canRequestFocus: false,
       statesController: _inkStates,

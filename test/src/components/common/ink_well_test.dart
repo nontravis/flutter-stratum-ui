@@ -2172,6 +2172,86 @@ void main() {
     });
   });
 
+  group('StratumInkWell cursor', () {
+    Future<MouseCursor?> hoverCursor(
+      WidgetTester tester,
+      StratumInkWell surface,
+    ) async {
+      await tester.pumpWidget(themedHost(surface));
+      final gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        pointer: 1,
+      );
+      await gesture.addPointer(
+        location: tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump();
+      final cursor = tester.binding.mouseTracker.debugDeviceActiveCursor(1);
+      await gesture.removePointer();
+      return cursor;
+    }
+
+    final activations = <String, StratumInkWell Function(MouseCursor?)>{
+      'onTap': (cursor) => StratumInkWell(
+        onTap: _noop,
+        disabled: true,
+        mouseCursor: cursor,
+        child: _box,
+      ),
+      'onDoubleTap': (cursor) => StratumInkWell(
+        onDoubleTap: _noop,
+        disabled: true,
+        mouseCursor: cursor,
+        child: _box,
+      ),
+      'onLongPress': (cursor) => StratumInkWell(
+        onLongPress: _noop,
+        disabled: true,
+        mouseCursor: cursor,
+        child: _box,
+      ),
+      'onSecondaryTap': (cursor) => StratumInkWell(
+        onSecondaryTap: _noop,
+        disabled: true,
+        mouseCursor: cursor,
+        child: _box,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: build) in activations.entries) {
+      testWidgets('a disabled surface with $name shows the forbidden cursor '
+          'over its own mouseCursor', (tester) async {
+        final cursor = await hoverCursor(
+          tester,
+          build(SystemMouseCursors.text),
+        );
+        expect(cursor, SystemMouseCursors.forbidden);
+      });
+    }
+
+    testWidgets('a disabled surface with no activation callback keeps its own '
+        'mouseCursor, or the default', (tester) async {
+      expect(
+        await hoverCursor(
+          tester,
+          const StratumInkWell(
+            disabled: true,
+            mouseCursor: SystemMouseCursors.text,
+            child: _box,
+          ),
+        ),
+        SystemMouseCursors.text,
+      );
+      expect(
+        await hoverCursor(
+          tester,
+          const StratumInkWell(disabled: true, child: _box),
+        ),
+        SystemMouseCursors.basic,
+      );
+    });
+  });
+
   group('StratumInkWell gestures', () {
     testWidgets('tap, long press, and secondary tap call back', (tester) async {
       final calls = <String>[];

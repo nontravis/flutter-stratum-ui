@@ -7,11 +7,13 @@ import '../kit/preset.dart';
 class StatusDotKnobs {
   const StatusDotKnobs({
     this.color = ColorEnum.brand,
+    this.size,
     required this.semanticsLabel,
     required this.customStyle,
   });
 
   final ColorEnum color;
+  final WidgetSize? size;
   final Preset<String> semanticsLabel;
   final Preset<WidgetStyle> customStyle;
 }

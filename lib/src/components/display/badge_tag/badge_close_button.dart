@@ -9,10 +9,10 @@ const _pressedOpacity = 0.7;
 
 const _strokeWidth = 1.5;
 
-/// The chip height from which the hit area grows to the platform's minimum
-/// tap target; a shorter chip keeps the ladder's `target`, since a larger
-/// area would cover the next chip.
-const _platformTargetChipHeight = 32.0;
+/// The tallest chip that keeps the ladder's `target`; a taller chip grows the
+/// hit area to the platform's minimum tap target, while a larger area on a
+/// shorter chip would cover the next chip.
+const _shortChipHeight = 32.0;
 
 /// Clears a badge or tag that has an `onRemove` callback in one press.
 ///
@@ -24,7 +24,7 @@ const _platformTargetChipHeight = 32.0;
 /// when motion is reduced. The button itself is as large as its [box], while
 /// its hit area is the ladder's `target` square centered on the box, or the
 /// platform's minimum tap target when that is larger and the chip is
-/// [chipHeight] 32 or more; the chip's root forwards a tap that lands in the
+/// [chipHeight] over 32; the chip's root forwards a tap that lands in the
 /// part of that square outside the chip (see `CloseHitRedirect`).
 ///
 /// ## Use when
@@ -73,7 +73,7 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
   /// Called when the button gains or loses focus.
   final ValueChanged<bool>? onFocusChange;
 
-  /// The height of the chip the button sits in, at least; from 32 the hit
+  /// The height of the chip the button sits in, at least; over 32 the hit
   /// area is no smaller than the platform's minimum tap target.
   final double chipHeight;
 
@@ -116,9 +116,9 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
     };
   }
 
-  /// The ladder's [target], grown to the platform minimum on a tall chip.
+  /// The ladder's [target], grown to the platform minimum on a chip over 32.
   double _targetOf(double target) {
-    if (widget.chipHeight < _platformTargetChipHeight) return target;
+    if (widget.chipHeight <= _shortChipHeight) return target;
     final minimum = TapTargetSize.minimumFor(
       defaultTargetPlatform,
       web: kIsWeb,
