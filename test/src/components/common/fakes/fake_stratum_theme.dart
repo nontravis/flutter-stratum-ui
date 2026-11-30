@@ -93,12 +93,14 @@ Map<String, String> transitionsOf(
 };
 
 /// [theme], else [fakeTheme], with its `fast` level at [fast], its `slow`
-/// level at [slow], [standard] as its standard curve, and [transitions] as
-/// its `animation.transition` config, else the package default's; every
-/// other animation value is the package default's.
+/// level at [slow], its `normal` level at [normal] when given, [standard] as
+/// its standard curve, and [transitions] as its `animation.transition` config,
+/// else the package default's; every other animation value is the package
+/// default's.
 StratumThemeData motionTheme({
   Duration fast = const Duration(milliseconds: 77),
   Duration slow = const Duration(milliseconds: 333),
+  Duration? normal,
   StratumCurve standard = const StratumNamedCurve('easeInOutSine'),
   StratumThemeData? theme,
   Map<String, String>? transitions,
@@ -107,7 +109,12 @@ StratumThemeData motionTheme({
   return (theme ?? fakeTheme).copyWith(
     animation: StratumAnimation.fromConfig(
       StratumAnimationConfig(
-        durations: {...config.durations, 'fast': fast, 'slow': slow},
+        durations: {
+          ...config.durations,
+          'fast': fast,
+          'slow': slow,
+          'normal': ?normal,
+        },
         defaultLevel: config.defaultLevel,
         reverseRatio: config.reverseRatio,
         curves: {...config.curves, 'standard': standard},

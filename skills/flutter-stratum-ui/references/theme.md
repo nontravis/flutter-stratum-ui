@@ -246,7 +246,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
   sizes to names, and one ladder per component property, such as `caret.side`, with the widget sizes its Figma set draws
   as px (the default theme holds `caret.side`, `spinner.side`, `spinner.stroke`, `spinner.inset`, `spinner.pie-outline`,
-  `spinner.pie-segment`, `spinner.glyph`, `spinner.label-gap`, `progress-bar.thickness`, and `progress-bar.radius`).
+  `spinner.pie-segment`, `spinner.glyph`, `spinner.label-gap`, `icon-button.side`, `icon-button.glyph-side`,
+  `icon-button.padding`, `icon-button.radius`, `media.icon-size`, `media.gap`, `media.close-inset`,
+  `progress-bar.thickness`, and `progress-bar.radius`).
   Six more groups hold only the steps their set draws, and each reads as `theme.component.<accessor>.<property>(size)`;
   the yaml keys are kebab-case:
   - `badge` (`small` to `huge`): `height`, `padding-x`, `padding-y`, `label-padding`, `gap`, `ghost-icon-space`, `icon`,

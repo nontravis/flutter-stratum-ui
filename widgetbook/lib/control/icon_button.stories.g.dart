@@ -1,0 +1,236 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'icon_button.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component = Component<StratumIconButton, StoryArgs<StratumIconButton>>;
+typedef _Scenario = StratumIconButtonScenario;
+typedef _Defaults = StratumIconButtonDefaults;
+typedef _Story = StratumIconButtonStory;
+typedef _Args = IconButtonKnobsArgs;
+final StratumIconButtonComponent =
+    Component<StratumIconButton, StoryArgs<StratumIconButton>>(
+      name: componentMeta.name ?? 'StratumIconButton',
+      path: componentMeta.path ?? 'control',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Performs one action shown by a glyph alone, for dense surfaces where a
+text label would crowd the layout.
+
+Draws the Figma IconButton: one of six [StratumIconButtonStyle]s at the
+four sizes the theme's `icon-button` ladders hold, the glyph centered. A
+widget size the ladders lack takes the nearest step, the smaller on a
+tie. A tap, Enter, or Space runs [onPressed] through the tap surface of
+[StratumInkWell], which brings the focus ring, the hover and press
+overlay, and a target grown to the platform minimum around the drawn
+size.
+
+## Use when
+
+- A standard action such as edit, delete, share, or favorite sits in a
+  toolbar, a table row, or a card
+
+## Don't use when
+
+- The glyph could be misread, or the action is the main one on the
+  screen; use the planned Button instead
+- The action needs a glyph above a short label, or the tap opens a menu
+  for the element beside it; use the planned VerticalButton or
+  DropdownButton instead
+- A single emoji carries the action, as in reactions; use the planned
+  EmojiButton instead
+
+## Accessibility
+
+- Reads [semanticLabel] as the name of its one button node, with its
+  enabled, disabled, and focused states; give the exact action, such as
+  "Delete comment", since no text shows
+- Shows no tooltip while the Tooltip component is not built
+- Keeps its drawn size at any text scale, since it holds no text
+- While [loading], keeps its place, size, focus, and Tab stop but runs
+  nothing on a tap, Enter, or Space; reads the name, then the built-in
+  loading label, or the percent once [progress] shows
+- Honors reduced motion by jumping the hover and press change and
+  stopping the spinner on a still frame''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumIconButtonScenario =
+    Scenario<StratumIconButton, IconButtonKnobsArgs>;
+typedef StratumIconButtonDefaults =
+    Defaults<StratumIconButton, IconButtonKnobsArgs>;
+
+class StratumIconButtonStory
+    extends Story<StratumIconButton, IconButtonKnobsArgs> {
+  StratumIconButtonStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
+  IconButtonKnobsArgs({
+    required Arg<RequiredPreset<IconData>> icon,
+    Arg<String>? semanticLabel,
+    Arg<StratumIconButtonStyle>? style,
+    Arg<WidgetSize?>? size,
+    Arg<FullWidgetState>? state,
+    Arg<bool>? disabled,
+    Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
+    Arg<double?>? progress,
+    required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
+  }) : this.iconArg = $initArg('icon', icon, null)!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         semanticLabel,
+         StringArg('Delete comment'),
+       )!,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<StratumIconButtonStyle>(
+           StratumIconButtonStyle.filledBrand,
+           values: StratumIconButtonStyle.values,
+         ),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.stateArg = $initArg(
+         'state',
+         state,
+         EnumArg<FullWidgetState>(
+           FullWidgetState.normal,
+           values: FullWidgetState.values,
+         ),
+       )!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.progressArg = $initArg(
+         'progress',
+         progress,
+         NullableDoubleArg(null),
+       )!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+
+  IconButtonKnobsArgs.fixed({
+    required RequiredPreset<IconData> icon,
+    String semanticLabel = 'Delete comment',
+    StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
+    WidgetSize? size = null,
+    FullWidgetState state = FullWidgetState.normal,
+    bool disabled = false,
+    bool loading = false,
+    ThemeMode? themeMode = null,
+    double? progress = null,
+    required Preset<StratumIconButtonCustomStyle> customStyle,
+  }) : this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         Arg.fixed(semanticLabel),
+         null,
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.stateArg = $initArg('state', Arg.fixed(state), null)!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.progressArg = $initArg(
+         'progress',
+         progress == null ? null : Arg.fixed(progress),
+         null,
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!;
+
+  final Arg<RequiredPreset<IconData>> iconArg;
+
+  final Arg<String> semanticLabelArg;
+
+  final Arg<StratumIconButtonStyle> styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<FullWidgetState> stateArg;
+
+  final Arg<bool> disabledArg;
+
+  final Arg<bool> loadingArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<double?>? progressArg;
+
+  final Arg<Preset<StratumIconButtonCustomStyle>> customStyleArg;
+
+  RequiredPreset<IconData> get icon => iconArg.value;
+
+  String get semanticLabel => semanticLabelArg.value;
+
+  StratumIconButtonStyle get style => styleArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  FullWidgetState get state => stateArg.value;
+
+  bool get disabled => disabledArg.value;
+
+  bool get loading => loadingArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  double? get progress => progressArg?.value;
+
+  Preset<StratumIconButtonCustomStyle> get customStyle => customStyleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    iconArg,
+    semanticLabelArg,
+    styleArg,
+    sizeArg,
+    stateArg,
+    disabledArg,
+    loadingArg,
+    themeModeArg,
+    progressArg,
+    customStyleArg,
+  ];
+}

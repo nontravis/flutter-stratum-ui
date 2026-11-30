@@ -121,6 +121,96 @@ without one it adds no screen-reader node.
 
 **Catalog path:** Display / Illustration
 
+## Image placement and ratio
+
+**When to use and not:** Place a picture from any `ImageProvider` in a box of a Figma ratio, cropped to cover it; not for
+a playable clip, a QR code, or a person's profile photo.
+
+**Short example:** `StratumImage(image: NetworkImage(url), semanticLabel: 'Beach at dusk', ratio:
+StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
+
+**Key props:**
+
+- **`image`** — any `ImageProvider`: an asset, a network address, bytes in memory, or the caching source your app uses;
+  null draws the box with no picture. The picture decodes at the box's size in device pixels, never at the file's full
+  size, and is never stretched.
+- **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
+  missing, or fails; the node carries no value and no state. While the empty or failed look shows, the same node reads
+  the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
+- **`StratumImage.decorative`** — the same parameters minus `semanticLabel`, for a picture beside text that already says
+  what it shows: it adds no image node, and screen readers skip it. An empty `semanticLabel` reads the same way, as an
+  empty HTML `alt` does. Give every other picture alt text.
+- **`ratio`** — a `StratumMediaRatio`, `square` by default: `square` (1 : 1), `golden` (1.618 : 1), `a4` (297 : 210),
+  `letter` (11 : 8.5), `r21x9`, `r2x1`, `r16x9`, `r16x10`, `r3x2`, `r4x3`, and `r5x4`, each the landscape width to
+  height. `ratio.aspectOf(portrait: true)` gives the swapped value.
+- **`portrait`** — true swaps the ratio's width and height; a `square` box stays square.
+- **Placement** — the box fills the parent's width and takes the height its ratio gives, ± 1 px. In a parent of
+  unbounded width, such as a `Row`, it takes the parent's height and the width its ratio gives for it. A parent
+  unbounded on both sides fails a debug assertion, as `AspectRatio` does. A zero-width parent lays the box out 0 by 0.
+- **`customStyle`** — a `StratumMediaStyle`; its `background` and `borderRadius` replace the theme's surface and radius, and its
+  `iconColor`, `iconSize`, `labelStyle`, and `gap` restyle the placeholder icon and label. Its `closeButton`, a
+  `StratumIconButtonCustomStyle`, lays its fields over the close button's shaded look. The shaded look's translucent
+  fill can leave its glyph under 3:1 over some pictures; give `closeButton` an opaque `background` and a matching
+  `foreground` to pass.
+- **`label`** — the text under the placeholder icon. With no picture it shows the icon above `label`, or the icon alone
+  when `label` is null. When the picture fails, the icon shows above `label`, else above the built-in "Image
+  unavailable" (English or Thai). `label` wins over the built-in string. The label wraps at any text scale; the icon
+  hides once icon, gap, and label together are taller than the box, and the box keeps its ratio's size.
+- **`showIcon`** — true by default; false hides the placeholder icon, empty or failed. While `loading` holds with no
+  picture, the icon and the label hide behind the loading look.
+- **`thumbHash`** — the base64 ThumbHash your server returns beside the picture's address; the package never encodes
+  one. While the picture loads, with `loadingLook` `spinner`, the box shows the blurred preview the hash holds and no
+  spinner. Null, empty, or a hash that does not decode shows the plain surface with the medium spinner. One hash decodes
+  once and is cached by its content, so list rows stay cheap.
+- **`loadingLook`** — a `StratumMediaLoadingLook`, `spinner` by default: the preview above, else the plain surface with
+  a centered, not colored, medium indeterminate spinner. `skeleton` fills the box with one shimmer and ignores the hash.
+  Inside an enabled skeleton mode the whole box is one skeleton shape on the mode's shared shimmer. Reduced motion stops
+  the spinner on a still arc and the shimmer on its base color.
+- **`loading`** — true with no picture (`image` null) shows the loading look too. Over a shown picture, such as one
+  your app uploads, it keeps the picture and blurs it, with no spinner in either `loadingLook`; the close button and any
+  child stay sharp, and clearing the flag shows the picture sharp again. Over a failed picture the failed look stays
+  with the medium spinner centered on it. Nothing blurs while `loading` is false. A screen reader reads the alt text
+  alone while the picture loads or shows, or the flag is set over a shown picture; the spinner, the skeleton, and the preview add no node and make no
+  announcement. Each busy Image pays for one blur layer, so put many of them in a lazy list (`ListView.builder` or
+  `GridView.builder`), never a plain `Column` of every row.
+- **`StratumMediaLoadingLook`** — `spinner` (the default) or `skeleton`, for `loadingLook`.
+- **`onRemove`** — a `VoidCallback`; set, the box shows one small shaded close button with the X glyph, 24 px drawn,
+  12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs
+  it, also while `loading` holds or the picture failed; unset shows no button. The button is the Image's one Tab stop
+  and its tap target grows to the platform minimum without growing its drawn size.
+- **`removeLabel`** — the close button's name for a screen reader, read as a button; null or empty reads the built-in
+  "Remove photo" (English or Thai). Name what it removes, such as "Remove cover".
+- **`themeMode`** — a `ThemeMode` the box, its placeholder, spinner, skeleton, and close button follow; null (the
+  default) follows the app's.
+
+## Video poster box
+
+**When to use and not:** Hold a clip's poster in the same box as `StratumImage`, with a placeholder while the clip has no
+poster; not for a still picture (use `StratumImage`) or a QR code. It plays nothing on its own: a player goes in `child`.
+
+**Short example:** `StratumVideo(poster: NetworkImage(posterUrl), semanticLabel: 'Product tour', ratio:
+StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
+
+**Key props:**
+
+- **`semanticLabel`** — required: what the clip shows, read after the kind word as one image node, such as "Video,
+  Product tour"; Video has no decorative form, and an empty name reads the kind word alone. While the poster fails, the
+  same node reads the failed label after the name.
+- **`kindLabel`** — the word read before the name; null or empty reads the built-in "Video" (English or Thai).
+- **`child`** — any widget, such as a player. It draws above the poster or its ThumbHash preview and below the spinner.
+  With a child the screen reader reads one group, kind word then name, and then reaches the child's own controls in
+  order, with Tab doing the same; with no child it reads one image node. The child fills the box: position content
+  inside it, and never pass a `Positioned` as the child.
+- **`poster`** — any `ImageProvider`; null draws the placeholder. The box, `ratio`, `portrait`, `thumbHash`,
+  `loadingLook`, `loading`, the fade-in, the busy blur, `customStyle`, and `themeMode` behave as for `StratumImage`.
+- **`showIcon`** — true by default; false hides the FilmStrip icon, empty or failed.
+- **`label`** — the failed text. With no poster the FilmStrip icon shows alone, centered. When the poster fails, the icon
+  shows above `label`, else above the built-in "Video unavailable" (English or Thai), and a ThumbHash preview leaves.
+- **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. With no child it
+  is the Video's one Tab stop; with a child, Tab reaches it first, then the child's own controls. The Video orders its
+  own focus, so a `FocusTraversalOrder` above it does not reorder those two.
+- **`removeLabel`** — the close button's name; null or empty reads the built-in "Remove video" (English or Thai).
+
 ## Shortcut key
 
 **When to use and not:** Name one hardware key for a shortcut cap to draw: a modifier or a character.
@@ -478,6 +568,5 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumCodeSnippet` (Code snippet): planned
 - `StratumDivider` (Divider): planned
 - `StratumFile` (File): planned
-- `StratumImageAndVideoPlaceholder` (Image and video placeholder): planned
 - `StratumStep` (Step): planned
 - `StratumTable` (Table): planned

@@ -1,17 +1,23 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
     show
         StratumIcons,
+        StratumImage,
         StratumThemeApplication,
         StratumThemeController,
         StratumToastContextExtension,
-        StratumToastHost;
+        StratumToastHost,
+        StratumVideo;
 import 'package:material_ui/material_ui.dart';
 
-/// Whether the build holds the `names` probe; any other value holds `component`.
+/// The probe this build holds, read from `--dart-define=PROBE=<probe>`.
 ///
-/// A compile-time constant, so a release build drops the branch it does not
-/// pick, and Flutter's font tree shaker never sees the glyphs of that branch.
-const _isNamesProbe = String.fromEnvironment('PROBE') == 'names';
+/// A compile-time constant, so a release build drops the branches it does not
+/// pick, and Flutter's font tree shaker never sees the glyphs of those branches.
+/// A `switch` on the probe string is not folded by the release compiler, so every
+/// mode's glyphs ship; keep the const-bool ternary in `main`.
+const _probe = String.fromEnvironment('PROBE');
+const _isNamesProbe = _probe == 'names';
+const _isMediaProbe = _probe == 'media';
 
 /// A release-build probe of the glyphs an app ships.
 ///
@@ -19,7 +25,9 @@ const _isNamesProbe = String.fromEnvironment('PROBE') == 'names';
 /// - `names` places `StratumIcons.star`, `StratumIcons.heartLight`, and
 ///   `StratumIcons.bellFill`, and shows no package component that draws a
 ///   glyph; `bellFill` is the one glyph named in one weight alone.
-/// - `component` shows a notice and names no glyph.
+/// - `media` shows one image with a close button and one video, and names no
+///   glyph.
+/// - any other value, `component`, shows a notice and names no glyph.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // No wait for Google fonts: the probe must not depend on the network.
@@ -34,10 +42,41 @@ Future<void> main() async {
         child: child!,
       ),
       home: Scaffold(
-        body: _isNamesProbe ? const _NamedGlyphs() : const _ComponentNotice(),
+        body: _isNamesProbe
+            ? const _NamedGlyphs()
+            : _isMediaProbe
+            ? const _MediaPlaceholders()
+            : const _ComponentNotice(),
       ),
     ),
   );
+}
+
+class _MediaPlaceholders extends StatelessWidget {
+  const _MediaPlaceholders();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 120,
+            child: StratumImage(
+              image: null,
+              semanticLabel: 'Probe image',
+              onRemove: () {},
+            ),
+          ),
+          const SizedBox(
+            width: 120,
+            child: StratumVideo(semanticLabel: 'Probe video'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _NamedGlyphs extends StatelessWidget {

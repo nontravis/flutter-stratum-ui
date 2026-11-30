@@ -138,6 +138,11 @@ enum TapTargetSize {
   /// padding.
   shrinkWrap;
 
+  /// The minimum tap target of the running platform, the one
+  /// [StratumInkWell] pads to.
+  static Size get currentMinimum =>
+      minimumFor(defaultTargetPlatform, web: kIsWeb);
+
   /// The minimum tap target on [platform]: 44 x 44 on iOS, 48 x 48 on
   /// Android and Fuchsia, 24 x 24 on macOS, Windows, Linux, and [web].
   static Size minimumFor(TargetPlatform platform, {bool web = kIsWeb}) {
@@ -200,6 +205,7 @@ class StratumInkWell extends StatefulWidget {
     this.secondaryTapSemanticsLabel,
     this.shortcuts = const {},
     this.customStyle,
+    this.themeMode,
   });
 
   final Widget child;
@@ -305,6 +311,9 @@ class StratumInkWell extends StatefulWidget {
   /// `StratumInkWell` in `componentPartDefaults`, level 2; every field of
   /// it takes effect.
   final StratumInkWellStyle? customStyle;
+
+  /// The theme mode of the hover and press overlay; null follows the app's.
+  final ThemeMode? themeMode;
 
   @override
   State<StratumInkWell> createState() => _StratumInkWellState();
@@ -962,7 +971,7 @@ class _StratumInkWellState extends State<StratumInkWell>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final colors = context.theme.color;
+    final colors = StratumTheme.of(context, themeMode: widget.themeMode).color;
     final disabled = _disabled;
     final canFocus = _canFocus;
     final ringVisible = _ringVisible;
@@ -1043,10 +1052,7 @@ class _StratumInkWellState extends State<StratumInkWell>
     }
     if (widget.tapTargetSize != TapTargetSize.shrinkWrap) {
       result = _TapTargetPadding(
-        minimumSize: TapTargetSize.minimumFor(
-          defaultTargetPlatform,
-          web: kIsWeb,
-        ),
+        minimumSize: TapTargetSize.currentMinimum,
         child: result,
       );
     }

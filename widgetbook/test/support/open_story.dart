@@ -221,18 +221,39 @@ Future<Config> _pumpCatalog(
 const _settleStep = Duration(milliseconds: 16);
 const _settleBound = Duration(seconds: 2);
 
+const _imageLoadStep = Duration(milliseconds: 10);
+const _imageLoadBound = Duration(seconds: 5);
+
 /// Pumps at least one [_settleStep], then until no frame is scheduled, or
-/// [_settleBound] passes.
+/// [_settleBound] passes; then, while pictures are still loading, waits for
+/// them in real time (up to [_imageLoadBound]) and settles again.
 ///
 /// The first step advances fake time, so a ready timer fires even when no
 /// frame is scheduled. Unlike `pumpAndSettle`, it does not throw on an
 /// animation that loops without end, such as a spinner or a shimmer.
 Future<void> _settle(WidgetTester tester) async {
+  await _pumpUntilIdle(tester);
+  if (imageCache.pendingImageCount == 0) return;
+  await _awaitPendingImages(tester);
+  await _pumpUntilIdle(tester);
+}
+
+Future<void> _pumpUntilIdle(WidgetTester tester) async {
   var elapsed = Duration.zero;
   do {
     await tester.pump(_settleStep);
     elapsed += _settleStep;
   } while (tester.binding.hasScheduledFrame && elapsed < _settleBound);
+}
+
+/// Asset pictures load through real I/O, which fake time never advances, so a
+/// loading placeholder's ticker would stay scheduled until a real wait ends.
+Future<void> _awaitPendingImages(WidgetTester tester) async {
+  var waited = Duration.zero;
+  while (imageCache.pendingImageCount > 0 && waited < _imageLoadBound) {
+    await tester.runAsync(() => Future<void>.delayed(_imageLoadStep));
+    waited += _imageLoadStep;
+  }
 }
 
 /// Fails when a route sits on Widgetbook's [rootNavigator] above its one

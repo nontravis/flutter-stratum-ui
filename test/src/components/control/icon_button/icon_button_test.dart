@@ -1,0 +1,1298 @@
+import 'package:flutter/rendering.dart' show RendererBinding;
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _label = 'Delete comment';
+
+Finder get _subject => find.byType(StratumIconButton);
+Finder get _glyph => find.byIcon(StratumIcons.trash);
+
+Widget _widget({
+  StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
+  WidgetSize? size,
+  FullWidgetState state = FullWidgetState.normal,
+  bool disabled = false,
+  bool loading = false,
+  double? progress,
+  VoidCallback? onPressed,
+  StratumIconButtonCustomStyle? customStyle,
+  ThemeMode? themeMode,
+}) => StratumIconButton(
+  icon: StratumIcons.trash,
+  semanticLabel: _label,
+  style: style,
+  size: size,
+  state: state,
+  disabled: disabled,
+  loading: loading,
+  progress: progress,
+  onPressed: onPressed ?? () {},
+  customStyle: customStyle,
+  themeMode: themeMode,
+);
+
+/// The package default theme data of [mode].
+StratumThemeData _themeOf(ThemeMode mode) =>
+    mode == ThemeMode.dark ? defaultThemeSet.dark! : defaultThemeSet.light;
+
+/// [child] on the page background of [theme], else [fakeTheme]: contrast
+/// reads against the surface an app paints behind the widget.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+/// [child] under the app's default Tab and activation keys, in a focused
+/// scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => themedHost(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(autofocus: true, child: child),
+    ),
+  ),
+);
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+/// Runs [body] with [defaultTargetPlatform] overridden to [platform],
+/// restored before this returns.
+Future<void> _withTargetPlatform(
+  TargetPlatform platform,
+  Future<void> Function() body,
+) async {
+  debugDefaultTargetPlatformOverride = platform;
+  try {
+    await body();
+  } finally {
+    debugDefaultTargetPlatformOverride = null;
+  }
+}
+
+Iterable<DecoratedBox> _boxes(WidgetTester tester) =>
+    tester.widgetList<DecoratedBox>(
+      find.descendant(of: _subject, matching: find.byType(DecoratedBox)),
+    );
+
+/// The fills the button paints behind its glyph, outermost first.
+List<Color> _fills(WidgetTester tester) => [
+  for (final box in _boxes(tester))
+    if (box.decoration case StyleDecoration(:final color?)) color,
+];
+
+/// The color of the border the button paints, or null with no border.
+Color? _borderColor(WidgetTester tester) {
+  for (final box in _boxes(tester)) {
+    if (box.decoration case BoxDecoration(:final border?)) {
+      return (border as Border).top.color;
+    }
+  }
+  return null;
+}
+
+/// The hover or press overlay over the button, or null while none shows.
+Color? _overlay(WidgetTester tester) {
+  for (final box in _boxes(tester)) {
+    if (box.position != DecorationPosition.foreground) continue;
+    if (box.decoration case BoxDecoration(border: null, :final color?)) {
+      return color;
+    }
+  }
+  return null;
+}
+
+/// The style the button hands its box.
+WidgetStyle _boxStyle(WidgetTester tester) => tester
+    .widget<ContainerLayout>(
+      find.descendant(of: _subject, matching: find.byType(ContainerLayout)),
+    )
+    .style!;
+
+Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
+
+Finder get _bar => find.descendant(
+  of: _subject,
+  matching: find.byType(LinearProgressIndicator),
+);
+
+String _loadingLabel(WidgetTester tester) =>
+    builtInLabelsOf(tester.element(_subject)).loadingLabel;
+
+/// Every node of the semantics tree, parents first.
+List<SemanticsNode> _semanticsNodes(WidgetTester tester) {
+  final found = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    found.add(node);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+Iterable<SemanticsNode> _buttonNodes(WidgetTester tester) =>
+    _semanticsNodes(tester)
+        .where((node) => node.getSemanticsData().flagsCollection.isButton);
+
+Iterable<SemanticsNode> _busyNodes(WidgetTester tester) => _semanticsNodes(
+  tester,
+).where((node) => node.getSemanticsData().role == SemanticsRole.loadingSpinner);
+
+Color _glyphColor(WidgetTester tester) => tester.widget<Icon>(_glyph).color!;
+
+/// The color of the ring the button's tap surface paints, the last
+/// `drawDRRect` under it.
+Color _ringColor(WidgetTester tester) {
+  late Color color;
+  expect(
+    tester.renderObject(
+      find.descendant(of: _subject, matching: find.byType(StratumFocusBorder)),
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+/// The look [style] has in [theme]: fill, border, and glyph colors of the
+/// idle button.
+({Color? fill, Color? border, Color glyph}) _contract(
+  StratumIconButtonStyle style,
+  StratumThemeData theme,
+) {
+  final color = theme.color;
+  return switch (style) {
+    StratumIconButtonStyle.filledBrand => (
+      fill: color.button.primary.normal,
+      border: color.border.control.solid,
+      glyph: color.icon.defaults.primaryOnColor,
+    ),
+    StratumIconButtonStyle.outline => (
+      fill: color.background.control.input,
+      border: color.border.defaults.normal,
+      glyph: color.icon.defaults.primary,
+    ),
+    StratumIconButtonStyle.ghost => (
+      fill: null,
+      border: null,
+      glyph: color.icon.defaults.primary,
+    ),
+    StratumIconButtonStyle.shaded => (
+      fill: color.button.shaded.normal,
+      border: color.border.control.shaded,
+      glyph: color.icon.defaults.primary,
+    ),
+    StratumIconButtonStyle.filled => (
+      fill: color.button.filled.normal,
+      border: color.border.control.solid,
+      glyph: color.icon.defaults.primaryInverse,
+    ),
+    StratumIconButtonStyle.destructive => (
+      fill: color.button.destructive.normal,
+      border: color.border.control.destructive,
+      glyph: color.icon.color.negativeOnColor,
+    ),
+  };
+}
+
+Future<TestGesture> _hover(WidgetTester tester) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await gesture.addPointer(location: Offset.zero);
+  addTearDown(gesture.removePointer);
+  await gesture.moveTo(tester.getCenter(_subject));
+  return gesture;
+}
+
+void main() {
+  group('StratumIconButton', () {
+    for (final style in StratumIconButtonStyle.values) {
+      testWidgets('${style.name} draws its fill, border, and glyph colors', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_widget(style: style)));
+        await tester.pumpAndSettle();
+        final look = _contract(style, fakeTheme);
+        expect(_fills(tester), [
+          if (look.fill != null) isSameColorAs(look.fill!),
+        ]);
+        expect(
+          _borderColor(tester),
+          look.border == null ? isNull : isSameColorAs(look.border!),
+        );
+        expect(_glyphColor(tester), isSameColorAs(look.glyph));
+      });
+    }
+
+    for (final (size, side, glyph) in [
+      (WidgetSize.extraTiny, 32.0, 16.0),
+      (WidgetSize.tiny, 32.0, 16.0),
+      (WidgetSize.small, 32.0, 16.0),
+      (WidgetSize.medium, 40.0, 20.0),
+      (WidgetSize.large, 48.0, 24.0),
+      (WidgetSize.huge, 48.0, 24.0),
+      (WidgetSize.extraHuge, 56.0, 28.0),
+    ]) {
+      testWidgets(
+        'the ${size.name} size draws a $side px button with a $glyph px glyph',
+        (tester) async {
+          await _withTargetPlatform(TargetPlatform.macOS, () async {
+            await tester.pumpWidget(themedHost(_widget(size: size)));
+            expect(tester.getSize(_subject), Size.square(side));
+            expect(tester.getSize(_glyph), Size.square(glyph));
+          });
+        },
+      );
+    }
+
+    testWidgets('an unset size draws the theme default size', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget()));
+        expect(tester.getSize(_subject), const Size.square(40));
+      });
+    });
+
+    for (final style in StratumIconButtonStyle.values) {
+      testWidgets('${style.name} shows the hovered and pressed overlays', (
+        tester,
+      ) async {
+        final colors = fakeTheme.color.state;
+        final ghost = style == StratumIconButtonStyle.ghost;
+        Future<void> show(FullWidgetState state) async {
+          await tester.pumpWidget(
+            themedHost(_widget(style: style, state: state)),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await show(FullWidgetState.normal);
+        expect(_overlay(tester), isNull);
+        expect(_fills(tester).length, ghost ? 0 : 1);
+        await show(FullWidgetState.hovered);
+        if (ghost) {
+          expect(_fills(tester), [isSameColorAs(colors.hoverLight)]);
+        } else {
+          expect(_overlay(tester), isSameColorAs(colors.hover));
+        }
+        await show(FullWidgetState.pressed);
+        if (ghost) {
+          expect(_fills(tester), [isSameColorAs(colors.pressLight)]);
+        } else {
+          expect(_overlay(tester), isSameColorAs(colors.press));
+        }
+      });
+    }
+
+    testWidgets('a resting pointer shows the hovered look and no tooltip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      await _hover(tester);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(_overlay(tester), isSameColorAs(fakeTheme.color.state.hover));
+      expect(find.byType(Tooltip), findsNothing);
+      expect(find.text(_label), findsNothing);
+    });
+
+    testWidgets('a ghost button fills on a pointer hover and press and shows '
+        'no overlay', (tester) async {
+      final colors = fakeTheme.color.state;
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+      );
+      final gesture = await _hover(tester);
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(colors.hoverLight)]);
+      expect(_overlay(tester), isNull);
+      await gesture.down(tester.getCenter(_subject));
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(colors.pressLight)]);
+      expect(_overlay(tester), isNull);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(colors.hoverLight)]);
+      await gesture.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_fills(tester), isEmpty);
+    });
+
+    testWidgets('a ghost button with a custom background keeps its fill and '
+        'shows the hover and press overlay', (tester) async {
+      const background = Color(0xFF123456);
+      final colors = fakeTheme.color.state;
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            style: StratumIconButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(
+              background: background,
+            ),
+          ),
+        ),
+      );
+      final gesture = await _hover(tester);
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(background)]);
+      expect(_overlay(tester), isSameColorAs(colors.hover));
+      await gesture.down(tester.getCenter(_subject));
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(background)]);
+      expect(_overlay(tester), isSameColorAs(colors.press));
+    });
+
+    testWidgets('a forced state turning off keeps a real pointer hover', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_widget(state: FullWidgetState.pressed)),
+      );
+      await _hover(tester);
+      await tester.pumpWidget(themedHost(_widget()));
+      await tester.pumpAndSettle();
+      expect(_overlay(tester), isSameColorAs(fakeTheme.color.state.hover));
+    });
+
+    for (final (size, radius, padding) in [
+      (WidgetSize.small, 8.0, 8.0),
+      (WidgetSize.medium, 10.0, 10.0),
+      (WidgetSize.large, 10.0, 12.0),
+      (WidgetSize.extraHuge, 10.0, 14.0),
+    ]) {
+      testWidgets('the ${size.name} size draws a $radius px radius and '
+          '$padding px padding', (tester) async {
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        final style = _boxStyle(tester);
+        expect(style.borderRadius, BorderRadius.circular(radius));
+        expect(style.padding, EdgeInsets.all(padding));
+      });
+    }
+
+    testWidgets('a custom padding and radius replace the themed ones', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            customStyle: const StratumIconButtonCustomStyle(
+              padding: EdgeInsets.all(3),
+              borderRadius: BorderRadius.zero,
+            ),
+          ),
+        ),
+      );
+      final style = _boxStyle(tester);
+      expect(style.padding, const EdgeInsets.all(3));
+      expect(style.borderRadius, BorderRadius.zero);
+    });
+
+    testWidgets('a disabled button dims and runs nothing', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        themedHost(_widget(disabled: true, onPressed: () => presses++)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_subject, warnIfMissed: false);
+      expect(presses, 0);
+      final dimming = find
+          .descendant(of: _subject, matching: find.byType(AnimatedOpacity))
+          .first;
+      expect(
+        tester.widget<AnimatedOpacity>(dimming).opacity,
+        fakeTheme.opacity.disabled,
+      );
+    });
+
+    testWidgets('a tap runs onPressed once', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(themedHost(_widget(onPressed: () => presses++)));
+      await tester.tap(_subject);
+      expect(presses, 1);
+    });
+
+    for (final (name, key) in [
+      ('Enter', LogicalKeyboardKey.enter),
+      ('Space', LogicalKeyboardKey.space),
+    ]) {
+      testWidgets('$name on the focused button runs onPressed', (tester) async {
+        var presses = 0;
+        await tester.pumpWidget(
+          _keyboardHost(_widget(onPressed: () => presses++)),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        expect(presses, 1);
+      });
+    }
+  });
+
+  group('StratumIconButton accessibility gate', () {
+    testWidgets(
+      'contrast and labels: text contrast and labeled tap targets pass',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_pageHost(_widget()));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: Tab reaches the button and shows the ring',
+      (tester) async {
+        await tester.pumpWidget(_keyboardHost(_widget()));
+        final idle = _ringColor(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(_ringColor(tester), isNot(isSameColorAs(idle)));
+        expect(_ringColor(tester), isSameColorAs(fakeTheme.focus.outsideColor));
+      },
+    );
+
+    for (final (source, app, platform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      final reduced = app || platform;
+      testWidgets(
+        'reduced motion: with $source reduced motion one frame after the '
+        'pointer arrives the hovered look '
+        "${reduced ? 'shows' : 'is still fading in'}",
+        (tester) async {
+          if (platform) {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(reduceMotion: true);
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+          }
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: app),
+              child: themedHost(_widget()),
+            ),
+          );
+          await _hover(tester);
+          await tester.pump();
+          final hover = fakeTheme.color.state.hover;
+          expect(_overlay(tester), reduced ? isSameColorAs(hover) : isNull);
+        },
+      );
+    }
+
+    testWidgets('reduced motion: the ghost fill jumps with motion reduced', (
+      tester,
+    ) async {
+      Widget host(FullWidgetState state) => MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: themedHost(
+          _widget(style: StratumIconButtonStyle.ghost, state: state),
+        ),
+      );
+      await tester.pumpWidget(host(FullWidgetState.normal));
+      await tester.pumpWidget(host(FullWidgetState.hovered));
+      await tester.pump();
+      expect(_fills(tester), [isSameColorAs(fakeTheme.color.state.hoverLight)]);
+    });
+
+    testWidgets('text scale: the glyph keeps its side at twice the text size', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(_widget()),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_glyph), const Size.square(20));
+        expect(tester.getSize(_subject), const Size.square(40));
+      });
+    });
+
+    testWidgets('target size: the target meets the platform size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget()));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'screen reader: one button node reads the label with its enabled state',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_widget()));
+        expect(find.bySemanticsLabel(_label), findsOneWidget);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_label)),
+          matchesSemantics(
+            label: _label,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets('screen reader: the focused button reads focused', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_keyboardHost(_widget()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          isFocused: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the disabled button reads disabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(disabled: true)));
+      expect(find.bySemanticsLabel(_label), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'contrast in every theme: text contrast passes in every bundled theme',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final themes = [
+          defaultThemeSet.light,
+          defaultThemeSet.dark,
+          defaultThemeSet.highContrastLight,
+          defaultThemeSet.highContrastDark,
+        ].nonNulls;
+        for (final theme in themes) {
+          await tester.pumpWidget(_pageHost(_widget(), theme: theme));
+          await tester.pumpAndSettle();
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'color-only meaning: the destructive button shows its glyph and name '
+      'under high contrast',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _highContrastHost(_widget(style: StratumIconButtonStyle.destructive)),
+        );
+        expect(_glyph, findsOneWidget);
+        expect(find.bySemanticsLabel(_label), findsOneWidget);
+        handle.dispose();
+      },
+    );
+
+    testWidgets('pointer and drag: a tap and Enter run the same action', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _keyboardHost(_widget(onPressed: () => presses++)),
+      );
+      await tester.tap(_subject);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(presses, 2);
+    });
+
+    testWidgets(
+      'theme look: the fill differs between the light and dark themes',
+      (tester) async {
+        Future<Color> fill(ThemeMode mode) async {
+          await tester.pumpWidget(
+            _pageHost(
+              _widget(style: StratumIconButtonStyle.filled),
+              theme: _themeOf(mode),
+            ),
+          );
+          await tester.pumpAndSettle();
+          return _fills(tester).single;
+        }
+
+        final light = await fill(ThemeMode.light);
+        expect(await fill(ThemeMode.dark), isNot(isSameColorAs(light)));
+      },
+    );
+
+    testWidgets(
+      'custom style: one set field shows and the others keep the theme default',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(
+            themedHost(
+              _widget(
+                customStyle: const StratumIconButtonCustomStyle(side: 64),
+              ),
+            ),
+          );
+          expect(tester.getSize(_subject), const Size.square(64));
+          expect(tester.getSize(_glyph), const Size.square(20));
+          await tester.pumpWidget(
+            themedHost(
+              _widget(
+                customStyle: const StratumIconButtonCustomStyle(glyphSide: 12),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getSize(_glyph), const Size.square(12));
+          expect(tester.getSize(_subject), const Size.square(40));
+          await tester.pumpWidget(
+            themedHost(
+              _widget(
+                customStyle: const StratumIconButtonCustomStyle(
+                  background: Color(0xFF123456),
+                  foreground: Color(0xFF654321),
+                  borderColor: Color(0xFF111111),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_fills(tester), [isSameColorAs(const Color(0xFF123456))]);
+          expect(_glyphColor(tester), isSameColorAs(const Color(0xFF654321)));
+          expect(_borderColor(tester), isSameColorAs(const Color(0xFF111111)));
+        });
+      },
+    );
+  });
+
+  group('StratumIconButton busy and progress', () {
+    testWidgets('a busy button runs nothing on a tap, Enter, or Space and '
+        'shows no press overlay', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _keyboardHost(_widget(loading: true, onPressed: () => presses++)),
+      );
+      await tester.tap(_subject);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(presses, 0);
+      final gesture = await _hover(tester);
+      await gesture.down(tester.getCenter(_subject));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_overlay(tester), isNull);
+      await gesture.up();
+    });
+
+    testWidgets('a busy ghost button shows no hover or press fill', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost, loading: true)),
+      );
+      final gesture = await _hover(tester);
+      await gesture.down(tester.getCenter(_subject));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_fills(tester), isEmpty);
+      await gesture.up();
+    });
+
+    testWidgets('a busy button keeps its size', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget()));
+        final idle = tester.getSize(_subject);
+        await tester.pumpWidget(themedHost(_widget(loading: true)));
+        expect(tester.getSize(_subject), idle);
+        await tester.pumpWidget(
+          themedHost(_widget(loading: true, progress: 0.4)),
+        );
+        expect(tester.getSize(_subject), idle);
+      });
+    });
+
+    testWidgets('a button turned busy while focused keeps its focus, button '
+        'role, and enabled flag, and Tab still stops on it', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_keyboardHost(_widget()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pumpWidget(_keyboardHost(_widget(loading: true)));
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          isFocused: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      await tester.pumpWidget(_keyboardHost(_widget(loading: true)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          isFocused: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a busy button draws the spinner centered in place of the '
+        'glyph', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(loading: true)));
+      expect(_spinner, findsOneWidget);
+      expect(_glyph, findsNothing);
+      expect(_bar, findsNothing);
+      expect(tester.getCenter(_spinner), tester.getCenter(_subject));
+      expect(
+        tester.getSize(_spinner).longestSide,
+        lessThanOrEqualTo(tester.getSize(_subject).shortestSide),
+      );
+    });
+
+    for (final (style, token) in [
+      (StratumIconButtonStyle.filledBrand, 'gray'),
+      (StratumIconButtonStyle.outline, 'input'),
+      (StratumIconButtonStyle.shaded, 'gray'),
+      (StratumIconButtonStyle.filled, 'gray'),
+      (StratumIconButtonStyle.destructive, 'negative'),
+    ]) {
+      testWidgets('a busy ${style.name} button swaps its fill for the busy '
+          'fill', (tester) async {
+        await tester.pumpWidget(
+          themedHost(_widget(style: style, loading: true)),
+        );
+        final background = fakeTheme.color.background;
+        final fill = switch (token) {
+          'gray' => background.subtle.gray,
+          'negative' => background.subtle.negative,
+          _ => background.control.input,
+        };
+        expect(_fills(tester), [isSameColorAs(fill)]);
+      });
+    }
+
+    testWidgets('a progress value draws the bar at that fraction in place of '
+        'the spinner', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, progress: 0.4)),
+      );
+      expect(_bar, findsOneWidget);
+      expect(_spinner, findsNothing);
+      expect(_glyph, findsNothing);
+      expect(tester.widget<LinearProgressIndicator>(_bar).value, 0.4);
+      expect(tester.getCenter(_bar).dx, tester.getCenter(_subject).dx);
+      expect(tester.getCenter(_bar).dy, tester.getCenter(_subject).dy);
+      expect(tester.getSize(_bar).height, 2);
+    });
+
+    for (final style in StratumIconButtonStyle.values) {
+      testWidgets('a progress bar on a busy ${style.name} button draws the '
+          'Figma fill on the default border track', (tester) async {
+        await tester.pumpWidget(
+          themedHost(_widget(style: style, loading: true, progress: 0.4)),
+        );
+        final bar = tester.widget<LinearProgressIndicator>(_bar);
+        final color = fakeTheme.color;
+        final fill = style == StratumIconButtonStyle.destructive
+            ? color.icon.color.negativeOnColor.withValues(alpha: 0.5)
+            : color.background.defaults.normalInverse;
+        expect(bar.color, isSameColorAs(fill));
+        expect(
+          bar.backgroundColor,
+          isSameColorAs(color.border.defaults.normal),
+        );
+      });
+    }
+
+    testWidgets('a progress value draws nothing while the button is idle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget(progress: 0.4)));
+      expect(_bar, findsNothing);
+      expect(_spinner, findsNothing);
+      expect(_glyph, findsOneWidget);
+    });
+
+    for (final (progress, bar, percent) in [
+      (-0.5, 0.0, '0%'),
+      (1.7, 1.0, '100%'),
+      (double.infinity, 1.0, '100%'),
+      (double.nan, null, null),
+    ]) {
+      testWidgets('a progress of $progress draws '
+          '${bar == null ? 'the spinner with no bar' : 'a bar at $bar'} and '
+          'reads ${percent ?? 'the loading label'}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(_widget(loading: true, progress: progress)),
+        );
+        expect(tester.takeException(), isNull);
+        if (bar == null) {
+          expect(_bar, findsNothing);
+          expect(_spinner, findsOneWidget);
+          expect(tester.getCenter(_spinner), tester.getCenter(_subject));
+          expect(_busyNodes(tester).single.label, _loadingLabel(tester));
+        } else {
+          expect(tester.widget<LinearProgressIndicator>(_bar).value, bar);
+          expect(_spinner, findsNothing);
+          expect(_busyNodes(tester).single.value, percent);
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: the name, then the loading label, in one '
+        'button node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(loading: true)));
+      expect(_buttonNodes(tester), hasLength(1));
+      final button = _buttonNodes(tester).single;
+      expect(button.label, contains(_label));
+      final busy = _busyNodes(tester).single;
+      expect(busy.label, _loadingLabel(tester));
+      expect(busy.getSemanticsData().flagsCollection.isButton, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the name, then the percent while progress '
+        'shows, in one button node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, progress: 0.4)),
+      );
+      expect(_buttonNodes(tester), hasLength(1));
+      expect(_buttonNodes(tester).single.label, contains(_label));
+      final busy = _busyNodes(tester).single;
+      expect(busy.value, '40%');
+      expect(busy.label, isNot(contains(_loadingLabel(tester))));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an idle button holds no busy node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget()));
+      expect(_busyNodes(tester), isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('color-only meaning: the spinner shape and the bar length '
+        'show under high contrast', (tester) async {
+      await tester.pumpWidget(_highContrastHost(_widget(loading: true)));
+      expect(_spinner, findsOneWidget);
+      await tester.pumpWidget(
+        _highContrastHost(_widget(loading: true, progress: 0.25)),
+      );
+      expect(tester.widget<LinearProgressIndicator>(_bar).value, 0.25);
+    });
+
+    testWidgets('reduced motion: the spinner stops on a still frame', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: themedHost(_widget(loading: true)),
+        ),
+      );
+      final indicator = tester.widget<CircularProgressIndicator>(
+        find.descendant(
+          of: _spinner,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+      );
+      expect(indicator.value, isNotNull);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('turning loading off restores the idle look and the input', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, onPressed: () => presses++)),
+      );
+      await tester.tap(_subject);
+      expect(presses, 0);
+      await tester.pumpWidget(themedHost(_widget(onPressed: () => presses++)));
+      await tester.pumpAndSettle();
+      expect(_spinner, findsNothing);
+      expect(_glyph, findsOneWidget);
+      expect(_fills(tester), [
+        isSameColorAs(
+          _contract(StratumIconButtonStyle.filledBrand, fakeTheme).fill!,
+        ),
+      ]);
+      await tester.tap(_subject);
+      expect(presses, 1);
+    });
+
+    testWidgets('a ghost hover flag set before a custom background does not '
+        'outlive it', (tester) async {
+      const custom = StratumIconButtonCustomStyle(
+        background: Color(0xFF123456),
+      );
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+      );
+      final gesture = await _hover(tester);
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(fakeTheme.color.state.hoverLight)]);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(style: StratumIconButtonStyle.ghost, customStyle: custom),
+        ),
+      );
+      await gesture.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+      );
+      await tester.pumpAndSettle();
+      expect(_fills(tester), isEmpty);
+    });
+
+    testWidgets('a hover under a still pointer survives a custom background '
+        'coming and going', (tester) async {
+      const custom = StratumIconButtonCustomStyle(
+        background: Color(0xFF123456),
+      );
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+      );
+      await _hover(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(style: StratumIconButtonStyle.ghost, customStyle: custom),
+        ),
+      );
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+      );
+      await tester.pumpAndSettle();
+      expect(_fills(tester), [isSameColorAs(fakeTheme.color.state.hoverLight)]);
+    });
+
+    testWidgets('a busy button with no onPressed stays inert and out of the '
+        'Tab order', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          const StratumIconButton(
+            icon: StratumIcons.trash,
+            semanticLabel: _label,
+            loading: true,
+          ),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.bySemanticsLabel(_label))
+          .getSemanticsData();
+      expect(data.hasAction(SemanticsAction.focus), isFalse);
+      expect(data.hasAction(SemanticsAction.tap), isFalse);
+      expect(data.flagsCollection.isButton, isFalse);
+      expect(data.flagsCollection.isEnabled.name, 'none');
+      handle.dispose();
+    });
+
+    testWidgets('a busy and disabled button reads disabled, shows the busy '
+        'look, and runs nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      var presses = 0;
+      await tester.pumpWidget(
+        themedHost(
+          _widget(loading: true, disabled: true, onPressed: () => presses++),
+        ),
+      );
+      await tester.tap(_subject, warnIfMissed: false);
+      expect(presses, 0);
+      expect(_spinner, findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(
+          label: _label,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the bar spans the glyph box at any progress', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final progress in [0.0, 0.4, 1.0]) {
+          await tester.pumpWidget(
+            themedHost(_widget(loading: true, progress: progress)),
+          );
+          expect(tester.getSize(_bar).width, 20, reason: '$progress');
+        }
+      });
+    });
+
+    testWidgets('a zero glyph side busy button draws no spinner and does not '
+        'throw', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            loading: true,
+            customStyle: const StratumIconButtonCustomStyle(glyphSide: 0),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_spinner, findsNothing);
+    });
+
+    testWidgets('the busy arc and bar follow the ambient theme', (
+      tester,
+    ) async {
+      Future<(Color, Color)> colors(ThemeMode mode) async {
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: mode,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(child: _widget(loading: true)),
+            ),
+          ),
+        );
+        final arc = tester
+            .widget<CircularProgressIndicator>(
+              find.descendant(
+                of: _spinner,
+                matching: find.byType(CircularProgressIndicator),
+              ),
+            )
+            .valueColor!
+            .value!;
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: mode,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(child: _widget(loading: true, progress: 0.4)),
+            ),
+          ),
+        );
+        return (arc, tester.widget<LinearProgressIndicator>(_bar).color!);
+      }
+
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        final theme = _themeOf(mode);
+        final (arc, bar) = await colors(mode);
+        expect(arc, isSameColorAs(theme.color.icon.defaults.tertiary));
+        expect(
+          bar,
+          isSameColorAs(theme.color.background.defaults.normalInverse),
+        );
+      }
+    });
+
+    testWidgets('a forced theme mode drives the fill, the glyph, the spinner, '
+        'and the bar over the ambient mode', (tester) async {
+      Future<void> pumpIn(ThemeMode ambient, Widget button) =>
+          tester.pumpWidget(
+            StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: ambient,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(child: button),
+              ),
+            ),
+          );
+      final dark = _themeOf(ThemeMode.dark);
+      final light = _themeOf(ThemeMode.light);
+
+      await pumpIn(
+        ThemeMode.light,
+        _widget(
+          style: StratumIconButtonStyle.filled,
+          themeMode: ThemeMode.dark,
+        ),
+      );
+      expect(
+        _fills(tester).single,
+        isSameColorAs(dark.color.button.filled.normal),
+      );
+      expect(
+        tester.widget<Icon>(_glyph).color,
+        isSameColorAs(dark.color.icon.defaults.primaryInverse),
+      );
+      expect(
+        dark.color.button.filled.normal,
+        isNot(isSameColorAs(light.color.button.filled.normal)),
+      );
+
+      await pumpIn(
+        ThemeMode.light,
+        _widget(loading: true, themeMode: ThemeMode.dark),
+      );
+      final arc = tester
+          .widget<CircularProgressIndicator>(
+            find.descendant(
+              of: _spinner,
+              matching: find.byType(CircularProgressIndicator),
+            ),
+          )
+          .valueColor!
+          .value!;
+      expect(arc, isSameColorAs(dark.color.icon.defaults.tertiary));
+
+      await pumpIn(
+        ThemeMode.light,
+        _widget(loading: true, progress: 0.4, themeMode: ThemeMode.dark),
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(_bar).color,
+        isSameColorAs(dark.color.background.defaults.normalInverse),
+      );
+    });
+
+    testWidgets('a forced theme mode drives the hover overlay over the '
+        'ambient mode', (tester) async {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: _widget(
+                state: FullWidgetState.hovered,
+                themeMode: ThemeMode.dark,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dark = _themeOf(ThemeMode.dark);
+      expect(_overlay(tester), isSameColorAs(dark.color.state.hover));
+      expect(
+        dark.color.state.hover,
+        isNot(isSameColorAs(_themeOf(ThemeMode.light).color.state.hover)),
+      );
+    });
+
+    testWidgets('a tap on a busy button plays no feedback and shows the basic '
+        'cursor', (tester) async {
+      final sounds = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemSound.play') {
+            sounds.add('${call.arguments}');
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await tester.pumpWidget(themedHost(_widget()));
+        await tester.tap(_subject);
+        await tester.pump();
+        expect(sounds, isNotEmpty);
+        sounds.clear();
+        await tester.pumpWidget(themedHost(_widget(loading: true)));
+        await tester.tap(_subject);
+        await tester.pump();
+        expect(sounds, isEmpty);
+      });
+      await tester.pumpWidget(themedHost(_widget(loading: true)));
+      await _hover(tester);
+      await tester.pump();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.basic,
+      );
+    });
+  });
+}

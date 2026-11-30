@@ -58,6 +58,7 @@ Open only the reference your task needs.
 |-------------------------|------------------|---------|
 | `StratumAudioPlayer`    | Audio player     | planned |
 | `StratumButton`         | Button           | planned |
+| `StratumIconButton`     | IconButton       | built   |
 | `StratumSearchButton`   | SearchButton     | planned |
 | `StratumInfoButton`     | InfoButton       | planned |
 | `StratumMoreButton`     | MoreButton       | planned |
@@ -97,12 +98,13 @@ Open only the reference your task needs.
 | `StratumFile`                         | File                        | planned                                   |
 | `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
 | `StratumIllustration`                 | Illustration                | built                                     |
-| `StratumImageAndVideoPlaceholder`     | Image and video placeholder | planned                                   |
+| `StratumImage`                        | Image                       | built                                     |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |
 | `StratumStep`                         | Step                        | planned                                   |
 | `StratumTable`                        | Table                       | planned                                   |
+| `StratumVideo`                        | Video                       | built                                     |
 
 ### Feedback: [references/feedback.md](references/feedback.md)
 

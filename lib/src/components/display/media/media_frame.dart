@@ -1,0 +1,305 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+
+const _none = SizedBox.shrink();
+
+/// The least inset of a close button whose tap target outgrows its drawn
+/// side: wide enough that the whole target lies inside the box at the 48 px
+/// Android minimum.
+const double _touchCloseInset = 12;
+
+/// The box that Image and Video share: a Figma ratio, a rounded surface, and
+/// the picture cropped to cover it.
+///
+/// The box fills the parent's width and takes the height its ratio gives, or
+/// with an unbounded width the parent's height and the width its ratio gives
+/// for it. It keeps that shape whether the picture loads, shows, is missing,
+/// or fails. The picture decodes at the box's size in device pixels, never at
+/// the file's full size. A picture arriving after the first frame crossfades
+/// over its placeholder, at once under reduced motion. While the picture
+/// loads, or while [loading] holds with no picture, the box shows the
+/// [loadingLook]; inside a skeleton mode the whole box is one skeleton shape.
+/// While [loading] holds over a shown picture, the picture alone is blurred
+/// and no spinner shows; over a failed picture the spinner centers on the
+/// failed look.
+/// With a [child], the spinner draws above it, so the child stays under the
+/// busy mark but over the picture and its preview.
+/// The loading look, the spinner, and the shown picture sit under
+/// [ExcludeSemantics]: the widget that wraps this frame names the picture. The
+/// empty and failed looks read their own text into that node, whole even when
+/// the box clips it.
+class MediaFrame extends StatelessWidget {
+  const new({
+    super.key,
+    required this.ratio,
+    required this.portrait,
+    this.picture,
+    this.thumbHash,
+    this.loadingLook = StratumMediaLoadingLook.spinner,
+    this.loading = false,
+    this.emptyLook,
+    this.failedLook,
+    this.child,
+    this.closeButton,
+    this.closeButtonSide,
+    this.customStyle,
+    this.themeMode,
+  });
+
+  /// The Figma ratio of the box.
+  final StratumMediaRatio ratio;
+
+  /// Whether the box swaps the ratio's width and height.
+  final bool portrait;
+
+  /// The picture to show; null shows [emptyLook], or the loading look while
+  /// [loading].
+  final ImageProvider? picture;
+
+  /// The base64 ThumbHash of the picture, for its blurred preview while the
+  /// spinner look loads; one that does not decode shows the plain surface.
+  final String? thumbHash;
+
+  /// What shows while the picture loads.
+  final StratumMediaLoadingLook loadingLook;
+
+  /// Whether the app is busy with the picture.
+  final bool loading;
+
+  /// Shows in place of a picture when [picture] is null.
+  final Widget? emptyLook;
+
+  /// Shows in place of a picture that failed to load.
+  final Widget? failedLook;
+
+  /// Draws over the picture and its preview, under the spinner and
+  /// [closeButton], as its own semantics node.
+  final Widget? child;
+
+  /// Draws last, inset from the top-end corner by the theme's inset, or 12 px
+  /// when that is smaller and the platform's tap target outgrows
+  /// [closeButtonSide].
+  final Widget? closeButton;
+
+  /// The drawn side of [closeButton] when it grows its layout to the
+  /// platform's minimum tap target; the frame moves it toward the corner by
+  /// that growth, so the drawn part keeps its inset. Null leaves the button
+  /// where its own size puts it.
+  final double? closeButtonSide;
+
+  /// This box's own surface, radius, and spacing, over the theme's.
+  final StratumMediaStyle? customStyle;
+
+  /// The theme mode of the surface and the radius; null follows the app's.
+  final ThemeMode? themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final custom = customStyle;
+    final themeInset = theme.component.media.closeInset(WidgetSize.medium);
+    final closeInset =
+        custom?.closeInset ??
+        (_tapTargetGrowth > 0
+            ? math.max(themeInset, _touchCloseInset)
+            : themeInset);
+    final preview = ThumbHashImage.tryParse(thumbHash);
+    final spinnerAboveChild = child != null;
+    final skeleton = SkeletonModeScope.isActive(context);
+    final box = StackLayout(
+      ratio: ratio.aspectOf(portrait: portrait),
+      style: WidgetStyle(
+        backgroundColor:
+            custom?.background ?? theme.color.background.defaults.surfaceLight,
+        borderRadius:
+            custom?.borderRadius ?? BorderRadius.circular(theme.radius.md),
+        clipBehavior: Clip.antiAlias,
+      ),
+      fit: StackFit.expand,
+      children: [
+        if (skeleton)
+          SkeletonShape(radius: 0, themeMode: themeMode)
+        else
+          _picture(context, theme, preview, spinnerAboveChild),
+        if (child case final child?)
+          // A host's own order stops here: the group below orders only the
+          // close button (0) and the child's controls (1).
+          FocusTraversalOrder(
+            order: const NumericFocusOrder(1),
+            // Its own node, so a child's role or label never merges into the
+            // node that names the box.
+            child: Semantics(
+              container: true,
+              child: SizedBox.expand(child: child),
+            ),
+          ),
+        if (spinnerAboveChild && !skeleton)
+          _spinnerAboveChild(context, theme, preview),
+      ],
+    );
+    // The button sits outside the box's clip, so the part of its tap target
+    // that passes the rounded edge keeps its semantics bounds. The stack is
+    // always here, so a remove action arriving later keeps the box's state,
+    // and it passes the parent's constraints through to the box unchanged.
+    final inset = closeInset - _tapTargetGrowth;
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: StackLayout(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          box,
+          if (closeButton case final button?)
+            PositionedDirectional(
+              top: inset,
+              end: inset,
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: button,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// How far the platform's minimum tap target extends the close button
+  /// past its drawn side, on each side.
+  double get _tapTargetGrowth {
+    final side = closeButtonSide;
+    if (side == null) return 0;
+    return math.max(0, TapTargetSize.currentMinimum.shortestSide - side) / 2;
+  }
+
+  /// The picture and the looks that stand in for it; the spinner is left to
+  /// [_spinnerAboveChild] when [spinnerAbove] holds.
+  Widget _picture(
+    BuildContext context,
+    StratumTheme theme,
+    ImageProvider? preview,
+    bool spinnerAbove,
+  ) {
+    final provider = picture;
+    if (provider == null) {
+      return loading
+          ? ExcludeSemantics(child: _loadingLook(preview, spinnerAbove))
+          : emptyLook ?? const SizedBox.shrink();
+    }
+    return CoverPicture(
+      image: provider,
+      fadeDuration: loadingFillDuration(context, theme.animation),
+      fadeCurve: _fadeCurve(theme),
+      placeholderBuilder: (_) =>
+          ExcludeSemantics(child: _loadingLook(preview, spinnerAbove)),
+      errorBuilder: (_, _, _) => _failed(spinnerAbove),
+      // An unset tile mode is the engine's to pick, and a decal edge would
+      // fade the picture into the surface: clamp keeps it solid to the edge.
+      pictureBuilder: (_, picture) => ExcludeSemantics(
+        child: loading
+            ? ImageFiltered(
+                imageFilter: theme.blur.level4
+                    .copyWith(tileMode: TileMode.clamp)
+                    .blur,
+                child: picture,
+              )
+            : picture,
+      ),
+    );
+  }
+
+  /// The spinner for the phases that show one, over the child, by the rules
+  /// [_spinsWhileWaiting] and [_spinsOverFailure] give. It follows the
+  /// picture's phase through a second, unseen picture on the same provider,
+  /// which the image cache decodes once, built only when some phase shows the
+  /// spinner. It takes no tap: the child under it keeps every pointer.
+  Widget _spinnerAboveChild(
+    BuildContext context,
+    StratumTheme theme,
+    ImageProvider? preview,
+  ) {
+    final spinsWhileWaiting = _spinsWhileWaiting(preview);
+    final waiting = spinsWhileWaiting ? _spinner() : _none;
+    final provider = picture;
+    if (provider != null && !spinsWhileWaiting && !_spinsOverFailure) {
+      return _none;
+    }
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: provider == null
+            ? (loading ? waiting : _none)
+            : CoverPicture(
+                image: provider,
+                fadeDuration: loadingFillDuration(context, theme.animation),
+                fadeCurve: _fadeCurve(theme),
+                placeholderBuilder: (_) => waiting,
+                errorBuilder: (_, _, _) =>
+                    _spinsOverFailure ? _spinner() : _none,
+                pictureBuilder: (_, _) => _none,
+              ),
+      ),
+    );
+  }
+
+  /// Whether the spinner shows while the picture is awaited: the spinner look,
+  /// and no ThumbHash preview in its place.
+  bool _spinsWhileWaiting(ImageProvider? preview) =>
+      loadingLook == StratumMediaLoadingLook.spinner && preview == null;
+
+  /// Whether the spinner shows over a failed picture.
+  bool get _spinsOverFailure => loading;
+
+  /// The curve of the theme's normal motion; a level built with no curve
+  /// takes easeInOutSine.
+  Curve _fadeCurve(StratumTheme theme) =>
+      theme.animation.normal.curve ?? Curves.easeInOutSine;
+
+  /// The failed look, with the spinner centered over it while [loading].
+  Widget _failed(bool spinnerAbove) {
+    final look = failedLook ?? const SizedBox.shrink();
+    if (!_spinsOverFailure || spinnerAbove) return look;
+    return StackLayout(
+      fit: StackFit.expand,
+      children: [
+        look,
+        ExcludeSemantics(child: _spinner()),
+      ],
+    );
+  }
+
+  /// The skeleton shimmer, or the spinner look. The shape's own corners stay
+  /// square: the frame's clip rounds them.
+  Widget _loadingLook(ImageProvider? preview, bool spinnerAbove) =>
+      switch (loadingLook) {
+        StratumMediaLoadingLook.skeleton => SkeletonShape(
+          radius: 0,
+          themeMode: themeMode,
+        ),
+        StratumMediaLoadingLook.spinner => _spinnerLook(preview, spinnerAbove),
+      };
+
+  Widget _spinner() => Center(
+    child: StratumSpinnerIndeterminate(
+      size: WidgetSize.medium,
+      colored: false,
+      themeMode: themeMode,
+    ),
+  );
+
+  /// The blurred ThumbHash preview, else the spinner over the plain surface.
+  Widget _spinnerLook(ImageProvider? preview, bool spinnerAbove) {
+    final spinner = spinnerAbove ? _none : _spinner();
+    if (preview == null) return spinner;
+    return Image(
+      image: preview,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, _, _) => spinner,
+    );
+  }
+}

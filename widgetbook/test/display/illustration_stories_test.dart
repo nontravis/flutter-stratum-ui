@@ -247,7 +247,8 @@ void main() {
     });
   }
 
-  test('the catalog assets hold only the placeholder art', () {
+  test('the catalog assets hold only the placeholder art and the generated '
+      'sample pictures', () {
     final assets = [
       for (final entity in Directory('assets').listSync(recursive: true))
         if (entity is File) entity.path,
@@ -257,6 +258,8 @@ void main() {
       assets,
       [
         'assets/sample_image.png',
+        'assets/sample_ocean.png',
+        'assets/sample_sunset.png',
         for (final file in _placeholderFiles.toList()..sort())
           '$_artFolder/$file',
         'assets/themes/default/theme.yaml',

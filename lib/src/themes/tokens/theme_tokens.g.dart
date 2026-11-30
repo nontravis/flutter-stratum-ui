@@ -2454,6 +2454,12 @@ final class StratumComponentTokens {
   /// `component.spinner`
   StratumSpinnerLadders get spinner => StratumSpinnerLadders(_read);
 
+  /// `component.icon-button`
+  StratumIconButtonLadders get iconButton => StratumIconButtonLadders(_read);
+
+  /// `component.media`
+  StratumMediaLadders get media => StratumMediaLadders(_read);
+
   /// `component.skeleton`
   StratumSkeletonScalars get skeleton => StratumSkeletonScalars(_readDuration, _readFraction);
 
@@ -2533,6 +2539,41 @@ final class StratumSpinnerLadders {
 
   /// `component.spinner.label-gap`
   double labelGap(WidgetSize size) => _read('spinner.label-gap', size);
+}
+
+/// The widget-size ladders of `component.icon-button`.
+final class StratumIconButtonLadders {
+  const StratumIconButtonLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.icon-button.side`
+  double side(WidgetSize size) => _read('icon-button.side', size);
+
+  /// `component.icon-button.glyph-side`
+  double glyphSide(WidgetSize size) => _read('icon-button.glyph-side', size);
+
+  /// `component.icon-button.padding`
+  double padding(WidgetSize size) => _read('icon-button.padding', size);
+
+  /// `component.icon-button.radius`
+  double radius(WidgetSize size) => _read('icon-button.radius', size);
+}
+
+/// The widget-size ladders of `component.media`.
+final class StratumMediaLadders {
+  const StratumMediaLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.media.icon-size`
+  double iconSize(WidgetSize size) => _read('media.icon-size', size);
+
+  /// `component.media.gap`
+  double gap(WidgetSize size) => _read('media.gap', size);
+
+  /// `component.media.close-inset`
+  double closeInset(WidgetSize size) => _read('media.close-inset', size);
 }
 
 /// The scalars of `component.skeleton`.

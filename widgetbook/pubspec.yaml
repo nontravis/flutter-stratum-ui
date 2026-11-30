@@ -35,5 +35,7 @@ flutter:
 
   assets:
     - assets/sample_image.png
+    - assets/sample_sunset.png
+    - assets/sample_ocean.png
     - assets/themes/default/
     - assets/themes/default/illustrations/

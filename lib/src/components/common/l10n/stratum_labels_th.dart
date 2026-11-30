@@ -101,6 +101,21 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get removePhotoLabel => 'ลบรูปภาพ';
+
+  @override
+  String get removeVideoLabel => 'ลบวิดีโอ';
+
+  @override
+  String get imageUnavailableLabel => 'แสดงรูปภาพไม่ได้';
+
+  @override
+  String get videoUnavailableLabel => 'แสดงวิดีโอไม่ได้';
+
+  @override
+  String get videoKindLabel => 'วิดีโอ';
+
+  @override
   String get shiftKeyName => 'Shift';
 
   @override

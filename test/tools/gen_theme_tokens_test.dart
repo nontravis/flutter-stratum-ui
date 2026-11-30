@@ -203,11 +203,11 @@ void main() {
     });
 
     test(
-      'the package default gives 60 classes: the 39 color and token classes, '
+      'the package default gives 62 classes: the 39 color and token classes, '
       'the opacity class, the border, shadow, and blur classes, and the '
-      'component class with its caret, spinner, skeleton, text skeleton, '
-      'bar, badge, counter, tag, status, shortcut, shortcut group, and large '
-      'shortcut tokens',
+      'component class with its caret, spinner, icon button, media, skeleton, '
+      'text skeleton, bar, badge, counter, tag, status, shortcut, shortcut '
+      'group, and large shortcut tokens',
       () {
         final generated = generateThemeTokens(
           File(themePath).readAsStringSync(),
@@ -217,7 +217,7 @@ void main() {
           multiLine: true,
         ).allMatches(generated).map((match) => match[1]!).toList();
 
-        expect(names, hasLength(60));
+        expect(names, hasLength(62));
         expect(
           names.where((name) => name.startsWith('StratumColor')),
           hasLength(31),
@@ -233,6 +233,8 @@ void main() {
           'StratumComponentTokens',
           'StratumCaretLadders',
           'StratumSpinnerLadders',
+          'StratumIconButtonLadders',
+          'StratumMediaLadders',
           'StratumSkeletonScalars',
           'StratumTextSkeletonLadders',
           'StratumProgressBarLadders',

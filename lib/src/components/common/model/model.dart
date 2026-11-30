@@ -5,12 +5,17 @@ export 'chip_style/stratum_chip_style.dart';
 export 'counter/stratum_counter_variant.dart';
 export 'focus_border/stratum_focus_border_style.dart';
 export 'focus_group.dart';
+export 'icon_button/stratum_icon_button_custom_style.dart';
+export 'icon_button/stratum_icon_button_style.dart';
 export 'icon_logo/stratum_artwork.dart';
 export 'illustration/stratum_illustration_name.dart';
 export 'image_blur_filter.dart';
 export 'ink_well/stratum_ink_well_style.dart';
 export 'interaction.dart';
 export 'interaction_state.dart';
+export 'media/stratum_media_loading_look.dart';
+export 'media/stratum_media_ratio.dart';
+export 'media/stratum_media_style.dart';
 export 'modal_layout/modal_layout_style.dart';
 // page_layout/page_areas.dart stays internal: page_areas.dart, page_layout.dart,
 // and toast_host.dart import it by path.

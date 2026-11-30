@@ -57,6 +57,11 @@ final _getters = <String, String Function(StratumLabels)>{
   'noticeWarningLabel': (labels) => labels.noticeWarningLabel,
   'noticeNegativeLabel': (labels) => labels.noticeNegativeLabel,
   'noticeShortcutHint': (labels) => labels.noticeShortcutHint('F8'),
+  'removePhotoLabel': (labels) => labels.removePhotoLabel,
+  'removeVideoLabel': (labels) => labels.removeVideoLabel,
+  'imageUnavailableLabel': (labels) => labels.imageUnavailableLabel,
+  'videoUnavailableLabel': (labels) => labels.videoUnavailableLabel,
+  'videoKindLabel': (labels) => labels.videoKindLabel,
   'shiftKeyName': (labels) => labels.shiftKeyName,
   'controlKeyName': (labels) => labels.controlKeyName,
   'optionKeyName': (labels) => labels.optionKeyName,
@@ -97,9 +102,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 39 built-in string kinds', () {
+  test('the table holds exactly the 44 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(39));
+    expect(_getters, hasLength(44));
   });
 
   test('the retry label stays in both tables', () {

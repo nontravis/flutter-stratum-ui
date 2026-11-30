@@ -244,6 +244,7 @@ abstract class BoxLayout extends StatelessWidget {
       secondaryTapSemanticsLabel: interaction.secondaryTapSemanticsLabel,
       shortcuts: interaction.shortcuts,
       customStyle: interaction.customStyle,
+      themeMode: interaction.themeMode,
       semantics: semantics,
       child: box,
     );

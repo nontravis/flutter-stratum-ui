@@ -1,0 +1,61 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+
+const double _glyphSide = 16;
+const double _padding = 4;
+
+/// The shaded close button that Image and Video draw at their top-end corner.
+///
+/// It is the real [StratumIconButton] at the small step with a custom size:
+/// drawn [side] square with a full radius, its tap target grown to the
+/// platform minimum by the button itself. Its translucent fill can fall under
+/// 3:1 against the glyph over a picture; a [customStyle] with an opaque fill
+/// replaces it.
+class MediaCloseButton extends StatelessWidget {
+  const new({
+    super.key,
+    required this.onRemove,
+    required this.label,
+    this.customStyle,
+    this.themeMode,
+  });
+
+  /// The drawn width and height in logical px.
+  static const double side = 24;
+
+  /// Runs on a tap, Enter, or Space.
+  final VoidCallback onRemove;
+
+  /// The button's name, read by a screen reader.
+  final String label;
+
+  /// The button's own look, laid over the default one; each null field keeps
+  /// the default.
+  final StratumIconButtonCustomStyle? customStyle;
+
+  /// The theme mode of the button; null follows the app's.
+  final ThemeMode? themeMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final own = customStyle;
+    return StratumIconButton(
+      icon: StratumIcons.x,
+      semanticLabel: label,
+      style: StratumIconButtonStyle.shaded,
+      size: WidgetSize.small,
+      themeMode: themeMode,
+      onPressed: onRemove,
+      customStyle: StratumIconButtonCustomStyle(
+        side: own?.side ?? side,
+        glyphSide: own?.glyphSide ?? _glyphSide,
+        padding: own?.padding ?? const EdgeInsets.all(_padding),
+        borderRadius:
+            own?.borderRadius ?? BorderRadius.circular(theme.radius.full),
+        background: own?.background,
+        foreground: own?.foreground ?? theme.color.icon.defaults.primaryOnColor,
+        borderColor: own?.borderColor,
+      ),
+    );
+  }
+}

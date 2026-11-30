@@ -1,5 +1,51 @@
 # Control
 
+## Icon button
+
+**When to use and not:** Run one action shown by a glyph alone, for a dense surface where text would crowd it, such as
+edit, delete, share, or favorite in a toolbar, a table row, or a card. The main action of a screen, or a glyph that
+could be misread, takes the planned Button.
+
+- **`StratumIconButton`** — add `StratumIconButton(icon: StratumIcons.trash, semanticLabel: 'Delete comment',
+  onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumIconButtonStyle` (`filledBrand`, `outline`,
+  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`) at one of four steps from the theme's
+  `component.iconButton` ladders: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
+  24 px, `extraHuge` 56 px with 28 px (the Figma HUGE). A size the ladder lacks takes its nearest step, the smaller
+  one on a tie, so `tiny` draws `small` and `huge` draws `large`. A tap, Enter, or Space runs `onPressed`; a null
+  `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
+  required. `size` (a `WidgetSize`, default the theme's), `disabled` (half opacity, no input), `state` (forces the
+  hovered or pressed look for a preview), `loading`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover
+  and press overlay included, over the app's, null follows it), `progress`, and `customStyle` are its other parameters.
+  `loading: true` draws the busy look: the glyph gives way to a centered spinner on a subtle gray fill (subtle negative
+  on `destructive`, none on `ghost`, and the `outline` keeps its own input fill), the box keeps its size, and a tap, Enter, or Space runs nothing while the button
+  stays in the Tab order and keeps focus. `progress` (a fraction from 0 to 1) draws a bar filled to it in place of the
+  spinner, only while `loading` is true; a value outside 0 to 1 draws clamped, and `double.nan` draws the spinner.
+- **`StratumIconButtonCustomStyle`** — `StratumIconButtonCustomStyle(side: 64, glyphSide: 32)` sets this button's own
+  `side`, `glyphSide`, `padding`, `borderRadius`, `background`, `foreground`, and `borderColor`; each field left null
+  keeps the themed value.
+
+**Short example:** `StratumIconButton(icon: StratumIcons.trash, semanticLabel: 'Delete comment', onPressed: <delete the comment>)`
+
+**Key props:** `icon`, `semanticLabel`, `style`, `size`, `disabled`, `state`, `loading`, `progress`, `themeMode`,
+`onPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (six) at `size` small, medium, large, and extraHuge; normal, hovered, pressed, disabled, loading, and progress.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the exact
+action, since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws outside the button. The
+target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. While
+`loading` it reads the name, then the built-in loading label, or the percent while `progress` shows, and ignores taps
+and keys. It shows no tooltip yet. The hover and press change jumps under reduced motion, and the spinner stops on a
+still frame.
+
+**Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring.
+
+**Catalog path:** Control / Icon button
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

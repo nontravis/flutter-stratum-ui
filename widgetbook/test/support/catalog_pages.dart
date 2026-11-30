@@ -12,7 +12,7 @@ const noticeCloseTime = Duration(seconds: 10);
 
 /// The catalog pages whose component animates without end on purpose (a
 /// spinner, a shimmer), so a scene of theirs never comes to rest.
-const _loopingPages = <String>{
+final _loopingPages = <String>{
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogFolder.loading}/Indeterminate progress bar',
@@ -23,6 +23,7 @@ const _loopingPages = <String>{
   '${CatalogFolder.loading}/Square skeleton',
   '${CatalogFolder.loading}/Oval skeleton',
   '${CatalogFolder.loading}/List skeleton',
+  '${CatalogSection.control.label}/Icon button',
 };
 
 /// Whether the component of the catalog page at [path] animates without end

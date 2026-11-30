@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show LottieBuilder;
+import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../components/common/fakes/fake_stratum_theme.dart';
 
@@ -29,7 +31,235 @@ Widget _view(
   ),
 );
 
+const _devicePixelRatio = 2.0;
+
+/// [view] in a 100 by 100 box, or in a box up to 100 by 100 when [loose], or
+/// with no bound on either side when [unbounded], at [_devicePixelRatio].
+Widget _boxed(
+  StratumThemeData theme,
+  Widget view, {
+  bool loose = false,
+  bool unbounded = false,
+}) => MediaQuery(
+  data: const MediaQueryData(devicePixelRatio: _devicePixelRatio),
+  child: themedHost(
+    unbounded
+        ? UnconstrainedBox(alignment: Alignment.topLeft, child: view)
+        : Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: loose
+                  ? BoxConstraints.loose(const Size(100, 100))
+                  : const BoxConstraints.tightFor(width: 100, height: 100),
+              child: view,
+            ),
+          ),
+    theme: theme,
+  ),
+);
+
+ImageProvider _drawn(WidgetTester tester) =>
+    tester.widget<Image>(find.byType(Image)).image;
+
 void main() {
+  final rasterTheme = _withLoading(
+    StratumAssetKind.image,
+    'themes/app/loading.png',
+  );
+
+  group('a raster slot decodes at the size it draws', () {
+    testWidgets('a fit-inside slot resizes to its box in device pixels', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(fit: BoxFit.contain),
+        ),
+      );
+
+      final provider = _drawn(tester) as ResizeImage;
+      expect(provider.policy, ResizeImagePolicy.fit);
+      expect(provider.width, inInclusiveRange(200, 200 * 1.125));
+      expect(provider.height, inInclusiveRange(200, 200 * 1.125));
+      expect(provider.imageProvider, isA<AssetImage>());
+    });
+
+    testWidgets('a slot with no fit resizes to its box too', (tester) async {
+      await tester.pumpWidget(
+        _boxed(rasterTheme, const StratumThemeAssetView.loading()),
+      );
+
+      expect(_drawn(tester), isA<ResizeImage>());
+    });
+
+    testWidgets('a cover slot decodes to cover its box on both sides', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(fit: BoxFit.cover),
+        ),
+      );
+
+      final provider = _drawn(tester) as CoverResizeImage;
+      expect(provider.box, const Size(100, 100));
+      expect(provider.devicePixelRatio, _devicePixelRatio);
+      expect(provider.inner, isA<AssetImage>());
+    });
+
+    testWidgets('width and height size the decode when set', (tester) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(
+            width: 40,
+            height: 30,
+            fit: BoxFit.contain,
+          ),
+          loose: true,
+        ),
+      );
+
+      final provider = _drawn(tester) as ResizeImage;
+      expect(provider.width, inInclusiveRange(80, 80 * 1.125));
+      expect(provider.height, inInclusiveRange(60, 60 * 1.125));
+    });
+
+    testWidgets('width and height size a cover decode when set', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(
+            width: 40,
+            height: 30,
+            fit: BoxFit.cover,
+          ),
+          loose: true,
+        ),
+      );
+
+      expect((_drawn(tester) as CoverResizeImage).box, const Size(40, 30));
+    });
+
+    testWidgets('an unbounded side with no size set keeps the provider as it '
+        'is', (tester) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(fit: BoxFit.contain),
+          unbounded: true,
+        ),
+      );
+      expect(_drawn(tester), isA<AssetImage>());
+
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(fit: BoxFit.cover),
+          unbounded: true,
+        ),
+      );
+      expect(_drawn(tester), isA<AssetImage>());
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a parent that fixes the box overrides width and height', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(
+            width: 40,
+            height: 30,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+
+      expect((_drawn(tester) as CoverResizeImage).box, const Size(100, 100));
+    });
+
+    testWidgets('a box that grows inside one step keeps its provider', (
+      tester,
+    ) async {
+      const view = StratumThemeAssetView.loading(fit: BoxFit.contain);
+      Widget grown(double side) => MediaQuery(
+        data: const MediaQueryData(devicePixelRatio: _devicePixelRatio),
+        child: themedHost(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.square(dimension: side, child: view),
+          ),
+          theme: rasterTheme,
+        ),
+      );
+
+      await tester.pumpWidget(grown(100));
+      final first = _drawn(tester);
+      await tester.pumpWidget(grown(105));
+
+      expect(_drawn(tester), first);
+    });
+
+    testWidgets('a theme switch keeps the picture shown until the next one '
+        'is ready', (tester) async {
+      await tester.pumpWidget(
+        _boxed(
+          rasterTheme,
+          const StratumThemeAssetView.loading(fit: BoxFit.contain),
+        ),
+      );
+      await tester.pumpWidget(
+        _boxed(
+          _withLoading(StratumAssetKind.image, 'themes/app/other.png'),
+          const StratumThemeAssetView.loading(fit: BoxFit.contain),
+        ),
+      );
+
+      expect(
+        tester.widget<OctoImage>(find.byType(OctoImage)).gaplessPlayback,
+        isTrue,
+      );
+    });
+
+    testWidgets('a missing file under cover shows the placeholder', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _boxed(
+          _withLoading(StratumAssetKind.image, 'themes/app/missing.png'),
+          const StratumThemeAssetView.loading(
+            placeholder: _placeholder,
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
+    });
+
+    testWidgets('an svg slot gets neither resize provider', (tester) async {
+      await tester.pumpWidget(
+        _boxed(
+          _withLoading(StratumAssetKind.svg, 'themes/app/loading.svg'),
+          const StratumThemeAssetView.loading(),
+        ),
+      );
+
+      expect(find.byType(Image), findsNothing);
+      expect(find.byType(SvgPicture), findsOneWidget);
+    });
+  });
+
   final kinds = <(StratumAssetKind, String, Type)>[
     (StratumAssetKind.image, 'themes/app/loading.png', Image),
     (StratumAssetKind.svg, 'themes/app/loading.svg', SvgPicture),
@@ -70,8 +300,7 @@ void main() {
 
   testWidgets('a theme switch shows the new theme asset', (tester) async {
     String assetName() =>
-        (tester.widget<Image>(find.byType(Image)).image as AssetImage)
-            .assetName;
+        ((_drawn(tester) as ResizeImage).imageProvider as AssetImage).assetName;
 
     await tester.pumpWidget(
       _view(_withLoading(StratumAssetKind.image, 'themes/a/loading.png')),

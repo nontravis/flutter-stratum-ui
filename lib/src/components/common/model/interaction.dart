@@ -67,5 +67,9 @@ abstract class Interaction with _$Interaction {
     /// `StratumInkWell.customStyle`: its `focus` field is level 3 of the
     /// surface's focus ring.
     StratumInkWellStyle? customStyle,
+
+    /// The theme mode of the hover and press overlay, which `BoxLayout`
+    /// hands to `StratumInkWell.themeMode`; null follows the app's.
+    ThemeMode? themeMode,
   }) = _Interaction;
 }

@@ -136,6 +136,38 @@ void main() {
     );
   });
 
+  group('photo and video labels', () {
+    test('en reads the English entries', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.removePhotoLabel, 'Remove photo');
+      expect(labels.removeVideoLabel, 'Remove video');
+      expect(labels.imageUnavailableLabel, 'Image unavailable');
+      expect(labels.videoUnavailableLabel, 'Video unavailable');
+      expect(labels.videoKindLabel, 'Video');
+    });
+
+    test('th reads the Thai entries', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.removePhotoLabel, 'ลบรูปภาพ');
+      expect(labels.removeVideoLabel, 'ลบวิดีโอ');
+      expect(labels.imageUnavailableLabel, 'แสดงรูปภาพไม่ได้');
+      expect(labels.videoUnavailableLabel, 'แสดงวิดีโอไม่ได้');
+      expect(labels.videoKindLabel, 'วิดีโอ');
+    });
+
+    test('ja, a language the table lacks, reads English', () {
+      final labels = builtInLabelsFor(const Locale('ja'));
+
+      expect(labels.removePhotoLabel, 'Remove photo');
+      expect(labels.removeVideoLabel, 'Remove video');
+      expect(labels.imageUnavailableLabel, 'Image unavailable');
+      expect(labels.videoUnavailableLabel, 'Video unavailable');
+      expect(labels.videoKindLabel, 'Video');
+    });
+  });
+
   group('key name labels', () {
     final names = <String, String Function(StratumLabels)>{
       'Shift': (labels) => labels.shiftKeyName,

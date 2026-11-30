@@ -333,7 +333,8 @@ beside `style`, which draws the box.
   `onHover(true)` once. `customStyle: StratumInkWellStyle(focus: StratumFocusBorderStyle(...))` restyles this
   surface's focus ring, over `componentPartDefaults: (theme) => {StratumInkWell: StratumInkWellStyle(focus: ...)}`
   for every tap surface, which sits over the every-ring `StratumFocusBorder` style; `Interaction.customStyle`
-  carries it to every `BoxLayout` with a tap surface.
+  carries it to every `BoxLayout` with a tap surface. `themeMode` (a `ThemeMode`, null follows the app's) forces the
+  light or dark mode of the hover and press overlay; `Interaction.themeMode` carries it the same way.
   Keyboard: a focused surface with a tap, double-tap, long-press, or secondary-tap callback handles Enter, numpad
   Enter, Space, Select, and gamepad A itself: the pressed overlay shows from key down, and the primary action runs once
   on key up, never on key down or repeat. The primary action is `onTap`, else the first set of `onDoubleTap`,

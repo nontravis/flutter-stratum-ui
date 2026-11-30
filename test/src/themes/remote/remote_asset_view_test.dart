@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show AssetLottie, LottieBuilder;
 
@@ -12,6 +13,11 @@ const _placeholder = SizedBox(key: ValueKey('placeholder'));
 const _svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"> '
     '<rect width="4" height="4"/></svg>';
+
+/// The asset provider the slot hands to the cover picture, under the resize
+/// wrapper the picture decodes through.
+AssetImage _slotImage(WidgetTester tester) =>
+    tester.widget<CoverPicture>(find.byType(CoverPicture)).image as AssetImage;
 
 Widget _host(
   Widget child, {
@@ -82,7 +88,7 @@ void main() {
       ),
     );
 
-    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
+    final image = _slotImage(tester);
     expect(image.assetName, 'stratum-remote/brand/1/images/loading.png');
     expect(image.bundle, same(controller.remoteBundle));
   });
@@ -119,7 +125,7 @@ void main() {
       ),
     );
 
-    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
+    final image = _slotImage(tester);
     expect(image.assetName, 'assets/themes/bundled/images/b.png');
     expect(image.bundle, same(controller.remoteBundle));
   });
@@ -134,7 +140,7 @@ void main() {
       ),
     );
 
-    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
+    final image = _slotImage(tester);
     expect(image.bundle, isNull);
   });
 
@@ -172,7 +178,7 @@ void main() {
       ),
     );
 
-    final image = tester.widget<Image>(find.byType(Image)).image as AssetImage;
+    final image = _slotImage(tester);
     expect(image.assetName, 'stratum-remote/brand/1/images/splash.png');
     expect(image.bundle, same(controller.remoteBundle));
   });

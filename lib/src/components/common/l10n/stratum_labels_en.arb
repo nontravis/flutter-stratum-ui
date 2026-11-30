@@ -125,6 +125,26 @@
       "key": {"type": "String"}
     }
   },
+  "removePhotoLabel": "Remove photo",
+  "@removePhotoLabel": {
+    "description": "Remove photo label: the image's close button name when the caller passes none."
+  },
+  "removeVideoLabel": "Remove video",
+  "@removeVideoLabel": {
+    "description": "Remove video label: the video's close button name when the caller passes none."
+  },
+  "imageUnavailableLabel": "Image unavailable",
+  "@imageUnavailableLabel": {
+    "description": "Image unavailable: the failed image's text when the caller passes no label."
+  },
+  "videoUnavailableLabel": "Video unavailable",
+  "@videoUnavailableLabel": {
+    "description": "Video unavailable: the failed video's text when the caller passes no label."
+  },
+  "videoKindLabel": "Video",
+  "@videoKindLabel": {
+    "description": "Video label prefix: the word a screen reader reads before the video's name."
+  },
   "shiftKeyName": "Shift",
   "@shiftKeyName": {
     "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."

@@ -56,6 +56,11 @@ final class WindowSizePolicyChecker {
       resourceProvider: _provider,
       sdkPath: _dartSdkPath(),
     );
+    _analyzedFiles = {
+      for (final context in _collection.contexts)
+        for (final path in context.contextRoot.analyzedFiles())
+          if (p.extension(path) == '.dart') path,
+    };
   }
 
   /// The cache path under the machine-wide cache root.
@@ -104,6 +109,11 @@ final class WindowSizePolicyChecker {
 
   late final AnalysisContextCollection _collection;
 
+  /// The Dart files on disk that the analyzer analyzes, listed once before any
+  /// overlay applies, since a walk of the whole package costs more than a
+  /// scan call.
+  late final Set<String> _analyzedFiles;
+
   final List<String> _appliedOverlays = [];
 
   /// Each resolved file's hits, kept until an overlay change affects the
@@ -123,7 +133,6 @@ final class WindowSizePolicyChecker {
     await _resolveEnums();
     final hits = <String>[];
     for (final file in _dartFilesUnder(root, overlays: overlays)) {
-      if (!_isAnalyzed(file)) continue;
       hits.addAll(_fileHits[file] ??= await _resolveFileHits(file));
     }
     await _store.flush();
@@ -131,12 +140,34 @@ final class WindowSizePolicyChecker {
     return hits;
   }
 
-  /// Whether an analysis context covers [file]; the `exclude` globs of
-  /// `analysis_options.yaml` (generated files) leave it out, and the
-  /// collection has no context to resolve it in.
-  bool _isAnalyzed(String file) => _collection.contexts.any(
-    (context) => context.contextRoot.isAnalyzed(file),
-  );
+  /// The Dart files under `root` that the analyzer analyzes, plus every
+  /// overlay inside `root` that it would analyze, so an in-memory probe is
+  /// scanned without touching the disk. The analyzer's own file set keeps this
+  /// list consistent with `analysis_options.yaml` excludes.
+  List<String> _dartFilesUnder(
+    String root, {
+    Map<String, String> overlays = const {},
+  }) {
+    final absoluteRoot = _absolute(root);
+    if (!Directory(absoluteRoot).existsSync()) {
+      throw StateError('No such directory: $absoluteRoot');
+    }
+    final contextRoots = [
+      for (final context in _collection.contexts) context.contextRoot,
+    ];
+    final files = <String>{
+      for (final path in _analyzedFiles)
+        if (p.isWithin(absoluteRoot, path)) path,
+    };
+    for (final overlay in overlays.keys) {
+      final absolute = _absolute(overlay);
+      if (p.isWithin(absoluteRoot, absolute) &&
+          contextRoots.any((contextRoot) => contextRoot.isAnalyzed(absolute))) {
+        files.add(absolute);
+      }
+    }
+    return files.toList()..sort();
+  }
 
   /// The rule hits of one file, from a fresh resolution.
   Future<List<String>> _resolveFileHits(String file) async {
@@ -494,32 +525,6 @@ String _absolute(String path) =>
     p.isAbsolute(path) ? p.normalize(path) : p.normalize(p.absolute(path));
 
 String _relative(String file) => p.relative(file, from: Directory.current.path);
-
-/// The real Dart files under `root`, plus every overlay inside it, so an
-/// in-memory probe is scanned without touching the disk.
-List<String> _dartFilesUnder(
-  String root, {
-  Map<String, String> overlays = const {},
-}) {
-  final directory = Directory(_absolute(root));
-  if (!directory.existsSync()) {
-    throw StateError('No such directory: ${directory.path}');
-  }
-  final files = directory
-      .listSync(recursive: true, followLinks: false)
-      .whereType<File>()
-      .map((file) => file.path)
-      .where((path) => p.extension(path) == '.dart')
-      .where((path) => !path.contains('${p.separator}generated${p.separator}'))
-      .toSet();
-  for (final overlay in overlays.keys) {
-    final absolute = _absolute(overlay);
-    if (p.isWithin(_absolute(root), absolute)) {
-      files.add(absolute);
-    }
-  }
-  return files.toList()..sort();
-}
 
 /// The Flutter SDK's bundled Dart SDK: `FLUTTER_ROOT`'s
 /// `bin/cache/dart-sdk` when set, else the ancestor of the test runner's own

@@ -1,0 +1,141 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../support/open_story.dart';
+
+final _page = components.singleWhere(
+  (component) => component.name == 'Icon button',
+);
+
+Story _story(String name) =>
+    _page.stories.singleWhere((story) => story.name == name);
+
+void main() {
+  test('the Icon button page sits in the Control section', () {
+    expect(_page.path, CatalogSection.control.label);
+  });
+
+  test(
+    'the Playground has one knob per constructor param but the callback',
+    () {
+      expect(
+        [
+          for (final arg in _story(StoryNames.playground).args.safeList)
+            arg.name,
+        ],
+        [
+          'icon',
+          'semanticLabel',
+          'style',
+          'size',
+          'state',
+          'disabled',
+          'loading',
+          'themeMode',
+          'progress',
+          'customStyle',
+        ],
+      );
+    },
+  );
+
+  testWidgets('a tap on the Playground button reports onPressed', (
+    tester,
+  ) async {
+    await openStory<StratumIconButton>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+    );
+    await tester.tap(find.byType(StratumIconButton));
+    await tester.pump();
+
+    expect(find.text('onPressed called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every style at every size and state', (
+    tester,
+  ) async {
+    await openStory<StratumIconButton>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+    );
+
+    final buttons = tester.widgetList<StratumIconButton>(
+      find.byType(StratumIconButton),
+    );
+    expect(
+      {for (final button in buttons) (button.style, button.size)},
+      {
+        for (final style in StratumIconButtonStyle.values)
+          for (final size in [
+            WidgetSize.small,
+            WidgetSize.medium,
+            WidgetSize.large,
+            WidgetSize.extraHuge,
+          ])
+            (style, size),
+      },
+    );
+    expect(
+      {for (final button in buttons) (button.state.name, button.disabled)},
+      {
+        ('normal', false),
+        ('hovered', false),
+        ('pressed', false),
+        ('normal', true),
+      },
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('the Accessibility story holds the nine scenarios', () {
+    expect([
+      for (final scenario in _story(StoryNames.accessibility).scenarios)
+        scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Accessibility scenario draws the button', (tester) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumIconButton>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the High contrast scenario shows each state with its cue', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumIconButton>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    for (final label in [
+      'Destructive · The trash glyph and the action name',
+      'Disabled · Half opacity and no focus ring',
+      'Loading · The spinner shape in place of the glyph',
+      'Progress · The bar filled to 40%',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Reduced motion scenario offers its trigger', (tester) async {
+    await openAccessibilityScenario<StratumIconButton>(
+      tester,
+      _page,
+      StoryNames.reducedMotion,
+    );
+
+    expect(find.text('Rest the pointer on the button'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

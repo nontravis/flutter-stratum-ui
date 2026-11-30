@@ -1,0 +1,371 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/sample_load.dart';
+import 'package:stratum_ui_widgetbook/kit/preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../support/open_story.dart';
+
+final _page = components.singleWhere((component) => component.name == 'Image');
+
+Story _story(String name) =>
+    _page.stories.singleWhere((story) => story.name == name);
+
+/// The blurred picture drawn from the ThumbHash.
+Finder get _preview => find.byWidgetPredicate(
+  (widget) => widget is Image && widget.image is ThumbHashImage,
+);
+
+/// The picture itself: a [RawImage] that is not the ThumbHash preview.
+Finder get _picture => find.byElementPredicate((element) {
+  if (element.widget is! RawImage) return false;
+  var isPreview = false;
+  element.visitAncestorElements((ancestor) {
+    final widget = ancestor.widget;
+    isPreview = widget is Image && widget.image is ThumbHashImage;
+    return !isPreview;
+  });
+  return !isPreview;
+});
+
+void main() {
+  // A picture that never finishes stays pending in the cache, and every
+  // later story would wait for it.
+  tearDown(() {
+    sampleLoads.reset();
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+  });
+
+  test('the Image page sits in the Display section', () {
+    expect(_page.path, CatalogSection.display.label);
+  });
+
+  test('the Playground has a knob for the params the page wires', () {
+    expect(
+      [for (final arg in _story(StoryNames.playground).args.safeList) arg.name],
+      [
+        'image',
+        'load',
+        'semanticLabel',
+        'decorative',
+        'thumbHash',
+        'ratio',
+        'portrait',
+        'label',
+        'showIcon',
+        'loadingLook',
+        'loading',
+        'removable',
+        'removeLabel',
+        'customStyle',
+      ],
+    );
+  });
+
+  test('the image knob offers three sample pictures, then None', () {
+    final knob = _story(StoryNames.playground).args.safeList
+        .singleWhere((arg) => arg.name == 'image');
+
+    expect(
+      [
+        for (final preset in (knob as PresetArg<ImageProvider>).values)
+          preset.name,
+      ],
+      ['Checkerboard', 'Sunset', 'Ocean', 'None'],
+    );
+  });
+
+  testWidgets('each sample picture of the image knob reaches the box of the '
+      'Playground', (tester) async {
+    final paths = <String>{};
+    for (final name in ['Checkerboard', 'Sunset', 'Ocean']) {
+      await openStory<StratumImage>(
+        tester,
+        '${_page.fullPath}/${StoryNames.playground}',
+        knobs: {'image': name},
+      );
+      final image = tester.widget<StratumImage>(find.byType(StratumImage));
+      paths.add((image.image! as AssetImage).assetName);
+      await tester.pumpWidget(const SizedBox());
+    }
+    expect(paths, hasLength(3));
+
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'image': 'None'},
+    );
+    expect(
+      tester.widget<StratumImage>(find.byType(StratumImage)).image,
+      isNull,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the removable and remove label knobs add the close button of '
+      'the Playground', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'removable': 'true', 'removeLabel': 'Sample name'},
+    );
+
+    final image = tester.widget<StratumImage>(find.byType(StratumImage));
+    expect(image.onRemove, isNotNull);
+    expect(image.removeLabel, 'Remove cover');
+    expect(find.byType(StratumIconButton), findsOneWidget);
+    await tester.tap(find.byType(StratumIconButton));
+    await tester.pump();
+    expect(find.text('onRemove called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('the load knob offers instant, slow, never, and fails', () {
+    final knob = _story(StoryNames.playground).args.safeList
+        .singleWhere((arg) => arg.name == 'load');
+
+    expect(
+      [for (final load in (knob as EnumArg<SampleLoad>).values) load.name],
+      ['instant', 'slow', 'never', 'fails'],
+    );
+  });
+
+  testWidgets('an instant picture shows no loading look, whatever the hash '
+      'and look knobs say', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'thumbHash': 'Sample hash', 'loadingLook': 'skeleton'},
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(_picture, findsOneWidget);
+    expect(find.byType(SkeletonShape), findsNothing);
+    expect(_preview, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a slow picture shows the hash preview, then the picture '
+      'after 3 s', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+    );
+
+    expect(_preview, findsOneWidget);
+    expect(_picture, findsNothing);
+
+    // The wait passes in fake time; the asset then loads through real I/O.
+    await tester.pump(SampleLoad.slowDelay);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_picture, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a slow picture keeps its 3 s wait when the box resizes '
+      'mid-wait', (tester) async {
+    final start = tester.binding.clock.now();
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+    );
+    Future<void> pumpUntil(Duration since) =>
+        tester.pump(start.add(since).difference(tester.binding.clock.now()));
+
+    await pumpUntil(const Duration(milliseconds: 2500));
+    WidgetbookState.of(tester.element(find.byType(StratumImage)))
+        .updateQueryField(
+          groupName: 'ratio',
+          fieldName: 'value',
+          fieldValue: 'r16x9',
+        );
+    await tester.pump();
+    expect(
+      tester.widget<StratumImage>(find.byType(StratumImage)).ratio,
+      StratumMediaRatio.r16x9,
+    );
+    expect(_picture, findsNothing);
+
+    // The first load began within the 2 s the story takes to settle, so its
+    // wait ends by 5 s; a restart at 2.5 s would end it at 5.5 s.
+    await pumpUntil(const Duration(milliseconds: 5250));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_picture, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a picture that never finishes shows the spinner without a '
+      'hash, the hash preview with one, and the skeleton in its look', (
+    tester,
+  ) async {
+    Future<void> open(Map<String, String> knobs) async {
+      await openStory<StratumImage>(
+        tester,
+        '${_page.fullPath}/${StoryNames.playground}',
+        knobs: {'load': 'never', ...knobs},
+      );
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    await open({});
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+    expect(_preview, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await open({'thumbHash': 'Sample hash'});
+    expect(_preview, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await open({'thumbHash': 'Sample hash', 'loadingLook': 'skeleton'});
+    expect(find.byType(SkeletonShape), findsOneWidget);
+    expect(_picture, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a picture that fails shows the failed look', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'load': 'fails'},
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Image unavailable'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the loading look, hash, and loading knobs reach the box of the '
+      'Playground', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {
+        'image': 'None',
+        'thumbHash': 'Sample hash',
+        'loadingLook': 'skeleton',
+        'loading': 'true',
+      },
+    );
+
+    final image = tester.widget<StratumImage>(find.byType(StratumImage));
+    expect(image.thumbHash, isNotEmpty);
+    expect(image.loadingLook, StratumMediaLoadingLook.skeleton);
+    expect(image.loading, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the label and show icon knobs reach the empty box of the '
+      'Playground', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'image': 'None', 'label': 'Sample label', 'showIcon': 'false'},
+    );
+
+    final image = tester.widget<StratumImage>(find.byType(StratumImage));
+    expect(image.label, 'Add a cover');
+    expect(image.showIcon, isFalse);
+    expect(find.text('Add a cover'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the decorative knob drops the alt text of the Playground', (
+    tester,
+  ) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'decorative': 'true'},
+    );
+
+    expect(
+      tester.widget<StratumImage>(find.byType(StratumImage)).semanticLabel,
+      isNull,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the ratio and portrait knobs set the box of the Playground', (
+    tester,
+  ) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'ratio': 'r16x9'},
+    );
+
+    final image = tester.widget<StratumImage>(find.byType(StratumImage));
+    expect(image.ratio, StratumMediaRatio.r16x9);
+    final size = tester.getSize(find.byType(StratumImage));
+    expect(size.width / size.height, closeTo(16 / 9, 0.02));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every ratio, landscape and portrait', (
+    tester,
+  ) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+    );
+
+    final images = tester.widgetList<StratumImage>(find.byType(StratumImage));
+    expect(
+      {for (final image in images) (image.ratio, image.portrait)},
+      {
+        for (final ratio in StratumMediaRatio.values)
+          for (final portrait in [false, true]) (ratio, portrait),
+      },
+    );
+    expect(images.where((image) => image.semanticLabel == null), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('the Accessibility story holds the nine scenarios', () {
+    expect([
+      for (final scenario in _story(StoryNames.accessibility).scenarios)
+        scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  testWidgets('each Accessibility scenario draws the picture', (tester) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumImage>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each Example scenario draws a picture in its card', (
+    tester,
+  ) async {
+    for (final scenario in _story(StoryNames.example).scenarios) {
+      await openScenario<StratumImage>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        scenario.name,
+      );
+      expect(tester.takeException(), isNull, reason: scenario.name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+}

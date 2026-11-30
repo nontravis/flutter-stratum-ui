@@ -1253,6 +1253,15 @@ component:                   # the theme's widget sizes
     pie-segment: { extra-tiny: 6, tiny: 8, small: 12, medium: 24, large: 32, extra-huge: 76 }
     glyph: { extra-tiny: 8, tiny: 16, small: 24, medium: 20, large: 24, extra-huge: 24 }
     label-gap: { extra-tiny: 4, tiny: 0, small: 0, medium: 0, large: 2, extra-huge: 4 }
+  icon-button:               # the four steps Figma draws; any other widget size takes the nearest, the smaller on a tie
+    side: { small: 32, medium: 40, large: 48, extra-huge: 56 }
+    glyph-side: { small: 16, medium: 20, large: 24, extra-huge: 28 }
+    padding: { small: 8, medium: 10, large: 12, extra-huge: 14 }
+    radius: { small: 8, medium: 10, large: 10, extra-huge: 10 }
+  media:                     # the Image and Video frame draws one size, so each ladder names the medium step alone
+    icon-size: { medium: 32 }
+    gap: { medium: 4 }
+    close-inset: { medium: 8 }
   skeleton:
     shimmer-duration: 1250   # milliseconds one shimmer sweep takes
     shimmer-band: 80%        # the share of the sweep the dark band of the shimmer covers

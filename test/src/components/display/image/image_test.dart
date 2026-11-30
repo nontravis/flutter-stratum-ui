@@ -1,0 +1,1097 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:octo_image/octo_image.dart' show OctoImage;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+
+const _alt = 'Beach at dusk';
+
+Finder get _subject => find.byType(StratumImage);
+
+Widget _imageIn(double width, StratumImage image) =>
+    themedHost(SizedBox(width: width, child: image));
+
+void main() {
+  testWidgets('a 16:9 picture 320 px wide gets a 320 by 180 px box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _imageIn(
+        320,
+        StratumImage(
+          image: ReadyPicture(await pictureOf(tester, width: 640, height: 640)),
+          semanticLabel: _alt,
+          ratio: StratumMediaRatio.r16x9,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(_subject), const Size(320, 180));
+    expect(tester.getSize(find.byType(RawImage)), const Size(320, 180));
+    expect(tester.widget<RawImage>(find.byType(RawImage)).fit, BoxFit.cover);
+  });
+
+  testWidgets('the ratio defaults to square and portrait swaps the sides', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _imageIn(200, const StratumImage(image: null, semanticLabel: _alt)),
+    );
+    expect(tester.getSize(_subject), const Size(200, 200));
+
+    await tester.pumpWidget(
+      _imageIn(
+        200,
+        const StratumImage(
+          image: null,
+          semanticLabel: _alt,
+          ratio: StratumMediaRatio.r4x3,
+          portrait: true,
+        ),
+      ),
+    );
+    expect(tester.getSize(_subject).width, 200);
+    expect(tester.getSize(_subject).height, closeTo(266.7, 1));
+  });
+
+  testWidgets('the picture decodes at the box size, from the caller provider', (
+    tester,
+  ) async {
+    final picture = ReadyPicture(await pictureOf(tester));
+    await tester.pumpWidget(
+      _imageIn(
+        320,
+        StratumImage(
+          image: picture,
+          semanticLabel: _alt,
+          ratio: StratumMediaRatio.r16x9,
+        ),
+      ),
+    );
+
+    final handed = tester.widget<OctoImage>(find.byType(OctoImage)).image;
+    expect(handed, isA<CoverResizeImage>());
+    expect((handed as CoverResizeImage).inner, picture);
+    expect(handed.box, const Size(320, 180));
+  });
+
+  testWidgets('with no picture the box keeps its ratio', (tester) async {
+    await tester.pumpWidget(
+      _imageIn(
+        320,
+        const StratumImage(
+          image: null,
+          semanticLabel: _alt,
+          ratio: StratumMediaRatio.r16x9,
+        ),
+      ),
+    );
+
+    expect(tester.getSize(_subject), const Size(320, 180));
+    expect(find.byType(OctoImage), findsNothing);
+  });
+
+  group('the screen reader node', () {
+    const settle = Duration(milliseconds: 300);
+    SemanticsFinder imageNodes() =>
+        find.semantics.byFlag(SemanticsFlag.isImage);
+
+    Future<Map<String, ImageProvider?>> pictures(WidgetTester tester) async => {
+      'loading': PendingPicture(),
+      'shown': ReadyPicture(await pictureOf(tester)),
+      'missing': null,
+      'failed': const BrokenPicture(),
+    };
+
+    // The alt text, then the placeholder's visible label while one shows.
+    const read = {
+      'loading': _alt,
+      'shown': _alt,
+      'missing': _alt,
+      'failed': '$_alt\nImage unavailable',
+    };
+
+    for (final state in ['loading', 'shown', 'missing', 'failed']) {
+      testWidgets('exactly one image node reads ${read[state]!.split('\n')}, '
+          'with no value and no state, while the picture is $state', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _imageIn(
+            100,
+            StratumImage(
+              image: (await pictures(tester))[state],
+              semanticLabel: _alt,
+            ),
+          ),
+        );
+        await tester.pump(settle);
+
+        expect(imageNodes(), findsOne);
+        final data = imageNodes().evaluate().single.getSemanticsData();
+        expect(data.label, read[state]);
+        expect(data.value, isEmpty);
+        expect(data.hint, isEmpty);
+        expect(data.actions, 0);
+        final flags = data.flagsCollection;
+        expect(flags.isImage, isTrue);
+        expect(flags.isButton, isFalse);
+        expect(flags.isChecked, CheckedState.none);
+        for (final tristate in [
+          flags.isSelected,
+          flags.isEnabled,
+          flags.isToggled,
+          flags.isExpanded,
+          flags.isRequired,
+          flags.isFocused,
+        ]) {
+          expect(tristate, Tristate.none);
+        }
+        expect(find.bySemanticsLabel(read[state]!), findsOneWidget);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('an empty look reads the alt text, then its visible label, and '
+        'a shown picture reads the alt text alone', (tester) async {
+      final handle = tester.ensureSemantics();
+      final shown = ReadyPicture(await pictureOf(tester));
+      for (final (image, expected) in [
+        (null, '$_alt\nAdd a photo'),
+        (shown, _alt),
+      ]) {
+        await tester.pumpWidget(
+          _imageIn(
+            100,
+            StratumImage(
+              image: image,
+              semanticLabel: _alt,
+              label: 'Add a photo',
+            ),
+          ),
+        );
+        await tester.pump(settle);
+
+        expect(imageNodes().evaluate().single.label, expected);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a failed picture reads the alt text, then the given label in '
+        'place of the built-in one', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _imageIn(
+          100,
+          const StratumImage(
+            image: BrokenPicture(),
+            semanticLabel: _alt,
+            label: 'Could not load',
+          ),
+        ),
+      );
+      await tester.pump(settle);
+
+      expect(imageNodes().evaluate().single.label, '$_alt\nCould not load');
+      handle.dispose();
+    });
+
+    for (final language in ['en', 'th']) {
+      testWidgets('a failed picture reads the built-in $language label after '
+          'the alt text', (tester) async {
+        final handle = tester.ensureSemantics();
+        final built = builtInLabelsFor(Locale(language)).imageUnavailableLabel;
+        await tester.pumpWidget(
+          Localizations(
+            locale: Locale(language),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: _imageIn(
+              100,
+              const StratumImage(image: BrokenPicture(), semanticLabel: _alt),
+            ),
+          ),
+        );
+        await tester.pump(settle);
+
+        expect(imageNodes().evaluate().single.label, '$_alt\n$built');
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a picture that loads after a failed one reads the alt text '
+        'alone', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _imageIn(
+          100,
+          const StratumImage(image: BrokenPicture(), semanticLabel: _alt),
+        ),
+      );
+      await tester.pump(settle);
+      expect(imageNodes().evaluate().single.label, read['failed']);
+
+      await tester.pumpWidget(
+        _imageIn(
+          100,
+          StratumImage(
+            image: ReadyPicture(await pictureOf(tester)),
+            semanticLabel: _alt,
+          ),
+        ),
+      );
+      await tester.pump(settle);
+
+      expect(imageNodes().evaluate().single.label, _alt);
+      expect(find.bySemanticsLabel(RegExp('unavailable')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a decorative image adds no image node in any state', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final state in ['loading', 'shown', 'missing', 'failed']) {
+        await tester.pumpWidget(
+          _imageIn(
+            100,
+            StratumImage.decorative(image: (await pictures(tester))[state]),
+          ),
+        );
+        await tester.pump(settle);
+
+        expect(imageNodes(), findsNothing, reason: state);
+        expect(
+          find.bySemanticsLabel(RegExp('unavailable')),
+          findsNothing,
+          reason: state,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a failed picture shows its text on screen, for a named and '
+        'a decorative image alike', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final image in const [
+        StratumImage(image: BrokenPicture(), semanticLabel: _alt),
+        StratumImage.decorative(image: BrokenPicture()),
+      ]) {
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('en'),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: _imageIn(200, image),
+          ),
+        );
+        await tester.pump(settle);
+
+        expect(find.text('Image unavailable'), findsOneWidget);
+      }
+      handle.dispose();
+    });
+  });
+
+  testWidgets('the frame gets every prop the image passes', (tester) async {
+    await tester.pumpWidget(
+      _imageIn(
+        100,
+        const StratumImage(
+          image: null,
+          semanticLabel: _alt,
+          thumbHash: 'abc',
+          ratio: StratumMediaRatio.golden,
+          portrait: true,
+          loadingLook: StratumMediaLoadingLook.skeleton,
+          loading: true,
+          customStyle: StratumMediaStyle(gap: 2),
+        ),
+      ),
+    );
+
+    final frame = tester.widget<MediaFrame>(find.byType(MediaFrame));
+    expect(frame.thumbHash, 'abc');
+    expect(frame.ratio, StratumMediaRatio.golden);
+    expect(frame.portrait, isTrue);
+    expect(frame.loadingLook, StratumMediaLoadingLook.skeleton);
+    expect(frame.loading, isTrue);
+    expect(frame.customStyle, const StratumMediaStyle(gap: 2));
+    expect(frame.emptyLook, isNotNull);
+    expect(frame.failedLook, isNotNull);
+  });
+
+  group('the close button', () {
+    Widget host(
+      StratumImage image, {
+      Locale locale = const Locale('en'),
+      TextDirection direction = TextDirection.ltr,
+    }) => Localizations(
+      locale: locale,
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: WidgetsApp.defaultActions,
+          child: FocusScope(
+            autofocus: true,
+            child: themedHost(
+              SizedBox(width: 200, child: image),
+              textDirection: direction,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Finder button() => find.byType(StratumIconButton);
+
+    /// The painted square of the button, which stays smaller than its
+    /// tap target.
+    Finder drawn() => find
+        .descendant(of: button(), matching: find.byType(DecoratedBox))
+        .first;
+
+    StratumImage removable({
+      ImageProvider? image,
+      VoidCallback? onRemove,
+      String? removeLabel,
+      bool decorative = false,
+      bool loading = false,
+      StratumMediaStyle? customStyle,
+    }) => decorative
+        ? StratumImage.decorative(
+            image: image,
+            onRemove: onRemove,
+            removeLabel: removeLabel,
+            loading: loading,
+          )
+        : StratumImage(
+            image: image,
+            semanticLabel: _alt,
+            onRemove: onRemove,
+            removeLabel: removeLabel,
+            loading: loading,
+            customStyle: customStyle,
+          );
+
+    testWidgets('no remove action shows no close button', (tester) async {
+      await tester.pumpWidget(host(removable()));
+
+      expect(button(), findsNothing);
+    });
+
+    testWidgets('a remove action shows one 24 px close button drawing the X '
+        'glyph, 12 px in from the top-end corner on touch', (tester) async {
+      await tester.pumpWidget(host(removable(onRemove: () {})));
+
+      expect(button(), findsOne);
+      expect(find.byIcon(StratumIcons.x), findsOne);
+      expect(tester.getSize(drawn()), const Size.square(24));
+      final box = tester.getRect(_subject);
+      final rect = tester.getRect(drawn());
+      expect(box.right - rect.right, 12);
+      expect(rect.top - box.top, 12);
+    });
+
+    testWidgets('under right-to-left text it sits top-left and its glyph '
+        'does not mirror', (tester) async {
+      await tester.pumpWidget(
+        host(removable(onRemove: () {}), direction: TextDirection.rtl),
+      );
+
+      final box = tester.getRect(_subject);
+      final rect = tester.getRect(drawn());
+      expect(rect.left - box.left, 12);
+      expect(rect.top - box.top, 12);
+      expect(
+        tester
+            .widget<Icon>(find.byIcon(StratumIcons.x))
+            .icon
+            ?.matchTextDirection,
+        isFalse,
+      );
+      expect(
+        find.descendant(of: button(), matching: find.byType(Transform)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a forced-mode image draws its close button in that mode '
+        'over the ambient one', (tester) async {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: 200,
+                child: StratumImage(
+                  image: null,
+                  semanticLabel: _alt,
+                  onRemove: () {},
+                  themeMode: ThemeMode.dark,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final dark = defaultThemeSet.dark!;
+      final light = defaultThemeSet.light;
+      final fills = [
+        for (final box in tester.widgetList<DecoratedBox>(
+          find.descendant(of: button(), matching: find.byType(DecoratedBox)),
+        ))
+          if (box.decoration case StyleDecoration(:final color?)) color,
+      ];
+      expect(fills.single, isSameColorAs(dark.color.button.shaded.normal));
+      expect(
+        dark.color.button.shaded.normal,
+        isNot(isSameColorAs(light.color.button.shaded.normal)),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(StratumIcons.x)).color,
+        isSameColorAs(dark.color.icon.defaults.primaryOnColor),
+      );
+    });
+
+    testWidgets('a closeButton style replaces the fill and the glyph color '
+        'and keeps the rest of the default look', (tester) async {
+      const fill = Color(0xFF123456);
+      const glyph = Color(0xFFFEDCBA);
+      await tester.pumpWidget(
+        host(
+          removable(
+            onRemove: () {},
+            customStyle: const StratumMediaStyle(
+              closeButton: StratumIconButtonCustomStyle(
+                background: fill,
+                foreground: glyph,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final fills = [
+        for (final box in tester.widgetList<DecoratedBox>(
+          find.descendant(of: button(), matching: find.byType(DecoratedBox)),
+        ))
+          if (box.decoration case StyleDecoration(:final color?)) color,
+      ];
+      expect(fills.single, isSameColorAs(fill));
+      expect(tester.widget<Icon>(find.byIcon(StratumIcons.x)).color, glyph);
+      expect(tester.getSize(drawn()), const Size.square(24));
+      expect(tester.widget<Icon>(find.byIcon(StratumIcons.x)).size, 16);
+    });
+
+    testWidgets('a tap calls the remove action once', (tester) async {
+      var removals = 0;
+      await tester.pumpWidget(host(removable(onRemove: () => removals++)));
+
+      await tester.tap(button());
+
+      expect(removals, 1);
+    });
+
+    for (final (name, key) in [
+      ('Enter', LogicalKeyboardKey.enter),
+      ('Space', LogicalKeyboardKey.space),
+    ]) {
+      testWidgets('$name on the focused close button calls the remove '
+          'action once', (tester) async {
+        var removals = 0;
+        await tester.pumpWidget(host(removable(onRemove: () => removals++)));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+
+        expect(removals, 1);
+      });
+    }
+
+    for (final (name, picture) in [
+      ('busy with no picture', 'none'),
+      ('busy over a picture that failed', 'failed'),
+      ('busy over a shown picture', 'shown'),
+    ]) {
+      testWidgets('a tap still calls the remove action once while the box '
+          'is $name', (tester) async {
+        var removals = 0;
+        ImageProvider? image;
+        if (picture == 'failed') image = const BrokenPicture();
+        if (picture == 'shown') image = ReadyPicture(await pictureOf(tester));
+        await tester.pumpWidget(
+          host(
+            removable(image: image, loading: true, onRemove: () => removals++),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await tester.tap(button());
+
+        expect(removals, 1);
+      });
+    }
+
+    testWidgets('it paints last, above a failed picture', (tester) async {
+      await tester.pumpWidget(
+        host(removable(image: const BrokenPicture(), onRemove: () {})),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final frame = tester.widget<StackLayout>(
+        find
+            .descendant(
+              of: find.byType(MediaFrame),
+              matching: find.byType(StackLayout),
+            )
+            .first,
+      );
+      final last = frame.children.last;
+      expect(last, isA<PositionedDirectional>());
+      expect(
+        find.descendant(
+          of: find.byWidget(last),
+          matching: find.byType(StratumIconButton),
+        ),
+        findsOne,
+      );
+    });
+
+    for (final (locale, name) in [
+      (const Locale('en'), 'Remove photo'),
+      (const Locale('th'), 'ลบรูปภาพ'),
+    ]) {
+      testWidgets('a screen reader reads the built-in "$name" as a button '
+          'under ${locale.languageCode}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          host(removable(onRemove: () {}), locale: locale),
+        );
+
+        final node = tester.getSemantics(find.bySemanticsLabel(name));
+        expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a screen reader reads the given remove label as a button', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(removable(onRemove: () {}, removeLabel: 'Remove cover')),
+      );
+
+      final node = tester.getSemantics(find.bySemanticsLabel('Remove cover'));
+      expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+      expect(find.bySemanticsLabel('Remove photo'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('it is the one Tab stop of the image', (tester) async {
+      await tester.pumpWidget(host(removable(onRemove: () {})));
+      final scope = FocusScope.of(tester.element(button()));
+
+      expect(
+        scope.traversalDescendants.where((node) => node.canRequestFocus),
+        hasLength(1),
+      );
+      scope.nextFocus();
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<StratumIconButton>(),
+        isNotNull,
+      );
+    });
+
+    testWidgets('its button node is a child of the image node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(removable(onRemove: () {})));
+
+      final imageNode = find.semantics
+          .byFlag(SemanticsFlag.isImage)
+          .evaluate()
+          .single;
+      final buttonNode = find.semantics
+          .byLabel('Remove photo')
+          .evaluate()
+          .single;
+      expect(_ancestorsOf(buttonNode), contains(imageNode));
+      handle.dispose();
+    });
+
+    testWidgets('a decorative image keeps the button node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(removable(decorative: true, onRemove: () {})),
+      );
+
+      expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
+      expect(find.semantics.byLabel('Remove photo'), findsOne);
+      handle.dispose();
+    });
+
+    testWidgets('the drawn size stays 24 px while the tap target meets each '
+        'platform minimum', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(host(removable(onRemove: () {})));
+
+      expect(tester.getSize(drawn()), const Size.square(24));
+      expect(tester.getSize(button()).shortestSide, greaterThanOrEqualTo(44));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('it draws a 16 px glyph in the on-color icon color, 4 px '
+        'in from a full-radius square', (tester) async {
+      await tester.pumpWidget(host(removable(onRemove: () {})));
+
+      final glyph = tester.widget<Icon>(find.byIcon(StratumIcons.x));
+      expect(glyph.size, 16);
+      expect(glyph.color, fakeTheme.color.icon.defaults.primaryOnColor);
+      final inset =
+          tester.getTopLeft(find.byIcon(StratumIcons.x)) -
+          tester.getTopLeft(drawn());
+      expect(inset, const Offset(4, 4));
+      final style = tester
+          .widget<ContainerLayout>(
+            find.descendant(
+              of: button(),
+              matching: find.byType(ContainerLayout),
+            ),
+          )
+          .style!;
+      final full = StratumTheme.of(tester.element(button())).radius.full;
+      expect(style.borderRadius, BorderRadius.circular(full));
+      expect(style.padding, const EdgeInsets.all(4));
+    });
+
+    testWidgets('on android a closeButton style with a larger side keeps the '
+        'drawn square 12 px in from the corner and the target inside the '
+        'box', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        host(
+          removable(
+            onRemove: () {},
+            customStyle: const StratumMediaStyle(
+              closeButton: StratumIconButtonCustomStyle(side: 40),
+            ),
+          ),
+        ),
+      );
+
+      final box = tester.getRect(_subject);
+      final rect = tester.getRect(drawn());
+      final area = tester.getRect(button());
+      expect(rect.size, const Size.square(40));
+      expect(box.right - rect.right, 12);
+      expect(rect.top - box.top, 12);
+      expect(area.right, lessThanOrEqualTo(box.right));
+      expect(area.top, greaterThanOrEqualTo(box.top));
+    });
+
+    for (final (platform, target, inset) in [
+      (TargetPlatform.android, 48.0, 12.0),
+      (TargetPlatform.iOS, 44.0, 12.0),
+      (TargetPlatform.fuchsia, 48.0, 12.0),
+      (TargetPlatform.macOS, 24.0, 8.0),
+      (TargetPlatform.windows, 24.0, 8.0),
+      (TargetPlatform.linux, 24.0, 8.0),
+    ]) {
+      testWidgets('on ${platform.name} the target is $target px and the '
+          'drawn square sits $inset px in from the corner', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(host(removable(onRemove: () {})));
+
+        expect(tester.getSize(button()), Size.square(target));
+        final box = tester.getRect(_subject);
+        final rect = tester.getRect(drawn());
+        expect(rect.size, const Size.square(24));
+        expect(box.right - rect.right, inset);
+        expect(rect.top - box.top, inset);
+      });
+
+      testWidgets('on ${platform.name} a tap at each corner of the whole '
+          'target calls the remove action and the target lies inside the '
+          'box', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        var removals = 0;
+        await tester.pumpWidget(host(removable(onRemove: () => removals++)));
+
+        final box = tester.getRect(_subject);
+        final area = tester.getRect(button());
+        expect(box.contains(area.topLeft), isTrue);
+        expect(box.contains(area.bottomRight - const Offset(1, 1)), isTrue);
+        expect(area.right, lessThanOrEqualTo(box.right));
+        expect(area.top, greaterThanOrEqualTo(box.top));
+        for (final corner in [
+          area.topLeft + const Offset(1, 1),
+          area.topRight + const Offset(-1, 1),
+          area.bottomLeft + const Offset(1, -1),
+          area.bottomRight + const Offset(-1, -1),
+        ]) {
+          await tester.tapAt(corner);
+        }
+
+        expect(removals, 4);
+      });
+    }
+
+    for (final withAction in [false, true]) {
+      testWidgets(
+        'a tight parent fills the box ${withAction ? 'with' : 'without'}'
+        ' a remove action',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 100,
+                height: 100,
+                child: StratumImage(
+                  image: null,
+                  semanticLabel: _alt,
+                  ratio: StratumMediaRatio.r16x9,
+                  onRemove: withAction ? () {} : null,
+                ),
+              ),
+            ),
+          );
+
+          final surface = find
+              .descendant(of: _subject, matching: find.byType(DecoratedBox))
+              .first;
+          expect(tester.getSize(surface), const Size(100, 100));
+        },
+      );
+    }
+
+    testWidgets('a remove action arriving later keeps the picture state', (
+      tester,
+    ) async {
+      final picture = ReadyPicture(await pictureOf(tester));
+      await tester.pumpWidget(host(removable(image: picture)));
+      final before = tester.state(find.byType(CoverPicture));
+
+      await tester.pumpWidget(host(removable(image: picture, onRemove: () {})));
+
+      expect(tester.state(find.byType(CoverPicture)), same(before));
+    });
+  });
+
+  group('the empty and failed looks', () {
+    const cover = 'Add a cover';
+    const sampleHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
+
+    Finder icon() => find.byIcon(StratumIcons.imageFill);
+    Finder preview() => find.byWidgetPredicate(
+      (widget) => widget is Image && widget.image is ThumbHashImage,
+    );
+
+    Widget host(
+      StratumImage image, {
+      double width = 200,
+      double textScale = 1,
+      TextHeightBehavior? heightBehavior,
+      Locale locale = const Locale('en'),
+    }) => Localizations(
+      locale: locale,
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: DefaultTextHeightBehavior(
+          textHeightBehavior: heightBehavior ?? const TextHeightBehavior(),
+          child: themedHost(SizedBox(width: width, child: image)),
+        ),
+      ),
+    );
+
+    testWidgets('no picture shows the icon above the label', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+
+      expect(icon(), findsOneWidget);
+      expect(find.text(cover), findsOneWidget);
+      expect(
+        tester.getBottomLeft(icon()).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text(cover)).dy),
+      );
+      expect(
+        tester.getCenter(icon()).dx,
+        tester.getCenter(find.text(cover)).dx,
+      );
+    });
+
+    testWidgets('no picture and no label shows the icon alone', (tester) async {
+      await tester.pumpWidget(
+        host(const StratumImage(image: null, semanticLabel: _alt)),
+      );
+
+      expect(icon(), findsOneWidget);
+      expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('a failed picture shows the icon above the label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: BrokenPicture(),
+            semanticLabel: _alt,
+            label: cover,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(icon(), findsOneWidget);
+      expect(find.text(cover), findsOneWidget);
+      expect(find.text('Image unavailable'), findsNothing);
+    });
+
+    for (final (locale, text) in [
+      (const Locale('en'), 'Image unavailable'),
+      (const Locale('th'), 'แสดงรูปภาพไม่ได้'),
+    ]) {
+      testWidgets('a failed picture with no label reads the built-in string '
+          'under ${locale.languageCode}', (tester) async {
+        await tester.pumpWidget(
+          host(
+            const StratumImage(
+              image: BrokenPicture(),
+              semanticLabel: _alt,
+              ratio: StratumMediaRatio.r2x1,
+            ),
+            locale: locale,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(icon(), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('a failed picture after a ThumbHash preview drops the '
+        'preview', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: BrokenPicture(),
+            semanticLabel: _alt,
+            thumbHash: sampleHash,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+      expect(preview(), findsOneWidget);
+
+      await tester.pumpAndSettle();
+
+      expect(preview(), findsNothing);
+      expect(icon(), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+    });
+
+    testWidgets('showIcon false hides the icon and keeps the label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            showIcon: false,
+          ),
+        ),
+      );
+
+      expect(icon(), findsNothing);
+      expect(find.text(cover), findsOneWidget);
+    });
+
+    testWidgets('the empty look hides while loading holds', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            loading: true,
+          ),
+        ),
+      );
+
+      expect(icon(), findsNothing);
+      expect(find.text(cover), findsNothing);
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+    });
+
+    testWidgets('at twice the text scale the label wraps and the icon hides '
+        'with no overflow', (tester) async {
+      const long = 'Add a cover for this album';
+      Future<Size> labelAt(double scale, String text) async {
+        await tester.pumpWidget(
+          host(
+            StratumImage(
+              image: null,
+              semanticLabel: _alt,
+              label: text,
+              ratio: StratumMediaRatio.r2x1,
+            ),
+            textScale: scale,
+          ),
+        );
+        return tester.getSize(find.text(text));
+      }
+
+      final oneLine = await labelAt(2, 'Add');
+      expect(icon(), findsOneWidget);
+
+      final wrapped = await labelAt(2, long);
+
+      expect(wrapped.height, greaterThan(oneLine.height));
+      expect(icon(), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject), const Size(200, 100));
+    });
+
+    testWidgets('a box smaller than its label clips it without an overflow '
+        'error', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(image: null, semanticLabel: _alt, label: cover),
+          width: 40,
+        ),
+      );
+
+      expect(icon(), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject), const Size(40, 40));
+    });
+
+    testWidgets('the icon shows when the drawn column fits the box, whatever '
+        'the ambient text height behavior', (tester) async {
+      const tight = TextHeightBehavior(
+        applyHeightToFirstAscent: false,
+        applyHeightToLastDescent: false,
+      );
+      StratumImage image() =>
+          const StratumImage(image: null, semanticLabel: _alt, label: 'Add');
+      await tester.pumpWidget(host(image(), heightBehavior: tight));
+      final drawn = tester.getSize(find.text('Add')).height;
+      final iconSize = tester.getSize(icon()).height;
+      const gap = 4.0;
+
+      await tester.pumpWidget(
+        host(
+          image(),
+          width: iconSize + gap + drawn + 0.5,
+          heightBehavior: tight,
+        ),
+      );
+
+      expect(icon(), findsOneWidget);
+    });
+
+    testWidgets('a label taller than the box starts at the box top', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(image: null, semanticLabel: _alt, label: cover),
+          width: 40,
+        ),
+      );
+
+      expect(
+        tester.getTopLeft(find.text(cover)).dy,
+        tester.getTopLeft(_subject).dy,
+      );
+    });
+
+    testWidgets('an empty label on a failed picture reads the built-in '
+        'string', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: BrokenPicture(),
+            semanticLabel: _alt,
+            label: '',
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(icon(), findsOneWidget);
+    });
+
+    testWidgets('the custom style sets the icon size and color, the gap, and '
+        'the label style', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            ratio: StratumMediaRatio.r2x1,
+            customStyle: StratumMediaStyle(
+              iconSize: 20,
+              gap: 10,
+              iconColor: Color(0xFFFF0000),
+              labelStyle: TextStyle(color: Color(0xFF0000FF)),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(icon()), const Size(20, 20));
+      expect(tester.widget<Icon>(icon()).color, const Color(0xFFFF0000));
+      expect(
+        tester.getTopLeft(find.text(cover)).dy -
+            tester.getBottomLeft(icon()).dy,
+        10,
+      );
+      expect(
+        tester.widget<Text>(find.text(cover)).style?.color,
+        const Color(0xFF0000FF),
+      );
+    });
+  });
+}
+
+/// The ancestors of [node], nearest first.
+List<SemanticsNode> _ancestorsOf(SemanticsNode node) => [
+  for (var up = node.parent; up != null; up = up.parent) up,
+];

@@ -380,6 +380,45 @@ void main() {
     }
   });
 
+  test('contrast in every theme: the icon button glyph holds the non-text '
+      'contrast on each style fill in light and dark', () {
+    for (final colorSet in [config.color.light, config.color.dark]) {
+      final background = colorSet['background.default.normal']!;
+      Color over(String fill, Color under) =>
+          Color.alphaBlend(colorSet[fill]!, under);
+      final pairs = {
+        'filled brand': (
+          'icon.default.primary-on-color',
+          over('button.primary.normal', background),
+        ),
+        'outline': (
+          'icon.default.primary',
+          over('background.control.input', background),
+        ),
+        'ghost': ('icon.default.primary', background),
+        'shaded': (
+          'icon.default.primary',
+          over('button.shaded.normal', background),
+        ),
+        'filled': (
+          'icon.default.primary-inverse',
+          over('button.filled.normal', background),
+        ),
+        'destructive': (
+          'icon.color.negative-on-color',
+          over('button.destructive.normal', background),
+        ),
+      };
+      for (final MapEntry(key: style, value: (glyph, fill)) in pairs.entries) {
+        expect(
+          _contrast(Color.alphaBlend(colorSet[glyph]!, fill), fill),
+          greaterThanOrEqualTo(3),
+          reason: style,
+        );
+      }
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
@@ -573,6 +612,13 @@ void main() {
       'spinner.pie-segment',
       'spinner.glyph',
       'spinner.label-gap',
+      'icon-button.side',
+      'icon-button.glyph-side',
+      'icon-button.padding',
+      'icon-button.radius',
+      'media.icon-size',
+      'media.gap',
+      'media.close-inset',
       'progress-bar.thickness',
       'progress-bar.radius',
       ..._chipLadders.keys,
@@ -590,6 +636,9 @@ void main() {
       'large-shortcut.option-min-width',
       'large-shortcut.command-min-width',
     ]);
+    expect(config.ladders['media.icon-size'], {WidgetSize.medium: 32});
+    expect(config.ladders['media.gap'], {WidgetSize.medium: 4});
+    expect(config.ladders['media.close-inset'], {WidgetSize.medium: 8});
     expect(config.ladders['caret.side'], {
       WidgetSize.extraTiny: 8,
       WidgetSize.tiny: 10,
@@ -626,6 +675,23 @@ void main() {
     for (final MapEntry(:key, :value) in spinnerLadders.entries) {
       expect(config.ladders[key], {
         for (final (index, step) in spinnerSteps.indexed) step: value[index],
+      }, reason: key);
+    }
+    const iconButtonSteps = [
+      WidgetSize.small,
+      WidgetSize.medium,
+      WidgetSize.large,
+      WidgetSize.extraHuge,
+    ];
+    const iconButtonLadders = {
+      'icon-button.side': [32.0, 40.0, 48.0, 56.0],
+      'icon-button.glyph-side': [16.0, 20.0, 24.0, 28.0],
+      'icon-button.padding': [8.0, 10.0, 12.0, 14.0],
+      'icon-button.radius': [8.0, 10.0, 10.0, 10.0],
+    };
+    for (final MapEntry(:key, :value) in iconButtonLadders.entries) {
+      expect(config.ladders[key], {
+        for (final (index, step) in iconButtonSteps.indexed) step: value[index],
       }, reason: key);
     }
     expect(config.fontLadders.keys, ['text-skeleton.row-height']);

@@ -260,6 +260,36 @@ abstract class StratumLabels {
   /// **'Press {key} to reach it'**
   String noticeShortcutHint(String key);
 
+  /// Remove photo label: the image's close button name when the caller passes none.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhotoLabel;
+
+  /// Remove video label: the video's close button name when the caller passes none.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove video'**
+  String get removeVideoLabel;
+
+  /// Image unavailable: the failed image's text when the caller passes no label.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get imageUnavailableLabel;
+
+  /// Video unavailable: the failed video's text when the caller passes no label.
+  ///
+  /// In en, this message translates to:
+  /// **'Video unavailable'**
+  String get videoUnavailableLabel;
+
+  /// Video label prefix: the word a screen reader reads before the video's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get videoKindLabel;
+
   /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
   ///
   /// In en, this message translates to:

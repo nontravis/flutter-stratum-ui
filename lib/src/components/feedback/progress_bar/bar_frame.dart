@@ -38,7 +38,8 @@ const double _stillBandShare = 304 / 560;
 /// the track while `context.reducesMotion` is true or [holdStill] is true,
 /// with no ticker. A null [value] with a [cycle] draws the package's own
 /// indeterminate segments instead, moved by [cycle] from 0.0 to 1.0, so the
-/// caller sets the length of one cycle.
+/// caller sets the length of one cycle. A [trackColor] replaces the
+/// `progress` track.
 ///
 /// The radius, stop dot, and track gap are passed explicitly, so no Material
 /// `Theme` or `ProgressIndicatorTheme` above it changes the look, and the
@@ -50,6 +51,7 @@ Widget linearBarFill({
   required StratumTheme theme,
   required WidgetSize size,
   required Color color,
+  Color? trackColor,
   double? value,
   Widget? overlay,
   Animation<double>? cycle,
@@ -57,7 +59,7 @@ Widget linearBarFill({
 }) {
   final still = value == null && (context.reducesMotion || holdStill);
   final thickness = theme.component.progressBar.thickness(size);
-  final track = theme.color.background.control.progress;
+  final track = trackColor ?? theme.color.background.control.progress;
   final indicator = ExcludeSemantics(
     child: value == null && cycle != null && !still
         ? SizedBox(
