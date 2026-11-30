@@ -33,6 +33,9 @@ class PendingPicture extends ImageProvider<PendingPicture> {
   /// Ends the load with [image].
   void arrive(ui.Image image) => _completer.complete(ImageInfo(image: image));
 
+  /// Ends the load with an error.
+  void fail() => _completer.completeError(StateError('no picture'));
+
   @override
   Future<PendingPicture> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture<PendingPicture>(this);

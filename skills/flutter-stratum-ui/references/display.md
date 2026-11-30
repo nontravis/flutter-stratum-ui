@@ -137,6 +137,7 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
   missing, or fails; the node carries no value and no state. While the empty or failed look shows, the same node reads
   the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
+  Beside a `placeholder` the node's name is the alt text with no look label after it.
 - **`StratumImage.decorative`** — the same parameters minus `semanticLabel`, for a picture beside text that already says
   what it shows: it adds no image node, and screen readers skip it. An empty `semanticLabel` reads the same way, as an
   empty HTML `alt` does. Give every other picture alt text.
@@ -155,24 +156,29 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`label`** — the text under the placeholder icon. With no picture it shows the icon above `label`, or the icon alone
   when `label` is null. When the picture fails, the icon shows above `label`, else above the built-in "Image
   unavailable" (English or Thai). `label` wins over the built-in string. The label wraps at any text scale; the icon
-  hides once icon, gap, and label together are taller than the box, and the box keeps its ratio's size.
+  hides once icon, gap, and label together are taller than the box, and the box keeps its ratio's size. Beside a
+  `placeholder` it shows nothing.
 - **`showIcon`** — true by default; false hides the placeholder icon, empty or failed. While `loading` holds with no
-  picture, the icon and the label hide behind the loading look.
+  picture, the icon and the label hide behind the loading look. Beside a `placeholder` it does nothing.
+- **`placeholder`** — any widget, such as initials; it stands in while no picture shows: empty, waiting with no
+  decodable ThumbHash under `spinner`, and failed. `label` and `showIcon` then do nothing. It adds no semantics node
+  and takes no focus or tap.
 - **`thumbHash`** — the base64 ThumbHash your server returns beside the picture's address; the package never encodes
   one. While the picture loads, with `loadingLook` `spinner`, the box shows the blurred preview the hash holds and no
-  spinner. Null, empty, or a hash that does not decode shows the plain surface with the medium spinner. One hash decodes
-  once and is cached by its content, so list rows stay cheap.
-- **`loadingLook`** — a `StratumMediaLoadingLook`, `spinner` by default: the preview above, else the plain surface with
-  a centered, not colored, medium indeterminate spinner. `skeleton` fills the box with one shimmer and ignores the hash.
-  Inside an enabled skeleton mode the whole box is one skeleton shape on the mode's shared shimmer. Reduced motion stops
-  the spinner on a still arc and the shimmer on its base color.
-- **`loading`** — true with no picture (`image` null) shows the loading look too. Over a shown picture, such as one
-  your app uploads, it keeps the picture and blurs it, with no spinner in either `loadingLook`; the close button and any
-  child stay sharp, and clearing the flag shows the picture sharp again. Over a failed picture the failed look stays
-  with the medium spinner centered on it. Nothing blurs while `loading` is false. A screen reader reads the alt text
-  alone while the picture loads or shows, or the flag is set over a shown picture; the spinner, the skeleton, and the preview add no node and make no
-  announcement. Each busy Image pays for one blur layer, so put many of them in a lazy list (`ListView.builder` or
-  `GridView.builder`), never a plain `Column` of every row.
+  spinner. With a `placeholder` and no hash, or one that does not decode, the placeholder shows instead, with no
+  spinner. Without a `placeholder`, null, empty, or a hash that does not decode shows the plain surface with the
+  medium spinner. One hash decodes once and is cached by its content, so list rows stay cheap.
+- **`loadingLook`** — a `StratumMediaLoadingLook`, `spinner` by default: the preview above, else the `placeholder`, else
+  the plain surface with a centered, not colored, medium indeterminate spinner. `skeleton` fills the box with one
+  shimmer and ignores the hash. Inside an enabled skeleton mode the whole box is one skeleton shape on the mode's shared
+  shimmer. Reduced motion stops the spinner on a still arc and the shimmer on its base color.
+- **`loading`** — true with no picture (`image` null) shows the loading look too. Over a shown picture, such as one your
+  app uploads, it keeps the picture and blurs it, with no spinner in either `loadingLook`; the close button and any
+  child stay sharp, and clearing the flag shows the picture sharp again. Over a failed picture the failed look, or the
+  `placeholder`, stays with the medium spinner centered on it. Nothing blurs while `loading` is false. A screen reader
+  reads the alt text alone while the picture loads or shows, or the flag is set over a shown picture; the spinner, the
+  skeleton, and the preview add no node and make no announcement. Each busy Image pays for one blur layer, so put many
+  of them in a lazy list (`ListView.builder` or `GridView.builder`), never a plain `Column` of every row.
 - **`StratumMediaLoadingLook`** — `spinner` (the default) or `skeleton`, for `loadingLook`.
 - **`onRemove`** — a `VoidCallback`; set, the box shows one small shaded close button with the X glyph, 24 px drawn,
   12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs

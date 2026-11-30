@@ -24,6 +24,7 @@ Widget _frameOf({
   bool loading = false,
   Widget? emptyLook,
   Widget? failedLook,
+  Widget? placeholder,
   Widget? child,
   Widget? closeButton,
   double? closeButtonSide,
@@ -37,6 +38,7 @@ Widget _frameOf({
   loading: loading,
   emptyLook: emptyLook,
   failedLook: failedLook,
+  placeholder: placeholder,
   closeButton: closeButton,
   closeButtonSide: closeButtonSide,
   customStyle: customStyle,
@@ -383,6 +385,55 @@ void main() {
       expect(pictureOpacity(tester), 1);
     });
 
+    testWidgets('a caller placeholder stays under a late picture only while it '
+        'crossfades in', (tester) async {
+      const standIn = Key('stand-in');
+      final picture = PendingPicture();
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: picture,
+            placeholder: const SizedBox(key: standIn),
+          ),
+        ),
+      );
+      picture.arrive(await pictureOf(tester));
+      await tester.pump();
+
+      await tester.pump(fade ~/ 2);
+      expect(find.byKey(standIn), findsOneWidget);
+      expect(find.byType(RawImage), findsOneWidget);
+
+      await tester.pump(fade - fade ~/ 2);
+      await tester.pump(frame);
+      expect(find.byKey(standIn), findsNothing);
+      expect(pictureOpacity(tester), 1);
+    });
+
+    testWidgets('under disableAnimations a late picture replaces the caller '
+        'placeholder in one frame', (tester) async {
+      const standIn = Key('stand-in');
+      final picture = PendingPicture();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _inWidth(
+            100,
+            _frameOf(
+              picture: picture,
+              placeholder: const SizedBox(key: standIn),
+            ),
+          ),
+        ),
+      );
+      picture.arrive(await pictureOf(tester));
+      await tester.pump();
+
+      expect(find.byKey(standIn), findsNothing);
+      expect(pictureOpacity(tester), 1);
+    });
+
     testWidgets('with the platform asking for reduced motion the picture is '
         'opaque and the placeholder gone after one pump', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -578,6 +629,29 @@ void main() {
       expect(find.byKey(const Key('marker')), findsNothing);
     });
 
+    testWidgets('a new picture after a failed one shows the placeholder while '
+        'it loads', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(picture: const BrokenPicture(), placeholder: _marker),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('marker')), findsOneWidget);
+
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(picture: PendingPicture(), placeholder: _marker),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('marker')), findsOneWidget);
+      expect(_spinner, findsNothing);
+    });
+
     testWidgets('a picture whose key cannot be made shows the failed look', (
       tester,
     ) async {
@@ -601,6 +675,47 @@ void main() {
       expect(find.byType(OctoImage), findsNothing);
     });
 
+    testWidgets('with a placeholder and no picture the placeholder fills the '
+        'box', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          320,
+          _frameOf(
+            ratio: StratumMediaRatio.r16x9,
+            placeholder: const SizedBox(key: Key('stand-in')),
+            emptyLook: const Text('empty'),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byKey(const Key('stand-in'))),
+        const Size(320, 180),
+      );
+      expect(find.text('empty'), findsNothing);
+    });
+
+    testWidgets('an oversized placeholder keeps the box size with no '
+        'overflow', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          320,
+          _frameOf(
+            ratio: StratumMediaRatio.r16x9,
+            placeholder: const SizedBox(
+              key: Key('stand-in'),
+              width: 1000,
+              height: 1000,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('stand-in')), findsOneWidget);
+      expect(tester.getSize(_frame), const Size(320, 180));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('when the picture fails the failed look shows', (tester) async {
       await tester.pumpWidget(
         _inWidth(
@@ -616,6 +731,30 @@ void main() {
 
       expect(find.byKey(const Key('marker')), findsOneWidget);
       expect(_spinner, findsNothing);
+      expect(_preview, findsNothing);
+    });
+
+    testWidgets('a failed picture shows the placeholder and drops the hash '
+        'preview', (tester) async {
+      await _decodeHash(tester, _hash);
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: const BrokenPicture(),
+            thumbHash: _hash,
+            placeholder: const SizedBox(key: Key('stand-in')),
+            failedLook: const Text('failed'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.byKey(const Key('stand-in')).evaluate().isNotEmpty,
+      );
+
+      expect(find.byKey(const Key('stand-in')), findsOneWidget);
+      expect(find.text('failed'), findsNothing);
       expect(_preview, findsNothing);
     });
 
@@ -850,6 +989,83 @@ void main() {
       }
     });
 
+    testWidgets('with a placeholder and no hash the placeholder shows and no '
+        'spinner', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(picture: PendingPicture(), placeholder: _marker),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('marker')), findsOneWidget);
+      expect(_spinner, findsNothing);
+    });
+
+    testWidgets('with a placeholder and an undecodable hash the placeholder '
+        'shows and no spinner', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: PendingPicture(),
+            thumbHash: _undecodableHash,
+            placeholder: _marker,
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.byKey(const Key('marker')).evaluate().isNotEmpty,
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('marker')), findsOneWidget);
+      expect(_spinner, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'with a placeholder and a valid hash the preview shows, not the '
+      'placeholder',
+      (tester) async {
+        await _decodeHash(tester, _hash);
+        await tester.pumpWidget(
+          _inWidth(
+            100,
+            _frameOf(
+              picture: PendingPicture(),
+              thumbHash: _hash,
+              placeholder: _marker,
+            ),
+          ),
+        );
+
+        expect(_preview, findsOneWidget);
+        expect(tester.getSize(_preview), tester.getSize(_frame));
+        expect(find.byKey(const Key('marker')), findsNothing);
+        expect(_spinner, findsNothing);
+      },
+    );
+
+    testWidgets('with a placeholder the skeleton look shows one shimmer, not '
+        'the placeholder', (tester) async {
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: PendingPicture(),
+            loadingLook: StratumMediaLoadingLook.skeleton,
+            placeholder: _marker,
+          ),
+        ),
+      );
+
+      expect(find.byType(SkeletonShape), findsOneWidget);
+      expect(find.byKey(const Key('marker')), findsNothing);
+    });
+
     testWidgets('a rebuild with the same hash decodes it no second time', (
       tester,
     ) async {
@@ -939,6 +1155,29 @@ void main() {
         expect(find.byType(OctoImage), findsNothing);
         expect(_spinner, findsNothing);
         expect(_preview, findsNothing);
+      });
+    }
+
+    for (final pending in [false, true]) {
+      testWidgets('inside a skeleton mode a box with a placeholder is one '
+          'skeleton shape ${pending ? 'with a pending picture' : 'with no '
+                    'picture'}', (tester) async {
+        await tester.pumpWidget(
+          _inWidth(
+            100,
+            SkeletonModeScope(
+              child: Skeletonizer(
+                child: _frameOf(
+                  picture: pending ? PendingPicture() : null,
+                  placeholder: _marker,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(SkeletonShape), findsOneWidget);
+        expect(find.byKey(const Key('marker')), findsNothing);
       });
     }
 
@@ -1257,6 +1496,47 @@ void main() {
       expect(blur(), findsNothing);
       expect(tester.getCenter(_spinner), tester.getCenter(_frame));
     });
+
+    for (final state in ['shown', 'still loading', 'no picture', 'failed']) {
+      testWidgets('the busy flag beside a placeholder: $state', (tester) async {
+        const standIn = Key('stand-in');
+        ImageProvider? picture;
+        if (state == 'shown') picture = ReadyPicture(await pictureOf(tester));
+        if (state == 'still loading') picture = PendingPicture();
+        if (state == 'failed') picture = const BrokenPicture();
+        await tester.pumpWidget(
+          _inWidth(
+            100,
+            _frameOf(
+              picture: picture,
+              loading: true,
+              placeholder: const SizedBox(key: standIn),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        if (state == 'shown') {
+          expect(blur(), findsOneWidget);
+          expect(_spinner, findsNothing);
+          expect(find.byKey(standIn), findsNothing);
+          return;
+        }
+        expect(find.byKey(standIn), findsOneWidget);
+        expect(blur(), findsNothing);
+        if (state == 'failed') {
+          expect(_spinner, findsOneWidget);
+          expect(
+            tester.widget<StratumSpinnerIndeterminate>(_spinner).size,
+            WidgetSize.medium,
+          );
+          expect(tester.getCenter(_spinner), tester.getCenter(_frame));
+        } else {
+          expect(_spinner, findsNothing);
+        }
+      });
+    }
 
     testWidgets('a failed picture with the flag cleared drops the spinner', (
       tester,

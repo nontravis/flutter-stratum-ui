@@ -373,6 +373,260 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('screen reader: with a placeholder the image node is named by '
+        'its alt text in every state', (tester) async {
+      final handle = tester.ensureSemantics();
+      final pictures = <String, ImageProvider?>{
+        'empty': null,
+        'waiting': PendingPicture(),
+        'failed': const BrokenPicture(),
+        'busy waiting': PendingPicture(),
+        'busy failed': const BrokenPicture(),
+        'shown': ReadyPicture(await pictureOf(tester)),
+      };
+      final placeholder = find.text('AB');
+
+      for (final MapEntry(key: state, value: picture) in pictures.entries) {
+        final standsIn = state == 'shown' ? findsNothing : findsOneWidget;
+        final busy = state.startsWith('busy');
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 200,
+              child: StratumImage(
+                image: picture,
+                semanticLabel: _alt,
+                placeholder: const Text('AB'),
+                loading: busy,
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(placeholder, standsIn, reason: state);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_alt)),
+          matchesSemantics(isImage: true, label: _alt),
+          reason: state,
+        );
+        expect(find.bySemanticsLabel(RegExp('AB')), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 200,
+              child: StratumImage.decorative(
+                image: picture,
+                placeholder: const Text('AB'),
+                loading: busy,
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(placeholder, standsIn, reason: 'decorative $state');
+        expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('AB')), findsNothing);
+      }
+      handle.dispose();
+    });
+
+    for (final decorative in [false, true]) {
+      for (final picture in ['empty', 'failed']) {
+        testWidgets('screen reader: with a placeholder and a remove action the '
+            'close button keeps its own button node '
+            '(${decorative ? 'decorative' : 'named'}, $picture)', (
+          tester,
+        ) async {
+          final handle = tester.ensureSemantics();
+          final image = picture == 'failed' ? const BrokenPicture() : null;
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 200,
+                child: decorative
+                    ? StratumImage.decorative(
+                        image: image,
+                        placeholder: const Text('AB'),
+                        onRemove: _noop,
+                      )
+                    : StratumImage(
+                        image: image,
+                        semanticLabel: _alt,
+                        placeholder: const Text('AB'),
+                        onRemove: _noop,
+                      ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+
+          expect(find.text('AB'), findsOneWidget);
+          final node = tester.getSemantics(find.bySemanticsLabel(_removeLabel));
+          expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+          final scope = FocusScope.of(tester.element(_button));
+          expect(
+            scope.traversalDescendants.where((node) => node.canRequestFocus),
+            hasLength(1),
+          );
+          scope.nextFocus();
+          await tester.pump();
+          expect(
+            FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<StratumIconButton>(),
+            isNotNull,
+          );
+          handle.dispose();
+        });
+      }
+    }
+
+    for (final decorative in [false, true]) {
+      for (final picture in [
+        'empty',
+        'waiting',
+        'failed',
+        'busy waiting',
+        'busy failed',
+      ]) {
+        for (final removable in [false, true]) {
+          testWidgets('keyboard and focus: a focusable placeholder adds no '
+              'Tab stop (${decorative ? 'decorative' : 'named'}, $picture, '
+              '${removable ? 'with' : 'without'} onRemove)', (tester) async {
+            final node = FocusNode();
+            addTearDown(node.dispose);
+            final image = <String, ImageProvider?>{
+              'empty': null,
+              'waiting': PendingPicture(),
+              'failed': const BrokenPicture(),
+              'busy waiting': PendingPicture(),
+              'busy failed': const BrokenPicture(),
+            }[picture];
+            final busy = picture.startsWith('busy');
+            final placeholder = Focus(
+              focusNode: node,
+              child: const StratumIconButton(
+                icon: StratumIcons.x,
+                semanticLabel: 'Placeholder action',
+                onPressed: _noop,
+              ),
+            );
+            final onRemove = removable ? _noop : null;
+            await tester.pumpWidget(
+              themedHost(
+                SizedBox(
+                  width: 200,
+                  child: decorative
+                      ? StratumImage.decorative(
+                          image: image,
+                          placeholder: placeholder,
+                          loading: busy,
+                          onRemove: onRemove,
+                        )
+                      : StratumImage(
+                          image: image,
+                          semanticLabel: _alt,
+                          placeholder: placeholder,
+                          loading: busy,
+                          onRemove: onRemove,
+                        ),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(milliseconds: 300));
+
+            expect(find.byWidget(placeholder), findsOneWidget);
+            final scope = FocusScope.of(tester.element(_subject));
+            expect(
+              scope.traversalDescendants.where((n) => n.canRequestFocus),
+              hasLength(removable ? 1 : 0),
+            );
+            expect(node.canRequestFocus, isFalse);
+            node.requestFocus();
+            await tester.pump();
+            expect(node.hasFocus, isFalse);
+          });
+        }
+      }
+    }
+
+    for (final decorative in [false, true]) {
+      for (final picture in [
+        'empty',
+        'waiting',
+        'failed',
+        'busy waiting',
+        'busy failed',
+      ]) {
+        testWidgets('pointer and drag: a tap on a button inside the '
+            'placeholder fires nothing while the close button still fires '
+            '(${decorative ? 'decorative' : 'named'}, $picture)', (
+          tester,
+        ) async {
+          var placeholderTaps = 0;
+          var removed = 0;
+          final image = <String, ImageProvider?>{
+            'empty': null,
+            'waiting': PendingPicture(),
+            'failed': const BrokenPicture(),
+            'busy waiting': PendingPicture(),
+            'busy failed': const BrokenPicture(),
+          }[picture];
+          final busy = picture.startsWith('busy');
+          final placeholder = StratumIconButton(
+            key: const ValueKey('placeholder-button'),
+            icon: StratumIcons.x,
+            semanticLabel: 'Placeholder action',
+            onPressed: () => placeholderTaps++,
+          );
+          void onRemove() => removed++;
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 200,
+                child: decorative
+                    ? StratumImage.decorative(
+                        image: image,
+                        placeholder: placeholder,
+                        loading: busy,
+                        onRemove: onRemove,
+                      )
+                    : StratumImage(
+                        image: image,
+                        semanticLabel: _alt,
+                        placeholder: placeholder,
+                        loading: busy,
+                        onRemove: onRemove,
+                      ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+
+          final stand = find.byKey(const ValueKey('placeholder-button'));
+          expect(stand, findsOneWidget);
+          await tester.tap(stand, warnIfMissed: false);
+          await tester.pump();
+          expect(placeholderTaps, 0);
+
+          await tester.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is StratumIconButton &&
+                  widget.key != const ValueKey('placeholder-button'),
+            ),
+          );
+          await tester.pump();
+          expect(removed, 1);
+        });
+      }
+    }
+
     testWidgets('screen reader: an empty alt text reads as a decorative '
         'picture, and an empty close name reads the built-in name', (
       tester,

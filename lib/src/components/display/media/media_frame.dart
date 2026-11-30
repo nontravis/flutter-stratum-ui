@@ -26,13 +26,15 @@ const double _touchCloseInset = 12;
 /// [loadingLook]; inside a skeleton mode the whole box is one skeleton shape.
 /// While [loading] holds over a shown picture, the picture alone is blurred
 /// and no spinner shows; over a failed picture the spinner centers on the
-/// failed look.
+/// failed look, or on the [placeholder].
 /// With a [child], the spinner draws above it, so the child stays under the
 /// busy mark but over the picture and its preview.
 /// The loading look, the spinner, and the shown picture sit under
 /// [ExcludeSemantics]: the widget that wraps this frame names the picture. The
 /// empty and failed looks read their own text into that node, whole even when
-/// the box clips it.
+/// the box clips it. A [placeholder] stands in for the empty and failed looks,
+/// and for the spinner look when no ThumbHash preview decodes; it takes no
+/// semantics, focus, or pointer.
 class MediaFrame extends StatelessWidget {
   const new({
     super.key,
@@ -44,6 +46,7 @@ class MediaFrame extends StatelessWidget {
     this.loading = false,
     this.emptyLook,
     this.failedLook,
+    this.placeholder,
     this.child,
     this.closeButton,
     this.closeButtonSide,
@@ -57,12 +60,13 @@ class MediaFrame extends StatelessWidget {
   /// Whether the box swaps the ratio's width and height.
   final bool portrait;
 
-  /// The picture to show; null shows [emptyLook], or the loading look while
-  /// [loading].
+  /// The picture to show; null shows [placeholder], else [emptyLook], or the
+  /// loading look while [loading].
   final ImageProvider? picture;
 
   /// The base64 ThumbHash of the picture, for its blurred preview while the
-  /// spinner look loads; one that does not decode shows the plain surface.
+  /// spinner look loads; one that does not decode shows the [placeholder], else
+  /// the plain surface.
   final String? thumbHash;
 
   /// What shows while the picture loads.
@@ -71,11 +75,18 @@ class MediaFrame extends StatelessWidget {
   /// Whether the app is busy with the picture.
   final bool loading;
 
-  /// Shows in place of a picture when [picture] is null.
+  /// Shows in place of a picture when [picture] is null and no [placeholder]
+  /// is set.
   final Widget? emptyLook;
 
-  /// Shows in place of a picture that failed to load.
+  /// Shows in place of a picture that failed to load when no [placeholder] is
+  /// set.
   final Widget? failedLook;
+
+  /// Stands in for the empty and failed looks, and for the spinner look when no
+  /// ThumbHash preview decodes; null keeps them. It takes no semantics, focus,
+  /// or pointer.
+  final Widget? placeholder;
 
   /// Draws over the picture and its preview, under the spinner and
   /// [closeButton], as its own semantics node.
@@ -176,6 +187,18 @@ class MediaFrame extends StatelessWidget {
     return math.max(0, TapTargetSize.currentMinimum.shortestSide - side) / 2;
   }
 
+  /// The host's [placeholder] hidden from the screen reader, which the box's
+  /// own node already names, and out of the focus order and the pointer's
+  /// reach; null when none is given.
+  Widget? get _standIn {
+    final stand = placeholder;
+    return stand == null
+        ? null
+        : IgnorePointer(
+            child: ExcludeFocus(child: ExcludeSemantics(child: stand)),
+          );
+  }
+
   /// The picture and the looks that stand in for it; the spinner is left to
   /// [_spinnerAboveChild] when [spinnerAbove] holds.
   Widget _picture(
@@ -188,7 +211,7 @@ class MediaFrame extends StatelessWidget {
     if (provider == null) {
       return loading
           ? ExcludeSemantics(child: _loadingLook(preview, spinnerAbove))
-          : emptyLook ?? const SizedBox.shrink();
+          : _standIn ?? emptyLook ?? const SizedBox.shrink();
     }
     return CoverPicture(
       image: provider,
@@ -246,9 +269,11 @@ class MediaFrame extends StatelessWidget {
   }
 
   /// Whether the spinner shows while the picture is awaited: the spinner look,
-  /// and no ThumbHash preview in its place.
+  /// and no ThumbHash preview or placeholder in its place.
   bool _spinsWhileWaiting(ImageProvider? preview) =>
-      loadingLook == StratumMediaLoadingLook.spinner && preview == null;
+      loadingLook == StratumMediaLoadingLook.spinner &&
+      preview == null &&
+      placeholder == null;
 
   /// Whether the spinner shows over a failed picture.
   bool get _spinsOverFailure => loading;
@@ -258,9 +283,10 @@ class MediaFrame extends StatelessWidget {
   Curve _fadeCurve(StratumTheme theme) =>
       theme.animation.normal.curve ?? Curves.easeInOutSine;
 
-  /// The failed look, with the spinner centered over it while [loading].
+  /// The placeholder, else the failed look, with the spinner centered over it
+  /// while [loading].
   Widget _failed(bool spinnerAbove) {
-    final look = failedLook ?? const SizedBox.shrink();
+    final look = _standIn ?? failedLook ?? const SizedBox.shrink();
     if (!_spinsOverFailure || spinnerAbove) return look;
     return StackLayout(
       fit: StackFit.expand,
@@ -290,16 +316,17 @@ class MediaFrame extends StatelessWidget {
     ),
   );
 
-  /// The blurred ThumbHash preview, else the spinner over the plain surface.
+  /// The blurred ThumbHash preview, else the placeholder, else the spinner
+  /// over the plain surface.
   Widget _spinnerLook(ImageProvider? preview, bool spinnerAbove) {
-    final spinner = spinnerAbove ? _none : _spinner();
-    if (preview == null) return spinner;
+    final waiting = _standIn ?? (spinnerAbove ? _none : _spinner());
+    if (preview == null) return waiting;
     return Image(
       image: preview,
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,
-      errorBuilder: (_, _, _) => spinner,
+      errorBuilder: (_, _, _) => waiting,
     );
   }
 }

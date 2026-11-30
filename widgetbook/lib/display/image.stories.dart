@@ -69,6 +69,7 @@ ImageKnobsArgs _knobs() => ImageKnobsArgs(
     values: StratumMediaRatio.values,
   ),
   label: presetKnob('label', labelPresets),
+  placeholder: presetKnob('placeholder', placeholderPresets),
   removeLabel: presetKnob('removeLabel', removeLabelPresets),
   customStyle: presetKnob('customStyle', imageStylePresets),
 );
@@ -78,6 +79,7 @@ ImageKnobsArgs _fixedKnobs() => ImageKnobsArgs.fixed(
   image: imagePresets.first,
   thumbHash: thumbHashPresets.first,
   label: labelPresets.first,
+  placeholder: placeholderPresets.first,
   removeLabel: removeLabelPresets.first,
   customStyle: imageStylePresets.first,
 );
@@ -191,6 +193,7 @@ final $Playground = _Story(
           portrait: args.portrait,
           label: args.label.build(context),
           showIcon: args.showIcon,
+          placeholder: args.placeholder.build(context),
           loadingLook: args.loadingLook,
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
@@ -205,6 +208,7 @@ final $Playground = _Story(
           portrait: args.portrait,
           label: args.label.build(context),
           showIcon: args.showIcon,
+          placeholder: args.placeholder.build(context),
           loadingLook: args.loadingLook,
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,

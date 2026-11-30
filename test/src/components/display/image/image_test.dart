@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
@@ -311,6 +312,7 @@ void main() {
           portrait: true,
           loadingLook: StratumMediaLoadingLook.skeleton,
           loading: true,
+          placeholder: SizedBox(key: Key('stand-in')),
           customStyle: StratumMediaStyle(gap: 2),
         ),
       ),
@@ -325,6 +327,28 @@ void main() {
     expect(frame.customStyle, const StratumMediaStyle(gap: 2));
     expect(frame.emptyLook, isNotNull);
     expect(frame.failedLook, isNotNull);
+    expect(
+      frame.placeholder,
+      isA<SizedBox>().having((w) => w.key, 'key', const Key('stand-in')),
+    );
+  });
+
+  testWidgets('the decorative frame gets the placeholder too', (tester) async {
+    await tester.pumpWidget(
+      _imageIn(
+        100,
+        const StratumImage.decorative(
+          image: null,
+          placeholder: SizedBox(key: Key('stand-in')),
+        ),
+      ),
+    );
+
+    final frame = tester.widget<MediaFrame>(find.byType(MediaFrame));
+    expect(
+      frame.placeholder,
+      isA<SizedBox>().having((w) => w.key, 'key', const Key('stand-in')),
+    );
   });
 
   group('the close button', () {
@@ -365,6 +389,7 @@ void main() {
       bool decorative = false,
       bool loading = false,
       StratumMediaStyle? customStyle,
+      Widget? placeholder,
     }) => decorative
         ? StratumImage.decorative(
             image: image,
@@ -379,6 +404,7 @@ void main() {
             removeLabel: removeLabel,
             loading: loading,
             customStyle: customStyle,
+            placeholder: placeholder,
           );
 
     testWidgets('no remove action shows no close button', (tester) async {
@@ -618,6 +644,33 @@ void main() {
       );
     });
 
+    testWidgets('a placeholder leaves the close button on top and focused by '
+        'Tab', (tester) async {
+      var removals = 0;
+      await tester.pumpWidget(
+        host(
+          removable(
+            onRemove: () => removals++,
+            placeholder: const ColoredBox(
+              key: Key('stand-in'),
+              color: Color(0xFF000000),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('stand-in')), findsOneWidget);
+      await tester.tap(button());
+      expect(removals, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<StratumIconButton>(),
+        isNotNull,
+      );
+    });
+
     testWidgets('its button node is a child of the image node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(host(removable(onRemove: () {})));
@@ -823,6 +876,108 @@ void main() {
         ),
       ),
     );
+
+    testWidgets('a placeholder replaces the icon and label while empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            placeholder: SizedBox(key: Key('stand-in')),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('stand-in')), findsOneWidget);
+      expect(find.byType(MediaPlaceholder), findsNothing);
+    });
+
+    testWidgets('removing the placeholder over a failed picture brings back '
+        'the failed look', (tester) async {
+      Widget image({Widget? placeholder}) => host(
+        StratumImage(
+          image: const BrokenPicture(),
+          semanticLabel: _alt,
+          placeholder: placeholder,
+        ),
+      );
+      await tester.pumpWidget(
+        image(placeholder: const SizedBox(key: Key('stand-in'))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('stand-in')), findsOneWidget);
+      expect(find.byType(MediaPlaceholder), findsNothing);
+
+      await tester.pumpWidget(image());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+    });
+
+    testWidgets('an image with a placeholder and no hash keeps it through a '
+        'load that then fails', (tester) async {
+      final pending = PendingPicture();
+      await tester.pumpWidget(
+        host(
+          StratumImage(
+            image: pending,
+            semanticLabel: _alt,
+            placeholder: const SizedBox(key: Key('stand-in')),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      void expectPlaceholderOnly() {
+        expect(find.byKey(const Key('stand-in')), findsOneWidget);
+        expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+        expect(find.byType(MediaPlaceholder), findsNothing);
+      }
+
+      expectPlaceholderOnly();
+
+      pending.fail();
+      await tester.pumpAndSettle();
+
+      expectPlaceholderOnly();
+    });
+
+    for (final picture in ['empty', 'failed']) {
+      for (final (label, showIcon) in [
+        (null, true),
+        (cover, true),
+        (null, false),
+        (cover, false),
+      ]) {
+        testWidgets('label and showIcon change nothing beside a placeholder '
+            'over an $picture picture (label $label, icon $showIcon)', (
+          tester,
+        ) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            host(
+              StratumImage(
+                image: picture == 'failed' ? const BrokenPicture() : null,
+                semanticLabel: _alt,
+                label: label,
+                showIcon: showIcon,
+                placeholder: const SizedBox(key: Key('stand-in')),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MediaPlaceholder), findsNothing);
+          expect(find.byKey(const Key('stand-in')), findsOneWidget);
+          final nodes = find.semantics.byFlag(SemanticsFlag.isImage);
+          expect(nodes.evaluate().single.label, _alt);
+          handle.dispose();
+        });
+      }
+    }
 
     testWidgets('no picture shows the icon above the label', (tester) async {
       await tester.pumpWidget(

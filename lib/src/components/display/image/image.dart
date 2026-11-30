@@ -32,6 +32,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///   the picture shows
 /// - While the box shows its empty or failed look, reads the visible label
 ///   after [semanticLabel] in the same node, whole at any text scale
+/// - Beside a [placeholder], names the node [semanticLabel] with no look label
+///   after it; the placeholder adds no node, focus stop, or tap
 /// - Adds no image node for [StratumImage.decorative] or an empty
 ///   [semanticLabel]
 /// - Keeps the box at the same size whether the picture loads, shows, is
@@ -46,6 +48,7 @@ class StratumImage extends StratumStatelessWidget {
     this.portrait = false,
     this.label,
     this.showIcon = true,
+    this.placeholder,
     this.loadingLook = StratumMediaLoadingLook.spinner,
     super.loading,
     this.onRemove,
@@ -64,6 +67,7 @@ class StratumImage extends StratumStatelessWidget {
     this.portrait = false,
     this.label,
     this.showIcon = true,
+    this.placeholder,
     this.loadingLook = StratumMediaLoadingLook.spinner,
     super.loading,
     this.onRemove,
@@ -72,7 +76,8 @@ class StratumImage extends StratumStatelessWidget {
     super.themeMode,
   }) : semanticLabel = null;
 
-  /// The picture to show; null shows the placeholder.
+  /// The picture to show; null shows the empty look or the [placeholder], or
+  /// the loading look while [loading].
   final ImageProvider? image;
 
   /// What the picture shows, in words, read by a screen reader as the
@@ -93,11 +98,16 @@ class StratumImage extends StratumStatelessWidget {
   final bool portrait;
 
   /// The text under the placeholder icon while no picture shows; null shows
-  /// no text until the picture fails.
+  /// no text until the picture fails. Shows nothing beside a [placeholder].
   final String? label;
 
-  /// Whether the placeholder icon shows.
+  /// Whether the placeholder icon shows; nothing beside a [placeholder].
   final bool showIcon;
+
+  /// Stands in for the empty and failed looks, and for the spinner look when no
+  /// ThumbHash preview decodes; null keeps them. It takes no semantics, focus,
+  /// or pointer.
+  final Widget? placeholder;
 
   /// What shows while the picture loads.
   final StratumMediaLoadingLook loadingLook;
@@ -126,6 +136,7 @@ class StratumImage extends StratumStatelessWidget {
             ? builtInLabelsOf(context).imageUnavailableLabel
             : label,
       ),
+      placeholder: placeholder,
       closeButton: _closeButton(context),
       closeButtonSide: customStyle?.closeButton?.side ?? MediaCloseButton.side,
       customStyle: customStyle,

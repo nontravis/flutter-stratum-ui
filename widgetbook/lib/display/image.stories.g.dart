@@ -49,6 +49,8 @@ caching source the app picks.
   the picture shows
 - While the box shows its empty or failed look, reads the visible label
   after [semanticLabel] in the same node, whole at any text scale
+- Beside a [placeholder], names the node [semanticLabel] with no look label
+  after it; the placeholder adds no node, focus stop, or tap
 - Adds no image node for [StratumImage.decorative] or an empty
   [semanticLabel]
 - Keeps the box at the same size whether the picture loads, shows, is
@@ -87,6 +89,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     Arg<bool>? portrait,
     required Arg<Preset<String>> label,
     Arg<bool>? showIcon,
+    required Arg<Preset<Widget>> placeholder,
     Arg<StratumMediaLoadingLook>? loadingLook,
     Arg<bool>? loading,
     Arg<bool>? removable,
@@ -116,6 +119,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
        this.portraitArg = $initArg('portrait', portrait, BoolArg(false))!,
        this.labelArg = $initArg('label', label, null)!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
+       this.placeholderArg = $initArg('placeholder', placeholder, null)!,
        this.loadingLookArg = $initArg(
          'loadingLook',
          loadingLook,
@@ -139,6 +143,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     bool portrait = false,
     required Preset<String> label,
     bool showIcon = true,
+    required Preset<Widget> placeholder,
     StratumMediaLoadingLook loadingLook = StratumMediaLoadingLook.spinner,
     bool loading = false,
     bool removable = false,
@@ -161,6 +166,11 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
        this.portraitArg = $initArg('portrait', Arg.fixed(portrait), null)!,
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
+       this.placeholderArg = $initArg(
+         'placeholder',
+         Arg.fixed(placeholder),
+         null,
+       )!,
        this.loadingLookArg = $initArg(
          'loadingLook',
          Arg.fixed(loadingLook),
@@ -197,6 +207,8 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   final Arg<bool> showIconArg;
 
+  final Arg<Preset<Widget>> placeholderArg;
+
   final Arg<StratumMediaLoadingLook> loadingLookArg;
 
   final Arg<bool> loadingArg;
@@ -225,6 +237,8 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   bool get showIcon => showIconArg.value;
 
+  Preset<Widget> get placeholder => placeholderArg.value;
+
   StratumMediaLoadingLook get loadingLook => loadingLookArg.value;
 
   bool get loading => loadingArg.value;
@@ -246,6 +260,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     portraitArg,
     labelArg,
     showIconArg,
+    placeholderArg,
     loadingLookArg,
     loadingArg,
     removableArg,
