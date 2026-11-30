@@ -261,25 +261,6 @@ final class StratumColorTokens {
     'icon.default.primary-on-color': icon.defaults.primaryOnColor,
     'icon.default.secondary': icon.defaults.secondary,
     'icon.default.tertiary': icon.defaults.tertiary,
-    'icon.on-color.amber': icon.onColor.amber,
-    'icon.on-color.blue': icon.onColor.blue,
-    'icon.on-color.brand': icon.onColor.brand,
-    'icon.on-color.cyan': icon.onColor.cyan,
-    'icon.on-color.emerald': icon.onColor.emerald,
-    'icon.on-color.fuchsia': icon.onColor.fuchsia,
-    'icon.on-color.gray': icon.onColor.gray,
-    'icon.on-color.green': icon.onColor.green,
-    'icon.on-color.indigo': icon.onColor.indigo,
-    'icon.on-color.lime': icon.onColor.lime,
-    'icon.on-color.orange': icon.onColor.orange,
-    'icon.on-color.pink': icon.onColor.pink,
-    'icon.on-color.purple': icon.onColor.purple,
-    'icon.on-color.red': icon.onColor.red,
-    'icon.on-color.rose': icon.onColor.rose,
-    'icon.on-color.sky': icon.onColor.sky,
-    'icon.on-color.teal': icon.onColor.teal,
-    'icon.on-color.violet': icon.onColor.violet,
-    'icon.on-color.yellow': icon.onColor.yellow,
     'keycap.dark-bottom': keycap.darkBottom,
     'keycap.dark-shadow': keycap.darkShadow,
     'keycap.dark-top': keycap.darkTop,
@@ -332,25 +313,6 @@ final class StratumColorTokens {
     'text.default.secondary-inverse': text.defaults.secondaryInverse,
     'text.default.tertiary': text.defaults.tertiary,
     'text.default.tertiary-inverse': text.defaults.tertiaryInverse,
-    'text.on-color.amber': text.onColor.amber,
-    'text.on-color.blue': text.onColor.blue,
-    'text.on-color.brand': text.onColor.brand,
-    'text.on-color.cyan': text.onColor.cyan,
-    'text.on-color.emerald': text.onColor.emerald,
-    'text.on-color.fuchsia': text.onColor.fuchsia,
-    'text.on-color.gray': text.onColor.gray,
-    'text.on-color.green': text.onColor.green,
-    'text.on-color.indigo': text.onColor.indigo,
-    'text.on-color.lime': text.onColor.lime,
-    'text.on-color.orange': text.onColor.orange,
-    'text.on-color.pink': text.onColor.pink,
-    'text.on-color.purple': text.onColor.purple,
-    'text.on-color.red': text.onColor.red,
-    'text.on-color.rose': text.onColor.rose,
-    'text.on-color.sky': text.onColor.sky,
-    'text.on-color.teal': text.onColor.teal,
-    'text.on-color.violet': text.onColor.violet,
-    'text.on-color.yellow': text.onColor.yellow,
     'transparent.0': transparent.p0,
     'transparent.0-inverse': transparent.p0Inverse,
     'transparent.1': transparent.p1,
@@ -1273,17 +1235,13 @@ final class StratumColorButtonShadedTokens {
 final class StratumColorIconTokens {
   StratumColorIconTokens._(Map<String, Color> colors)
     : color = StratumColorIconColorTokens._(colors),
-      defaults = StratumColorIconDefaultsTokens._(colors),
-      onColor = StratumColorIconOnColorTokens._(colors);
+      defaults = StratumColorIconDefaultsTokens._(colors);
 
   /// `icon.color`
   final StratumColorIconColorTokens color;
 
   /// `icon.default`
   final StratumColorIconDefaultsTokens defaults;
-
-  /// `icon.on-color`
-  final StratumColorIconOnColorTokens onColor;
 }
 
 /// The `icon.color` group of each color set.
@@ -1419,87 +1377,6 @@ final class StratumColorIconDefaultsTokens {
   final Color tertiary;
 }
 
-/// The `icon.on-color` group of each color set.
-final class StratumColorIconOnColorTokens {
-  StratumColorIconOnColorTokens._(Map<String, Color> colors)
-    : amber = _color(colors, 'icon.on-color.amber'),
-      blue = _color(colors, 'icon.on-color.blue'),
-      brand = _color(colors, 'icon.on-color.brand'),
-      cyan = _color(colors, 'icon.on-color.cyan'),
-      emerald = _color(colors, 'icon.on-color.emerald'),
-      fuchsia = _color(colors, 'icon.on-color.fuchsia'),
-      gray = _color(colors, 'icon.on-color.gray'),
-      green = _color(colors, 'icon.on-color.green'),
-      indigo = _color(colors, 'icon.on-color.indigo'),
-      lime = _color(colors, 'icon.on-color.lime'),
-      orange = _color(colors, 'icon.on-color.orange'),
-      pink = _color(colors, 'icon.on-color.pink'),
-      purple = _color(colors, 'icon.on-color.purple'),
-      red = _color(colors, 'icon.on-color.red'),
-      rose = _color(colors, 'icon.on-color.rose'),
-      sky = _color(colors, 'icon.on-color.sky'),
-      teal = _color(colors, 'icon.on-color.teal'),
-      violet = _color(colors, 'icon.on-color.violet'),
-      yellow = _color(colors, 'icon.on-color.yellow');
-
-  /// `icon.on-color.amber`
-  final Color amber;
-
-  /// `icon.on-color.blue`
-  final Color blue;
-
-  /// `icon.on-color.brand`
-  final Color brand;
-
-  /// `icon.on-color.cyan`
-  final Color cyan;
-
-  /// `icon.on-color.emerald`
-  final Color emerald;
-
-  /// `icon.on-color.fuchsia`
-  final Color fuchsia;
-
-  /// `icon.on-color.gray`
-  final Color gray;
-
-  /// `icon.on-color.green`
-  final Color green;
-
-  /// `icon.on-color.indigo`
-  final Color indigo;
-
-  /// `icon.on-color.lime`
-  final Color lime;
-
-  /// `icon.on-color.orange`
-  final Color orange;
-
-  /// `icon.on-color.pink`
-  final Color pink;
-
-  /// `icon.on-color.purple`
-  final Color purple;
-
-  /// `icon.on-color.red`
-  final Color red;
-
-  /// `icon.on-color.rose`
-  final Color rose;
-
-  /// `icon.on-color.sky`
-  final Color sky;
-
-  /// `icon.on-color.teal`
-  final Color teal;
-
-  /// `icon.on-color.violet`
-  final Color violet;
-
-  /// `icon.on-color.yellow`
-  final Color yellow;
-}
-
 /// The `keycap` group of each color set.
 final class StratumColorKeycapTokens {
   StratumColorKeycapTokens._(Map<String, Color> colors)
@@ -1628,17 +1505,13 @@ final class StratumColorStateTokens {
 final class StratumColorTextTokens {
   StratumColorTextTokens._(Map<String, Color> colors)
     : color = StratumColorTextColorTokens._(colors),
-      defaults = StratumColorTextDefaultsTokens._(colors),
-      onColor = StratumColorTextOnColorTokens._(colors);
+      defaults = StratumColorTextDefaultsTokens._(colors);
 
   /// `text.color`
   final StratumColorTextColorTokens color;
 
   /// `text.default`
   final StratumColorTextDefaultsTokens defaults;
-
-  /// `text.on-color`
-  final StratumColorTextOnColorTokens onColor;
 }
 
 /// The `text.color` group of each color set.
@@ -1776,87 +1649,6 @@ final class StratumColorTextDefaultsTokens {
 
   /// `text.default.tertiary-inverse`
   final Color tertiaryInverse;
-}
-
-/// The `text.on-color` group of each color set.
-final class StratumColorTextOnColorTokens {
-  StratumColorTextOnColorTokens._(Map<String, Color> colors)
-    : amber = _color(colors, 'text.on-color.amber'),
-      blue = _color(colors, 'text.on-color.blue'),
-      brand = _color(colors, 'text.on-color.brand'),
-      cyan = _color(colors, 'text.on-color.cyan'),
-      emerald = _color(colors, 'text.on-color.emerald'),
-      fuchsia = _color(colors, 'text.on-color.fuchsia'),
-      gray = _color(colors, 'text.on-color.gray'),
-      green = _color(colors, 'text.on-color.green'),
-      indigo = _color(colors, 'text.on-color.indigo'),
-      lime = _color(colors, 'text.on-color.lime'),
-      orange = _color(colors, 'text.on-color.orange'),
-      pink = _color(colors, 'text.on-color.pink'),
-      purple = _color(colors, 'text.on-color.purple'),
-      red = _color(colors, 'text.on-color.red'),
-      rose = _color(colors, 'text.on-color.rose'),
-      sky = _color(colors, 'text.on-color.sky'),
-      teal = _color(colors, 'text.on-color.teal'),
-      violet = _color(colors, 'text.on-color.violet'),
-      yellow = _color(colors, 'text.on-color.yellow');
-
-  /// `text.on-color.amber`
-  final Color amber;
-
-  /// `text.on-color.blue`
-  final Color blue;
-
-  /// `text.on-color.brand`
-  final Color brand;
-
-  /// `text.on-color.cyan`
-  final Color cyan;
-
-  /// `text.on-color.emerald`
-  final Color emerald;
-
-  /// `text.on-color.fuchsia`
-  final Color fuchsia;
-
-  /// `text.on-color.gray`
-  final Color gray;
-
-  /// `text.on-color.green`
-  final Color green;
-
-  /// `text.on-color.indigo`
-  final Color indigo;
-
-  /// `text.on-color.lime`
-  final Color lime;
-
-  /// `text.on-color.orange`
-  final Color orange;
-
-  /// `text.on-color.pink`
-  final Color pink;
-
-  /// `text.on-color.purple`
-  final Color purple;
-
-  /// `text.on-color.red`
-  final Color red;
-
-  /// `text.on-color.rose`
-  final Color rose;
-
-  /// `text.on-color.sky`
-  final Color sky;
-
-  /// `text.on-color.teal`
-  final Color teal;
-
-  /// `text.on-color.violet`
-  final Color violet;
-
-  /// `text.on-color.yellow`
-  final Color yellow;
 }
 
 /// The `transparent` group of each color set.
@@ -2672,6 +2464,24 @@ final class StratumComponentTokens {
   /// `component.buffering-bar`
   StratumBufferingBarScalars get bufferingBar => StratumBufferingBarScalars(_readDuration, _readFraction);
 
+  /// `component.badge`
+  StratumBadgeLadders get badge => StratumBadgeLadders(_read);
+
+  /// `component.counter`
+  StratumCounterLadders get counter => StratumCounterLadders(_read);
+
+  /// `component.tag`
+  StratumTagLadders get tag => StratumTagLadders(_read);
+
+  /// `component.status-dot`
+  StratumStatusDotLadders get statusDot => StratumStatusDotLadders(_read);
+
+  /// `component.status-indicator`
+  StratumStatusIndicatorLadders get statusIndicator => StratumStatusIndicatorLadders(_read);
+
+  /// `component.badge-close-button`
+  StratumBadgeCloseButtonLadders get badgeCloseButton => StratumBadgeCloseButtonLadders(_read);
+
   /// `component.shortcut`
   StratumShortcutLadders get shortcut => StratumShortcutLadders(_read);
 
@@ -2791,6 +2601,159 @@ final class StratumBufferingBarScalars {
   Duration get cycle => _readDuration('buffering-bar.cycle');
 }
 
+/// The widget-size ladders of `component.badge`.
+final class StratumBadgeLadders {
+  const StratumBadgeLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.badge.height`
+  double height(WidgetSize size) => _read('badge.height', size);
+
+  /// `component.badge.padding-x`
+  double paddingX(WidgetSize size) => _read('badge.padding-x', size);
+
+  /// `component.badge.padding-y`
+  double paddingY(WidgetSize size) => _read('badge.padding-y', size);
+
+  /// `component.badge.label-padding`
+  double labelPadding(WidgetSize size) => _read('badge.label-padding', size);
+
+  /// `component.badge.gap`
+  double gap(WidgetSize size) => _read('badge.gap', size);
+
+  /// `component.badge.ghost-icon-space`
+  double ghostIconSpace(WidgetSize size) => _read('badge.ghost-icon-space', size);
+
+  /// `component.badge.icon`
+  double icon(WidgetSize size) => _read('badge.icon', size);
+
+  /// `component.badge.label-size`
+  double labelSize(WidgetSize size) => _read('badge.label-size', size);
+
+  /// `component.badge.radius`
+  double radius(WidgetSize size) => _read('badge.radius', size);
+}
+
+/// The widget-size ladders of `component.counter`.
+final class StratumCounterLadders {
+  const StratumCounterLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.counter.height`
+  double height(WidgetSize size) => _read('counter.height', size);
+
+  /// `component.counter.padding-x`
+  double paddingX(WidgetSize size) => _read('counter.padding-x', size);
+
+  /// `component.counter.padding-y`
+  double paddingY(WidgetSize size) => _read('counter.padding-y', size);
+
+  /// `component.counter.label-size`
+  double labelSize(WidgetSize size) => _read('counter.label-size', size);
+}
+
+/// The widget-size ladders of `component.tag`.
+final class StratumTagLadders {
+  const StratumTagLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.tag.height`
+  double height(WidgetSize size) => _read('tag.height', size);
+
+  /// `component.tag.padding-start`
+  double paddingStart(WidgetSize size) => _read('tag.padding-start', size);
+
+  /// `component.tag.padding-end`
+  double paddingEnd(WidgetSize size) => _read('tag.padding-end', size);
+
+  /// `component.tag.padding-y`
+  double paddingY(WidgetSize size) => _read('tag.padding-y', size);
+
+  /// `component.tag.gap`
+  double gap(WidgetSize size) => _read('tag.gap', size);
+
+  /// `component.tag.inner-gap`
+  double innerGap(WidgetSize size) => _read('tag.inner-gap', size);
+
+  /// `component.tag.label-padding-start`
+  double labelPaddingStart(WidgetSize size) => _read('tag.label-padding-start', size);
+
+  /// `component.tag.label-padding-end`
+  double labelPaddingEnd(WidgetSize size) => _read('tag.label-padding-end', size);
+
+  /// `component.tag.icon-padding-start`
+  double iconPaddingStart(WidgetSize size) => _read('tag.icon-padding-start', size);
+
+  /// `component.tag.icon`
+  double icon(WidgetSize size) => _read('tag.icon', size);
+
+  /// `component.tag.avatar`
+  double avatar(WidgetSize size) => _read('tag.avatar', size);
+
+  /// `component.tag.label-size`
+  double labelSize(WidgetSize size) => _read('tag.label-size', size);
+
+  /// `component.tag.close-box`
+  double closeBox(WidgetSize size) => _read('tag.close-box', size);
+
+  /// `component.tag.close-padding-start`
+  double closePaddingStart(WidgetSize size) => _read('tag.close-padding-start', size);
+
+  /// `component.tag.close-padding-end`
+  double closePaddingEnd(WidgetSize size) => _read('tag.close-padding-end', size);
+}
+
+/// The widget-size ladders of `component.status-dot`.
+final class StratumStatusDotLadders {
+  const StratumStatusDotLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.status-dot.side`
+  double side(WidgetSize size) => _read('status-dot.side', size);
+}
+
+/// The widget-size ladders of `component.status-indicator`.
+final class StratumStatusIndicatorLadders {
+  const StratumStatusIndicatorLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.status-indicator.height`
+  double height(WidgetSize size) => _read('status-indicator.height', size);
+
+  /// `component.status-indicator.padding-x`
+  double paddingX(WidgetSize size) => _read('status-indicator.padding-x', size);
+
+  /// `component.status-indicator.padding-y`
+  double paddingY(WidgetSize size) => _read('status-indicator.padding-y', size);
+
+  /// `component.status-indicator.gap`
+  double gap(WidgetSize size) => _read('status-indicator.gap', size);
+
+  /// `component.status-indicator.label-size`
+  double labelSize(WidgetSize size) => _read('status-indicator.label-size', size);
+}
+
+/// The widget-size ladders of `component.badge-close-button`.
+final class StratumBadgeCloseButtonLadders {
+  const StratumBadgeCloseButtonLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.badge-close-button.glyph`
+  double glyph(WidgetSize size) => _read('badge-close-button.glyph', size);
+
+  /// `component.badge-close-button.box`
+  double box(WidgetSize size) => _read('badge-close-button.box', size);
+
+  /// `component.badge-close-button.target`
+  double target(WidgetSize size) => _read('badge-close-button.target', size);
+}
+
 /// The widget-size ladders of `component.shortcut`.
 final class StratumShortcutLadders {
   const StratumShortcutLadders(this._read);
@@ -2902,7 +2865,8 @@ final class StratumShadowTokens {
       level3 = _token(shadow, 'shadow', '3'),
       level4 = _token(shadow, 'shadow', '4'),
       level5 = _token(shadow, 'shadow', '5'),
-      level6 = _token(shadow, 'shadow', '6');
+      level6 = _token(shadow, 'shadow', '6'),
+      text = _token(shadow, 'shadow', 'text');
 
   /// `shadow.1`
   final List<BoxShadow> level1;
@@ -2921,6 +2885,9 @@ final class StratumShadowTokens {
 
   /// `shadow.6`
   final List<BoxShadow> level6;
+
+  /// `shadow.text`
+  final List<BoxShadow> text;
 }
 
 /// The `blur` tokens: background blurs at sigma half the Figma radius.

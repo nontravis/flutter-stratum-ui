@@ -49,9 +49,9 @@ abstract class StratumStatefulWidget extends StatefulWidget
 
   /// Whether the base dims this component while [disabled] is true;
   /// override with `false` when the component draws its own disabled
-  /// look. The forbidden cursor, refused input, focus, and screen-reader
-  /// rules hold either way. A change to its name or type is a breaking
-  /// change to a protected hook.
+  /// look. The refused input, focus, and screen-reader rules hold either
+  /// way, and a tap surface inside shows the forbidden cursor. A change to
+  /// its name or type is a breaking change to a protected hook.
   @protected
   bool get dimsWhenDisabled => true;
 
@@ -63,6 +63,13 @@ abstract class StratumStatefulWidget extends StatefulWidget
   /// to a protected hook.
   @protected
   bool get contributesSemantics => true;
+
+  /// Wraps what the base builds, the disabled wrapper included, so a
+  /// component can place a box above every inner box; the default adds
+  /// nothing. A change to its name or type is a breaking change to a
+  /// protected hook.
+  @protected
+  Widget wrapOutside(Widget child) => child;
 
   /// An element that wraps what the `State`'s `build` returns in the
   /// disabled wrapper, so no component changes its own `build`.
@@ -81,11 +88,13 @@ class _StratumStatefulElement extends StatefulElement {
       built is! ParentDataWidget,
       boxRootAssertionMessage(component.runtimeType, built),
     );
-    return StratumDisabled(
-      disabled: component.disabled,
-      dims: component.dimsWhenDisabled,
-      contributesSemantics: component.contributesSemantics,
-      child: built,
+    return component.wrapOutside(
+      StratumDisabled(
+        disabled: component.disabled,
+        dims: component.dimsWhenDisabled,
+        contributesSemantics: component.contributesSemantics,
+        child: built,
+      ),
     );
   }
 }

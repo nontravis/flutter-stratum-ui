@@ -116,11 +116,17 @@ abstract class StratumLabels {
   /// **'Collapsed'**
   String get collapsed;
 
-  /// Remove tag label.
+  /// Remove item label: the screen-reader name of the close button of a removable badge or tag, naming the item it removes.
   ///
   /// In en, this message translates to:
-  /// **'Remove'**
-  String get removeTagLabel;
+  /// **'Remove {label}'**
+  String removeItemLabel(String label);
+
+  /// Removed item label: announced when a removable tag is removed, naming the item.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {label}'**
+  String removedItemLabel(String label);
 
   /// Loading label.
   ///

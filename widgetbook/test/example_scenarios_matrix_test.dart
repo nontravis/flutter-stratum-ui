@@ -19,8 +19,8 @@ const _settings = [
 // row and the row overflows; remove when the notice row flexes or wraps
 // its action label.
 const _toastActionOverflows = {
-  'Food delivery: rider is arriving',
-  'Banking: transfer failed, retry',
+  'Food delivery - rider is arriving',
+  'Banking - transfer failed, retry',
 };
 
 /// Any Thai letter, vowel, tone mark, or digit: the Thai block except the

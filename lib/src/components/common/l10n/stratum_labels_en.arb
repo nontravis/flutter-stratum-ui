@@ -12,9 +12,19 @@
   "@collapsed": {
     "description": "Announced when a section collapses."
   },
-  "removeTagLabel": "Remove",
-  "@removeTagLabel": {
-    "description": "Remove tag label."
+  "removeItemLabel": "Remove {label}",
+  "@removeItemLabel": {
+    "description": "Remove item label: the screen-reader name of the close button of a removable badge or tag, naming the item it removes.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "removedItemLabel": "Removed {label}",
+  "@removedItemLabel": {
+    "description": "Removed item label: announced when a removable tag is removed, naming the item.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
   },
   "loadingLabel": "Loading",
   "@loadingLabel": {

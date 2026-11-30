@@ -42,6 +42,32 @@ final String _illustrationBase = baseYaml.replaceFirst(
 /// A layer file with the `v2.2` `$schema` line.
 String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
 
+/// [baseYaml] with the default `shadow.text` level, two layers.
+final String _shadowTextBase = baseYaml.replaceFirst(
+  '  "6": []\n',
+  '  "6": []\n'
+      '  "text":\n'
+      '    - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}\n'
+      '    - {x: 0, y: 0, blur: 1, spread: 0, color: "#00000026"}\n',
+);
+
+/// A layer file with the `v2.3` `$schema` line.
+String _layerV23(String body) => '\$schema: stratum-theme/v2.3.0\n$body';
+
+/// A `shadow.text` level of one layer.
+const _shadowText =
+    'shadow:\n  "text":\n    - {x: 0, y: 2, blur: 3, spread: 0, '
+    'color: "#00000040"}';
+
+/// Runs stages 1 and 2 on the shadow-text base and [layers].
+(CheckedThemes, ThemeErrors) _checkShadowText(List<String> layers) {
+  final all = sources(layers, base: _shadowTextBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 /// Runs stages 1 and 2 on the illustration base and [layers].
 (CheckedThemes, ThemeErrors) _checkIllustrations(List<String> layers) {
   final all = sources(layers, base: _illustrationBase);
@@ -51,7 +77,56 @@ String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
   return (checkThemeKeys(roots, errors), errors);
 }
 
+/// [baseYaml] with the default `text` and `icon` groups of the light set.
+final String _onColorBase = baseYaml.replaceFirst(
+  '    button:\n',
+  '    text:\n'
+      '      default:\n'
+      '        primary-on-color: "{transparent.white.100}"\n'
+      '    icon:\n'
+      '      default:\n'
+      '        primary-on-color: "{transparent.white.100}"\n'
+      '    button:\n',
+);
+
+/// Runs stages 1 and 2 on the on-color base and [layers].
+(CheckedThemes, ThemeErrors) _checkOnColor(List<String> layers) {
+  final all = sources(layers, base: _onColorBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 void main() {
+  group('checkThemeKeys the per-hue on-color groups', () {
+    for (final group in ['text', 'icon']) {
+      final body =
+          'color:\n  light:\n    $group:\n      on-color:\n'
+          '        brand: "#FFFFFF"';
+
+      test('a v2.2 file that sets $group.on-color loads and drops it', () {
+        final (checked, errors) = _checkOnColor([_layerV22(body)]);
+
+        expect(problems(errors), isEmpty);
+        final light =
+            (checked.files.last.tree['color']!
+                    as Map<String, Object?>)['light']!
+                as Map<String, Object?>;
+        expect(light[group], isNot(contains('on-color')));
+      });
+
+      test('a v2.3 file that sets $group.on-color is unknown_key', () {
+        final (_, errors) = _checkOnColor([_layerV23(body)]);
+        const message = 'unknown key "on-color" [unknown_key]';
+
+        expect(problems(errors), [
+          'layer1 color.light.$group.on-color: $message',
+        ]);
+      });
+    }
+  });
+
   group('checkThemeKeys the v2.1 animation keys', () {
     for (final key in ['presence', 'swap']) {
       test('a v2.0 layer that sets animation.$key is refused as an unknown '
@@ -162,6 +237,36 @@ void main() {
       expect(problems(errors), [
         'layer1 illustrations.roles.shadow: unknown key "shadow" [unknown_key]',
       ]);
+    });
+  });
+
+  group('checkThemeKeys the v2.3 shadow.text level', () {
+    test('a v2.2 bundled or remote file setting shadow.text is unknown_key '
+        'at shadow.text', () {
+      final (checked, errors) = _checkShadowText([_layerV22(_shadowText)]);
+
+      expect(problems(errors), [
+        'layer1 shadow.text: unknown key "text" [unknown_key]',
+      ]);
+      expect(checked.files.last.tree['shadow'], isNot(contains('text')));
+    });
+
+    test('a v2.3 file setting shadow.text passes', () {
+      final (checked, errors) = _checkShadowText([_layerV23(_shadowText)]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['shadow'], contains('text'));
+    });
+
+    test('a v2.3 file leaving shadow.text out passes and the merge keeps '
+        'the default level', () {
+      final (checked, errors) = _checkShadowText([
+        _layerV23('shadow:\n  "1": []'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['shadow'], isNot(contains('text')));
+      expect(checked.files.first.tree['shadow'], contains('text'));
     });
   });
 

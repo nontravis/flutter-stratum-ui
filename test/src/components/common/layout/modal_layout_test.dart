@@ -850,6 +850,7 @@ void main() {
           '4': level4,
           '5': shadow.level5,
           '6': shadow.level6,
+          'text': shadow.text,
         }),
       );
       await tester.pumpWidget(themedHost(_modal()));

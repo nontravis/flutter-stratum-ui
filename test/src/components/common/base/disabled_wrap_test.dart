@@ -131,6 +131,37 @@ class _ExpandedStatefulState extends State<_ExpandedStateful> {
   Widget build(BuildContext context) => const Expanded(child: SizedBox());
 }
 
+const _outerKey = Key('outer');
+
+/// A stateless component whose wrapOutside adds a keyed box.
+class _OuterStateless extends StratumStatelessWidget {
+  const new();
+
+  @override
+  Widget wrapOutside(Widget child) =>
+      KeyedSubtree(key: _outerKey, child: child);
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
+}
+
+/// A stateful component whose wrapOutside adds a keyed box.
+class _OuterStateful extends StratumStatefulWidget {
+  const new();
+
+  @override
+  Widget wrapOutside(Widget child) =>
+      KeyedSubtree(key: _outerKey, child: child);
+
+  @override
+  State<_OuterStateful> createState() => _OuterStatefulState();
+}
+
+class _OuterStatefulState extends State<_OuterStateful> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
+}
+
 /// A component that paints a box and takes no input of its own.
 class _Badge extends StratumStatelessWidget {
   const new();
@@ -589,6 +620,38 @@ void main() {
       expect(
         _fadeOf(tester, find.byType(_Button)).duration,
         StratumAnimation.packageDefault.defaultStyle.duration,
+      );
+    });
+
+    for (final (name, component) in [
+      ('stateless', const _OuterStateless()),
+      ('stateful', const _OuterStateful()),
+    ]) {
+      testWidgets('a component on the $name base wraps the disabled wrapper '
+          'from the outside through wrapOutside', (tester) async {
+        await tester.pumpWidget(themedHost(component));
+
+        expect(
+          find.ancestor(
+            of: find.byType(StratumDisabled),
+            matching: find.byKey(_outerKey),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('a component that keeps the default wrapOutside adds no box '
+        'above the disabled wrapper', (tester) async {
+      await tester.pumpWidget(themedHost(const _Button()));
+
+      expect(find.byKey(_outerKey), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.byType(StratumDisabled),
+          matching: find.byType(KeyedSubtree),
+        ),
+        findsNothing,
       );
     });
   });

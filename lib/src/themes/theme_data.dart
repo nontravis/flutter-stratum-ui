@@ -50,7 +50,9 @@ abstract class StratumThemeData with _$StratumThemeData {
     required StratumBorderTokens border,
 
     /// `shadow`: `level1` to `level6`, each a list of `BoxShadow` in Figma
-    /// order, colored from this data's own color set.
+    /// order, colored from this data's own color set, and `text`, the two
+    /// layers under on-color text, whose fixed colors are the same in every
+    /// set.
     required StratumShadowTokens shadow,
 
     /// `blur`: `level1` to `level6`, each a background blur at sigma half

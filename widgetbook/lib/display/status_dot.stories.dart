@@ -1,0 +1,299 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/accessibility_scenarios.dart';
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/example_scenario.dart';
+import '../kit/hug_setup.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../shell/catalog_section.dart';
+import 'status_dot_knobs.dart';
+
+part 'status_dot.stories.g.dart';
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55651-42478',
+  ),
+  usage: '''
+StratumStatusDot(
+  color: ColorEnum.green,
+  semanticsLabel: 'Online',
+)''',
+  dos: [
+    'Put the dot beside a name or label that already says what it means, or '
+        'give `semanticsLabel` the meaning, such as `Online`.',
+    'Pick the hue from one set across the app, so green always means the same '
+        'thing.',
+  ],
+  donts: [
+    'Show a dot that must be understood on its own; the status indicator '
+        'takes a label.',
+    'Ring an avatar with the signal; the avatar status ring takes that.',
+    'Show a count in a dot; the counter takes numbers.',
+  ],
+  accessibility: [
+    'A screen reader skips the dot unless `semanticsLabel` is set; then it '
+        'reads that one label.',
+    'The dot takes no focus and no tap, so it adds no Tab stop.',
+    'Color never carries the meaning alone: nearby text or `semanticsLabel` '
+        'says it.',
+    'The dot keeps its side at 200% text scale.',
+    'The default theme\'s status-dot ladder has one size, so `size` changes '
+        'nothing there.',
+  ],
+);
+
+const meta = Meta(StratumStatusDot.new, argsType: StatusDotKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Status dot',
+  path: CatalogSection.display.label,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+const _onlineLabel = SampleText(th: 'ออนไลน์', en: 'Online');
+
+final _semanticsLabels = <Preset<String>>[
+  const Preset.none(),
+  Preset('Online', (context) => _onlineLabel.of(context)),
+];
+
+final _styles = <Preset<WidgetStyle>>[
+  const Preset.none(),
+  Preset(
+    'Ring',
+    (context) => WidgetStyle(
+      border: Border.all(
+        color: context.theme.color.border.defaults.contrast,
+        width: context.theme.border.sm,
+      ),
+    ),
+  ),
+  Preset(
+    'Purple',
+    (context) => WidgetStyle(
+      backgroundColor: context.theme.color.background.color.purple,
+    ),
+  ),
+];
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
+  semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
+  customStyle: presetKnob('customStyle', _styles),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+StatusDotKnobsArgs _fixedKnobs() => StatusDotKnobsArgs.fixed(
+  semanticsLabel: _semanticsLabels.first,
+  customStyle: _styles.first,
+);
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumStatusDot _frameChild(BuildContext context, StatusDotKnobsArgs args) =>
+    const StratumStatusDot();
+
+/// The dot of an Accessibility scenario: a labeled green dot.
+Widget _labeled(BuildContext context) => StratumStatusDot(
+  color: ColorEnum.green,
+  semanticsLabel: _onlineLabel.of(context),
+);
+
+/// The Variants story: every hue.
+Widget _variantsGrid(BuildContext context) => WrapLayout(
+  gap: 12,
+  runGap: 12,
+  children: [
+    for (final color in ColorEnum.values) StratumStatusDot(color: color),
+  ],
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  setup: hugSetup,
+  builder: (context, args) => StratumStatusDot(
+    color: args.color,
+    semanticsLabel: args.semanticsLabel.build(context),
+    customStyle: args.customStyle.build(context),
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (context, _, _) => _variantsGrid(context),
+);
+
+const _away = SampleText(th: 'ไม่อยู่', en: 'Away');
+const _offline = SampleText(th: 'ออฟไลน์', en: 'Offline');
+
+/// A dot with the word that says its meaning beside it.
+Widget _dotWithText(
+  BuildContext context, {
+  required ColorEnum color,
+  required SampleText text,
+}) => RowLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.center,
+  gap: 8,
+  children: [
+    StratumStatusDot(color: color),
+    Text(text.of(context)),
+  ],
+);
+
+final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _labeled,
+    states: [
+      AccessibilityState(
+        name: _onlineLabel,
+        cue: const SampleText(
+          th: 'คำว่าออนไลน์ข้างจุดสีเขียว',
+          en: 'The word Online beside a green dot',
+        ),
+        build: (context) =>
+            _dotWithText(context, color: ColorEnum.green, text: _onlineLabel),
+      ),
+      AccessibilityState(
+        name: _away,
+        cue: const SampleText(
+          th: 'คำว่าไม่อยู่ข้างจุดสีเหลืองอำพัน',
+          en: 'The word Away beside an amber dot',
+        ),
+        build: (context) =>
+            _dotWithText(context, color: ColorEnum.amber, text: _away),
+      ),
+      AccessibilityState(
+        name: _offline,
+        cue: const SampleText(
+          th: 'คำว่าออฟไลน์ข้างจุดสีเทา',
+          en: 'The word Offline beside a gray dot',
+        ),
+        build: (context) =>
+            _dotWithText(context, color: ColorEnum.gray, text: _offline),
+      ),
+    ],
+  ),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
+);
+
+const _chatScenario = 'Chat - who is online';
+const _deliveryScenario = 'Food delivery - riders near the shop';
+const _supportScenario = 'Help desk - agents on shift';
+
+const _chatTitle = SampleText(th: 'รายชื่อเพื่อน', en: 'Friends');
+const _chatFriendOne = SampleText(th: 'สมชาย', en: 'Somchai');
+const _chatFriendTwo = SampleText(th: 'มาลี', en: 'Malee');
+const _chatFriendThree = SampleText(th: 'วิชัย', en: 'Wichai');
+
+const _deliveryTitle = SampleText(th: 'ไรเดอร์ใกล้ร้าน', en: 'Nearby riders');
+const _riderOne = SampleText(th: 'ไรเดอร์ ณัฐ', en: 'Rider Nat');
+const _riderTwo = SampleText(th: 'ไรเดอร์ แป้ง', en: 'Rider Pang');
+
+const _supportTitle = SampleText(th: 'ทีมดูแลลูกค้า', en: 'Support team');
+const _agentOne = SampleText(th: 'อรทัย', en: 'Orathai');
+const _agentTwo = SampleText(th: 'ธนา', en: 'Thana');
+const _agentThree = SampleText(th: 'พิมพ์ใจ', en: 'Pimjai');
+const _busy = SampleText(th: 'ไม่ว่าง', en: 'Busy');
+
+/// A surface the scene draws its rows on.
+Widget _card(BuildContext context, {required List<Widget> children}) =>
+    ContainerLayout(
+      style: WidgetStyle(
+        backgroundColor: context.theme.color.background.defaults.surface,
+        borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        padding: SpaceDirectional.insetAll(context.theme.space.md),
+      ),
+      child: ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: context.theme.space.sm,
+        children: children,
+      ),
+    );
+
+/// One row: a presence dot, then [name] and the visible word [status], so the
+/// hue never carries the meaning alone.
+Widget _row(
+  BuildContext context, {
+  required SampleText name,
+  required ColorEnum color,
+  required SampleText status,
+}) => RowLayout(
+  crossAxisAlignment: CrossAxisAlignment.center,
+  gap: 8,
+  children: [
+    StratumStatusDot(color: color),
+    Flexible(child: Text('${name.of(context)}, ${status.of(context)}')),
+  ],
+);
+
+Widget _chatScene(BuildContext context) => _card(
+  context,
+  children: [
+    Text(_chatTitle.of(context)),
+    _row(
+      context,
+      name: _chatFriendOne,
+      color: ColorEnum.green,
+      status: _onlineLabel,
+    ),
+    _row(context, name: _chatFriendTwo, color: ColorEnum.amber, status: _away),
+    _row(
+      context,
+      name: _chatFriendThree,
+      color: ColorEnum.gray,
+      status: _offline,
+    ),
+  ],
+);
+
+Widget _deliveryScene(BuildContext context) => _card(
+  context,
+  children: [
+    Text(_deliveryTitle.of(context)),
+    _row(
+      context,
+      name: _riderOne,
+      color: ColorEnum.green,
+      status: _onlineLabel,
+    ),
+    _row(context, name: _riderTwo, color: ColorEnum.red, status: _busy),
+  ],
+);
+
+Widget _supportScene(BuildContext context) => _card(
+  context,
+  children: [
+    Text(_supportTitle.of(context)),
+    _row(
+      context,
+      name: _agentOne,
+      color: ColorEnum.green,
+      status: _onlineLabel,
+    ),
+    _row(context, name: _agentTwo, color: ColorEnum.red, status: _busy),
+    _row(context, name: _agentThree, color: ColorEnum.gray, status: _offline),
+  ],
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+    ExampleScenario(name: _deliveryScenario, scene: _deliveryScene),
+    ExampleScenario(name: _supportScenario, scene: _supportScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

@@ -16,6 +16,7 @@ const _placeholders = <String, Object>{
   'key': 'F8',
   'completed': 3,
   'total': 7,
+  'label': 'Design',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -24,7 +25,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'closeButtonLabel': (labels) => labels.closeButtonLabel,
   'expanded': (labels) => labels.expanded,
   'collapsed': (labels) => labels.collapsed,
-  'removeTagLabel': (labels) => labels.removeTagLabel,
+  'removeItemLabel': (labels) =>
+      labels.removeItemLabel(_placeholders['label']! as String),
+  'removedItemLabel': (labels) =>
+      labels.removedItemLabel(_placeholders['label']! as String),
   'loadingLabel': (labels) => labels.loadingLabel,
   'doneLabel': (labels) => labels.doneLabel,
   'failedLabel': (labels) => labels.failedLabel,
@@ -93,14 +97,23 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 38 built-in string kinds', () {
+  test('the table holds exactly the 39 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(38));
+    expect(_getters, hasLength(39));
   });
 
   test('the retry label stays in both tables', () {
     expect(en, contains('retryLabel'));
     expect(th, contains('retryLabel'));
+  });
+
+  test('the remove and removed labels read as a sentence in each language', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(en.removeItemLabel('Design'), 'Remove Design');
+    expect(en.removedItemLabel('Design'), 'Removed Design');
+    expect(th.removeItemLabel('Design'), 'ลบ Design');
+    expect(th.removedItemLabel('Design'), 'ลบ Design แล้ว');
   });
 
   test('every English entry is non-empty', () {

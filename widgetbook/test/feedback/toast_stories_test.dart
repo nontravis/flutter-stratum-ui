@@ -65,15 +65,15 @@ class _SceneTexts {
 }
 
 const _sceneTexts = {
-  'Food delivery: rider is arriving': _SceneTexts(
+  'Food delivery - rider is arriving': _SceneTexts(
     screen: 'ไรเดอร์สมชาย',
     action: 'โทรหาไรเดอร์',
   ),
-  'Banking: transfer failed, retry': _SceneTexts(
+  'Banking - transfer failed, retry': _SceneTexts(
     screen: '฿1,250',
     action: 'ลองอีกครั้ง',
   ),
-  'Chat: message sent while offline': _SceneTexts(screen: 'พี่แดง'),
+  'Chat - message sent while offline': _SceneTexts(screen: 'พี่แดง'),
 };
 
 void main() {
@@ -282,7 +282,7 @@ void main() {
   }
 
   group('the Example notice', () {
-    const scenario = 'Food delivery: rider is arriving';
+    const scenario = 'Food delivery - rider is arriving';
     final notice = toastExampleNotices[scenario]!;
 
     Future<void> openFood(WidgetTester tester) async {

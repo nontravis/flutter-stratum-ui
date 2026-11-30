@@ -972,9 +972,7 @@ class _StratumInkWellState extends State<StratumInkWell>
       onSecondaryTap: disabled || widget.onSecondaryTap == null
           ? null
           : _handlePointerSecondaryTap,
-      mouseCursor:
-          widget.mouseCursor ??
-          (disabled ? SystemMouseCursors.forbidden : null),
+      mouseCursor: disabled ? SystemMouseCursors.forbidden : widget.mouseCursor,
       focusNode: _inkFocusNode ??= _InkFocusNode(() => _focusNode),
       canRequestFocus: false,
       statesController: _inkStates,

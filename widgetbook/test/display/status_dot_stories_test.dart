@@ -1,0 +1,137 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart'
+    as stories;
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+
+import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
+
+final _page = components.singleWhere(
+  (component) => component.name == 'Status dot',
+);
+
+void main() {
+  test('the Status dot page sits directly under Display', () {
+    expect(_page.path, CatalogSection.display.label);
+  });
+
+  test('the Status dot Accessibility story holds the nine scenarios', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  test('the Status dot Example story holds three scenarios of different app '
+      'types', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+
+    expect(story.scenarios, hasLength(3));
+  });
+
+  testWidgets('every dot in an Example scenario has its status word as '
+      'visible text, so no hue carries the meaning alone', (tester) async {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+    final words = RegExp(r', (Online|Away|Offline|Busy)$');
+
+    for (final scenario in story.scenarios) {
+      await openScenario<StratumStatusDot>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        scenario.name,
+      );
+      final dots = tester.widgetList(find.byType(StratumStatusDot)).length;
+      final labeled = tester
+          .widgetList<Text>(find.byType(Text))
+          .where((text) => words.hasMatch(text.data ?? ''))
+          .length;
+
+      expect(labeled, dots, reason: scenario.name);
+      expect(tester.takeException(), isNull, reason: scenario.name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each Status dot Accessibility scenario draws a dot', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumStatusDot>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Status dot High contrast scenario shows each state with '
+      'its cue', (tester) async {
+    await openAccessibilityScenario<StratumStatusDot>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    for (final label in [
+      'Online · The word Online beside a green dot',
+      'Away · The word Away beside an amber dot',
+      'Offline · The word Offline beside a gray dot',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws a dot in every hue', (tester) async {
+    final set = await loadDefaultThemeSet();
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: set,
+        themeMode: ThemeMode.light,
+        child: Localizations(
+          locale: const Locale('en'),
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(1200, 4000)),
+              child: Builder(
+                builder: (context) => stories.$Variants.setup(
+                  context,
+                  const SizedBox.shrink(),
+                  stories.$Variants.args,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect({
+      for (final dot in tester.widgetList<StratumStatusDot>(
+        find.byType(StratumStatusDot),
+      ))
+        dot.color,
+    }, containsAll(ColorEnum.values));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Playground draws a dot', (tester) async {
+    await openStory<StratumStatusDot>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+    );
+
+    expect(find.byType(StratumStatusDot), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

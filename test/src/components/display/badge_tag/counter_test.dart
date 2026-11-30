@@ -1,0 +1,701 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _accessible = Color(0xFF102030);
+
+Finder get _subject => find.byType(StratumCounter);
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout));
+
+/// The 19 hues: every [StratumBadgeColor] but black and white.
+final Iterable<StratumBadgeColor> _hues = StratumBadgeColor.values.where(
+  (color) => color.hue != null,
+);
+
+StratumThemeData get _light => defaultThemeSet.light;
+StratumColorTokens get _tokens => _light.color;
+
+Widget _counter({
+  int count = 3,
+  int max = 99,
+  StratumCounterVariant variant = StratumCounterVariant.filled,
+  StratumBadgeColor color = StratumBadgeColor.brand,
+  WidgetSize? size,
+  String? semanticsLabel,
+  StratumChipStyle? customStyle,
+}) => StratumCounter(
+  count: count,
+  max: max,
+  variant: variant,
+  color: color,
+  size: size,
+  semanticsLabel: semanticsLabel,
+  customStyle: customStyle,
+);
+
+/// [child] on the page background of [theme], else the light theme: text
+/// contrast reads against the surface an app paints behind the counter.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? _light;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+/// [child] under the app's default Tab and activation keys, in a focused
+/// scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => themedHost(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(autofocus: true, child: child),
+    ),
+  ),
+  theme: _light,
+);
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+Widget _scaled(Widget child, {double scale = 2}) => MediaQuery(
+  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+  child: _pageHost(child),
+);
+
+Iterable<StratumThemeData> get _bundledThemes => [
+  defaultThemeSet.light,
+  defaultThemeSet.dark,
+  defaultThemeSet.highContrastLight,
+  defaultThemeSet.highContrastDark,
+].nonNulls;
+
+TextStyle _textStyle(WidgetTester tester, String shown) =>
+    tester.widget<Text>(find.text(shown)).style!;
+
+/// The font size the theme gives the body text style at [size] points.
+Future<double?> _fontSizeOf(WidgetTester tester, double size) async {
+  double? resolved;
+  await tester.pumpWidget(
+    _pageHost(
+      Builder(
+        builder: (context) {
+          resolved = StratumTextStyle.body.size(size).build(context).fontSize;
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return resolved;
+}
+
+/// Matches a list of painted colors that holds [color].
+Matcher _has(Color color) => anyElement(isSameColorAs(color));
+
+/// The visible colors the counter paints with [method], in paint order.
+List<Color> _painted(WidgetTester tester, Symbol method) {
+  final colors = <Color>[];
+  expect(
+    tester.renderObject(_subject),
+    paints..everything((called, arguments) {
+      if (called == method) {
+        colors.addAll(arguments.whereType<Paint>().map((paint) => paint.color));
+      }
+      return true;
+    }),
+  );
+  return colors.where((color) => color.a > 0).toList();
+}
+
+List<Color> _fills(WidgetTester tester) => _painted(tester, #drawRRect);
+
+List<Color> _borders(WidgetTester tester) => _painted(tester, #drawDRRect);
+
+void main() {
+  group('StratumCounter accessibility gate', () {
+    testWidgets('contrast and labels: the passing looks keep text contrast', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _pageHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _counter(color: StratumBadgeColor.indigo),
+              for (final color in [
+                StratumBadgeColor.black,
+                StratumBadgeColor.white,
+              ]) ...[
+                _counter(color: color),
+                _counter(variant: StratumCounterVariant.outline, color: color),
+                _counter(variant: StratumCounterVariant.subtle, color: color),
+              ],
+            ],
+          ),
+        ),
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+
+    for (final variant in [
+      StratumCounterVariant.outline,
+      StratumCounterVariant.subtle,
+    ]) {
+      testWidgets('contrast and labels: exception, customStyle.labelColor '
+          'replaces the gray ${variant.name} text and then passes', (
+        tester,
+      ) async {
+        Widget host({StratumChipStyle? style}) => _pageHost(
+          _counter(
+            variant: variant,
+            color: StratumBadgeColor.gray,
+            customStyle: style,
+          ),
+        );
+        await tester.pumpWidget(host());
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(_tokens.text.defaults.secondary),
+        );
+        await tester.pumpWidget(
+          host(style: const StratumChipStyle(labelColor: _accessible)),
+        );
+        await tester.pumpAndSettle();
+        expect(_textStyle(tester, '3').color, isSameColorAs(_accessible));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      });
+    }
+
+    testWidgets('contrast and labels: exception, customStyle.labelColor '
+        'replaces the filled on-color text and then passes', (tester) async {
+      Widget host({StratumChipStyle? style}) =>
+          _pageHost(_counter(color: StratumBadgeColor.red, customStyle: style));
+      await tester.pumpWidget(host());
+      expect(
+        _textStyle(tester, '3').color,
+        isSameColorAs(_tokens.text.defaults.primaryOnColor),
+      );
+      await tester.pumpWidget(
+        host(style: const StratumChipStyle(labelColor: _accessible)),
+      );
+      await tester.pumpAndSettle();
+      expect(_textStyle(tester, '3').color, isSameColorAs(_accessible));
+    });
+
+    testWidgets('keyboard and focus: n/a, a counter only shows a number, so '
+        'Tab never lands on it', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_counter()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    });
+
+    testWidgets('reduced motion: n/a, nothing moves, so no animation runs '
+        'with or without it', (tester) async {
+      for (final disableAnimations in [false, true]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: disableAnimations),
+            child: themedHost(_counter(), theme: _light),
+          ),
+        );
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.binding.transientCallbackCount, 0);
+      }
+    });
+
+    testWidgets('text scale: at twice the text size the shown text widens '
+        'the box with no overflow, from one digit to a pill', (tester) async {
+      for (final (count, shown) in [(7, '7'), (77, '77'), (123, '99+')]) {
+        await tester.pumpWidget(_pageHost(_counter(count: count)));
+        final unscaled = tester.getSize(_box).width;
+        await tester.pumpWidget(_scaled(_counter(count: count)));
+        expect(tester.takeException(), isNull, reason: '$count');
+        final scaled = tester.getSize(_box);
+        expect(scaled.width, greaterThan(unscaled), reason: '$count');
+        expect(
+          tester.getSize(find.text(shown)).width,
+          lessThanOrEqualTo(scaled.width),
+          reason: '$count',
+        );
+      }
+    });
+
+    testWidgets('text scale: at twice the text size a one or two digit '
+        'counter stays a circle with the digits inside it', (tester) async {
+      for (final (count, shown) in [(7, '7'), (77, '77')]) {
+        await tester.pumpWidget(_scaled(_counter(count: count)));
+        final box = tester.getSize(_box);
+
+        expect(box.width, box.height, reason: '$count');
+        expect(
+          tester.getSize(find.text(shown)).width,
+          lessThan(box.width),
+          reason: '$count',
+        );
+      }
+    });
+
+    testWidgets('target size: n/a, a counter takes no tap, so it has no '
+        'target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_counter(), theme: _light));
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('3'))
+          .getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isFalse);
+      expect(data.hasAction(SemanticsAction.focus), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: reads the shown text, and a semanticsLabel '
+        'replaces it', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_counter(count: 120), theme: _light));
+      expect(find.bySemanticsLabel('99+'), findsOneWidget);
+
+      await tester.pumpWidget(
+        themedHost(
+          _counter(count: 3, semanticsLabel: '3 unread messages'),
+          theme: _light,
+        ),
+      );
+      expect(find.bySemanticsLabel('3 unread messages'), findsOneWidget);
+      expect(find.bySemanticsLabel('3'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the passing looks keep text '
+        'contrast and the exceptions take the escape hatch in each bundled '
+        'theme', (tester) async {
+      for (final theme in _bundledThemes) {
+        await tester.pumpWidget(
+          _pageHost(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _counter(color: StratumBadgeColor.indigo),
+                for (final color in [
+                  StratumBadgeColor.black,
+                  StratumBadgeColor.white,
+                ]) ...[
+                  _counter(color: color),
+                  _counter(
+                    variant: StratumCounterVariant.outline,
+                    color: color,
+                  ),
+                ],
+              ],
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+        for (final variant in [
+          StratumCounterVariant.outline,
+          StratumCounterVariant.subtle,
+        ]) {
+          await tester.pumpWidget(
+            _pageHost(
+              _counter(
+                variant: variant,
+                color: StratumBadgeColor.gray,
+                customStyle: const StratumChipStyle(labelColor: _accessible),
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_textStyle(tester, '3').color, isSameColorAs(_accessible));
+        }
+      }
+    });
+
+    testWidgets('color-only meaning: the digits show under high contrast', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _highContrastHost(
+          _counter(variant: StratumCounterVariant.outline, count: 12),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('12'), findsOneWidget);
+    });
+
+    testWidgets('pointer and drag: n/a, a counter has no gesture, so a tap '
+        'and a drag change nothing', (tester) async {
+      await tester.pumpWidget(themedHost(_counter(), theme: _light));
+      expect(
+        find.descendant(of: _subject, matching: find.byType(Interaction)),
+        findsNothing,
+      );
+      await tester.tap(_subject);
+      await tester.drag(_subject, const Offset(40, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('3'), findsOneWidget);
+    });
+
+    testWidgets('theme look: the fill follows the theme', (tester) async {
+      await tester.pumpWidget(_pageHost(_counter(), theme: _light));
+      final light = _fills(tester).first;
+      await tester.pumpWidget(
+        _pageHost(_counter(), theme: defaultThemeSet.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(_fills(tester).first, isNot(isSameColorAs(light)));
+    });
+
+    testWidgets('custom style: a box fill shows and the label keeps the theme '
+        'default', (tester) async {
+      const magenta = Color(0xFFFF00FF);
+      await tester.pumpWidget(_pageHost(_counter()));
+      final themedLabel = _textStyle(tester, '3').color!;
+      await tester.pumpWidget(
+        _pageHost(
+          _counter(
+            customStyle: const StratumChipStyle(
+              box: WidgetStyle(backgroundColor: magenta),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_fills(tester), _has(magenta));
+      expect(_textStyle(tester, '3').color, isSameColorAs(themedLabel));
+    });
+  });
+
+  group('StratumCounter', () {
+    testWidgets('a count above max shows max plus a plus sign, else the '
+        'count', (tester) async {
+      Future<void> show(int count, {int max = 99}) =>
+          tester.pumpWidget(_pageHost(_counter(count: count, max: max)));
+
+      await show(100);
+      expect(find.text('99+'), findsOneWidget);
+      await show(99);
+      expect(find.text('99'), findsOneWidget);
+      await show(5, max: 9);
+      expect(find.text('5'), findsOneWidget);
+      await show(10, max: 9);
+      expect(find.text('9+'), findsOneWidget);
+    });
+
+    testWidgets('a negative count shows as given and max 0 asserts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_pageHost(_counter(count: -3)));
+      expect(find.text('-3'), findsOneWidget);
+      expect(() => _counter(max: 0), throwsAssertionError);
+      expect(() => _counter(semanticsLabel: ''), throwsAssertionError);
+    });
+
+    testWidgets('one shown character is a circle, two take no side padding, '
+        'and three make a pill', (tester) async {
+      final ladder = _light.component.counter;
+      for (final size in [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        await tester.pumpWidget(_pageHost(_counter(count: 7, size: size)));
+        final circle = tester.getSize(_box);
+        expect(circle.width, ladder.height(size), reason: size.name);
+        expect(circle.height, ladder.height(size), reason: size.name);
+
+        await tester.pumpWidget(_pageHost(_counter(count: 77, size: size)));
+        final two = tester.widget<ContainerLayout>(_box).style!;
+        expect(two.padding, isNull, reason: size.name);
+        expect(two.minWidth, ladder.height(size), reason: size.name);
+
+        await tester.pumpWidget(_pageHost(_counter(count: 777, size: size)));
+        final pill = tester.getSize(_box);
+        expect(pill.width, greaterThan(pill.height), reason: size.name);
+        expect(pill.height, ladder.height(size), reason: size.name);
+        expect(
+          tester.widget<ContainerLayout>(_box).style!.padding,
+          isNotNull,
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('each size reads its font size', (tester) async {
+      final ladder = _light.component.counter;
+      for (final size in [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        for (final variant in StratumCounterVariant.values) {
+          await tester.pumpWidget(
+            _pageHost(_counter(variant: variant, size: size)),
+          );
+          final style = _textStyle(tester, '3');
+          expect(
+            style.fontSize,
+            await _fontSizeOf(tester, ladder.labelSize(size)),
+            reason: size.name,
+          );
+        }
+      }
+    });
+
+    for (final (name, theme) in [
+      ('light', defaultThemeSet.light),
+      ('dark', defaultThemeSet.dark!),
+    ]) {
+      testWidgets('black maps to the inverse and contrast tokens in the '
+          '$name theme', (tester) async {
+        final tokens = theme.color;
+        Future<void> look(StratumCounterVariant variant) => tester.pumpWidget(
+          _pageHost(
+            _counter(variant: variant, color: StratumBadgeColor.black),
+            theme: theme,
+          ),
+        );
+
+        await look(StratumCounterVariant.filled);
+        expect(_fills(tester), _has(tokens.background.defaults.normalInverse));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primaryInverse),
+        );
+
+        await look(StratumCounterVariant.outline);
+        expect(_fills(tester), _has(tokens.background.control.input));
+        expect(_borders(tester), _has(tokens.border.defaults.contrast));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primary),
+        );
+
+        await look(StratumCounterVariant.subtle);
+        expect(_fills(tester), _has(tokens.button.shaded.normal));
+        expect(_borders(tester), _has(tokens.border.control.shaded));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primary),
+        );
+      });
+
+      testWidgets('white maps to the normal default tokens in the $name '
+          'theme', (tester) async {
+        final tokens = theme.color;
+        Future<void> look(StratumCounterVariant variant) => tester.pumpWidget(
+          _pageHost(
+            _counter(variant: variant, color: StratumBadgeColor.white),
+            theme: theme,
+          ),
+        );
+
+        await look(StratumCounterVariant.filled);
+        expect(_fills(tester), _has(tokens.background.defaults.normal));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primary),
+        );
+
+        await look(StratumCounterVariant.outline);
+        expect(_fills(tester), _has(tokens.background.control.input));
+        expect(_borders(tester), _has(tokens.border.defaults.contrast));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primary),
+        );
+
+        await look(StratumCounterVariant.subtle);
+        expect(_fills(tester), _has(tokens.button.shaded.normal));
+        expect(_borders(tester), _has(tokens.border.control.shaded));
+        expect(
+          _textStyle(tester, '3').color,
+          isSameColorAs(tokens.text.defaults.primary),
+        );
+      });
+    }
+
+    for (final variant in StratumCounterVariant.values.where(
+      (variant) => variant != StratumCounterVariant.filled,
+    )) {
+      testWidgets('white paints the fill, border, and text black paints in '
+          'the ${variant.name} variant', (tester) async {
+        Future<(List<Color>, List<Color>, Color?)> paint(
+          StratumBadgeColor color,
+        ) async {
+          await tester.pumpWidget(
+            _pageHost(_counter(variant: variant, color: color)),
+          );
+          return (
+            _fills(tester),
+            _borders(tester),
+            _textStyle(tester, '3').color,
+          );
+        }
+
+        final black = await paint(StratumBadgeColor.black);
+        final white = await paint(StratumBadgeColor.white);
+        expect(white.$1, black.$1);
+        expect(white.$2, black.$2);
+        expect(white.$3, black.$3);
+      });
+    }
+
+    test(
+      'the inherited color holds the hue, and black and white hold none',
+      () {
+        for (final color in StratumBadgeColor.values) {
+          expect(
+            StratumCounter(count: 3, color: color).color,
+            color.hue,
+            reason: color.name,
+          );
+        }
+        expect(
+          const StratumCounter(count: 3, color: StratumBadgeColor.red).color,
+          ColorEnum.red,
+        );
+        expect(
+          const StratumCounter(count: 3, color: StratumBadgeColor.black).color,
+          isNull,
+        );
+        expect(
+          const StratumCounter(count: 3, color: StratumBadgeColor.white).color,
+          isNull,
+        );
+      },
+    );
+
+    testWidgets('a filled indigo counter shows no text shadow, a filled brand '
+        'counter shows it, and an outline counter shows none', (tester) async {
+      Future<void> look(
+        StratumCounterVariant variant,
+        StratumBadgeColor color,
+      ) => tester.pumpWidget(
+        _pageHost(_counter(variant: variant, color: color)),
+      );
+
+      await look(StratumCounterVariant.filled, StratumBadgeColor.indigo);
+      expect(_textStyle(tester, '3').shadows ?? const [], isEmpty);
+      await look(StratumCounterVariant.filled, StratumBadgeColor.brand);
+      expect(_textStyle(tester, '3').shadows, _light.shadow.text);
+      await look(StratumCounterVariant.outline, StratumBadgeColor.brand);
+      expect(_textStyle(tester, '3').shadows ?? const [], isEmpty);
+    });
+
+    testWidgets('a custom box fill is the fill the text shadow is judged '
+        'against', (tester) async {
+      const black = Color(0xFF000000);
+      const white = Color(0xFFFFFFFF);
+      Future<void> look(StratumBadgeColor color, Color fill) =>
+          tester.pumpWidget(
+            _pageHost(
+              _counter(
+                color: color,
+                customStyle: StratumChipStyle(
+                  box: WidgetStyle(backgroundColor: fill),
+                ),
+              ),
+            ),
+          );
+
+      await look(StratumBadgeColor.brand, black);
+      expect(_textStyle(tester, '3').shadows ?? const [], isEmpty);
+      await look(StratumBadgeColor.indigo, white);
+      expect(_textStyle(tester, '3').shadows, _light.shadow.text);
+    });
+
+    group('hue tokens', () {
+      // Read by key from the parsed theme, not through the token classes the
+      // component reads, so a swapped arm fails.
+      Color token(String key) => defaultThemeConfig.color.light[key]!;
+      String tokenName(StratumBadgeColor hue) => switch (hue) {
+        StratumBadgeColor.red => 'negative',
+        StratumBadgeColor.green => 'positive',
+        StratumBadgeColor.amber => 'warning',
+        _ => hue.name,
+      };
+      Color hueText(StratumBadgeColor hue) => token(
+        hue == StratumBadgeColor.gray
+            ? 'text.default.secondary'
+            : 'text.color.${tokenName(hue)}',
+      );
+
+      testWidgets('a filled counter paints each hue fill and on-color text', (
+        tester,
+      ) async {
+        for (final hue in _hues) {
+          await tester.pumpWidget(_pageHost(_counter(color: hue)));
+          expect(
+            _fills(tester),
+            _has(token('background.color.${tokenName(hue)}')),
+            reason: hue.name,
+          );
+          expect(
+            _textStyle(tester, '3').color,
+            isSameColorAs(token('text.default.primary-on-color')),
+            reason: hue.name,
+          );
+        }
+      });
+
+      testWidgets('a subtle counter paints each hue tint and text', (
+        tester,
+      ) async {
+        for (final hue in _hues) {
+          await tester.pumpWidget(
+            _pageHost(
+              _counter(variant: StratumCounterVariant.subtle, color: hue),
+            ),
+          );
+          expect(
+            _fills(tester),
+            _has(token('background.subtle.${tokenName(hue)}')),
+            reason: hue.name,
+          );
+          expect(
+            _textStyle(tester, '3').color,
+            isSameColorAs(hueText(hue)),
+            reason: hue.name,
+          );
+        }
+      });
+
+      testWidgets('an outline counter paints each hue border and text', (
+        tester,
+      ) async {
+        for (final hue in _hues) {
+          await tester.pumpWidget(
+            _pageHost(
+              _counter(variant: StratumCounterVariant.outline, color: hue),
+            ),
+          );
+          expect(
+            _borders(tester),
+            _has(token('border.subtle.${tokenName(hue)}')),
+            reason: hue.name,
+          );
+          expect(
+            _textStyle(tester, '3').color,
+            isSameColorAs(hueText(hue)),
+            reason: hue.name,
+          );
+        }
+      });
+    });
+  });
+}

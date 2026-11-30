@@ -378,9 +378,9 @@ Widget _variantsGrid() => CallbackReport(
   ),
 );
 
-const _foodScenario = 'Food delivery: rider is arriving';
-const _bankScenario = 'Banking: transfer failed, retry';
-const _chatScenario = 'Chat: message sent while offline';
+const _foodScenario = 'Food delivery - rider is arriving';
+const _bankScenario = 'Banking - transfer failed, retry';
+const _chatScenario = 'Chat - message sent while offline';
 
 /// The text of the notice each Example scenario shows over its screen.
 const toastExampleNotices = {

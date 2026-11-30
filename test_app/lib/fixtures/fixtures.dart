@@ -13,6 +13,7 @@ import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
 import 'display/shortcut.dart';
+import 'display/tag.dart';
 import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
@@ -90,6 +91,7 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'display/shortcut': FixtureEntry(
     builder: (context) => const ShortcutFixture(),
   ),
+  'display/tag': FixtureEntry(builder: (context) => const TagFixture()),
   'feedback/loading_bar': FixtureEntry(
     builder: (context) => const LoadingBarFixture(),
   ),

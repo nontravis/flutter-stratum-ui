@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.2.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.3.0
 name: stratum-default
 
 assets:
@@ -615,26 +615,6 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.black.50}"
         tertiary: "{transparent.black.25}"
-      on-color:
-        amber: "{transparent.white.100}"
-        blue: "{transparent.white.100}"
-        brand: "{transparent.white.100}"
-        cyan: "{transparent.white.100}"
-        emerald: "{transparent.white.100}"
-        fuchsia: "{transparent.white.100}"
-        gray: "{transparent.white.100}"
-        green: "{transparent.white.100}"
-        indigo: "{transparent.white.100}"
-        lime: "{transparent.white.100}"
-        orange: "{transparent.white.100}"
-        pink: "{transparent.white.100}"
-        purple: "{transparent.white.100}"
-        red: "{transparent.white.100}"
-        rose: "{transparent.white.100}"
-        sky: "{transparent.white.100}"
-        teal: "{transparent.white.100}"
-        violet: "{transparent.white.100}"
-        yellow: "{transparent.white.100}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"
@@ -694,26 +674,6 @@ color:
         secondary-inverse: "{transparent.white.60}"
         tertiary: "{transparent.black.25}"
         tertiary-inverse: "{transparent.white.25}"
-      on-color:
-        amber: "{transparent.white.100}"
-        blue: "{transparent.white.100}"
-        brand: "{transparent.white.100}"
-        cyan: "{transparent.white.100}"
-        emerald: "{transparent.white.100}"
-        fuchsia: "{transparent.white.100}"
-        gray: "{transparent.white.100}"
-        green: "{transparent.white.100}"
-        indigo: "{transparent.white.100}"
-        lime: "{transparent.white.100}"
-        orange: "{transparent.white.100}"
-        pink: "{transparent.white.100}"
-        purple: "{transparent.white.100}"
-        red: "{transparent.white.100}"
-        rose: "{transparent.white.100}"
-        sky: "{transparent.white.100}"
-        teal: "{transparent.white.100}"
-        violet: "{transparent.white.100}"
-        yellow: "{transparent.white.100}"
     transparent:
       0: "{transparent.white.0}"
       0-inverse: "{transparent.black.0}"
@@ -983,26 +943,6 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.white.60}"
         tertiary: "{transparent.white.25}"
-      on-color:
-        amber: "{transparent.white.100}"
-        blue: "{transparent.white.100}"
-        brand: "{transparent.white.100}"
-        cyan: "{transparent.white.100}"
-        emerald: "{transparent.white.100}"
-        fuchsia: "{transparent.white.100}"
-        gray: "{transparent.white.100}"
-        green: "{transparent.white.100}"
-        indigo: "{transparent.white.100}"
-        lime: "{transparent.white.100}"
-        orange: "{transparent.white.100}"
-        pink: "{transparent.white.100}"
-        purple: "{transparent.white.100}"
-        red: "{transparent.white.100}"
-        rose: "{transparent.white.100}"
-        sky: "{transparent.white.100}"
-        teal: "{transparent.white.100}"
-        violet: "{transparent.white.100}"
-        yellow: "{transparent.white.100}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"
@@ -1062,26 +1002,6 @@ color:
         secondary-inverse: "{transparent.black.50}"
         tertiary: "{transparent.white.25}"
         tertiary-inverse: "{transparent.black.25}"
-      on-color:
-        amber: "{transparent.white.100}"
-        blue: "{transparent.white.100}"
-        brand: "{transparent.white.100}"
-        cyan: "{transparent.white.100}"
-        emerald: "{transparent.white.100}"
-        fuchsia: "{transparent.white.100}"
-        gray: "{transparent.white.100}"
-        green: "{transparent.white.100}"
-        indigo: "{transparent.white.100}"
-        lime: "{transparent.white.100}"
-        orange: "{transparent.white.100}"
-        pink: "{transparent.white.100}"
-        purple: "{transparent.white.100}"
-        red: "{transparent.white.100}"
-        rose: "{transparent.white.100}"
-        sky: "{transparent.white.100}"
-        teal: "{transparent.white.100}"
-        violet: "{transparent.white.100}"
-        yellow: "{transparent.white.100}"
     transparent:
       0: "{transparent.black.0}"
       0-inverse: "{transparent.white.0}"
@@ -1267,6 +1187,9 @@ shadow:                      # Figma shadow/<n>: each level's layers in the Figm
   "6":
     - {x: 0, y: 40, blur: 64, spread: 0, color: "{color.shadow.secondary}"}
     - {x: 0, y: 0, blur: 1, spread: 0, color: "{color.shadow.primary}"}
+  "text":                    # the Figma effect shadow/text: a look, the same in light and dark
+    - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}
+    - {x: 0, y: 0, blur: 1, spread: 0, color: "#00000026"}
 
 blur:                        # Figma blur/<n>: a background blur radius; sigma is radius / 2
   "1": 4
@@ -1346,6 +1269,49 @@ component:                   # the theme's widget sizes
     cycle: 1800              # milliseconds one cycle of the two moving segments takes
   buffering-bar:
     cycle: 400               # milliseconds the stripes take to move one stripe period
+  badge:
+    height: { small: 16, medium: 20, large: 24, huge: 28 }
+    padding-x: { small: 2, medium: 2, large: 4, huge: 6 }
+    padding-y: { small: 0, medium: 2, large: 0, huge: 2 }
+    label-padding: { small: 2, medium: 4, large: 4, huge: 4 }
+    gap: { small: 2, medium: 0, large: 0, huge: 0 }
+    ghost-icon-space: { small: 2, medium: 4, large: 4, huge: 4 }   # a ghost badge's space after its icon, with no gap
+    icon: { small: 16, medium: 16, large: 20, huge: 20 }
+    label-size: { small: 12, medium: 12, large: 14, huge: 16 }
+    radius: { small: 6, medium: 6, large: 8, huge: 8 }   # the radius.xs and radius.sm px of the Figma set
+  counter:
+    height: { small: 16, medium: 20, large: 24 }
+    padding-x: { small: 4, medium: 6, large: 8 }
+    padding-y: { small: 0, medium: 2, large: 0 }
+    label-size: { small: 12, medium: 12, large: 14 }
+  tag:
+    height: { small: 16, medium: 24, large: 32 }
+    padding-start: { small: 0, medium: 4, large: 4 }
+    padding-end: { small: 4, medium: 4, large: 8 }
+    padding-y: { small: 0, medium: 0, large: 4 }
+    gap: { small: 0, medium: 4, large: 0 }   # between the avatar and the label frame
+    inner-gap: { small: 0, medium: 0, large: -4 }   # between the icon, the label frame, and the close button
+    label-padding-start: { small: 4, medium: 4, large: 8 }
+    label-padding-end: { small: 0, medium: 4, large: 4 }
+    icon-padding-start: { small: 4, medium: 0, large: 4 }
+    icon: { small: 16, medium: 16, large: 24 }
+    avatar: { small: 16, medium: 16, large: 24 }
+    label-size: { small: 12, medium: 14, large: 14 }
+    close-box: { small: 16, medium: 20, large: 24 }   # the close button's footprint in a tag
+    close-padding-start: { small: 0, medium: 0, large: 4 }   # the glyph is centered in the box less these two
+    close-padding-end: { small: 0, medium: 4, large: 4 }
+  status-dot:
+    side: { medium: 8 }
+  status-indicator:
+    height: { small: 16, medium: 24, large: 32 }
+    padding-x: { small: 4, medium: 8, large: 12 }
+    padding-y: { small: 0, medium: 0, large: 4 }
+    gap: { small: 4, medium: 6, large: 8 }
+    label-size: { small: 12, medium: 14, large: 14 }
+  badge-close-button:      # the glyph, its box in a badge, and the 24 px hit area the chip root tests
+    glyph: { small: 7, medium: 7, large: 7, huge: 7 }
+    box: { small: 16, medium: 16, large: 16, huge: 16 }
+    target: { small: 24, medium: 24, large: 24, huge: 24 }
   shortcut:
     side: { small: 14, medium: 18, large: 22 }    # the key cap's face height, without its depth
     glyph: { small: 12, medium: 14, large: 16 }   # the font size of the cap's glyph

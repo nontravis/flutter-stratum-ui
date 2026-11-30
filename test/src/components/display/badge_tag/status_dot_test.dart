@@ -1,0 +1,255 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+Finder get _subject => find.byType(StratumStatusDot);
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout));
+
+StratumThemeData get _light => defaultThemeSet.light;
+
+Widget _dot({
+  ColorEnum color = ColorEnum.brand,
+  WidgetSize? size,
+  String? semanticsLabel,
+  WidgetStyle? customStyle,
+}) => StratumStatusDot(
+  color: color,
+  size: size,
+  semanticsLabel: semanticsLabel,
+  customStyle: customStyle,
+);
+
+/// [child] on the page background of [theme], else the light theme.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? _light;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+Iterable<StratumThemeData> get _bundledThemes => [
+  defaultThemeSet.light,
+  defaultThemeSet.dark,
+  defaultThemeSet.highContrastLight,
+  defaultThemeSet.highContrastDark,
+].nonNulls;
+
+/// The token each hue paints, spelled out per the dot's design.
+Color _tokenOf(StratumColorTokens c, ColorEnum hue) {
+  final icon = c.icon.color;
+  return switch (hue) {
+    ColorEnum.brand => icon.brand,
+    ColorEnum.red => icon.negative,
+    ColorEnum.orange => icon.orange,
+    ColorEnum.amber => icon.warning,
+    ColorEnum.yellow => icon.yellow,
+    ColorEnum.lime => icon.lime,
+    ColorEnum.green => icon.positive,
+    ColorEnum.emerald => icon.emerald,
+    ColorEnum.teal => icon.teal,
+    ColorEnum.cyan => icon.cyan,
+    ColorEnum.sky => icon.sky,
+    ColorEnum.blue => icon.blue,
+    ColorEnum.indigo => icon.indigo,
+    ColorEnum.violet => icon.violet,
+    ColorEnum.purple => icon.purple,
+    ColorEnum.fuchsia => icon.fuchsia,
+    ColorEnum.pink => icon.pink,
+    ColorEnum.rose => icon.rose,
+    ColorEnum.gray => icon.gray,
+  };
+}
+
+/// The WCAG contrast ratio of [a] against [b].
+double _contrast(Color a, Color b) {
+  final first = a.computeLuminance();
+  final second = b.computeLuminance();
+  return (math.max(first, second) + 0.05) / (math.min(first, second) + 0.05);
+}
+
+/// The visible fills the dot paints, in paint order.
+List<Color> _fills(WidgetTester tester) {
+  final colors = <Color>[];
+  expect(
+    tester.renderObject(_subject),
+    paints..everything((called, arguments) {
+      if (called == #drawRRect) {
+        colors.addAll(arguments.whereType<Paint>().map((paint) => paint.color));
+      }
+      return true;
+    }),
+  );
+  return colors.where((color) => color.a > 0).toList();
+}
+
+void main() {
+  group('StratumStatusDot accessibility gate', () {
+    testWidgets('screen reader: hidden without a semanticsLabel, one node '
+        'carrying it with one', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_pageHost(_dot()));
+      expect(tester.getSemantics(_subject).label, isEmpty);
+      expect(find.bySemanticsLabel(RegExp('.')), findsNothing);
+
+      await tester.pumpWidget(_pageHost(_dot(semanticsLabel: 'Online')));
+      expect(find.bySemanticsLabel('Online'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Online')),
+        matchesSemantics(label: 'Online'),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('text scale: at twice the text size the dot keeps its side '
+        'with no overflow', (tester) async {
+      final side = _light.component.statusDot.side(WidgetSize.medium);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _pageHost(_dot()),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box), Size.square(side));
+    });
+
+    testWidgets('contrast in every theme: every hue paints its icon color '
+        'token in each bundled theme', (tester) async {
+      for (final theme in _bundledThemes) {
+        for (final hue in ColorEnum.values) {
+          await tester.pumpWidget(_pageHost(_dot(color: hue), theme: theme));
+          await tester.pumpAndSettle();
+          expect(
+            _fills(tester).single,
+            isSameColorAs(_tokenOf(theme.color, hue)),
+            reason: hue.name,
+          );
+        }
+      }
+    });
+
+    testWidgets('contrast in every theme: every hue holds 3 to 1 against the '
+        'page background in each bundled theme', (tester) async {
+      for (final theme in _bundledThemes) {
+        final page = theme.color.background.defaults.normal;
+        for (final hue in ColorEnum.values) {
+          await tester.pumpWidget(_pageHost(_dot(color: hue), theme: theme));
+          await tester.pumpAndSettle();
+          final fill = Color.alphaBlend(_fills(tester).single, page);
+          expect(
+            _contrast(fill, page),
+            greaterThanOrEqualTo(3),
+            reason: hue.name,
+          );
+        }
+      }
+    });
+
+    testWidgets('color-only meaning: under high contrast the dot is a filled '
+        'circle and a semanticsLabel names its meaning', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _highContrastHost(
+          _dot(color: ColorEnum.green, semanticsLabel: 'Online'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final side = defaultThemeSet.highContrastLight!.component.statusDot.side(
+        WidgetSize.medium,
+      );
+      expect(tester.getSize(_box), Size.square(side));
+      expect(_fills(tester), hasLength(1));
+      expect(find.bySemanticsLabel('Online'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('theme look: the fill follows the theme', (tester) async {
+      await tester.pumpWidget(_pageHost(_dot(), theme: _light));
+      final light = _fills(tester).single;
+      await tester.pumpWidget(_pageHost(_dot(), theme: defaultThemeSet.dark));
+      await tester.pumpAndSettle();
+      expect(_fills(tester).single, isNot(isSameColorAs(light)));
+    });
+
+    testWidgets('custom style: a box fill shows and the side keeps the theme '
+        'default', (tester) async {
+      const magenta = Color(0xFFFF00FF);
+      final side = _light.component.statusDot.side(WidgetSize.medium);
+      await tester.pumpWidget(
+        _pageHost(
+          _dot(customStyle: const WidgetStyle(backgroundColor: magenta)),
+        ),
+      );
+      expect(_fills(tester).single, isSameColorAs(magenta));
+      expect(tester.getSize(_box), Size.square(side));
+    });
+  });
+
+  group('StratumStatusDot', () {
+    testWidgets('the dot is a circle of the theme side at every size', (
+      tester,
+    ) async {
+      final ladder = _light.component.statusDot;
+      for (final size in [null, ...WidgetSize.values]) {
+        await tester.pumpWidget(_pageHost(_dot(size: size)));
+        expect(
+          tester.getSize(_box),
+          Size.square(ladder.side(size ?? WidgetSize.medium)),
+          reason: '$size',
+        );
+      }
+      final radius = tester
+          .widget<ContainerLayout>(_box)
+          .style!
+          .borderRadius!
+          .resolve(TextDirection.ltr)
+          .topLeft
+          .x;
+      expect(radius, greaterThanOrEqualTo(ladder.side(WidgetSize.medium) / 2));
+    });
+
+    testWidgets('the app-wide style of the dot lays under its customStyle', (
+      tester,
+    ) async {
+      const appFill = Color(0xFF112233);
+      const ownFill = Color(0xFF445566);
+      Widget host(WidgetStyle? own) => themedHost(
+        StratumComponentDefaults(
+          styles: const {
+            StratumStatusDot: WidgetStyle(backgroundColor: appFill, width: 12),
+          },
+          child: _dot(customStyle: own),
+        ),
+      );
+      await tester.pumpWidget(host(null));
+      expect(_fills(tester).single, isSameColorAs(appFill));
+      expect(tester.getSize(_box).width, 12);
+
+      await tester.pumpWidget(
+        host(const WidgetStyle(backgroundColor: ownFill)),
+      );
+      expect(_fills(tester).single, isSameColorAs(ownFill));
+      expect(tester.getSize(_box).width, 12);
+    });
+
+    testWidgets('a semanticsLabel of empty text asserts', (tester) async {
+      expect(() => _dot(semanticsLabel: ''), throwsAssertionError);
+    });
+  });
+}

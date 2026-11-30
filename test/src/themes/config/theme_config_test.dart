@@ -75,7 +75,7 @@ void main() {
 
     test('one stage-1 error and nothing else: the parse stops there, so the '
         'bad color is not reported', () {
-      final newer = _ocean.replaceFirst('v2.0.0', 'v2.3.0');
+      final newer = _ocean.replaceFirst('v2.0.0', 'v2.4.0');
 
       expect(
         () => StratumThemeConfig.parse(
@@ -87,8 +87,8 @@ void main() {
             (exception) => '$exception',
             'toString',
             'StratumThemeFormatException: 1 problem(s) in theme.yaml\n'
-                r'  ocean:1:10 $schema: theme needs stratum-theme v2.3; '
-                'this app reads up to v2.2 [unsupported_schema]',
+                r'  ocean:1:10 $schema: theme needs stratum-theme v2.4; '
+                'this app reads up to v2.3 [unsupported_schema]',
           ),
         ),
       );
@@ -204,6 +204,25 @@ animation:
   });
 
   group('StratumThemeConfig.parse layers', () {
+    test(
+      'a v2.3 theme that leaves shadow.text out takes the default level',
+      () {
+        final base = baseYaml.replaceFirst(
+          '  "6": []\n',
+          '  "6": []\n'
+              '  "text":\n'
+              '    - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}\n'
+              '    - {x: 0, y: 0, blur: 1, spread: 0, color: "#00000026"}\n',
+        );
+
+        final config = _parse([
+          '\$schema: stratum-theme/v2.3.0\nspace:\n  md: 12',
+        ], base: base);
+
+        expect(config.shadow['text'], hasLength(2));
+      },
+    );
+
     test('the package default, the app default, then the app theme', () {
       final config = _parse([
         layer('''

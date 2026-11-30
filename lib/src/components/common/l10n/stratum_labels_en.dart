@@ -19,7 +19,14 @@ class StratumLabelsEn extends StratumLabels {
   String get collapsed => 'Collapsed';
 
   @override
-  String get removeTagLabel => 'Remove';
+  String removeItemLabel(String label) {
+    return 'Remove $label';
+  }
+
+  @override
+  String removedItemLabel(String label) {
+    return 'Removed $label';
+  }
 
   @override
   String get loadingLabel => 'Loading';

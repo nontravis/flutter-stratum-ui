@@ -41,7 +41,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumAnimationConfig.transitions` holds the `animation.transition` names, and
   `StratumTheme.of(context).animation.transition[windowSize]` gives the theme's `ScreenTransitionType` for a window
   size. `animation.presence` (a `ShowTransition` name) and `animation.swap` (a `SwapTransition` name) read into
-  `StratumAnimation.presence` and `.swap`; only a `v2.1` or `v2.2` file takes them, and a `v2.0` file that sets one is
+  `StratumAnimation.presence` and `.swap`; a `v2.1` or later file takes them, and a `v2.0` file that sets one is
   `unknown_key`.
 - **Before `preload`** — call `WidgetsFlutterBinding.ensureInitialized()` first: `preload` reads the asset manifest
   through `rootBundle`, which needs the binding. In a `testWidgets` test, the background parse runs on a real
@@ -182,13 +182,16 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.2.0`; this package reads `v2.0`, `v2.1`, and `v2.2`
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.3.0`; this package reads `v2.0` to `v2.3`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Border, shadow, and blur tokens** — `border`, `shadow`, and `blur` in `theme.yaml` (format
   `stratum-theme/v2.0.0`) set every border width, drop shadow, and background blur, and the package default carries
   the Figma values. Read them in `build`: `StratumTheme.of(context).border.md` (a `double`; `sm` 0.5, `md` 1, `lg`
   1.5, and `md` is the usual width), `.shadow.level1` to `.level6` (each a `List<BoxShadow>` for
-  `WidgetStyle.dropShadow`, colored from the active color set, so dark and high-contrast themes get their own), and
+  `WidgetStyle.dropShadow`, colored from the active color set, so dark and high-contrast themes get their own),
+  `.shadow.text` (two layers that lift on-color text, in fixed colors that look the same in every set; a theme sets
+  `shadow."text"` only under `$schema: stratum-theme/v2.3.0` or later, and an earlier file that sets it is
+  `unknown_key`), and
   `.blur.level1` to `.level6` (each an `ImageBlurFilter` for `WidgetStyle.backgroundBlur`, sigma half the Figma
   radius): `WidgetStyle(border: Border.all(width: theme.border.md, color: theme.color.border.defaults.normal),
   dropShadow: theme.shadow.level2, backgroundBlur: theme.blur.level3)`. A theme sets `border: {md: 2}`,
@@ -243,7 +246,21 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
   sizes to names, and one ladder per component property, such as `caret.side`, with the widget sizes its Figma set draws
   as px (the default theme holds `caret.side`, `spinner.side`, `spinner.stroke`, `spinner.inset`, `spinner.pie-outline`,
-  `spinner.pie-segment`, `spinner.glyph`, `spinner.label-gap`, `progress-bar.thickness`, and `progress-bar.radius`). One ladder, `text-skeleton.row-height`,
+  `spinner.pie-segment`, `spinner.glyph`, `spinner.label-gap`, `progress-bar.thickness`, and `progress-bar.radius`).
+  Six more groups hold only the steps their set draws, and each reads as `theme.component.<accessor>.<property>(size)`;
+  the yaml keys are kebab-case:
+  - `badge` (`small` to `huge`): `height`, `padding-x`, `padding-y`, `label-padding`, `gap`, `ghost-icon-space`, `icon`,
+    `label-size`, `radius`; read `badge.paddingX`, `badge.labelPadding`, and so on.
+  - `counter` (`small` to `large`): `height`, `padding-x`, `padding-y`, `label-size`.
+  - `tag` (`small` to `large`): `height`, `padding-start`, `padding-end`, `padding-y`, `gap`, `inner-gap`,
+    `label-padding-start`, `label-padding-end`, `icon-padding-start`, `icon`, `avatar`, `label-size`, `close-box`, `close-padding-start`,
+    `close-padding-end`.
+  - `status-dot` (the `medium` step only): `side`; read `theme.component.statusDot.side`.
+  - `status-indicator` (`small` to `large`): `height`, `padding-x`, `padding-y`, `gap`, `label-size`; read
+    `statusIndicator`.
+  - `badge-close-button` (every step of a badge): `glyph`, the 16 px `box`, and the 24 px `target`; read `badgeCloseButton`.
+
+  One ladder, `text-skeleton.row-height`,
   is keyed by font size steps (`s10` to `s56`) instead; read it as `theme.component.textSkeleton.rowHeight(size)` and
   `StratumThemeConfig.fontLadders`; a font size it lacks takes the nearest step in px. Three scalars set the length of one looping motion in milliseconds: `skeleton.shimmer-duration` (1250 in the default
   theme, one skeleton shimmer sweep), `indeterminate-progress-bar.cycle` (1800, one cycle of the bar's two segments), and

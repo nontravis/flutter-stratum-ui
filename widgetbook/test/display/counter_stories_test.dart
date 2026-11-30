@@ -1,0 +1,123 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/counter.stories.dart' as stories;
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+
+import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
+
+final _page = components.singleWhere(
+  (component) => component.name == 'Counter',
+);
+
+void main() {
+  test('the Counter page sits directly under Display', () {
+    expect(_page.path, CatalogSection.display.label);
+  });
+
+  test('the Counter Accessibility story holds the nine scenarios', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  test('the Counter Example story holds three scenarios of different app '
+      'types', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+
+    expect(story.scenarios, hasLength(3));
+  });
+
+  testWidgets('each Counter Accessibility scenario draws a counter', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumCounter>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Counter High contrast scenario shows each state with its '
+      'cue', (tester) async {
+    await openAccessibilityScenario<StratumCounter>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    for (final label in [
+      'Unread · The digits 12 in a red counter',
+      'Pending approvals · The digit 5 and the outline of the counter',
+      'Past the shown max · The text 99+ in a subtle counter',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every variant in every hue and the '
+      'black and white looks', (tester) async {
+    final set = await loadDefaultThemeSet();
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: set,
+        themeMode: ThemeMode.light,
+        child: Localizations(
+          locale: const Locale('en'),
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(1200, 4000)),
+              child: Builder(
+                builder: (context) => stories.$Variants.setup(
+                  context,
+                  const SizedBox.shrink(),
+                  stories.$Variants.args,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final counters = tester.widgetList<StratumCounter>(
+      find.byType(StratumCounter),
+    );
+    for (final variant in StratumCounterVariant.values) {
+      final ofVariant = counters.where((item) => item.variant == variant);
+      expect(
+        {for (final item in ofVariant) item.badgeColor},
+        containsAll(StratumBadgeColor.values),
+        reason: variant.name,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Playground draws a counter with its count', (tester) async {
+    await openStory<StratumCounter>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(StratumCounter),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+}

@@ -26,6 +26,53 @@ void _collectLeaves(Object? node, List<Object?> leaves) {
   }
 }
 
+const WidgetSize _small = WidgetSize.small;
+const WidgetSize _medium = WidgetSize.medium;
+const WidgetSize _large = WidgetSize.large;
+const WidgetSize _huge = WidgetSize.huge;
+
+/// The ladders of the badge, counter, tag, status dot, status indicator, and
+/// badge close button, each holding only the steps its Figma set draws.
+const _chipLadders = <String, Map<WidgetSize, double>>{
+  'badge.height': {_small: 16, _medium: 20, _large: 24, _huge: 28},
+  'badge.padding-x': {_small: 2, _medium: 2, _large: 4, _huge: 6},
+  'badge.padding-y': {_small: 0, _medium: 2, _large: 0, _huge: 2},
+  'badge.label-padding': {_small: 2, _medium: 4, _large: 4, _huge: 4},
+  'badge.gap': {_small: 2, _medium: 0, _large: 0, _huge: 0},
+  'badge.ghost-icon-space': {_small: 2, _medium: 4, _large: 4, _huge: 4},
+  'badge.icon': {_small: 16, _medium: 16, _large: 20, _huge: 20},
+  'badge.label-size': {_small: 12, _medium: 12, _large: 14, _huge: 16},
+  'badge.radius': {_small: 6, _medium: 6, _large: 8, _huge: 8},
+  'counter.height': {_small: 16, _medium: 20, _large: 24},
+  'counter.padding-x': {_small: 4, _medium: 6, _large: 8},
+  'counter.padding-y': {_small: 0, _medium: 2, _large: 0},
+  'counter.label-size': {_small: 12, _medium: 12, _large: 14},
+  'tag.height': {_small: 16, _medium: 24, _large: 32},
+  'tag.padding-start': {_small: 0, _medium: 4, _large: 4},
+  'tag.padding-end': {_small: 4, _medium: 4, _large: 8},
+  'tag.padding-y': {_small: 0, _medium: 0, _large: 4},
+  'tag.gap': {_small: 0, _medium: 4, _large: 0},
+  'tag.inner-gap': {_small: 0, _medium: 0, _large: -4},
+  'tag.label-padding-start': {_small: 4, _medium: 4, _large: 8},
+  'tag.label-padding-end': {_small: 0, _medium: 4, _large: 4},
+  'tag.icon-padding-start': {_small: 4, _medium: 0, _large: 4},
+  'tag.icon': {_small: 16, _medium: 16, _large: 24},
+  'tag.avatar': {_small: 16, _medium: 16, _large: 24},
+  'tag.label-size': {_small: 12, _medium: 14, _large: 14},
+  'tag.close-box': {_small: 16, _medium: 20, _large: 24},
+  'tag.close-padding-start': {_small: 0, _medium: 0, _large: 4},
+  'tag.close-padding-end': {_small: 0, _medium: 4, _large: 4},
+  'status-dot.side': {_medium: 8},
+  'status-indicator.height': {_small: 16, _medium: 24, _large: 32},
+  'status-indicator.padding-x': {_small: 4, _medium: 8, _large: 12},
+  'status-indicator.padding-y': {_small: 0, _medium: 0, _large: 4},
+  'status-indicator.gap': {_small: 4, _medium: 6, _large: 8},
+  'status-indicator.label-size': {_small: 12, _medium: 14, _large: 14},
+  'badge-close-button.glyph': {_small: 7, _medium: 7, _large: 7, _huge: 7},
+  'badge-close-button.box': {_small: 16, _medium: 16, _large: 16, _huge: 16},
+  'badge-close-button.target': {_small: 24, _medium: 24, _large: 24, _huge: 24},
+};
+
 /// An alias `{...}` or a quoted hex color, `#RRGGBB` or `#RRGGBBAA`.
 final _aliasOrHex = RegExp(r'^(\{[^{}]+\}|#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?)$');
 
@@ -47,10 +94,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(334));
-    expect(config.color.dark, hasLength(334));
-    expect(config.color.highContrastLight, hasLength(334));
-    expect(config.color.highContrastDark, hasLength(334));
+    expect(config.color.light, hasLength(296));
+    expect(config.color.dark, hasLength(296));
+    expect(config.color.highContrastLight, hasLength(296));
+    expect(config.color.highContrastDark, hasLength(296));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -59,9 +106,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.2.0, an empty illustrations.files, and '
+  test('the default theme declares v2.3.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.2.0';
+    const declared = 'stratum-theme/v2.3.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -364,7 +411,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 334 leaves, each an alias or a '
+  test('the raw yaml gives each color set 296 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -372,7 +419,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(334), reason: 'color.$set');
+      expect(leaves, hasLength(296), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });
@@ -438,6 +485,14 @@ void main() {
       spread: 0,
       color: const StratumSetLayerColor('shadow.secondary'),
     );
+    StratumShadowLayer textLayer(double y, double blur, int argb) =>
+        StratumShadowLayer(
+          x: 0,
+          y: y,
+          blur: blur,
+          spread: 0,
+          color: StratumFixedLayerColor(argb),
+        );
     expect(config.shadow, {
       '1': [ambient(1, 2), contact],
       '2': [ambient(4, 8), contact],
@@ -445,6 +500,7 @@ void main() {
       '4': [ambient(12, 24), contact],
       '5': [ambient(24, 32), contact],
       '6': [ambient(40, 64), contact],
+      'text': [textLayer(1, 1, 0x1F000000), textLayer(0, 1, 0x26000000)],
     });
   });
 
@@ -505,9 +561,9 @@ void main() {
     }
   });
 
-  test('the default theme holds the caret, spinner, progress-bar, shortcut, '
-      'shortcut group, and large shortcut ladders with the steps their Figma '
-      'sets draw', () {
+  test('the default theme holds the caret, spinner, progress-bar, chip, '
+      'shortcut, shortcut group, and large shortcut ladders with the steps '
+      'their Figma sets draw', () {
     expect(config.ladders.keys, [
       'caret.side',
       'spinner.side',
@@ -519,6 +575,7 @@ void main() {
       'spinner.label-gap',
       'progress-bar.thickness',
       'progress-bar.radius',
+      ..._chipLadders.keys,
       'shortcut.side',
       'shortcut.glyph',
       'shortcut.depth',
@@ -625,6 +682,13 @@ void main() {
     };
     for (final MapEntry(:key, :value) in largeShortcutLadders.entries) {
       expect(config.ladders[key], {WidgetSize.medium: value}, reason: key);
+    }
+  });
+
+  test('the default theme holds the badge, counter, tag, status, and close '
+      'button ladders with only the steps their Figma sets draw', () {
+    for (final MapEntry(:key, :value) in _chipLadders.entries) {
+      expect(config.ladders[key], value, reason: key);
     }
   });
 

@@ -273,9 +273,9 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _listKnobs,
     slots: ['item 1', 'item 2', 'item 3'],
     exampleScenes: {
-      'Chat: conversation history': 'แชทกับร้านป้าแดง',
-      'News: endless article feed': 'ข่าวล่าสุด',
-      'Banking: transactions grouped by day': 'รายการเดินบัญชี',
+      'Chat - conversation history': 'แชทกับร้านป้าแดง',
+      'News - endless article feed': 'ข่าวล่าสุด',
+      'Banking - transactions grouped by day': 'รายการเดินบัญชี',
     },
     knobChange: const MapEntry('scrollDirection', 'horizontal'),
     expectChanged: (tester) => expect(
@@ -292,9 +292,9 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _gridKnobs,
     slots: ['item 1', 'item 2', 'item 3'],
     exampleScenes: {
-      'Photo gallery: recent photos': 'ภาพล่าสุด',
-      'E-commerce: products in a category': 'เสื้อผ้าผู้ชาย',
-      'Food delivery: choose a cuisine': 'วันนี้กินอะไรดี',
+      'Photo gallery - recent photos': 'ภาพล่าสุด',
+      'E-commerce - products in a category': 'เสื้อผ้าผู้ชาย',
+      'Food delivery - choose a cuisine': 'วันนี้กินอะไรดี',
     },
     knobChange: const MapEntry('gridDelegate', '4 columns'),
     expectChanged: (tester) {
@@ -315,9 +315,9 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _customKnobs,
     slots: ['child 1', 'child 2', 'child 3'],
     exampleScenes: {
-      'Food delivery: menu with pinned categories': 'ร้านข้าวมันไก่ป้าแดง',
-      'Calendar: agenda with pinned day headers': 'นัดหมายสัปดาห์นี้',
-      'Music streaming: album page with a large cover':
+      'Food delivery - menu with pinned categories': 'ร้านข้าวมันไก่ป้าแดง',
+      'Calendar - agenda with pinned day headers': 'นัดหมายสัปดาห์นี้',
+      'Music streaming - album page with a large cover':
           'ราตรีกรุงเทพ · วงลมหนาว',
     },
     knobChange: const MapEntry('scrollDirection', 'horizontal'),
@@ -336,9 +336,11 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _nestedKnobs,
     slots: ['header', 'body'],
     exampleScenes: {
-      'Social media: profile header that collapses over posts': 'คุณสมศรี ใจดี',
-      'Hotel booking: photos that collapse over the details': 'โรงแรมริมแม่น้ำ',
-      'Podcast: show header that collapses over episodes':
+      'Social media - profile header that collapses over posts':
+          'คุณสมศรี ใจดี',
+      'Hotel booking - photos that collapse over the details':
+          'โรงแรมริมแม่น้ำ',
+      'Podcast - show header that collapses over episodes':
           'พอดแคสต์ชวนคุยเรื่องกิน',
     },
     knobChange: const MapEntry('floatHeaderSlivers', 'true'),
@@ -357,10 +359,10 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _pageKnobs,
     slots: ['item 1'],
     exampleScenes: {
-      'Travel: swipe through hotel photos': 'ล็อบบี้ · 1 / 4',
-      'News: swipe between top stories':
+      'Travel - swipe through hotel photos': 'ล็อบบี้ · 1 / 4',
+      'News - swipe between top stories':
           'รถไฟฟ้าสายใหม่เปิดทดลองวิ่งสัปดาห์หน้า',
-      'Fitness: onboarding goal pages': 'ลดน้ำหนัก',
+      'Fitness - onboarding goal pages': 'ลดน้ำหนัก',
     },
     knobChange: const MapEntry('scrollDirection', 'vertical'),
     expectChanged: (tester) => expect(
@@ -377,9 +379,9 @@ final _pages = <_Page<Widget>>[
     expectedKnobs: _reorderKnobs,
     slots: ['item 1', 'item 2', 'item 3'],
     exampleScenes: {
-      'Music streaming: reorder the play queue': 'คิวเพลงถัดไป',
-      'Travel: reorder the stops on a trip': 'ทริปภาคกลาง 3 วัน',
-      'News: reorder followed topics': 'หัวข้อข่าวที่ติดตาม',
+      'Music streaming - reorder the play queue': 'คิวเพลงถัดไป',
+      'Travel - reorder the stops on a trip': 'ทริปภาคกลาง 3 วัน',
+      'News - reorder followed topics': 'หัวข้อข่าวที่ติดตาม',
     },
     knobChange: const MapEntry('longPressDrag', 'false'),
     expectChanged: (tester) => expect(
@@ -1068,7 +1070,7 @@ void main() {
     testWidgets('the trip numbers its days from the stop order after a '
         'drag', (tester) async {
       const places = ['กรุงเทพฯ', 'อยุธยา', 'ลพบุรี'];
-      await reorder.openExample(tester, 'Travel: reorder the stops on a trip');
+      await reorder.openExample(tester, 'Travel - reorder the stops on a trip');
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byIcon(StratumIcons.dotsSixVertical).first),
@@ -1095,7 +1097,7 @@ void main() {
 
     testWidgets('each banking day lists its transactions newest '
         'first', (tester) async {
-      await list.openExample(tester, 'Banking: transactions grouped by day');
+      await list.openExample(tester, 'Banking - transactions grouped by day');
       const days = ['วันนี้', 'เมื่อวาน', 'จันทร์ที่ 24 พ.ย.'];
       final dayTops = [
         for (final day in days)

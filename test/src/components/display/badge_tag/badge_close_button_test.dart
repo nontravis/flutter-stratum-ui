@@ -1,0 +1,269 @@
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _ink = Color(0xFF123456);
+const _label = 'Remove Draft';
+
+Finder get _subject => find.byType(StratumBadgeCloseButton);
+
+Finder get _glyph => find.descendant(
+  of: _subject,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is CloseGlyphPainter,
+  ),
+);
+
+Widget _button({
+  FullWidgetState state = FullWidgetState.normal,
+  VoidCallback? onPressed,
+  WidgetSize size = WidgetSize.small,
+  Color? glyphColor = _ink,
+}) => StratumBadgeCloseButton(
+  size: size,
+  state: state,
+  onPressed: onPressed,
+  semanticsLabel: _label,
+  glyphColor: glyphColor,
+);
+
+/// [child] under the app's default Tab and activation keys, in a focused
+/// scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => themedHost(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(autofocus: true, child: child),
+    ),
+  ),
+);
+
+/// The color the glyph's last stroke paints, the glyph itself after any
+/// shadow strokes.
+Color _glyphColor(WidgetTester tester) {
+  late Color color;
+  expect(
+    tester.renderObject(_glyph),
+    paints..everything((method, arguments) {
+      if (method == #drawLine) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+void main() {
+  group('StratumBadgeCloseButton', () {
+    testWidgets('the glyph shows at opacity 0.6, 1.0, and 0.7 in the normal, '
+        'hovered, and pressed states', (tester) async {
+      for (final (state, opacity) in [
+        (FullWidgetState.normal, 0.6),
+        (FullWidgetState.hovered, 1.0),
+        (FullWidgetState.pressed, 0.7),
+      ]) {
+        await tester.pumpWidget(themedHost(_button(state: state)));
+        await tester.pumpAndSettle();
+        expect(_glyphColor(tester).a, closeTo(opacity, 0.01), reason: '$state');
+        expect(
+          _glyphColor(tester),
+          isSameColorAs(_ink.withValues(alpha: opacity)),
+        );
+      }
+    });
+
+    testWidgets('the button takes a 16 px box at every badge size with the '
+        'glyph centered in it', (tester) async {
+      for (final size in [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+        WidgetSize.huge,
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            Align(
+              alignment: Alignment.topLeft,
+              child: _button(size: size),
+            ),
+          ),
+        );
+
+        expect(
+          tester.getSize(_subject),
+          const Size.square(16),
+          reason: '$size',
+        );
+        expect(
+          tester.getCenter(_glyph) - tester.getCenter(_subject),
+          Offset.zero,
+          reason: '$size',
+        );
+      }
+    });
+
+    testWidgets('a mouse over the button lifts the glyph to full opacity and '
+        'leaving it drops it back', (tester) async {
+      await tester.pumpWidget(themedHost(_button(onPressed: () {})));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(1, 1));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_subject));
+      await tester.pumpAndSettle();
+      expect(_glyphColor(tester).a, closeTo(1.0, 0.01));
+
+      await mouse.moveTo(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      expect(_glyphColor(tester).a, closeTo(0.6, 0.01));
+    });
+
+    testWidgets('a press on the button settles the glyph at opacity 0.7', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_button(onPressed: () {})));
+      final touch = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(_glyphColor(tester).a, closeTo(0.7, 0.01));
+      await touch.up();
+    });
+
+    testWidgets('the glyph keeps the ladder size and the hit area is the '
+        'ladder target, centered on the glyph', (tester) async {
+      final theme = fakeTheme.component.badgeCloseButton;
+      await tester.pumpWidget(themedHost(_button(onPressed: () {})));
+      final handle = tester.ensureSemantics();
+
+      final glyph = tester.getSize(_glyph);
+      expect(glyph.width, greaterThanOrEqualTo(theme.glyph(WidgetSize.small)));
+      final node = tester.getSemantics(find.bySemanticsLabel(_label));
+      expect(node.rect.size, Size.square(theme.target(WidgetSize.small)));
+      expect(
+        tester.getRect(_subject).center,
+        tester.getCenter(find.bySemanticsLabel(_label)),
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'Enter, Space, Delete, and Backspace each call onPressed once',
+      (tester) async {
+        var calls = 0;
+        await tester.pumpWidget(
+          _keyboardHost(_button(onPressed: () => calls++)),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        for (final (index, key) in [
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.space,
+          LogicalKeyboardKey.delete,
+          LogicalKeyboardKey.backspace,
+        ].indexed) {
+          await tester.sendKeyEvent(key);
+          await tester.pump();
+          expect(calls, index + 1, reason: key.keyLabel);
+        }
+      },
+    );
+
+    testWidgets('a tap on the button calls onPressed once', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(themedHost(_button(onPressed: () => calls++)));
+      await tester.tap(_subject);
+      await tester.pump();
+      expect(calls, 1);
+    });
+
+    testWidgets('under a disabled ancestor the button takes no tap and no '
+        'focus', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _keyboardHost(
+          StratumDisabled(
+            disabled: true,
+            child: _button(onPressed: () => calls++),
+          ),
+        ),
+      );
+      await tester.tap(_subject, warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(calls, 0);
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    });
+
+    testWidgets('a held Enter, Space, Delete, or Backspace calls onPressed '
+        'once, not once per key repeat', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(_keyboardHost(_button(onPressed: () => calls++)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      for (final key in [
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.delete,
+        LogicalKeyboardKey.backspace,
+      ]) {
+        final before = calls;
+        await tester.sendKeyDownEvent(key);
+        await tester.sendKeyRepeatEvent(key);
+        await tester.sendKeyRepeatEvent(key);
+        await tester.sendKeyUpEvent(key);
+        await tester.pump();
+        expect(calls - before, 1, reason: key.keyLabel);
+      }
+    });
+
+    testWidgets('a disabled ancestor that turns on while the button holds '
+        'focus takes the focus away and the keys stop', (tester) async {
+      var calls = 0;
+      Widget host({required bool disabled}) => _keyboardHost(
+        StratumDisabled(
+          disabled: disabled,
+          child: _button(onPressed: () => calls++),
+        ),
+      );
+      await tester.pumpWidget(host(disabled: false));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+
+      await tester.pumpWidget(host(disabled: true));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(calls, 0);
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    });
+
+    testWidgets('the glyph shows jump to the settled opacity under reduced '
+        'motion and fade without it', (tester) async {
+      for (final (source, reduced) in [('no', false), ('app', true)]) {
+        Widget host(FullWidgetState state) => MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: themedHost(_button(state: state)),
+        );
+        await tester.pumpWidget(host(FullWidgetState.normal));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(host(FullWidgetState.hovered));
+        await tester.pump();
+        final alpha = _glyphColor(tester).a;
+        expect(
+          alpha,
+          reduced ? closeTo(1.0, 0.01) : lessThan(0.99),
+          reason: '$source reduced motion',
+        );
+      }
+    });
+  });
+}

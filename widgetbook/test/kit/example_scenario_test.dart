@@ -6,9 +6,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/open_story.dart';
 
 const _names = [
-  'Food delivery: rider is arriving',
-  'Banking: transfer failed, retry',
-  'Chat: message sent while offline',
+  'Food delivery - rider is arriving',
+  'Banking - transfer failed, retry',
+  'Chat - message sent while offline',
 ];
 const _story = 'Foundation/Stub/Example';
 const _builderChild = ValueKey('builder child');
@@ -115,6 +115,16 @@ void main() {
     );
 
     expect(scenario, isA<SceneScenario<Widget, _NoArgs>>());
+  });
+
+  testWidgets('an Example scenario named "App type: use" reads "App type - '
+      'use", so its page opens in a browser', (tester) async {
+    final scenario = ExampleScenario<Widget, _NoArgs>(
+      name: 'Chat: message sent',
+      scene: (_) => const _Scene('n'),
+    );
+
+    expect(scenario.name, 'Chat - message sent');
   });
 
   testWidgets('a story with no example scenario throws a state '

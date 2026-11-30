@@ -169,7 +169,22 @@ final class _LayerCheck {
     'animation.presence': 1,
     'animation.swap': 1,
     'illustrations': 2,
+    'shadow.text': 3,
   };
+
+  /// The first `$schema` minor that no longer takes the per-hue `on-color`
+  /// group of `color.<set>.text` and `color.<set>.icon`.
+  static const _retiredInMinor = 3;
+
+  /// Whether [path] is a per-hue `on-color` group that a layer older than
+  /// [_retiredInMinor] may still carry; the check drops it without an error.
+  bool _isRetiredKey(List<String> path) =>
+      minor < _retiredInMinor &&
+      path.length == 4 &&
+      path[0] == 'color' &&
+      ThemeSchema.colorSets.containsKey(path[1]) &&
+      (path[2] == 'text' || path[2] == 'icon') &&
+      path[3] == 'on-color';
 
   /// The keys of an `illustrations.files.<name>` pair.
   static const _pairKeys = {'light', 'dark'};
@@ -196,6 +211,7 @@ final class _LayerCheck {
       final name = '${key.value}';
       if (path.isEmpty && name == r'$schema') continue;
       final childPath = [...path, name];
+      if (_isRetiredKey(childPath)) continue;
       if (!allowed.containsKey(name) ||
           minor < (_sinceMinor[childPath.join('.')] ?? 0)) {
         _errors.add(

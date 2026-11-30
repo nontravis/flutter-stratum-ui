@@ -86,7 +86,7 @@ class _PlainExampleStory extends Story<Widget, _NoSceneArgs> {
       );
 }
 
-const _plainScenario = 'Chat: a plain line';
+const _plainScenario = 'Chat - a plain line';
 
 List<Component> _plainCatalog() => [
   Component(name: 'Plain', path: 'Foundation', stories: [_PlainExampleStory()]),
@@ -259,7 +259,7 @@ void main() {
     await openLayoutScenario<ColumnLayout>(
       tester,
       ColumnLayoutComponent,
-      'Banking: transfer receipt',
+      'Banking - transfer receipt',
     );
 
     expect(find.byType(ColumnLayout), findsWidgets);

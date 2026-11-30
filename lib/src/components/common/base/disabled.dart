@@ -1,3 +1,8 @@
+import 'package:flutter/gestures.dart'
+    show HitTestEntry, HitTestTarget, PointerEvent;
+import 'package:flutter/rendering.dart'
+    show BoxHitTestResult, RenderIgnorePointer;
+import 'package:flutter/services.dart' show MouseTrackerAnnotation;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -23,11 +28,14 @@ import 'package:material_ui/material_ui.dart';
 /// It extends no component base, so the bases never wrap it in itself.
 ///
 /// While [disabled] is true it paints the component at the theme's
-/// `opacity.disabled` unless [dims] is false, shows
-/// `SystemMouseCursors.forbidden`, lets no pointer event reach the
-/// component, and keeps the component and every node inside it out of
-/// focus and Tab order. A tap on it then reaches an ancestor's gesture
-/// detector, as a tap on a Flutter button with no `onPressed` does; enabled,
+/// `opacity.disabled` unless [dims] is false, lets no pointer event reach
+/// the component, and keeps the component and every node inside it out of
+/// focus and Tab order. It sets no cursor itself: a mouse over a part that
+/// takes no input, such as a badge's label, shows the normal cursor, and
+/// over a tap surface inside, which asks for `SystemMouseCursors.forbidden`
+/// while disabled, the forbidden one. A tap on the component then reaches an
+/// ancestor's gesture detector, as a tap on a Flutter button with no
+/// `onPressed` does; enabled,
 /// it reports exactly the hit its child reports. It also gives the component a
 /// [StratumDisabledScope], so a tap surface inside cancels a press already
 /// down through its own recognizers, while a gesture an ancestor already
@@ -78,14 +86,15 @@ class StratumDisabled extends StatelessWidget {
       enabled: reports ? !disabled : null,
       // A non-opaque region reports no hit to its ancestors
       // (rendering/proxy_box.dart:3339-3341@3.47.7). Enabled, it reports
-      // its child's hit; disabled, it is hit across its bounds, so the
-      // cursor shows and an ancestor's detector gets the tap.
+      // its child's hit; disabled, it is hit across its bounds, so an
+      // ancestor's detector gets the tap. It sets no cursor: where the
+      // component can be interacted with, its tap surface asks for the
+      // forbidden one.
       child: MouseRegion(
         hitTestBehavior: disabled
             ? HitTestBehavior.opaque
             : HitTestBehavior.deferToChild,
-        cursor: disabled ? SystemMouseCursors.forbidden : MouseCursor.defer,
-        child: IgnorePointer(
+        child: StratumPointerBlock(
           ignoring: disabled,
           child: StratumDisabledScope(
             // An enabled component inside a disabled one is disabled too.
@@ -105,6 +114,55 @@ class StratumDisabled extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An [IgnorePointer] that, while ignoring, still lets a mouse region inside
+/// that asks for `SystemMouseCursors.forbidden` set the cursor.
+///
+/// It reports no hit to its ancestors and lets no gesture detector or
+/// hover handler inside see the pointer; only the cursor reaches the mouse
+/// tracker.
+///
+/// Not exported: `base.dart` does not export this file.
+class StratumPointerBlock extends IgnorePointer {
+  const new({super.key, required super.ignoring, super.child});
+
+  @override
+  RenderIgnorePointer createRenderObject(BuildContext context) =>
+      RenderPointerBlock(ignoring: ignoring);
+}
+
+/// The render object of [StratumPointerBlock].
+class RenderPointerBlock extends RenderIgnorePointer {
+  new({required super.ignoring});
+
+  final _forbiddenCursor = const _ForbiddenCursor();
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!ignoring) return super.hitTest(result, position: position);
+    final probe = BoxHitTestResult();
+    child?.hitTest(probe, position: position);
+    final asksForbidden = probe.path.any((entry) {
+      // Typed Object so the test below promotes: the annotation is not a
+      // subtype of the hit target type.
+      final Object target = entry.target;
+      return target is MouseTrackerAnnotation &&
+          target.cursor == SystemMouseCursors.forbidden;
+    });
+    if (asksForbidden) result.add(HitTestEntry(_forbiddenCursor));
+    return false;
+  }
+}
+
+/// The hit target that carries only the forbidden cursor to the mouse
+/// tracker, with no enter or exit handler.
+final class _ForbiddenCursor extends MouseTrackerAnnotation
+    implements HitTestTarget {
+  const new() : super(cursor: SystemMouseCursors.forbidden);
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {}
 }
 
 /// Tells a tap surface whether it sits inside a disabled component.

@@ -247,6 +247,24 @@ void main() {
     });
   });
 
+  group('text shadow', () {
+    test('the text level holds two layers with the same colors in the light '
+        'and the dark theme data', () {
+      final light = defaultThemeSet.light.shadow.text;
+      final dark = defaultThemeSet.dark!.shadow.text;
+
+      expect(light, hasLength(2));
+      expect(
+        [for (final layer in light) layer.color],
+        [const Color(0x1F000000), const Color(0x26000000)],
+      );
+      expect(
+        [for (final layer in dark) layer.color],
+        [for (final layer in light) layer.color],
+      );
+    });
+  });
+
   group('icon theme', () {
     test('toThemeData sets the primary icon color at 24 px '
         'with no text scaling', () {

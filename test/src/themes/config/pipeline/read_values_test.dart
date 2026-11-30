@@ -96,6 +96,15 @@ final String _threeLaddersBase = componentBaseYaml.replaceFirst(
       'extensions: {}',
 );
 
+/// [componentBaseYaml] with the badge's four-step height ladder beside the
+/// caret's.
+final String _badgeLadderBase = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  badge:\n'
+      '    height: { small: 16, medium: 20, large: 24, extra-huge: 28 }\n'
+      'extensions: {}',
+);
+
 /// [componentBaseYaml] with a ladder keyed by font size steps beside the
 /// caret's.
 final String _fontLadderBase = componentBaseYaml.replaceFirst(
@@ -2411,6 +2420,21 @@ shadow:
       expect(problems(errors), [
         'layer1 component.spinner.side.huge: unknown key "huge" [unknown_key]',
       ]);
+    });
+
+    test('an app theme setting one step of the badge height keeps the other '
+        'three steps of the default', () {
+      final (config, errors) = _read([
+        layer('component:\n  badge:\n    height: { large: 30 }'),
+      ], base: _badgeLadderBase);
+
+      expect(problems(errors), isEmpty);
+      expect(config.ladders['badge.height'], {
+        WidgetSize.small: 16,
+        WidgetSize.medium: 20,
+        WidgetSize.large: 30,
+        WidgetSize.extraHuge: 28,
+      });
     });
 
     test('a ladder keyed by font size steps reads apart from the widget size '

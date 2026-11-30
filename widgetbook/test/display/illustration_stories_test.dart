@@ -29,9 +29,9 @@ const _keyColors = {'#000000', '#FF00FF', '#00FFFF'};
 
 /// The Thai texts only that scene shows, its empty-state line first.
 const _exampleScenes = {
-  'E-commerce: empty cart': ['ตะกร้าของคุณยังว่าง', 'รวม ฿0.00'],
-  'Email: inbox is all caught up': ['อ่านครบทุกฉบับแล้ว', 'ซิงก์ล่าสุด 14:30'],
-  'Travel: no flights match the dates': ['ไม่พบเที่ยวบินในวันที่เลือก'],
+  'E-commerce - empty cart': ['ตะกร้าของคุณยังว่าง', 'รวม ฿0.00'],
+  'Email - inbox is all caught up': ['อ่านครบทุกฉบับแล้ว', 'ซิงก์ล่าสุด 14:30'],
+  'Travel - no flights match the dates': ['ไม่พบเที่ยวบินในวันที่เลือก'],
 };
 
 /// Opens the story at [path] in the catalog built from its real theme
@@ -154,9 +154,9 @@ void main() {
     expect(
       [for (final scenario in component.stories.last.scenarios) scenario.name],
       [
-        'E-commerce: empty cart',
-        'Email: inbox is all caught up',
-        'Travel: no flights match the dates',
+        'E-commerce - empty cart',
+        'Email - inbox is all caught up',
+        'Travel - no flights match the dates',
       ],
     );
   });
@@ -298,16 +298,17 @@ void main() {
     ], StoryNames.accessibilityScenarios);
   });
 
-  testWidgets('each Illustration Accessibility scenario draws the StratumIllustration', (
-    tester,
-  ) async {
-    for (final name in StoryNames.accessibilityScenarios) {
-      await openAccessibilityScenario<StratumIllustration>(
-        tester,
-        StratumIllustrationComponent,
-        name,
-      );
-      expect(tester.takeException(), isNull, reason: name);
-    }
-  });
+  testWidgets(
+    'each Illustration Accessibility scenario draws the StratumIllustration',
+    (tester) async {
+      for (final name in StoryNames.accessibilityScenarios) {
+        await openAccessibilityScenario<StratumIllustration>(
+          tester,
+          StratumIllustrationComponent,
+          name,
+        );
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    },
+  );
 }

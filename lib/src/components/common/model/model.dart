@@ -1,4 +1,8 @@
+export 'badge/stratum_badge_color.dart';
+export 'badge/stratum_badge_variant.dart';
 export 'caret/stratum_caret_style.dart';
+export 'chip_style/stratum_chip_style.dart';
+export 'counter/stratum_counter_variant.dart';
 export 'focus_border/stratum_focus_border_style.dart';
 export 'focus_group.dart';
 export 'icon_logo/stratum_artwork.dart';
@@ -23,6 +27,9 @@ export 'spinner/stratum_spinner_type.dart';
 export 'split_layout/split_divider_state.dart';
 export 'split_layout/split_layout_style.dart';
 export 'split_layout/split_pane.dart';
+export 'status_indicator/stratum_dot_position.dart';
+export 'status_indicator/stratum_status_indicator_variant.dart';
+export 'tag/stratum_tag_variant.dart';
 export 'text_skeleton/stratum_text_skeleton_align.dart';
 export 'text_skeleton/stratum_text_skeleton_length.dart';
 export 'toast/stratum_toast_action.dart';

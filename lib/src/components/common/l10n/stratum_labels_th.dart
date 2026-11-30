@@ -19,7 +19,14 @@ class StratumLabelsTh extends StratumLabels {
   String get collapsed => 'ยุบแล้ว';
 
   @override
-  String get removeTagLabel => 'ลบ';
+  String removeItemLabel(String label) {
+    return 'ลบ $label';
+  }
+
+  @override
+  String removedItemLabel(String label) {
+    return 'ลบ $label แล้ว';
+  }
 
   @override
   String get loadingLabel => 'กำลังโหลด';

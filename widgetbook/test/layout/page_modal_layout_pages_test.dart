@@ -140,9 +140,9 @@ final _pages = <_Page>[
       contains(false),
     ),
     exampleScenes: const {
-      'Food delivery: checkout with the pay bar': 'รวมทั้งหมด ฿140',
-      'Chat: conversation with the message composer': 'ออเดอร์พร้อมรับแล้วค่ะ',
-      'Banking: home with bottom navigation': 'ยอดเงินคงเหลือ ฿48,250',
+      'Food delivery - checkout with the pay bar': 'รวมทั้งหมด ฿140',
+      'Chat - conversation with the message composer': 'ออเดอร์พร้อมรับแล้วค่ะ',
+      'Banking - home with bottom navigation': 'ยอดเงินคงเหลือ ฿48,250',
     },
   ),
   _Page(
@@ -171,10 +171,10 @@ final _pages = <_Page>[
       contains(false),
     ),
     exampleScenes: const {
-      'E-commerce: confirm removing an item from the cart':
+      'E-commerce - confirm removing an item from the cart':
           'เสื้อยืดผ้าฝ้ายสีครีม',
-      'Ride hailing: choose a ride type': 'พรีเมียม',
-      'Banking: enter the one-time code': 'ส่งรหัสไปที่ 08x-xxx-4521',
+      'Ride hailing - choose a ride type': 'พรีเมียม',
+      'Banking - enter the one-time code': 'ส่งรหัสไปที่ 08x-xxx-4521',
     },
   ),
 ];
@@ -468,7 +468,10 @@ void main() {
 
     testWidgets('a ride row in the Ride hailing scenario reports onTap '
         'called', (tester) async {
-      await modalLayout.openExample(tester, 'Ride hailing: choose a ride type');
+      await modalLayout.openExample(
+        tester,
+        'Ride hailing - choose a ride type',
+      );
       expect(find.text('onTap called'), findsNothing);
 
       await tester.tap(find.text('พรีเมียม'));

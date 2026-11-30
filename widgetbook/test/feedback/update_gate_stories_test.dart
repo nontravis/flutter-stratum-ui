@@ -150,15 +150,15 @@ void main() {
   });
 
   const exampleScenes = {
-    'Banking: security update required before sign-in': (
+    'Banking - security update required before sign-in': (
       'ต้องอัปเดตความปลอดภัยก่อนเข้าสู่ระบบ',
       'ธนาคารใจดี',
     ),
-    'Ride hailing: service paused for maintenance': (
+    'Ride hailing - service paused for maintenance': (
       'ระบบเรียกรถพักปรับปรุง',
       'รับที่ สยามสแควร์ ซอย 3',
     ),
-    'Food delivery: new version offered on launch': (
+    'Food delivery - new version offered on launch': (
       'มีเวอร์ชันใหม่ให้ใช้งาน',
       'ร้านอาหารใกล้คุณ',
     ),
@@ -189,7 +189,7 @@ void main() {
     await openScenario<StratumUpdateGate>(
       tester,
       '$_page/Example',
-      'Food delivery: new version offered on launch',
+      'Food delivery - new version offered on launch',
       toolbar: {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},

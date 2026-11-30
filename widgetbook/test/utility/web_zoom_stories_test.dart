@@ -13,9 +13,9 @@ import '../support/open_story.dart';
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
-  'Real estate: zoom into the floor plan': 'ผังห้อง 2 ห้องนอน',
-  'Travel: zoom the airport terminal map': 'แผนผังอาคารผู้โดยสาร',
-  'Education: zoom a diagram in a lesson': 'วงจรของน้ำ',
+  'Real estate - zoom into the floor plan': 'ผังห้อง 2 ห้องนอน',
+  'Travel - zoom the airport terminal map': 'แผนผังอาคารผู้โดยสาร',
+  'Education - zoom a diagram in a lesson': 'วงจรของน้ำ',
 };
 
 void main() {

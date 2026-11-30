@@ -23,7 +23,7 @@ layouts: { max-width-read: 720 }
 assets: { loading: }
 opacity: { disabled: 0.5 }
 border: { md: 1 }
-shadow: { 1: [] }
+shadow: { 1: [], text: [] }
 blur: { 1: 4 }
 component:
 $component
@@ -153,6 +153,7 @@ void main() {
       ('class', 'misc.class', null, 'classs'),
       ('2', 'shadow.2', null, 'level2'),
       ('3', 'blur.3', null, 'level3'),
+      ('text', 'shadow.text', null, 'text'),
     ];
     for (final (segment, path, prefix, expected) in cases) {
       test('$path gives $expected', () {
@@ -202,10 +203,11 @@ void main() {
     });
 
     test(
-      'the package default gives 56 classes: the 41 color and token classes, '
+      'the package default gives 60 classes: the 39 color and token classes, '
       'the opacity class, the border, shadow, and blur classes, and the '
       'component class with its caret, spinner, skeleton, text skeleton, '
-      'bar, shortcut, shortcut group, and large shortcut tokens',
+      'bar, badge, counter, tag, status, shortcut, shortcut group, and large '
+      'shortcut tokens',
       () {
         final generated = generateThemeTokens(
           File(themePath).readAsStringSync(),
@@ -215,12 +217,12 @@ void main() {
           multiLine: true,
         ).allMatches(generated).map((match) => match[1]!).toList();
 
-        expect(names, hasLength(56));
+        expect(names, hasLength(60));
         expect(
           names.where((name) => name.startsWith('StratumColor')),
-          hasLength(33),
+          hasLength(31),
         );
-        expect(names.skip(33), [
+        expect(names.skip(31), [
           'StratumPaletteTokens',
           'StratumPaletteRamp',
           'StratumTransparentTokens',
@@ -236,6 +238,12 @@ void main() {
           'StratumProgressBarLadders',
           'StratumIndeterminateProgressBarScalars',
           'StratumBufferingBarScalars',
+          'StratumBadgeLadders',
+          'StratumCounterLadders',
+          'StratumTagLadders',
+          'StratumStatusDotLadders',
+          'StratumStatusIndicatorLadders',
+          'StratumBadgeCloseButtonLadders',
           'StratumShortcutLadders',
           'StratumShortcutGroupLadders',
           'StratumLargeShortcutLadders',
@@ -499,9 +507,14 @@ void main() {
     expect(generated, contains('final class StratumShadowTokens {\n'));
     expect(
       generated,
-      contains("    : level1 = _token(shadow, 'shadow', '1');\n"),
+      contains("    : level1 = _token(shadow, 'shadow', '1'),\n"),
     );
     expect(generated, contains('  final List<BoxShadow> level1;\n'));
+    expect(
+      generated,
+      contains("      text = _token(shadow, 'shadow', 'text');\n"),
+    );
+    expect(generated, contains('  final List<BoxShadow> text;\n'));
     expect(generated, contains('final class StratumBlurTokens {\n'));
     expect(generated, contains("    : level1 = _token(blur, 'blur', '1');\n"));
     expect(generated, contains('  final ImageBlurFilter level1;\n'));
@@ -527,8 +540,10 @@ void main() {
       'lg': 1.5,
     });
     final shadow = StratumShadowTokens.fromMap({
-      for (final level in levels)
-        level: level == '2' ? const [layer] : const <BoxShadow>[],
+      for (final level in [...levels, 'text'])
+        level: level == '2' || level == 'text'
+            ? const [layer]
+            : const <BoxShadow>[],
     });
     final blur = StratumBlurTokens.fromMap({
       for (final (index, level) in levels.indexed)
@@ -545,6 +560,7 @@ void main() {
     expect([border.sm, border.md, border.lg], [0.5, 1, 1.5]);
     expect(shadow.level2, [layer]);
     expect(shadow.level6, isEmpty);
+    expect(shadow.text, [layer]);
     expect(blur.level1, const ImageBlurFilter(sigmaX: 1, sigmaY: 1));
     expect(blur.level6, const ImageBlurFilter(sigmaX: 6, sigmaY: 6));
     expect(() => StratumBorderTokens.fromMap(const {}), namesKey('sm'));

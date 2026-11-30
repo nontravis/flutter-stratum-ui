@@ -3,7 +3,8 @@
 ## Disabled components
 
 - **`disabled: true`** — on any component built on `StratumStatelessWidget` or `StratumStatefulWidget`, the
-  base paints it at the theme's `opacity.disabled` (0.5 by default), shows the forbidden cursor, lets no tap,
+  base paints it at the theme's `opacity.disabled` (0.5 by default), shows the forbidden cursor over each tap
+  surface inside it (a part that takes no input, such as a badge's label, keeps the normal cursor), lets no tap,
   long press, drag, or hover run its action — a tap reaches a gesture detector wrapped around it, as with a
   Flutter button whose `onPressed` is null — and keeps it and every node inside it out of focus and Tab order,
   losing focus if focused. A screen reader marks it disabled on its own node. Turning `disabled` off keeps the
@@ -16,6 +17,8 @@
 - **A decorative component** — a component that gives a screen reader nothing to read, such as a caret, overrides
   `@protected bool get contributesSemantics => false`; while disabled it then gets no screen-reader node, and the
   dimming, cursor, input, and focus rules still hold.
+- **A box above the disabled wrapper** — a component overrides `@protected Widget wrapOutside(Widget child)` to wrap
+  what the base builds, the disabled wrapper included, in a widget of its own; the default returns `child`.
 - **One box widget at its root** — a component on either base builds exactly one box widget at its root, never
   `Expanded`, `Flexible`, or `Positioned`; the base asserts no `ParentDataWidget` root in debug builds, so move the
   parent-data widget to the call site instead. A sliver root is not caught by this assertion; it fails Flutter's own

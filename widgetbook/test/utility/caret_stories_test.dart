@@ -25,9 +25,9 @@ final _glyphBox = find.descendant(
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
-  'Banking: choose the account to pay from': 'บัญชีออมทรัพย์ •• 4821',
-  'E-commerce: expand delivery details at checkout': 'รายละเอียดการจัดส่ง',
-  'News: show more replies under a comment': 'ดูการตอบกลับ 4 รายการ',
+  'Banking - choose the account to pay from': 'บัญชีออมทรัพย์ •• 4821',
+  'E-commerce - expand delivery details at checkout': 'รายละเอียดการจัดส่ง',
+  'News - show more replies under a comment': 'ดูการตอบกลับ 4 รายการ',
 };
 
 void main() {
@@ -189,7 +189,7 @@ void main() {
     await openScenario<StratumCaret>(
       tester,
       'Utility/Caret/Example',
-      'E-commerce: expand delivery details at checkout',
+      'E-commerce - expand delivery details at checkout',
       toolbar: const {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},
@@ -212,7 +212,7 @@ void main() {
     await openScenario<StratumCaret>(
       tester,
       'Utility/Caret/Example',
-      'News: show more replies under a comment',
+      'News - show more replies under a comment',
       toolbar: const {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},

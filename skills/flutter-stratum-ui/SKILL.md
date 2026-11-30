@@ -86,7 +86,11 @@ Open only the reference your task needs.
 |---------------------------------------|-----------------------------|-------------------------------------------|
 | `StratumAvatar`                       | Avatar                      | planned                                   |
 | `StratumAvatarGroup`                  | Avatar group                | planned                                   |
-| `StratumBadgeAndTag`                  | Badge and tag               | planned                                   |
+| `StratumBadge`                        | Badge                       | built                                     |
+| `StratumCounter`                      | Counter                     | built                                     |
+| `StratumTag`                          | Tag                         | built                                     |
+| `StratumStatusDot`                    | Status dot                  | built                                     |
+| `StratumStatusIndicator`              | Status indicator            | built                                     |
 | `StratumChartAndGraph`                | Chart and graph             | planned                                   |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
 | `StratumDivider`                      | Divider                     | planned                                   |

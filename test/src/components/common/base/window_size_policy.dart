@@ -131,8 +131,9 @@ final class WindowSizePolicyChecker {
     return hits;
   }
 
-  /// Whether some analysis context analyzes `file`, so a file the project's
-  /// `analyzer.exclude` lists stays out of the scan.
+  /// Whether an analysis context covers [file]; the `exclude` globs of
+  /// `analysis_options.yaml` (generated files) leave it out, and the
+  /// collection has no context to resolve it in.
   bool _isAnalyzed(String file) => _collection.contexts.any(
     (context) => context.contextRoot.isAnalyzed(file),
   );

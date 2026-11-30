@@ -18,9 +18,9 @@ final _figma = Uri.parse(
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
-  'Chat: contact list with avatars still to build': 'คุณสมศรี ใจดี',
-  'Real estate: listing with the photo still to build': '฿3,250,000',
-  'Music streaming: player with album art still to build': 'รอยยิ้มในสายฝน',
+  'Chat - contact list with avatars still to build': 'คุณสมศรี ใจดี',
+  'Real estate - listing with the photo still to build': '฿3,250,000',
+  'Music streaming - player with album art still to build': 'รอยยิ้มในสายฝน',
 };
 
 void main() {

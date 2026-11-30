@@ -292,13 +292,186 @@ since the dark set's `keycap.light-*` colors are dark, so their light text reads
 
 **Catalog path:** Display / Large shortcut
 
+## Badge
+
+**When to use and not:** Label the status or category of a record in a compact lozenge, such as "In review", in a card,
+list item, or table row; not a number (use `StratumCounter`), nor a value the user picked (use `StratumTag`).
+
+**Short example:** `const StratumBadge(label: 'In review', color: StratumBadgeColor.amber)`; to let the user remove it,
+add `onRemove: () => setState(() => removed = true)`.
+
+**Key props:**
+
+- **`label`** — the text, one or two words in sentence case; empty asserts in debug builds. A label that does not fit
+  ends in an ellipsis on one line, and wraps once the platform enlarges text.
+- **`variant`** — `StratumBadgeVariant.filled` (default), `outline`, `subtle`, or `ghost` (hue text only).
+- **`color`** — a `StratumBadgeColor`: one of the 19 hues (`brand` is the default), `black`, or `white`. `black` and
+  `white` draw a dark and a light look that swap in a dark theme.
+- **`icon`** — a widget before the label; the badge sizes it and hides it from the screen reader.
+- **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
+- **`onRemove`** — shows a close button, one Tab stop; the app removes the item. Activating it announces "Removed
+  {label}", then calls `onRemove`.
+- **`removeLabel`** — the close button's name; null reads "Remove {label}". Empty asserts in debug builds.
+- **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
+- **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the app-wide
+  default for `StratumBadge`. Set `labelColor` or `iconColor` where the theme's text measures under 4.5:1.
+
+**Variants:** `variant` filled, outline, subtle, and ghost; `color` the 19 hues, black, and white; `size` small, medium,
+and large.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** One node that reads the label; the icon is hidden. The close button reads "Remove {label}". The label,
+never the color, carries the meaning: keep one color per meaning. On most hues the filled text, and the gray label of
+the other looks, measure under 4.5:1; a filled badge draws a text shadow as a look, not a pass.
+
+**Related:** `StratumCounter` shows a number; `StratumTag` shows a picked value; `StratumStatusIndicator` shows a status
+with a dot.
+
+**Catalog path:** Display / Badge
+
+## Counter
+
+**When to use and not:** Show a number as a compact badge, such as unread messages or active filters, on a navigation
+item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `StratumTag`), or presence with no count
+(use `StratumStatusDot`).
+
+**Short example:** `const StratumCounter(count: 3, semanticsLabel: '3 unread messages')`.
+
+**Key props:**
+
+- **`count`** — the number to show; a negative number shows as given.
+- **`max`** — the largest number shown in full (default 99, above zero); a `count` above it reads `"$max+"`.
+- **`variant`** — `StratumCounterVariant.filled` (default), `subtle`, or `outline`.
+- **`color`** — a `StratumBadgeColor`: a hue (`brand` is the default), `black`, or `white`.
+- **`size`** — `small`, `medium`, or `large` (null takes the theme default). It is a circle at one or two characters
+  and a pill for wider text.
+- **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.
+- **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
+  app-wide default for `StratumCounter`.
+
+**Variants:** `variant` filled, subtle, and outline; `color` the 19 hues, black, and white; `size` small, medium, and
+large.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node that reads the shown text, or `semanticsLabel`. It takes no focus and no tap. On most hues
+the filled text, and the gray text of the subtle and outline looks, measure under 4.5:1; set `customStyle.labelColor` to
+a color that passes.
+
+**Related:** `StratumBadge` labels with text; `StratumStatusDot` signals presence without a number.
+
+**Catalog path:** Display / Counter
+
+## Tag
+
+**When to use and not:** Show one value the user picked, often a person, ready to be removed: inside a multi-select field
+or a filter bar; not a status or category on a record (use `StratumBadge`), nor a number (use `StratumCounter`).
+
+**Short example:** `StratumTag(label: 'Jane Cooper', onRemove: () => setState(() => removed = true))`.
+
+**Key props:**
+
+- **`label`** — the picked value as the user knows it; empty asserts in debug builds. A label that does not fit ends in
+  an ellipsis on one line, and wraps once the platform enlarges text.
+- **`variant`** — `StratumTagVariant.shaded` (default), `outline`, or `ghost`.
+- **`icon`** — a widget before the label, shown when there is no `avatar`. **`avatar`** — a widget before the label in
+  place of `icon`. The tag sizes both and hides both from the screen reader.
+- **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
+- **`onRemove`** — shows a close button, one Tab stop; the app removes the item. Activating it announces "Removed
+  {label}", then calls `onRemove`.
+- **`removeLabel`** — the close button's name; null reads "Remove {label}". Empty asserts in debug builds.
+- **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
+- **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
+  app-wide default for `StratumTag`. The close glyph rests at 0.6 opacity, under 3:1; set `iconColor` to a color that
+  passes at that opacity.
+
+**Variants:** `variant` outline, shaded, and ghost; `size` small, medium, and large.
+
+**Slots:** `icon`, `avatar`.
+
+**Responsive props:** —
+
+**Accessibility:** One node that reads the label; the icon and avatar are hidden. The close button reads "Remove
+{label}". Moving focus on after a removal is the app's or the field's job.
+
+**Related:** `StratumBadge` labels a record; `StratumCounter` shows a number.
+
+**Catalog path:** Display / Tag
+
+## StatusDot
+
+**When to use and not:** Show the smallest presence signal, a plain dot with no label, beside a name in a dense list;
+not a dot that must read on its own (use `StratumStatusIndicator`), a count (use `StratumCounter`), nor a ring on an
+avatar. Words nearby, or `semanticsLabel`, must say what it means.
+
+**Short example:** `const StratumStatusDot(color: ColorEnum.green, semanticsLabel: 'Online')`.
+
+**Key props:**
+
+- **`color`** — a `ColorEnum` hue (default `brand`); the dot takes the theme's icon color of it.
+- **`semanticsLabel`** — what a screen reader reads, such as "Online"; null hides the dot from it. Empty asserts in
+  debug builds.
+- **`size`** — null takes the theme default; the default theme gives the dot one side at every size.
+- **`customStyle`** — a `WidgetStyle` laid over the dot's theme look, after the app-wide default for `StratumStatusDot`.
+
+**Variants:** `color` any `ColorEnum` hue.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Hidden from the screen reader unless `semanticsLabel` is set. It takes no focus and no tap, and color
+alone never carries the meaning.
+
+**Related:** `StratumStatusIndicator` pairs the dot with a label; `StratumCounter` shows a number.
+
+**Catalog path:** Display / Status dot
+
+## StatusIndicator
+
+**When to use and not:** Pair a status dot with a short label so a status that stands alone reads without color, in a
+settings panel, detail view, or empty screen; not where nearby text already names the status (use `StratumStatusDot`).
+
+**Short example:** `const StratumStatusIndicator(label: 'Online')`; for a different hue,
+`const StratumStatusIndicator(label: 'Offline', color: ColorEnum.gray)`.
+
+**Key props:**
+
+- **`label`** — the status in one or two words of sentence case; empty asserts in debug builds. A label that does not
+  fit ends in an ellipsis on one line, and wraps once the platform enlarges text.
+- **`variant`** — `StratumStatusIndicatorVariant.outline` (default, a bordered pill) or `ghost` (no box).
+- **`color`** — a `ColorEnum` hue for the dot (default `green`).
+- **`dotPosition`** — `StratumDotPosition.start` (default) or `end`; both mirror under right-to-left text.
+- **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
+- **`size`** — `small`, `medium`, or `large` (null takes the theme default).
+- **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`) laid over the theme look, after the app-wide default for
+  `StratumStatusIndicator`; its `iconColor` does not apply, since the dot takes its hue from `color`.
+
+**Variants:** `variant` outline and ghost; `dotPosition` start and end; `color` any `ColorEnum` hue; `size` small,
+medium, and large.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node that reads the label; the dot is hidden, so the status is not read twice. Give each status its
+own word, even when two share a hue. It takes no focus and no tap.
+
+**Related:** `StratumStatusDot` is the bare dot; `StratumBadge` labels a record.
+
+**Catalog path:** Display / Status indicator
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
 - `StratumAvatar` (Avatar): planned
 - `StratumAvatarGroup` (Avatar group): planned
-- `StratumBadgeAndTag` (Badge and tag): planned
 - `StratumChartAndGraph` (Chart and graph): planned
 - `StratumCodeSnippet` (Code snippet): planned
 - `StratumDivider` (Divider): planned

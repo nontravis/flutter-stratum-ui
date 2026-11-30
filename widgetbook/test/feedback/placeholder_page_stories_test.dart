@@ -115,15 +115,15 @@ void main() {
   });
 
   const exampleScenes = {
-    'Banking: investment tab is coming soon': (
+    'Banking - investment tab is coming soon': (
       'การลงทุนเร็ว ๆ นี้',
       'สวัสดี คุณสมศรี',
     ),
-    'E-commerce: live shopping opens next month': (
+    'E-commerce - live shopping opens next month': (
       'ไลฟ์ช้อปปิ้งเปิดเดือนหน้า',
       'ผ้าซิ่นไหมมัดหมี่ ฿1,250',
     ),
-    'Fitness: coach booking is not ready yet': (
+    'Fitness - coach booking is not ready yet': (
       'การจองโค้ชยังไม่พร้อม',
       'โค้ชของฉัน',
     ),
@@ -169,16 +169,17 @@ void main() {
     ], StoryNames.accessibilityScenarios);
   });
 
-  testWidgets('each Placeholder page Accessibility scenario draws the StratumPlaceholderPage', (
-    tester,
-  ) async {
-    for (final name in StoryNames.accessibilityScenarios) {
-      await openAccessibilityScenario<StratumPlaceholderPage>(
-        tester,
-        StratumPlaceholderPageComponent,
-        name,
-      );
-      expect(tester.takeException(), isNull, reason: name);
-    }
-  });
+  testWidgets(
+    'each Placeholder page Accessibility scenario draws the StratumPlaceholderPage',
+    (tester) async {
+      for (final name in StoryNames.accessibilityScenarios) {
+        await openAccessibilityScenario<StratumPlaceholderPage>(
+          tester,
+          StratumPlaceholderPageComponent,
+          name,
+        );
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    },
+  );
 }

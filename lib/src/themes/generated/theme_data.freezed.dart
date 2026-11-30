@@ -28,7 +28,9 @@ mixin _$StratumThemeData {
  StratumOpacityTokens get opacity;/// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
 /// theme file; a widget that needs the usual width reads `md`.
  StratumBorderTokens get border;/// `shadow`: `level1` to `level6`, each a list of `BoxShadow` in Figma
-/// order, colored from this data's own color set.
+/// order, colored from this data's own color set, and `text`, the two
+/// layers under on-color text, whose fixed colors are the same in every
+/// set.
  StratumShadowTokens get shadow;/// `blur`: `level1` to `level6`, each a background blur at sigma half
 /// the Figma radius.
  StratumBlurTokens get blur;/// `system`: the look of the system bars from the theme file's `system`
@@ -264,7 +266,9 @@ class _StratumThemeData extends StratumThemeData {
 /// theme file; a widget that needs the usual width reads `md`.
 @override final  StratumBorderTokens border;
 /// `shadow`: `level1` to `level6`, each a list of `BoxShadow` in Figma
-/// order, colored from this data's own color set.
+/// order, colored from this data's own color set, and `text`, the two
+/// layers under on-color text, whose fixed colors are the same in every
+/// set.
 @override final  StratumShadowTokens shadow;
 /// `blur`: `level1` to `level6`, each a background blur at sigma half
 /// the Figma radius.

@@ -147,9 +147,10 @@ final _pages = <_Page<Widget>>[
       contains(10),
     ),
     exampleScenes: {
-      'Music streaming: playlist cover with a track count': '24 เพลง',
-      'Banking: promo banner on the home screen': 'ฝากประจำดอกเบี้ย 2.5% ต่อปี',
-      'Chat: photo message in a conversation': 'ดูรูปนี้สิ ถึงแล้ว',
+      'Music streaming - playlist cover with a track count': '24 เพลง',
+      'Banking - promo banner on the home screen':
+          'ฝากประจำดอกเบี้ย 2.5% ต่อปี',
+      'Chat - photo message in a conversation': 'ดูรูปนี้สิ ถึงแล้ว',
     },
     countKnob: '',
   ),
@@ -165,9 +166,9 @@ final _pages = <_Page<Widget>>[
       contains(24),
     ),
     exampleScenes: {
-      'Food delivery: order status steps': 'ไรเดอร์กำลังไปส่ง 14:52',
-      'Banking: transfer receipt': 'โอนเงินสำเร็จ',
-      'Travel: boarding pass': 'เที่ยวบิน 102 กรุงเทพ - เชียงใหม่',
+      'Food delivery - order status steps': 'ไรเดอร์กำลังไปส่ง 14:52',
+      'Banking - transfer receipt': 'โอนเงินสำเร็จ',
+      'Travel - boarding pass': 'เที่ยวบิน 102 กรุงเทพ - เชียงใหม่',
     },
   ),
   _Page<RowLayout>(
@@ -182,9 +183,10 @@ final _pages = <_Page<Widget>>[
       contains(24),
     ),
     exampleScenes: {
-      'Ride hailing: trip progress from pickup to drop-off': 'ถึงปลายทาง 14:55',
-      'E-commerce: price beside the old price': 'ลด 31%',
-      'Fitness: steps, calories, and distance': '312 แคลอรี่',
+      'Ride hailing - trip progress from pickup to drop-off':
+          'ถึงปลายทาง 14:55',
+      'E-commerce - price beside the old price': 'ลด 31%',
+      'Fitness - steps, calories, and distance': '312 แคลอรี่',
     },
   ),
   _Page<FlexLayout>(
@@ -199,9 +201,9 @@ final _pages = <_Page<Widget>>[
       contains(Axis.horizontal),
     ),
     exampleScenes: {
-      'E-commerce: cart items beside the order total': 'ยอดรวม ฿1,240',
-      'News: article with related stories': 'ข่าวที่เกี่ยวข้อง',
-      'Hotel booking: price breakdown beside the cancellation policy':
+      'E-commerce - cart items beside the order total': 'ยอดรวม ฿1,240',
+      'News - article with related stories': 'ข่าวที่เกี่ยวข้อง',
+      'Hotel booking - price breakdown beside the cancellation policy':
           'นโยบายการยกเลิก',
     },
   ),
@@ -224,9 +226,10 @@ final _pages = <_Page<Widget>>[
       contains(Alignment.center),
     ),
     exampleScenes: {
-      'Social media: unread count on a profile photo': 'สมศรี ใจดี',
-      'Video streaming: duration over a thumbnail': 'สอนทำข้าวมันไก่ใน 15 นาที',
-      'Real estate: price tag over a listing photo':
+      'Social media - unread count on a profile photo': 'สมศรี ใจดี',
+      'Video streaming - duration over a thumbnail':
+          'สอนทำข้าวมันไก่ใน 15 นาที',
+      'Real estate - price tag over a listing photo':
           'คอนโดใกล้รถไฟฟ้า 2 ห้องนอน',
     },
   ),
@@ -258,9 +261,9 @@ final _pages = <_Page<Widget>>[
       contains(Axis.vertical),
     ),
     exampleScenes: {
-      'Travel: hotel amenities': 'อาหารเช้า',
-      'Job board: required skills cut to two runs': 'ทักษะที่ต้องการ',
-      'Food delivery: pick dietary filters': 'ไม่ใส่ถั่ว',
+      'Travel - hotel amenities': 'อาหารเช้า',
+      'Job board - required skills cut to two runs': 'ทักษะที่ต้องการ',
+      'Food delivery - pick dietary filters': 'ไม่ใส่ถั่ว',
     },
   ),
   _Page<SplitLayout>(
@@ -284,10 +287,10 @@ final _pages = <_Page<Widget>>[
       contains(false),
     ),
     exampleScenes: {
-      'Email: inbox beside the open message': 'ใบเสนอราคางานออกแบบ',
-      'Video streaming: player beside the live chat':
+      'Email - inbox beside the open message': 'ใบเสนอราคางานออกแบบ',
+      'Video streaming - player beside the live chat':
           'สมชาย: ไลฟ์วันนี้สนุกมาก',
-      'Real estate: map beside the listings': 'ทาวน์โฮมลาดพร้าว ฿3.2M',
+      'Real estate - map beside the listings': 'ทาวน์โฮมลาดพร้าว ฿3.2M',
     },
     countKnob: 'panes',
     count: 4,
@@ -313,10 +316,10 @@ final _pages = <_Page<Widget>>[
       contains(Alignment.center),
     ),
     exampleScenes: {
-      "Banking: bottom tabs keep each tab's place": 'ยอดเงินคงเหลือ ฿12,480',
-      'E-commerce: checkout steps keep what was typed':
+      "Banking - bottom tabs keep each tab's place": 'ยอดเงินคงเหลือ ฿12,480',
+      'E-commerce - checkout steps keep what was typed':
           'ที่อยู่จัดส่ง ซอยอารีย์ 1',
-      'Music streaming: switch between lyrics and queue':
+      'Music streaming - switch between lyrics and queue':
           'ฝนตกทุกคืนวันอาทิตย์',
     },
     hidesSlots: true,
@@ -494,7 +497,7 @@ void main() {
 
   testWidgets('the news scene puts related stories below the article on a '
       'mobile window and beside it on desktop', (tester) async {
-    const scenario = 'News: article with related stories';
+    const scenario = 'News - article with related stories';
     const headline = 'ทีมชาติไทยชนะ 2-1 ในนัดสุดท้าย';
     const related = 'ข่าวที่เกี่ยวข้อง';
 
@@ -526,7 +529,7 @@ void main() {
     final page = _pages.firstWhere((page) => page.name == 'IndexedStackLayout');
     await page.openExample(
       tester,
-      "Banking: bottom tabs keep each tab's place",
+      "Banking - bottom tabs keep each tab's place",
     );
 
     expect(find.text('ยอดเงินคงเหลือ ฿12,480'), findsOneWidget);
@@ -555,7 +558,7 @@ void main() {
     final page = _pages.firstWhere((page) => page.name == 'IndexedStackLayout');
     await page.openExample(
       tester,
-      'E-commerce: checkout steps keep what was typed',
+      'E-commerce - checkout steps keep what was typed',
     );
 
     expect(find.text('จำนวน 1'), findsOneWidget);
@@ -577,7 +580,7 @@ void main() {
     final page = _pages.firstWhere((page) => page.name == 'WrapLayout');
     await page.openExample(
       tester,
-      'Job board: required skills cut to two runs',
+      'Job board - required skills cut to two runs',
     );
 
     final count = find.byWidgetPredicate(
@@ -591,7 +594,7 @@ void main() {
   testWidgets('a dietary filter tap picks it with a check and a selected '
       'state, and a second tap drops it', (tester) async {
     final page = _pages.firstWhere((page) => page.name == 'WrapLayout');
-    await page.openExample(tester, 'Food delivery: pick dietary filters');
+    await page.openExample(tester, 'Food delivery - pick dietary filters');
     final semantics = tester.ensureSemantics();
     final check = find.descendant(
       of: find.ancestor(

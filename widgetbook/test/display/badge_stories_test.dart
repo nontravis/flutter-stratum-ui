@@ -1,0 +1,120 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as stories;
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+
+import '../support/catalog_theme.dart';
+import '../support/open_story.dart';
+
+final _page = components.singleWhere((component) => component.name == 'Badge');
+
+void main() {
+  test('the Badge page sits directly under Display', () {
+    expect(_page.path, CatalogSection.display.label);
+  });
+
+  test('the Badge Accessibility story holds the nine scenarios', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.accessibility,
+    );
+
+    expect([
+      for (final scenario in story.scenarios) scenario.name,
+    ], StoryNames.accessibilityScenarios);
+  });
+
+  test('the Badge Example story holds three scenarios of different app '
+      'types', () {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+
+    expect(story.scenarios, hasLength(3));
+  });
+
+  testWidgets('each Badge Accessibility scenario draws a badge', (
+    tester,
+  ) async {
+    for (final name in StoryNames.accessibilityScenarios) {
+      await openAccessibilityScenario<StratumBadge>(tester, _page, name);
+      expect(tester.takeException(), isNull, reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Badge High contrast scenario shows each state with its '
+      'cue', (tester) async {
+    await openAccessibilityScenario<StratumBadge>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    for (final label in [
+      'Blocked · The word "Blocked" in a red badge',
+      'In review · The words "In review" and the outline of the badge',
+      'Clear filter · A × glyph at the end of the badge',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every variant in every hue and the '
+      'black and white looks', (tester) async {
+    final set = await loadDefaultThemeSet();
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: set,
+        themeMode: ThemeMode.light,
+        child: Localizations(
+          locale: const Locale('en'),
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(1200, 4000)),
+              child: Builder(
+                builder: (context) => stories.$Variants.setup(
+                  context,
+                  const SizedBox.shrink(),
+                  stories.$Variants.args,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final badges = tester.widgetList<StratumBadge>(find.byType(StratumBadge));
+    for (final variant in StratumBadgeVariant.values) {
+      final ofVariant = badges.where((item) => item.variant == variant);
+      expect(
+        {for (final item in ofVariant) item.badgeColor},
+        containsAll(StratumBadgeColor.values),
+        reason: variant.name,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Playground reports onRemove when its close button is '
+      'pressed', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openStory<StratumBadge>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'onRemove': 'Report'},
+    );
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^Remove ')));
+    await tester.pump();
+
+    expect(find.text('onRemove called'), findsOneWidget);
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+}

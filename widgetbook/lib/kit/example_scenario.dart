@@ -16,10 +16,16 @@ class SceneScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
       _SceneScope(scene: scene, child: super.buildWithConfig(context, config));
 }
 
-/// A scenario of an Example story that draws its own scene.
+/// A scenario of an Example story that draws its own scene; a name written
+/// "App type: use" reads "App type - use" in the catalog.
 class ExampleScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
     extends SceneScenario<TWidget, TArgs> {
-  ExampleScenario({required super.name, required super.scene});
+  // WORKAROUND: Widgetbook builds node paths with package:path in platform
+  // style, and on web (URL style) a name holding `:` reads as a URL scheme and
+  // drops the path above it; remove when Widgetbook builds node paths with a
+  // posix path context on web.
+  ExampleScenario({required String name, required super.scene})
+    : super(name: name.replaceFirst(': ', ' - '));
 }
 
 /// Carries the scene of the scenario being built down to a story's `setup:`.

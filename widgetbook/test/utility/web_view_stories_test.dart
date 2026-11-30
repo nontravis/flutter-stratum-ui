@@ -17,10 +17,10 @@ import 'web_view_theme_yaml.g.dart';
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
-  'E-commerce: help center article': 'นโยบายการคืนสินค้า',
-  'Insurance: read the policy terms before buying':
+  'E-commerce - help center article': 'นโยบายการคืนสินค้า',
+  'Insurance - read the policy terms before buying':
       'เงื่อนไขกรมธรรม์ประกันเดินทาง',
-  'Ticketing: venue guide from the organizer': 'คู่มือสถานที่จัดงาน',
+  'Ticketing - venue guide from the organizer': 'คู่มือสถานที่จัดงาน',
 };
 
 /// The package default theme, parsed from its embedded yaml: the browser run

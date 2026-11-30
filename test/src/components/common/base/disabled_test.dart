@@ -369,18 +369,37 @@ void main() {
         )
         .opacity;
 
-    Future<TestGesture> hover(WidgetTester tester) async {
+    Future<TestGesture> hover(WidgetTester tester, {Finder? over}) async {
       final gesture = await tester.createGesture(
         kind: PointerDeviceKind.mouse,
         pointer: 1,
       );
       await gesture.addPointer(
-        location: tester.getCenter(find.byType(StratumDisabled)),
+        location: tester.getCenter(over ?? find.byType(StratumDisabled)),
       );
       addTearDown(gesture.removePointer);
       await tester.pump();
       return gesture;
     }
+
+    /// A plain box beside a tap surface, both inside one disabled component.
+    Widget surfaceBesideBox({required bool disabled}) => themedHost(
+      StratumDisabled(
+        disabled: disabled,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(key: Key('plain'), width: 40, height: 20),
+            StratumInkWell(
+              key: const Key('surface'),
+              onTap: () {},
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: const SizedBox(width: 40, height: 20),
+            ),
+          ],
+        ),
+      ),
+    );
 
     MouseCursor? cursor(WidgetTester tester) =>
         tester.binding.mouseTracker.debugDeviceActiveCursor(1);
@@ -456,7 +475,7 @@ void main() {
         containsAll(<Type>[
           ItemRootPassSemantics,
           MouseRegion,
-          IgnorePointer,
+          StratumPointerBlock,
           ExcludeFocus,
           AnimatedOpacity,
         ]),
@@ -501,8 +520,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a mouse over a disabled component '
-        'shows the forbidden cursor and no hover look', (tester) async {
+    testWidgets('a mouse over a disabled component with no tap surface '
+        'keeps the normal cursor and shows no hover look', (tester) async {
       var entered = 0;
       await tester.pumpWidget(
         themedHost(
@@ -518,13 +537,75 @@ void main() {
       );
       await hover(tester);
 
-      expect(cursor(tester), SystemMouseCursors.forbidden);
+      expect(cursor(tester), SystemMouseCursors.basic);
       expect(entered, 0);
     });
 
-    testWidgets('color-only meaning: under high contrast a disabled component '
-        'shows the forbidden cursor and reads as disabled', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('a mouse over the tap surface of a disabled component shows '
+        'the forbidden cursor there only', (tester) async {
+      await tester.pumpWidget(surfaceBesideBox(disabled: true));
+
+      final gesture = await hover(tester, over: find.byKey(const Key('plain')));
+      expect(cursor(tester), SystemMouseCursors.basic);
+
+      await gesture.moveTo(tester.getCenter(find.byKey(const Key('surface'))));
+      await tester.pump();
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+
+      await gesture.moveTo(tester.getCenter(find.byKey(const Key('plain'))));
+      await tester.pump();
+      expect(cursor(tester), SystemMouseCursors.basic);
+    });
+
+    testWidgets('a tap surface with a cursor of its own shows the forbidden '
+        'cursor while its component is disabled', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: StratumInkWell(
+              onTap: () {},
+              mouseCursor: SystemMouseCursors.text,
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+      await hover(tester, over: find.byType(StratumInkWell));
+
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+    });
+
+    testWidgets('a disabled tap surface still gives an ancestor detector the '
+        'tap and runs none of its own', (tester) async {
+      var outer = 0;
+      var inner = 0;
+      await tester.pumpWidget(
+        themedHost(
+          GestureDetector(
+            onTap: () => outer++,
+            child: StratumDisabled(
+              disabled: true,
+              child: StratumInkWell(
+                onTap: () => inner++,
+                tapTargetSize: TapTargetSize.shrinkWrap,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(StratumInkWell));
+      await tester.pump(kDoubleTapTimeout);
+
+      expect(outer, 1);
+      expect(inner, 0);
+    });
+
+    testWidgets('color-only meaning: under high contrast a disabled tap '
+        'surface shows the forbidden cursor', (tester) async {
       await tester.pumpWidget(
         StratumThemeApplication(
           themes: defaultThemeSet,
@@ -535,25 +616,19 @@ void main() {
             child: Center(
               child: StratumDisabled(
                 disabled: true,
-                child: Semantics(button: true, label: 'Save', child: _box),
+                child: StratumInkWell(
+                  onTap: () {},
+                  tapTargetSize: TapTargetSize.shrinkWrap,
+                  child: _box,
+                ),
               ),
             ),
           ),
         ),
       );
-      await hover(tester);
+      await hover(tester, over: find.byType(StratumInkWell));
 
       expect(cursor(tester), SystemMouseCursors.forbidden);
-      expect(
-        tester.getSemantics(find.byType(StratumDisabled)),
-        isSemantics(
-          label: 'Save',
-          isButton: true,
-          hasEnabledState: true,
-          isEnabled: false,
-        ),
-      );
-      handle.dispose();
     });
 
     testWidgets('an enabled component keeps its own cursor and hover', (
@@ -595,7 +670,7 @@ void main() {
       await tester.pump();
 
       expect(exited, 1);
-      expect(cursor(tester), SystemMouseCursors.forbidden);
+      expect(cursor(tester), SystemMouseCursors.basic);
     });
 
     Widget target({

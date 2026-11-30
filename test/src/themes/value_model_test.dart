@@ -62,6 +62,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/scroll_focus/scroll_focus_style.dart',
   'lib/src/components/common/model/split_layout/split_layout_style.dart',
   'lib/src/components/common/model/caret/stratum_caret_style.dart',
+  'lib/src/components/common/model/chip_style/stratum_chip_style.dart',
   'lib/src/components/common/model/illustration/stratum_illustration_name.dart',
   'lib/src/components/common/model/widget_setting/widget_setting_key.dart',
   'lib/src/components/common/model/page_view_layout/implicit_scrolling.dart',

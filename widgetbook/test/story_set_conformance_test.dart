@@ -24,9 +24,9 @@ void main() {
     );
   });
 
-  test('every Example scenario is an ExampleScenario named "<App type>: '
+  test('every Example scenario is an ExampleScenario named "<App type> - '
       '<use>", with a distinct App type per page', () {
-    final namePattern = RegExp(r'^[^:/]+: [^/]+$');
+    final namePattern = RegExp(r'^[^:/]+ - [^/]+$');
     final problems = <String>[];
     for (final component in components) {
       if (isFoundation(component) || isTileGridPage(component)) continue;
@@ -41,10 +41,10 @@ void main() {
           problems.add('$label is not an ExampleScenario');
         }
         if (!namePattern.hasMatch(scenario.name)) {
-          problems.add('$label does not read "<App type>: <use>"');
+          problems.add('$label does not read "<App type> - <use>"');
           continue;
         }
-        appTypes.add(scenario.name.split(':').first.trim().toLowerCase());
+        appTypes.add(scenario.name.split(' - ').first.trim().toLowerCase());
       }
       if (appTypes.toSet().length != appTypes.length) {
         problems.add('${component.fullPath}: App types repeat in $appTypes');
@@ -53,6 +53,23 @@ void main() {
 
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
+
+  test(
+    'no scenario name holds a colon, so every page opens in the browser',
+    () {
+      final named = [
+        for (final component in components)
+          for (final story in component.stories)
+            for (final scenario in story.scenarios)
+              '${story.path}: "${scenario.name}"',
+      ];
+
+      expect(
+        named.where((label) => label.contains(':', label.indexOf('"'))),
+        isEmpty,
+      );
+    },
+  );
 
   test('the Icons, Country flags, and Payment pages are the catalog tile-grid '
       'pages', () {
