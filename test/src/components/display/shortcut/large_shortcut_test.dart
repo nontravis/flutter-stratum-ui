@@ -801,6 +801,43 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
 
+    for (final (key, texts, minWidth) in [
+      (const StratumKey.shift(), ['⇧', 'shift'], shiftMinWidth),
+      (const StratumKey.control(), ['⌃', 'control'], controlMinWidth),
+      (const StratumKey.option(), ['⌥', 'option'], optionMinWidth),
+      (const StratumKey.command(), ['⌘', 'command'], commandMinWidth),
+      (const StratumKey.character('K'), ['K'], 0.0),
+    ]) {
+      testWidgets('text scale: at twice the text size the ${texts.last} cap '
+          'grows its text, keeps its minimum width, and clips nothing', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+        await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
+        final restSizes = {
+          for (final text in texts) text: tester.getSize(find.text(text)),
+        };
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(_widget(keyboardKey: key)),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in texts) {
+          final scaled = tester.getSize(find.text(text));
+          expect(scaled.width, greaterThan(restSizes[text]!.width));
+          expect(scaled.height, greaterThan(restSizes[text]!.height));
+          final face = capFaceRect(tester, text);
+          final painted = tester.getRect(find.text(text));
+          expect(face.width, greaterThanOrEqualTo(minWidth), reason: text);
+          expect(face.expandToInclude(painted), face, reason: text);
+        }
+      });
+    }
+
     testWidgets('text scale: inline in rich text the cap grows with the text '
         'once, its glyph and word as wide as in a standalone cap', (
       tester,
