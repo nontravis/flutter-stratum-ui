@@ -23,6 +23,7 @@ void main() {
       keyboardKey: const StratumKey.character('K'),
       darkKeys: true,
       state: FullWidgetState.pressed,
+      disabled: true,
       pressesOnKey: true,
       onPressed: noop,
       semanticLabel: 'Key K',
@@ -40,6 +41,7 @@ void main() {
     expect(cap.keyboardKey, const StratumKey.character('K'));
     expect(cap.darkKeys, isTrue);
     expect(cap.state, FullWidgetState.pressed);
+    expect(cap.disabled, isTrue);
     expect(cap.pressesOnKey, isTrue);
     expect(cap.onPressed, noop);
     expect(cap.semanticLabel, 'Key K');

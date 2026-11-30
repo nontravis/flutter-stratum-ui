@@ -36,6 +36,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///   never announced
 /// - With [onPressed], reads as a button that Tab reaches and Enter, Space,
 ///   or a tap runs; its target grows to the platform minimum
+/// - [disabled] dims the cap, reports it disabled, and with [onPressed]
+///   refuses taps, keys, and focus
 /// - An empty [semanticLabel] asserts in debug builds; wrap the widget in
 ///   [ExcludeSemantics] for no screen-reader node
 /// - Never handles a key event: the app's shortcuts and a focused field get
@@ -46,6 +48,7 @@ class StratumLargeShortcut extends StratumStatelessWidget {
     required this.keyboardKey,
     this.darkKeys = false,
     super.state,
+    super.disabled,
     this.pressesOnKey = false,
     this.onPressed,
     this.semanticLabel,

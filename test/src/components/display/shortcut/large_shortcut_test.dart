@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,7 @@ Widget _widget({
   StratumKey keyboardKey = const StratumKey.command(),
   bool darkKeys = false,
   FullWidgetState state = FullWidgetState.normal,
+  bool disabled = false,
   bool pressesOnKey = false,
   VoidCallback? onPressed,
   String? semanticLabel,
@@ -24,6 +26,7 @@ Widget _widget({
   keyboardKey: keyboardKey,
   darkKeys: darkKeys,
   state: state,
+  disabled: disabled,
   pressesOnKey: pressesOnKey,
   onPressed: onPressed,
   semanticLabel: semanticLabel,
@@ -625,6 +628,71 @@ void main() {
         matchesSemantics(label: 'Command'),
       );
       handle.dispose();
+    });
+
+    testWidgets('a disabled cap with onPressed runs nothing on a tap, Enter, '
+        'or Space and takes no focus', (tester) async {
+      await tester.pumpWidget(
+        keyboardHost(_widget(onPressed: _press, disabled: true)),
+      );
+
+      await tester.tap(_subject, warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      expect(_presses, 0);
+      expect(_capHasFocus(), isFalse);
+    });
+
+    testWidgets('a disabled cap dims and reads as not enabled, with or '
+        'without onPressed', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final onPressed in [null, _press]) {
+        await tester.pumpWidget(
+          themedHost(_widget(onPressed: onPressed, disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        final dimmer = find.ancestor(
+          of: find.byType(LargeShortcutCap),
+          matching: find.byType(AnimatedOpacity),
+        );
+        final reason = 'onPressed: $onPressed';
+
+        expect(
+          tester.widget<AnimatedOpacity>(dimmer.first).opacity,
+          fakeTheme.opacity.disabled,
+          reason: reason,
+        );
+        expect(
+          tester.getSemantics(_subject),
+          isSemantics(hasEnabledState: true, isEnabled: false),
+          reason: reason,
+        );
+        expect(
+          find.bySemanticsLabel('Command'),
+          findsOneWidget,
+          reason: reason,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a focused cap that turns disabled loses focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(keyboardHost(_widget(onPressed: _press)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_capHasFocus(), isTrue);
+
+      await tester.pumpWidget(
+        keyboardHost(_widget(onPressed: _press, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_capHasFocus(), isFalse);
     });
 
     testWidgets('an app-wide default style for StratumLargeShortcut reaches '

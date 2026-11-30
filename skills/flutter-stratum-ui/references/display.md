@@ -360,6 +360,7 @@ own `Shortcuts` and `Actions` do that.
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
   current mode.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
+- **`disabled`** — with `onPressed`, refuses taps and keys and reports disabled.
 - **`pressesOnKey`** — true sinks the cap 4 px while its hardware key is down, with its shadow gone; it never handles
   a key event. False, the default, adds no keyboard handler.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
@@ -374,7 +375,7 @@ theme's `component.large-shortcut` ladders at the default size. Under the defaul
 48 px face and 4 px of depth. A larger text scale widens the cap past its minimum width instead of clipping its word.
 
 **Variants:** `darkKeys` off and on; pressed while its key is held, while pressed by pointer or key with `onPressed`, or
-by `state`.
+by `state`; disabled with `onPressed`.
 
 **Slots:** —
 
