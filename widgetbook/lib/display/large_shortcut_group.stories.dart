@@ -56,6 +56,8 @@ const StratumLargeShortcut(keyboardKey: StratumKey.character('K'))''',
         'replaces it, and a key\'s label replaces its name.',
     'The caps take no focus and no tap, and never take a key event from the '
         'app.',
+    'An empty semanticLabel stops a debug build; wrap the widget in '
+        'ExcludeSemantics for no screen-reader node.',
     'The sink jumps when motion is reduced, and the caps grow with text.',
   ],
 );

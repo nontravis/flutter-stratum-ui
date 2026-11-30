@@ -32,7 +32,7 @@ void main() {
   });
 
   testWidgets('the Variants story draws every Figma darkMode, state, and key '
-      'value', (tester) async {
+      'value, and a disabled cap with onPressed', (tester) async {
     tester.view
       ..physicalSize = const Size(1600, 1200)
       ..devicePixelRatio = 1;
@@ -62,12 +62,13 @@ void main() {
       find.byType(StratumLargeShortcut),
     );
     expect(tester.takeException(), isNull);
-    expect(caps, hasLength(2 * 2 * 5));
+    expect(caps, hasLength(2 * 2 * 5 + 1));
     expect(caps.where((cap) => cap.darkKeys), hasLength(2 * 5));
     expect(
       caps.where((cap) => cap.state == FullWidgetState.pressed),
       hasLength(2 * 5),
     );
+    expect(caps.where((cap) => cap.disabled), hasLength(1));
   });
 
   testWidgets('the Playground keyboardKey knob draws the picked key', (
@@ -103,10 +104,25 @@ void main() {
     expect(find.text('onPressed called'), findsOneWidget);
   });
 
+  testWidgets('the Playground with disabled on shows no onPressed called on '
+      'a tap', (tester) async {
+    await openStory<StratumLargeShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'onPressed': 'true', 'disabled': 'true'},
+    );
+
+    await tester.tap(find.byType(StratumLargeShortcut), warnIfMissed: false);
+    await tester.pump();
+
+    expect(find.text('onPressed called'), findsNothing);
+  });
+
   for (final (knob, value, matches)
       in <(String, String, bool Function(StratumLargeShortcut))>[
         ('darkKeys', 'true', (cap) => cap.darkKeys),
         ('state', 'pressed', (cap) => cap.state == FullWidgetState.pressed),
+        ('disabled', 'true', (cap) => cap.disabled),
         ('pressesOnKey', 'true', (cap) => cap.pressesOnKey),
         ('semanticLabel', 'Sample', (cap) => cap.semanticLabel != null),
         ('customStyle', 'Outlined', (cap) => cap.customStyle != null),

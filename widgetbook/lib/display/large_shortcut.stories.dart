@@ -51,6 +51,10 @@ const StratumLargeShortcut(
         'event from the app.',
     'With onPressed it reads as a button that Tab reaches and Enter, Space, '
         'or a tap runs, with a platform-size target.',
+    'disabled dims the cap and reports it disabled; with onPressed it also '
+        'refuses taps, keys, and focus.',
+    'An empty semanticLabel stops a debug build; wrap the widget in '
+        'ExcludeSemantics for no screen-reader node.',
     'The sink jumps when motion is reduced, and the cap grows with text.',
   ],
 );
@@ -125,8 +129,8 @@ const _figmaKeys = [
   _NamedKey('K', StratumKey.character('K')),
 ];
 
-/// Every darkKeys and state value of the Figma set on each key; the dark
-/// caps sit on the brand surface.
+/// Every darkKeys and state value of the Figma set on each key, the dark
+/// caps on the brand surface, then a disabled tappable cap.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final darkKeys in const [false, true])
@@ -149,6 +153,19 @@ Widget _variantsGrid() => VariantsGrid(
               ),
           ],
         ),
+    VariantSection(
+      title: 'disabled, with onPressed',
+      cells: [
+        VariantCell(
+          caption: 'Command',
+          child: StratumLargeShortcut(
+            keyboardKey: _commandKey,
+            onPressed: () {},
+            disabled: true,
+          ),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -213,6 +230,7 @@ final $Playground = _Story(
     keyboardKey: args.keyboardKey.valueOf(context),
     darkKeys: args.darkKeys,
     state: args.state,
+    disabled: args.disabled,
     pressesOnKey: args.pressesOnKey,
     onPressed: args.onPressed ? reportCallback(context, 'onPressed') : null,
     semanticLabel: args.semanticLabel.build(context),

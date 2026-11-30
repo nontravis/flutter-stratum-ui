@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +142,19 @@ void main() {
       );
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlRight);
       handle.dispose();
+    });
+
+    testWidgets('a group draws exactly one cap per listed key and no other', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget()));
+
+      expect(
+        find.byType(LargeShortcutCap),
+        findsNWidgets(commandShiftP.length),
+      );
+      expect(find.text('⌃'), findsNothing);
+      expect(find.text('K'), findsNothing);
     });
 
     testWidgets('the plate sits behind the caps with its drawn fill, border, '
@@ -787,6 +801,11 @@ void main() {
       expect(find.bySemanticsLabel('⌘'), findsNothing);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
       handle.dispose();
+    });
+
+    test('an empty semanticLabel asserts in debug builds', () {
+      expect(() => _widget(semanticLabel: ''), throwsAssertionError);
+      expect(() => _widget(semanticLabel: ' '), returnsNormally);
     });
 
     testWidgets('screen reader: semanticLabel replaces the phrase', (

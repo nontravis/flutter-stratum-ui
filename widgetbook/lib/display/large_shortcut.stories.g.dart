@@ -55,6 +55,10 @@ teaches a key answers the user's fingers.
   never announced
 - With [onPressed], reads as a button that Tab reaches and Enter, Space,
   or a tap runs; its target grows to the platform minimum
+- [disabled] dims the cap, reports it disabled, and with [onPressed]
+  refuses taps, keys, and focus
+- An empty [semanticLabel] asserts in debug builds; wrap the widget in
+  [ExcludeSemantics] for no screen-reader node
 - Never handles a key event: the app's shortcuts and a focused field get
   every key while the cap listens''',
       stories: [
@@ -88,6 +92,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     required Arg<RequiredPreset<StratumKey>> keyboardKey,
     Arg<bool>? darkKeys,
     Arg<FullWidgetState>? state,
+    Arg<bool>? disabled,
     Arg<bool>? pressesOnKey,
     Arg<bool>? onPressed,
     required Arg<Preset<String>> semanticLabel,
@@ -102,6 +107,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
            values: FullWidgetState.values,
          ),
        )!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
@@ -115,6 +121,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     required RequiredPreset<StratumKey> keyboardKey,
     bool darkKeys = false,
     FullWidgetState state = FullWidgetState.normal,
+    bool disabled = false,
     bool pressesOnKey = false,
     bool onPressed = false,
     required Preset<String> semanticLabel,
@@ -126,6 +133,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
        )!,
        this.darkKeysArg = $initArg('darkKeys', Arg.fixed(darkKeys), null)!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          Arg.fixed(pressesOnKey),
@@ -149,6 +157,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   final Arg<FullWidgetState> stateArg;
 
+  final Arg<bool> disabledArg;
+
   final Arg<bool> pressesOnKeyArg;
 
   final Arg<bool> onPressedArg;
@@ -163,6 +173,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   FullWidgetState get state => stateArg.value;
 
+  bool get disabled => disabledArg.value;
+
   bool get pressesOnKey => pressesOnKeyArg.value;
 
   bool get onPressed => onPressedArg.value;
@@ -176,6 +188,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     keyboardKeyArg,
     darkKeysArg,
     stateArg,
+    disabledArg,
     pressesOnKeyArg,
     onPressedArg,
     semanticLabelArg,

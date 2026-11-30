@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,7 @@ Widget _widget({
   StratumKey keyboardKey = const StratumKey.command(),
   bool darkKeys = false,
   FullWidgetState state = FullWidgetState.normal,
+  bool disabled = false,
   bool pressesOnKey = false,
   VoidCallback? onPressed,
   String? semanticLabel,
@@ -24,6 +26,7 @@ Widget _widget({
   keyboardKey: keyboardKey,
   darkKeys: darkKeys,
   state: state,
+  disabled: disabled,
   pressesOnKey: pressesOnKey,
   onPressed: onPressed,
   semanticLabel: semanticLabel,
@@ -419,6 +422,20 @@ void main() {
       handle.dispose();
     });
 
+    test('an empty semanticLabel asserts in debug builds, with or without '
+        'onPressed', () {
+      for (final onPressed in [null, _press]) {
+        expect(
+          () => _widget(semanticLabel: '', onPressed: onPressed),
+          throwsAssertionError,
+        );
+        expect(
+          () => _widget(semanticLabel: ' ', onPressed: onPressed),
+          returnsNormally,
+        );
+      }
+    });
+
     testWidgets('semanticLabel replaces the spoken name', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -613,6 +630,71 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a disabled cap with onPressed runs nothing on a tap, Enter, '
+        'or Space and takes no focus', (tester) async {
+      await tester.pumpWidget(
+        keyboardHost(_widget(onPressed: _press, disabled: true)),
+      );
+
+      await tester.tap(_subject, warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      expect(_presses, 0);
+      expect(_capHasFocus(), isFalse);
+    });
+
+    testWidgets('screen reader: a disabled cap dims and reads as not '
+        'enabled, with or without onPressed', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final onPressed in [null, _press]) {
+        await tester.pumpWidget(
+          themedHost(_widget(onPressed: onPressed, disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        final dimmer = find.ancestor(
+          of: find.byType(LargeShortcutCap),
+          matching: find.byType(AnimatedOpacity),
+        );
+        final reason = 'onPressed: $onPressed';
+
+        expect(
+          tester.widget<AnimatedOpacity>(dimmer.first).opacity,
+          fakeTheme.opacity.disabled,
+          reason: reason,
+        );
+        expect(
+          tester.getSemantics(_subject),
+          isSemantics(hasEnabledState: true, isEnabled: false),
+          reason: reason,
+        );
+        expect(
+          find.bySemanticsLabel('Command'),
+          findsOneWidget,
+          reason: reason,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a focused cap that turns disabled loses focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(keyboardHost(_widget(onPressed: _press)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_capHasFocus(), isTrue);
+
+      await tester.pumpWidget(
+        keyboardHost(_widget(onPressed: _press, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_capHasFocus(), isFalse);
+    });
+
     testWidgets('an app-wide default style for StratumLargeShortcut reaches '
         'the cap', (tester) async {
       const appFill = Color(0xFF00AA00);
@@ -718,6 +800,62 @@ void main() {
       expect(capFaceRect(tester, 'Ctrl').top - rest.top, capDepth);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     });
+
+    for (final (key, texts, minWidth, inset) in [
+      (const StratumKey.shift(), ['⇧', 'shift'], shiftMinWidth, modifierInset),
+      (
+        const StratumKey.control(),
+        ['⌃', 'control'],
+        controlMinWidth,
+        modifierInset,
+      ),
+      (
+        const StratumKey.option(),
+        ['⌥', 'option'],
+        optionMinWidth,
+        modifierInset,
+      ),
+      (
+        const StratumKey.command(),
+        ['⌘', 'command'],
+        commandMinWidth,
+        modifierInset,
+      ),
+      (const StratumKey.character('K'), ['K'], 0.0, characterInset),
+    ]) {
+      testWidgets('text scale: at twice the text size the ${texts.last} cap '
+          'grows its text, keeps its minimum width, and clips nothing', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+        await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
+        final restSizes = {
+          for (final text in texts) text: tester.getSize(find.text(text)),
+        };
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(_widget(keyboardKey: key)),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in texts) {
+          final scaled = tester.getSize(find.text(text));
+          expect(scaled.width, greaterThan(restSizes[text]!.width));
+          expect(scaled.height, greaterThan(restSizes[text]!.height));
+          final face = capFaceRect(tester, text);
+          expect(face.expandToInclude(tester.getRect(find.text(text))), face);
+        }
+        // The minimum width is drawn as given, not scaled with the text.
+        final wordWidth = tester.getRect(find.text(texts.last)).width;
+        expect(
+          capFaceRect(tester, texts.last).width,
+          moreOrLessEquals(math.max(minWidth, wordWidth + 2 * inset)),
+        );
+      });
+    }
 
     testWidgets('text scale: inline in rich text the cap grows with the text '
         'once, its glyph and word as wide as in a standalone cap', (
