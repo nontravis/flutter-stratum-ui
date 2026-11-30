@@ -17,6 +17,15 @@ const accessibilitySceneKey = Key('accessibility scene');
 /// The key of the layer that paints a stage's marks.
 const accessibilityMarksKey = Key('accessibility marks');
 
+/// The key of each case's card: its title, description, stage, and readout.
+@visibleForTesting
+const accessibilityCardKey = Key('accessibility card');
+
+/// The key of each stage's box, as wide as a phone and as tall as what its
+/// component draws.
+@visibleForTesting
+const accessibilityStageKey = Key('accessibility stage');
+
 /// A trigger the Reduced motion scenario fires on the component.
 class MotionTrigger {
   const MotionTrigger({required this.label, required this.build});
@@ -74,10 +83,22 @@ List<SceneScenario<TWidget, TArgs>> accessibilityScenarios<
     StoryNames.everyTheme => (_) => _EveryThemeScene(component: build),
     StoryNames.contrastAndLabels => _measuredScene(
       _Readout.contrastAndLabels,
+      _contrastTitle,
+      _contrastNote,
       build,
     ),
-    StoryNames.targetSize => _measuredScene(_Readout.targetSize, build),
-    StoryNames.screenReader => _measuredScene(_Readout.screenReader, build),
+    StoryNames.targetSize => _measuredScene(
+      _Readout.targetSize,
+      _targetTitle,
+      _targetNote,
+      build,
+    ),
+    StoryNames.screenReader => _measuredScene(
+      _Readout.screenReader,
+      _readerTitle,
+      _readerNote,
+      build,
+    ),
     StoryNames.keyboardAndFocus => (_) => _KeyboardScene(
       component: build,
       gestureAlternatives: gestureAlternatives,
@@ -125,12 +146,38 @@ Widget accessibilitySetup(
   );
 }
 
-WidgetBuilder _measuredScene(_Readout readout, WidgetBuilder component) =>
-    (_) => _SideBySide(
-      children: [_Stage(readout: readout, builder: component)],
+WidgetBuilder _measuredScene(
+  _Readout readout,
+  SampleText title,
+  SampleText description,
+  WidgetBuilder component,
+) =>
+    (context) => _SideBySide(
+      children: [
+        _Stage(
+          title: title.of(context),
+          description: description.of(context),
+          readout: readout,
+          builder: component,
+        ),
+      ],
     );
 
-const _stageSize = Size(390, 480);
+/// A phone's width, the width of every stage.
+const _stageWidth = 390.0;
+
+/// The tallest a stage grows; content that sizes itself to its parent gets
+/// this height.
+const _stageMaxHeight = 480.0;
+
+/// The window a stage's component reads from `MediaQuery`, whatever height
+/// the stage takes.
+const _stageWindow = Size(_stageWidth, _stageMaxHeight);
+const _stageConstraints = BoxConstraints(
+  minWidth: _stageWidth,
+  maxWidth: _stageWidth,
+  maxHeight: _stageMaxHeight,
+);
 const _sceneGap = 16.0;
 const _labelGap = 4.0;
 const _markStrokeWidth = 2.0;
@@ -157,11 +204,91 @@ const _motionWindow = Duration(seconds: 1);
 const _settleSpan = Duration(milliseconds: 100);
 const _overflowTolerance = 0.5;
 
+const _contrastTitle = SampleText(
+  th: 'ความต่างสีของข้อความและป้ายกำกับที่แตะได้',
+  en: 'Text contrast and tap labels',
+);
+const _contrastNote = SampleText(
+  th:
+      'อัตราส่วนความต่างสีของแต่ละข้อความเทียบกับพื้นหลัง '
+      'กรอบสีแดงคือเป้าหมายที่แตะได้แต่ไม่มีป้ายกำกับ',
+  en:
+      "Each text's contrast ratio against its background. A red outline "
+      'marks a tap target with no label.',
+);
+const _targetTitle = SampleText(
+  th: 'ขนาดเป้าหมายที่แตะได้',
+  en: 'Tap target size',
+);
+const _targetNote = SampleText(
+  th:
+      'พื้นที่แตะของแต่ละเป้าหมายเป็น logical px สีแดง: เล็กกว่า 24 × 24 px '
+      'สีเหลืองอำพัน: เล็กกว่าแนวทางของแพลตฟอร์ม',
+  en:
+      "Each target's hit area in logical px. Red: below 24 × 24 px. Amber: "
+      'below the platform guideline.',
+);
+const _readerTitle = SampleText(
+  th: 'โหนดที่โปรแกรมอ่านหน้าจออ่าน',
+  en: 'Screen reader nodes',
+);
+const _readerNote = SampleText(
+  th: 'บทบาท ป้ายกำกับ ค่า และสถานะของแต่ละโหนดความหมาย',
+  en: "Each semantics node's role, label, value, and state.",
+);
+const _focusTitle = SampleText(th: 'ลำดับโฟกัส', en: 'Focus order');
+const _focusNote = SampleText(
+  th:
+      'แต่ละจุดโฟกัสมีหมายเลขตามลำดับที่ปุ่ม Tab ไปถึง '
+      'และ Tab วนอยู่ในพื้นที่ทดสอบ',
+  en:
+      'Each focus stop carries its number in the order Tab visits it. Tab '
+      'stays inside the stage.',
+);
+const _motionTitle = SampleText(
+  th: 'การเคลื่อนไหวเมื่อเปิดลดการเคลื่อนไหว',
+  en: 'Motion under reduced motion',
+);
+const _motionNote = SampleText(
+  th:
+      'กดตัวกระตุ้นเพื่ออ่านระยะเลื่อนที่มากที่สุดของกล่อง '
+      'และจำนวนเฟรมที่เปลี่ยนหรือวาดใหม่',
+  en:
+      'Fire the trigger to read the largest move of any box and how many '
+      'frames changed or repainted.',
+);
 const _scale100 = SampleText(th: 'ตัวอักษร 100%', en: 'Text at 100%');
+const _scale100Note = SampleText(
+  th: 'ส่วนประกอบที่ขนาดตัวอักษรปกติ',
+  en: 'The component at the default text size.',
+);
 const _scale200 = SampleText(th: 'ตัวอักษร 200%', en: 'Text at 200%');
+const _scale200Note = SampleText(
+  th: 'กรอบสีแดงคือข้อความหรือแถวที่ล้น',
+  en: 'A red outline marks each text or row that overflows.',
+);
 const _leftToRight = SampleText(th: 'ซ้ายไปขวา', en: 'Left to right');
+const _leftToRightNote = SampleText(
+  th: 'ข้อความและเลย์เอาต์เรียงจากซ้ายไปขวา',
+  en: 'Text and layout run left to right.',
+);
 const _rightToLeft = SampleText(th: 'ขวาไปซ้าย', en: 'Right to left');
+const _rightToLeftNote = SampleText(
+  th: 'ข้อความและเลย์เอาต์สลับด้านเรียงจากขวาไปซ้าย',
+  en: 'Text and layout mirror to run right to left.',
+);
 const _currentTheme = SampleText(th: 'ธีมปัจจุบัน', en: 'Current theme');
+const _themeNote = SampleText(
+  th: 'อัตราส่วนความต่างสีของแต่ละข้อความในธีมนี้',
+  en: "Each text's contrast ratio in this theme.",
+);
+const _highContrastTitle = SampleText(th: 'ความต่างสีสูง', en: 'High contrast');
+const _highContrastNote = SampleText(
+  th: 'เปิดความต่างสีสูง สิ่งที่อยู่หลังจุดบอกสถานะนี้โดยไม่ใช้สี',
+  en:
+      'High contrast on. The cue after the dot tells this state apart '
+      'without color.',
+);
 const _escapeLeaves = SampleText(
   th: 'กด Escape เพื่อออกจากพื้นที่ทดสอบ',
   en: 'Escape leaves the stage',
@@ -208,20 +335,18 @@ class _TextScaleScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SideBySide(
     children: [
-      _Labeled(
-        label: _scale100.of(context),
-        child: _Stage(
-          textScaler: const TextScaler.linear(1),
-          builder: component,
-        ),
+      _Stage(
+        title: _scale100.of(context),
+        description: _scale100Note.of(context),
+        textScaler: const TextScaler.linear(1),
+        builder: component,
       ),
-      _Labeled(
-        label: _scale200.of(context),
-        child: _Stage(
-          textScaler: const TextScaler.linear(2),
-          markOverflow: true,
-          builder: component,
-        ),
+      _Stage(
+        title: _scale200.of(context),
+        description: _scale200Note.of(context),
+        textScaler: const TextScaler.linear(2),
+        markOverflow: true,
+        builder: component,
       ),
     ],
   );
@@ -236,20 +361,24 @@ class _DirectionScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SideBySide(
     children: [
-      _Labeled(
-        label: _leftToRight.of(context),
-        child: _Stage(textDirection: TextDirection.ltr, builder: component),
+      _Stage(
+        title: _leftToRight.of(context),
+        description: _leftToRightNote.of(context),
+        textDirection: TextDirection.ltr,
+        builder: component,
       ),
-      _Labeled(
-        label: _rightToLeft.of(context),
-        child: _Stage(textDirection: TextDirection.rtl, builder: component),
+      _Stage(
+        title: _rightToLeft.of(context),
+        description: _rightToLeftNote.of(context),
+        textDirection: TextDirection.rtl,
+        builder: component,
       ),
     ],
   );
 }
 
 /// The component with each focus stop numbered in traversal order, Tab kept
-/// inside the stage, and beside it the Escape key that leaves the stage and
+/// inside the stage, and under it the Escape key that leaves the stage and
 /// each gesture alternative.
 class _KeyboardScene extends StatelessWidget {
   const _KeyboardScene({
@@ -263,20 +392,19 @@ class _KeyboardScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SideBySide(
     children: [
-      _Stage(readout: _Readout.focusOrder, builder: component),
-      SizedBox(
-        width: _stageSize.width,
-        child: ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_escapeLeaves.of(context)),
-            for (final item in gestureAlternatives)
-              Text(
-                '${item.gesture.of(context)}: '
-                '${item.alternative.of(context)}',
-              ),
-          ],
-        ),
+      _Stage(
+        title: _focusTitle.of(context),
+        description: _focusNote.of(context),
+        readout: _Readout.focusOrder,
+        below: [
+          Text(_escapeLeaves.of(context)),
+          for (final item in gestureAlternatives)
+            Text(
+              '${item.gesture.of(context)}: '
+              '${item.alternative.of(context)}',
+            ),
+        ],
+        builder: component,
       ),
     ],
   );
@@ -304,7 +432,8 @@ class _Move {
       left = 0;
 
   /// The largest change of any single box from [before] to [after], each
-  /// box keyed by its render object and placed in the stage's coordinates.
+  /// box keyed by its render object and placed in the coordinates of a stage
+  /// of [stage] size.
   ///
   /// A box only one side holds moved from or to its nearest spot past an
   /// edge of the stage; one wholly outside the stage counts in [appeared] or
@@ -312,6 +441,7 @@ class _Move {
   factory _Move.across(
     Map<RenderBox, Rect> before,
     Map<RenderBox, Rect> after,
+    Size stage,
   ) {
     var largest = none;
     var appeared = 0;
@@ -326,7 +456,7 @@ class _Move {
         if (was != rect) consider(_Move.between(was, rect));
       } else if (rect.isEmpty) {
         continue;
-      } else if (_offStageDistance(rect) case final away?) {
+      } else if (_offStageDistance(rect, stage) case final away?) {
         consider(_Move(distance: away, widthChange: 0, heightChange: 0));
       } else {
         appeared++;
@@ -334,7 +464,7 @@ class _Move {
     }
     for (final MapEntry(key: box, value: rect) in before.entries) {
       if (after.containsKey(box) || rect.isEmpty) continue;
-      if (_offStageDistance(rect) case final away?) {
+      if (_offStageDistance(rect, stage) case final away?) {
         consider(_Move(distance: away, widthChange: 0, heightChange: 0));
       } else {
         left++;
@@ -362,15 +492,15 @@ class _Move {
   double get _extent => math.max(distance, math.max(widthChange, heightChange));
 }
 
-/// How far [rect] must move to lie wholly past the stage edge nearest to it;
-/// null when it lies wholly outside the stage.
-double? _offStageDistance(Rect rect) {
-  if (!rect.overlaps(Offset.zero & _stageSize)) return null;
+/// How far [rect] must move to lie wholly past the edge nearest to it of a
+/// stage of [stage] size; null when it lies wholly outside the stage.
+double? _offStageDistance(Rect rect, Size stage) {
+  if (!rect.overlaps(Offset.zero & stage)) return null;
   return [
     rect.right,
     rect.bottom,
-    _stageSize.width - rect.left,
-    _stageSize.height - rect.top,
+    stage.width - rect.left,
+    stage.height - rect.top,
   ].reduce(math.min);
 }
 
@@ -469,29 +599,16 @@ class _MotionSceneState extends State<_MotionScene> {
     final trigger = widget.trigger;
     return _SideBySide(
       children: [
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: _labelGap,
-          children: [
-            if (trigger != null) _triggerButton(context, trigger),
-            _PaintWatch(
-              key: _paintKey,
-              child: ReduceMotionScope(
-                reduceMotion: true,
-                child: _Stage(
-                  stageKey: _stageKey,
-                  builder: (context) => KeyedSubtree(
-                    key: _componentKey,
-                    child: trigger == null
-                        ? widget.component(context)
-                        : trigger.build(context, _triggered),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              width: _stageSize.width,
-              child: ValueListenableBuilder(
+        ReduceMotionScope(
+          reduceMotion: true,
+          child: _Stage(
+            title: _motionTitle.of(context),
+            description: _motionNote.of(context),
+            stageKey: _stageKey,
+            paintKey: _paintKey,
+            below: [
+              if (trigger != null) _triggerButton(context, trigger),
+              ValueListenableBuilder(
                 valueListenable: _motion,
                 builder: (context, motion, _) => ColumnLayout(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,8 +618,14 @@ class _MotionSceneState extends State<_MotionScene> {
                   ],
                 ),
               ),
+            ],
+            builder: (context) => KeyedSubtree(
+              key: _componentKey,
+              child: trigger == null
+                  ? widget.component(context)
+                  : trigger.build(context, _triggered),
             ),
-          ],
+          ),
         ),
       ],
     );
@@ -578,7 +701,8 @@ class _MotionSceneState extends State<_MotionScene> {
         _motion.value = const _Motion.unmeasured();
         return;
       }
-      final moved = !_Move.across(watch.last ?? before, after).isNone;
+      final stage = _stageBoxSize();
+      final moved = !_Move.across(watch.last ?? before, after, stage).isNone;
       final painted = _painted();
       final repainted = !listEquals(painted, watch.painted);
       watch.since ??= now;
@@ -586,7 +710,7 @@ class _MotionSceneState extends State<_MotionScene> {
       if (moved) {
         watch.frames++;
         watch.last = after;
-        watch.first ??= _Move.across(before, after);
+        watch.first ??= _Move.across(before, after, stage);
       }
       if (repainted) {
         watch.repaints++;
@@ -609,10 +733,19 @@ class _MotionSceneState extends State<_MotionScene> {
     return _Motion(
       first: watch.first ?? _Move.none,
       frames: watch.frames,
-      total: last == null ? _Move.none : _Move.across(watch.before!, last),
+      total: last == null
+          ? _Move.none
+          : _Move.across(watch.before!, last, _stageBoxSize()),
       repaints: watch.repaints,
     );
   }
+
+  /// The size the stage measured last, which follows its component's height.
+  Size _stageBoxSize() =>
+      switch (_stageKey.currentContext?.findRenderObject()) {
+        RenderBox(hasSize: true, :final size) => size,
+        _ => Size.zero,
+      };
 
   /// What the stage's layers drew last; empty before the stage painted.
   List<Object?> _painted() =>
@@ -633,7 +766,7 @@ class _MotionSceneState extends State<_MotionScene> {
       for (final box in [
         root,
         ..._descendantBoxes(root),
-        ..._openedBoxes(root, stage),
+        ..._openedBoxes(root),
       ])
         box: MatrixUtils.transformRect(
           box.getTransformTo(stage),
@@ -643,9 +776,9 @@ class _MotionSceneState extends State<_MotionScene> {
   }
 
   /// The boxes of every overlay entry of the stage other than the one that
-  /// holds [root], leaving out a box that covers the whole stage, which only
-  /// lays its entry out.
-  Iterable<RenderBox> _openedBoxes(RenderBox root, RenderBox stage) sync* {
+  /// holds [root], leaving out a box that covers the whole overlay, which
+  /// only lays its entry out.
+  Iterable<RenderBox> _openedBoxes(RenderBox root) sync* {
     final overlay = _componentKey.currentContext
         ?.findAncestorStateOfType<OverlayState>();
     final entries = <RenderObject>[];
@@ -655,8 +788,8 @@ class _MotionSceneState extends State<_MotionScene> {
         continue;
       }
       for (final box in [entry, ..._descendantBoxes(entry)]) {
-        if (box.size.width < stage.size.width ||
-            box.size.height < stage.size.height) {
+        if (box.size.width < _stageWindow.width ||
+            box.size.height < _stageWindow.height) {
           yield box;
         }
       }
@@ -725,13 +858,11 @@ class _HighContrastScene extends StatelessWidget {
     if (states.isEmpty) {
       return _SideBySide(
         children: [
-          ColumnLayout(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            gap: _labelGap,
-            children: [
-              _Stage(highContrast: true, builder: component),
-              Text(_noStates.of(context)),
-            ],
+          _Stage(
+            title: _highContrastTitle.of(context),
+            description: _noStates.of(context),
+            highContrast: true,
+            builder: component,
           ),
         ],
       );
@@ -739,9 +870,11 @@ class _HighContrastScene extends StatelessWidget {
     return _SideBySide(
       children: [
         for (final state in states)
-          _Labeled(
-            label: '${state.name.of(context)} · ${state.cue.of(context)}',
-            child: _Stage(highContrast: true, builder: state.build),
+          _Stage(
+            title: '${state.name.of(context)} · ${state.cue.of(context)}',
+            description: _highContrastNote.of(context),
+            highContrast: true,
+            builder: state.build,
           ),
       ],
     );
@@ -761,9 +894,10 @@ class _EveryThemeScene extends StatelessWidget {
     if (themes == null || themes.isEmpty) {
       return _SideBySide(
         children: [
-          _Labeled(
-            label: _currentTheme.of(context),
-            child: _Stage(builder: component),
+          _Stage(
+            title: _currentTheme.of(context),
+            description: _themeNote.of(context),
+            builder: component,
           ),
         ],
       );
@@ -771,21 +905,20 @@ class _EveryThemeScene extends StatelessWidget {
     return _SideBySide(
       children: [
         for (final MapEntry(:key, :value) in themes.entries)
-          _Labeled(
-            label: key,
-            child: _Stage(
-              themes: value.themes,
-              themeMode: value.mode,
-              readout: _Readout.ratios,
-              builder: component,
-            ),
+          _Stage(
+            title: key,
+            description: _themeNote.of(context),
+            themes: value.themes,
+            themeMode: value.mode,
+            readout: _Readout.ratios,
+            builder: component,
           ),
       ],
     );
   }
 }
 
-/// Stages in a row that wraps, so a narrow window stacks them.
+/// Cards in a row that wraps, so a narrow window stacks them.
 class _SideBySide extends StatelessWidget {
   const _SideBySide({required this.children});
 
@@ -800,32 +933,94 @@ class _SideBySide extends StatelessWidget {
   );
 }
 
-/// A label above the stage it names.
-class _Labeled extends StatelessWidget {
-  const _Labeled({required this.label, required this.child});
+/// The recipe of a card's title.
+final _cardTitleStyle = StratumTextStyle.header.s18;
 
-  final String label;
-  final Widget child;
+/// The recipe of a card's description, the kit's muted caption.
+final _cardCaptionStyle = StratumTextStyle.body.s12.colorTertiary;
+
+/// The recipe of what prints under a card's stage.
+final _cardBodyStyle = StratumTextStyle.body.s14;
+const _fallbackBorder = Color(0xFFBDBDBD);
+const _fallbackBorderWidth = 1.0;
+
+/// One Accessibility case as a card: its title, a muted description, the
+/// stage in a border, then [below] under the stage in the body text style.
+/// With no Stratum theme above, the texts take the ambient style and the
+/// border a fixed gray.
+class _ScenarioCard extends StatelessWidget {
+  const _ScenarioCard({
+    required this.title,
+    required this.description,
+    required this.stage,
+    this.below = const [],
+  });
+
+  final String title;
+  final String description;
+  final Widget stage;
+
+  /// The readout table, the Escape and gesture lines, or the motion values.
+  final List<Widget> below;
 
   @override
-  Widget build(BuildContext context) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: _labelGap,
-    children: [Text(label), child],
-  );
+  Widget build(BuildContext context) {
+    final theme = StratumThemeApplication.maybeOf(context);
+    final borderWidth = theme?.border.sm ?? _fallbackBorderWidth;
+    final body = theme == null ? null : _cardBodyStyle.build(context);
+    return ContainerLayout(
+      key: accessibilityCardKey,
+      style: WidgetStyle(width: _stageWidth + borderWidth * 2),
+      child: ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: _labelGap,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme == null ? null : _cardTitleStyle.build(context),
+            ),
+          ),
+          Text(
+            description,
+            style: theme == null ? null : _cardCaptionStyle.build(context),
+          ),
+          ContainerLayout(
+            style: WidgetStyle(
+              border: Border.all(
+                color: theme?.color.border.defaults.normal ?? _fallbackBorder,
+                width: borderWidth,
+              ),
+              padding: EdgeInsets.all(borderWidth),
+            ),
+            child: stage,
+          ),
+          for (final item in below)
+            body == null ? item : DefaultTextStyle(style: body, child: item),
+        ],
+      ),
+    );
+  }
 }
 
-/// [builder] on a bounded stage, under its own window size, [textScaler],
-/// [textDirection], theme, and [highContrast], in an [Overlay] of its own so
-/// a notice the component opens draws inside the stage. The stage has no
-/// `Navigator`, so a route draws outside it.
+/// [builder] on a stage 390 wide and as tall as the component and the
+/// entries it opens, at most 480, shown as a card under [title] and [description]. The stage has its own
+/// window size, [textScaler], [textDirection], theme, and [highContrast],
+/// and an [Overlay] of its own so a notice the component opens draws inside
+/// the stage. The stage has no `Navigator`, so a route draws outside it.
 ///
 /// Each setting falls back to the ambient value. With [markOverflow], a mark
 /// outlines each text and each flex that overflows. With a [readout], the
-/// stage's measured values print under it and its marks paint above it.
-/// [stageKey] sits on the stage's box when no [readout] owns that key.
+/// stage's measured values print under it and its marks paint above it;
+/// [below] prints after them. [stageKey] sits on the stage's box when no
+/// [readout] owns that key; with [paintKey], the stage paints on a layer of
+/// its own under that key.
 class _Stage extends StatelessWidget {
   const _Stage({
+    required this.title,
+    required this.description,
+    this.below = const [],
     this.textScaler,
     this.textDirection,
     this.themes,
@@ -834,9 +1029,13 @@ class _Stage extends StatelessWidget {
     this.markOverflow = false,
     this.readout,
     this.stageKey,
+    this.paintKey,
     required this.builder,
   });
 
+  final String title;
+  final String description;
+  final List<Widget> below;
   final TextScaler? textScaler;
   final TextDirection? textDirection;
   final StratumThemeSet? themes;
@@ -845,28 +1044,40 @@ class _Stage extends StatelessWidget {
   final bool markOverflow;
   final _Readout? readout;
   final Key? stageKey;
+  final Key? paintKey;
   final WidgetBuilder builder;
 
   @override
   Widget build(BuildContext context) {
     final readout = this.readout;
     return readout == null
-        ? _frame(context, null)
-        : _MeasuredStage(readout: readout, frame: _frame);
+        ? _card(_frame(context, null), const [])
+        : _MeasuredStage(readout: readout, frame: _frame, card: _card);
   }
 
+  Widget _card(Widget stage, List<Widget> readout) => _ScenarioCard(
+    title: title,
+    description: description,
+    stage: stage,
+    below: [...readout, ...below],
+  );
+
+  /// The overlay lays out at 390 by 480, so content that fills its parent,
+  /// the component or an entry it opens, takes 480; the [_HugStage] around
+  /// it takes the height of what the component and its entries draw.
   Widget _frame(BuildContext context, _StageParts? parts) {
     final marksOf = parts?.marksOf ?? (markOverflow ? _overflowMarks : null);
     final focus = parts?.focus;
     final overlay = Overlay.wrap(
+      alwaysSizeToContent: true,
       child: Align(
         alignment: AlignmentDirectional.topStart,
-        child: Builder(builder: builder),
+        child: _HugContent(child: Builder(builder: builder)),
       ),
     );
     final stage = MediaQuery(
       data: MediaQuery.of(context).copyWith(
-        size: _stageSize,
+        size: _stageWindow,
         textScaler: textScaler ?? MediaQuery.textScalerOf(context),
         highContrast: highContrast || MediaQuery.highContrastOf(context),
       ),
@@ -898,25 +1109,173 @@ class _Stage extends StatelessWidget {
             child: stage,
           );
     final badges = parts?.badges ?? const <_Badge>[];
-    return ContainerLayout(
+    final fitted = ContainerLayout(
       fit: BoxFit.contain,
-      style: WidgetStyle(
-        width: _stageSize.width,
-        height: _stageSize.height,
-        clipBehavior: Clip.hardEdge,
-      ),
-      child: SizedBox.fromSize(
+      style: WidgetStyle(width: _stageWidth, clipBehavior: Clip.hardEdge),
+      child: KeyedSubtree(
         key: parts?.stageKey ?? stageKey,
-        size: _stageSize,
-        child: parts == null
-            ? marked
-            : _BadgeLayer(
-                badges: badges,
-                color: _MarkPalette(context).outline,
-                child: marked,
-              ),
+        child: _HugStage(
+          key: accessibilityStageKey,
+          child: parts == null
+              ? marked
+              : _BadgeLayer(
+                  badges: badges,
+                  color: _MarkPalette(context).outline,
+                  child: marked,
+                ),
+        ),
       ),
     );
+    final paintKey = this.paintKey;
+    return paintKey == null
+        ? fitted
+        : _PaintWatch(key: paintKey, child: fitted);
+  }
+}
+
+/// A stage box 390 wide that lays [child], the stage's overlay, out at 390
+/// by 480 and takes the height of what it draws: the larger of the bottom of
+/// the component under its [_HugContent] and the bottom of every box of an
+/// entry the component opened, at most 480. It clips, hit tests, and reports
+/// semantics within that height.
+///
+/// The overlay reaches the box with no relayout boundary between, so a
+/// component that resizes, or an entry it inserts or removes, resizes the
+/// stage in the same frame. An entry that relayouts on its own resizes it at
+/// the stage's next layout. Positions are layout offsets with paint
+/// transforms left out, so an entry that slides in counts where it lands.
+class _HugStage extends SingleChildRenderObjectWidget {
+  const _HugStage({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHugStage();
+}
+
+class _RenderHugStage extends RenderProxyBox {
+  _RenderHugContent? _content;
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(Size.zero);
+      return;
+    }
+    child.layout(_stageConstraints, parentUsesSize: true);
+    var bottom = 0.0;
+    // Only a parent may read a child's size during layout; a layout callback
+    // lets this box read the sizes further down, which it only reads.
+    invokeLayoutCallback<BoxConstraints>((_) => bottom = _drawnBottom());
+    size = constraints.constrain(
+      Size(_stageWidth, math.min(bottom, _stageMaxHeight)),
+    );
+  }
+
+  /// The bottom, in this box's coordinates, of the component and of every
+  /// box the entries it opened lay out, leaving out a box that covers the
+  /// whole overlay, which only lays its entry out.
+  double _drawnBottom() {
+    final content = _content;
+    if (content == null || !content.hasSize) return 0;
+    final at = _layoutOffset(content);
+    if (at == null) return 0;
+    var bottom = at.dy + content.size.height;
+    // The content's parent is the Align that roots its entry in the overlay.
+    final entry = content.parent;
+    final theater = entry?.parent;
+    final theaterAt = theater == null ? null : _layoutOffset(theater);
+    if (theater == null || theaterAt == null) return bottom;
+    void visit(RenderObject node, Offset offset) {
+      if (node is RenderOffstage && node.offstage) return;
+      if (node is RenderBox && node.hasSize) {
+        final coversOverlay =
+            node.size.width >= _stageWidth &&
+            node.size.height >= _stageMaxHeight;
+        if (!coversOverlay && !node.size.isEmpty) {
+          bottom = math.max(bottom, offset.dy + node.size.height);
+        }
+      }
+      node.visitChildren((child) {
+        if (child is RenderSliver) return;
+        final data = child.parentData;
+        visit(child, data is BoxParentData ? offset + data.offset : offset);
+      });
+    }
+
+    theater.visitChildren((other) {
+      if (identical(other, entry)) return;
+      final data = other.parentData;
+      visit(other, data is BoxParentData ? theaterAt + data.offset : theaterAt);
+    });
+    return bottom;
+  }
+
+  /// Where [node] lies in this box by layout offsets alone; null when it is
+  /// not a descendant.
+  Offset? _layoutOffset(RenderObject node) {
+    var offset = Offset.zero;
+    for (RenderObject? n = node; n != null; n = n.parent) {
+      if (identical(n, this)) return offset;
+      final data = n.parentData;
+      if (data is BoxParentData) offset += data.offset;
+    }
+    return null;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      super.paint,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) => Offset.zero & size;
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+}
+
+/// Marks the component inside its stage's overlay, so the [_HugStage] above
+/// reads its size and finds the entries beside it.
+class _HugContent extends SingleChildRenderObjectWidget {
+  const _HugContent({required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHugContent();
+}
+
+class _RenderHugContent extends RenderProxyBox {
+  _RenderHugStage? _stage;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    for (var node = parent; node != null; node = node.parent) {
+      if (node is _RenderHugStage) {
+        _stage = node.._content = this;
+        return;
+      }
+    }
+  }
+
+  @override
+  void detach() {
+    final stage = _stage;
+    if (stage != null && identical(stage._content, this)) {
+      stage._content = null;
+    }
+    _stage = null;
+    super.detach();
   }
 }
 
@@ -1561,10 +1920,17 @@ class _SemanticsWalk {
   /// The nodes of the semantics tree of [box]'s own view whose center lies
   /// in [box], in one pass over the tree. A node merged into its parent is
   /// left out, since a screen reader reads the parent alone.
+  ///
+  /// The tree's rects carry the view's device pixel ratio; the walk starts
+  /// from its inverse, so each node's rect is in logical px, as [box]'s is.
   List<_SeenNode> nodesIn(RenderBox box) {
     _semanticsWalks++;
     final root = box.owner?.semanticsOwner?.rootSemanticsNode;
     if (root == null) return const [];
+    final view = box.owner?.rootNode;
+    final toLogical = view is RenderView
+        ? Matrix4.tryInvert(view.configuration.toMatrix())
+        : null;
     final area = _globalRect(box);
     final found = <_SeenNode>[];
     void visit(SemanticsNode node, Matrix4 parent) {
@@ -1582,7 +1948,7 @@ class _SemanticsWalk {
       });
     }
 
-    visit(root, Matrix4.identity());
+    visit(root, toLogical ?? Matrix4.identity());
     return found;
   }
 }
@@ -1639,12 +2005,19 @@ class _Target {
 /// drawn from the render tree. A paint-only loop therefore walks no
 /// semantics tree.
 class _MeasuredStage extends StatefulWidget {
-  const _MeasuredStage({required this.readout, required this.frame});
+  const _MeasuredStage({
+    required this.readout,
+    required this.frame,
+    required this.card,
+  });
 
   final _Readout readout;
 
   /// Builds the stage from the [_StageParts] the measure keeps current.
   final Widget Function(BuildContext context, _StageParts parts) frame;
+
+  /// Builds the card that shows the stage with the readout under it.
+  final Widget Function(Widget stage, List<Widget> readout) card;
 
   @override
   State<_MeasuredStage> createState() => _MeasuredStageState();
@@ -1726,24 +2099,17 @@ class _MeasuredStageState extends State<_MeasuredStage> {
   @override
   Widget build(BuildContext context) {
     _canvas = Theme.of(context).canvasColor;
-    return ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: _labelGap,
-      children: [
-        widget.frame(
-          context,
-          _StageParts(
-            marksOf: _marksOf,
-            stageKey: _stageKey,
-            badges: _badges,
-            focus: _focus,
-          ),
+    return widget.card(
+      widget.frame(
+        context,
+        _StageParts(
+          marksOf: _marksOf,
+          stageKey: _stageKey,
+          badges: _badges,
+          focus: _focus,
         ),
-        SizedBox(
-          width: _stageSize.width,
-          child: _ReadoutTable(rows: _rows),
-        ),
-      ],
+      ),
+      [if (_rows.isNotEmpty) _ReadoutTable(rows: _rows)],
     );
   }
 

@@ -5,10 +5,12 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -89,7 +91,7 @@ void main() {
     expect(blocks.map((b) => b.runtimeType), [
       ComponentNameDocBlock,
       FigmaLinkDocBlock,
-      DartCommentDocBlock,
+      DescriptionDocBlock,
       UsageDocBlock,
       AccessibilityNotesDocBlock,
       ArgsDocBlock,
@@ -206,5 +208,68 @@ void main() {
       expect(find.byType(StratumWebView), findsWidgets, reason: scenario.name);
       expect(tester.takeException(), isNull, reason: scenario.name);
     }
+  });
+
+  group('on the mobile window', () {
+    // The catalog's mobile toolbar size, which the catalog-wide matrices
+    // cannot open for a page that needs a browser.
+    const mobile = Size(390, 844);
+
+    void useMobileWindow(WidgetTester tester) {
+      tester.view.physicalSize = mobile;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('the Playground draws the web view with no error', (
+      tester,
+    ) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => _themedThaiApp(
+            context,
+            Builder(
+              builder: (context) => $Playground.setup(
+                context,
+                Builder(
+                  builder: (inner) =>
+                      $Playground.builder(inner, $Playground.args),
+                ),
+                $Playground.args,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumWebView), findsOneWidget);
+    });
+
+    testWidgets('Variants draws one grid with no error', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => _themedThaiApp(
+            context,
+            Builder(
+              builder: (context) => $Variants.setup(
+                context,
+                Builder(
+                  builder: (inner) => $Variants.builder(inner, $Variants.args),
+                ),
+                $Variants.args,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(VariantsGrid), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

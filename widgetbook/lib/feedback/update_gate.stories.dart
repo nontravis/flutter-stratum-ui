@@ -6,11 +6,13 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/scene_scale.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'update_gate_knobs.dart';
 
@@ -155,34 +157,38 @@ StratumUpdateGate _frameChild(BuildContext context, UpdateGateKnobsArgs args) =>
 /// gives it.
 Widget _boxed(Widget gate) => fixedBox(height: 240, child: gate);
 
+/// The width of one gate of the Variants story, in px.
+const _variantWidth = 280.0;
+
 /// One frame per [UpdateStatus], each labelled by its status name.
 Widget _variantsGrid() => Builder(
-  builder: (context) => ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 16,
-    children: [
-      for (final preset in _checkers)
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 4,
-          children: [
-            Text(preset.name),
-            _boxed(
-              _gateOf(
-                preset.valueOf(context),
-                _builders.first.valueOf(context),
-                SlotPreset.slot,
+  builder: (context) => VariantsGrid(
+    sections: [
+      VariantSection(
+        title: 'status',
+        cells: [
+          for (final preset in _checkers)
+            VariantCell(
+              caption: preset.name,
+              child: fixedBox(
+                width: _variantWidth,
+                height: 240,
+                child: _gateOf(
+                  preset.valueOf(context),
+                  _builders.first.valueOf(context),
+                  SlotPreset.slot,
+                ),
               ),
             ),
-          ],
-        ),
+        ],
+      ),
     ],
   ),
 );
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: fillingPlaygroundSetup,
   builder: (context, args) => _gateOf(
     args.checker.valueOf(context),
     args.builder.valueOf(context),
@@ -383,8 +389,9 @@ Widget _action(
   child: ExcludeSemantics(child: StratumSlot(name: part)),
 );
 
-/// A gate screen: the app's [header] on top, then a centered notice of
-/// [icon], [title], and [message] with one [action].
+/// A gate screen: the app's [header] on top, then a notice of [icon],
+/// [title], and [message] with one [action], centered and scrolling when it
+/// outgrows the room under the header.
 Widget _noticeScreen(
   BuildContext context, {
   required List<Widget> header,
@@ -396,17 +403,26 @@ Widget _noticeScreen(
   children: [
     _appScreen(context, header),
     Expanded(
-      child: Center(
-        child: ColumnLayout(
-          mainAxisSize: MainAxisSize.min,
-          gap: context.theme.space.md,
-          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.lg)),
-          children: [
-            Icon(icon),
-            Text(title.of(context), textAlign: TextAlign.center),
-            Text(message.of(context), textAlign: TextAlign.center),
-            action,
-          ],
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Center(
+              child: ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                gap: context.theme.space.md,
+                style: WidgetStyle(
+                  padding: EdgeInsets.all(context.theme.space.lg),
+                ),
+                children: [
+                  Icon(icon),
+                  Text(title.of(context), textAlign: TextAlign.center),
+                  Text(message.of(context), textAlign: TextAlign.center),
+                  action,
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     ),

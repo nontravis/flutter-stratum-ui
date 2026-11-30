@@ -127,7 +127,7 @@ void main() {
   });
 
   test('the Playground offers a size knob with the steps the theme ladder '
-      'holds, opening at medium', () {
+      'holds, opening empty', () {
     final knob =
         _page.stories
                 .singleWhere((story) => story.name == StoryNames.playground)
@@ -136,7 +136,7 @@ void main() {
                 .singleWhere((arg) => arg.name == 'size')
             as NullableEnumArg<WidgetSize>;
 
-    expect(knob.value, WidgetSize.medium);
+    expect(knob.value, isNull);
     expect(knob.values, [WidgetSize.medium]);
   });
 

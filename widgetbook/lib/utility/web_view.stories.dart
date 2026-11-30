@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'web_view_knobs.dart';
 
@@ -118,8 +120,9 @@ Widget _boxedView(StratumWebViewSource source) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) =>
-      _StoryControllerScope(child: reportingSetup(context, child, args)),
+  setup: (context, child, args) => _StoryControllerScope(
+    child: fillingPlaygroundSetup(context, child, args),
+  ),
   builder: (context, args) => StratumWebView(
     source: args.source.valueOf(context),
     controller: args.controller.build(context),
@@ -141,25 +144,28 @@ final $Playground = _Story(
   ),
 );
 
+/// One web view per source preset, each in a box.
+Widget _variantsGrid() => Builder(
+  builder: (context) => VariantsGrid(
+    sections: [
+      VariantSection(
+        title: 'source',
+        cells: [
+          for (final preset in _sources)
+            VariantCell(
+              caption: preset.name,
+              child: _boxedView(preset.valueOf(context)),
+            ),
+        ],
+      ),
+    ],
+  ),
+);
+
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 16,
-    children: [
-      for (final preset in _sources)
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 4,
-          children: [
-            Text(preset.name),
-            Builder(builder: (context) => _boxedView(preset.valueOf(context))),
-          ],
-        ),
-    ],
-  ),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

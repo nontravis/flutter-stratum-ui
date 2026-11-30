@@ -2,10 +2,10 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
-import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
@@ -90,7 +90,7 @@ StackLayout _frameChild(BuildContext context, StackLayoutKnobsArgs args) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: fillingPlaygroundSetup,
   builder: (context, args) => StackLayout(
     style: args.style.build(context),
     ratio: args.ratio,

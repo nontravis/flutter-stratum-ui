@@ -5,9 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
-import '../kit/hug_setup.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'status_dot_knobs.dart';
 
@@ -86,10 +87,7 @@ final _styles = <Preset<WidgetStyle>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
-  size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
-    values: const [WidgetSize.medium],
-  ),
+  size: NullableEnumArg<WidgetSize>(null, values: const [WidgetSize.medium]),
   semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -112,17 +110,24 @@ Widget _labeled(BuildContext context) => StratumStatusDot(
 );
 
 /// The Variants story: every hue.
-Widget _variantsGrid(BuildContext context) => WrapLayout(
-  gap: 12,
-  runGap: 12,
-  children: [
-    for (final color in ColorEnum.values) StratumStatusDot(color: color),
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'color',
+      cells: [
+        for (final color in ColorEnum.values)
+          VariantCell(
+            caption: color.name,
+            child: StratumStatusDot(color: color),
+          ),
+      ],
+    ),
   ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: hugSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumStatusDot(
     color: args.color,
     size: args.size,
@@ -134,7 +139,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 const _away = SampleText(th: 'ไม่อยู่', en: 'Away');

@@ -6,8 +6,10 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart';
 import 'sample_load.dart';
@@ -114,82 +116,51 @@ StratumVideo _clip(
   loading: loading,
 );
 
-/// The story at the top start, [_boxWidth] wide: the page gives its story
-/// tight constraints, which would stretch the box over the whole stage.
-Widget _atTopStart(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => Align(
-  alignment: AlignmentDirectional.topStart,
-  child: SizedBox(
-    width: _boxWidth,
-    child: Story.defaultSetup(context, child, args),
-  ),
-);
-
-/// [_atTopStart] with the report of the callbacks the story passes.
-Widget _reportingAtTopStart(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => _atTopStart(context, CallbackReport(child: child), args);
-
 /// The clip the Accessibility scenarios draw, at the 16:9 ratio.
 Widget _sceneClip(BuildContext context) =>
     SizedBox(width: _boxWidth, child: _clip(context));
 
-/// A labelled box of the grid.
-Widget _labelled(String name, Widget box) => ColumnLayout(
-  gap: 4,
-  children: [
-    SizedBox(width: 120, child: box),
-    Text(name),
-  ],
-);
+/// The width of one clip of the Variants story, in px.
+const _variantWidth = 120.0;
+
+/// [clip] in a box of the Variants story's width.
+Widget _variantBox(Widget clip) => SizedBox(width: _variantWidth, child: clip);
 
 /// Every ratio, landscape then portrait, then the empty, failed, and loading
 /// looks.
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
     for (final portrait in [false, true])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 8,
-        children: [
-          Text(portrait ? 'portrait' : 'landscape'),
-          WrapLayout(
-            gap: 16,
-            runGap: 16,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              for (final ratio in StratumMediaRatio.values)
-                _labelled(
-                  ratio.name,
-                  _clip(context, ratio: ratio, portrait: portrait),
-                ),
-            ],
-          ),
+      VariantSection(
+        title: portrait ? 'portrait' : 'landscape',
+        cells: [
+          for (final ratio in StratumMediaRatio.values)
+            VariantCell(
+              caption: ratio.name,
+              child: _variantBox(
+                _clip(context, ratio: ratio, portrait: portrait),
+              ),
+            ),
         ],
       ),
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 8,
-      children: [
-        const Text('looks'),
-        WrapLayout(
-          gap: 16,
-          runGap: 16,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            _labelled('empty', _clip(context, poster: null)),
-            _labelled('failed', _clip(context, poster: _brokenPoster)),
-            _labelled('loading', _clip(context, poster: null, loading: true)),
-            _labelled('busy', _clip(context, loading: true)),
-          ],
+    VariantSection(
+      title: 'looks',
+      cells: [
+        VariantCell(
+          caption: 'empty',
+          child: _variantBox(_clip(context, poster: null)),
+        ),
+        VariantCell(
+          caption: 'failed',
+          child: _variantBox(_clip(context, poster: _brokenPoster)),
+        ),
+        VariantCell(
+          caption: 'loading',
+          child: _variantBox(_clip(context, poster: null, loading: true)),
+        ),
+        VariantCell(
+          caption: 'busy',
+          child: _variantBox(_clip(context, loading: true)),
         ),
       ],
     ),
@@ -198,7 +169,7 @@ Widget _variantsGrid(BuildContext context) => ColumnLayout(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: _reportingAtTopStart,
+  setup: playgroundSetup,
   builder: (context, args) => StratumVideo(
     poster: sampleLoads.apply(args.load, args.poster.build(context)),
     semanticLabel: args.semanticLabel,

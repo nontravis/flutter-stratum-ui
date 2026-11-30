@@ -5,9 +5,11 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'shortcut_group_knobs.dart';
 
@@ -126,52 +128,36 @@ const _figmaKeys = [
   StratumKey.character('S'),
 ];
 
-/// One labelled row: a group of every Figma key at each size, on the brand
-/// surface when [onColor] is true.
-Widget _variantRow(
-  BuildContext context,
+const _figmaSizes = [WidgetSize.large, WidgetSize.medium, WidgetSize.small];
+
+/// One section: a group of every Figma key at each size, on the brand surface
+/// when [onColor] is true.
+VariantSection _variantSection(
   StratumShortcutStyle style, {
   required bool onColor,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 4,
-  children: [
-    Text('${style.name}${onColor ? ', onColor' : ''}'),
-    RowLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: 16,
-      style: onColor
-          ? WidgetStyle(
-              backgroundColor: context.theme.color.brand.normal,
-              padding: EdgeInsets.all(context.theme.space.sm),
-            )
-          : null,
-      children: [
-        for (final size in const [
-          WidgetSize.large,
-          WidgetSize.medium,
-          WidgetSize.small,
-        ])
-          StratumShortcutGroup(
-            keys: _figmaKeys,
-            style: style,
-            size: size,
-            onColor: onColor,
-          ),
-      ],
-    ),
+}) => VariantSection(
+  title: '${style.name}${onColor ? ', onColor' : ''}',
+  onColor: onColor,
+  cells: [
+    for (final size in _figmaSizes)
+      VariantCell(
+        caption: size.name,
+        child: StratumShortcutGroup(
+          keys: _figmaKeys,
+          style: style,
+          size: size,
+          onColor: onColor,
+        ),
+      ),
   ],
 );
 
 /// Every style, size, and onColor value of the Figma set.
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final style in StratumShortcutStyle.values)
       for (final onColor in const [false, true])
-        _variantRow(context, style, onColor: onColor),
+        _variantSection(style, onColor: onColor),
   ],
 );
 
@@ -181,6 +167,7 @@ Widget _component(BuildContext context) =>
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: playgroundSetup,
   builder: (context, args) => StratumShortcutGroup(
     keys: args.keys.valueOf(context),
     style: args.style,
@@ -195,7 +182,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

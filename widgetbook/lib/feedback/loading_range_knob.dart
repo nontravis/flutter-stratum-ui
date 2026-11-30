@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../kit/preset.dart';
+
 /// The `value` knob of a determinate loading component: a slider from 0.0 to
 /// 1.0 in steps of 0.01, starting at [initial].
 NullableDoubleArg loadingValueKnob({double initial = 0.4}) => NullableDoubleArg(
@@ -26,13 +28,16 @@ NullableDoubleArg skeletonDimensionKnob({
   ),
 );
 
-/// The `customSize` knob of the indeterminate spinner: a slider from 8 to
-/// 128 px in steps of 2, unset until the knob is switched on.
-NullableDoubleArg spinnerCustomSizeKnob() => NullableDoubleArg(
-  null,
-  name: 'customSize',
-  style: const SliderDoubleArgStyle(min: 8, max: 128, divisions: 60),
-);
+/// The sizes the `customSize` knob of the indeterminate spinner offers, in px.
+const _spinnerCustomSizes = [8.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0];
+
+/// `None`, which leaves the spinner at its own size, then each of
+/// [_spinnerCustomSizes]; a preset needs no slider position for an unset size.
+final spinnerCustomSizePresets = <Preset<double>>[
+  const Preset.none(),
+  for (final size in _spinnerCustomSizes)
+    Preset('${size.round()}', (context) => size),
+];
 
 /// The shimmer sweep length, in milliseconds, a skeleton story's
 /// `shimmerDuration` knob starts at: the default theme's own.

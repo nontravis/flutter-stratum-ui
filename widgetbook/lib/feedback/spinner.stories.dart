@@ -5,7 +5,9 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'spinner_knobs.dart';
@@ -58,10 +60,7 @@ final componentMeta = ComponentMeta(
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 SpinnerKnobsArgs _knobs() => SpinnerKnobsArgs(
-  size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
-    values: WidgetSize.values,
-  ),
+  size: NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
   value: loadingValueKnob(),
   feedbackState: loadingFeedbackKnob(),
 );
@@ -151,63 +150,35 @@ const _gridValue = 0.6;
 const _gridLabel = 'Loading…';
 
 /// Every look at every Figma size, plain then colored, then the label below
-/// the arc at every size; each row wraps onto new runs, so no column leaves
-/// the stage.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+/// the arc at every size.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final colored in [false, true])
       for (final look in _looks)
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 8,
-          children: [
-            Text('${colored ? 'Colored' : 'Plain'}, ${look.name}'),
-            WrapLayout(
-              gap: 24,
-              runGap: 16,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              children: [
-                for (final size in _spinnerSizes)
-                  ColumnLayout(
-                    gap: 4,
-                    children: [
-                      StratumSpinner(
-                        size: size,
-                        type: look.type,
-                        value: _gridValue,
-                        colored: colored,
-                        feedbackState: look.feedbackState,
-                      ),
-                      Text(size.name),
-                    ],
-                  ),
-              ],
-            ),
-          ],
-        ),
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 8,
-      children: [
-        const Text('Labelled, indeterminate'),
-        WrapLayout(
-          gap: 24,
-          runGap: 16,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
+        VariantSection(
+          title: '${colored ? 'Colored' : 'Plain'}, ${look.name}',
+          cells: [
             for (final size in _spinnerSizes)
-              ColumnLayout(
-                gap: 4,
-                children: [
-                  StratumSpinner(size: size, label: _gridLabel),
-                  Text(size.name),
-                ],
+              VariantCell(
+                caption: size.name,
+                child: StratumSpinner(
+                  size: size,
+                  type: look.type,
+                  value: _gridValue,
+                  colored: colored,
+                  feedbackState: look.feedbackState,
+                ),
               ),
           ],
         ),
+    VariantSection(
+      title: 'Labelled, indeterminate',
+      cells: [
+        for (final size in _spinnerSizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumSpinner(size: size, label: _gridLabel),
+          ),
       ],
     ),
   ],
@@ -215,6 +186,7 @@ Widget _variantsGrid() => ColumnLayout(
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: playgroundSetup,
   builder: (context, args) => StratumSpinner(
     size: args.size,
     themeMode: args.themeMode,

@@ -5,8 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'skeleton_knobs.dart';
@@ -124,20 +126,18 @@ final _loadedStates = [
 ];
 
 /// The skeleton mode on and off around the same card.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
-    for (final enabled in const [true, false])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 4,
-        children: [
-          Text(enabled ? 'enabled' : 'disabled'),
-          _card(enabled: enabled),
-        ],
-      ),
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'mode',
+      cells: [
+        for (final enabled in const [true, false])
+          VariantCell(
+            caption: enabled ? 'enabled' : 'disabled',
+            child: _card(enabled: enabled),
+          ),
+      ],
+    ),
   ],
 );
 
@@ -155,12 +155,14 @@ final $Playground = _Story(
         ) ??
         const SizedBox.shrink(),
   ),
-  setup: (context, child, args) => skeletonStorySetup(
-    context,
-    child,
-    args,
-    milliseconds: args.shimmerDuration,
-    band: args.shimmerBand,
+  setup: (context, child, args) => PlaygroundFrame(
+    child: skeletonStorySetup(
+      context,
+      child,
+      args,
+      milliseconds: args.shimmerDuration,
+      band: args.shimmerBand,
+    ),
   ),
 );
 

@@ -6,10 +6,12 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'toast_knobs.dart';
 
@@ -356,23 +358,21 @@ StratumToastNotice _noticeOf(
 /// [StratumToastPlainLook] under its label.
 Widget _variantsGrid() => CallbackReport(
   child: Builder(
-    builder: (context) => ColumnLayout(
-      scroll: const Scroll(),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 16,
-      children: [
-        for (final kind in FeedbackState.values)
-          for (final withAction in [false, true])
-            ColumnLayout(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              gap: 4,
-              children: [
-                Text(withAction ? '${kind.name} with action' : kind.name),
-                StratumToastPlainLook(
-                  notice: _noticeOf(context, kind, withAction: withAction),
+    builder: (context) => VariantsGrid(
+      sections: [
+        for (final withAction in [false, true])
+          VariantSection(
+            title: withAction ? 'with action' : 'plain',
+            cells: [
+              for (final kind in FeedbackState.values)
+                VariantCell(
+                  caption: withAction ? '${kind.name} with action' : kind.name,
+                  child: StratumToastPlainLook(
+                    notice: _noticeOf(context, kind, withAction: withAction),
+                  ),
                 ),
-              ],
-            ),
+            ],
+          ),
       ],
     ),
   ),
@@ -601,7 +601,7 @@ Widget _chatScene(BuildContext context) => _screenWithNotice(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: fillingPlaygroundSetup,
   builder: _hostOf,
 );
 

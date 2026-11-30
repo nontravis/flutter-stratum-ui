@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'tag_knobs.dart';
 
@@ -104,7 +106,7 @@ final _styles = <Preset<StratumChipStyle>>[
 TagKnobsArgs _knobs() => TagKnobsArgs(
   label: requiredPresetKnob('label', _labels),
   size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
+    null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
   onRemove: presetKnob('onRemove', _onRemoves),
@@ -133,78 +135,95 @@ Widget _removable(BuildContext context) => StratumTag(
   onRemove: () {},
 );
 
-/// The tags of the Variants story, one block per variant: each size, then the
-/// icon, the avatar, the close button, and the disabled look.
-Widget _variantBlock(BuildContext context, StratumTagVariant variant) {
+const _sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+
+/// The tags of one variant: each size, then the close button, the icon, the
+/// avatar, and the disabled look.
+List<VariantSection> _variantSections(
+  BuildContext context,
+  StratumTagVariant variant,
+) {
   final label = _jane.of(context);
-  const sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
-  return ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 8,
-    children: [
-      Text(variant.name),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final size in sizes)
-            StratumTag(label: label, variant: variant, size: size),
-          for (final size in sizes)
-            StratumTag(
+  return [
+    VariantSection(
+      title: '${variant.name} size',
+      cells: [
+        for (final size in _sizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumTag(label: label, variant: variant, size: size),
+          ),
+      ],
+    ),
+    VariantSection(
+      title: '${variant.name} close button',
+      cells: [
+        for (final size in _sizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumTag(
               label: label,
               variant: variant,
               size: size,
               onRemove: () {},
             ),
-        ],
-      ),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final size in sizes)
-            StratumTag(
+          ),
+        VariantCell(
+          caption: 'disabled',
+          child: StratumTag(
+            label: label,
+            variant: variant,
+            onRemove: () {},
+            disabled: true,
+          ),
+        ),
+      ],
+    ),
+    VariantSection(
+      title: '${variant.name} icon',
+      cells: [
+        for (final size in _sizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumTag(
               label: label,
               variant: variant,
               size: size,
               icon: const Icon(StratumIcons.star),
               onRemove: () {},
             ),
-          for (final size in sizes)
-            StratumTag(
+          ),
+      ],
+    ),
+    VariantSection(
+      title: '${variant.name} avatar',
+      cells: [
+        for (final size in _sizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumTag(
               label: label,
               variant: variant,
               size: size,
               avatar: const StratumSlot(name: 'avatar'),
               onRemove: () {},
             ),
-          StratumTag(
-            label: label,
-            variant: variant,
-            onRemove: () {},
-            disabled: true,
           ),
-        ],
-      ),
-    ],
-  );
+      ],
+    ),
+  ];
 }
 
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
     for (final variant in StratumTagVariant.values)
-      _variantBlock(context, variant),
+      ..._variantSections(context, variant),
   ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumTag(
     label: args.label.valueOf(context),
     variant: args.variant,

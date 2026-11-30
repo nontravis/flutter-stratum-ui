@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/markdown_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/toolbar_locale.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -45,7 +46,7 @@ class _NoteList extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label, style: Theme.of(context).textTheme.titleMedium),
-      for (final line in lines) Text(line),
+      for (final line in lines) MarkdownText(line),
     ],
   );
 }

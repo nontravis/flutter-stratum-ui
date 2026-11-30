@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'badge_knobs.dart';
 
@@ -109,7 +111,7 @@ final _styles = <Preset<StratumChipStyle>>[
 BadgeKnobsArgs _knobs() => BadgeKnobsArgs(
   label: requiredPresetKnob('label', _labels),
   size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
+    null,
     values: const [
       WidgetSize.small,
       WidgetSize.medium,
@@ -143,120 +145,99 @@ Widget _removable(BuildContext context) => StratumBadge(
   onRemove: () {},
 );
 
-/// The surface a white badge of a light look sits on: the look paints for dark
-/// and colored surfaces, and is invisible on a light page.
-Widget _onBrandSurface(BuildContext context, Widget child) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.brand.normal,
-    borderRadius: BorderRadius.circular(context.theme.radius.md),
-    padding: SpaceDirectional.insetAll(context.theme.space.sm),
-  ),
-  child: child,
-);
-
 /// Whether a badge of [color] and [variant] is a white light look, which paints
 /// for a dark or colored surface.
 bool _paintsOnColor(StratumBadgeColor color, StratumBadgeVariant variant) =>
     color == StratumBadgeColor.white && variant != StratumBadgeVariant.filled;
 
-/// [badge] on the brand surface when it is a white light look, else alone.
-Widget _surfaced(BuildContext context, StratumBadge badge) =>
-    _paintsOnColor(badge.badgeColor, badge.variant)
-    ? _onBrandSurface(context, badge)
-    : badge;
-
-/// The badges of the Variants story, one block per variant: every hue, black,
-/// and white, then each size.
-Widget _variantBlock(BuildContext context, StratumBadgeVariant variant) {
+/// The badges of one variant: every hue, black, and white, then each size.
+List<VariantSection> _variantSections(
+  BuildContext context,
+  StratumBadgeVariant variant,
+) {
   final label = _inReview.of(context);
-  return ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 8,
-    children: [
-      Text(variant.name),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        children: [
-          for (final color in StratumBadgeColor.values)
-            _surfaced(
-              context,
-              StratumBadge(label: label, variant: variant, color: color),
-            ),
-        ],
-      ),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final size in const [
-            WidgetSize.small,
-            WidgetSize.medium,
-            WidgetSize.large,
-            WidgetSize.huge,
-          ])
-            StratumBadge(label: label, variant: variant, size: size),
-        ],
-      ),
-    ],
-  );
+  return [
+    VariantSection(
+      title: '${variant.name} color',
+      cells: [
+        for (final color in StratumBadgeColor.values)
+          VariantCell(
+            caption: color.name,
+            onColor: _paintsOnColor(color, variant),
+            child: StratumBadge(label: label, variant: variant, color: color),
+          ),
+      ],
+    ),
+    VariantSection(
+      title: '${variant.name} size',
+      cells: [
+        for (final size in const [
+          WidgetSize.small,
+          WidgetSize.medium,
+          WidgetSize.large,
+          WidgetSize.huge,
+        ])
+          VariantCell(
+            caption: size.name,
+            child: StratumBadge(label: label, variant: variant, size: size),
+          ),
+      ],
+    ),
+  ];
 }
 
 /// The icon, the close button, and the disabled look of each variant.
-Widget _statesBlock(BuildContext context) {
+VariantSection _statesSection(BuildContext context) {
   final label = _inReview.of(context);
-  return ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 8,
-    children: [
-      const Text('icon, removable, disabled'),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        children: [
-          for (final variant in StratumBadgeVariant.values) ...[
-            StratumBadge(
-              label: label,
-              variant: variant,
-              icon: const Icon(StratumIcons.star),
-            ),
-            StratumBadge(label: label, variant: variant, onRemove: () {}),
-            StratumBadge(
-              label: label,
-              variant: variant,
-              onRemove: () {},
-              disabled: true,
-            ),
-          ],
-        ],
-      ),
+  return VariantSection(
+    title: 'icon, removable, disabled',
+    cells: [
+      for (final variant in StratumBadgeVariant.values) ...[
+        VariantCell(
+          caption: '${variant.name} icon',
+          child: StratumBadge(
+            label: label,
+            variant: variant,
+            icon: const Icon(StratumIcons.star),
+          ),
+        ),
+        VariantCell(
+          caption: '${variant.name} removable',
+          child: StratumBadge(label: label, variant: variant, onRemove: () {}),
+        ),
+        VariantCell(
+          caption: '${variant.name} disabled',
+          child: StratumBadge(
+            label: label,
+            variant: variant,
+            onRemove: () {},
+            disabled: true,
+          ),
+        ),
+      ],
     ],
   );
 }
 
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
     for (final variant in StratumBadgeVariant.values)
-      _variantBlock(context, variant),
-    _statesBlock(context),
+      ..._variantSections(context, variant),
+    _statesSection(context),
   ],
 );
 
-/// The Playground's setup: [reportingSetup] with a white badge of a light look
+/// The Playground's setup: [playgroundSetup] with a white badge of a light look
 /// on the brand surface. It reads the knobs, for [child] is Widgetbook's own
 /// builder, not the badge.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   BadgeKnobsArgs args,
-) => reportingSetup(
+) => playgroundSetup(
   context,
   _paintsOnColor(args.color, args.variant)
-      ? _onBrandSurface(context, child)
+      ? onBrandSurface(context, child)
       : child,
   args,
 );
@@ -454,7 +435,7 @@ Widget _deliveryScene(BuildContext context) => _card(
         Text(_orderEta.of(context)),
       ],
     ),
-    _onBrandSurface(
+    onBrandSurface(
       context,
       WrapLayout(
         gap: 8,

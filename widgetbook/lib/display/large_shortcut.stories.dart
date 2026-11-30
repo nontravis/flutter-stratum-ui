@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'large_shortcut_knobs.dart';
 
@@ -107,47 +109,46 @@ StratumLargeShortcut _frameChild(
   LargeShortcutKnobsArgs args,
 ) => const StratumLargeShortcut(keyboardKey: _commandKey);
 
+/// A key the Variants story draws, with the name its caption shows.
+final class _NamedKey {
+  const _NamedKey(this.name, this.key);
+
+  final String name;
+  final StratumKey key;
+}
+
 const _figmaKeys = [
-  StratumKey.shift(),
-  StratumKey.control(),
-  StratumKey.option(),
-  StratumKey.command(),
-  StratumKey.character('K'),
+  _NamedKey('Shift', StratumKey.shift()),
+  _NamedKey('Control', StratumKey.control()),
+  _NamedKey('Option', StratumKey.option()),
+  _NamedKey('Command', StratumKey.command()),
+  _NamedKey('K', StratumKey.character('K')),
 ];
 
-/// One labelled row of caps in [state], one per Figma key.
-Widget _variantRow({required bool darkKeys, required FullWidgetState state}) =>
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 4,
-      children: [
-        Text('darkKeys: $darkKeys, ${state.name}'),
-        RowLayout(
-          gap: 8,
-          children: [
-            for (final key in _figmaKeys)
-              StratumLargeShortcut(
-                keyboardKey: key,
-                darkKeys: darkKeys,
-                state: state,
-              ),
-          ],
-        ),
-      ],
-    );
-
-/// Every darkKeys and state value of the Figma set on each key.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+/// Every darkKeys and state value of the Figma set on each key; the dark
+/// caps sit on the brand surface.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final darkKeys in const [false, true])
       for (final state in const [
         FullWidgetState.normal,
         FullWidgetState.pressed,
       ])
-        _variantRow(darkKeys: darkKeys, state: state),
+        VariantSection(
+          title: 'darkKeys: $darkKeys, ${state.name}',
+          onColor: darkKeys,
+          cells: [
+            for (final named in _figmaKeys)
+              VariantCell(
+                caption: named.name,
+                child: StratumLargeShortcut(
+                  keyboardKey: named.key,
+                  darkKeys: darkKeys,
+                  state: state,
+                ),
+              ),
+          ],
+        ),
   ],
 );
 
@@ -207,7 +208,7 @@ const _tapAlternative = GestureAlternative(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumLargeShortcut(
     keyboardKey: args.keyboardKey.valueOf(context),
     darkKeys: args.darkKeys,

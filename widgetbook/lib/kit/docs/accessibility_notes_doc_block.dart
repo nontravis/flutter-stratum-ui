@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/markdown_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/toolbar_locale.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -18,7 +19,7 @@ class AccessibilityNotesDocBlock extends DocBlock {
         CatalogText.accessibility.resolve(toolbarLocale(context)),
         style: Theme.of(context).textTheme.titleMedium,
       ),
-      for (final note in notes) Text(note),
+      for (final note in notes) MarkdownText(note),
     ],
   );
 }

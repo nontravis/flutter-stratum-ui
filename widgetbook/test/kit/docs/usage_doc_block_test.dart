@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Do'), findsOneWidget);
     expect(find.text("Don't"), findsOneWidget);
     expect(find.text('Accessibility'), findsOneWidget);
-    expect(find.text('Reads as a button'), findsOneWidget);
+    expect(find.textContaining('Reads as a button'), findsOneWidget);
     expect(find.text('label'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
   });

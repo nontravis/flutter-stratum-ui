@@ -2,10 +2,13 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/bar_variants.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'buffering_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
@@ -137,47 +140,18 @@ final _valueTrigger = MotionTrigger(
 );
 
 /// Every step of the thickness ladder, plain then colored, then the error
-/// and success outcomes; the ladder has no `tiny`, `huge`, or `extraHuge`
-/// step, so those sizes show their nearest step.
-Widget _variantsGrid() => Builder(
-  builder: (context) => ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 16,
-    children: [
-      for (final (name, colored, outcome) in [
-        ('Plain', false, null),
-        ('Colored', true, null),
-        ('Error', false, FeedbackState.negative),
-        ('Success', false, FeedbackState.positive),
-        ('Colored error', true, FeedbackState.negative),
-        ('Colored success', true, FeedbackState.positive),
-      ])
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 8,
-          children: [
-            Text(name),
-            for (final size in [
-              WidgetSize.small,
-              WidgetSize.medium,
-              WidgetSize.large,
-            ])
-              SizedBox(
-                width: 280,
-                child: StratumBufferingBar(
-                  size: size,
-                  value: 0.25,
-                  colored: colored,
-                  feedbackState: outcome,
-                  label: '${size.name} ${SampleTexts.label.of(context)}',
-                  errorMessage: 'Loading failed',
-                  successMessage: 'Loaded',
-                ),
-              ),
-          ],
-        ),
-    ],
+/// and success outcomes.
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: barVariantSections(
+    bar: (size, colored, outcome) => StratumBufferingBar(
+      size: size,
+      value: 0.25,
+      colored: colored,
+      feedbackState: outcome,
+      label: '${size.name} ${SampleTexts.label.of(context)}',
+      errorMessage: 'Loading failed',
+      successMessage: 'Loaded',
+    ),
   ),
 );
 
@@ -196,20 +170,22 @@ final $Playground = _Story(
     colored: args.colored,
     feedbackState: args.feedbackState,
   ),
-  setup: (context, child, args) => barStorySetup(
-    context,
-    child,
-    args,
-    durationKey: 'buffering-bar.cycle',
-    milliseconds: args.cycle,
-    animated: args.animated,
+  setup: (context, child, args) => PlaygroundFrame(
+    child: barStorySetup(
+      context,
+      child,
+      args,
+      durationKey: 'buffering-bar.cycle',
+      milliseconds: args.cycle,
+      animated: args.animated,
+    ),
   ),
 );
 
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => _variantsGrid(),
+  setup: (context, _, _) => _variantsGrid(context),
 );
 
 final $Accessibility = _Story(
@@ -261,7 +237,6 @@ Widget _screen(
   children: [
     Text(title.of(context)),
     StratumBufferingBar(
-      size: WidgetSize.medium,
       value: value,
       colored: true,
       label: label.of(context),

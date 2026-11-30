@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
+import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/knob_probe.dart';
 
-/// Test-only story args whose one value tells two [reportingSetup] keys
+/// Test-only story args whose one value tells two [playgroundSetup] keys
 /// apart.
 class _Args extends StoryArgs<KnobProbe> {
   _Args(bool on) : _on = BoolArg(on, name: 'on');
@@ -15,8 +16,8 @@ class _Args extends StoryArgs<KnobProbe> {
   List<Arg?> get list => [_on];
 }
 
-/// A probe wired to report its callbacks, built under [reportingSetup].
-Widget _story(BuildContext context, _Args args) => reportingSetup(
+/// A probe wired to report its callbacks, built under [playgroundSetup].
+Widget _story(BuildContext context, _Args args) => playgroundSetup(
   context,
   Builder(
     builder: (inner) => KnobProbe(
@@ -57,7 +58,7 @@ void main() {
     expect(find.text('onPressed called'), findsNothing);
   });
 
-  testWidgets("reportingSetup still resets the story's state "
+  testWidgets("playgroundSetup still resets the story's state "
       'on a knob change', (tester) async {
     Widget app(_Args args) =>
         probeApp(child: Builder(builder: (context) => _story(context, args)));
@@ -80,7 +81,7 @@ void main() {
     late VoidCallback made;
     Widget app(_Args args) => probeApp(
       child: Builder(
-        builder: (context) => reportingSetup(
+        builder: (context) => playgroundSetup(
           context,
           Builder(
             builder: (inner) {
@@ -104,7 +105,7 @@ void main() {
     expect(find.text('onPressed called'), findsOneWidget);
   });
 
-  testWidgets('reporting without reportingSetup fails loudly', (tester) async {
+  testWidgets('reporting without playgroundSetup fails loudly', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
       probeApp(
@@ -130,11 +131,8 @@ void main() {
         child: SizedBox(
           height: 300,
           child: Builder(
-            builder: (context) => reportingSetup(
-              context,
-              ListView(children: const [Text('row')]),
-              _Args(true),
-            ),
+            builder: (context) =>
+                CallbackReport(child: ListView(children: const [Text('row')])),
           ),
         ),
       ),
@@ -150,8 +148,7 @@ void main() {
       probeApp(
         child: SingleChildScrollView(
           child: Builder(
-            builder: (context) =>
-                reportingSetup(context, const Text('row'), _Args(true)),
+            builder: (context) => const CallbackReport(child: Text('row')),
           ),
         ),
       ),

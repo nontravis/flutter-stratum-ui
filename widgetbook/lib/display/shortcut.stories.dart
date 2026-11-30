@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'shortcut_knobs.dart';
 
@@ -107,56 +109,72 @@ ShortcutKnobsArgs _fixedKnobs() => ShortcutKnobsArgs.fixed(
 StratumShortcut _frameChild(BuildContext context, ShortcutKnobsArgs args) =>
     const StratumShortcut(keyboardKey: _commandKey);
 
+/// A key the Variants story draws, with the name its caption shows.
+final class _NamedKey {
+  const _NamedKey(this.name, this.key);
+
+  final String name;
+  final StratumKey key;
+}
+
 const _figmaKeys = [
-  StratumKey.shift(),
-  StratumKey.control(),
-  StratumKey.option(),
-  StratumKey.command(),
-  StratumKey.character('K'),
+  _NamedKey('Shift', StratumKey.shift()),
+  _NamedKey('Control', StratumKey.control()),
+  _NamedKey('Option', StratumKey.option()),
+  _NamedKey('Command', StratumKey.command()),
+  _NamedKey('K', StratumKey.character('K')),
 ];
 
-/// One labelled row of caps in [state], one per Figma key at each size.
-Widget _variantRow(StratumShortcutStyle style, FullWidgetState state) =>
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 4,
-      children: [
-        Text('${style.name} ${state.name}'),
-        RowLayout(
-          gap: 8,
-          children: [
-            for (final size in const [
-              WidgetSize.large,
-              WidgetSize.medium,
-              WidgetSize.small,
-            ])
-              for (final key in _figmaKeys)
-                StratumShortcut(
-                  keyboardKey: key,
-                  style: style,
-                  size: size,
-                  state: state,
-                ),
-          ],
+const _figmaSizes = [WidgetSize.large, WidgetSize.medium, WidgetSize.small];
+
+/// The size of the disabled cap.
+const _disabledSize = WidgetSize.medium;
+
+/// One section of caps in [state], one per Figma key at each size.
+VariantSection _variantSection(
+  StratumShortcutStyle style,
+  FullWidgetState state,
+) => VariantSection(
+  title: '${style.name} ${state.name}',
+  cells: [
+    for (final size in _figmaSizes)
+      for (final named in _figmaKeys)
+        VariantCell(
+          caption: '${size.name} ${named.name}',
+          child: StratumShortcut(
+            keyboardKey: named.key,
+            style: style,
+            size: size,
+            state: state,
+          ),
         ),
-      ],
-    );
+  ],
+);
 
 /// Every style, size, and state of the Figma set on each key, then a
 /// disabled tappable cap.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final style in StratumShortcutStyle.values)
       for (final state in const [
         FullWidgetState.normal,
         FullWidgetState.pressed,
       ])
-        _variantRow(style, state),
-    const Text('disabled, with onPressed'),
-    StratumShortcut(keyboardKey: _commandKey, onPressed: () {}, disabled: true),
+        _variantSection(style, state),
+    VariantSection(
+      title: 'disabled, with onPressed',
+      cells: [
+        VariantCell(
+          caption: '${_disabledSize.name} Command',
+          child: StratumShortcut(
+            keyboardKey: _commandKey,
+            size: _disabledSize,
+            onPressed: () {},
+            disabled: true,
+          ),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -207,7 +225,7 @@ final _states = [
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumShortcut(
     keyboardKey: args.keyboardKey.valueOf(context),
     style: args.style,

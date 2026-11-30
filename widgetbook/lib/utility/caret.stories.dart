@@ -6,8 +6,10 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'caret_knobs.dart';
 
@@ -99,59 +101,41 @@ const _directionOrder = [
   StratumCaretDirection.start,
 ];
 
-/// Every glyph x direction x size, each enabled then disabled; a row is wider
-/// than a narrow preview, so the grid scrolls both ways.
-Widget _variantsGrid() => RowLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [_variantsColumn()],
-);
-
-Widget _variantsColumn() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+/// Every glyph x direction x size, each enabled then disabled.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final glyph in _glyphOrder)
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 8,
-        children: [
-          Text(glyph.name),
-          for (final direction in _directionOrder)
-            RowLayout(
-              gap: 12,
-              children: [
-                ContainerLayout(
-                  style: const WidgetStyle(width: 56),
-                  child: Text(direction.name),
+      for (final direction in _directionOrder)
+        VariantSection(
+          title: '${glyph.name} ${direction.name}',
+          cells: [
+            for (final size in WidgetSize.values) ...[
+              VariantCell(
+                caption: size.name,
+                child: StratumCaret(
+                  style: glyph,
+                  direction: direction,
+                  size: size,
                 ),
-                for (final size in WidgetSize.values)
-                  RowLayout(
-                    gap: 4,
-                    children: [
-                      StratumCaret(
-                        style: glyph,
-                        direction: direction,
-                        size: size,
-                      ),
-                      StratumCaret(
-                        style: glyph,
-                        direction: direction,
-                        size: size,
-                        disabled: true,
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-        ],
-      ),
+              ),
+              VariantCell(
+                caption: '${size.name} disabled',
+                child: StratumCaret(
+                  style: glyph,
+                  direction: direction,
+                  size: size,
+                  disabled: true,
+                ),
+              ),
+            ],
+          ],
+        ),
   ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: playgroundSetup,
   builder: (context, args) => StratumCaret(
     style: args.style,
     direction: args.direction,

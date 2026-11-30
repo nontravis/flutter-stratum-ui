@@ -6,6 +6,7 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -116,13 +117,7 @@ Widget _sample(BuildContext context) => _frame(_sampleModal);
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) => Align(
-    alignment: AlignmentDirectional.topStart,
-    child: SizedBox(
-      height: _height,
-      child: reportingSetup(context, child, args),
-    ),
-  ),
+  setup: playgroundSetup,
   builder: (context, args) => ModalLayout(
     top: slotFor(context, args.top, name: 'top'),
     tab: slotFor(context, args.tab, name: 'tab'),

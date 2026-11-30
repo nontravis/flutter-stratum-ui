@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -176,7 +177,7 @@ final _pages = <_Page<Widget>>[
     component: row.RowLayoutComponent,
     knobs: [for (final arg in row.$Playground.args.list) arg?.name],
     expectedKnobs: [..._boxKnobs, ..._flexKnobs],
-    slots: ['child 1', 'child 2', 'child 3'],
+    slots: ['child 1', 'child 2'],
     knobChange: const MapEntry('gap', '24.0'),
     expectChanged: (tester) => expect(
       _layoutsAbove<RowLayout>(tester).map((layout) => layout.gap),
@@ -353,7 +354,7 @@ void main() {
         expect(blocks.map((b) => b.runtimeType), [
           ComponentNameDocBlock,
           FigmaLinkDocBlock,
-          DartCommentDocBlock,
+          DescriptionDocBlock,
           UsageDocBlock,
           AccessibilityNotesDocBlock,
           ArgsDocBlock,

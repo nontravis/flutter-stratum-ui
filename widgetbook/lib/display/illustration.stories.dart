@@ -5,8 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'illustration_knobs.dart';
 
@@ -118,24 +120,34 @@ StratumIllustration _frameChild(
 
 /// The labelled placeholder of each kind: flat, multi-color, and a light and
 /// dark pair that follows the toolbar's theme mode.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
-    for (final (label, name) in [
-      ('flat', IllustrationPlaceholders.flat),
-      ('multi-color', IllustrationPlaceholders.multiColor),
-      ('pair, light and dark by the theme mode', IllustrationPlaceholders.pair),
-    ])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 4,
-        children: [
-          Text(label),
-          StratumIllustration(name, width: _variantWidth),
-        ],
-      ),
+Widget _variantsGrid() => const VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'kind',
+      cells: [
+        VariantCell(
+          caption: 'flat',
+          child: StratumIllustration(
+            IllustrationPlaceholders.flat,
+            width: _variantWidth,
+          ),
+        ),
+        VariantCell(
+          caption: 'multi-color',
+          child: StratumIllustration(
+            IllustrationPlaceholders.multiColor,
+            width: _variantWidth,
+          ),
+        ),
+        VariantCell(
+          caption: 'pair, light and dark by the theme mode',
+          child: StratumIllustration(
+            IllustrationPlaceholders.pair,
+            width: _variantWidth,
+          ),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -145,20 +157,9 @@ Widget _labelled(BuildContext context) => StratumIllustration(
   semanticLabel: illustrationLabel.of(context),
 );
 
-/// The story at the top start, so the width knob sets the art's width: the
-/// page gives its story tight constraints, which override a width.
-Widget _atTopStart(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => Align(
-  alignment: AlignmentDirectional.topStart,
-  child: Story.defaultSetup(context, child, args),
-);
-
 final $Playground = _Story(
   args: _knobs(),
-  setup: _atTopStart,
+  setup: playgroundSetup,
   builder: (context, args) => StratumIllustration(
     args.name.valueOf(context),
     width: args.width.build(context),

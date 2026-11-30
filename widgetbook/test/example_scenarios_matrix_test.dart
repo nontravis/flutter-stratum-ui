@@ -8,10 +8,12 @@ import 'support/catalog_pages.dart';
 import 'support/open_story.dart';
 
 /// The toolbar settings every Example scenario opens under: the default
-/// mobile window at 200% text, in each toolbar language.
+/// mobile window at the default and at 200% text, in each toolbar language.
 const _settings = [
-  _Setting(label: 'Thai', locale: 'th'),
-  _Setting(label: 'English', locale: 'en'),
+  _Setting(label: 'Thai', locale: 'th', textScale: '1.00'),
+  _Setting(label: 'English', locale: 'en', textScale: '1.00'),
+  _Setting(label: 'Thai', locale: 'th', textScale: '2.00'),
+  _Setting(label: 'English', locale: 'en', textScale: '2.00'),
 ];
 
 // WORKAROUND: the Toast notice's own row leaves its action label unflexed,
@@ -27,12 +29,19 @@ const _toastActionOverflows = {
 /// baht sign (U+0E3F), which English prices show too.
 final _thaiScript = RegExp('[฀-฾เ-๿]');
 
-/// One toolbar language an Example scenario opens in, on the mobile window
-/// at 200% text.
+/// One toolbar language and text scale an Example scenario opens in, on the
+/// mobile window.
 class _Setting {
-  const _Setting({required this.label, required this.locale});
+  const _Setting({
+    required this.label,
+    required this.locale,
+    required this.textScale,
+  });
 
   final String label;
+
+  /// The toolbar text scale factor, such as `2.00`.
+  final String textScale;
 
   /// The toolbar locale name.
   final String locale;
@@ -41,7 +50,7 @@ class _Setting {
 
   Map<String, Map<String, String>> get toolbar => {
     'viewport': {'name': 'mobile'},
-    'text-scale': {'factor': '2.00'},
+    'text-scale': {'factor': textScale},
     'locale': {'name': locale},
   };
 }
@@ -66,10 +75,11 @@ void main() {
         for (final setting in _settings) {
           testWidgets(
             '${component.fullPath} Example "${scenario.name}" '
-            'opens without an error on mobile at 200% text in '
-            '${setting.label}',
+            'opens without an error on mobile at ${setting.textScale}x text '
+            'in ${setting.label}',
             skip:
                 component.name == 'Toast' &&
+                setting.textScale == '2.00' &&
                 _toastActionOverflows.contains(scenario.name),
             (tester) async {
               // The Loading widgets loop for ever and hold still only under

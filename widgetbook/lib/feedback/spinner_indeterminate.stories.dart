@@ -5,7 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'spinner_indeterminate_knobs.dart';
@@ -54,12 +57,15 @@ final componentMeta = ComponentMeta(
 );
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-SpinnerIndeterminateKnobsArgs _knobs() =>
-    SpinnerIndeterminateKnobsArgs(customSize: spinnerCustomSizeKnob());
+SpinnerIndeterminateKnobsArgs _knobs() => SpinnerIndeterminateKnobsArgs(
+  customSize: presetKnob('customSize', spinnerCustomSizePresets),
+);
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 SpinnerIndeterminateKnobsArgs _fixedKnobs() =>
-    SpinnerIndeterminateKnobsArgs.fixed();
+    SpinnerIndeterminateKnobsArgs.fixed(
+      customSize: spinnerCustomSizePresets.first,
+    );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -83,32 +89,17 @@ const _spinnerSizes = [
 ];
 
 /// Every size of the set, plain then colored.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final colored in [false, true])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 8,
-        children: [
-          Text(colored ? 'Colored' : 'Plain'),
-          WrapLayout(
-            gap: 16,
-            runGap: 16,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              for (final size in _spinnerSizes)
-                ColumnLayout(
-                  gap: 4,
-                  children: [
-                    StratumSpinnerIndeterminate(size: size, colored: colored),
-                    Text(size.name),
-                  ],
-                ),
-            ],
-          ),
+      VariantSection(
+        title: colored ? 'Colored' : 'Plain',
+        cells: [
+          for (final size in _spinnerSizes)
+            VariantCell(
+              caption: size.name,
+              child: StratumSpinnerIndeterminate(size: size, colored: colored),
+            ),
         ],
       ),
   ],
@@ -116,17 +107,26 @@ Widget _variantsGrid() => ColumnLayout(
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: playgroundSetup,
   builder: (context, args) => args.fill
       ? StratumSpinnerIndeterminate.fill(
           themeMode: args.themeMode,
           colored: args.colored,
         )
-      : StratumSpinnerIndeterminate(
-          size: args.size,
-          customSize: args.customSize,
-          themeMode: args.themeMode,
-          colored: args.colored,
-        ),
+      : switch (args.size) {
+          // An empty size knob omits `size:`, so the arc keeps its own default.
+          null => StratumSpinnerIndeterminate(
+            customSize: args.customSize.build(context),
+            themeMode: args.themeMode,
+            colored: args.colored,
+          ),
+          final size => StratumSpinnerIndeterminate(
+            size: size,
+            customSize: args.customSize.build(context),
+            themeMode: args.themeMode,
+            colored: args.colored,
+          ),
+        },
 );
 
 final $Variants = _Story(

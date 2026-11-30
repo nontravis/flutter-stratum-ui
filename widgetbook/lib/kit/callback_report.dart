@@ -1,10 +1,12 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// Shows the last callback a story reported under its [child].
 class CallbackReport extends StatefulWidget {
-  const CallbackReport({super.key, required this.child});
+  const CallbackReport({super.key, this.pinned = false, required this.child});
 
+  /// Whether the line floats at the bottom over [child], which then gets the
+  /// whole stage and never moves when the line appears.
+  final bool pinned;
   final Widget child;
 
   /// Shows `'$name called'` in the nearest report above [context], for a
@@ -20,7 +22,10 @@ class CallbackReport extends StatefulWidget {
   /// nothing once that report is gone.
   static VoidCallback reporter(BuildContext context, String name) {
     final state = context.findAncestorStateOfType<_CallbackReportState>();
-    assert(state != null, 'reportCallback needs setup: reportingSetup');
+    assert(
+      state != null,
+      'reportCallback needs a CallbackReport above it; playgroundSetup adds one',
+    );
     return () {
       if (state != null && state.mounted) state._show('$name called');
     };
@@ -36,24 +41,30 @@ class _CallbackReportState extends State<CallbackReport> {
   void _show(String line) => setState(() => _last = line);
 
   @override
-  Widget build(BuildContext context) => ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Flexible(child: widget.child),
-      if (_last != null) Text(_last!),
-    ],
-  );
+  Widget build(BuildContext context) => widget.pinned
+      ? Stack(
+          fit: StackFit.expand,
+          children: [
+            widget.child,
+            if (_last != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: Text(_last!, textAlign: TextAlign.center),
+                ),
+              ),
+          ],
+        )
+      : ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: widget.child),
+            if (_last != null) Text(_last!),
+          ],
+        );
 }
-
-/// The `setup:` of every story that reports a callback.
-///
-/// The report sits outside Widgetbook's `KeyedSubtree`, so a knob change
-/// still resets the story's state and keeps the report line.
-Widget reportingSetup(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => CallbackReport(child: Story.defaultSetup(context, child, args));
 
 /// A `VoidCallback` that reports `'$name called'`.
 VoidCallback reportCallback(BuildContext context, String name) =>

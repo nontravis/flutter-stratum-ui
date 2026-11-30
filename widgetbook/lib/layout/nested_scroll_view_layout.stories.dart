@@ -5,6 +5,7 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/scene_scale.dart';
@@ -138,8 +139,7 @@ Widget _body(BuildContext context) => ListViewLayout.builder(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) =>
-      SizedBox(height: 280, child: Story.defaultSetup(context, child, args)),
+  setup: fillingPlaygroundSetup,
   builder: (context, args) => NestedScrollViewLayout(
     style: args.style.build(context),
     controller: args.controller.build(context),

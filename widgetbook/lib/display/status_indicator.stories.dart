@@ -5,9 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
-import '../kit/hug_setup.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'status_indicator_knobs.dart';
 
@@ -94,7 +95,7 @@ final _styles = <Preset<StratumChipStyle>>[
 StatusIndicatorKnobsArgs _knobs() => StatusIndicatorKnobsArgs(
   label: requiredPresetKnob('label', _labels),
   size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
+    null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
   customStyle: presetKnob('customStyle', _styles),
@@ -117,46 +118,40 @@ StratumStatusIndicator _frameChild(
 Widget _labeled(BuildContext context) =>
     StratumStatusIndicator(label: _online.of(context));
 
+/// The sizes the Variants story draws at each dot position.
+const _sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+
 /// The Variants story: each variant at each dot position and size, then every
 /// hue.
 Widget _variantsGrid(BuildContext context) {
   final label = _online.of(context);
-  const sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
-  return ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 24,
-    children: [
+  return VariantsGrid(
+    sections: [
       for (final variant in StratumStatusIndicatorVariant.values)
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 8,
-          children: [
-            Text(variant.name),
-            for (final position in StratumDotPosition.values)
-              WrapLayout(
-                gap: 8,
-                runGap: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final size in sizes)
-                    StratumStatusIndicator(
-                      label: label,
-                      variant: variant,
-                      dotPosition: position,
-                      size: size,
-                    ),
-                ],
-              ),
-          ],
-        ),
-      WrapLayout(
-        gap: 8,
-        runGap: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
+        for (final position in StratumDotPosition.values)
+          VariantSection(
+            title: '${variant.name} ${position.name}',
+            cells: [
+              for (final size in _sizes)
+                VariantCell(
+                  caption: size.name,
+                  child: StratumStatusIndicator(
+                    label: label,
+                    variant: variant,
+                    dotPosition: position,
+                    size: size,
+                  ),
+                ),
+            ],
+          ),
+      VariantSection(
+        title: 'color',
+        cells: [
           for (final color in ColorEnum.values)
-            StratumStatusIndicator(label: label, color: color),
+            VariantCell(
+              caption: color.name,
+              child: StratumStatusIndicator(label: label, color: color),
+            ),
         ],
       ),
     ],
@@ -165,7 +160,7 @@ Widget _variantsGrid(BuildContext context) {
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: hugSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumStatusIndicator(
     label: args.label.valueOf(context),
     variant: args.variant,

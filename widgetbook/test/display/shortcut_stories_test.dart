@@ -56,6 +56,11 @@ void main() {
     expect(caps, hasLength(2 * 2 * 3 * 5 + 1));
     expect(caps.where((cap) => cap.disabled), hasLength(1));
     expect(
+      caps.singleWhere((cap) => cap.disabled).size,
+      WidgetSize.medium,
+      reason: 'the disabled cap sets the size its caption names',
+    );
+    expect(
       caps.where((cap) => cap.state == FullWidgetState.pressed),
       hasLength(2 * 3 * 5),
     );

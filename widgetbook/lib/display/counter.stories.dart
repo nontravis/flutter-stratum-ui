@@ -5,9 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
-import '../kit/hug_setup.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'counter_knobs.dart';
 
@@ -90,7 +91,7 @@ final _styles = <Preset<StratumChipStyle>>[
 /// A fresh set of knobs: one per constructor param, in constructor order.
 CounterKnobsArgs _knobs() => CounterKnobsArgs(
   size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
+    null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
   semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
@@ -114,89 +115,65 @@ Widget _labeled(BuildContext context) =>
 
 const _sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
-/// The surface a white counter of a light look sits on: the look paints for
-/// dark and colored surfaces, and is invisible on a light page.
-Widget _onBrandSurface(BuildContext context, Widget child) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.brand.normal,
-    borderRadius: BorderRadius.circular(context.theme.radius.md),
-    padding: SpaceDirectional.insetAll(context.theme.space.sm),
-  ),
-  child: child,
-);
-
 /// Whether a counter of [color] and [variant] is a white light look, which
 /// paints for a dark or colored surface.
 bool _paintsOnColor(StratumBadgeColor color, StratumCounterVariant variant) =>
     color == StratumBadgeColor.white && variant != StratumCounterVariant.filled;
 
-/// [counter] on the brand surface when it is a white light look, else alone.
-Widget _surfaced(BuildContext context, StratumCounter counter) =>
-    _paintsOnColor(counter.badgeColor, counter.variant)
-    ? _onBrandSurface(context, counter)
-    : counter;
+/// The counters of one variant: every hue, black, and white, each size, then
+/// one, two, and three shown characters.
+List<VariantSection> _variantSections(StratumCounterVariant variant) => [
+  VariantSection(
+    title: '${variant.name} color',
+    cells: [
+      for (final color in StratumBadgeColor.values)
+        VariantCell(
+          caption: color.name,
+          onColor: _paintsOnColor(color, variant),
+          child: StratumCounter(count: 12, variant: variant, color: color),
+        ),
+    ],
+  ),
+  VariantSection(
+    title: '${variant.name} size',
+    cells: [
+      for (final size in _sizes)
+        VariantCell(
+          caption: size.name,
+          child: StratumCounter(count: 3, variant: variant, size: size),
+        ),
+    ],
+  ),
+  VariantSection(
+    title: '${variant.name} count',
+    cells: [
+      for (final count in const [7, 42, 100])
+        VariantCell(
+          caption: '$count',
+          child: StratumCounter(count: count, variant: variant),
+        ),
+    ],
+  ),
+];
 
-/// The counters of the Variants story, one block per variant: every hue, black,
-/// and white, each size, then one, two, and three shown characters.
-Widget _variantBlock(BuildContext context, StratumCounterVariant variant) =>
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 8,
-      children: [
-        Text(variant.name),
-        WrapLayout(
-          gap: 8,
-          runGap: 8,
-          children: [
-            for (final color in StratumBadgeColor.values)
-              _surfaced(
-                context,
-                StratumCounter(count: 12, variant: variant, color: color),
-              ),
-          ],
-        ),
-        WrapLayout(
-          gap: 8,
-          runGap: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final size in _sizes)
-              StratumCounter(count: 3, variant: variant, size: size),
-          ],
-        ),
-        WrapLayout(
-          gap: 8,
-          runGap: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final count in const [7, 42, 100])
-              StratumCounter(count: count, variant: variant),
-          ],
-        ),
-      ],
-    );
-
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final variant in StratumCounterVariant.values)
-      _variantBlock(context, variant),
+      ..._variantSections(variant),
   ],
 );
 
-/// The Playground's setup: [hugSetup] with a white counter of a light look on
-/// the brand surface. It reads the knobs, for [child] is Widgetbook's own
-/// builder, not the counter.
+/// The Playground's setup: [playgroundSetup] with a white counter of a light
+/// look on the brand surface. It reads the knobs, for [child] is Widgetbook's
+/// own builder, not the counter.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   CounterKnobsArgs args,
-) => hugSetup(
+) => playgroundSetup(
   context,
   _paintsOnColor(args.color, args.variant)
-      ? _onBrandSurface(context, child)
+      ? onBrandSurface(context, child)
       : child,
   args,
 );
@@ -218,7 +195,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 const _unread = SampleText(th: 'ยังไม่ได้อ่าน', en: 'Unread');
@@ -379,7 +356,7 @@ Widget _shopScene(BuildContext context) => _card(
       ),
     ),
     Text(_cartTotal.of(context)),
-    _onBrandSurface(
+    onBrandSurface(
       context,
       WrapLayout(
         gap: 8,

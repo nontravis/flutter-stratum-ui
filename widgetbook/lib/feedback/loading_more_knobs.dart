@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 /// stories.
 class LoadingMoreKnobs {
   const LoadingMoreKnobs({
-    this.size = WidgetSize.small,
+    this.size,
     this.themeMode,
     this.colored = false,
     this.label,

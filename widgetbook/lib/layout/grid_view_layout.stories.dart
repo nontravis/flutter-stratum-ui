@@ -6,6 +6,7 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/scene_scale.dart';
@@ -128,12 +129,8 @@ Widget _sample(BuildContext context) =>
 
 final $Playground = _BuilderStory(
   args: _knobs(),
-  setup: (context, child, args) => LayoutStoryScope(
-    child: SizedBox(
-      height: _height,
-      child: Story.defaultSetup(context, child, args),
-    ),
-  ),
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: fillingPlaygroundSetup(context, child, args)),
   builder: (context, args) {
     final controller = args.controller.build(context);
     return GridViewLayout.builder(
@@ -390,7 +387,7 @@ Widget _cuisineScene(BuildContext context) => _titled(
   GridViewLayout.builder(
     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 2,
-      mainAxisExtent: 136 * sceneTextScale(context),
+      mainAxisExtent: 160 * sceneTextScale(context),
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
     ),

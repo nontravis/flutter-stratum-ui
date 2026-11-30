@@ -8,6 +8,7 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -214,8 +215,7 @@ ReorderableListViewLayout _list(BuildContext context, {required int count}) =>
 
 final $Playground = _BuilderStory(
   args: _knobs(),
-  setup: (context, child, args) =>
-      SizedBox(height: _height, child: reportingSetup(context, child, args)),
+  setup: fillingPlaygroundSetup,
   builder: (context, args) {
     final controller = args.controller.build(context);
     // One of the three item-extent knobs, by priority: itemExtent, then

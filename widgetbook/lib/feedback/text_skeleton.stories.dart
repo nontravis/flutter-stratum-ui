@@ -5,7 +5,9 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'text_skeleton_knobs.dart';
@@ -93,36 +95,40 @@ Widget _paragraph(BuildContext context) => const SizedBox(
   ),
 );
 
+/// The width of one skeleton of the Variants story, in px.
+const _variantWidth = 240.0;
+
 /// Every font size of the Figma set at each length, on the start side, then
 /// each alignment at half the width.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final size in FontSize.values)
       if (size != FontSize.s48)
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(size.name),
+        VariantSection(
+          title: size.name,
+          cells: [
             for (final length in StratumTextSkeletonLength.values)
-              SizedBox(
-                width: 240,
-                child: StratumTextSkeleton(fontSize: size, length: length),
+              VariantCell(
+                caption: length.name,
+                child: SizedBox(
+                  width: _variantWidth,
+                  child: StratumTextSkeleton(fontSize: size, length: length),
+                ),
               ),
           ],
         ),
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Alignment'),
+    VariantSection(
+      title: 'Alignment',
+      cells: [
         for (final align in StratumTextSkeletonAlign.values)
-          SizedBox(
-            width: 240,
-            child: StratumTextSkeleton(
-              length: StratumTextSkeletonLength.half,
-              align: align,
+          VariantCell(
+            caption: align.name,
+            child: SizedBox(
+              width: _variantWidth,
+              child: StratumTextSkeleton(
+                length: StratumTextSkeletonLength.half,
+                align: align,
+              ),
             ),
           ),
       ],
@@ -138,12 +144,14 @@ final $Playground = _Story(
     length: args.length,
     align: args.align,
   ),
-  setup: (context, child, args) => skeletonStorySetup(
-    context,
-    child,
-    args,
-    milliseconds: args.shimmerDuration,
-    band: args.shimmerBand,
+  setup: (context, child, args) => PlaygroundFrame(
+    child: skeletonStorySetup(
+      context,
+      child,
+      args,
+      milliseconds: args.shimmerDuration,
+      band: args.shimmerBand,
+    ),
   ),
 );
 

@@ -6,8 +6,10 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'icon_button_knobs.dart';
 
@@ -113,7 +115,7 @@ final _customStyles = <Preset<StratumIconButtonCustomStyle>>[
 IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
   icon: requiredPresetKnob('icon', _icons),
   size: NullableEnumArg<WidgetSize>(
-    WidgetSize.medium,
+    null,
     name: 'size',
     values: _iconButtonSizes,
   ),
@@ -233,50 +235,35 @@ const _variantStates = <_VariantState>[
   (name: 'disabled', state: FullWidgetState.normal, disabled: true),
 ];
 
-/// Every style at every size and state, one block per style.
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+/// Every style at every size and state, one section per style and state.
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
     for (final style in StratumIconButtonStyle.values)
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 8,
-        children: [
-          Text(style.name),
-          for (final variant in _variantStates)
-            WrapLayout(
-              gap: 16,
-              runGap: 16,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              children: [
-                for (final size in _iconButtonSizes)
-                  ColumnLayout(
-                    gap: 4,
-                    children: [
-                      StratumIconButton(
-                        icon: StratumIcons.trash,
-                        semanticLabel: _deleteLabel.of(context),
-                        style: style,
-                        size: size,
-                        state: variant.state,
-                        disabled: variant.disabled,
-                        onPressed: () {},
-                      ),
-                      Text('${variant.name} ${size.name}'),
-                    ],
-                  ),
-              ],
-            ),
-        ],
-      ),
+      for (final variant in _variantStates)
+        VariantSection(
+          title: '${style.name} ${variant.name}',
+          cells: [
+            for (final size in _iconButtonSizes)
+              VariantCell(
+                caption: size.name,
+                child: StratumIconButton(
+                  icon: StratumIcons.trash,
+                  semanticLabel: _deleteLabel.of(context),
+                  style: style,
+                  size: size,
+                  state: variant.state,
+                  disabled: variant.disabled,
+                  onPressed: () {},
+                ),
+              ),
+          ],
+        ),
   ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: reportingSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumIconButton(
     icon: args.icon.valueOf(context),
     semanticLabel: args.semanticLabel,
@@ -328,7 +315,7 @@ StratumIconButton _action(
   required IconData icon,
   required SampleText label,
   StratumIconButtonStyle style = StratumIconButtonStyle.ghost,
-  WidgetSize size = WidgetSize.small,
+  WidgetSize? size,
 }) => StratumIconButton(
   icon: icon,
   semanticLabel: label.of(context),
@@ -406,21 +393,18 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
           icon: StratumIcons.pencilSimple,
           label: _editLabel,
           style: StratumIconButtonStyle.shaded,
-          size: WidgetSize.medium,
         ),
         _action(
           context,
           icon: StratumIcons.copy,
           label: _copyLabel,
           style: StratumIconButtonStyle.shaded,
-          size: WidgetSize.medium,
         ),
         _action(
           context,
           icon: StratumIcons.bookmarkSimple,
           label: _saveLabel,
           style: StratumIconButtonStyle.shaded,
-          size: WidgetSize.medium,
         ),
       ],
     ),

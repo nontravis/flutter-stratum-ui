@@ -5,10 +5,11 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
-import '../kit/hug_setup.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'large_shortcut_group_knobs.dart';
 
@@ -133,26 +134,26 @@ const _figmaKeys = [
   StratumKey.character('S'),
 ];
 
-/// Every darkKeys and showBackground value of the Figma set.
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  children: [
+/// Every darkKeys and showBackground value of the Figma set; the dark caps
+/// sit on the brand surface.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final darkKeys in const [false, true])
-      for (final showBackground in const [true, false])
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: context.theme.space.xs4,
-          children: [
-            Text('darkKeys: $darkKeys, showBackground: $showBackground'),
-            StratumLargeShortcutGroup(
-              keys: _figmaKeys,
-              darkKeys: darkKeys,
-              showBackground: showBackground,
+      VariantSection(
+        title: 'darkKeys: $darkKeys',
+        onColor: darkKeys,
+        cells: [
+          for (final showBackground in const [true, false])
+            VariantCell(
+              caption: 'showBackground: $showBackground',
+              child: StratumLargeShortcutGroup(
+                keys: _figmaKeys,
+                darkKeys: darkKeys,
+                showBackground: showBackground,
+              ),
             ),
-          ],
-        ),
+        ],
+      ),
   ],
 );
 
@@ -162,7 +163,7 @@ Widget _component(BuildContext context) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: hugSetup,
+  setup: playgroundSetup,
   builder: (context, args) => StratumLargeShortcutGroup(
     keys: args.keys.valueOf(context),
     showBackground: args.showBackground,
@@ -176,7 +177,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

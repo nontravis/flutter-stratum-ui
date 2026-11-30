@@ -36,6 +36,10 @@ void main() {
     final package = File('../pubspec.yaml').readAsStringSync();
     expect(package, isNot(contains('stratum_ui_widgetbook')));
     expect(_dependencyNames(package).where(_isWidgetbook), isEmpty);
+    expect(
+      _dependencyNames(package).where((name) => name.contains('markdown')),
+      isEmpty,
+    );
   });
   test('the catalog has no widgetbook generator or '
       'annotation', () {

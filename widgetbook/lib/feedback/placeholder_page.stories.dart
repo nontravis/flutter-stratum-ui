@@ -5,10 +5,12 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'placeholder_page_knobs.dart';
 
@@ -107,45 +109,55 @@ Widget _variantOf(
 /// gives it.
 Widget _boxed(Widget page) => fixedBox(height: 360, child: page);
 
+/// The width of one page of the Variants story, in px.
+const _variantWidth = 280.0;
+
+/// Whether a Variants page keeps its [title], [message], and [icon].
+typedef _Kept = ({bool title, bool message, bool icon});
+
+const _keptCombinations = <_Kept>[
+  (title: true, message: true, icon: true),
+  (title: false, message: true, icon: true),
+  (title: true, message: false, icon: true),
+  (title: true, message: true, icon: false),
+  (title: false, message: false, icon: true),
+  (title: false, message: true, icon: false),
+  (title: true, message: false, icon: false),
+];
+
 /// Every with-and-without of `title`, `message`, and `icon`, each labelled
 /// by the params it keeps.
-Widget _variantsGrid() => Builder(
-  builder: (context) => ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 16,
-    children: [
-      for (final (title, message, icon) in [
-        (true, true, true),
-        (false, true, true),
-        (true, false, true),
-        (true, true, false),
-        (false, false, true),
-        (false, true, false),
-        (true, false, false),
-      ])
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 4,
-          children: [
-            Text(
-              [
-                if (title) 'title',
-                if (message) 'message',
-                if (icon) 'icon',
-              ].join(' + '),
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'title, message, icon',
+      cells: [
+        for (final kept in _keptCombinations)
+          VariantCell(
+            caption: [
+              if (kept.title) 'title',
+              if (kept.message) 'message',
+              if (kept.icon) 'icon',
+            ].join(' + '),
+            child: fixedBox(
+              width: _variantWidth,
+              height: 360,
+              child: _variantOf(
+                context,
+                title: kept.title,
+                message: kept.message,
+                icon: kept.icon,
+              ),
             ),
-            _boxed(
-              _variantOf(context, title: title, message: message, icon: icon),
-            ),
-          ],
-        ),
-    ],
-  ),
+          ),
+      ],
+    ),
+  ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
+  setup: fillingPlaygroundSetup,
   builder: (context, args) => StratumPlaceholderPage(
     title: args.title.build(context),
     message: args.message.build(context),
@@ -156,7 +168,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => _variantsGrid(),
+  setup: (context, _, _) => _variantsGrid(context),
 );
 
 final $Accessibility = _Story(

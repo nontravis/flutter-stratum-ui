@@ -5,8 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
 import 'oval_skeleton_knobs.dart';
@@ -71,26 +73,41 @@ Widget _filling(BuildContext context) =>
     fixedBox(width: 160, height: 96, child: const StratumOvalSkeleton());
 
 /// Every dimension of the Figma set, in logical px.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
-    for (final dimension in const [12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 64])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 4,
-        children: [
-          Text('$dimension'),
-          StratumOvalSkeleton(dimension: dimension.toDouble()),
-        ],
-      ),
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 4,
-      children: [
-        const Text('Free'),
-        fixedBox(width: 240, height: 96, child: const StratumOvalSkeleton()),
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'dimension',
+      cells: [
+        for (final dimension in const [
+          12,
+          16,
+          20,
+          24,
+          28,
+          32,
+          36,
+          40,
+          48,
+          56,
+          64,
+        ])
+          VariantCell(
+            caption: '$dimension',
+            child: StratumOvalSkeleton(dimension: dimension.toDouble()),
+          ),
+      ],
+    ),
+    VariantSection(
+      title: 'box',
+      cells: [
+        VariantCell(
+          caption: 'Free',
+          child: fixedBox(
+            width: 240,
+            height: 96,
+            child: const StratumOvalSkeleton(),
+          ),
+        ),
       ],
     ),
   ],
@@ -100,12 +117,14 @@ final $Playground = _Story(
   args: _knobs(),
   builder: (context, args) =>
       StratumOvalSkeleton(themeMode: args.themeMode, dimension: args.dimension),
-  setup: (context, child, args) => skeletonStorySetup(
-    context,
-    child,
-    args,
-    milliseconds: args.shimmerDuration,
-    band: args.shimmerBand,
+  setup: (context, child, args) => PlaygroundFrame(
+    child: skeletonStorySetup(
+      context,
+      child,
+      args,
+      milliseconds: args.shimmerDuration,
+      band: args.shimmerBand,
+    ),
   ),
 );
 

@@ -94,10 +94,7 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
   }) : this.sizeArg = $initArg(
          'size',
          size,
-         NullableEnumArg<WidgetSize>(
-           WidgetSize.small,
-           values: WidgetSize.values,
-         ),
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -108,7 +105,7 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
        this.labelArg = $initArg('label', label, NullableStringArg(null))!;
 
   LoadingMoreKnobsArgs.fixed({
-    WidgetSize? size = WidgetSize.small,
+    WidgetSize? size = null,
     ThemeMode? themeMode = null,
     bool colored = false,
     String? label = null,

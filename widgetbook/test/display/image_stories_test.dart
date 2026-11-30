@@ -60,6 +60,7 @@ void main() {
         'portrait',
         'label',
         'showIcon',
+        'placeholder',
         'loadingLook',
         'loading',
         'removable',

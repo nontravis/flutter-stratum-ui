@@ -6,6 +6,7 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/scene_scale.dart';
@@ -118,9 +119,8 @@ Widget _sample(BuildContext context) =>
 
 final $Playground = _BuilderStory(
   args: _knobs(),
-  setup: (context, child, args) => LayoutStoryScope(
-    child: SizedBox(height: 240, child: reportingSetup(context, child, args)),
-  ),
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: fillingPlaygroundSetup(context, child, args)),
   builder: (context, args) => PageViewLayout.builder(
     style: args.style.build(context),
     scrollDirection: args.scrollDirection,

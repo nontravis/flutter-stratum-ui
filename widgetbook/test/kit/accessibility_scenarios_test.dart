@@ -184,6 +184,8 @@ Widget _mergedButton() => MergeSemantics(
 );
 
 const _flexKey = ValueKey('flex');
+const _fillKey = ValueKey('fill');
+const _openedKey = ValueKey('opened');
 const _noticeKey = ValueKey('notice');
 
 /// A component that grows and shrinks its own text when tapped, so its
@@ -303,21 +305,14 @@ class _Flowing extends StatelessWidget {
   );
 }
 
-/// What a stage holds as a layer would change it: the rect of [component]
-/// and of each semantics node inside the stage, in the stage's own
-/// coordinates, with each node's label, value, actions, and flags.
+/// What a stage holds as a layer would change it: the stage's size, the rect
+/// of [component] and of each semantics node inside the stage, in the
+/// stage's own coordinates, with each node's label, value, actions, and
+/// flags.
 List<String> _stageView(WidgetTester tester, Finder component) {
   final stage = tester.renderObject<RenderBox>(
     find
-        .ancestor(
-          of: component,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is SizedBox &&
-                widget.width == 390 &&
-                widget.height == 480,
-          ),
-        )
+        .ancestor(of: component, matching: find.byKey(accessibilityStageKey))
         .first,
   );
   final toStage = Matrix4.tryInvert(stage.getTransformTo(null))!;
@@ -335,7 +330,10 @@ List<String> _stageView(WidgetTester tester, Finder component) {
     ].map((value) => value.toStringAsFixed(1)).join(',');
   }
 
-  final view = ['component ${local(tester.getRect(component))}'];
+  final view = [
+    'stage ${stage.size}',
+    'component ${local(tester.getRect(component))}',
+  ];
   void visit(SemanticsNode node, Matrix4 parent) {
     final transform = node.transform;
     final matrix = transform == null ? parent : parent.multiplied(transform);
@@ -358,6 +356,26 @@ List<String> _stageView(WidgetTester tester, Finder component) {
   visit(stage.owner!.semanticsOwner!.rootSemanticsNode!, Matrix4.identity());
   return view;
 }
+
+/// Checks that the one widget [entry] finds lies wholly inside the stage that
+/// holds it.
+void _expectOnStage(WidgetTester tester, Finder entry) {
+  final stage = tester.getRect(
+    find.ancestor(of: entry, matching: find.byKey(accessibilityStageKey)),
+  );
+  final rect = tester.getRect(entry);
+  expect(stage.inflate(0.01).contains(rect.topLeft), isTrue);
+  expect(
+    stage.inflate(0.01).contains(rect.bottomRight),
+    isTrue,
+    reason: '$rect lies past the stage $stage',
+  );
+}
+
+/// The card that holds the one widget [part] finds.
+Element _cardOf(WidgetTester tester, Finder part) => tester.element(
+  find.ancestor(of: part, matching: find.byKey(accessibilityCardKey)),
+);
 
 /// Whether [node] is the focus scope of an accessibility stage or sits
 /// inside one.
@@ -477,12 +495,13 @@ class _BornState extends State<_Born> {
   Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
 }
 
-/// A 10 by 10 component that opens an overlay entry of 50 by 50 at (200, 300)
-/// when [open] turns true.
+/// A 10 by 10 component that opens an overlay entry of 50 by 50 at (200,
+/// [top]) when [open] turns true.
 class _Opener extends StatefulWidget {
-  const _Opener({required this.open});
+  const _Opener({required this.open, this.top = 300});
 
   final bool open;
+  final double top;
 
   @override
   State<_Opener> createState() => _OpenerState();
@@ -498,12 +517,12 @@ class _OpenerState extends State<_Opener> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _entry = OverlayEntry(
-        builder: (_) => const Positioned(
+        builder: (_) => Positioned(
           left: 200,
-          top: 300,
+          top: widget.top,
           width: 50,
           height: 50,
-          child: ColoredBox(color: Color(0xFF123456)),
+          child: const ColoredBox(key: _openedKey, color: Color(0xFF123456)),
         ),
       );
       Overlay.of(context).insert(_entry!);
@@ -671,10 +690,9 @@ void main() {
     StoryNames.screenReader,
     StoryNames.keyboardAndFocus,
   ]) {
-    testWidgets('the layers of $scenario keep the component where a '
-        'layer-free stage draws it and the stage\'s semantics as they are', (
-      tester,
-    ) async {
+    testWidgets('the marks and readouts of $scenario keep the stage\'s size, '
+        'the component where a layer-free stage draws it, and the stage\'s '
+        'semantics as they are', (tester) async {
       final handle = tester.ensureSemantics();
       await _openMeasured(tester, StoryNames.rightToLeft, const _Flowing());
       expect(find.byKey(accessibilityMarksKey), findsNothing);
@@ -699,7 +717,12 @@ void main() {
 
     final withMarks = tester.getSize(probe);
     expect(withMarks.width, 120);
-    expect(tester.getSize(layer), const Size(390, 480));
+    expect(
+      tester.getSize(
+        find.ancestor(of: layer, matching: find.byKey(accessibilityStageKey)),
+      ),
+      Size(390, withMarks.height),
+    );
     expect(tester.renderObject(layer), _marked());
     expect(
       tester.getSemantics(probe),
@@ -717,6 +740,167 @@ void main() {
       matchesSemantics(label: 'probe', isButton: true),
     );
     handle.dispose();
+  });
+
+  testWidgets('a stage is 390 wide and as tall as its component', (
+    tester,
+  ) async {
+    await _pumpScene(
+      tester,
+      StoryNames.contrastAndLabels,
+      const SizedBox(width: 100, height: 120),
+    );
+
+    expect(
+      tester.getSize(find.byKey(accessibilityStageKey)),
+      const Size(390, 120),
+    );
+  });
+
+  testWidgets('a stage stops at 480 and gives content that fills its parent '
+      '480', (tester) async {
+    await _pumpScene(
+      tester,
+      StoryNames.contrastAndLabels,
+      ContainerLayout(
+        key: _fillKey,
+        style: WidgetStyle(height: double.infinity),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byKey(accessibilityStageKey)),
+      const Size(390, 480),
+    );
+    expect(tester.getSize(find.byKey(_fillKey)).height, 480);
+  });
+
+  testWidgets('the card title draws at a size the default theme defines', (
+    tester,
+  ) async {
+    await _pumpThemed(tester, StoryNames.contrastAndLabels, const Text('Hi'));
+
+    final card = tester.element(find.byKey(accessibilityCardKey));
+    expect(
+      tester.widget<Text>(find.text('Text contrast and tap labels')).style,
+      StratumTextStyle.header.s18.build(card),
+    );
+  });
+
+  testWidgets('each case shows a title, a muted description, the bordered '
+      'stage, then its readout', (tester) async {
+    await _pumpThemed(
+      tester,
+      StoryNames.contrastAndLabels,
+      const Text('Hi', style: TextStyle(color: Color(0xFF777777))),
+    );
+    final title = find.text('Text contrast and tap labels');
+    final description = find.text(
+      "Each text's contrast ratio against its background. A red outline "
+      'marks a tap target with no label.',
+    );
+    final stage = find.byKey(accessibilityStageKey);
+    final readout = _ratioLines();
+
+    for (final part in [title, description, stage, readout]) {
+      expect(_cardOf(tester, part), _cardOf(tester, stage));
+    }
+    expect(
+      tester.getRect(title).bottom,
+      lessThanOrEqualTo(tester.getRect(description).top),
+    );
+    expect(
+      tester.getRect(description).bottom,
+      lessThanOrEqualTo(tester.getRect(stage).top),
+    );
+    expect(
+      tester.getRect(stage).bottom,
+      lessThanOrEqualTo(tester.getRect(readout).top),
+    );
+    final card = tester.element(find.byKey(accessibilityCardKey));
+    expect(
+      tester.widget<Text>(description).style,
+      StratumTextStyle.body.s12.colorTertiary.build(card),
+    );
+    final theme = StratumThemeApplication.of(card);
+    final frame = tester.widget<ContainerLayout>(
+      find
+          .ancestor(
+            of: stage,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is ContainerLayout && widget.style?.border != null,
+            ),
+          )
+          .first,
+    );
+    expect(
+      frame.style?.border,
+      Border.all(
+        color: theme.color.border.defaults.normal,
+        width: theme.border.sm,
+      ),
+    );
+  });
+
+  testWidgets('the Escape exit and gesture alternatives sit in the Keyboard '
+      'and focus card under its stage', (tester) async {
+    await _pumpThemed(
+      tester,
+      StoryNames.keyboardAndFocus,
+      const SizedBox.square(dimension: 48),
+      gestureAlternatives: const [
+        GestureAlternative(
+          gesture: SampleText(th: 'ปัด', en: 'Swipe'),
+          alternative: SampleText(th: 'กดปุ่มปิด', en: 'Press the close key'),
+        ),
+      ],
+    );
+    final stage = find.byKey(accessibilityStageKey);
+
+    for (final line in [
+      find.text('Escape leaves the stage'),
+      find.text('Swipe: Press the close key'),
+    ]) {
+      expect(_cardOf(tester, line), _cardOf(tester, stage));
+      expect(
+        tester.getRect(line).top,
+        greaterThanOrEqualTo(tester.getRect(stage).bottom),
+      );
+    }
+  });
+
+  testWidgets('the Reduced motion values sit in its card under the stage', (
+    tester,
+  ) async {
+    await _openMeasured(
+      tester,
+      StoryNames.reducedMotion,
+      const SizedBox(),
+      motionTrigger: MotionTrigger(
+        label: const SampleText(th: 'กด', en: 'Press'),
+        build: (context, triggered) =>
+            const _Stand(SizedBox(width: 100, height: 40)),
+      ),
+    );
+    await tester.tap(find.text('Press'));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final stage = find.byKey(accessibilityStageKey);
+
+    for (final line in [
+      find.text('First frame: moved 0 px, width 0 px, height 0 px'),
+      find.text('Frames changing: 0'),
+      find.text('Settled: moved 0 px, width 0 px, height 0 px'),
+      find.text('Frames repainted: 0'),
+    ]) {
+      expect(_cardOf(tester, line), _cardOf(tester, stage));
+      expect(
+        tester.getRect(line).top,
+        greaterThanOrEqualTo(tester.getRect(stage).bottom),
+      );
+    }
   });
 
   testWidgets('Text scale outlines a text that overflows at 200% with its own '
@@ -788,6 +972,7 @@ void main() {
       'opens', (tester) async {
     await _openMeasured(tester, StoryNames.textScale, const _Notice());
 
+    _expectOnStage(tester, find.byKey(_noticeKey).last);
     expect(
       tester.renderObject(find.byKey(accessibilityMarksKey)),
       _marked(
@@ -1155,6 +1340,27 @@ void main() {
     expect(
       tester.renderObject(find.byKey(accessibilityMarksKey)),
       _marked(color: _borderColors(tester).negative),
+    );
+  });
+
+  testWidgets('Target size reads a target in logical px on a stage below the '
+      'top of a view of any pixel ratio', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpThemed(
+      tester,
+      StoryNames.targetSize,
+      _target(20, label: 'Add'),
+      above: const SizedBox(height: 100),
+    );
+
+    expect(find.text('20 × 20 px'), findsOneWidget);
+    expect(
+      tester.renderObject(find.byKey(accessibilityMarksKey)),
+      _marked(
+        rect: _inStage(tester, tester.getRect(find.byType(_Stand))),
+        color: _borderColors(tester).negative,
+      ),
     );
   });
 
@@ -2359,11 +2565,37 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
+      _expectOnStage(tester, find.byKey(_openedKey));
       expect(
-        find.text('First frame: moved 180 px, width 0 px, height 0 px'),
+        find.text('First frame: moved 50 px, width 0 px, height 0 px'),
         findsOneWidget,
-        reason: 'the entry appears 180 px above the stage bottom',
+        reason: 'the stage grows to the entry\'s bottom, 50 px below its top',
       );
+    });
+
+    testWidgets('stops the stage at 480 when the entry the component opens '
+        'ends below it', (tester) async {
+      await _openMeasured(
+        tester,
+        StoryNames.reducedMotion,
+        const SizedBox(),
+        motionTrigger: MotionTrigger(
+          label: const SampleText(th: 'เปิด', en: 'Open'),
+          build: (context, triggered) =>
+              _Stand(_Opener(open: triggered, top: 460)),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(
+        tester.getSize(find.byKey(accessibilityStageKey)),
+        const Size(390, 480),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('measures a box that moves inside a box of fixed size', (
@@ -2667,7 +2899,7 @@ void main() {
     'Switching to a readout with no marks clears the old outlines from '
     'the screen',
     (tester) async {
-      await _pumpScene(
+      await _pumpThemed(
         tester,
         StoryNames.targetSize,
         _target(20, label: 'Add'),
@@ -2675,10 +2907,10 @@ void main() {
       await tester.pumpAndSettle();
       final layer = find.byKey(accessibilityMarksKey);
       final outlined = await _pixelAt(tester, layer, const Offset(0.5, 10));
-      final plain = await _pixelAt(tester, layer, const Offset(200, 200));
+      final plain = await _pixelAt(tester, layer, const Offset(200, 10));
       expect(outlined, isNot(plain));
 
-      await _pumpScene(
+      await _pumpThemed(
         tester,
         StoryNames.contrastAndLabels,
         _target(20, label: 'Add'),
@@ -2741,7 +2973,7 @@ void main() {
       isNot(dark.color.border.color.brand.toARGB32()),
     );
     final built = accessibilityScenarios<Widget, _NoArgs>(
-      build: (_) => _Stand(_target(20)),
+      build: (_) => _Stand(_target(48)),
     ).singleWhere((s) => s.name == StoryNames.targetSize);
     Widget app(ThemeMode mode) => MaterialApp(
       home: StratumThemeApplication(

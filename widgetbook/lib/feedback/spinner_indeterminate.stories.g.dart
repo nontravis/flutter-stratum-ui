@@ -84,11 +84,11 @@ class StratumSpinnerIndeterminateStory
     super.designLink,
     super.setup,
     super.modes,
-    SpinnerIndeterminateKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? SpinnerIndeterminateKnobsArgs());
+  });
 }
 
 class SpinnerIndeterminateKnobsArgs
@@ -97,15 +97,12 @@ class SpinnerIndeterminateKnobsArgs
     Arg<WidgetSize?>? size,
     Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
-    Arg<double?>? customSize,
+    required Arg<Preset<double>> customSize,
     Arg<bool>? fill,
   }) : this.sizeArg = $initArg(
          'size',
          size,
-         NullableEnumArg<WidgetSize>(
-           WidgetSize.medium,
-           values: WidgetSize.values,
-         ),
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -113,18 +110,14 @@ class SpinnerIndeterminateKnobsArgs
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
        this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
-       this.customSizeArg = $initArg(
-         'customSize',
-         customSize,
-         NullableDoubleArg(null),
-       )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.fillArg = $initArg('fill', fill, BoolArg(false))!;
 
   SpinnerIndeterminateKnobsArgs.fixed({
-    WidgetSize? size = WidgetSize.medium,
+    WidgetSize? size = null,
     ThemeMode? themeMode = null,
     bool colored = false,
-    double? customSize = null,
+    required Preset<double> customSize,
     bool fill = false,
   }) : this.sizeArg = $initArg(
          'size',
@@ -139,9 +132,9 @@ class SpinnerIndeterminateKnobsArgs
        this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
        this.customSizeArg = $initArg(
          'customSize',
-         customSize == null ? null : Arg.fixed(customSize),
+         Arg.fixed(customSize),
          null,
-       ),
+       )!,
        this.fillArg = $initArg('fill', Arg.fixed(fill), null)!;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -150,7 +143,7 @@ class SpinnerIndeterminateKnobsArgs
 
   final Arg<bool> coloredArg;
 
-  final Arg<double?>? customSizeArg;
+  final Arg<Preset<double>> customSizeArg;
 
   final Arg<bool> fillArg;
 
@@ -160,7 +153,7 @@ class SpinnerIndeterminateKnobsArgs
 
   bool get colored => coloredArg.value;
 
-  double? get customSize => customSizeArg?.value;
+  Preset<double> get customSize => customSizeArg.value;
 
   bool get fill => fillArg.value;
 

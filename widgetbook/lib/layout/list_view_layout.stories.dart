@@ -5,6 +5,7 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -114,12 +115,8 @@ ListViewLayout _frameChild(
 
 final $Playground = _BuilderStory(
   args: _knobs(),
-  setup: (context, child, args) => LayoutStoryScope(
-    child: SizedBox(
-      height: _height,
-      child: Story.defaultSetup(context, child, args),
-    ),
-  ),
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: fillingPlaygroundSetup(context, child, args)),
   builder: (context, args) {
     final itemBuilder = args.itemBuilder.build(context);
     final controller = args.controller.build(context);

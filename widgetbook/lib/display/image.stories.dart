@@ -6,9 +6,11 @@ import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart';
 import 'sample_load.dart';
@@ -108,78 +110,42 @@ StratumImage _picture(
   portrait: portrait,
 );
 
-/// The story at the top start, [_boxWidth] wide: the page gives its story
-/// tight constraints, which would stretch the box over the whole stage.
-Widget _atTopStart(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => Align(
-  alignment: AlignmentDirectional.topStart,
-  child: SizedBox(
-    width: _boxWidth,
-    child: Story.defaultSetup(context, child, args),
-  ),
-);
-
-/// [_atTopStart] with the report of the callbacks the story passes.
-Widget _reportingAtTopStart(
-  BuildContext context,
-  Widget child,
-  StoryArgs<Widget> args,
-) => _atTopStart(context, CallbackReport(child: child), args);
-
 /// The picture the Accessibility scenarios draw, at the 16:9 ratio.
 Widget _scenePicture(BuildContext context) => SizedBox(
   width: _boxWidth,
   child: _picture(context, ratio: StratumMediaRatio.r16x9),
 );
 
+/// The width of one picture of the Variants story, in px.
+const _variantWidth = 120.0;
+
 /// Every ratio, landscape then portrait, labelled with its name.
-Widget _variantsGrid(BuildContext context) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 24,
-  children: [
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
     for (final portrait in [false, true])
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: 8,
-        children: [
-          Text(portrait ? 'portrait' : 'landscape'),
-          WrapLayout(
-            gap: 16,
-            runGap: 16,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              for (final ratio in StratumMediaRatio.values)
-                ColumnLayout(
-                  gap: 4,
-                  children: [
-                    SizedBox(
-                      width: 120,
-                      child: _picture(
-                        context,
-                        ratio: ratio,
-                        portrait: portrait,
-                      ),
-                    ),
-                    Text(ratio.name),
-                  ],
-                ),
-            ],
-          ),
+      VariantSection(
+        title: portrait ? 'portrait' : 'landscape',
+        cells: [
+          for (final ratio in StratumMediaRatio.values)
+            VariantCell(
+              caption: ratio.name,
+              child: SizedBox(
+                width: _variantWidth,
+                child: _picture(context, ratio: ratio, portrait: portrait),
+              ),
+            ),
         ],
       ),
-    ColumnLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: 8,
-      children: [
-        const Text('decorative'),
-        SizedBox(
-          width: 120,
-          child: const StratumImage.decorative(
-            image: AssetImage(samplePicturePath),
+    const VariantSection(
+      title: 'kind',
+      cells: [
+        VariantCell(
+          caption: 'decorative',
+          child: SizedBox(
+            width: _variantWidth,
+            child: StratumImage.decorative(
+              image: AssetImage(samplePicturePath),
+            ),
           ),
         ),
       ],
@@ -189,7 +155,7 @@ Widget _variantsGrid(BuildContext context) => ColumnLayout(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: _reportingAtTopStart,
+  setup: playgroundSetup,
   builder: (context, args) => args.decorative
       ? StratumImage.decorative(
           image: sampleLoads.apply(args.load, args.image.build(context)),

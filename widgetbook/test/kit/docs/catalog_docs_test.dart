@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/stratum_docs.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
@@ -45,7 +46,7 @@ void main() {
     expect(blocks.map((b) => b.runtimeType), [
       ComponentNameDocBlock,
       FigmaLinkDocBlock,
-      DartCommentDocBlock,
+      DescriptionDocBlock,
       UsageDocBlock,
       AccessibilityNotesDocBlock,
       ArgsDocBlock,

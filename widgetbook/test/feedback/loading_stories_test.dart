@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/feedback/spinner.stories.dart'
 import 'package:stratum_ui_widgetbook/feedback/spinner_indeterminate.stories.dart'
     as spinner_indeterminate_stories;
 import 'package:stratum_ui_widgetbook/feedback/square_skeleton.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -251,6 +252,31 @@ void main() {
     });
   });
 
+  testWidgets('Spinner indeterminate customSize starts unset and its lowest '
+      'selectable value opens with no error', (tester) async {
+    final knob = _knob('Spinner indeterminate', 'customSize');
+    expect(knob, isA<PresetArg<double>>());
+    final presets = (knob as PresetArg<double>).values;
+    expect(presets.first.name, Preset.noneName);
+    final lowest = presets[1];
+
+    await openStory<StratumSpinnerIndeterminate>(
+      tester,
+      '${_page('Spinner indeterminate').fullPath}/${StoryNames.playground}',
+      knobs: {'customSize': lowest.name},
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester
+          .widget<StratumSpinnerIndeterminate>(
+            find.byType(StratumSpinnerIndeterminate),
+          )
+          .customSize,
+      isNotNull,
+    );
+  });
+
   group('shimmer speed knob', () {
     for (final page in [
       'Skeleton',
@@ -354,10 +380,10 @@ void main() {
     });
   });
 
-  test('Spinner Playground opens at the medium size', () {
+  test('Spinner Playground opens with the size knob empty', () {
     final knob = _knob('Spinner', 'size') as NullableEnumArg<WidgetSize>;
 
-    expect(knob.value, WidgetSize.medium);
+    expect(knob.value, isNull);
   });
 
   group('Spinner Variants', () {

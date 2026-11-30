@@ -5,8 +5,10 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_more_knobs.dart';
 
@@ -71,40 +73,50 @@ StratumLoadingMore _frameChild(
 Widget _row(BuildContext context) =>
     fixedBox(width: 320, height: 48, child: const StratumLoadingMore());
 
+/// The width of one row of the Variants story, in px.
+const _variantWidth = 320.0;
+
 /// The three sizes of the Figma set, plain then colored.
-Widget _variantsGrid() => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 16,
-  children: [
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
     for (final colored in [false, true])
-      for (final size in const [
-        WidgetSize.small,
-        WidgetSize.medium,
-        WidgetSize.large,
-      ])
-        ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: 4,
-          children: [
-            Text('${colored ? 'Colored' : 'Plain'} ${size.name}'),
-            SizedBox(
-              width: 320,
-              child: StratumLoadingMore(size: size, colored: colored),
+      VariantSection(
+        title: colored ? 'Colored' : 'Plain',
+        cells: [
+          for (final size in const [
+            WidgetSize.small,
+            WidgetSize.medium,
+            WidgetSize.large,
+          ])
+            VariantCell(
+              caption: size.name,
+              child: SizedBox(
+                width: _variantWidth,
+                child: StratumLoadingMore(size: size, colored: colored),
+              ),
             ),
-          ],
-        ),
+        ],
+      ),
   ],
 );
 
 final $Playground = _Story(
   args: _knobs(),
-  builder: (context, args) => StratumLoadingMore(
-    size: args.size,
-    themeMode: args.themeMode,
-    colored: args.colored,
-    label: args.label,
-  ),
+  setup: playgroundSetup,
+  builder: (context, args) => switch (args.size) {
+    // An empty size knob omits `size:`, so the row keeps its own default.
+    null => StratumLoadingMore(
+      themeMode: args.themeMode,
+      colored: args.colored,
+      label: args.label,
+    ),
+    final size => StratumLoadingMore(
+      size: size,
+      themeMode: args.themeMode,
+      colored: args.colored,
+      label: args.label,
+    ),
+  },
 );
 
 final $Variants = _Story(

@@ -5,8 +5,11 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/story_set.dart' show fixedBox;
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'slot_knobs.dart';
 
@@ -68,8 +71,19 @@ SlotKnobsArgs _fixedKnobs() => SlotKnobsArgs.fixed(padding: _paddings.first);
 StratumSlot _frameChild(BuildContext context, SlotKnobsArgs args) =>
     const StratumSlot();
 
+/// The box a slot fills when its width or height knob is unset: a slot has no
+/// size of its own, so the frame would stretch it over the whole stage.
+const _unsetBox = (width: 240.0, height: 120.0);
+
 final $Playground = _Story(
   args: _knobs(),
+  setup: (context, child, args) => PlaygroundFrame(
+    child: fixedBox(
+      width: args.width ?? _unsetBox.width,
+      height: args.height ?? _unsetBox.height,
+      child: Story.defaultSetup(context, child, args),
+    ),
+  ),
   builder: (context, args) => StratumSlot(
     height: args.height,
     width: args.width,
@@ -78,10 +92,30 @@ final $Playground = _Story(
   ),
 );
 
+/// A slot in the box it fills when its width and height are unset: it has no
+/// size of its own.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'size',
+      cells: [
+        VariantCell(
+          caption: 'unset',
+          child: fixedBox(
+            width: _unsetBox.width,
+            height: _unsetBox.height,
+            child: const StratumSlot(),
+          ),
+        ),
+      ],
+    ),
+  ],
+);
+
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => const StratumSlot(),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

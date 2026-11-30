@@ -5,6 +5,7 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/scene_scale.dart';
@@ -157,10 +158,7 @@ final $Playground = _Story(
   args: _knobs(),
   setup: (context, child, args) => LayoutStoryScope(
     withSettings: true,
-    child: SizedBox(
-      height: _height,
-      child: Story.defaultSetup(context, child, args),
-    ),
+    child: fillingPlaygroundSetup(context, child, args),
   ),
   builder: (context, args) => SplitLayout(
     panes: _panes(args.panes),

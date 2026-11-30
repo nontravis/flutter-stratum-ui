@@ -5,8 +5,11 @@ import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
+import '../kit/story_set.dart' show fixedBox;
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'web_zoom_knobs.dart';
 
@@ -58,6 +61,7 @@ StratumWebZoom _frameChild(BuildContext context, WebZoomKnobsArgs args) =>
 
 final $Playground = _Story(
   args: WebZoomKnobsArgs(),
+  setup: fillingPlaygroundSetup,
   builder: (context, args) => StratumWebZoom(
     minScale: args.minScale,
     maxScale: args.maxScale,
@@ -67,10 +71,32 @@ final $Playground = _Story(
   ),
 );
 
+/// The size of the zoom box of the Variants story, in px.
+const _variantSize = (width: 320.0, height: 240.0);
+
+/// The zoom in a box of its own size: it fills the space its parent gives it.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'zoom',
+      cells: [
+        VariantCell(
+          caption: 'zoom area',
+          child: fixedBox(
+            width: _variantSize.width,
+            height: _variantSize.height,
+            child: const StratumWebZoom(child: StratumSlot(name: _slotName)),
+          ),
+        ),
+      ],
+    ),
+  ],
+);
+
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => const StratumWebZoom(child: StratumSlot(name: _slotName)),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

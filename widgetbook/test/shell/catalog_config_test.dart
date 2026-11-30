@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:stratum_ui_widgetbook/shell/component_size_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/grid_overlay_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/rtl_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/stage_addon.dart';
@@ -106,7 +107,7 @@ void _desktopView(WidgetTester tester) {
 }
 
 void main() {
-  test('catalogAddons holds the seven toolbar addons in order, '
+  test('catalogAddons holds the eight toolbar addons in order, '
       'then the stage', () async {
     final set = await loadDefaultThemeSet();
 
@@ -118,6 +119,7 @@ void main() {
       isA<RtlAddon>(),
       isA<CatalogTextScaleAddon>(),
       isA<ThemeAddon<dynamic>>(),
+      isA<ComponentSizeAddon>(),
       isA<GridOverlayAddon>(),
       isA<SemanticsAddon>(),
       isA<StageAddon>(),
@@ -144,7 +146,7 @@ void main() {
       CatalogSection.foundation.label,
       CatalogSection.overlay.label,
     ]);
-    expect(config.addons, hasLength(8));
+    expect(config.addons, hasLength(9));
   });
 
   test('catalogConfig starts every folder collapsed', () async {
@@ -285,7 +287,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(reading, isNotNull);
-    expect(reading!.theme, same(set.dark));
+    expect(reading!.theme, set.dark);
     expect(reading!.locale, const Locale('th'));
     expect(reading!.direction, TextDirection.rtl);
     expect(reading!.textScaler, const TextScaler.linear(2));
