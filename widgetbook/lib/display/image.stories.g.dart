@@ -89,7 +89,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     Arg<bool>? portrait,
     required Arg<Preset<String>> label,
     Arg<bool>? showIcon,
-    required Arg<Preset<Widget>> placeholder,
+    Arg<SlotPreset>? placeholder,
     Arg<StratumMediaLoadingLook>? loadingLook,
     Arg<bool>? loading,
     Arg<bool>? removable,
@@ -119,7 +119,11 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
        this.portraitArg = $initArg('portrait', portrait, BoolArg(false))!,
        this.labelArg = $initArg('label', label, null)!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
-       this.placeholderArg = $initArg('placeholder', placeholder, null)!,
+       this.placeholderArg = $initArg(
+         'placeholder',
+         placeholder,
+         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
+       )!,
        this.loadingLookArg = $initArg(
          'loadingLook',
          loadingLook,
@@ -143,7 +147,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     bool portrait = false,
     required Preset<String> label,
     bool showIcon = true,
-    required Preset<Widget> placeholder,
+    SlotPreset placeholder = SlotPreset.none,
     StratumMediaLoadingLook loadingLook = StratumMediaLoadingLook.spinner,
     bool loading = false,
     bool removable = false,
@@ -207,7 +211,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   final Arg<bool> showIconArg;
 
-  final Arg<Preset<Widget>> placeholderArg;
+  final Arg<SlotPreset> placeholderArg;
 
   final Arg<StratumMediaLoadingLook> loadingLookArg;
 
@@ -237,7 +241,7 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   bool get showIcon => showIconArg.value;
 
-  Preset<Widget> get placeholder => placeholderArg.value;
+  SlotPreset get placeholder => placeholderArg.value;
 
   StratumMediaLoadingLook get loadingLook => loadingLookArg.value;
 

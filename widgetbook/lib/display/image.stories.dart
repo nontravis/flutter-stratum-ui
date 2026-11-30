@@ -8,6 +8,7 @@ import '../kit/docs/stratum_docs.dart';
 import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/slot_preset.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart';
 import 'sample_load.dart';
@@ -69,7 +70,11 @@ ImageKnobsArgs _knobs() => ImageKnobsArgs(
     values: StratumMediaRatio.values,
   ),
   label: presetKnob('label', labelPresets),
-  placeholder: presetKnob('placeholder', placeholderPresets),
+  placeholder: EnumArg<SlotPreset>(
+    SlotPreset.none,
+    name: 'placeholder',
+    values: SlotPreset.values,
+  ),
   removeLabel: presetKnob('removeLabel', removeLabelPresets),
   customStyle: presetKnob('customStyle', imageStylePresets),
 );
@@ -79,7 +84,7 @@ ImageKnobsArgs _fixedKnobs() => ImageKnobsArgs.fixed(
   image: imagePresets.first,
   thumbHash: thumbHashPresets.first,
   label: labelPresets.first,
-  placeholder: placeholderPresets.first,
+  placeholder: SlotPreset.none,
   removeLabel: removeLabelPresets.first,
   customStyle: imageStylePresets.first,
 );
@@ -193,7 +198,7 @@ final $Playground = _Story(
           portrait: args.portrait,
           label: args.label.build(context),
           showIcon: args.showIcon,
-          placeholder: args.placeholder.build(context),
+          placeholder: slotFor(context, args.placeholder, name: 'placeholder'),
           loadingLook: args.loadingLook,
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
@@ -208,7 +213,7 @@ final $Playground = _Story(
           portrait: args.portrait,
           label: args.label.build(context),
           showIcon: args.showIcon,
-          placeholder: args.placeholder.build(context),
+          placeholder: slotFor(context, args.placeholder, name: 'placeholder'),
           loadingLook: args.loadingLook,
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,

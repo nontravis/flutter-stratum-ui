@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 import '../kit/preset.dart';
+import '../kit/slot_preset.dart';
 import 'sample_load.dart';
 
 /// One field per `StratumImage` constructor param the page shows a knob
@@ -20,7 +21,7 @@ class ImageKnobs {
     this.portrait = false,
     required this.label,
     this.showIcon = true,
-    required this.placeholder,
+    this.placeholder = SlotPreset.none,
     this.loadingLook = StratumMediaLoadingLook.spinner,
     this.loading = false,
     this.removable = false,
@@ -37,7 +38,7 @@ class ImageKnobs {
   final bool portrait;
   final Preset<String> label;
   final bool showIcon;
-  final Preset<Widget> placeholder;
+  final SlotPreset placeholder;
   final StratumMediaLoadingLook loadingLook;
   final bool loading;
   final bool removable;
@@ -77,18 +78,6 @@ const _oceanPicturePath = 'assets/sample_ocean.png';
 final labelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample label', (context) => 'Add a cover'),
-];
-
-/// `None`, which keeps the built-in looks, then a centered pair of initials
-/// that stands in for them.
-final placeholderPresets = <Preset<Widget>>[
-  const Preset.none(),
-  Preset(
-    'Initials',
-    (context) => Align(
-      child: Text('AB', style: StratumTextStyle.header.s20.build(context)),
-    ),
-  ),
 ];
 
 /// `None`, which reads the built-in name, then a name of the app's own.
