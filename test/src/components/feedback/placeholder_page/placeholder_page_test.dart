@@ -450,7 +450,7 @@ void main() {
       expect(find.byType(StratumDisabled), findsNothing);
     });
 
-    testWidgets('pointer and drag: the overflowing page scrolls by key alone', (
+    testWidgets('keyboard and focus: the overflowing page scrolls by key', (
       tester,
     ) async {
       final before = FocusNode();
