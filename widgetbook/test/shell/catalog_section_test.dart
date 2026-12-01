@@ -23,6 +23,10 @@ void main() {
     expect(separatorLengths, hasLength(1));
   });
 
+  test('the Avatar folder sits under Display', () {
+    expect(CatalogFolder.avatar.split('/').first, CatalogSection.display.label);
+  });
+
   test('the Icons & Logos folder sits under Display', () {
     expect(
       CatalogFolder.iconsAndLogos.split('/').first,

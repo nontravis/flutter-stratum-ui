@@ -16,10 +16,13 @@ Component _stub(String name, CatalogSection section) => Component(
   stories: [TestStory(name: 'Primary')],
 );
 
-/// One stub page named [name] inside the Icons & Logos folder.
-Component _folderStub(String name) => Component(
+/// One stub page named [name] inside the folder at [path].
+Component _folderStub(
+  String name, [
+  String path = CatalogFolder.iconsAndLogos,
+]) => Component(
   name: name,
-  path: CatalogFolder.iconsAndLogos,
+  path: path,
   stories: [TestStory(name: 'Primary')],
 );
 
@@ -57,6 +60,18 @@ void main() {
           if (component.path == CatalogFolder.iconsAndLogos) component.name,
       ],
       ['Icons', 'Country flags', 'Payment'],
+    );
+  });
+
+  test('the Avatar folder lists Circle avatar, then Squared avatar', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.avatar) component.name,
+      ],
+      ['Circle avatar', 'Squared avatar'],
     );
   });
 
@@ -109,6 +124,14 @@ void main() {
       _folderStub('Country flags'),
     ]);
     expect(ordered.map((c) => c.name), ['Icons', 'Country flags', 'Payment']);
+  });
+
+  test('the Avatar folder keeps its page order', () {
+    final ordered = orderBySection([
+      _folderStub('Squared avatar', CatalogFolder.avatar),
+      _folderStub('Circle avatar', CatalogFolder.avatar),
+    ]);
+    expect(ordered.map((c) => c.name), ['Circle avatar', 'Squared avatar']);
   });
 
   test('a page outside a listed folder sorts by name', () {

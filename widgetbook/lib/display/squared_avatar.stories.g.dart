@@ -5,29 +5,31 @@
 // ignore_for_file: type=lint
 // ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
 
-part of 'avatar.stories.dart';
+part of 'squared_avatar.stories.dart';
 
 // **************************************************************************
 // StoryGenerator
 // **************************************************************************
 
 typedef _Component =
-    Component<StratumCircleAvatar, StoryArgs<StratumCircleAvatar>>;
-typedef _Scenario = StratumCircleAvatarScenario;
-typedef _Defaults = StratumCircleAvatarDefaults;
-typedef _Story = StratumCircleAvatarStory;
+    Component<StratumSquaredAvatar, StoryArgs<StratumSquaredAvatar>>;
+typedef _Scenario = StratumSquaredAvatarScenario;
+typedef _Defaults = StratumSquaredAvatarDefaults;
+typedef _Story = StratumSquaredAvatarStory;
 typedef _Args = AvatarKnobsArgs;
-final StratumCircleAvatarComponent =
-    Component<StratumCircleAvatar, StoryArgs<StratumCircleAvatar>>(
-      name: componentMeta.name ?? 'StratumCircleAvatar',
+final StratumSquaredAvatarComponent =
+    Component<StratumSquaredAvatar, StoryArgs<StratumSquaredAvatar>>(
+      name: componentMeta.name ?? 'StratumSquaredAvatar',
       path: componentMeta.path ?? 'display',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Shows one person as a photo or initials in a circle.
+      docComment: r'''Shows an organization, workspace, team, bot, or integration as a logo or
+initials in a rounded square.
 
-The circle means a person; organizations, teams, and bots take
-[StratumSquaredAvatar]. The box keeps the side [size] gives whatever its
-parent. While [image] loads, and when it fails, the initials of [name]
-show on the tint of [color]; with no picture and no name, a person icon.
+The square means not a person, so people and entities stay apart when both
+appear together. The box keeps the side [size] gives whatever its parent,
+and its corner radius follows [size]. While [image] loads, and when it
+fails, the initials of [name] show on the tint of [color]; with no picture
+and no name, a person icon.
 
 A filled avatar of a hue draws its `primary-on-color` initials over the
 theme's text shadow. That is a look, not a pass: on most hues the filled
@@ -36,15 +38,13 @@ the subtle look. Set [customStyle]'s `labelColor` to a color that passes.
 
 ## Use when
 
-- Identifying a person in a comment, mention, message, account menu, or
-  activity feed
+- Listing organizations, teams, or projects in a picker, header, or
+  switcher
+- A bot or integration appears beside people, such as in an activity feed
 
 ## Don't use when
 
-- The entity is an organization, workspace, team, or bot; use
-  [StratumSquaredAvatar] instead
-- Several people share one item, such as assignees; use the planned
-  AvatarGroup instead
+- The entity is a single person; use [StratumCircleAvatar] instead
 - The picture is content, such as a photo in a card or message; use
   [StratumImage] instead
 
@@ -60,14 +60,14 @@ the subtle look. Set [customStyle]'s `labelColor` to a color that passes.
         $Example..$generatedName = 'Example',
       ],
     );
-typedef StratumCircleAvatarScenario =
-    Scenario<StratumCircleAvatar, AvatarKnobsArgs>;
-typedef StratumCircleAvatarDefaults =
-    Defaults<StratumCircleAvatar, AvatarKnobsArgs>;
+typedef StratumSquaredAvatarScenario =
+    Scenario<StratumSquaredAvatar, AvatarKnobsArgs>;
+typedef StratumSquaredAvatarDefaults =
+    Defaults<StratumSquaredAvatar, AvatarKnobsArgs>;
 
-class StratumCircleAvatarStory
-    extends Story<StratumCircleAvatar, AvatarKnobsArgs> {
-  StratumCircleAvatarStory({
+class StratumSquaredAvatarStory
+    extends Story<StratumSquaredAvatar, AvatarKnobsArgs> {
+  StratumSquaredAvatarStory({
     super.name,
     super.designLink,
     super.setup,
@@ -79,9 +79,8 @@ class StratumCircleAvatarStory
   });
 }
 
-class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
+class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
   AvatarKnobsArgs({
-    Arg<AvatarShapeKnob>? shape,
     required Arg<Preset<String>> name,
     required Arg<Preset<String>> initials,
     required Arg<Preset<ImageProvider<Object>>> image,
@@ -98,15 +97,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     Arg<bool>? disabled,
     required Arg<Preset<void Function()>> onPressed,
     required Arg<Preset<StratumChipStyle>> customStyle,
-  }) : this.shapeArg = $initArg(
-         'shape',
-         shape,
-         EnumArg<AvatarShapeKnob>(
-           AvatarShapeKnob.circle,
-           values: AvatarShapeKnob.values,
-         ),
-       )!,
-       this.nameArg = $initArg('name', name, null)!,
+  }) : this.nameArg = $initArg('name', name, null)!,
        this.initialsArg = $initArg('initials', initials, null)!,
        this.imageArg = $initArg('image', image, null)!,
        this.styleArg = $initArg(
@@ -168,7 +159,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   AvatarKnobsArgs.fixed({
-    AvatarShapeKnob shape = AvatarShapeKnob.circle,
     required Preset<String> name,
     required Preset<String> initials,
     required Preset<ImageProvider<Object>> image,
@@ -185,8 +175,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     bool disabled = false,
     required Preset<void Function()> onPressed,
     required Preset<StratumChipStyle> customStyle,
-  }) : this.shapeArg = $initArg('shape', Arg.fixed(shape), null)!,
-       this.nameArg = $initArg('name', Arg.fixed(name), null)!,
+  }) : this.nameArg = $initArg('name', Arg.fixed(name), null)!,
        this.initialsArg = $initArg('initials', Arg.fixed(initials), null)!,
        this.imageArg = $initArg('image', Arg.fixed(image), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -239,8 +228,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          null,
        )!;
 
-  final Arg<AvatarShapeKnob> shapeArg;
-
   final Arg<Preset<String>> nameArg;
 
   final Arg<Preset<String>> initialsArg;
@@ -272,8 +259,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
   final Arg<Preset<void Function()>> onPressedArg;
 
   final Arg<Preset<StratumChipStyle>> customStyleArg;
-
-  AvatarShapeKnob get shape => shapeArg.value;
 
   Preset<String> get name => nameArg.value;
 
@@ -309,7 +294,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   @override
   List<Arg?> get list => [
-    shapeArg,
     nameArg,
     initialsArg,
     imageArg,

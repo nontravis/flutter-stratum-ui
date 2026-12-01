@@ -1,30 +1,119 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
-import 'package:stratum_ui_widgetbook/display/avatar.stories.dart' as stories;
+import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart'
+    as circle;
+import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart'
+    as squared;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere((component) => component.name == 'Avatar');
+const _circlePage = 'Circle avatar';
+const _squaredPage = 'Squared avatar';
+
+const _sizes = [
+  WidgetSize.tiny,
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.huge,
+  WidgetSize.extraHuge,
+];
 
 /// Long enough for a failed picture to reach its avatar; the skeleton's
 /// shimmer never settles, so no test waits for every frame to end.
 const _settle = Duration(milliseconds: 500);
 
-Finder get _avatars => find.byWidgetPredicate(
-  (widget) => widget is StratumCircleAvatar || widget is StratumSquaredAvatar,
+Component _page(String name) => components.singleWhere(
+  (component) =>
+      component.name == name && component.path == CatalogFolder.avatar,
 );
 
-void main() {
-  test('the Avatar page sits directly under Display', () {
-    expect(_page.path, CatalogSection.display.label);
+/// The looks the avatars of one Variants story draw.
+class _Looks {
+  const _Looks({
+    required this.styles,
+    required this.colors,
+    required this.sizes,
+    required this.states,
+    required this.hasDisabled,
   });
 
-  test('the Avatar Accessibility story holds the nine scenarios', () {
-    final story = _page.stories.singleWhere(
+  final Set<StratumAvatarStyle> styles;
+  final Set<StratumBadgeColor?> colors;
+  final Set<WidgetSize?> sizes;
+  final Set<FullWidgetState> states;
+  final bool hasDisabled;
+}
+
+_Looks _circleLooks(WidgetTester tester) {
+  final avatars = tester.widgetList<StratumCircleAvatar>(
+    find.byType(StratumCircleAvatar),
+  );
+  return _Looks(
+    styles: {for (final item in avatars) item.style},
+    colors: {for (final item in avatars) item.badgeColor},
+    sizes: {for (final item in avatars) item.size},
+    states: {for (final item in avatars) item.state},
+    hasDisabled: avatars.any((item) => item.disabled),
+  );
+}
+
+_Looks _squaredLooks(WidgetTester tester) {
+  final avatars = tester.widgetList<StratumSquaredAvatar>(
+    find.byType(StratumSquaredAvatar),
+  );
+  return _Looks(
+    styles: {for (final item in avatars) item.style},
+    colors: {for (final item in avatars) item.badgeColor},
+    sizes: {for (final item in avatars) item.size},
+    states: {for (final item in avatars) item.state},
+    hasDisabled: avatars.any((item) => item.disabled),
+  );
+}
+
+Future<void> _pumpVariants(
+  WidgetTester tester,
+  Widget Function(BuildContext context) variants,
+) async {
+  final set = await loadDefaultThemeSet();
+  await tester.pumpWidget(
+    StratumThemeApplication(
+      themes: set,
+      themeMode: ThemeMode.light,
+      child: Localizations(
+        locale: const Locale('en'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1200, 6000)),
+            child: Builder(builder: variants),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The tests both avatar pages share, each proving the page named
+/// [pageName] draws its own avatar [T].
+void _pageTests<T extends Widget>({
+  required String pageName,
+  required Widget Function(BuildContext context) variants,
+  required _Looks Function(WidgetTester tester) looks,
+  required List<String> highContrastLabels,
+  required int exampleScenarioCount,
+}) {
+  final stories = _page(pageName).stories;
+  final path = _page(pageName).fullPath;
+
+  test('the Accessibility story holds the nine scenarios', () {
+    final story = stories.singleWhere(
       (story) => story.name == StoryNames.accessibility,
     );
 
@@ -33,219 +122,256 @@ void main() {
     ], StoryNames.accessibilityScenarios);
   });
 
-  test('the Avatar Example story holds four scenarios of different app '
-      'types', () {
-    final story = _page.stories.singleWhere(
+  test('the Example story holds $exampleScenarioCount scenarios of '
+      'different app types', () {
+    final story = stories.singleWhere(
       (story) => story.name == StoryNames.example,
     );
 
-    expect(story.scenarios, hasLength(4));
+    expect(story.scenarios, hasLength(exampleScenarioCount));
     expect({
       for (final scenario in story.scenarios) scenario.name.split(' - ').first,
-    }, hasLength(4));
+    }, hasLength(exampleScenarioCount));
   });
 
-  testWidgets('each Avatar Accessibility scenario draws an avatar', (
-    tester,
-  ) async {
+  testWidgets('each Accessibility scenario draws an avatar', (tester) async {
     for (final name in StoryNames.accessibilityScenarios) {
-      await openAccessibilityScenario<StratumCircleAvatar>(tester, _page, name);
+      await openAccessibilityScenario<T>(tester, _page(pageName), name);
       expect(tester.takeException(), isNull, reason: name);
     }
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Avatar High contrast scenario shows each state with its '
+  testWidgets('the High contrast scenario shows each state with its '
       'cue', (tester) async {
-    await openAccessibilityScenario<StratumCircleAvatar>(
+    await openAccessibilityScenario<T>(
       tester,
-      _page,
+      _page(pageName),
       StoryNames.highContrast,
     );
 
-    for (final label in [
-      'online · The status dot, and the word online a screen reader reads',
-      '6 new messages · The digit 6 in the counter at the top corner',
-    ]) {
+    for (final label in highContrastLabels) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('each Avatar Example scene draws its avatars with no error', (
-    tester,
-  ) async {
-    final story = _page.stories.singleWhere(
+  testWidgets('each Example scene draws its avatars with no '
+      'error', (tester) async {
+    final story = stories.singleWhere(
       (story) => story.name == StoryNames.example,
     );
     for (final scenario in story.scenarios) {
-      final path = '${_page.fullPath}/${StoryNames.example}';
-      if (scenario.name.startsWith('Project tool')) {
-        await openScenario<StratumSquaredAvatar>(tester, path, scenario.name);
-      } else {
-        await openScenario<StratumCircleAvatar>(tester, path, scenario.name);
-      }
+      await openScenario<T>(
+        tester,
+        '$path/${StoryNames.example}',
+        scenario.name,
+      );
       await tester.pump(_settle);
       expect(tester.takeException(), isNull, reason: scenario.name);
     }
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the social feed scene shows the initials of the picture that '
-      'fails, and the payee scene draws its avatars as skeleton shapes', (
-    tester,
-  ) async {
-    final path = '${_page.fullPath}/${StoryNames.example}';
-    await openScenario<StratumCircleAvatar>(
-      tester,
-      path,
-      'Social feed - profile picture that fails to load',
-    );
-    await tester.pump(_settle);
-    expect(
-      find.descendant(of: _avatars, matching: find.byType(Text)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: _avatars, matching: find.byType(RawImage)),
-      findsNothing,
-    );
+  testWidgets('the Variants story draws every style, color, size, '
+      'and state', (tester) async {
+    await _pumpVariants(tester, variants);
 
-    await openScenario<StratumCircleAvatar>(
-      tester,
-      path,
-      'Banking - payee list while it loads',
-    );
-    await tester.pump(_settle);
-    expect(_avatars, findsNWidgets(3));
+    final drawn = looks(tester);
+    expect(drawn.styles, containsAll(StratumAvatarStyle.values));
+    expect(drawn.colors, containsAll(StratumBadgeColor.values));
+    expect(drawn.sizes, containsAll(_sizes));
     expect(
-      find.descendant(of: _avatars, matching: find.byType(Text)),
-      findsNothing,
+      drawn.states,
+      containsAll(const [FullWidgetState.hovered, FullWidgetState.pressed]),
     );
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('the Variants story draws both shapes in every style, color, '
-      'size, and state', (tester) async {
-    final set = await loadDefaultThemeSet();
-    await tester.pumpWidget(
-      StratumThemeApplication(
-        themes: set,
-        themeMode: ThemeMode.light,
-        child: Localizations(
-          locale: const Locale('en'),
-          delegates: const [DefaultWidgetsLocalizations.delegate],
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(size: Size(1200, 6000)),
-              child: Builder(
-                builder: (context) => stories.$Variants.setup(
-                  context,
-                  const SizedBox.shrink(),
-                  stories.$Variants.args,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final circles = tester.widgetList<StratumCircleAvatar>(
-      find.byType(StratumCircleAvatar),
-    );
-    final squares = tester.widgetList<StratumSquaredAvatar>(
-      find.byType(StratumSquaredAvatar),
-    );
-    for (final (shape, styles, colors, sizes, states, disabled) in [
-      (
-        'circle',
-        {for (final item in circles) item.style},
-        {for (final item in circles) item.badgeColor},
-        {for (final item in circles) item.size},
-        {for (final item in circles) item.state},
-        circles.any((item) => item.disabled),
-      ),
-      (
-        'squared',
-        {for (final item in squares) item.style},
-        {for (final item in squares) item.badgeColor},
-        {for (final item in squares) item.size},
-        {for (final item in squares) item.state},
-        squares.any((item) => item.disabled),
-      ),
-    ]) {
-      expect(styles, containsAll(StratumAvatarStyle.values), reason: shape);
-      expect(colors, containsAll(StratumBadgeColor.values), reason: shape);
-      expect(
-        sizes,
-        containsAll(const [
-          WidgetSize.tiny,
-          WidgetSize.small,
-          WidgetSize.medium,
-          WidgetSize.large,
-          WidgetSize.huge,
-          WidgetSize.extraHuge,
-        ]),
-        reason: shape,
-      );
-      expect(
-        states,
-        containsAll(const [FullWidgetState.hovered, FullWidgetState.pressed]),
-        reason: shape,
-      );
-      expect(disabled, isTrue, reason: shape);
-    }
+    expect(drawn.hasDisabled, isTrue);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the Playground reports onPressed when the avatar is pressed', (
-    tester,
-  ) async {
-    await openStory<StratumCircleAvatar>(
+  testWidgets('the Playground reports onPressed when the avatar is '
+      'pressed', (tester) async {
+    await openStory<T>(
       tester,
-      '${_page.fullPath}/${StoryNames.playground}',
+      '$path/${StoryNames.playground}',
       knobs: {'onPressed': 'Report'},
     );
 
-    await tester.tap(find.byType(StratumCircleAvatar));
+    await tester.tap(find.byType(T));
     await tester.pump();
 
     expect(find.text('onPressed called'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Playground state knob forces the hovered and pressed '
-      'look', (tester) async {
+  testWidgets('the Playground state knob forces the hovered and '
+      'pressed look', (tester) async {
     for (final state in [FullWidgetState.hovered, FullWidgetState.pressed]) {
-      await openStory<StratumCircleAvatar>(
+      await openStory<T>(
         tester,
-        '${_page.fullPath}/${StoryNames.playground}',
+        '$path/${StoryNames.playground}',
         knobs: {'state': state.name, 'onPressed': 'Report'},
       );
 
-      expect(
-        tester
-            .widget<StratumCircleAvatar>(find.byType(StratumCircleAvatar))
-            .state,
-        state,
-      );
+      expect(_stateOf(tester.widget<T>(find.byType(T))), state);
       await tester.pumpWidget(const SizedBox());
     }
   });
+}
 
-  testWidgets('the Playground shape knob draws the squared avatar', (
-    tester,
-  ) async {
-    await openStory<StratumSquaredAvatar>(
-      tester,
-      '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'shape': 'squared'},
+FullWidgetState _stateOf(Widget avatar) => switch (avatar) {
+  StratumCircleAvatar(:final state) => state,
+  StratumSquaredAvatar(:final state) => state,
+  _ => throw ArgumentError('Not an avatar: $avatar'),
+};
+
+void main() {
+  test('the Circle avatar and Squared avatar pages sit in one Avatar folder '
+      'inside Display', () {
+    expect(CatalogFolder.avatar, startsWith(CatalogSection.display.label));
+    expect(
+      {
+        for (final name in [_circlePage, _squaredPage]) _page(name).path,
+      },
+      {CatalogFolder.avatar},
+    );
+  });
+
+  test('no page named Avatar sits directly under Display', () {
+    expect(
+      components.where(
+        (component) =>
+            component.name == 'Avatar' &&
+            component.path == CatalogSection.display.label,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('neither avatar Playground offers a shape knob', () {
+    for (final name in [_circlePage, _squaredPage]) {
+      final playground = _page(name).stories
+          .singleWhere((story) => story.name == StoryNames.playground);
+
+      expect(
+        [for (final arg in playground.args.safeList) arg.name],
+        isNot(contains('shape')),
+        reason: name,
+      );
+    }
+  });
+
+  group('Circle avatar', () {
+    _pageTests<StratumCircleAvatar>(
+      pageName: _circlePage,
+      variants: (context) => circle.$Variants.setup(
+        context,
+        const SizedBox.shrink(),
+        circle.$Variants.args,
+      ),
+      looks: _circleLooks,
+      highContrastLabels: const [
+        'online · The status dot, and the word online a screen reader reads',
+        '6 new messages · The digit 6 in the counter at the top corner',
+      ],
+      exampleScenarioCount: 3,
     );
 
-    expect(find.byType(StratumSquaredAvatar), findsOneWidget);
-    expect(find.byType(StratumCircleAvatar), findsNothing);
-    await tester.pumpWidget(const SizedBox());
+    testWidgets('the social feed scene shows the initials of the picture that '
+        'fails, and the payee scene draws its avatars as skeleton '
+        'shapes', (tester) async {
+      final path = '${_page(_circlePage).fullPath}/${StoryNames.example}';
+      final avatars = find.byType(StratumCircleAvatar);
+
+      await openScenario<StratumCircleAvatar>(
+        tester,
+        path,
+        'Social feed - profile picture that fails to load',
+      );
+      await tester.pump(_settle);
+      expect(
+        find.descendant(of: avatars, matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: avatars, matching: find.byType(RawImage)),
+        findsNothing,
+      );
+
+      await openScenario<StratumCircleAvatar>(
+        tester,
+        path,
+        'Banking - payee list while it loads',
+      );
+      await tester.pump(_settle);
+      expect(avatars, findsNWidgets(3));
+      expect(
+        find.descendant(of: avatars, matching: find.byType(Text)),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the Playground draws the circle avatar alone', (tester) async {
+      await openStory<StratumCircleAvatar>(
+        tester,
+        '${_page(_circlePage).fullPath}/${StoryNames.playground}',
+      );
+
+      expect(find.byType(StratumSquaredAvatar), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('Squared avatar', () {
+    _pageTests<StratumSquaredAvatar>(
+      pageName: _squaredPage,
+      variants: (context) => squared.$Variants.setup(
+        context,
+        const SizedBox.shrink(),
+        squared.$Variants.args,
+      ),
+      looks: _squaredLooks,
+      highContrastLabels: const [
+        'online · The status dot, and the word online a screen reader reads',
+        '6 new messages · The digit 6 in the counter at the top corner',
+      ],
+      exampleScenarioCount: 3,
+    );
+
+    testWidgets('the delivery scene shows the initials of the logo that fails '
+        'and of the shop with no logo', (tester) async {
+      final avatars = find.byType(StratumSquaredAvatar);
+
+      await openScenario<StratumSquaredAvatar>(
+        tester,
+        '${_page(_squaredPage).fullPath}/${StoryNames.example}',
+        'Food delivery - shop logo that fails to load',
+      );
+      await tester.pump(_settle);
+
+      expect(avatars, findsNWidgets(2));
+      expect(
+        find.descendant(of: avatars, matching: find.byType(Text)),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(of: avatars, matching: find.byType(RawImage)),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the Playground draws the squared avatar alone', (
+      tester,
+    ) async {
+      await openStory<StratumSquaredAvatar>(
+        tester,
+        '${_page(_squaredPage).fullPath}/${StoryNames.playground}',
+      );
+
+      expect(find.byType(StratumCircleAvatar), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
