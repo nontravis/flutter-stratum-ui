@@ -184,6 +184,16 @@ void main() {
     });
   });
 
+  group('avatar label', () {
+    test('en reads the word Avatar', () {
+      expect(builtInLabelsFor(const Locale('en')).avatarLabel, 'Avatar');
+    });
+
+    test('th reads the Thai phrase for a profile picture', () {
+      expect(builtInLabelsFor(const Locale('th')).avatarLabel, 'รูปโปรไฟล์');
+    });
+  });
+
   group('key name labels', () {
     final names = <String, String Function(StratumLabels)>{
       'Shift': (labels) => labels.shiftKeyName,

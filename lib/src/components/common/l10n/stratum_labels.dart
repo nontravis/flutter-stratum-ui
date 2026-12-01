@@ -367,6 +367,12 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'{count} new'**
   String avatarNewCountLabel(int count);
+
+  /// Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar'**
+  String get avatarLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

@@ -155,4 +155,7 @@ class StratumLabelsTh extends StratumLabels {
   String avatarNewCountLabel(int count) {
     return '$count รายการใหม่';
   }
+
+  @override
+  String get avatarLabel => 'รูปโปรไฟล์';
 }

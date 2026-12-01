@@ -155,4 +155,7 @@ class StratumLabelsEn extends StratumLabels {
   String avatarNewCountLabel(int count) {
     return '$count new';
   }
+
+  @override
+  String get avatarLabel => 'Avatar';
 }

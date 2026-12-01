@@ -635,7 +635,8 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 **Key props:**
 
 - **`name`** — the full name; the initials come from the first letter of its first and last words (Latin upper-cased,
-  Thai leading vowels skipped). **`initials`** — letters that replace them.
+  Thai leading vowels skipped). **`initials`** — letters that replace them. Optional;
+  a pressable avatar with no name reads the built-in label "Avatar" instead.
 - **`image`** — any `ImageProvider`. While it loads, and when it fails, the initials show; no spinner or error icon. A
   new provider never shows the last picture while it loads.
 - **`style`** — `StratumAvatarStyle.image` (default, the picture), `subtle` (initials on a tint), or `filled`
@@ -655,10 +656,11 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
   debug build asserts on that pair, so put the press on the control beside the name.
 - **`onPressed`** — makes the avatar pressable: a hover and a press overlay in its look (fading on the theme's `fast`
   level, jumping under reduced motion), a focus ring in the box's shape (outside the status ring when one is set), one
-  Tab stop, and Enter or Space to press. It needs a `name` with a non-blank character and no `excludeSemantics`, or a
-  debug build asserts. The tap area is exactly the box at every size and on every platform, never grown toward the
-  44, 48, or 24 px tap-target minimums; keep pressable avatars apart, or give a whole row one tap target. Null takes
-  no tap, hover, press, or focus.
+  Tab stop, and Enter or Space to press. It needs no `excludeSemantics`, or a debug build asserts. `name` is optional:
+  with none, or a blank one, the screen reader reads the built-in label "Avatar" (Thai "รูปโปรไฟล์") as the button's
+  name, and the status and count phrase follow it. The tap area is exactly the box at every size and on every
+  platform, never grown toward the 44, 48, or 24 px tap-target minimums; keep pressable avatars apart, or give a whole
+  row one tap target. Null takes no tap, hover, press, or focus.
 - **`disabled`** — draws at the theme's disabled opacity, takes no tap or key, and reads as disabled.
 - **`state`** — `FullWidgetState.hovered` or `pressed` draws that overlay on a pressable avatar, as Figma's variants do.
 - **`customStyle`** — a `StratumChipStyle` laid over the theme look, after the app-wide default for the widget:

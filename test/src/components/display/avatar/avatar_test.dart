@@ -982,34 +982,24 @@ void main() {
   });
 
   group('a pressable avatar with no name', () {
-    void noop() {}
-    for (final (shape, avatar) in <(String, Widget)>[
-      ('circle', StratumCircleAvatar(onPressed: noop)),
-      (
-        'circle with initials only',
-        StratumCircleAvatar(initials: 'JC', onPressed: noop),
-      ),
-      ('squared', StratumSquaredAvatar(name: '', onPressed: noop)),
-      (
-        'circle with a blank name',
-        StratumCircleAvatar(name: '  ', onPressed: noop),
-      ),
-      (
-        'squared with a blank name',
-        StratumSquaredAvatar(name: '  ', onPressed: noop),
-      ),
-    ]) {
-      testWidgets('a $shape fails its assert', (tester) async {
-        await tester.pumpWidget(_host(avatar));
-        expect(
-          tester.takeException(),
-          isA<AssertionError>().having(
-            (error) => '${error.message}',
-            'message',
-            contains('name'),
-          ),
-        );
-      });
+    for (final shape in ['circle', 'squared']) {
+      for (final name in <String?>[null, '', '  ']) {
+        testWidgets('a $shape with name "$name" builds without an assert and '
+            'takes its tap', (tester) async {
+          var presses = 0;
+          void press() => presses++;
+          await tester.pumpWidget(
+            _host(
+              shape == 'circle'
+                  ? _circle(name: name, onPressed: press)
+                  : _squared(name: name, onPressed: press),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          await tester.tap(_subject);
+          expect(presses, 1);
+        });
+      }
     }
   });
 

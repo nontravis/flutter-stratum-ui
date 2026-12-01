@@ -199,5 +199,9 @@
     "placeholders": {
       "count": {"type": "int"}
     }
+  },
+  "avatarLabel": "Avatar",
+  "@avatarLabel": {
+    "description": "Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own."
   }
 }

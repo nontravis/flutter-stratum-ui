@@ -100,8 +100,9 @@ class StratumCircleAvatar extends StratumStatelessWidget {
   /// control beside the name.
   final bool excludeSemantics;
 
-  /// Runs on a tap; null takes no tap, hover, press, or focus. Needs a [name]
-  /// with a non-blank character, and no [excludeSemantics].
+  /// Runs on a tap; null takes no tap, hover, press, or focus. Needs no
+  /// [excludeSemantics]. With no [name], the screen reader reads the built-in
+  /// label "Avatar" in its place.
   final VoidCallback? onPressed;
 
   /// The avatar's own look over the theme's, after the app-wide default: `box`

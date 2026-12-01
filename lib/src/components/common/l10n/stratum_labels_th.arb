@@ -44,5 +44,6 @@
   "rightArrowKeyName": "Right arrow",
   "returnKeyName": "Return",
   "backspaceKeyName": "Backspace",
-  "avatarNewCountLabel": "{count} รายการใหม่"
+  "avatarNewCountLabel": "{count} รายการใหม่",
+  "avatarLabel": "รูปโปรไฟล์"
 }

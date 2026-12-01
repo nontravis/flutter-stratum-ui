@@ -302,6 +302,87 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('contrast and labels: a pressable avatar with no name is a '
+        'labeled tap target', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        for (final name in <String?>[null, '  ']) {
+          await tester.pumpWidget(
+            _pageHost(avatar(name: name, onPressed: _noop)),
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(labeledTapTargetGuideline),
+            reason: '$shape with name "$name"',
+          );
+        }
+      }
+      handle.dispose();
+    });
+
+    for (final (shape, avatar) in _shapes) {
+      for (final (locale, word, count) in [
+        (const Locale('en'), 'Avatar', '6 new'),
+        (const Locale('th'), 'รูปโปรไฟล์', '6 รายการใหม่'),
+      ]) {
+        for (final (status, withCount, label) in [
+          (null, false, word),
+          ('online', true, '$word, online, $count'),
+        ]) {
+          for (final name in <String?>[null, '  ']) {
+            testWidgets('screen reader: a pressable $shape avatar with name '
+                '"$name" reads "$label" as one button in '
+                '${locale.languageCode}', (tester) async {
+              final handle = tester.ensureSemantics();
+              await tester.pumpWidget(
+                _localized(
+                  themedHost(
+                    avatar(
+                      name: name,
+                      size: WidgetSize.large,
+                      statusDotColor: status == null ? null : ColorEnum.green,
+                      statusLabel: status,
+                      badgeCount: withCount ? 6 : null,
+                      onPressed: _noop,
+                    ),
+                  ),
+                  locale,
+                ),
+              );
+              expect(
+                tester.getSemantics(find.bySemanticsLabel(label)),
+                matchesSemantics(
+                  label: label,
+                  isButton: true,
+                  hasEnabledState: true,
+                  isEnabled: true,
+                  isFocusable: true,
+                  hasTapAction: true,
+                  hasFocusAction: true,
+                ),
+              );
+              expect(tester.takeException(), isNull);
+              handle.dispose();
+            });
+          }
+        }
+      }
+
+      testWidgets('screen reader: the name a pressable $shape avatar is '
+          'given replaces the built-in label', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(
+            avatar(name: 'Acme', statusLabel: 'online', onPressed: _noop),
+          ),
+        );
+        expect(find.bySemanticsLabel('Acme'), findsNothing);
+        expect(find.bySemanticsLabel('Acme, online'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('Avatar')), findsNothing);
+        handle.dispose();
+      });
+    }
+
     testWidgets('keyboard and focus: Tab reaches each pressable avatar in '
         'reading order, and its focus ring shows', (tester) async {
       await tester.pumpWidget(

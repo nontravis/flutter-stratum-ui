@@ -88,11 +88,6 @@ class AvatarBody extends StatelessWidget {
       'would skip it, leaving a silent Tab stop or none for keyboard users. '
       'Put the press on the control beside the name.',
     );
-    assert(
-      onPressed == null || (name?.trim().isNotEmpty ?? false),
-      'A pressable avatar needs a name, which its button reads; initials '
-      'alone never name it.',
-    );
     final theme = StratumTheme.of(context);
     final ladder = theme.component.avatar;
     final side = ladder.side(size);
@@ -151,11 +146,16 @@ class AvatarBody extends StatelessWidget {
   }
 
   /// The name, the status words, and the count phrase, such as
-  /// "Jane Cooper, online, 6 new"; the phrase reads the full count.
+  /// "Jane Cooper, online, 6 new"; the phrase reads the full count. A
+  /// pressable avatar with no name reads the built-in label in its place.
   String _label(BuildContext context) {
     final count = badgeCount ?? 0;
+    final hasName = name?.trim().isNotEmpty ?? false;
     return [
-          name,
+          if (hasName || onPressed == null)
+            name
+          else
+            builtInLabelsOf(context).avatarLabel,
           statusLabel,
           if (count > 0)
             badgeLabel ?? builtInLabelsOf(context).avatarNewCountLabel(count),
