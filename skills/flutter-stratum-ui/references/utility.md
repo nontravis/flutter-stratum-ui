@@ -4,7 +4,7 @@
 
 **When to use and not:** Mark the place in a layout under construction where a widget will go: `StratumSlot` draws a
 dashed purple outline with "❖" and its name centered. It takes no child; put the real widget in its place once that
-widget exists.
+widget exists. A release build keeps the slot's size but paints and reads nothing.
 
 **Short example:** `StratumSlot(name: 'Avatar', width: 120, height: 48)` shows "❖ Avatar" centered in a 120 by 48 area
 inside the outline.

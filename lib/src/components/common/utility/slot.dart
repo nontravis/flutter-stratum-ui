@@ -1,7 +1,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Marks where content goes: a dashed, labelled placeholder that stands in
-/// for a widget not built yet.
+/// for a widget not built yet; a release build keeps its size and paints,
+/// reads, and selects nothing.
 class StratumSlot extends StatelessWidget {
   const new({
     super.key,
@@ -14,16 +15,31 @@ class StratumSlot extends StatelessWidget {
   static const _strokeWidth = 1.0;
   static const _outerCornerRadius = 6.0;
 
+  /// Whether the slot acts as in a release build: it keeps its size and
+  /// paints, reads, and selects nothing; a test sets it to prove that path.
+  @visibleForTesting
+  static bool isReleaseBuild = kReleaseMode;
+
   final double? height;
   final double? width;
   final EdgeInsets? padding;
 
   /// The marker text drawn after the glyph; an empty string asserts in debug
-  /// builds, and a release build draws it as given.
+  /// builds, and a release build paints nothing.
   final String name;
 
   @override
-  Widget build(BuildContext context) => DottedBorder(
+  Widget build(BuildContext context) => Visibility(
+    visible: !isReleaseBuild,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: isReleaseBuild
+        ? SelectionContainer.disabled(child: _buildSlot())
+        : _buildSlot(),
+  );
+
+  Widget _buildSlot() => DottedBorder(
     options: RoundedRectDottedBorderOptions(
       dashPattern: [4, 2],
       strokeWidth: _strokeWidth,

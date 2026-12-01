@@ -37,8 +37,14 @@ final _docs = CatalogDocs(
     'Use it as a loading or empty state.',
   ],
   accessibility: [
-    'The placeholder text reads as "❖ <name>" to a screen reader.',
-    'The slot has no action, so it takes no focus.',
+    'The slot is a dev-only placeholder, never meant for a release build, so '
+        'screen reader, keyboard and focus, pointer, reduced motion, text '
+        'scale, target size, contrast, color-only meaning, and customization '
+        'do not apply to it.',
+    'Loading, empty, error, and disabled states and the UX best-practice '
+        'checks do not apply for the same reason.',
+    'A release build keeps the size the slot takes in a debug build, paints '
+        'no outline or label, and adds nothing to the semantics tree.',
   ],
 );
 
