@@ -1,3 +1,4 @@
+export 'avatar/avatar.dart';
 export 'badge_tag/badge_tag.dart';
 export 'icon_logo/icon_logo.dart';
 export 'illustration/stratum_illustration.dart';

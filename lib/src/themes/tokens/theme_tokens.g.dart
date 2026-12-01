@@ -2501,6 +2501,9 @@ final class StratumComponentTokens {
 
   /// `component.large-shortcut`
   StratumLargeShortcutLadders get largeShortcut => StratumLargeShortcutLadders(_read);
+
+  /// `component.avatar`
+  StratumAvatarLadders get avatar => StratumAvatarLadders(_read);
 }
 
 /// The widget-size ladders of `component.caret`.
@@ -2858,6 +2861,46 @@ final class StratumLargeShortcutLadders {
 
   /// `component.large-shortcut.command-min-width`
   double commandMinWidth(WidgetSize size) => _read('large-shortcut.command-min-width', size);
+}
+
+/// The widget-size ladders of `component.avatar`.
+final class StratumAvatarLadders {
+  const StratumAvatarLadders(this._read);
+
+  final double Function(String path, WidgetSize size) _read;
+
+  /// `component.avatar.side`
+  double side(WidgetSize size) => _read('avatar.side', size);
+
+  /// `component.avatar.radius`
+  double radius(WidgetSize size) => _read('avatar.radius', size);
+
+  /// `component.avatar.initials-size`
+  double initialsSize(WidgetSize size) => _read('avatar.initials-size', size);
+
+  /// `component.avatar.icon`
+  double icon(WidgetSize size) => _read('avatar.icon', size);
+
+  /// `component.avatar.status-dot`
+  double statusDot(WidgetSize size) => _read('avatar.status-dot', size);
+
+  /// `component.avatar.cut-out`
+  double cutOut(WidgetSize size) => _read('avatar.cut-out', size);
+
+  /// `component.avatar.ring-gap`
+  double ringGap(WidgetSize size) => _read('avatar.ring-gap', size);
+
+  /// `component.avatar.ring-width`
+  double ringWidth(WidgetSize size) => _read('avatar.ring-width', size);
+
+  /// `component.avatar.ring-radius`
+  double ringRadius(WidgetSize size) => _read('avatar.ring-radius', size);
+
+  /// `component.avatar.circle-dot-inset`
+  double circleDotInset(WidgetSize size) => _read('avatar.circle-dot-inset', size);
+
+  /// `component.avatar.circle-badge-inset`
+  double circleBadgeInset(WidgetSize size) => _read('avatar.circle-badge-inset', size);
 }
 
 /// The asset slots of `assets`.

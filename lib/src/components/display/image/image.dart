@@ -23,8 +23,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - The slot holds a playable clip or a QR code; use [StratumVideo] or the
 ///   planned MockQrCode instead
-/// - The picture is a person's profile photo; use CircleAvatar or
-///   SquaredAvatar instead
+/// - The picture is a person's profile photo; use [StratumCircleAvatar] or
+///   [StratumSquaredAvatar] instead
 ///
 /// ## Accessibility
 ///

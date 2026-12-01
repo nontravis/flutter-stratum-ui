@@ -192,5 +192,12 @@
   "backspaceKeyName": "Backspace",
   "@backspaceKeyName": {
     "description": "Backspace key name: the word a screen reader reads for the Backspace key."
+  },
+  "avatarNewCountLabel": "{count} new",
+  "@avatarNewCountLabel": {
+    "description": "Avatar new count: what a screen reader reads for the number of new items on an avatar's count badge.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
   }
 }

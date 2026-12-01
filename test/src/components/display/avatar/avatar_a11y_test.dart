@@ -1,0 +1,790 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+typedef _Avatar = Widget Function({
+  String? name,
+  StratumAvatarStyle style,
+  WidgetSize? size,
+  StratumBadgeColor? statusRingColor,
+  ColorEnum? statusDotColor,
+  String? statusLabel,
+  int? badgeCount,
+  String? badgeLabel,
+  bool excludeSemantics,
+  StratumChipStyle? customStyle,
+  bool disabled,
+  VoidCallback? onPressed,
+});
+
+Widget _circle({
+  String? name = 'Jane Cooper',
+  StratumAvatarStyle style = StratumAvatarStyle.subtle,
+  StratumBadgeColor? color,
+  WidgetSize? size,
+  StratumBadgeColor? statusRingColor,
+  ColorEnum? statusDotColor,
+  String? statusLabel,
+  int? badgeCount,
+  String? badgeLabel,
+  bool excludeSemantics = false,
+  StratumChipStyle? customStyle,
+  bool disabled = false,
+  VoidCallback? onPressed,
+}) => StratumCircleAvatar(
+  name: name,
+  style: style,
+  color: color,
+  size: size,
+  statusRingColor: statusRingColor,
+  statusDotColor: statusDotColor,
+  statusLabel: statusLabel,
+  badgeCount: badgeCount,
+  badgeLabel: badgeLabel,
+  excludeSemantics: excludeSemantics,
+  customStyle: customStyle,
+  disabled: disabled,
+  onPressed: onPressed,
+);
+
+Widget _squared({
+  String? name = 'Jane Cooper',
+  StratumAvatarStyle style = StratumAvatarStyle.subtle,
+  WidgetSize? size,
+  StratumBadgeColor? statusRingColor,
+  ColorEnum? statusDotColor,
+  String? statusLabel,
+  int? badgeCount,
+  String? badgeLabel,
+  bool excludeSemantics = false,
+  StratumChipStyle? customStyle,
+  bool disabled = false,
+  VoidCallback? onPressed,
+}) => StratumSquaredAvatar(
+  name: name,
+  style: style,
+  size: size,
+  statusRingColor: statusRingColor,
+  statusDotColor: statusDotColor,
+  statusLabel: statusLabel,
+  badgeCount: badgeCount,
+  badgeLabel: badgeLabel,
+  excludeSemantics: excludeSemantics,
+  customStyle: customStyle,
+  disabled: disabled,
+  onPressed: onPressed,
+);
+
+const _shapes = <(String, _Avatar)>[('circle', _circle), ('squared', _squared)];
+
+const _accessible = Color(0xFF102030);
+
+const _black = Color(0xFF000000);
+const _white = Color(0xFFFFFFFF);
+
+/// The four bundled themes, by name.
+List<(String, StratumThemeData)> get _bundledThemes => [
+  ('light', defaultThemeSet.light),
+  ('dark', defaultThemeSet.dark!),
+  ('high-contrast light', defaultThemeSet.highContrastLight!),
+  ('high-contrast dark', defaultThemeSet.highContrastDark!),
+];
+
+/// The contrast of the initials against the box fill, both laid on the page
+/// background of [theme].
+double _initialsContrast(WidgetTester tester, StratumThemeData theme) {
+  final page = theme.color.background.defaults.normal;
+  final fill = Color.alphaBlend(_boxStyle(tester).backgroundColor!, page);
+  final text = tester.widget<Text>(find.text('JC')).style!.color!;
+  return _contrast(Color.alphaBlend(text, fill), fill);
+}
+
+StratumThemeData get _light => defaultThemeSet.light;
+
+Finder get _subject => find.byWidgetPredicate(
+  (widget) => widget is StratumCircleAvatar || widget is StratumSquaredAvatar,
+);
+
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+
+WidgetStyle _boxStyle(WidgetTester tester) =>
+    tester.widget<ContainerLayout>(_box).style!;
+
+/// [child] on the page background of [theme], else the light theme.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? _light;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+Widget _localized(Widget child, Locale locale) => Localizations(
+  locale: locale,
+  delegates: const [DefaultWidgetsLocalizations.delegate],
+  child: child,
+);
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+void _noop() {}
+
+/// The six sizes Figma draws, with the side of each box.
+const Map<WidgetSize, double> _sides = {
+  WidgetSize.tiny: 16.0,
+  WidgetSize.small: 24.0,
+  WidgetSize.medium: 32.0,
+  WidgetSize.large: 48.0,
+  WidgetSize.huge: 64.0,
+  WidgetSize.extraHuge: 96.0,
+};
+
+/// [child] under the app's default Tab and activation keys, in a focused
+/// scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => themedHost(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(autofocus: true, child: child),
+    ),
+  ),
+);
+
+/// Whether the primary focus sits inside a widget of type [T].
+bool _focusIsIn<T extends Widget>() =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<T>() !=
+    null;
+
+/// The color of the ring the avatar of type [T] paints, the last `drawDRRect`
+/// under its focus border, or null when it paints none.
+Color? _ringOf<T extends Widget>(WidgetTester tester) {
+  Color? color;
+  expect(
+    tester.renderObject(
+      find.descendant(
+        of: find.byType(T),
+        matching: find.byType(StratumFocusBorder),
+      ),
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+/// Whether the avatar box fills [color] over an area, as the overlay does.
+bool _fillsWith(WidgetTester tester, Color color) {
+  var found = false;
+  expect(
+    tester.renderObject(_box),
+    paints..everything((method, arguments) {
+      if (method != #drawRRect && method != #drawRect) return true;
+      final paint = arguments.whereType<Paint>().single;
+      if (paint.style == PaintingStyle.fill &&
+          isSameColorAs(color).matches(paint.color, <Object?, Object?>{})) {
+        found = true;
+      }
+      return true;
+    }),
+  );
+  return found;
+}
+
+/// The WCAG contrast ratio of [a] against [b].
+double _contrast(Color a, Color b) {
+  final (lighter, darker) = a.computeLuminance() > b.computeLuminance()
+      ? (a, b)
+      : (b, a);
+  return (lighter.computeLuminance() + 0.05) /
+      (darker.computeLuminance() + 0.05);
+}
+
+void main() {
+  group('StratumCircleAvatar and StratumSquaredAvatar accessibility gate', () {
+    for (final (shape, avatar) in _shapes) {
+      for (final (status, count, label) in [
+        (null, null, 'Jane Cooper'),
+        ('online', null, 'Jane Cooper, online'),
+        (null, 6, 'Jane Cooper, 6 new'),
+        ('online', 6, 'Jane Cooper, online, 6 new'),
+      ]) {
+        testWidgets('screen reader: a $shape avatar reads "$label" as one '
+            'image', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            themedHost(
+              avatar(
+                statusRingColor: status == null
+                    ? null
+                    : StratumBadgeColor.green,
+                statusLabel: status,
+                badgeCount: count,
+              ),
+            ),
+          );
+          expect(
+            tester.getSemantics(find.bySemanticsLabel(label)),
+            matchesSemantics(label: label, isImage: true),
+          );
+          expect(find.bySemanticsLabel('JC'), findsNothing);
+          handle.dispose();
+        });
+      }
+    }
+
+    for (final (shape, avatar) in _shapes) {
+      for (final (status, count, label) in [
+        (null, null, 'Jane Cooper'),
+        ('online', 6, 'Jane Cooper, online, 6 new'),
+      ]) {
+        testWidgets('screen reader: a pressable $shape avatar reads "$label" '
+            'as one button', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            themedHost(
+              avatar(
+                size: WidgetSize.large,
+                statusDotColor: status == null ? null : ColorEnum.green,
+                statusLabel: status,
+                badgeCount: count,
+                onPressed: _noop,
+              ),
+            ),
+          );
+          expect(
+            tester.getSemantics(find.bySemanticsLabel(label)),
+            matchesSemantics(
+              label: label,
+              isButton: true,
+              hasEnabledState: true,
+              isEnabled: true,
+              isFocusable: true,
+              hasTapAction: true,
+              hasFocusAction: true,
+            ),
+          );
+          expect(tester.semantics.simulatedAccessibilityTraversal(), [
+            isSemantics(label: label),
+          ]);
+          handle.dispose();
+        });
+      }
+    }
+
+    testWidgets('screen reader: with excludeSemantics a pressable avatar '
+        'leaves no node and still takes a tap', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        var presses = 0;
+        await tester.pumpWidget(
+          themedHost(
+            avatar(
+              statusDotColor: ColorEnum.green,
+              statusLabel: 'online',
+              badgeCount: 6,
+              excludeSemantics: true,
+              onPressed: () => presses++,
+            ),
+          ),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          isEmpty,
+          reason: shape,
+        );
+        await tester.tap(_box);
+        await tester.pump();
+        expect(presses, 1, reason: shape);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('contrast and labels: a pressable avatar is a labeled tap '
+        'target', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(_pageHost(avatar(onPressed: _noop)));
+        await expectLater(
+          tester,
+          meetsGuideline(labeledTapTargetGuideline),
+          reason: shape,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: Tab reaches each pressable avatar in '
+        'reading order, and its focus ring shows', (tester) async {
+      await tester.pumpWidget(
+        _keyboardHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              _circle(onPressed: _noop),
+              _squared(name: 'Acme', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final idle = _ringOf<StratumCircleAvatar>(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(_focusIsIn<StratumCircleAvatar>(), isTrue);
+      final focused = _ringOf<StratumCircleAvatar>(tester);
+      expect(focused, isNotNull);
+      expect(focused, isNot(isSameColorAs(idle ?? const Color(0x00000000))));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(_focusIsIn<StratumSquaredAvatar>(), isTrue);
+    });
+
+    testWidgets('keyboard and focus: Tab skips a pressable avatar the screen '
+        'reader skips, and a tap still runs onPressed', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _keyboardHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              _circle(excludeSemantics: true, onPressed: () => presses++),
+              _squared(excludeSemantics: true, onPressed: () => presses++),
+              _circle(name: 'Next', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focused = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<StratumCircleAvatar>();
+      expect(focused?.name, 'Next');
+      expect(_focusIsIn<StratumSquaredAvatar>(), isFalse);
+
+      for (final avatar in [StratumCircleAvatar, StratumSquaredAvatar]) {
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(avatar).first,
+                matching: find.byType(ContainerLayout),
+              )
+              .first,
+        );
+        await tester.pump();
+      }
+      expect(presses, 2);
+    });
+
+    testWidgets('pointer and drag: a press completes on a tap alone, and a '
+        'press dragged off the box before release runs nothing', (
+      tester,
+    ) async {
+      for (final (shape, avatar) in _shapes) {
+        var presses = 0;
+        await tester.pumpWidget(
+          themedHost(
+            avatar(size: WidgetSize.large, onPressed: () => presses++),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pump();
+        expect(presses, 1, reason: '$shape tap');
+
+        final box = tester.getRect(_box);
+        final gesture = await tester.startGesture(box.center);
+        await gesture.moveTo(box.centerRight + const Offset(40, 0));
+        await gesture.up();
+        await tester.pump();
+        expect(presses, 1, reason: '$shape dragged off');
+      }
+    });
+
+    for (final (source, app, platform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      final reduced = app || platform;
+      testWidgets('reduced motion: with $source reduced motion one frame '
+          'after a hover the box keeps its rect and the hover overlay '
+          '${reduced ? 'shows whole' : 'still fades in'}', (tester) async {
+        if (platform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: app),
+            child: themedHost(
+              _circle(size: WidgetSize.large, onPressed: _noop),
+              theme: _light,
+            ),
+          ),
+        );
+        final rest = tester.getRect(_box);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(rest.center);
+        await tester.pump();
+
+        expect(tester.getRect(_box), rest);
+        expect(_fillsWith(tester, _light.color.state.hoverLight), reduced);
+      });
+    }
+
+    testWidgets("target size: the declared area, a pressable avatar's tap "
+        'target is exactly its box at every size, so each platform minimum '
+        'flags only the sizes below it', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        for (final MapEntry(key: size, value: side) in _sides.entries) {
+          await tester.pumpWidget(
+            themedHost(avatar(size: size, onPressed: _noop)),
+          );
+          final reason = '$shape $size';
+          final node = tester.getSemantics(
+            find.bySemanticsLabel('Jane Cooper'),
+          );
+          expect(node.rect.size, Size.square(side), reason: reason);
+          // The declared exception: the box is never grown toward the
+          // platform minimums, so a guideline fails exactly below its own.
+          for (final (guideline, minimum) in [
+            (iOSTapTargetGuideline, 44.0),
+            (androidTapTargetGuideline, 48.0),
+          ]) {
+            expect(
+              (await guideline.evaluate(tester)).passed,
+              side >= minimum,
+              reason: '$reason ${guideline.description}',
+            );
+          }
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: with excludeSemantics the avatar leaves no '
+        'node', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (_, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(
+            avatar(
+              statusDotColor: ColorEnum.green,
+              statusLabel: 'online',
+              badgeCount: 6,
+              excludeSemantics: true,
+            ),
+          ),
+        );
+        expect(tester.semantics.simulatedAccessibilityTraversal(), isEmpty);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: with excludeSemantics a disabled avatar '
+        'leaves no node and no disabled state', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        for (final pressable in [false, true]) {
+          await tester.pumpWidget(
+            themedHost(
+              avatar(
+                excludeSemantics: true,
+                disabled: true,
+                onPressed: pressable ? _noop : null,
+              ),
+            ),
+          );
+          final reason = '$shape ${pressable ? 'pressable' : 'plain'}';
+          expect(
+            tester.semantics.simulatedAccessibilityTraversal(),
+            isEmpty,
+            reason: reason,
+          );
+          expect(
+            tester.getSemantics(_subject),
+            isSemantics(hasEnabledState: false),
+            reason: reason,
+          );
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an avatar with no name, status, or count '
+        'leaves no node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_circle(name: null)));
+      expect(tester.semantics.simulatedAccessibilityTraversal(), isEmpty);
+      handle.dispose();
+    });
+
+    for (final (locale, phrase) in [
+      (const Locale('en'), 'Jane Cooper, 6 new'),
+      (const Locale('th'), 'Jane Cooper, 6 รายการใหม่'),
+    ]) {
+      testWidgets('screen reader: the count reads the built-in phrase in '
+          '${locale.languageCode}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _localized(themedHost(_circle(badgeCount: 6)), locale),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(phrase)),
+          matchesSemantics(label: phrase, isImage: true),
+        );
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: badgeLabel replaces the built-in count '
+        'phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _localized(
+          themedHost(_circle(badgeCount: 6, badgeLabel: '6 unread messages')),
+          const Locale('th'),
+        ),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Jane Cooper, 6 unread messages'),
+        ),
+        matchesSemantics(
+          label: 'Jane Cooper, 6 unread messages',
+          isImage: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a count past the counter max reads in full, '
+        'and a negative count reads no phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (count, label) in [
+        (1000, 'Jane Cooper, 1000 new'),
+        (-3, 'Jane Cooper'),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_circle(size: WidgetSize.large, badgeCount: count)),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          matchesSemantics(label: label, isImage: true),
+          reason: '$count',
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('color-only meaning: under high contrast the ring and the '
+        'dot read their status in words and the count shows its number', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _highContrastHost(
+          _circle(
+            size: WidgetSize.large,
+            statusRingColor: StratumBadgeColor.green,
+            statusDotColor: ColorEnum.green,
+            statusLabel: 'online',
+            badgeCount: 6,
+          ),
+        ),
+      );
+      expect(
+        find.bySemanticsLabel('Jane Cooper, online, 6 new'),
+        findsOneWidget,
+      );
+      expect(find.text('6'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the subtle initials of every hue '
+        'but gray and the black and white filled initials hold text contrast '
+        'against their fill in each bundled theme', (tester) async {
+      for (final (mode, theme) in _bundledThemes) {
+        for (final (style, color) in [
+          for (final hue in StratumBadgeColor.values)
+            if (hue.hue != null && hue != StratumBadgeColor.gray)
+              (StratumAvatarStyle.subtle, hue),
+          (StratumAvatarStyle.filled, StratumBadgeColor.black),
+          (StratumAvatarStyle.filled, StratumBadgeColor.white),
+        ]) {
+          await tester.pumpWidget(
+            _pageHost(
+              _circle(style: style, color: color),
+              theme: theme,
+            ),
+          );
+          expect(
+            _initialsContrast(tester, theme),
+            greaterThanOrEqualTo(4.5),
+            reason: '$mode ${style.name} ${color.name}',
+          );
+        }
+      }
+    });
+
+    testWidgets('contrast in every theme: exception, customStyle.labelColor '
+        'replaces the filled on-color initials and then passes in each '
+        'bundled theme', (tester) async {
+      for (final (mode, theme) in _bundledThemes) {
+        Widget host({StratumChipStyle? customStyle}) => _pageHost(
+          _circle(
+            style: StratumAvatarStyle.filled,
+            color: StratumBadgeColor.brand,
+            customStyle: customStyle,
+          ),
+          theme: theme,
+        );
+        await tester.pumpWidget(host());
+        expect(
+          tester.widget<Text>(find.text('JC')).style!.color,
+          isSameColorAs(theme.color.text.defaults.primaryOnColor),
+          reason: mode,
+        );
+        // The app picks, per theme, the label color that passes on the fill.
+        final fill = _boxStyle(tester).backgroundColor!;
+        final passing = _contrast(_black, fill) > _contrast(_white, fill)
+            ? _black
+            : _white;
+        await tester.pumpWidget(
+          host(customStyle: StratumChipStyle(labelColor: passing)),
+        );
+        expect(
+          tester.widget<Text>(find.text('JC')).style!.color,
+          isSameColorAs(passing),
+          reason: mode,
+        );
+        expect(
+          _initialsContrast(tester, theme),
+          greaterThanOrEqualTo(4.5),
+          reason: mode,
+        );
+      }
+    });
+
+    testWidgets('contrast in every theme: exception, customStyle.labelColor '
+        'replaces the gray subtle initials and then passes in each bundled '
+        'theme', (tester) async {
+      for (final (mode, theme) in _bundledThemes) {
+        Widget host({StratumChipStyle? customStyle}) => _pageHost(
+          _circle(color: StratumBadgeColor.gray, customStyle: customStyle),
+          theme: theme,
+        );
+        await tester.pumpWidget(host());
+        expect(
+          tester.widget<Text>(find.text('JC')).style!.color,
+          isSameColorAs(theme.color.text.defaults.secondary),
+          reason: mode,
+        );
+        // The app picks, per theme, the label color that passes on the fill.
+        final fill = Color.alphaBlend(
+          _boxStyle(tester).backgroundColor!,
+          theme.color.background.defaults.normal,
+        );
+        final passing = _contrast(_black, fill) > _contrast(_white, fill)
+            ? _black
+            : _white;
+        await tester.pumpWidget(
+          host(customStyle: StratumChipStyle(labelColor: passing)),
+        );
+        expect(
+          tester.widget<Text>(find.text('JC')).style!.color,
+          isSameColorAs(passing),
+          reason: mode,
+        );
+        expect(
+          _initialsContrast(tester, theme),
+          greaterThanOrEqualTo(4.5),
+          reason: mode,
+        );
+      }
+    });
+
+    testWidgets('custom style: a customStyle box fill, initials color, and '
+        'icon color each show, and the corner radius keeps the theme '
+        'default', (tester) async {
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(
+            avatar(
+              size: WidgetSize.large,
+              customStyle: const StratumChipStyle(
+                box: WidgetStyle(backgroundColor: _accessible),
+                labelColor: _black,
+              ),
+            ),
+            theme: _light,
+          ),
+        );
+        final style = _boxStyle(tester);
+        expect(style.backgroundColor, isSameColorAs(_accessible));
+        expect(
+          style.borderRadius,
+          BorderRadius.circular(
+            shape == 'circle'
+                ? 24
+                : _light.component.avatar.radius(WidgetSize.large),
+          ),
+          reason: shape,
+        );
+        expect(
+          tester.widget<Text>(find.text('JC')).style!.color,
+          isSameColorAs(_black),
+          reason: shape,
+        );
+
+        await tester.pumpWidget(
+          themedHost(
+            avatar(
+              name: null,
+              customStyle: const StratumChipStyle(iconColor: _accessible),
+            ),
+            theme: _light,
+          ),
+        );
+        expect(
+          tester.widget<Icon>(find.byIcon(StratumIcons.person)).color,
+          isSameColorAs(_accessible),
+          reason: shape,
+        );
+        expect(
+          _boxStyle(tester).backgroundColor,
+          isSameColorAs(_light.color.background.subtle.brand),
+          reason: shape,
+        );
+      }
+    });
+  });
+}

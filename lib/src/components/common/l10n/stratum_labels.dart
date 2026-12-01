@@ -361,6 +361,12 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Backspace'**
   String get backspaceKeyName;
+
+  /// Avatar new count: what a screen reader reads for the number of new items on an avatar's count badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String avatarNewCountLabel(int count);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

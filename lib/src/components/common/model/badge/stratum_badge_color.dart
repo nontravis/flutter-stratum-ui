@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 
 /// The color of a `StratumBadge` or `StratumCounter`: one of the 19 hues,
@@ -37,4 +39,44 @@ enum StratumBadgeColor {
   /// The theme hue this color reads; null for [black] and [white], which
   /// read none.
   final ColorEnum? hue;
+
+  static const _fnvOffsetBasis = 0x811C9DC5;
+  static const List<StratumBadgeColor> _hues = [
+    brand,
+    blue,
+    red,
+    green,
+    amber,
+    violet,
+    teal,
+    orange,
+    yellow,
+    lime,
+    emerald,
+    cyan,
+    sky,
+    indigo,
+    purple,
+    fuchsia,
+    pink,
+    rose,
+  ];
+
+  /// Returns the same hue for the same [seed] on every run and platform.
+  ///
+  /// Picks among the hues only, never [gray], [black], or [white]. Pass an id
+  /// over a name, since names repeat; the hash reads `seed.toString()`.
+  static StratumBadgeColor fromSeed(Object seed) {
+    var hash = _fnvOffsetBasis;
+    for (final byte in utf8.encode(seed.toString())) {
+      hash = _mul32(hash ^ byte);
+    }
+    return _hues[hash % _hues.length];
+  }
+
+  // Multiplies by the FNV prime 0x01000193 in 32 bits. Split into 16-bit
+  // halves so every partial product stays under 2^53, which keeps the web
+  // compiler exact; one wide multiply loses low bits there.
+  static int _mul32(int hash) =>
+      ((hash * 0x0193) + (((hash * 0x0100) & 0xFFFF) << 16)) & 0xFFFFFFFF;
 }

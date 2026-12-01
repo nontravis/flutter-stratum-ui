@@ -85,7 +85,8 @@ Open only the reference your task needs.
 
 | Class                                 | Figma name                  | Status                                    |
 |---------------------------------------|-----------------------------|-------------------------------------------|
-| `StratumAvatar`                       | Avatar                      | planned                                   |
+| `StratumCircleAvatar`                 | Avatar                      | built                                     |
+| `StratumSquaredAvatar`                | Avatar                      | built                                     |
 | `StratumAvatarGroup`                  | Avatar group                | planned                                   |
 | `StratumBadge`                        | Badge                       | built                                     |
 | `StratumCounter`                      | Counter                     | built                                     |

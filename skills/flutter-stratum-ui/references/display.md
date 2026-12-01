@@ -459,7 +459,8 @@ add `onRemove: () => setState(() => removed = true)`.
 - **`variant`** — `StratumBadgeVariant.filled` (default), `outline`, `subtle`, or `ghost` (hue text only).
 - **`color`** — a `StratumBadgeColor`: one of the 19 hues (`brand` is the default), `black`, or `white`. `black` and
   `white` draw a dark and a light look that swap in a dark theme, except `white` in `outline`, `subtle`, and `ghost`,
-  which is for a dark or colored surface and stays white in a light and a dark theme.
+  which is for a dark or colored surface and stays white in a light and a dark theme. `StratumBadgeColor.fromSeed(id)`
+  gives a stable hue for a seed (an id beats a name): one of 18 hues, never gray, black, or white.
 - **`icon`** — a widget before the label; the badge sizes it and hides it from the screen reader.
 - **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
 - **`onRemove`** — shows a close button, one Tab stop; the app removes the item. Activating it announces "Removed
@@ -500,6 +501,8 @@ item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `Stra
 - **`variant`** — `StratumCounterVariant.filled` (default), `subtle`, or `outline`.
 - **`color`** — a `StratumBadgeColor`: a hue (`brand` is the default), `black`, or `white`. `white` in `subtle` and
   `outline` is for a dark or colored surface and stays white in a light and a dark theme.
+  `StratumBadgeColor.fromSeed(id)` gives a stable hue for a seed (an id beats a name): one of 18 hues, never gray,
+  black, or white.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). It is a circle at one or two characters
   and a pill for wider text.
 - **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.
@@ -620,11 +623,74 @@ own word, even when two share a hue. It takes no focus and no tap.
 
 **Catalog path:** Display / Status indicator
 
+## Avatar
+
+**When to use and not:** Show who someone is as a photo or initials: `StratumCircleAvatar` for a person in a comment,
+mention, message, account menu, or feed; `StratumSquaredAvatar` for an organization, workspace, team, bot, or
+integration. Not a picture that is content, such as a photo in a card (use `StratumImage`).
+
+**Short example:** `StratumCircleAvatar(name: 'Jane Cooper', image: NetworkImage('https://example.com/jane.png'))`;
+for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAvatarStyle.filled)`.
+
+**Key props:**
+
+- **`name`** — the full name; the initials come from the first letter of its first and last words (Latin upper-cased,
+  Thai leading vowels skipped). **`initials`** — letters that replace them.
+- **`image`** — any `ImageProvider`. While it loads, and when it fails, the initials show; no spinner or error icon. A
+  new provider never shows the last picture while it loads.
+- **`style`** — `StratumAvatarStyle.image` (default, the picture), `subtle` (initials on a tint), or `filled`
+  (initials on a solid fill).
+- **`color`** — a `StratumBadgeColor` for the initials' look: a hue (null gives `brand`), `black`, or `white` (for a
+  dark or colored surface). A shown picture ignores it. `StratumBadgeColor.fromSeed(id)` gives a stable hue per id.
+- **`size`** — `tiny` 16, `small` 24, `medium` 32, `large` 48, `huge` 64, or `extraHuge` 96 px square (null takes the
+  theme default); the box never fills its parent. `tiny` shows one letter.
+- **`statusRingColor`** — a `StratumBadgeColor` (hues, `black`, `white`) for a ring drawn outside the box in its
+  outline; the box keeps its size. **`statusDotColor`** — a `ColorEnum` hue for a dot at the bottom end, in a white
+  cut-out. **`statusLabel`** — the status in words, such as `'online'`; required with either, with a non-blank
+  character, or a debug build asserts.
+- **`badgeCount`** — above zero, a red counter at the top end from `large` up (`99+` past 99), a red dot below;
+  null, zero, or a negative count shows nothing. **`badgeLabel`** — words read in place of the built-in "N new".
+- **`excludeSemantics`** — `true` hides the avatar from the screen reader, for a name already shown beside it; a
+  pressable avatar then still takes taps but leaves no node and no Tab stop, and a disabled one leaves no disabled
+  node.
+- **`onPressed`** — makes the avatar pressable: a hover and a press overlay in its look (fading on the theme's `fast`
+  level, jumping under reduced motion), a focus ring in the box's shape (outside the status ring when one is set), one
+  Tab stop, and Enter or Space to press. It needs a `name` with a non-blank character, or `excludeSemantics`, or a
+  debug build asserts. The tap area is exactly the box at every size and on every platform, never grown toward the
+  44, 48, or 24 px tap-target minimums; keep pressable avatars apart, or give a whole row one tap target. Null takes
+  no tap, hover, press, or focus.
+- **`disabled`** — draws at the theme's disabled opacity, takes no tap or key, and reads as disabled.
+- **`state`** — `FullWidgetState.hovered` or `pressed` draws that overlay on a pressable avatar, as Figma's variants do.
+- **`customStyle`** — a `StratumChipStyle` laid over the theme look, after the app-wide default for the widget:
+  `box` for the box, `labelColor` for the initials, `iconColor` for the person icon.
+
+**Variants:** `style` image, subtle, and filled; `color` the 19 hues, black, and white; `size` the six sizes above.
+`StratumSquaredAvatar`'s corner radius follows `size`; `StratumCircleAvatar` is round. The ring, dot, and badge sit
+outside the layout, mirror in right to left, and never take a tap: a tap on the dot or badge where it covers the box
+presses the avatar, and a tap on the ring, which lies outside the box, never does. On a circle the dot and badge
+rest on the circle at 45 degrees, on a squared box on its corner.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Filled hue initials draw `primary-on-color` over the theme's text shadow; that is a look, not a
+contrast pass (on most hues under 4.5:1), as are the gray subtle initials, so set `customStyle`'s `labelColor` to a
+color that passes. One screen reader node reads the name, `statusLabel`, and the count phrase as an image, or as a
+button with `onPressed`, such as "Jane Cooper, online, 6 new" (Thai "6 รายการใหม่"); the phrase reads the full count.
+With nothing to read and no `onPressed` it leaves no node. A pressable avatar's tap area is a declared exception to the platform tap-target
+minimums. The initials keep their size at any system text size. With no picture and no name it shows a person icon. In a
+skeleton mode the box draws as one skeleton shape in its own outline, with no ring, dot, or badge.
+
+**Related:** `StratumImage` shows a content picture; `StratumBadgeColor` is shared with `StratumBadge` and
+`StratumCounter`.
+
+**Catalog path:** Display / Avatar
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumAvatar` (Avatar): planned
 - `StratumAvatarGroup` (Avatar group): planned
 - `StratumChartAndGraph` (Chart and graph): planned
 - `StratumCodeSnippet` (Code snippet): planned

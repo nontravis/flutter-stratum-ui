@@ -74,6 +74,8 @@ final _getters = <String, String Function(StratumLabels)>{
   'rightArrowKeyName': (labels) => labels.rightArrowKeyName,
   'returnKeyName': (labels) => labels.returnKeyName,
   'backspaceKeyName': (labels) => labels.backspaceKeyName,
+  'avatarNewCountLabel': (labels) =>
+      labels.avatarNewCountLabel(_placeholders['count']! as int),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -102,9 +104,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 44 built-in string kinds', () {
+  test('the table holds exactly the 45 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(44));
+    expect(_getters, hasLength(45));
   });
 
   test('the retry label stays in both tables', () {

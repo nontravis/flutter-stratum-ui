@@ -601,7 +601,8 @@ void main() {
   });
 
   test('the default theme holds the caret, spinner, progress-bar, chip, '
-      'shortcut, shortcut group, and large shortcut ladders with the steps '
+      'shortcut, shortcut group, large shortcut, and avatar ladders with the '
+      'steps '
       'their Figma sets draw', () {
     expect(config.ladders.keys, [
       'caret.side',
@@ -635,6 +636,17 @@ void main() {
       'large-shortcut.control-min-width',
       'large-shortcut.option-min-width',
       'large-shortcut.command-min-width',
+      'avatar.side',
+      'avatar.radius',
+      'avatar.initials-size',
+      'avatar.icon',
+      'avatar.status-dot',
+      'avatar.cut-out',
+      'avatar.ring-gap',
+      'avatar.ring-width',
+      'avatar.ring-radius',
+      'avatar.circle-dot-inset',
+      'avatar.circle-badge-inset',
     ]);
     expect(config.ladders['media.icon-size'], {WidgetSize.medium: 32});
     expect(config.ladders['media.gap'], {WidgetSize.medium: 4});
@@ -754,6 +766,105 @@ void main() {
   test('the default theme holds the badge, counter, tag, status, and close '
       'button ladders with only the steps their Figma sets draw', () {
     for (final MapEntry(:key, :value) in _chipLadders.entries) {
+      expect(config.ladders[key], value, reason: key);
+    }
+  });
+
+  test('the default theme holds the avatar ladders for the six sizes the '
+      'Figma sets draw', () {
+    const tiny = WidgetSize.tiny;
+    const extraHuge = WidgetSize.extraHuge;
+    const avatarLadders = <String, Map<WidgetSize, double>>{
+      'avatar.side': {
+        tiny: 16,
+        _small: 24,
+        _medium: 32,
+        _large: 48,
+        _huge: 64,
+        extraHuge: 96,
+      },
+      'avatar.radius': {
+        tiny: 6,
+        _small: 8,
+        _medium: 10,
+        _large: 10,
+        _huge: 10,
+        extraHuge: 10,
+      },
+      'avatar.initials-size': {
+        tiny: 10,
+        _small: 10,
+        _medium: 14,
+        _large: 18,
+        _huge: 24,
+        extraHuge: 36,
+      },
+      'avatar.icon': {
+        tiny: 10,
+        _small: 12,
+        _medium: 16,
+        _large: 24,
+        _huge: 32,
+        extraHuge: 48,
+      },
+      'avatar.status-dot': {
+        tiny: 4,
+        _small: 6,
+        _medium: 8,
+        _large: 12,
+        _huge: 12,
+        extraHuge: 12,
+      },
+      'avatar.cut-out': {
+        tiny: 2,
+        _small: 2,
+        _medium: 2,
+        _large: 2,
+        _huge: 2,
+        extraHuge: 2,
+      },
+      'avatar.ring-gap': {
+        tiny: 1,
+        _small: 1,
+        _medium: 2,
+        _large: 2,
+        _huge: 2,
+        extraHuge: 2,
+      },
+      'avatar.ring-width': {
+        tiny: 1,
+        _small: 1,
+        _medium: 1,
+        _large: 2,
+        _huge: 2,
+        extraHuge: 2,
+      },
+      'avatar.ring-radius': {
+        tiny: 8,
+        _small: 10,
+        _medium: 12,
+        _large: 12,
+        _huge: 12,
+        extraHuge: 12,
+      },
+      'avatar.circle-dot-inset': {
+        tiny: 0,
+        _small: 1,
+        _medium: 1,
+        _large: 1,
+        _huge: 3,
+        extraHuge: 8,
+      },
+      'avatar.circle-badge-inset': {
+        tiny: 0,
+        _small: 1,
+        _medium: 1,
+        _large: -1,
+        _huge: 1,
+        extraHuge: 6,
+      },
+    };
+    for (final MapEntry(:key, :value) in avatarLadders.entries) {
       expect(config.ladders[key], value, reason: key);
     }
   });

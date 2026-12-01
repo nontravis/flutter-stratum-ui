@@ -1,3 +1,4 @@
+export 'avatar/stratum_avatar_style.dart';
 export 'badge/stratum_badge_color.dart';
 export 'badge/stratum_badge_variant.dart';
 export 'caret/stratum_caret_style.dart';

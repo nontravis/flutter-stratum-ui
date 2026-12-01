@@ -168,6 +168,22 @@ void main() {
     });
   });
 
+  group('avatar new count label', () {
+    test('en reads the count then the word new', () {
+      expect(
+        builtInLabelsFor(const Locale('en')).avatarNewCountLabel(6),
+        '6 new',
+      );
+    });
+
+    test('th reads the count then the Thai phrase', () {
+      expect(
+        builtInLabelsFor(const Locale('th')).avatarNewCountLabel(6),
+        '6 รายการใหม่',
+      );
+    });
+  });
+
   group('key name labels', () {
     final names = <String, String Function(StratumLabels)>{
       'Shift': (labels) => labels.shiftKeyName,

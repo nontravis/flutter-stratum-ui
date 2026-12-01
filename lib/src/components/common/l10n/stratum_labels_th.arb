@@ -43,5 +43,6 @@
   "leftArrowKeyName": "Left arrow",
   "rightArrowKeyName": "Right arrow",
   "returnKeyName": "Return",
-  "backspaceKeyName": "Backspace"
+  "backspaceKeyName": "Backspace",
+  "avatarNewCountLabel": "{count} รายการใหม่"
 }

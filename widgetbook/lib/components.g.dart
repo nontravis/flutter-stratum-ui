@@ -8,6 +8,7 @@
 
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
+import 'package:stratum_ui_widgetbook/display/avatar.stories.dart' as _stratum_ui_widgetbook_display_avatar_stories;
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as _stratum_ui_widgetbook_display_badge_stories;
 import 'package:stratum_ui_widgetbook/display/counter.stories.dart' as _stratum_ui_widgetbook_display_counter_stories;
 import 'package:stratum_ui_widgetbook/display/flags.stories.dart' as _stratum_ui_widgetbook_display_flags_stories;
@@ -63,6 +64,7 @@ import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart' as _stratum
 
 final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
+  _stratum_ui_widgetbook_display_avatar_stories.StratumCircleAvatarComponent,
   _stratum_ui_widgetbook_display_badge_stories.StratumBadgeComponent,
   _stratum_ui_widgetbook_display_counter_stories.StratumCounterComponent,
   _stratum_ui_widgetbook_display_flags_stories.FlagsPageComponent,

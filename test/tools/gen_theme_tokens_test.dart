@@ -203,11 +203,11 @@ void main() {
     });
 
     test(
-      'the package default gives 62 classes: the 39 color and token classes, '
+      'the package default gives 63 classes: the 39 color and token classes, '
       'the opacity class, the border, shadow, and blur classes, and the '
       'component class with its caret, spinner, icon button, media, skeleton, '
       'text skeleton, bar, badge, counter, tag, status, shortcut, shortcut '
-      'group, and large shortcut tokens',
+      'group, large shortcut, and avatar tokens',
       () {
         final generated = generateThemeTokens(
           File(themePath).readAsStringSync(),
@@ -217,7 +217,7 @@ void main() {
           multiLine: true,
         ).allMatches(generated).map((match) => match[1]!).toList();
 
-        expect(names, hasLength(62));
+        expect(names, hasLength(63));
         expect(
           names.where((name) => name.startsWith('StratumColor')),
           hasLength(31),
@@ -249,6 +249,7 @@ void main() {
           'StratumShortcutLadders',
           'StratumShortcutGroupLadders',
           'StratumLargeShortcutLadders',
+          'StratumAvatarLadders',
           'StratumAssetTokens',
           'StratumOpacityTokens',
           'StratumBorderTokens',
@@ -740,6 +741,38 @@ void main() {
         contains(
           '  double $name(WidgetSize size) =>'
           " _read('large-shortcut.$yamlName', size);\n",
+        ),
+      );
+    }
+  });
+
+  test('the generator emits the avatar ladders from the default theme', () {
+    final generated = generateThemeTokens(File(themePath).readAsStringSync());
+
+    expect(
+      generated,
+      contains(
+        '  StratumAvatarLadders get avatar => StratumAvatarLadders(_read);\n',
+      ),
+    );
+    for (final (name, yamlName) in [
+      ('side', 'side'),
+      ('radius', 'radius'),
+      ('initialsSize', 'initials-size'),
+      ('icon', 'icon'),
+      ('statusDot', 'status-dot'),
+      ('cutOut', 'cut-out'),
+      ('ringGap', 'ring-gap'),
+      ('ringWidth', 'ring-width'),
+      ('ringRadius', 'ring-radius'),
+      ('circleDotInset', 'circle-dot-inset'),
+      ('circleBadgeInset', 'circle-badge-inset'),
+    ]) {
+      expect(
+        generated,
+        contains(
+          '  double $name(WidgetSize size) =>'
+          " _read('avatar.$yamlName', size);\n",
         ),
       );
     }

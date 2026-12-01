@@ -6,9 +6,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/stratum_chip_style.freezed.dart';
 
 /// The look of a chip, a small box with a label, an icon, and an optional
-/// close button: the `customStyle` of Badge, Counter, Tag, and
-/// StatusIndicator. Each field set here wins over the theme's value; a field
-/// left null keeps it.
+/// close button: the `customStyle` of Badge, Counter, Tag, StatusIndicator,
+/// and the avatars, whose initials take [labelColor]. Each field set here
+/// wins over the theme's value; a field left null keeps it.
 ///
 /// Also the escape hatch of a contrast exception: set [labelColor] or
 /// [iconColor] to a color that passes where the theme's own does not.

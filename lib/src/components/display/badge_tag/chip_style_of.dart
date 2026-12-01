@@ -5,9 +5,9 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
 /// The chip style of [component]: the app-wide default registered under it
 /// in `componentPartDefaults`, then [custom] over it, field by field.
 ///
-/// Badge, Counter, Tag, and StatusIndicator take a [StratumChipStyle], so
-/// none reads the styles map; one registered under [component] throws in a
-/// debug build.
+/// Badge, Counter, Tag, StatusIndicator, and the avatars take a
+/// [StratumChipStyle], so none reads the styles map; one registered under
+/// [component] throws in a debug build.
 StratumChipStyle? chipStyleOf(
   BuildContext context,
   Type component,

@@ -150,4 +150,9 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get backspaceKeyName => 'Backspace';
+
+  @override
+  String avatarNewCountLabel(int count) {
+    return '$count รายการใหม่';
+  }
 }

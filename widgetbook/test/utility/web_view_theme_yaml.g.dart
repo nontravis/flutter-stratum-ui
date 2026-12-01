@@ -1339,6 +1339,18 @@ component:                   # the theme's widget sizes
     control-min-width: { medium: 58 }    # the control cap's minimum width
     option-min-width: { medium: 58 }     # the option cap's minimum width
     command-min-width: { medium: 80 }    # the command cap's minimum width
+  avatar:                      # the six steps the Figma sets draw; extra-tiny takes tiny
+    side: { tiny: 16, small: 24, medium: 32, large: 48, huge: 64, extra-huge: 96 }
+    radius: { tiny: 6, small: 8, medium: 10, large: 10, huge: 10, extra-huge: 10 }   # radius.xs, radius.sm, radius.md px of the squared set
+    initials-size: { tiny: 10, small: 10, medium: 14, large: 18, huge: 24, extra-huge: 36 }
+    icon: { tiny: 10, small: 12, medium: 16, large: 24, huge: 32, extra-huge: 48 }   # the person glyph with no picture and no name
+    status-dot: { tiny: 4, small: 6, medium: 8, large: 12, huge: 12, extra-huge: 12 }   # the status dot, and the count badge's dot below large
+    cut-out: { tiny: 2, small: 2, medium: 2, large: 2, huge: 2, extra-huge: 2 }   # the white ring that parts the dot or badge from the box
+    ring-gap: { tiny: 1, small: 1, medium: 2, large: 2, huge: 2, extra-huge: 2 }   # between the box and the status ring
+    ring-width: { tiny: 1, small: 1, medium: 1, large: 2, huge: 2, extra-huge: 2 }
+    ring-radius: { tiny: 8, small: 10, medium: 12, large: 12, huge: 12, extra-huge: 12 }   # the inner edge of the squared set's ring
+    circle-dot-inset: { tiny: 0, small: 1, medium: 1, large: 1, huge: 3, extra-huge: 8 }   # from the bottom end corner, so the dot rests on the circle at 45 degrees
+    circle-badge-inset: { tiny: 0, small: 1, medium: 1, large: -1, huge: 1, extra-huge: 6 }   # from the top end corner, likewise; squared marks sit on the corner
 
 illustrations:               # the svg files a theme names, and the role colors they paint in
   files: {}                  # empty: a theme adds each illustration name; a value is a path, or a { light, dark } pair

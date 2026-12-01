@@ -35,8 +35,8 @@ StratumImage(
   ],
   donts: [
     'Use it for a playable clip; use StratumVideo instead.',
-    'Use it for a person\'s profile photo; use CircleAvatar or '
-        'SquaredAvatar instead.',
+    'Use it for a person\'s profile photo; use StratumCircleAvatar or '
+        'StratumSquaredAvatar instead.',
   ],
   accessibility: [
     'A screen reader reads the alt text once, as an image.',
