@@ -223,33 +223,36 @@ class _CodeBox extends StatefulWidget {
 }
 
 class _CodeBoxState extends State<_CodeBox> {
-  bool _copied = false;
-  Timer? _copiedTimer;
+  SampleText? _feedback;
+  Timer? _feedbackTimer;
 
   @override
   void dispose() {
-    _copiedTimer?.cancel();
+    _feedbackTimer?.cancel();
     super.dispose();
   }
 
-  /// Copies the code, then shows the confirmation beside the button for
-  /// [usageCopiedDuration] and announces it; a second copy restarts the time.
+  /// Copies the code, then shows `Copied`, or `Copy failed` when the clipboard
+  /// refuses, beside the button for [usageCopiedDuration] and announces it; a
+  /// later copy restarts the time and replaces the message.
   Future<void> _copy() async {
+    var message = CatalogText.copied;
     try {
       await Clipboard.setData(ClipboardData(text: widget.code));
-    } on PlatformException {
-      return;
+    } on PlatformException catch (error) {
+      debugPrint('Copy of a usage example failed: $error');
+      message = CatalogText.copyFailed;
     }
     if (!mounted) return;
-    setState(() => _copied = true);
-    _copiedTimer?.cancel();
-    _copiedTimer = Timer(usageCopiedDuration, () {
-      if (mounted) setState(() => _copied = false);
+    setState(() => _feedback = message);
+    _feedbackTimer?.cancel();
+    _feedbackTimer = Timer(usageCopiedDuration, () {
+      if (mounted) setState(() => _feedback = null);
     });
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
-        CatalogText.copied.resolve(toolbarLocale(context)),
+        message.resolve(toolbarLocale(context)),
         Directionality.of(context),
       ),
     );
@@ -264,9 +267,9 @@ class _CodeBoxState extends State<_CodeBox> {
       header: RowLayout(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_copied)
+          if (_feedback case final feedback?)
             Text(
-              CatalogText.copied.resolve(locale),
+              feedback.resolve(locale),
               style: TextStyle(color: look.onSurface),
             ),
           TextButton(

@@ -36,6 +36,34 @@ List<String> _recordClipboard(WidgetTester tester) {
   return copied;
 }
 
+/// Makes every `Clipboard.setData` call throw a [PlatformException].
+void _failClipboard(WidgetTester tester) {
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'Clipboard.setData') {
+        throw PlatformException(code: 'unavailable');
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+}
+
+/// Records every [debugPrint] message until the test ends.
+List<String> _recordDebugPrint() {
+  final logged = <String>[];
+  final original = debugPrint;
+  debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
+  addTearDown(() => debugPrint = original);
+  return logged;
+}
+
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _recordAnnouncements(WidgetTester tester) {
   final announced = <String>[];
@@ -255,6 +283,54 @@ void main() {
 
     expect(find.text('Copied'), findsNothing);
     expect(find.text('Copy'), findsOneWidget);
+  });
+
+  for (final (language, copy, failed) in [
+    ('en', 'Copy', 'Copy failed'),
+    ('th', 'คัดลอก', 'คัดลอกไม่สำเร็จ'),
+  ]) {
+    testWidgets('a failed copy shows, announces, and logs the failure instead '
+        'of Copied, then clears: $language', (tester) async {
+      _failClipboard(tester);
+      final announced = _recordAnnouncements(tester);
+      final logged = _recordDebugPrint();
+      await _openUsage(tester, _show(), language: language);
+
+      await tester.tap(find.text(copy));
+      await tester.pump();
+
+      expect(find.text('Copied'), findsNothing);
+      expect(find.text('คัดลอกแล้ว'), findsNothing);
+      expect(find.text(failed), findsOneWidget);
+      expect(announced, [failed]);
+      expect(logged, hasLength(1));
+
+      await tester.pump(usageCopiedDuration - const Duration(milliseconds: 1));
+      expect(find.text(failed), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text(failed), findsNothing);
+    });
+  }
+
+  testWidgets('a later copy replaces the failed message and restarts the '
+      'time', (tester) async {
+    _failClipboard(tester);
+    await _openUsage(tester, _show());
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+    expect(find.text('Copy failed'), findsOneWidget);
+
+    _recordClipboard(tester);
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+
+    expect(find.text('Copy failed'), findsNothing);
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Copied'), findsNothing);
   });
 
   testWidgets('a second copy restarts the Copied time', (tester) async {
