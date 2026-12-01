@@ -366,12 +366,15 @@ void main() {
   testWidgets('the buttons of a page with one example carry the plain action '
       'name', (tester) async {
     final handle = tester.ensureSemantics();
-    await _openUsage(tester, RunUsage(code: 'a()', run: (_) {}));
+    try {
+      await _openUsage(tester, RunUsage(code: 'a()', run: (_) {}));
 
-    String label(String text) =>
-        tester.getSemantics(find.widgetWithText(TextButton, text)).label;
-    expect([label('Run'), label('Copy')], ['Run', 'Copy']);
-    handle.dispose();
+      String label(String text) =>
+          tester.getSemantics(find.widgetWithText(TextButton, text)).label;
+      expect([label('Run'), label('Copy')], ['Run', 'Copy']);
+    } finally {
+      handle.dispose();
+    }
   });
 
   for (final (language, example, copy, run) in [
@@ -381,57 +384,60 @@ void main() {
     testWidgets('each Copy and Run button of a page names its example to a '
         'screen reader: $language', (tester) async {
       final handle = tester.ensureSemantics();
-      final set = await loadDefaultThemeSet();
-      _setView(tester, 1200);
-      final component = Component(
-        name: 'Stub',
-        path: 'Foundation',
-        docsBuilder: (_) => [
-          WidgetDocBlock(
-            ColumnLayout(
-              children: [
-                UsageBox(RunUsage(code: 'a()', run: (_) {}), number: 1),
-                UsageBox(RunUsage(code: 'b()', run: (_) {}), number: 2),
-              ],
+      try {
+        final set = await loadDefaultThemeSet();
+        _setView(tester, 1200);
+        final component = Component(
+          name: 'Stub',
+          path: 'Foundation',
+          docsBuilder: (_) => [
+            WidgetDocBlock(
+              ColumnLayout(
+                children: [
+                  UsageBox(RunUsage(code: 'a()', run: (_) {}), number: 1),
+                  UsageBox(RunUsage(code: 'b()', run: (_) {}), number: 2),
+                ],
+              ),
+            ),
+          ],
+          stories: [_StubStory()],
+        );
+        await tester.pumpWidget(
+          WidgetbookApp(
+            key: UniqueKey(),
+            config: Config(
+              components: catalogConfig(
+                components: [component],
+                themes: {'default': set},
+              ).components,
+              addons: catalogAddons({'default': set}),
+              initialRoute: Uri(
+                path: '/',
+                queryParameters: {
+                  'path': component.docsPath,
+                  'locale': QueryGroup({'name': language}).toParam(),
+                },
+              ).toString(),
             ),
           ),
-        ],
-        stories: [_StubStory()],
-      );
-      await tester.pumpWidget(
-        WidgetbookApp(
-          key: UniqueKey(),
-          config: Config(
-            components: catalogConfig(
-              components: [component],
-              themes: {'default': set},
-            ).components,
-            addons: catalogAddons({'default': set}),
-            initialRoute: Uri(
-              path: '/',
-              queryParameters: {
-                'path': component.docsPath,
-                'locale': QueryGroup({'name': language}).toParam(),
-              },
-            ).toString(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      String label(String text, int at) => tester
-          .getSemantics(find.widgetWithText(TextButton, text).at(at))
-          .label;
-      expect(
-        [label(run, 0), label(copy, 0), label(run, 1), label(copy, 1)],
-        [
-          '$run: $example 1',
-          '$copy: $example 1',
-          '$run: $example 2',
-          '$copy: $example 2',
-        ],
-      );
-      handle.dispose();
+        String label(String text, int at) => tester
+            .getSemantics(find.widgetWithText(TextButton, text).at(at))
+            .label;
+        expect(
+          [label(run, 0), label(copy, 0), label(run, 1), label(copy, 1)],
+          [
+            '$run: $example 1',
+            '$copy: $example 1',
+            '$run: $example 2',
+            '$copy: $example 2',
+          ],
+        );
+      } finally {
+        handle.dispose();
+      }
     });
   }
 
