@@ -20,8 +20,9 @@ Each entry: usage, key parameters, keyboard behavior.
   `state.hovered` is true while a pointer is over the surface, with or without `onTap`, or while the app sets
   `WidgetState.hovered` through `statesController` (a preview); `state.pressed` while it is held; both stay false
   while `state.disabled`, which is the interaction's own `disabled` or a disabled component around it.
-  `state.focused` is true exactly while the focus ring shows: Tab focus under the default focus type, so a mouse click
-  does not set it, and any focus under `FocusType.focused`. With no `interaction`, or one with no callback and no
+  `state.focused` is true exactly while the focus ring shows: any focus under `FocusType.focused`; under the default
+  focus type, the shared rule: shown after a key, hidden after a pointer press, the platform default before any input,
+  and an always-traditional or always-touch strategy wins. With no `interaction`, or one with no callback and no
   shortcut, every value is false and no tap surface is added. `builder` runs only when a value changes. Pair every
   state color with text, an icon, or a shape.
   Keyboard: none of its own; a tap surface comes from `interaction`.

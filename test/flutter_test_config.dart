@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
@@ -21,6 +22,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     layers: layers,
     googleFontExists: (name) => GoogleFontsLookup.exists(name),
   );
+  setUp(FocusVisibility.resetForTesting);
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();

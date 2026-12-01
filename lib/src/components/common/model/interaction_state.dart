@@ -11,10 +11,11 @@ part 'generated/interaction_state.freezed.dart';
 /// while a caller sets `WidgetState.hovered` through
 /// `Interaction.statesController`; [pressed] while the surface is held
 /// down; both are false while [disabled]. [focused] is true exactly while
-/// the surface shows its focus ring: under `FocusType.focusedVisible`, the
-/// default, while focus highlights are in keyboard (traditional) mode, so a
-/// mouse click on the card does not set it, and on any focus under
-/// `FocusType.focused`. [disabled] is the interaction's own `disabled` or a
+/// the surface shows its focus ring: on any focus under `FocusType.focused`;
+/// under `FocusType.focusedVisible`, the default, by the shared rule: shown
+/// after a key, hidden after a pointer press, the platform default before
+/// any input, and an always-traditional or always-touch strategy wins.
+/// [disabled] is the interaction's own `disabled` or a
 /// disabled component around the surface. With no tap surface every value is
 /// false.
 ///

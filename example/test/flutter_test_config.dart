@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_test/flutter_test.dart' show setUp;
 
 /// Runs every example test with a Google Fonts family lookup that answers
 /// the bare family name, a font wait that ends at once, and the theme
@@ -17,5 +19,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     layers: layers,
     googleFontExists: (name) => GoogleFontsLookup.exists(name),
   );
+  setUp(FocusVisibility.resetForTesting);
   await testMain();
 }

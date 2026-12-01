@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach, focusStyleOver;
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The scroll behavior for a layout scroll view at [context].
@@ -394,12 +395,12 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   bool get _ringVisible =>
       widget.ownsFocus &&
       _focusNode.hasPrimaryFocus &&
-      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+      FocusVisibility.instance.showsRing(FocusType.focusedVisible);
 
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addHighlightModeListener(_handleHighlightMode);
+    FocusVisibility.instance.addListener(_handleVisibilityChange);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -424,7 +425,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    FocusManager.instance.removeHighlightModeListener(_handleHighlightMode);
+    FocusVisibility.instance.removeListener(_handleVisibilityChange);
     _node?.dispose();
     _surfaceKeys?.dispose();
     _internalController?.dispose();
@@ -450,7 +451,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     setState(() {});
   }
 
-  void _handleHighlightMode(FocusHighlightMode mode) {
+  void _handleVisibilityChange() {
     if (_node?.hasPrimaryFocus ?? false) setState(() {});
   }
 

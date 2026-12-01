@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusStyleOver;
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting_binding.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:multi_split_view/multi_split_view.dart'
@@ -1017,6 +1018,19 @@ class _SeamState extends State<_Seam> {
   ({double origin, double start, double end, int generation, double last})?
   _from;
 
+  /// The divider's focus node and the shared focus visibility rule, merged
+  /// once so a rebuild does not re-subscribe.
+  late Listenable _ringChanges = _mergeRing();
+
+  Listenable _mergeRing() =>
+      Listenable.merge([widget.focusNode, FocusVisibility.instance]);
+
+  @override
+  void didUpdateWidget(_Seam oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) _ringChanges = _mergeRing();
+  }
+
   @override
   void dispose() {
     if (_from != null) widget.onDragDiscard();
@@ -1068,13 +1082,17 @@ class _SeamState extends State<_Seam> {
               focusNode: node,
               onKeyEvent: (node, event) => widget.onKey(event),
               child: ListenableBuilder(
-                listenable: node,
+                listenable: _ringChanges,
                 builder: (context, _) {
-                  final focused = node.hasFocus;
+                  final ringShown =
+                      node.hasFocus &&
+                      FocusVisibility.instance.showsRing(
+                        FocusType.focusedVisible,
+                      );
                   return StratumFocusBorder(
                     insideEdge: true,
                     customStyle: widget.ringStyle,
-                    state: focused
+                    state: ringShown
                         ? FullWidgetState.focused
                         : FullWidgetState.normal,
                     child: _painted(
@@ -1083,7 +1101,7 @@ class _SeamState extends State<_Seam> {
                       SplitDividerState(
                         hovered: _hovered && !dragging,
                         dragging: dragging,
-                        focused: focused,
+                        focused: ringShown,
                       ),
                     ),
                   );

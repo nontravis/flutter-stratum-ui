@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_shadow.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -120,13 +121,13 @@ class _ChipRowState extends State<ChipRow> {
   @override
   void initState() {
     super.initState();
-    _syncHighlightListener();
+    _syncVisibilityListener();
   }
 
   @override
   void dispose() {
     if (_listening) {
-      FocusManager.instance.removeHighlightModeListener(_handleHighlightMode);
+      FocusVisibility.instance.removeListener(_handleVisibilityChange);
     }
     super.dispose();
   }
@@ -134,26 +135,27 @@ class _ChipRowState extends State<ChipRow> {
   @override
   void didUpdateWidget(ChipRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncHighlightListener();
+    _syncVisibilityListener();
     // The close button, the only focus holder, leaves with `onRemove`, and a
     // node that goes away reports no focus change.
     if (widget.onRemove == null) _focused = false;
   }
 
-  /// Listens to the highlight mode only while a close button can take focus.
-  void _syncHighlightListener() {
+  /// Listens to the focus-ring visibility only while a close button can take
+  /// focus.
+  void _syncVisibilityListener() {
     final wanted = widget.onRemove != null;
     if (wanted == _listening) return;
     _listening = wanted;
-    final manager = FocusManager.instance;
+    final visibility = FocusVisibility.instance;
     if (wanted) {
-      manager.addHighlightModeListener(_handleHighlightMode);
+      visibility.addListener(_handleVisibilityChange);
     } else {
-      manager.removeHighlightModeListener(_handleHighlightMode);
+      visibility.removeListener(_handleVisibilityChange);
     }
   }
 
-  void _handleHighlightMode(FocusHighlightMode mode) {
+  void _handleVisibilityChange() {
     if (_focused) setState(() {});
   }
 
@@ -163,8 +165,7 @@ class _ChipRowState extends State<ChipRow> {
 
   /// The ring shows for keyboard focus only, as the tap surface's does.
   bool get _ringShown =>
-      _focused &&
-      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+      _focused && FocusVisibility.instance.showsRing(FocusType.focusedVisible);
 
   @override
   Widget build(BuildContext context) {

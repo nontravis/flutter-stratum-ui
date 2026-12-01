@@ -120,10 +120,36 @@ List<BorderRadiusGeometry?> _overlayBorderRadii(WidgetTester tester) => [
     (box.decoration as BoxDecoration).borderRadius,
 ];
 
-/// Whether the ring shows: its state is focused.
-bool _ring(WidgetTester tester) =>
-    tester.widget<StratumFocusBorder>(find.byType(StratumFocusBorder)).state ==
-    FullWidgetState.focused;
+/// The color the ring of the [index]th surface on screen paints, alpha 0
+/// while the ring hides: the last `drawDRRect` under its outer foreground box,
+/// read from the paint calls and never from the ring's state.
+Color _ringPaintedColor(WidgetTester tester, int index) {
+  Color? color;
+  expect(
+    tester.renderObject(
+      find
+          .descendant(
+            of: find.byType(StratumFocusBorder).at(index),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color ?? const Color(0x00000000);
+}
+
+/// Whether the ring shows: it paints a color with alpha above 0.
+bool _ring(WidgetTester tester) => _ringPaintedColor(tester, 0).a > 0;
+
+/// Whether the ring of the [index]th surface on screen shows.
+bool _ringAt(WidgetTester tester, int index) =>
+    _ringPaintedColor(tester, index).a > 0;
 
 /// The side the ring paints, from the [DecoratedBox] right below it.
 BorderSide _ringSide(WidgetTester tester) {
@@ -889,7 +915,7 @@ void main() {
 
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.alwaysTouch;
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(_ring(tester), isFalse);
     });
 
@@ -910,7 +936,7 @@ void main() {
       );
 
       await tester.tap(find.byType(StratumInkWell));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(node.hasFocus, isTrue);
       expect(_ring(tester), isTrue);
@@ -1269,6 +1295,140 @@ void main() {
 
         expect(node.hasFocus, isFalse);
       },
+    );
+
+    Widget twoSurfaces(
+      FocusNode first,
+      FocusNode second, {
+      FocusType focusType = FocusType.focusedVisible,
+    }) => _appHost(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StratumInkWell(
+            onTap: _noop,
+            focusNode: first,
+            focusType: focusType,
+            child: _box,
+          ),
+          StratumInkWell(
+            onTap: _noop,
+            focusNode: second,
+            focusType: focusType,
+            child: _box,
+          ),
+        ],
+      ),
+    );
+
+    Future<void> mousePress(WidgetTester tester, Finder target) =>
+        tester.tap(target, kind: PointerDeviceKind.mouse);
+
+    Future<void> tabToFirst(WidgetTester tester, FocusNode first) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(first.hasPrimaryFocus, isTrue);
+      expect(_ringAt(tester, 0), isTrue);
+    }
+
+    testWidgets(
+      'keyboard and focus: a mouse press after Tab hides the ring and focus '
+      'stays',
+      (tester) async {
+        final first = _node();
+        await tester.pumpWidget(twoSurfaces(first, _node()));
+        await tabToFirst(tester, first);
+
+        await mousePress(tester, find.byType(StratumInkWell).last);
+        await tester.pumpAndSettle();
+
+        expect(_ringAt(tester, 0), isFalse);
+        expect(first.hasPrimaryFocus, isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
+      'keyboard and focus: a key after the press brings the ring back with '
+      'no focus move',
+      (tester) async {
+        final first = _node();
+        await tester.pumpWidget(twoSurfaces(first, _node()));
+        await tabToFirst(tester, first);
+        await mousePress(tester, find.byType(StratumInkWell).last);
+        await tester.pumpAndSettle();
+        expect(_ringAt(tester, 0), isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+
+        expect(_ringAt(tester, 0), isTrue);
+        expect(first.hasPrimaryFocus, isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets('keyboard and focus: a press on a blank area hides the ring', (
+      tester,
+    ) async {
+      final first = _node();
+      await tester.pumpWidget(twoSurfaces(first, _node()));
+      await tabToFirst(tester, first);
+
+      await tester.tapAt(const Offset(2, 2), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      expect(_ringAt(tester, 0), isFalse);
+      expect(first.hasPrimaryFocus, isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets(
+      'keyboard and focus: the focused type shows its ring after a mouse '
+      'press',
+      (tester) async {
+        final node = _node();
+        await tester.pumpWidget(
+          themedHost(
+            StratumInkWell(
+              onTap: _noop,
+              focusNode: node,
+              focusType: FocusType.focused,
+              child: _box,
+            ),
+          ),
+        );
+
+        await mousePress(tester, find.byType(StratumInkWell));
+        await tester.pumpAndSettle();
+
+        expect(node.hasFocus, isTrue);
+        expect(_ring(tester), isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
+      'keyboard and focus: focus moved by code follows the last input',
+      (tester) async {
+        final first = _node();
+        final second = _node();
+        await tester.pumpWidget(twoSurfaces(first, second));
+
+        await tester.tapAt(const Offset(2, 2), kind: PointerDeviceKind.mouse);
+        first.requestFocus();
+        await tester.pumpAndSettle();
+        expect(_ringAt(tester, 0), isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        second.requestFocus();
+        await tester.pumpAndSettle();
+        first.requestFocus();
+        await tester.pumpAndSettle();
+
+        expect(first.hasPrimaryFocus, isTrue);
+        expect(_ringAt(tester, 0), isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );
   });
 
@@ -5719,6 +5879,48 @@ void main() {
         );
       });
     }
+
+    testWidgets(
+      'keyboard and focus: keeps a focused item alive while its ring is '
+      'hidden by a pointer press',
+      (tester) async {
+        final node = _node();
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              height: 300,
+              child: ListView.builder(
+                controller: controller,
+                itemCount: 100,
+                itemBuilder: (context, index) => index == 0
+                    ? StratumInkWell(
+                        onTap: _noop,
+                        focusNode: node,
+                        child: const SizedBox(height: 100),
+                      )
+                    : const SizedBox(height: 100),
+              ),
+            ),
+          ),
+        );
+        await tester.tapAt(const Offset(2, 2), kind: PointerDeviceKind.mouse);
+        node.requestFocus();
+        await tester.pump();
+        expect(_ring(tester), isFalse);
+
+        controller.jumpTo(5000);
+        await tester.pump();
+
+        expect(node.hasFocus, isTrue);
+        expect(
+          find.byType(StratumInkWell, skipOffstage: false),
+          findsOneWidget,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   });
 
   group('StratumInkWell on a card', () {
@@ -6255,7 +6457,7 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         expect(_ring(tester), isTrue);
-        expect(_ringSide(tester).color.a, greaterThan(0));
+        expect(_ringPaintedColor(tester, 0).a, greaterThan(0));
       },
     );
 

@@ -2134,6 +2134,37 @@ void main() {
       await tester.pump();
     }
 
+    bool ringAt(WidgetTester tester, Key stop) =>
+        tester
+            .widget<StratumFocusBorder>(
+              find.descendant(
+                of: find.byKey(stop),
+                matching: find.byType(StratumFocusBorder),
+              ),
+            )
+            .state ==
+        FullWidgetState.focused;
+
+    testWidgets('keyboard and focus: shows the ring of the stop Tab reaches, '
+        'hides it on a mouse press, and shows it again on Tab', (tester) async {
+      await _pumpThemed(tester, StoryNames.keyboardAndFocus, stops());
+
+      await tab(tester);
+      expect(FocusManager.instance.primaryFocus, first);
+      expect(ringAt(tester, _firstStop), isTrue);
+
+      await tester.tapAt(const Offset(2, 2), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, first);
+      expect(ringAt(tester, _firstStop), isFalse);
+      expect(ringAt(tester, _secondStop), isFalse);
+
+      await tab(tester);
+      expect(FocusManager.instance.primaryFocus, second);
+      expect(ringAt(tester, _secondStop), isTrue);
+      expect(ringAt(tester, _firstStop), isFalse);
+    });
+
     testWidgets('numbers every focus stop in traversal order at once', (
       tester,
     ) async {

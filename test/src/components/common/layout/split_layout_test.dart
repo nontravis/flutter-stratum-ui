@@ -1156,6 +1156,83 @@ void main() {
       },
     );
 
+    testWidgets(
+      'keyboard and focus: a mouse press after Tab hides the divider ring, '
+      'and a key brings it back',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await tester.pumpAndSettle();
+        expect(_ring(tester).a, greaterThan(0));
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.down(const Offset(100, 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
+        expect(_ring(tester).a, 0);
+
+        await _press(tester, LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        expect(_ring(tester).a, greaterThan(0));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
+      'keyboard and focus: a mouse drag on the divider after Tab leaves no '
+      'ring',
+      (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await tester.pumpAndSettle();
+        expect(_ring(tester).a, greaterThan(0));
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.down(tester.getCenter(_divider));
+        await mouse.moveBy(const Offset(30, 0));
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
+        expect(_ring(tester).a, 0);
+
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(_ring(tester).a, greaterThan(0));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
+      "keyboard and focus: the divider builder's focused value follows the "
+      'ring',
+      (tester) async {
+        _view(tester);
+        final states = <SplitDividerState>[];
+        await tester.pumpWidget(_split(dividerBuilder: _line(states)));
+        await _tab(tester);
+        await tester.pumpAndSettle();
+        expect(states.last.focused, isTrue);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.down(const Offset(100, 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
+        expect(states.last.focused, isFalse);
+
+        await _press(tester, LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        expect(states.last.focused, isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
     testWidgets('target size: the hit area spans the platform '
         'minimum centered on the seam, and a drag beside the seam moves it', (
       tester,

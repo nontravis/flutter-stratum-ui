@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_resolution.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -208,6 +209,14 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// later `widget.controller` flip, either way, never re-gates the first
   /// app frame on it and never hangs on a load that path never starts.
   bool _settingsReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Hooks the focus ring rule now, so it sees a press that comes before
+    // the first focusable component mounts.
+    FocusVisibility.instance;
+  }
 
   @override
   void didChangeDependencies() {

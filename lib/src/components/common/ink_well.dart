@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusStyleOver;
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Whether a [StratumInkWell] with these settings takes focus: not
@@ -429,8 +430,8 @@ class _StratumInkWellState extends State<StratumInkWell>
       surface.onLongPress != null ||
       surface.onSecondaryTap != null;
 
-  /// Keeps a focused item alive in a lazy list, in every highlight mode and
-  /// for a shortcut-only surface.
+  /// Keeps a focused item alive in a lazy list, whether or not its ring
+  /// shows, and for a shortcut-only surface.
   @override
   bool get wantKeepAlive => _focusNode.hasFocus;
 
@@ -456,19 +457,14 @@ class _StratumInkWellState extends State<StratumInkWell>
         ? node.hasPrimaryFocus
         : node.hasFocus;
     if (!focused) return false;
-    return switch (widget.focusType) {
-      FocusType.focused => true,
-      FocusType.focusedVisible =>
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
-      FocusType.none || FocusType.invisible => false,
-    };
+    return FocusVisibility.instance.showsRing(widget.focusType);
   }
 
   @override
   void initState() {
     super.initState();
     _focusNode.addListener(_handleFocusChange);
-    FocusManager.instance.addHighlightModeListener(_handleHighlightMode);
+    FocusVisibility.instance.addListener(_handleFocusVisibility);
   }
 
   @override
@@ -513,7 +509,7 @@ class _StratumInkWellState extends State<StratumInkWell>
 
   @override
   void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_handleHighlightMode);
+    FocusVisibility.instance.removeListener(_handleFocusVisibility);
     _focusNode.removeListener(_handleFocusChange);
     _inkStates.removeListener(_handleInkStates);
     _inkStates.dispose();
@@ -534,7 +530,7 @@ class _StratumInkWellState extends State<StratumInkWell>
     if (_hasRing) setState(() {});
   }
 
-  void _handleHighlightMode(FocusHighlightMode mode) {
+  void _handleFocusVisibility() {
     if (widget.focusType == FocusType.focusedVisible && _focusNode.hasFocus) {
       setState(() {});
     }

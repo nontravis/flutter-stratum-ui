@@ -1,7 +1,17 @@
+/// How a focusable node shows its focus ring.
 enum FocusType {
+  /// A text-entry node: the ring shows whenever it holds focus.
   focused,
+
+  /// Every other focusable node: the ring follows the shared rule: shown
+  /// after a key, hidden after a pointer press, the platform default before
+  /// any input, and an always-traditional or always-touch strategy wins.
   focusedVisible,
+
+  /// Never focusable.
   none,
+
+  /// Focusable, never ringed.
   invisible;
 
   bool get isAnyFocused => isFocused || isFocusedVisible;

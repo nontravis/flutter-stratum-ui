@@ -1223,6 +1223,69 @@ void main() {
       expect(find.byType(StratumFocusBorder), findsNothing);
       expect(tester.widget<ListView>(find.byType(ListView)).controller, isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    group('ring under automatic strategy', () {
+      Future<FocusNode> pumpFocusedArea(WidgetTester tester) async {
+        final before = _node();
+        await tester.pumpWidget(
+          themedHost(
+            _keyboardHost(
+              const ListViewLayout.builder(itemCount: 50, itemBuilder: _item),
+              before: before,
+            ),
+          ),
+        );
+        await _tabIn(tester, before);
+        return before;
+      }
+
+      bool areaRing(WidgetTester tester) =>
+          tester
+              .widget<StratumFocusBorder>(find.byType(StratumFocusBorder))
+              .state ==
+          FullWidgetState.focused;
+
+      testWidgets('keyboard and focus: a mouse press after Tab hides the '
+          "scrolling area's ring, and a key brings it back", (tester) async {
+        await pumpFocusedArea(tester);
+        expect(_viewportFocused(), isTrue);
+        expect(areaRing(tester), isTrue);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.down(tester.getCenter(find.byKey(const ValueKey(0))));
+        await mouse.up();
+        await tester.pump();
+
+        expect(_viewportFocused(), isTrue);
+        expect(areaRing(tester), isFalse);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pump();
+
+        expect(_viewportFocused(), isTrue);
+        expect(areaRing(tester), isTrue);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets(
+        'keyboard and focus: a wheel scroll over the focused area keeps its '
+        'ring',
+        (tester) async {
+          await pumpFocusedArea(tester);
+          final pointer = TestPointer(1, PointerDeviceKind.mouse);
+          await tester.sendEventToBinding(
+            pointer.hover(tester.getCenter(find.byKey(const ValueKey(0)))),
+          );
+
+          await tester.sendEventToBinding(pointer.scroll(const Offset(0, 40)));
+          await tester.pump();
+
+          expect(_pixels(tester), greaterThan(0));
+          expect(_viewportFocused(), isTrue);
+          expect(areaRing(tester), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    });
   });
 
   group('ScrollFocus lines mode motion', () {

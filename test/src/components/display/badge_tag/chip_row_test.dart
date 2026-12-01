@@ -240,6 +240,40 @@ void main() {
       expect(_ringLook(tester).color.a, 0);
     });
 
+    testWidgets(
+      "keyboard and focus: a mouse press after Tab hides the close button's "
+      'ring, and a key brings it back',
+      (tester) async {
+        await tester.pumpWidget(_keyboardHost(_row()));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(_ringLook(tester).color.a, greaterThan(0));
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.down(tester.getCenter(find.text(_label)));
+        await mouse.up();
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: _subject,
+            matching: find.byElementPredicate(
+              (element) =>
+                  element == FocusManager.instance.primaryFocus?.context,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(_ringLook(tester).color.a, 0);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+
+        expect(_ringLook(tester).color.a, greaterThan(0));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
     testWidgets('keyboard and focus: Enter, Space, Delete, and Backspace each '
         'call onRemove once', (tester) async {
       var calls = 0;

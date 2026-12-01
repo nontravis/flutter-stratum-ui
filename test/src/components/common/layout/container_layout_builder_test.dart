@@ -275,6 +275,31 @@ void main() {
       expect(_ring(tester), isTrue);
     });
 
+    testWidgets(
+      'keyboard and focus: a mouse press after Tab builds unfocused content, '
+      'and a key builds focused again',
+      (tester) async {
+        final seen = _Seen();
+        await tester.pumpWidget(
+          _keyboardHost(
+            _card(seen, interaction: const Interaction(onTap: _noop)),
+          ),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(find.text('focused'), findsOneWidget);
+
+        await tester.tapAt(const Offset(2, 2), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        expect(find.text('focused'), findsNothing);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        expect(find.text('focused'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
     testWidgets('a mouse click under the default '
         'focus type builds no focused content', (tester) async {
       final seen = _Seen();

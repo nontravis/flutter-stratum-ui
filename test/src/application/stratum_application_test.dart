@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1157,6 +1158,22 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('a mouse press before the first focus ring mounts hides '
+      'the ring', (tester) async {
+    await tester.pumpWidget(
+      StratumApplication(
+        controller: await _controller(),
+        appBuilder: (c, s) =>
+            MaterialApp(builder: s.builder, home: const Text('home')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(Offset.zero, kind: PointerDeviceKind.mouse);
+
+    expect(FocusVisibility.instance.value, isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('adding updateGate on a rebuild keeps the '
       'pushed route', (tester) async {
