@@ -2,6 +2,9 @@ import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
         BoxHitTestResult,
+        RenderAbstractViewport,
+        RenderCustomPaint,
+        RenderObjectWithChildMixin,
         RenderPointerListener,
         RenderProxyBox;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
@@ -20,12 +23,13 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///   ease below. Only the innermost of nested web zooms acts.
 /// - A tap handler above this widget, such as a keyboard-dismiss
 ///   `GestureDetector` or a page-wide `SelectionArea`, still gets each tap.
-///   It never blocks the zoom on a spot with nothing inside [child], but
-///   over a gesture detector inside [child], such as a scroll view, it
-///   keeps the tap and the zoom stays. Under any gesture detector above
-///   this widget, such as that handler, a scroll view around the zoom, or an
-///   outer web zoom, a control that adds its own recognizer, such as a
-///   slider, no longer blocks the zoom.
+///   It never blocks the zoom on a spot where only a scroll view, or nothing,
+///   lies inside [child]: a scroll view's drag takes no tap. Over a tap
+///   target inside [child], such as a button, it keeps the tap and the zoom
+///   stays. Under any gesture detector above this widget, such as that
+///   handler, a scroll view around the zoom, or an outer web zoom, a control
+///   that adds its own recognizer, such as a slider, no longer blocks the
+///   zoom.
 /// - A tap a child takes reaches it with no added delay, and a mouse double
 ///   click stays with the child.
 /// - In debug builds on every platform the constructor asserts that
@@ -372,7 +376,9 @@ class _RenderWheelGuard extends RenderProxyBox {
 ///   every recognizer above and below it, never winning early or holding
 ///   it, so it wins only a tap every recognizer gave up; a drag or scale
 ///   recognizer gives up an unmoved tap, and a tap recognizer above this
-///   widget keeps it there.
+///   widget keeps it there. A scroll view's detector, its scrollbar off the
+///   tap, counts as no detector when one sits above this widget, so the tap
+///   is free at once.
 /// - Over a web zoom inside the child it ignores the tap: the innermost web
 ///   zoom alone acts.
 /// - A detector that adds no touch recognizer still counts, so over it a
@@ -403,11 +409,12 @@ enum _Spot {
   innerZoom,
 
   /// A gesture detector inside the child may take the tap, so the tap joins
-  /// the arena last to learn whether one did.
+  /// the arena last to learn whether one did; with no detector above this
+  /// widget, a scroll view's counts too.
   childDetector,
 
-  /// Only detectors above this widget may take the tap; they never veto,
-  /// so the tap is free at once.
+  /// Only detectors above this widget may take the tap, besides scroll
+  /// views inside the child; they never veto, so the tap is free at once.
   ancestorDetector,
 
   /// Only the viewer's detector lies on the path; the tap is free once the
@@ -566,11 +573,13 @@ class _RenderDoubleTapListener extends RenderProxyBox
   /// spans with a recognizer on its hit path, the viewer's own counted.
   ///
   /// A target that is no render object, such as a text span, belongs to the
-  /// render object hit next, which added it.
+  /// render object hit next, which added it; a scroll view's detector takes
+  /// no tap, so it never makes a tap handler above this widget keep one.
   _Spot _spotUnder(PointerDownEvent down) {
     final result = HitTestResult();
     GestureBinding.instance.hitTestInView(result, down.position, down.viewId);
     var inChild = 0;
+    var isScrollInChild = false;
     var isAboveTaken = false;
     var unplaced = 0;
     for (final HitTestEntry(:target) in result.path) {
@@ -583,18 +592,49 @@ class _RenderDoubleTapListener extends RenderProxyBox
           _isInSubtree(target)) {
         return _Spot.innerZoom;
       }
-      final found = unplaced + (_mayJoinArena(target) ? 1 : 0);
+      final isDetector = _mayJoinArena(target);
+      final spans = unplaced;
       unplaced = 0;
-      if (found == 0) continue;
-      if (_isInSubtree(target)) {
-        inChild += found;
-      } else {
+      if (spans == 0 && !isDetector) continue;
+      if (!_isInSubtree(target)) {
         isAboveTaken = true;
+      } else if (isDetector && _isScrollViewPart(target, down)) {
+        isScrollInChild = true;
+        inChild += spans;
+      } else {
+        inChild += spans + (isDetector ? 1 : 0);
       }
     }
     if (inChild > 1) return _Spot.childDetector;
-    return isAboveTaken ? _Spot.ancestorDetector : _Spot.viewerOnly;
+    if (isAboveTaken) return _Spot.ancestorDetector;
+    return isScrollInChild ? _Spot.childDetector : _Spot.viewerOnly;
   }
+
+  /// Whether [detector] is a scroll view's own, its scrollbar off [down]: its
+  /// one-child chain meets a viewport (`widgets/scrollable.dart:1030-1040`)
+  /// or a scrollbar painter (`widgets/scrollbar.dart:2408-2444`) before any
+  /// other detector; a scrollbar recognizer joins only where the painter's
+  /// `hitTestInteractive` holds (`widgets/scrollbar.dart:2460-2528`).
+  static bool _isScrollViewPart(RenderObject detector, PointerDownEvent down) {
+    for (
+      var node = _onlyChild(detector);
+      node != null;
+      node = _onlyChild(node)
+    ) {
+      if (node is RenderAbstractViewport) return true;
+      if (node case RenderCustomPaint(
+        foregroundPainter: final ScrollbarPainter painter,
+      )) {
+        final local = node.globalToLocal(down.position);
+        return !painter.hitTestInteractive(local, down.kind);
+      }
+      if (_mayJoinArena(node)) return false;
+    }
+    return false;
+  }
+
+  static RenderObject? _onlyChild(RenderObject node) =>
+      node is RenderObjectWithChildMixin<RenderObject> ? node.child : null;
 
   /// Whether [node] sits below this listener: in the child or the viewer.
   bool _isInSubtree(RenderObject node) {

@@ -135,8 +135,9 @@ page inside a web view, and not on the other five platforms.
   zooms only on a spot where nothing inside the child takes a tap: a button, a link, a text field, a slider, or a
   `SelectionArea` inside the child keeps its taps and the scale stays. Nested zooms: only the innermost one acts. A
   tap handler around the zoom, such as a keyboard-dismiss `GestureDetector(onTap:)` or a page-wide `SelectionArea`,
-  still gets each tap. It never blocks the zoom on a spot with nothing inside the child, but over a scroll view or
-  any other gesture detector inside the child it keeps the tap and the scale stays. Under any gesture detector
+  still gets each tap. It never blocks the zoom on a spot where only a scroll view, or nothing, lies inside the
+  child, since a scroll view's drag takes no tap; over a tap target inside the child, such as a button, it keeps the
+  tap and the scale stays. Under any gesture detector
   around the zoom, such as that handler, a scroll view around the zoom, or an outer web zoom, a slider inside the
   child no longer blocks the zoom. The mouse wheel never zooms and keeps scrolling the list under the
   pointer. On Android, iOS, macOS, Windows,

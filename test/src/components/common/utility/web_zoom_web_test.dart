@@ -36,6 +36,53 @@ Future<void> _doubleTap(
   await tester.pumpAndSettle();
 }
 
+/// A scrolling page in a web zoom under a tap handler that runs [onTap]: a
+/// 100 px high horizontal [row] at the top, a 40 px high `Press` button at
+/// the left of the next 50 px that runs [onPressed], then free space.
+Widget _scrollPage({
+  required VoidCallback onTap,
+  VoidCallback? onPressed,
+  ScrollController? page,
+  ScrollController? row,
+}) => _host(
+  GestureDetector(
+    onTap: onTap,
+    child: StratumWebZoom(
+      child: ListView(
+        controller: page,
+        children: [
+          SizedBox(
+            height: 100,
+            child: ListView(
+              controller: row,
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var index = 0; index < 20; index++)
+                  SizedBox(width: 100, child: Text('$index')),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 50,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                onTap: onPressed,
+                child: const SizedBox(
+                  width: 80,
+                  height: 40,
+                  child: Text('Press'),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 1000),
+        ],
+      ),
+    ),
+  ),
+);
+
 /// Two taps at [at], 100 ms apart, with no settling after the second.
 Future<void> _startDoubleTap(WidgetTester tester, Offset at) async {
   await tester.tapAt(at);
@@ -1092,6 +1139,90 @@ void main() {
       await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
 
       expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    const spots = {
+      'page': Offset(200, 250),
+      'horizontal list': Offset(200, 50),
+    };
+    for (final MapEntry(key: name, value: spot) in spots.entries) {
+      testWidgets(
+        'a double tap on free space of a scrolling $name under a tap '
+        'handler around the zoom zooms in, and the handler gets each tap',
+        (tester) async {
+          var taps = 0;
+          await tester.pumpWidget(_scrollPage(onTap: () => taps++));
+          final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+          await _doubleTap(tester, origin + spot);
+
+          expect(_scale(tester), closeTo(2, 0.01));
+          expect(taps, 2);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+        }),
+      );
+    }
+
+    testWidgets('a double tap on a button in a scrolling page under a tap '
+        'handler around the zoom presses it twice and leaves the scale', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _scrollPage(onTap: () {}, onPressed: () => presses++),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.text('Press')));
+
+      expect(presses, 2);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets(
+      'a double tap on the shown scrollbar of a scrolling page under a tap '
+      'handler around the zoom leaves the scale',
+      (tester) async {
+        final page = ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(_scrollPage(onTap: () {}, page: page));
+        page.jumpTo(100);
+        await tester.pump(const Duration(milliseconds: 300));
+        final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+        await _doubleTap(tester, origin + const Offset(397, 150));
+
+        expect(_scale(tester), 1.0);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets('under a tap handler around the zoom, a vertical drag scrolls '
+        'the page and a horizontal drag scrolls the list in it', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      final row = ScrollController();
+      addTearDown(page.dispose);
+      addTearDown(row.dispose);
+      await tester.pumpWidget(_scrollPage(onTap: () {}, page: page, row: row));
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+      await tester.dragFrom(
+        origin + const Offset(200, 50),
+        const Offset(-120, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.dragFrom(
+        origin + const Offset(200, 250),
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+
+      expect(page.offset, greaterThan(0));
+      expect(row.offset, greaterThan(0));
     });
 
     for (final isCupertino in [false, true]) {

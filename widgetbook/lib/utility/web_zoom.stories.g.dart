@@ -34,12 +34,13 @@ Android, iOS, macOS, Windows, and Linux it builds [child] alone.
   ease below. Only the innermost of nested web zooms acts.
 - A tap handler above this widget, such as a keyboard-dismiss
   `GestureDetector` or a page-wide `SelectionArea`, still gets each tap.
-  It never blocks the zoom on a spot with nothing inside [child], but
-  over a gesture detector inside [child], such as a scroll view, it
-  keeps the tap and the zoom stays. Under any gesture detector above
-  this widget, such as that handler, a scroll view around the zoom, or an
-  outer web zoom, a control that adds its own recognizer, such as a
-  slider, no longer blocks the zoom.
+  It never blocks the zoom on a spot where only a scroll view, or nothing,
+  lies inside [child]: a scroll view's drag takes no tap. Over a tap
+  target inside [child], such as a button, it keeps the tap and the zoom
+  stays. Under any gesture detector above this widget, such as that
+  handler, a scroll view around the zoom, or an outer web zoom, a control
+  that adds its own recognizer, such as a slider, no longer blocks the
+  zoom.
 - A tap a child takes reaches it with no added delay, and a mouse double
   click stays with the child.
 - In debug builds on every platform the constructor asserts that
