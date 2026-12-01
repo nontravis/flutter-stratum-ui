@@ -129,10 +129,19 @@ page inside a web view, and not on the other five platforms.
 
 - **`StratumWebZoom`** — wrap a web app, or the part of it to zoom, in `StratumWebZoom(child: app)`. On the web the
   EndUser pinches, on a touch screen or a trackpad, to zoom between `minScale` (default 1.0, so the app never shrinks
-  below its own layout) and `maxScale` (default 2.5), pans the zoomed app, and sees it clipped to the zoom's bounds;
-  the mouse wheel never zooms and keeps scrolling the list under the pointer. On Android, iOS, macOS, Windows, and
-  Linux it builds the child alone. A `maxScale` below `minScale`, or a `minScale` of 0 or less, fails an assertion in
-  debug builds on every platform. It does not zoom the page inside a `StratumWebView`.
+  below its own layout) and `maxScale` (default 2.5), pans the zoomed app, and sees it clipped to the zoom's bounds.
+  A double tap, by touch or stylus, zooms in to twice `minScale` (at most `maxScale`) about the tapped point; when
+  the app is zoomed in at all, by a double tap or a pinch, a double tap returns it to `minScale`. The double tap
+  zooms only on a spot where nothing inside the child takes a tap: a button, a link, a text field, a slider, or a
+  `SelectionArea` inside the child keeps its taps and the scale stays. Nested zooms: only the innermost one acts. A
+  tap handler around the zoom, such as a keyboard-dismiss `GestureDetector(onTap:)` or a page-wide `SelectionArea`,
+  still gets each tap. It never blocks the zoom on a spot with nothing inside the child, but over a scroll view or
+  any other gesture detector inside the child it keeps the tap and the scale stays. Under any gesture detector
+  around the zoom, such as that handler, a scroll view around the zoom, or an outer web zoom, a slider inside the
+  child no longer blocks the zoom. The mouse wheel never zooms and keeps scrolling the list under the
+  pointer. On Android, iOS, macOS, Windows,
+  and Linux it builds the child alone. A `maxScale` below `minScale`, or a `minScale` of 0 or less, fails an
+  assertion in debug builds on every platform. It does not zoom the page inside a `StratumWebView`.
 
 **Short example:** `StratumWebZoom(maxScale: 3, child: app)`
 
@@ -144,8 +153,10 @@ page inside a web view, and not on the other five platforms.
 
 **Responsive props:** —
 
-**Accessibility:** New limits that leave the zoom outside them ease it to the nearest limit, at once under reduced
-motion.
+**Accessibility:** It adds no semantics and no focus stop, and it handles no key: the browser's own zoom keys
+(`Ctrl`/`Cmd` with `=`, `-`, `0`) stay the keyboard way to zoom. The double tap is the single-pointer way to zoom.
+The double tap eases to its scale over the theme's default motion. New limits that leave the zoom outside them ease
+it to the nearest limit. Under reduced motion both jump to the target at once.
 
 **Related:** Web view keeps its page unzoomed inside the zoomed app.
 

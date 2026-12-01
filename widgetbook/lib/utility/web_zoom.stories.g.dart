@@ -26,6 +26,22 @@ final StratumWebZoomComponent =
 [maxScale], pan it, and see it clipped to this widget's bounds; on
 Android, iOS, macOS, Windows, and Linux it builds [child] alone.
 
+- A touch or stylus double tap on a spot where nothing inside [child]
+  takes a tap, a gesture detector or a control such as a slider, zooms
+  in to twice [minScale], at most [maxScale], about the tapped point, or
+  back out to [minScale] from any zoomed scale; the zoom eases over the
+  theme's default motion and jumps under reduced motion, like the limit
+  ease below. Only the innermost of nested web zooms acts.
+- A tap handler above this widget, such as a keyboard-dismiss
+  `GestureDetector` or a page-wide `SelectionArea`, still gets each tap.
+  It never blocks the zoom on a spot with nothing inside [child], but
+  over a gesture detector inside [child], such as a scroll view, it
+  keeps the tap and the zoom stays. Under any gesture detector above
+  this widget, such as that handler, a scroll view around the zoom, or an
+  outer web zoom, a control that adds its own recognizer, such as a
+  slider, no longer blocks the zoom.
+- A tap a child takes reaches it with no added delay, and a mouse double
+  click stays with the child.
 - In debug builds on every platform the constructor asserts that
   [minScale] is above 0 and [maxScale] is at least [minScale].
 - New limits that leave the zoom outside them ease it to the nearest

@@ -1,8 +1,11 @@
 @TestOn('browser')
 library;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlider;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../fakes/fake_stratum_theme.dart';
 
 /// [child] in a 400 by 300 box; [reduced] asks for `disableAnimations`.
 Widget _host(Widget child, {bool reduced = false}) => MediaQuery(
@@ -12,6 +15,33 @@ Widget _host(Widget child, {bool reduced = false}) => MediaQuery(
     child: Center(child: SizedBox(width: 400, height: 300, child: child)),
   ),
 );
+
+/// [_host] under the fake Stratum theme, for a child that reads it.
+Widget _themedHost(Widget child, {bool reduced = false}) => themedHost(
+  MediaQuery(
+    data: MediaQueryData(disableAnimations: reduced),
+    child: SizedBox(width: 400, height: 300, child: child),
+  ),
+);
+
+/// Two taps at [at], 100 ms apart, by a pointer of [kind].
+Future<void> _doubleTap(
+  WidgetTester tester,
+  Offset at, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  await tester.tapAt(at, kind: kind);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tapAt(at, kind: kind);
+  await tester.pumpAndSettle();
+}
+
+/// Two taps at [at], 100 ms apart, with no settling after the second.
+Future<void> _startDoubleTap(WidgetTester tester, Offset at) async {
+  await tester.tapAt(at);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tapAt(at);
+}
 
 Finder get _viewer => find.byType(InteractiveViewer);
 
@@ -24,10 +54,15 @@ Matrix4 _transform(WidgetTester tester) => tester
 double _scale(WidgetTester tester) => _transform(tester).getMaxScaleOnAxis();
 
 /// The point of the app under the center of the 400 by 300 viewport.
-Offset _sceneCenter(WidgetTester tester) => MatrixUtils.transformPoint(
-  Matrix4.inverted(_transform(tester)),
-  const Offset(200, 150),
-);
+Offset _sceneCenter(WidgetTester tester) =>
+    _scenePoint(tester, const Offset(200, 150));
+
+/// The point of the app under [viewportPoint], local to the viewport.
+Offset _scenePoint(WidgetTester tester, Offset viewportPoint) =>
+    MatrixUtils.transformPoint(
+      Matrix4.inverted(_transform(tester)),
+      viewportPoint,
+    );
 
 /// Two fingers that start 80 px apart and end [factor] times as far.
 Future<void> _pinch(WidgetTester tester, double factor) async {
@@ -129,6 +164,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_transform(tester).getTranslation(), isNot(before));
+  });
+
+  testWidgets('a one-finger pan over free space follows the finger from its '
+      'first move', (tester) async {
+    await tester.pumpWidget(
+      _host(const StratumWebZoom(child: SizedBox.expand())),
+    );
+    await _pinch(tester, 2);
+    final before = _transform(tester).getTranslation();
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(StratumWebZoom)),
+    );
+    for (var step = 0; step < 5; step++) {
+      await finger.moveBy(const Offset(-10, 0));
+      await tester.pump();
+    }
+
+    final moved = _transform(tester).getTranslation() - before;
+    expect(moved.x, closeTo(-50, 0.5));
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a touch on free space stops a pan fling', (tester) async {
+    await tester.pumpWidget(
+      _host(const StratumWebZoom(child: SizedBox.expand())),
+    );
+    await _pinch(tester, 2);
+    final center = tester.getCenter(find.byType(StratumWebZoom));
+    await tester.flingFrom(center, const Offset(-60, 0), 600);
+    await tester.pump(const Duration(milliseconds: 16));
+    final flying = _transform(tester).getTranslation();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_transform(tester).getTranslation(), isNot(flying));
+
+    final finger = await tester.startGesture(center);
+    await tester.pump();
+    final stopped = _transform(tester).getTranslation();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(_transform(tester).getTranslation(), stopped);
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a browser trackpad pinch zooms in', (tester) async {
@@ -423,6 +502,963 @@ void main() {
       );
 
       expect(_scale(tester), zoomed);
+    });
+  });
+
+  group('the double tap', () {
+    testWidgets('pointer and drag: a double tap on free space zooms in about '
+        'the tapped point', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+      await _doubleTap(tester, origin + const Offset(100, 75));
+
+      expect(_scale(tester), closeTo(2, 0.01));
+      final scenePoint = MatrixUtils.transformPoint(
+        Matrix4.inverted(_transform(tester)),
+        const Offset(100, 75),
+      );
+      expect(scenePoint.dx, closeTo(100, 0.5));
+      expect(scenePoint.dy, closeTo(75, 0.5));
+    });
+
+    testWidgets('a second tap that drifts fast under the touch slop still '
+        'zooms in about the tapped point', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+      const tapped = Offset(100, 75);
+      await tester.tapAt(origin + tapped);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      const start = Duration(seconds: 1);
+      const step = Duration(milliseconds: 8);
+      final finger = await tester.createGesture();
+      await finger.down(origin + tapped, timeStamp: start);
+      for (var moves = 1; moves <= 3; moves++) {
+        await finger.moveBy(
+          const Offset(2, 0),
+          timeStamp: start + step * moves,
+        );
+      }
+      await finger.up(timeStamp: start + step * 4);
+      await tester.pumpAndSettle();
+
+      expect(_scale(tester), closeTo(2, 0.01));
+      final scenePoint = MatrixUtils.transformPoint(
+        Matrix4.inverted(_transform(tester)),
+        tapped,
+      );
+      expect(scenePoint.dx, closeTo(100, 0.5));
+      expect(scenePoint.dy, closeTo(75, 0.5));
+    });
+
+    testWidgets('a double tap on a pressable surface presses it twice and '
+        'leaves the scale', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _themedHost(
+          StratumWebZoom(
+            child: StratumInkWell(
+              onTap: () => count++,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumInkWell)));
+
+      expect(count, 2);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a double tap on a gesture detector tap target leaves the '
+        'scale', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _host(
+          StratumWebZoom(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => count++,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(count, 2);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a double tap on a double-tap target runs it once and leaves '
+        'the scale', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _host(
+          StratumWebZoom(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: () => count++,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(count, 1);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a double tap on a text field focuses it and leaves the '
+        'scale', (tester) async {
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Center(
+              child: SizedBox(
+                width: 400,
+                height: 300,
+                child: StratumWebZoom(
+                  child: Center(
+                    child: SizedBox(
+                      width: 200,
+                      child: TextField(focusNode: field),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(TextField)));
+
+      expect(field.hasFocus, isTrue);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a double tap over a scrolling list zooms in', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumWebZoom(
+            child: ListView.builder(
+              itemExtent: 50,
+              itemCount: 100,
+              itemBuilder: (_, index) => Text('$index'),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    testWidgets('a second double tap returns to the minimum', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+      await _doubleTap(tester, origin + const Offset(100, 75));
+      expect(_scale(tester), closeTo(2, 0.01));
+      await _doubleTap(tester, origin + const Offset(100, 75));
+
+      expect(_scale(tester), closeTo(1, 0.01));
+      final translation = _transform(tester).getTranslation();
+      expect(translation.x, closeTo(0, 0.5));
+      expect(translation.y, closeTo(0, 0.5));
+    });
+
+    testWidgets('after a pinch, a double tap returns to the minimum', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      await _pinch(tester, 2);
+      expect(_scale(tester), greaterThan(1.5));
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(1, 0.01));
+    });
+
+    testWidgets('zoomed in over a list, a double tap returns to the '
+        'minimum', (tester) async {
+      final list = ScrollController();
+      addTearDown(list.dispose);
+      await tester.pumpWidget(
+        _host(
+          StratumWebZoom(
+            child: ListView.builder(
+              controller: list,
+              itemExtent: 50,
+              itemCount: 100,
+              itemBuilder: (_, index) => Text('$index'),
+            ),
+          ),
+        ),
+      );
+      await _pinch(tester, 2);
+      expect(_scale(tester), greaterThan(1.2));
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(1, 0.01));
+      expect(list.offset, 0);
+    });
+
+    testWidgets('with equal limits a double tap leaves the scale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumWebZoom(
+            minScale: 1,
+            maxScale: 1,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+
+      await _startDoubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a double tap eases to its scale over the default '
+        'motion', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+
+      await _startDoubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(_scale(tester), inExclusiveRange(1, 2));
+
+      await tester.pumpAndSettle();
+      expect(_scale(tester), 2.0);
+    });
+
+    testWidgets('reduced motion: a double tap jumps to its scale at once, '
+        'about the tapped point', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand()), reduced: true),
+      );
+      const tapped = Offset(100, 75);
+
+      await _startDoubleTap(
+        tester,
+        tester.getTopLeft(find.byType(StratumWebZoom)) + tapped,
+      );
+      await tester.pump();
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_scale(tester), 2.0);
+      expect(_scenePoint(tester, tapped), offsetMoreOrLessEquals(tapped));
+    });
+
+    testWidgets('reduced motion: under the platform setting a double tap '
+        'jumps at once, about the tapped point', (tester) async {
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      const tapped = Offset(100, 75);
+
+      await _startDoubleTap(
+        tester,
+        tester.getTopLeft(find.byType(StratumWebZoom)) + tapped,
+      );
+      await tester.pump();
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_scale(tester), 2.0);
+      expect(_scenePoint(tester, tapped), offsetMoreOrLessEquals(tapped));
+    });
+
+    testWidgets('a pinch mid double-tap ease shows its own scale, not the '
+        'stale eased one', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      await _startDoubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(tester.hasRunningAnimations, isTrue);
+      final start = _scale(tester);
+
+      final center = tester.getCenter(find.byType(StratumWebZoom));
+      const half = 40.0;
+      final a = await tester.startGesture(
+        center - const Offset(half, 0),
+        pointer: 1,
+      );
+      final b = await tester.startGesture(
+        center + const Offset(half, 0),
+        pointer: 2,
+      );
+      await tester.pump();
+      await a.moveTo(center - const Offset(half * 1.2, 0));
+      await b.moveTo(center + const Offset(half * 1.2, 0));
+      await tester.pump();
+
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(_scale(tester), closeTo(clampDouble(start * 1.2, 1, 2.5), 0.01));
+
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a double tap mid-ease continues from the scale '
+        'shown', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      await _pinch(tester, 2);
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(maxScale: 1.5, child: SizedBox.expand())),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 60));
+      final shown = _scale(tester);
+      expect(shown, inExclusiveRange(1.55, 1.95));
+      final at = tester.getCenter(find.byType(StratumWebZoom));
+
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(_scale(tester), lessThanOrEqualTo(shown));
+      expect(_scale(tester), greaterThan(shown - 0.05));
+
+      await tester.pumpAndSettle();
+      expect(_scale(tester), 1.0);
+    });
+
+    for (final (maxScale, settled) in [(3.0, 2.0), (1.5, 1.5)]) {
+      testWidgets('a maximum of $maxScale mid double-tap ease lets it run on '
+          'to $settled', (tester) async {
+        Widget zoom(double maxScale) => _host(
+          StratumWebZoom(maxScale: maxScale, child: const SizedBox.expand()),
+        );
+        await tester.pumpWidget(zoom(2.5));
+        await _startDoubleTap(
+          tester,
+          tester.getCenter(find.byType(StratumWebZoom)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 30));
+
+        await tester.pumpWidget(zoom(maxScale));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.hasRunningAnimations, isTrue);
+
+        await tester.pumpAndSettle();
+        expect(_scale(tester), closeTo(settled, 1e-9));
+      });
+    }
+
+    testWidgets('a double tap mid double-tap ease returns to the '
+        'minimum', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final at = tester.getCenter(find.byType(StratumWebZoom));
+      await _startDoubleTap(tester, at);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(_scale(tester), inExclusiveRange(1, 2));
+
+      await _doubleTap(tester, at);
+
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a dispose mid double-tap ease leaves no ticker and no '
+        'exception', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      await _startDoubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a raised minimum zooms out to that minimum about the tapped '
+        'point', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumWebZoom(
+            minScale: 1.2,
+            maxScale: 3,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+      const tapped = Offset(100, 75);
+
+      await _doubleTap(tester, origin + tapped);
+      expect(_scale(tester), closeTo(2.4, 0.01));
+      await _doubleTap(tester, origin + tapped);
+
+      expect(_scale(tester), closeTo(1.2, 0.01));
+      final scenePoint = MatrixUtils.transformPoint(
+        Matrix4.inverted(_transform(tester)),
+        tapped,
+      );
+      expect(scenePoint.dx, closeTo(100, 0.5));
+      expect(scenePoint.dy, closeTo(75, 0.5));
+    });
+
+    for (final isButtonFirst in [true, false]) {
+      final order = isButtonFirst ? 'the button first' : 'the free space first';
+      testWidgets('a double tap split across a button and free space leaves '
+          'the scale, $order', (tester) async {
+        var count = 0;
+        await tester.pumpWidget(
+          _themedHost(
+            StratumWebZoom(
+              child: Center(
+                child: StratumInkWell(
+                  onTap: () => count++,
+                  child: const SizedBox.square(dimension: 40),
+                ),
+              ),
+            ),
+          ),
+        );
+        final button = tester.getCenter(find.byType(StratumInkWell));
+        final beside = button + const Offset(30, 0);
+
+        await tester.tapAt(isButtonFirst ? button : beside);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tapAt(isButtonFirst ? beside : button);
+        await tester.pumpAndSettle();
+
+        expect(count, 1);
+        expect(_scale(tester), 1.0);
+      });
+    }
+
+    testWidgets('a double tap on free space inside a scrolling page zooms '
+        'in', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          ListView(
+            children: const [
+              SizedBox(
+                height: 300,
+                child: StratumWebZoom(child: SizedBox.expand()),
+              ),
+              SizedBox(height: 300),
+            ],
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+      await _doubleTap(tester, origin + const Offset(100, 75));
+
+      expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    testWidgets('over a gesture detector with no touch callback a double tap '
+        'zooms in and a pan starts past the touch slop', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumWebZoom(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onSecondaryTap: () {},
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      final center = tester.getCenter(find.byType(StratumWebZoom));
+      await _doubleTap(tester, center);
+      expect(_scale(tester), closeTo(2, 0.01));
+      final before = _transform(tester).getTranslation();
+
+      const step = 10.0;
+      final finger = await tester.startGesture(center);
+      for (var moves = 0; moves < 5; moves++) {
+        await finger.moveBy(const Offset(-step, 0));
+        await tester.pump();
+      }
+
+      // The moves up to the first one past the touch slop never pan.
+      final lost = (kTouchSlop / step).ceil() * step;
+      final moved = _transform(tester).getTranslation() - before;
+      expect(moved.x, closeTo(-(5 * step - lost), 0.5));
+      await finger.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a tap on free space still reaches a tap handler around the '
+        'zoom', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _host(
+          GestureDetector(
+            onTap: () => count++,
+            child: const StratumWebZoom(child: SizedBox.expand()),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(StratumWebZoom));
+      await tester.pumpAndSettle();
+
+      expect(count, 1);
+    });
+
+    testWidgets('a double tap on free space under a tap handler around the '
+        'zoom zooms in', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          GestureDetector(
+            onTap: () {},
+            child: const StratumWebZoom(child: SizedBox.expand()),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    testWidgets('a double tap on free space under a selection area around the '
+        'zoom zooms in', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SelectionArea(
+            child: Center(
+              child: SizedBox(
+                width: 400,
+                height: 300,
+                child: StratumWebZoom(child: SizedBox.expand()),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    for (final isCupertino in [false, true]) {
+      final name = isCupertino ? 'Cupertino slider' : 'slider';
+      testWidgets('a double tap on the thumb of a $name in the child leaves '
+          'the scale', (tester) async {
+        void onChanged(double _) {}
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: Center(
+                child: SizedBox(
+                  width: 400,
+                  height: 300,
+                  child: StratumWebZoom(
+                    child: Center(
+                      child: SizedBox(
+                        width: 300,
+                        child: isCupertino
+                            ? CupertinoSlider(value: 0.5, onChanged: onChanged)
+                            : Slider(value: 0.5, onChanged: onChanged),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await _doubleTap(
+          tester,
+          tester.getCenter(find.byType(isCupertino ? CupertinoSlider : Slider)),
+        );
+
+        expect(_scale(tester), 1.0);
+      });
+    }
+
+    testWidgets('a double tap on a web zoom nested in another zooms only the '
+        'inner one', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumWebZoom(
+            child: Center(
+              child: SizedBox(
+                width: 200,
+                height: 150,
+                child: StratumWebZoom(child: SizedBox.expand()),
+              ),
+            ),
+          ),
+        ),
+      );
+      double scaleOf(int viewer) => tester
+          .widget<Transform>(
+            find
+                .descendant(
+                  of: _viewer.at(viewer),
+                  matching: find.byType(Transform),
+                )
+                .first,
+          )
+          .transform
+          .getMaxScaleOnAxis();
+
+      await _doubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom).last),
+      );
+
+      expect(scaleOf(0), 1.0);
+      expect(scaleOf(1), closeTo(2, 0.01));
+    });
+
+    testWidgets('a single tap reaches a pressable surface with no added '
+        'delay', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _themedHost(
+          StratumWebZoom(
+            child: StratumInkWell(
+              onTap: () => count++,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(StratumInkWell));
+      await tester.pump();
+
+      expect(count, 1);
+    });
+
+    testWidgets('a mouse double click leaves the scale and reaches the child '
+        'twice', (tester) async {
+      var count = 0;
+      await tester.pumpWidget(
+        _themedHost(
+          StratumWebZoom(
+            child: StratumInkWell(
+              onTap: () => count++,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      final center = tester.getCenter(find.byType(StratumWebZoom));
+
+      await _doubleTap(tester, center, kind: PointerDeviceKind.mouse);
+      expect(count, 2);
+      expect(_scale(tester), 1.0);
+
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      await _doubleTap(tester, center, kind: PointerDeviceKind.mouse);
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a stylus double tap on free space zooms in', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+
+      await _doubleTap(
+        tester,
+        tester.getCenter(find.byType(StratumWebZoom)),
+        kind: PointerDeviceKind.stylus,
+      );
+
+      expect(_scale(tester), closeTo(2, 0.01));
+    });
+
+    testWidgets('a maximum below twice the minimum zooms to the '
+        'maximum', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(maxScale: 1.5, child: SizedBox.expand())),
+      );
+
+      await _doubleTap(tester, tester.getCenter(find.byType(StratumWebZoom)));
+
+      expect(_scale(tester), closeTo(1.5, 0.01));
+    });
+
+    testWidgets('target size: a double tap near a corner of the zoom zooms '
+        'in', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+      await _doubleTap(tester, origin + const Offset(4, 4));
+
+      final translation = _transform(tester).getTranslation();
+      expect(_scale(tester), closeTo(2, 0.01));
+      expect(translation.x, inInclusiveRange(-400.0, 0.0));
+      expect(translation.y, inInclusiveRange(-300.0, 0.0));
+    });
+
+    testWidgets('a second finger between the taps cancels the double '
+        'tap', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final at = tester.getCenter(find.byType(StratumWebZoom));
+
+      await tester.tapAt(at, pointer: 1);
+      await tester.pump(const Duration(milliseconds: 40));
+      final a = await tester.startGesture(at, pointer: 2);
+      final b = await tester.startGesture(at + const Offset(20, 0), pointer: 3);
+      await tester.pump(const Duration(milliseconds: 20));
+      await a.up();
+      await b.up();
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tapAt(at, pointer: 4);
+      await tester.pumpAndSettle();
+
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('a drag then a tap is no double tap', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final at = tester.getCenter(find.byType(StratumWebZoom));
+
+      final drag = await tester.startGesture(at);
+      await drag.moveBy(const Offset(kTouchSlop * 2, 0));
+      await drag.up();
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('two taps farther apart than the double-tap slop do not '
+        'zoom', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+      const first = Offset(100, 150);
+
+      await tester.tapAt(origin + first);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(origin + first + const Offset(kDoubleTapSlop + 10, 0));
+      await tester.pumpAndSettle();
+
+      expect(_scale(tester), 1.0);
+    });
+
+    testWidgets('two taps slower than the double-tap timeout do not '
+        'zoom', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumWebZoom(child: SizedBox.expand())),
+      );
+      final at = tester.getCenter(find.byType(StratumWebZoom));
+
+      await tester.tapAt(at);
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+
+      expect(_scale(tester), 1.0);
+    });
+  });
+
+  group('the browser keys', () {
+    for (final modifier in [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]) {
+      for (final key in [
+        LogicalKeyboardKey.equal,
+        LogicalKeyboardKey.minus,
+        LogicalKeyboardKey.digit0,
+      ]) {
+        testWidgets('keyboard and focus: ${modifier.keyLabel} + '
+            '${key.keyLabel} is left to the browser', (tester) async {
+          final node = FocusNode();
+          addTearDown(node.dispose);
+          await tester.pumpWidget(
+            _themedHost(
+              StratumWebZoom(
+                child: StratumInkWell(
+                  focusNode: node,
+                  onTap: () {},
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          );
+          node.requestFocus();
+          await tester.pump();
+
+          await tester.sendKeyDownEvent(modifier);
+          final handled = await tester.sendKeyEvent(key);
+          await tester.sendKeyUpEvent(modifier);
+          await tester.pumpAndSettle();
+
+          expect(handled, isFalse);
+          expect(_scale(tester), 1.0);
+        });
+      }
+    }
+
+    testWidgets('keyboard and focus: Tab goes straight to the child with no '
+        'stop of its own', (tester) async {
+      final first = FocusNode();
+      final second = FocusNode();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      await tester.pumpWidget(
+        _themedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: Focus(
+                autofocus: true,
+                child: StratumWebZoom(
+                  child: Column(
+                    children: [
+                      StratumInkWell(
+                        focusNode: first,
+                        onTap: () {},
+                        child: const SizedBox(width: 40, height: 40),
+                      ),
+                      StratumInkWell(
+                        focusNode: second,
+                        onTap: () {},
+                        child: const SizedBox(width: 40, height: 40),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(first.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(second.hasFocus, isTrue);
+    });
+
+    testWidgets('screen reader: the child reads unchanged under the '
+        'zoom', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final child = Semantics(label: 'map', child: const SizedBox.expand());
+        await tester.pumpWidget(_themedHost(child));
+        final bare = tester.getSemantics(find.bySemanticsLabel('map'));
+        expect(bare, matchesSemantics(label: 'map'));
+
+        await tester.pumpWidget(_themedHost(StratumWebZoom(child: child)));
+
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('map')),
+          matchesSemantics(label: 'map'),
+        );
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    testWidgets('it draws no control of its own', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          _themedHost(const StratumWebZoom(child: SizedBox.expand())),
+        );
+        final zoom = find.byType(StratumWebZoom);
+
+        expect(
+          find.descendant(of: zoom, matching: find.byType(StratumInkWell)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: zoom,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Focus && widget.canRequestFocus,
+            ),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: zoom,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.button == true,
+            ),
+          ),
+          findsNothing,
+        );
+      } finally {
+        handle.dispose();
+      }
     });
   });
 }

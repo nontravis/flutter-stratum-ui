@@ -26,13 +26,15 @@ const _docs = CatalogDocs(
   figma: null,
   usage: _$usage,
   dos: [
-    'Wrap the whole page of a web app that people should pinch to zoom.',
+    'Wrap the whole page of a web app that people should pinch or double '
+        'tap to zoom.',
     'Set maxScale to at least minScale; the constructor asserts it.',
   ],
   donts: [
     'Expect zoom on Android, iOS, macOS, Windows, or Linux; the widget '
         'builds the child alone there.',
-    'Nest it in another zoom or pan area.',
+    'Nest it in another zoom or pan area; a pinch there cannot tell which '
+        'one to zoom.',
   ],
   accessibility: [
     'It adds no semantics; the child keeps its own.',
@@ -102,10 +104,29 @@ final $Variants = _Story(
   setup: (_, _, _) => _variantsGrid(),
 );
 
+/// The pinch needs two fingers, so a double tap offers the same zoom.
+const _pinchAlternative = GestureAlternative(
+  gesture: SampleText(th: 'ถ่างสองนิ้ว', en: 'Pinch'),
+  alternative: SampleText(
+    th: 'แตะสองครั้งบนจุดที่ไม่มีองค์ประกอบรับการแตะ เพื่อซูมเข้า และแตะสองครั้งอีกครั้งเพื่อซูมออก',
+    en: 'double tap a spot no child takes to zoom in, and again to zoom out',
+  ),
+);
+
+/// The browser owns the zoom keys; the widget handles none of them.
+const _browserZoomAlternative = GestureAlternative(
+  gesture: SampleText(th: 'ซูมของเบราว์เซอร์', en: 'Browser zoom'),
+  alternative: SampleText(
+    th: 'กด Ctrl/Cmd + = / − / 0',
+    en: 'press Ctrl/Cmd + = / − / 0',
+  ),
+);
+
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: (context) =>
         const StratumWebZoom(child: StratumSlot(name: _slotName)),
+    gestureAlternatives: const [_pinchAlternative, _browserZoomAlternative],
   ),
   args: _fixedKnobs(),
   builder: _frameChild,

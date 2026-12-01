@@ -117,4 +117,18 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
   });
+
+  testWidgets('the Web zoom Keyboard and focus scenario lists the double tap '
+      'and the browser keys', (tester) async {
+    await openAccessibilityScenario<StratumWebZoom>(
+      tester,
+      StratumWebZoomComponent,
+      StoryNames.keyboardAndFocus,
+    );
+
+    expect(find.textContaining('Pinch: '), findsOneWidget);
+    expect(find.textContaining('double tap'), findsOneWidget);
+    expect(find.textContaining('Browser zoom: '), findsOneWidget);
+    expect(find.textContaining('Ctrl/Cmd'), findsOneWidget);
+  });
 }
