@@ -1011,15 +1011,6 @@ void main() {
         );
       });
     }
-
-    testWidgets('passes its assert when the screen reader skips it', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(StratumCircleAvatar(excludeSemantics: true, onPressed: noop)),
-      );
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('picture states', () {

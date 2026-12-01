@@ -650,12 +650,12 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
   character, or a debug build asserts.
 - **`badgeCount`** — above zero, a red counter at the top end from `large` up (`99+` past 99), a red dot below;
   null, zero, or a negative count shows nothing. **`badgeLabel`** — words read in place of the built-in "N new".
-- **`excludeSemantics`** — `true` hides the avatar from the screen reader, for a name already shown beside it; a
-  pressable avatar then still takes taps but leaves no node and no Tab stop, and a disabled one leaves no disabled
-  node.
+- **`excludeSemantics`** — `true` hides the avatar from the screen reader, for a name already shown beside it; it
+  leaves no node, and a disabled one leaves no disabled node. A pressable avatar (`onPressed` set) cannot be hidden: a
+  debug build asserts on that pair, so put the press on the control beside the name.
 - **`onPressed`** — makes the avatar pressable: a hover and a press overlay in its look (fading on the theme's `fast`
   level, jumping under reduced motion), a focus ring in the box's shape (outside the status ring when one is set), one
-  Tab stop, and Enter or Space to press. It needs a `name` with a non-blank character, or `excludeSemantics`, or a
+  Tab stop, and Enter or Space to press. It needs a `name` with a non-blank character and no `excludeSemantics`, or a
   debug build asserts. The tap area is exactly the box at every size and on every platform, never grown toward the
   44, 48, or 24 px tap-target minimums; keep pressable avatars apart, or give a whole row one tap target. Null takes
   no tap, hover, press, or focus.

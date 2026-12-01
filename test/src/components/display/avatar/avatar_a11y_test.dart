@@ -288,34 +288,6 @@ void main() {
       }
     }
 
-    testWidgets('screen reader: with excludeSemantics a pressable avatar '
-        'leaves no node and still takes a tap', (tester) async {
-      final handle = tester.ensureSemantics();
-      for (final (shape, avatar) in _shapes) {
-        var presses = 0;
-        await tester.pumpWidget(
-          themedHost(
-            avatar(
-              statusDotColor: ColorEnum.green,
-              statusLabel: 'online',
-              badgeCount: 6,
-              excludeSemantics: true,
-              onPressed: () => presses++,
-            ),
-          ),
-        );
-        expect(
-          tester.semantics.simulatedAccessibilityTraversal(),
-          isEmpty,
-          reason: shape,
-        );
-        await tester.tap(_box);
-        await tester.pump();
-        expect(presses, 1, reason: shape);
-      }
-      handle.dispose();
-    });
-
     testWidgets('contrast and labels: a pressable avatar is a labeled tap '
         'target', (tester) async {
       final handle = tester.ensureSemantics();
@@ -359,43 +331,24 @@ void main() {
       expect(_focusIsIn<StratumSquaredAvatar>(), isTrue);
     });
 
-    testWidgets('keyboard and focus: Tab skips a pressable avatar the screen '
-        'reader skips, and a tap still runs onPressed', (tester) async {
-      var presses = 0;
-      await tester.pumpWidget(
-        _keyboardHost(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              _circle(excludeSemantics: true, onPressed: () => presses++),
-              _squared(excludeSemantics: true, onPressed: () => presses++),
-              _circle(name: 'Next', onPressed: _noop),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      final focused = FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<StratumCircleAvatar>();
-      expect(focused?.name, 'Next');
-      expect(_focusIsIn<StratumSquaredAvatar>(), isFalse);
-
-      for (final avatar in [StratumCircleAvatar, StratumSquaredAvatar]) {
-        await tester.tap(
-          find
-              .descendant(
-                of: find.byType(avatar).first,
-                matching: find.byType(ContainerLayout),
-              )
-              .first,
+    testWidgets('keyboard and focus: a pressable avatar the screen reader '
+        'skips fails its assert, so no Tab stop is silent or missing', (
+      tester,
+    ) async {
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(avatar(excludeSemantics: true, onPressed: _noop)),
         );
-        await tester.pump();
+        expect(
+          tester.takeException(),
+          isA<AssertionError>().having(
+            (error) => '${error.message}',
+            'message',
+            contains('control beside the name'),
+          ),
+          reason: shape,
+        );
       }
-      expect(presses, 2);
     });
 
     testWidgets('pointer and drag: a press completes on a tap alone, and a '
@@ -513,28 +466,19 @@ void main() {
         'leaves no node and no disabled state', (tester) async {
       final handle = tester.ensureSemantics();
       for (final (shape, avatar) in _shapes) {
-        for (final pressable in [false, true]) {
-          await tester.pumpWidget(
-            themedHost(
-              avatar(
-                excludeSemantics: true,
-                disabled: true,
-                onPressed: pressable ? _noop : null,
-              ),
-            ),
-          );
-          final reason = '$shape ${pressable ? 'pressable' : 'plain'}';
-          expect(
-            tester.semantics.simulatedAccessibilityTraversal(),
-            isEmpty,
-            reason: reason,
-          );
-          expect(
-            tester.getSemantics(_subject),
-            isSemantics(hasEnabledState: false),
-            reason: reason,
-          );
-        }
+        await tester.pumpWidget(
+          themedHost(avatar(excludeSemantics: true, disabled: true)),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          isEmpty,
+          reason: shape,
+        );
+        expect(
+          tester.getSemantics(_subject),
+          isSemantics(hasEnabledState: false),
+          reason: shape,
+        );
       }
       handle.dispose();
     });

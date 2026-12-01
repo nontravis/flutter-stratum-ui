@@ -95,10 +95,13 @@ class StratumSquaredAvatar extends StratumStatelessWidget {
   final String? badgeLabel;
 
   /// Whether a screen reader skips the avatar, for a name already beside it.
+  ///
+  /// A debug build asserts when [onPressed] is also set: put the press on the
+  /// control beside the name.
   final bool excludeSemantics;
 
   /// Runs on a tap; null takes no tap, hover, press, or focus. Needs a [name]
-  /// with a non-blank character unless [excludeSemantics] is set.
+  /// with a non-blank character, and no [excludeSemantics].
   final VoidCallback? onPressed;
 
   /// The avatar's own look over the theme's, after the app-wide default: `box`

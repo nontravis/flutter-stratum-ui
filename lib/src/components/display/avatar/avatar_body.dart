@@ -83,12 +83,15 @@ class AvatarBody extends StatelessWidget {
       'color alone never carries the status.',
     );
     assert(
-      onPressed == null ||
-          excludeSemantics ||
-          (name?.trim().isNotEmpty ?? false),
+      onPressed == null || !excludeSemantics,
+      'A pressable avatar cannot set excludeSemantics: the screen reader '
+      'would skip it, leaving a silent Tab stop or none for keyboard users. '
+      'Put the press on the control beside the name.',
+    );
+    assert(
+      onPressed == null || (name?.trim().isNotEmpty ?? false),
       'A pressable avatar needs a name, which its button reads; initials '
-      'alone never name it. Set excludeSemantics when the name sits beside '
-      'it.',
+      'alone never name it.',
     );
     final theme = StratumTheme.of(context);
     final ladder = theme.component.avatar;
@@ -266,14 +269,9 @@ class AvatarBody extends StatelessWidget {
         tapTargetSize: TapTargetSize.shrinkWrap,
         // The avatar paints the overlay its own look calls for.
         disabledPressAnimation: true,
-        // A stop the screen reader skips would land Tab on silence.
-        canRequestFocus: !excludeSemantics,
-        excludeFromSemantics: excludeSemantics,
         customStyle: _focusPastStatusRing(context, theme),
       ),
-      semantics: excludeSemantics || label.isEmpty
-          ? null
-          : SemanticsProperties(label: label),
+      semantics: label.isEmpty ? null : SemanticsProperties(label: label),
       builder: (context, interaction) => ContainerLayout(
         style: WidgetStyle(
           foregroundColor: _overlay(

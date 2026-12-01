@@ -204,6 +204,19 @@ void _pageTests<T extends Widget>({
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Playground with excludeSemantics and onPressed both set '
+      'builds a pressable avatar the screen reader reads', (tester) async {
+    await openStory<T>(
+      tester,
+      '$path/${StoryNames.playground}',
+      knobs: {'excludeSemantics': 'true', 'onPressed': 'Report'},
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(_isHidden(tester.widget<T>(find.byType(T))), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground state knob forces the hovered and '
       'pressed look', (tester) async {
     for (final state in [FullWidgetState.hovered, FullWidgetState.pressed]) {
@@ -218,6 +231,12 @@ void _pageTests<T extends Widget>({
     }
   });
 }
+
+bool _isHidden(Widget avatar) => switch (avatar) {
+  StratumCircleAvatar(:final excludeSemantics) => excludeSemantics,
+  StratumSquaredAvatar(:final excludeSemantics) => excludeSemantics,
+  _ => throw ArgumentError('Not an avatar: $avatar'),
+};
 
 FullWidgetState _stateOf(Widget avatar) => switch (avatar) {
   StratumCircleAvatar(:final state) => state,

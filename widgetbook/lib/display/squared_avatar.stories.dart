@@ -34,8 +34,8 @@ StratumSquaredAvatar(
         'takes the circle avatar.',
     'Give a status ring or dot its `statusLabel`, such as `online`, so the '
         'status never rests on color alone.',
-    'Set `excludeSemantics` when the name already sits beside the avatar, '
-        'so a screen reader reads it once.',
+    'Set `excludeSemantics` on a plain avatar when the name already sits '
+        'beside it, so a screen reader reads it once.',
     'Keep pressable avatars apart, or give the row one tap target instead: '
         'the tap area is exactly the box and never grows.',
   ],
@@ -43,6 +43,8 @@ StratumSquaredAvatar(
     'Show a photo that is content, such as a picture in a post; the image '
         'takes those.',
     'Show a count with no avatar; the counter takes that.',
+    'Set `excludeSemantics` with `onPressed`: a debug build asserts, so put '
+        'the press on the control beside the name.',
     'Wrap an avatar in your own tap handler; `onPressed` brings the overlay, '
         'the focus ring, and the button role.',
   ],
@@ -245,24 +247,28 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
-  builder: (context, args) => StratumSquaredAvatar(
-    name: args.name.build(context),
-    initials: args.initials.build(context),
-    image: args.image.build(context),
-    style: args.style,
-    color: args.color,
-    size: args.size,
-    statusRingColor: args.statusRingColor,
-    statusDotColor: args.statusDotColor,
-    statusLabel: args.statusLabel.build(context),
-    badgeCount: args.badgeCount,
-    badgeLabel: args.badgeLabel.build(context),
-    excludeSemantics: args.excludeSemantics,
-    state: args.state,
-    disabled: args.disabled,
-    onPressed: args.onPressed.build(context),
-    customStyle: args.customStyle.build(context),
-  ),
+  builder: (context, args) {
+    final onPressed = args.onPressed.build(context);
+    // A pressable avatar cannot be hidden from the screen reader.
+    return StratumSquaredAvatar(
+      name: args.name.build(context),
+      initials: args.initials.build(context),
+      image: args.image.build(context),
+      style: args.style,
+      color: args.color,
+      size: args.size,
+      statusRingColor: args.statusRingColor,
+      statusDotColor: args.statusDotColor,
+      statusLabel: args.statusLabel.build(context),
+      badgeCount: args.badgeCount,
+      badgeLabel: args.badgeLabel.build(context),
+      excludeSemantics: args.excludeSemantics && onPressed == null,
+      state: args.state,
+      disabled: args.disabled,
+      onPressed: onPressed,
+      customStyle: args.customStyle.build(context),
+    );
+  },
 );
 
 final $Variants = _Story(
