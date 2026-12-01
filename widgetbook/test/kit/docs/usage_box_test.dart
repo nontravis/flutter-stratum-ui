@@ -158,6 +158,24 @@ Future<void> _openUsage(
   expect(find.byType(UsageBox), findsOneWidget);
 }
 
+/// The contrast of the [text] button's label in [state] against [surface] with
+/// the button's overlay for that state blended in.
+double _labelContrast(
+  WidgetTester tester,
+  String text,
+  WidgetState state,
+  Color surface,
+) {
+  final style = tester
+      .widget<TextButton>(find.widgetWithText(TextButton, text))
+      .style!;
+  final overlay = style.overlayColor!.resolve({state})!;
+  return contrastRatio(
+    style.foregroundColor!.resolve({state})!,
+    Color.alphaBlend(overlay, surface),
+  );
+}
+
 ShowUsage _show({String code = 'Stub()', bool fill = false}) =>
     ShowUsage(code: code, build: (_) => const _Stub(), fill: fill);
 
@@ -548,6 +566,47 @@ void main() {
         greaterThanOrEqualTo(docsMinContrast),
       );
     });
+  }
+
+  for (final state in [
+    WidgetState.hovered,
+    WidgetState.focused,
+    WidgetState.pressed,
+  ]) {
+    testWidgets('the Copy label reads at 4.5:1 or more on the code surface '
+        'while ${state.name}', (tester) async {
+      await _openUsage(tester, _show());
+
+      final surface = docsPaneLook(tester.element(find.byType(DartCodeView)))
+          .codeSurface;
+      expect(
+        _labelContrast(tester, 'Copy', state, surface),
+        greaterThanOrEqualTo(docsMinContrast),
+      );
+    });
+
+    for (final theme in ['default · Light', 'default · Dark']) {
+      testWidgets('the Run label reads at 4.5:1 or more on the stage while '
+          '${state.name} in the $theme theme', (tester) async {
+        await _openUsage(
+          tester,
+          RunUsage(code: 'show()', run: (_) {}),
+          theme: theme,
+        );
+
+        final set = await loadDefaultThemeSet();
+        final surface = set
+            .pick(dark: theme.endsWith('Dark'), highContrast: false)
+            .color
+            .background
+            .defaults
+            .normal;
+        expect(
+          _labelContrast(tester, 'Run', state, surface),
+          greaterThanOrEqualTo(docsMinContrast),
+        );
+      });
+    }
   }
 
   for (final (language, run, copy) in [

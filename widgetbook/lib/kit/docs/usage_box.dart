@@ -126,6 +126,27 @@ class UsagePreview extends StatelessWidget {
   }
 }
 
+/// The strongest alpha a text button's hovered, focused, or pressed overlay
+/// paints over its surface.
+const _stateOverlayAlpha = 0.1;
+
+const _midLuminance = 0.5;
+
+/// [color] on [surface], moved to read at 4.5:1 or more in every button state.
+///
+/// A state overlay tints the surface toward the label's own color, which
+/// lowers the contrast; the label is therefore checked against the surface
+/// tinted the furthest toward black or white that the overlay can reach.
+Color _readableInEveryState(Color color, Color surface) {
+  final extreme = surface.computeLuminance() > _midLuminance
+      ? const Color(0xFF000000)
+      : const Color(0xFFFFFFFF);
+  return readableOn(
+    color,
+    Color.alphaBlend(extreme.withValues(alpha: _stateOverlayAlpha), surface),
+  );
+}
+
 /// The first page of a preview's navigator: a page that shows [child] and
 /// asks for no keyboard focus when it mounts.
 class _StagePage extends Page<void> {
@@ -162,9 +183,9 @@ class _RunButton extends StatelessWidget {
     final button = Builder(
       builder: (context) => TextButton(
         // The theme's primary can fall under 4.5:1 on the stage background,
-        // so the label takes the nearest shade of it that reads.
+        // so the label takes the nearest shade of it that reads in every state.
         style: TextButton.styleFrom(
-          foregroundColor: readableOn(
+          foregroundColor: _readableInEveryState(
             Theme.of(context).colorScheme.primary,
             context.theme.color.background.defaults.normal,
           ),
@@ -252,7 +273,10 @@ class _CodeBoxState extends State<_CodeBox> {
             // The pane's own look: `TextButton` reads `material_ui`'s theme,
             // which the docs pane never sets, and draws its fallback colors.
             style: TextButton.styleFrom(
-              foregroundColor: readableOn(look.accent, look.codeSurface),
+              foregroundColor: _readableInEveryState(
+                look.accent,
+                look.codeSurface,
+              ),
             ),
             onPressed: _copy,
             child: Semantics(
