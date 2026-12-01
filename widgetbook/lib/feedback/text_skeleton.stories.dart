@@ -24,6 +24,14 @@ StratumTextSkeleton(
   fontSize: FontSize.s16,
   length: StratumTextSkeletonLength.threeFifths,
   align: StratumTextSkeletonAlign.end,
+)
+
+// Several lines, the last one shorter, or each line picked by seed.
+StratumTextSkeleton(
+  fontSize: FontSize.s16,
+  lines: 3,
+  length: StratumTextSkeletonLength.random,
+  seed: 7,
 )''',
   dos: [
     'Match the number and length of lines to the real copy, with the last '
@@ -39,8 +47,8 @@ StratumTextSkeleton(
   accessibility: [
     'The bar stays out of the semantics tree; mark the region busy from the '
         'skeleton mode or from the app.',
-    'The bar grows with the font size and the text scale, and stays one line '
-        'tall.',
+    'Each bar grows with the font size and the text scale, and stays one line '
+        'tall; each line is one row tall.',
     'The start and end alignments mirror in right-to-left text.',
     'The shimmer stops on the base color when motion is reduced.',
   ],
@@ -59,6 +67,8 @@ final componentMeta = ComponentMeta(
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 TextSkeletonKnobsArgs _knobs() => TextSkeletonKnobsArgs(
+  lines: textSkeletonLinesKnob(),
+  seed: textSkeletonSeedKnob(),
   shimmerDuration: shimmerDurationKnob(),
   shimmerBand: shimmerBandKnob(),
 );
@@ -73,25 +83,13 @@ StratumTextSkeleton _frameChild(
   TextSkeletonKnobsArgs args,
 ) => const StratumTextSkeleton();
 
-/// A paragraph of bars, the last one shorter.
+/// A paragraph of three lines, each picked by seed.
 Widget _paragraph(BuildContext context) => const SizedBox(
   width: 240,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      StratumTextSkeleton(
-        fontSize: FontSize.s16,
-        length: StratumTextSkeletonLength.full,
-      ),
-      StratumTextSkeleton(
-        fontSize: FontSize.s16,
-        length: StratumTextSkeletonLength.full,
-      ),
-      StratumTextSkeleton(
-        fontSize: FontSize.s16,
-        length: StratumTextSkeletonLength.threeFifths,
-      ),
-    ],
+  child: StratumTextSkeleton(
+    fontSize: FontSize.s16,
+    lines: 3,
+    length: StratumTextSkeletonLength.random,
   ),
 );
 
@@ -99,7 +97,7 @@ Widget _paragraph(BuildContext context) => const SizedBox(
 const _variantWidth = 240.0;
 
 /// Every font size of the Figma set at each length, on the start side, then
-/// each alignment at half the width.
+/// each alignment at half the width, then four lines at three lengths.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final size in FontSize.values)
@@ -108,13 +106,14 @@ Widget _variantsGrid() => VariantsGrid(
           title: size.name,
           cells: [
             for (final length in StratumTextSkeletonLength.values)
-              VariantCell(
-                caption: length.name,
-                child: SizedBox(
-                  width: _variantWidth,
-                  child: StratumTextSkeleton(fontSize: size, length: length),
+              if (length != StratumTextSkeletonLength.random)
+                VariantCell(
+                  caption: length.name,
+                  child: SizedBox(
+                    width: _variantWidth,
+                    child: StratumTextSkeleton(fontSize: size, length: length),
+                  ),
                 ),
-              ),
           ],
         ),
     VariantSection(
@@ -133,6 +132,26 @@ Widget _variantsGrid() => VariantsGrid(
           ),
       ],
     ),
+    VariantSection(
+      title: 'Lines',
+      cells: [
+        for (final (length, seed) in [
+          (StratumTextSkeletonLength.full, 0),
+          (StratumTextSkeletonLength.threeFifths, 0),
+          (StratumTextSkeletonLength.random, 0),
+          (StratumTextSkeletonLength.random, 2),
+        ])
+          VariantCell(
+            caption: length == StratumTextSkeletonLength.random
+                ? '${length.name} seed $seed'
+                : length.name,
+            child: SizedBox(
+              width: _variantWidth,
+              child: StratumTextSkeleton(lines: 4, length: length, seed: seed),
+            ),
+          ),
+      ],
+    ),
   ],
 );
 
@@ -143,6 +162,8 @@ final $Playground = _Story(
     fontSize: args.fontSize,
     length: args.length,
     align: args.align,
+    lines: args.lines,
+    seed: args.seed,
   ),
   setup: (context, child, args) => PlaygroundFrame(
     child: skeletonStorySetup(

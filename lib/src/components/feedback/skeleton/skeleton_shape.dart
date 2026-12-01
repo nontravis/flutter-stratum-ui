@@ -66,12 +66,39 @@ PaintingEffect skeletonEffect(BuildContext context, {ThemeMode? themeMode}) {
   );
 }
 
+/// The one shimmer zone of a group of [SkeletonShape]s.
+///
+/// Inside an active [SkeletonModeScope] it returns [child], which that mode
+/// already paints; alone it sits [child] in a `Skeletonizer.zone` with
+/// [skeletonEffect], so every [SkeletonShape] below it is a bare bone of that
+/// one zone.
+///
+/// Private to the skeleton shapes, imported by path, never through the
+/// barrel.
+class SkeletonZone extends StatelessWidget {
+  const new({super.key, this.themeMode, required this.child});
+
+  /// The theme mode the shimmer colors read, or null for the app's.
+  final ThemeMode? themeMode;
+
+  /// The shapes the zone paints.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (SkeletonModeScope.isActive(context)) return child;
+    return Skeletonizer.zone(
+      effect: skeletonEffect(context, themeMode: themeMode),
+      child: SkeletonModeScope(child: child),
+    );
+  }
+}
+
 /// One rounded skeleton bar, hidden from screen readers.
 ///
 /// Inside a [SkeletonModeScope] it is a bare `Bone` that the mode paints;
-/// alone it sits in its own `Skeletonizer.zone` with [skeletonEffect]. A null
-/// [width] or [height] fills the space the parent gives on that axis, so the
-/// parent must bound it.
+/// alone it sits in its own [SkeletonZone]. A null [width] or [height] fills
+/// the space the parent gives on that axis, so the parent must bound it.
 ///
 /// Private to the skeleton shapes, imported by path, never through the
 /// barrel.
@@ -100,21 +127,19 @@ class SkeletonShape extends StatelessWidget {
   Widget build(BuildContext context) {
     // The Align loosens a tight parent, which would otherwise override the
     // size, and shrinks to the shape when the parent is loose.
-    final bone = ExcludeSemantics(
-      child: Align(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: SizedBox(
-          width: width ?? double.infinity,
-          height: height ?? double.infinity,
-          child: Bone(uniRadius: radius),
+    return SkeletonZone(
+      themeMode: themeMode,
+      child: ExcludeSemantics(
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox(
+            width: width ?? double.infinity,
+            height: height ?? double.infinity,
+            child: Bone(uniRadius: radius),
+          ),
         ),
       ),
-    );
-    if (SkeletonModeScope.isActive(context)) return bone;
-    return Skeletonizer.zone(
-      effect: skeletonEffect(context, themeMode: themeMode),
-      child: bone,
     );
   }
 }

@@ -1,5 +1,5 @@
 /// How much of its parent's width a `StratumTextSkeleton` bar takes, in the
-/// steps the Figma set draws.
+/// steps the Figma set draws, or [random] to pick the steps by seed.
 enum StratumTextSkeletonLength {
   /// One fifth of the width.
   oneFifth(0.2),
@@ -17,10 +17,14 @@ enum StratumTextSkeletonLength {
   fourFifths(0.8),
 
   /// The full width.
-  full(1);
+  full(1),
+
+  /// No fixed share: each line takes a step picked from the widget's seed,
+  /// which reads like a paragraph over several lines.
+  random(null);
 
   new(this.share);
 
-  /// The share of the width, from 0 to 1.
-  final double share;
+  /// The share of the width, from 0 to 1; null for [random].
+  final double? share;
 }

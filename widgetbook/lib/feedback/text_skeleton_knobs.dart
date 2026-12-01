@@ -14,6 +14,8 @@ class TextSkeletonKnobs {
     this.fontSize = FontSize.s16,
     this.length = StratumTextSkeletonLength.threeFifths,
     this.align = StratumTextSkeletonAlign.start,
+    this.lines = 1,
+    this.seed = 0,
     this.shimmerDuration = defaultShimmerMilliseconds,
     this.shimmerBand = defaultShimmerBand,
   });
@@ -22,6 +24,8 @@ class TextSkeletonKnobs {
   final FontSize fontSize;
   final StratumTextSkeletonLength length;
   final StratumTextSkeletonAlign align;
+  final int lines;
+  final int seed;
   final int shimmerDuration;
   final double shimmerBand;
 }

@@ -191,3 +191,17 @@ NullableIntArg completedCountKnob() => NullableIntArg(
   name: 'completedCount',
   style: const SliderIntArgStyle(min: 0, max: 12, divisions: 12),
 );
+
+/// The `lines` knob of a text skeleton: a slider from 1 to 8.
+IntArg textSkeletonLinesKnob() => IntArg(
+  1,
+  name: 'lines',
+  style: const SliderIntArgStyle(min: 1, max: 8, divisions: 7),
+);
+
+/// The `seed` knob of a text skeleton: a slider from 0 to 99.
+IntArg textSkeletonSeedKnob() => IntArg(
+  0,
+  name: 'seed',
+  style: const SliderIntArgStyle(min: 0, max: 99, divisions: 99),
+);

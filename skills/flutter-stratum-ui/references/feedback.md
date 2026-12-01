@@ -515,19 +515,24 @@ list of rows takes `StratumListSkeleton`. Group several shapes on one screen und
   StratumTextSkeletonLength.threeFifths, align: StratumTextSkeletonAlign.end)` where a line of text will arrive. The bar
   is as tall as the font size at the text scale, inside a row of the theme's `text-skeleton.row-height` for that font size (16, 16, 24, 24, 28, 34, 48, 48, 72 px at
   10, 12, 14, 16, 18, 20, 24, 36, 56) at the same scale, so the layout does not jump when the copy arrives; `length` (`oneFifth`, `twoFifths`, `half`, `threeFifths`, `fourFifths`,
-  `full`, default `oneFifth`) is its share of the width the parent gives, and `align` (`start`, `center`, `end`,
+  `full`, default `oneFifth`; or `random`, which has no share) is its share of the width the parent gives, and `align` (`start`, `center`, `end`,
   default `start`) is its side, which mirrors in right-to-left text. The bar takes the theme's `radius.xs`. The width
-  must be bounded by the parent; a `Row` child needs an `Expanded`. `fontSize` (a `FontSize`, default `FontSize.s10`), `themeMode`, `length`, and `align`
-  are its parameters.
-- **Shimmer** — a bar shimmers at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` and back on its own `skeletonizer`
-  zone when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is reduced and while its
+  must be bounded by the parent; a `Row` child needs an `Expanded`. `lines` (default 1, at least 1) stacks that many
+  rows: every line but the last is `full` and the last takes `length`; with `length: random` each line takes a step picked
+  from `seed` (an `int`, default 0), a paragraph-like walk that gives the same widths for the same seed on every
+  platform. Each line is one row tall, so the widget is `lines` rows high. `fontSize` (a `FontSize`, default
+  `FontSize.s10`), `themeMode`, `length`, `align`, `lines`, and `seed` are its parameters.
+- **Shimmer** — a bar shimmers at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` and back on one `skeletonizer`
+  zone for all its lines when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is reduced and while its
   tickers are muted, as under a hidden route.
 
-**Short example:** `StratumTextSkeleton(fontSize: FontSize.s16, length: StratumTextSkeletonLength.full)`
+**Short example:** `StratumTextSkeleton(fontSize: FontSize.s16, length: StratumTextSkeletonLength.full)`; a paragraph:
+`StratumTextSkeleton(fontSize: FontSize.s16, lines: 3, length: StratumTextSkeletonLength.random)`
 
-**Key props:** `fontSize`, `length`, `align`, and `themeMode`, each described above.
+**Key props:** `fontSize`, `length`, `align`, `lines`, `seed`, and `themeMode`, each described above.
 
-**Variants:** each `fontSize` from `FontSize.s10` to `FontSize.s56`, each `length`, and each `align`.
+**Variants:** each `fontSize` from `FontSize.s10` to `FontSize.s56`, each fixed `length`, each `align`, and a Lines
+section of four lines at several lengths and seeds.
 
 **Slots:** —
 

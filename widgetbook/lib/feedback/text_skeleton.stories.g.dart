@@ -22,7 +22,7 @@ final StratumTextSkeletonComponent =
       name: componentMeta.name ?? 'StratumTextSkeleton',
       path: componentMeta.path ?? 'feedback',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Holds the place of a line of text, such as a headline or one line of a
+      docComment: r'''Holds the place of one or more lines of text, such as a headline or a
 paragraph, while the real copy loads.
 
 Also called: Shimmer, Content Loader.
@@ -30,11 +30,13 @@ Also called: Shimmer, Content Loader.
 Draws a bar as tall as [fontSize] at the text scale, inside a row of the
 theme's `text-skeleton.row-height` for that size at the same scale, so the
 layout does not jump when the copy arrives. The bar is [length] of the
-width, on the [align] side, which mirrors in right-to-left text. The
-parent must bound its width; a `Row` child needs an `Expanded`. Runs its
-own shimmer on the theme's loading colors when no skeleton mode surrounds
-it, holds the base color while `context.reducesMotion` is true, and stays
-out of the semantics tree.
+width, on the [align] side, which mirrors in right-to-left text. With
+[lines] above one, every line but the last is full and the last takes
+[length]; `random` picks each line's step from [seed], the same on every
+platform. The parent must bound its width; a `Row` child needs an
+`Expanded`. Runs one shimmer for all its lines on the theme's loading
+colors when no skeleton mode surrounds it, holds the base color while
+`context.reducesMotion` is true, and stays out of the semantics tree.
 
 ## Use when
 
@@ -88,6 +90,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     Arg<FontSize>? fontSize,
     Arg<StratumTextSkeletonLength>? length,
     Arg<StratumTextSkeletonAlign>? align,
+    Arg<int>? lines,
+    Arg<int>? seed,
     Arg<int>? shimmerDuration,
     Arg<double>? shimmerBand,
   }) : this.themeModeArg = $initArg(
@@ -116,6 +120,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
            values: StratumTextSkeletonAlign.values,
          ),
        )!,
+       this.linesArg = $initArg('lines', lines, IntArg(1))!,
+       this.seedArg = $initArg('seed', seed, IntArg(0))!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          shimmerDuration,
@@ -132,6 +138,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     FontSize fontSize = FontSize.s16,
     StratumTextSkeletonLength length = StratumTextSkeletonLength.threeFifths,
     StratumTextSkeletonAlign align = StratumTextSkeletonAlign.start,
+    int lines = 1,
+    int seed = 0,
     int shimmerDuration = defaultShimmerMilliseconds,
     double shimmerBand = defaultShimmerBand,
   }) : this.themeModeArg = $initArg(
@@ -142,6 +150,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
        this.fontSizeArg = $initArg('fontSize', Arg.fixed(fontSize), null)!,
        this.lengthArg = $initArg('length', Arg.fixed(length), null)!,
        this.alignArg = $initArg('align', Arg.fixed(align), null)!,
+       this.linesArg = $initArg('lines', Arg.fixed(lines), null)!,
+       this.seedArg = $initArg('seed', Arg.fixed(seed), null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          Arg.fixed(shimmerDuration),
@@ -161,6 +171,10 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   final Arg<StratumTextSkeletonAlign> alignArg;
 
+  final Arg<int> linesArg;
+
+  final Arg<int> seedArg;
+
   final Arg<int> shimmerDurationArg;
 
   final Arg<double> shimmerBandArg;
@@ -173,6 +187,10 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   StratumTextSkeletonAlign get align => alignArg.value;
 
+  int get lines => linesArg.value;
+
+  int get seed => seedArg.value;
+
   int get shimmerDuration => shimmerDurationArg.value;
 
   double get shimmerBand => shimmerBandArg.value;
@@ -183,6 +201,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     fontSizeArg,
     lengthArg,
     alignArg,
+    linesArg,
+    seedArg,
     shimmerDurationArg,
     shimmerBandArg,
   ];

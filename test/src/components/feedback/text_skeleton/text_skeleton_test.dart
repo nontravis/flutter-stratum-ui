@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton_lines.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
@@ -20,11 +21,15 @@ Widget _widget({
   StratumTextSkeletonLength length = StratumTextSkeletonLength.full,
   StratumTextSkeletonAlign align = StratumTextSkeletonAlign.start,
   ThemeMode? themeMode,
+  int lines = 1,
+  int seed = 0,
 }) => StratumTextSkeleton(
   fontSize: fontSize,
   length: length,
   align: align,
   themeMode: themeMode,
+  lines: lines,
+  seed: seed,
 );
 
 /// [child] in a [_parentWidth] wide box under the package default theme set
@@ -51,6 +56,16 @@ Widget _host(
 
 StratumThemeData get _darkTheme =>
     defaultThemeSet.dark ?? fail('the default theme set holds a dark theme');
+
+List<Rect> _barRects(WidgetTester tester) {
+  final parent = tester.getTopLeft(find.byKey(const ValueKey('parent'))).dx;
+  return [
+    for (final element in tester.elementList(_bone))
+      tester
+          .getRect(find.byElementPredicate((e) => e == element))
+          .shift(Offset(-parent, 0)),
+  ];
+}
 
 PaintingEffect _effect(WidgetTester tester) =>
     Skeletonizer.of(tester.element(_bone)).config.effect;
@@ -88,6 +103,150 @@ void _useMobileWindow(WidgetTester tester) {
 }
 
 void main() {
+  group('textSkeletonLineLengths', () {
+    const steps = [
+      StratumTextSkeletonLength.oneFifth,
+      StratumTextSkeletonLength.twoFifths,
+      StratumTextSkeletonLength.half,
+      StratumTextSkeletonLength.threeFifths,
+      StratumTextSkeletonLength.fourFifths,
+      StratumTextSkeletonLength.full,
+    ];
+    List<int> walk(int lines, int seed) => textSkeletonLineLengths(
+      lines: lines,
+      length: StratumTextSkeletonLength.random,
+      seed: seed,
+    ).map(steps.indexOf).toList();
+
+    for (final length in steps) {
+      test('one line with a fixed length is that length: ${length.name}', () {
+        expect(textSkeletonLineLengths(lines: 1, length: length, seed: 0), [
+          length,
+        ]);
+      });
+    }
+
+    for (final lines in [2, 5]) {
+      test('several lines with a fixed length: every line full but the last, '
+          'which takes the length: $lines lines', () {
+        expect(
+          textSkeletonLineLengths(
+            lines: lines,
+            length: StratumTextSkeletonLength.half,
+            seed: 0,
+          ),
+          [
+            ...List.filled(lines - 1, StratumTextSkeletonLength.full),
+            StratumTextSkeletonLength.half,
+          ],
+        );
+      });
+    }
+
+    test('random on one line picks one of the six steps', () {
+      final seen = <int>{};
+      for (var seed = 0; seed < 200; seed++) {
+        final picked = walk(1, seed);
+        expect(picked, hasLength(1));
+        expect(picked.single, inInclusiveRange(0, 5));
+        seen.add(picked.single);
+      }
+      expect(seen, {0, 1, 2, 3, 4, 5});
+    });
+
+    test('random on several lines walks a paragraph', () {
+      for (var seed = 0; seed < 200; seed++) {
+        for (var lines = 2; lines <= 8; lines++) {
+          final picked = walk(lines, seed);
+          expect(picked, hasLength(lines));
+          expect(picked.first, greaterThanOrEqualTo(3));
+          for (var line = 1; line < lines - 1; line++) {
+            expect(picked[line], inInclusiveRange(3, 5));
+            expect(
+              (picked[line] - picked[line - 1]).abs(),
+              inInclusiveRange(1, 2),
+            );
+          }
+          final last = lines - 1;
+          expect(picked[last - 1] - picked[last], inInclusiveRange(1, 2));
+        }
+      }
+    });
+
+    test('same seed, same lines, same length: same steps', () {
+      expect(walk(6, 17), walk(6, 17));
+    });
+
+    for (final seed in [-1, -2147483647, 1099511627776]) {
+      test('negative and large seeds stay on the six steps: $seed', () {
+        for (final lines in [1, 4]) {
+          expect(walk(lines, seed), hasLength(lines));
+          for (final step in walk(lines, seed)) {
+            expect(step, inInclusiveRange(0, 5));
+          }
+        }
+      });
+    }
+
+    test('neighbouring seeds do not walk the six steps in order', () {
+      final picked = [
+        for (var seed = 0; seed <= 5; seed++) walk(1, seed).single,
+      ];
+      final inOrder = [
+        for (var i = 1; i < picked.length; i++)
+          picked[i] == (picked[i - 1] + 1) % 6,
+      ].every((step) => step);
+      expect(inOrder, isFalse);
+    });
+
+    test('same widths on every platform', () {
+      const t = StratumTextSkeletonLength.twoFifths;
+      const h = StratumTextSkeletonLength.half;
+      const th = StratumTextSkeletonLength.threeFifths;
+      const fo = StratumTextSkeletonLength.fourFifths;
+      const fu = StratumTextSkeletonLength.full;
+      final table = <(int, int, List<StratumTextSkeletonLength>)>[
+        (0, 1, [t]),
+        (0, 3, [fo, fu, fo]),
+        (0, 6, [fo, fu, fo, fu, th, t]),
+        (1, 1, [t]),
+        (1, 3, [fo, fu, fo]),
+        (1, 6, [fo, fu, fo, th, fo, th]),
+        (42, 1, [t]),
+        (42, 3, [fo, th, h]),
+        (42, 6, [fo, th, fu, th, fo, th]),
+        (-1, 1, [fu]),
+        (-1, 3, [fu, th, t]),
+        (-1, 6, [fu, th, fo, th, fu, fo]),
+        (1099511627776, 1, [fo]),
+        (1099511627776, 3, [fo, fu, th]),
+        (1099511627776, 6, [fo, fu, th, fo, th, t]),
+      ];
+      for (final (seed, lines, expected) in table) {
+        expect(
+          textSkeletonLineLengths(
+            lines: lines,
+            length: StratumTextSkeletonLength.random,
+            seed: seed,
+          ),
+          expected,
+          reason: 'seed $seed, $lines lines',
+        );
+      }
+    });
+
+    test('fewer than one line fails an assertion', () {
+      expect(
+        () => textSkeletonLineLengths(
+          lines: 0,
+          length: StratumTextSkeletonLength.random,
+          seed: 0,
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
+
   group('StratumTextSkeleton', () {
     testWidgets('draws a bar one line of the font size tall, three fifths '
         'wide, on the end side', (tester) async {
@@ -362,6 +521,197 @@ void main() {
         _shimmer(tester).colors.first,
         isSameColorAs(_darkTheme.color.background.control.skeletonLoading1),
       );
+    });
+
+    testWidgets('three lines at s16 stack three rows from the theme', (
+      tester,
+    ) async {
+      _useMobileWindow(tester);
+      await tester.pumpWidget(_host(_widget(lines: 3)));
+      expect(tester.getSize(_subject).height, 3 * 24);
+      expect(tester.elementList(_bone), hasLength(3));
+      for (final rect in _barRects(tester)) {
+        expect(rect.height, 16);
+      }
+    });
+
+    for (final textDirection in TextDirection.values) {
+      testWidgets('three lines at half length with the end alignment mirror '
+          'in ${textDirection.name} text', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              lines: 3,
+              length: StratumTextSkeletonLength.half,
+              align: StratumTextSkeletonAlign.end,
+            ),
+            textDirection: textDirection,
+          ),
+        );
+        final rects = _barRects(tester);
+        for (final full in rects.take(2)) {
+          expect(full.left, closeTo(0, 0.01));
+          expect(full.right, closeTo(_parentWidth, 0.01));
+        }
+        expect(
+          rects.last.left,
+          closeTo(
+            textDirection == TextDirection.ltr ? 0.5 * _parentWidth : 0,
+            0.01,
+          ),
+        );
+      });
+
+      testWidgets('random lines with the end alignment mirror in '
+          '${textDirection.name} text', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              lines: 4,
+              length: StratumTextSkeletonLength.random,
+              seed: 3,
+              align: StratumTextSkeletonAlign.end,
+            ),
+            textDirection: textDirection,
+          ),
+        );
+        for (final rect in _barRects(tester)) {
+          expect(
+            textDirection == TextDirection.rtl ? rect.left : rect.right,
+            closeTo(
+              textDirection == TextDirection.rtl ? 0 : _parentWidth,
+              0.01,
+            ),
+          );
+        }
+      });
+    }
+
+    testWidgets('seed defaults to 0', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumTextSkeleton(
+            fontSize: FontSize.s16,
+            lines: 4,
+            length: StratumTextSkeletonLength.random,
+          ),
+        ),
+      );
+      final defaulted = _barRects(tester).map((rect) => rect.width).toList();
+      await tester.pumpWidget(
+        _host(_widget(lines: 4, length: StratumTextSkeletonLength.random)),
+      );
+      expect(_barRects(tester).map((rect) => rect.width), defaulted);
+    });
+
+    testWidgets('text scale: three lines at twice the text size grow by the '
+        'scaled row', (tester) async {
+      _useMobileWindow(tester);
+      const scaled = MediaQueryData(textScaler: TextScaler.linear(2));
+      await tester.pumpWidget(
+        MediaQuery(data: scaled, child: _host(_widget(lines: 3))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject).height, 3 * 48);
+      for (final rect in _barRects(tester)) {
+        expect(rect.height, 32);
+      }
+    });
+
+    testWidgets('random lines take the widths of their seed', (tester) async {
+      List<double> widths() =>
+          _barRects(tester).map((rect) => rect.width).toList();
+      List<double> expected(int seed) => [
+        for (final step in textSkeletonLineLengths(
+          lines: 5,
+          length: StratumTextSkeletonLength.random,
+          seed: seed,
+        ))
+          step.share! * _parentWidth,
+      ];
+      Widget host(int seed) => _host(
+        _widget(lines: 5, length: StratumTextSkeletonLength.random, seed: seed),
+      );
+      await tester.pumpWidget(host(7));
+      final first = widths();
+      expect(
+        first,
+        pairwiseCompare<double, double>(
+          expected(7),
+          (a, b) => (a - b).abs() < 0.01,
+          'matches',
+        ),
+      );
+      await tester.pumpWidget(host(8));
+      expect(
+        widths(),
+        pairwiseCompare<double, double>(
+          expected(8),
+          (a, b) => (a - b).abs() < 0.01,
+          'matches',
+        ),
+      );
+      await tester.pumpWidget(host(7));
+      expect(widths(), first);
+    });
+
+    testWidgets('several lines alone run one shimmer', (tester) async {
+      await tester.pumpWidget(_host(_widget(lines: 3)));
+      expect(_zones, findsOneWidget);
+      await tester.pump(_frame);
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('several lines inside a skeleton mode add no shimmer of their '
+        'own', (tester) async {
+      await tester.pumpWidget(
+        _host(SkeletonModeScope(child: Skeletonizer(child: _widget(lines: 3)))),
+      );
+      expect(_zones, findsOneWidget);
+    });
+
+    for (final (source, app, platform) in [
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      testWidgets('reduced motion: several lines stop on the base color with '
+          '$source reduced motion', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(
+              disableAnimations: app,
+              reduceMotion: platform,
+            ),
+            child: _host(_widget(lines: 3)),
+          ),
+        );
+        for (final element in tester.elementList(_bone)) {
+          final effect = Skeletonizer.of(element).config.effect;
+          expect(effect, isA<SolidColorEffect>());
+          expect(
+            (effect as SolidColorEffect).color,
+            isSameColorAs(
+              defaultThemeSet.light.color.background.control.skeletonLoading1,
+            ),
+          );
+        }
+        await tester.pump(_frame);
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+    }
+
+    testWidgets('screen reader: several lines add no node to the semantics '
+        'tree', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(const SizedBox(width: 100, height: 16)));
+      final without = _nodeCount(tester);
+      await tester.pumpWidget(_host(_widget(lines: 3)));
+      expect(_nodeCount(tester), without);
+      handle.dispose();
+    });
+
+    test('fewer than one line fails an assertion', () {
+      expect(() => StratumTextSkeleton(lines: 0), throwsAssertionError);
     });
   });
 }
