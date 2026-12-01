@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart'
     as circle;
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart'
@@ -11,6 +10,7 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/sections/display_pages.dart';
 
 const _circlePage = 'Circle avatar';
 const _squaredPage = 'Squared avatar';
@@ -28,7 +28,12 @@ const _sizes = [
 /// shimmer never settles, so no test waits for every frame to end.
 const _settle = Duration(milliseconds: 500);
 
-Component _page(String name) => components.singleWhere(
+final _catalog = <Component>[
+  circle.StratumCircleAvatarComponent,
+  squared.StratumSquaredAvatarComponent,
+];
+
+Component _page(String name) => _catalog.singleWhere(
   (component) =>
       component.name == name && component.path == CatalogFolder.avatar,
 );
@@ -166,6 +171,7 @@ void _pageTests<T extends Widget>({
         tester,
         '$path/${StoryNames.example}',
         scenario.name,
+        catalog: _catalog,
       );
       await tester.pump(_settle);
       expect(tester.takeException(), isNull, reason: scenario.name);
@@ -195,6 +201,7 @@ void _pageTests<T extends Widget>({
       tester,
       '$path/${StoryNames.playground}',
       knobs: {'onPressed': 'Report'},
+      catalog: _catalog,
     );
 
     await tester.tap(find.byType(T));
@@ -210,6 +217,7 @@ void _pageTests<T extends Widget>({
       tester,
       '$path/${StoryNames.playground}',
       knobs: {'excludeSemantics': 'true', 'onPressed': 'Report'},
+      catalog: _catalog,
     );
 
     expect(tester.takeException(), isNull);
@@ -224,6 +232,7 @@ void _pageTests<T extends Widget>({
         tester,
         '$path/${StoryNames.playground}',
         knobs: {'state': state.name, 'onPressed': 'Report'},
+        catalog: _catalog,
       );
 
       expect(_stateOf(tester.widget<T>(find.byType(T))), state);
@@ -258,7 +267,7 @@ void main() {
 
   test('no page named Avatar sits directly under Display', () {
     expect(
-      components.where(
+      displayPages.where(
         (component) =>
             component.name == 'Avatar' &&
             component.path == CatalogSection.display.label,
@@ -306,6 +315,7 @@ void main() {
         tester,
         path,
         'Social feed - profile picture that fails to load',
+        catalog: _catalog,
       );
       await tester.pump(_settle);
       expect(
@@ -321,6 +331,7 @@ void main() {
         tester,
         path,
         'Banking - payee list while it loads',
+        catalog: _catalog,
       );
       await tester.pump(_settle);
       expect(avatars, findsNWidgets(3));
@@ -335,6 +346,7 @@ void main() {
       await openStory<StratumCircleAvatar>(
         tester,
         '${_page(_circlePage).fullPath}/${StoryNames.playground}',
+        catalog: _catalog,
       );
 
       expect(find.byType(StratumSquaredAvatar), findsNothing);
@@ -366,6 +378,7 @@ void main() {
         tester,
         '${_page(_squaredPage).fullPath}/${StoryNames.example}',
         'Food delivery - shop logo that fails to load',
+        catalog: _catalog,
       );
       await tester.pump(_settle);
 
@@ -387,6 +400,7 @@ void main() {
       await openStory<StratumSquaredAvatar>(
         tester,
         '${_page(_squaredPage).fullPath}/${StoryNames.playground}',
+        catalog: _catalog,
       );
 
       expect(find.byType(StratumCircleAvatar), findsNothing);

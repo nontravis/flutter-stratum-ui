@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/large_shortcut.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -8,9 +7,8 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
-  (component) => component.name == 'Large shortcut',
-);
+final _page = StratumLargeShortcutComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Large shortcut page sits under Display', () {
@@ -78,6 +76,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'keyboardKey': 'Esc'},
+      catalog: _catalog,
     );
 
     expect(
@@ -96,6 +95,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'onPressed': 'true'},
+      catalog: _catalog,
     );
 
     await tester.tap(find.byType(StratumLargeShortcut));
@@ -110,6 +110,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'onPressed': 'true', 'disabled': 'true'},
+      catalog: _catalog,
     );
 
     await tester.tap(find.byType(StratumLargeShortcut), warnIfMissed: false);
@@ -132,6 +133,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.playground}',
         knobs: {knob: value},
+        catalog: _catalog,
       );
 
       final cap = tester.widget<StratumLargeShortcut>(

@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -15,6 +14,8 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart'
     as modal;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
+import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
+    as split;
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import 'package:widgetbook/src/core/widgetbook_app.dart';
@@ -89,6 +90,7 @@ class _Page {
   }) => openStory<StratumSlot>(
     tester,
     path,
+    catalog: [component],
     knobs: knobs,
     toolbar: {
       'viewport': {'name': viewport},
@@ -228,7 +230,6 @@ void main() {
       test('the page sits under Layout with the layout '
           'story set', () {
         expect(p.component.path, 'Layout');
-        expect(components, contains(p.component));
         expect(
           [for (final story in p.component.stories) story.name],
           [
@@ -574,6 +575,7 @@ void main() {
       await openStory<StratumSlot>(
         tester,
         'Layout/SplitLayout/Playground',
+        catalog: [split.SplitLayoutComponent],
         knobs: {'panes': '3', 'controller': 'Start pane 30%'},
         toolbar: {
           'viewport': {'name': WindowSize.desktop.name},

@@ -1,9 +1,22 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/badge.stories.dart';
+import 'package:stratum_ui_widgetbook/display/counter.stories.dart';
+import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart';
+import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart';
+import 'package:stratum_ui_widgetbook/display/tag.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/open_story.dart';
+
+final _catalog = <Component>[
+  StratumBadgeComponent,
+  StratumCounterComponent,
+  StratumStatusDotComponent,
+  StratumStatusIndicatorComponent,
+  StratumTagComponent,
+];
 
 /// The size of the [T] the Playground of the page [name] draws, on a stage
 /// that hands the story the whole viewport.
@@ -11,8 +24,12 @@ Future<Size> _playgroundSize<T extends Widget>(
   WidgetTester tester,
   String name,
 ) async {
-  final page = components.singleWhere((component) => component.name == name);
-  await openStory<T>(tester, '${page.fullPath}/${StoryNames.playground}');
+  final page = _catalog.singleWhere((component) => component.name == name);
+  await openStory<T>(
+    tester,
+    '${page.fullPath}/${StoryNames.playground}',
+    catalog: _catalog,
+  );
   final size = tester.getSize(find.byType(T).first);
   await tester.pumpWidget(const SizedBox());
   return size;

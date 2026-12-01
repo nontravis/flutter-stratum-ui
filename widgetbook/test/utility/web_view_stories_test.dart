@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
@@ -109,7 +108,6 @@ void main() {
 
   test('the Web view page sits under Utility', () {
     expect(StratumWebViewComponent.path, 'Utility');
-    expect(components, contains(StratumWebViewComponent));
   });
 
   for (final (language, text) in const [('th', 'สวัสดี'), ('en', 'Hello')]) {

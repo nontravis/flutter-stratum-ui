@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/display/image.stories.dart';
 import 'package:stratum_ui_widgetbook/display/sample_load.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -11,7 +11,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-final _page = components.singleWhere((component) => component.name == 'Image');
+final _page = StratumImageComponent;
+final _catalog = [_page];
 
 Story _story(String name) =>
     _page.stories.singleWhere((story) => story.name == name);
@@ -91,6 +92,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.playground}',
         knobs: {'image': name},
+        catalog: _catalog,
       );
       final image = tester.widget<StratumImage>(find.byType(StratumImage));
       paths.add((image.image! as AssetImage).assetName);
@@ -102,6 +104,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'image': 'None'},
+      catalog: _catalog,
     );
     expect(
       tester.widget<StratumImage>(find.byType(StratumImage)).image,
@@ -116,6 +119,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'removable': 'true', 'removeLabel': 'Sample name'},
+      catalog: _catalog,
     );
 
     final image = tester.widget<StratumImage>(find.byType(StratumImage));
@@ -144,6 +148,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'thumbHash': 'Sample hash', 'loadingLook': 'skeleton'},
+      catalog: _catalog,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -160,6 +165,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+      catalog: _catalog,
     );
 
     expect(_preview, findsOneWidget);
@@ -183,6 +189,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+      catalog: _catalog,
     );
     Future<void> pumpUntil(Duration since) =>
         tester.pump(start.add(since).difference(tester.binding.clock.now()));
@@ -222,6 +229,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.playground}',
         knobs: {'load': 'never', ...knobs},
+        catalog: _catalog,
       );
       await tester.pump(const Duration(seconds: 5));
     }
@@ -246,6 +254,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'fails'},
+      catalog: _catalog,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -265,6 +274,7 @@ void main() {
         'loadingLook': 'skeleton',
         'loading': 'true',
       },
+      catalog: _catalog,
     );
 
     final image = tester.widget<StratumImage>(find.byType(StratumImage));
@@ -280,6 +290,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'image': 'None', 'label': 'Sample label', 'showIcon': 'false'},
+      catalog: _catalog,
     );
 
     final image = tester.widget<StratumImage>(find.byType(StratumImage));
@@ -296,6 +307,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'decorative': 'true'},
+      catalog: _catalog,
     );
 
     expect(
@@ -312,6 +324,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'ratio': 'r16x9'},
+      catalog: _catalog,
     );
 
     final image = tester.widget<StratumImage>(find.byType(StratumImage));
@@ -327,6 +340,7 @@ void main() {
     await openStory<StratumImage>(
       tester,
       '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
     );
 
     final images = tester.widgetList<StratumImage>(find.byType(StratumImage));
@@ -364,6 +378,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.example}',
         scenario.name,
+        catalog: _catalog,
       );
       expect(tester.takeException(), isNull, reason: scenario.name);
     }

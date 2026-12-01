@@ -1,9 +1,10 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
+import '../support/sections/control_pages.dart';
+import '../support/sections/feedback_pages.dart';
 
 /// The Example scenes of these pages draw their own component and follow the
 /// toolbar component size: none of them pins a size.
@@ -22,7 +23,10 @@ void _followsToolbar<T extends Widget>(
   String pageName,
   WidgetSize? Function(T widget) sizeOf,
 ) {
-  final page = components.singleWhere((page) => page.name == pageName);
+  final page = [
+    ...controlPages,
+    ...feedbackPages,
+  ].singleWhere((page) => page.name == pageName);
   final example = page.stories.singleWhere(
     (story) => story.name == StoryNames.example,
   );
@@ -38,6 +42,7 @@ void _followsToolbar<T extends Widget>(
         tester,
         '${page.fullPath}/${StoryNames.example}',
         scenario.name,
+        catalog: [page],
         toolbar: const {
           'component-size': {'size': 'huge'},
         },

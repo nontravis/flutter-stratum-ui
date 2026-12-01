@@ -1,11 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/feedback/placeholder_page.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
+import 'package:stratum_ui_widgetbook/kit/preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/column_layout.stories.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import 'catalog_theme.dart';
 import 'open_story.dart';
 
 final _playground =
@@ -155,6 +161,70 @@ const _timerDoneKey = Key('timer done');
 NavigatorState _root(WidgetTester tester) =>
     Navigator.of(tester.element(find.byType(_Opener)), rootNavigator: true);
 
+const _knobPath = 'Foundation/Knob/KnobStory';
+
+/// Story args of [_KnobStory]: one preset knob named `label`.
+class _KnobArgs extends StoryArgs<_KnobProbe> {
+  _KnobArgs()
+    : label = presetKnob<String>('label', [
+        Preset('A', (_) => 'A'),
+        Preset('B', (_) => 'B'),
+        Preset('Throws', (_) => throw StateError('preset Throws')),
+        Preset('Root', (_) => 'Root'),
+      ]);
+
+  final PresetArg<String> label;
+
+  @override
+  List<Arg?> get list => [label];
+}
+
+/// A story that shows the picked preset of its `label` knob.
+class _KnobStory extends Story<_KnobProbe, _KnobArgs> {
+  _KnobStory()
+    : super(
+        name: 'KnobStory',
+        args: _KnobArgs(),
+        builder: (context, args) =>
+            _KnobProbe(args.label.value.build(context)!),
+      );
+}
+
+/// Shows [value]; for `Root`, also opens a dialog on the root navigator.
+class _KnobProbe extends StatefulWidget {
+  const _KnobProbe(this.value);
+
+  final String value;
+
+  @override
+  State<_KnobProbe> createState() => _KnobProbeState();
+}
+
+class _KnobProbeState extends State<_KnobProbe> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.value != 'Root') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        showDialog<void>(
+          context: context,
+          useRootNavigator: true,
+          builder: (_) => const SizedBox(),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(widget.value);
+}
+
+List<Component> _knobCatalog() => [
+  Component(name: 'Knob', path: 'Foundation', stories: [_KnobStory()]),
+];
+
 void main() {
   testWidgets('openStory opens a story whose animation loops without '
       'end', (tester) async {
@@ -196,6 +266,7 @@ void main() {
       openStory<StratumPlaceholderPage>(
         tester,
         _playground,
+        catalog: [StratumPlaceholderPageComponent],
         knobs: {'titel': 'Title'},
       ),
       throwsA(isA<TestFailure>()),
@@ -208,6 +279,7 @@ void main() {
       openStory<StratumPlaceholderPage>(
         tester,
         _playground,
+        catalog: [StratumPlaceholderPageComponent],
         knobs: {'title': 'No such preset'},
       ),
       throwsA(isA<TestFailure>()),
@@ -220,6 +292,7 @@ void main() {
       openStory<StratumPlaceholderPage>(
         tester,
         _playground,
+        catalog: [StratumPlaceholderPageComponent],
         toolbar: {
           'no-such-addon': {'name': 'x'},
         },
@@ -233,6 +306,7 @@ void main() {
     await openStory<StratumPlaceholderPage>(
       tester,
       _playground,
+      catalog: [StratumPlaceholderPageComponent],
       knobs: {'title': 'Title'},
       toolbar: {
         'locale': {'name': 'th'},
@@ -249,6 +323,7 @@ void main() {
         tester,
         '${CatalogSection.feedback.label}/Placeholder page/Example',
         'Nope',
+        catalog: [StratumPlaceholderPageComponent],
       ),
       throwsA(isA<TestFailure>()),
     );
@@ -317,4 +392,88 @@ void main() {
     expect(find.byKey(_dialogKey), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('pickKnob shows the picked preset', (tester) async {
+    await openStory<_KnobProbe>(tester, _knobPath, catalog: _knobCatalog());
+
+    await pickKnob(tester, 'label', 'B');
+
+    expect(
+      find.descendant(of: find.byType(_KnobProbe), matching: find.text('B')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pickKnob fails on a preset the knob does not offer', (
+    tester,
+  ) async {
+    await openStory<_KnobProbe>(tester, _knobPath, catalog: _knobCatalog());
+
+    await expectLater(
+      () => pickKnob(tester, 'label', 'No such preset'),
+      throwsA(
+        isA<TestFailure>().having(
+          (f) => f.message,
+          'message',
+          contains('pickKnob: knob "label"'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('a preset picked in place that throws reports its error', (
+    tester,
+  ) async {
+    await openStory<_KnobProbe>(tester, _knobPath, catalog: _knobCatalog());
+
+    await pickKnob(tester, 'label', 'Throws');
+
+    expect(tester.takeException(), isA<StateError>());
+  });
+
+  testWidgets('a preset picked in place that opens a dialog on the root '
+      'navigator fails the test', (tester) async {
+    await openStory<_KnobProbe>(tester, _knobPath, catalog: _knobCatalog());
+
+    await pickKnob(tester, 'label', 'Root');
+
+    expect(
+      tester.takeException(),
+      isA<TestFailure>().having(
+        (f) => f.message,
+        'message',
+        allOf(contains(_knobPath), contains('useRootNavigator: false')),
+      ),
+    );
+    Navigator.of(
+      tester.element(find.byType(_KnobProbe)),
+      rootNavigator: true,
+    ).pop();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('openAccessibilityScenario opens the page on a catalog of that '
+      'page alone', (tester) async {
+    await openAccessibilityScenario<Builder>(
+      tester,
+      StratumPlaceholderPageComponent,
+      StoryNames.accessibilityScenarios.first,
+    );
+
+    final state = WidgetbookState.of(
+      tester.element(find.byKey(accessibilitySceneKey)),
+    );
+    expect(state.config.components, [StratumPlaceholderPageComponent]);
+  });
+
+  test(
+    'loadDefaultThemeSet returns the one set it parsed for the file',
+    () async {
+      expect(
+        identical(await loadDefaultThemeSet(), await loadDefaultThemeSet()),
+        isTrue,
+      );
+    },
+  );
 }

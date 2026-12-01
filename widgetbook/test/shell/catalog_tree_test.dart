@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart'
+    show ContainerLayoutComponent;
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_tree.dart';
 // WidgetbookApp is @internal and unexported; widgetbook's own tests pump it.
@@ -51,6 +53,23 @@ String _route(String path) =>
     Uri(path: '/', queryParameters: {'path': path}).toString();
 
 void main() {
+  test('the Tokens page sits under Foundation', () {
+    final pages = [
+      for (final component in components)
+        if (component.name == 'Tokens') component,
+    ];
+
+    expect(pages, hasLength(1));
+    expect(pages.single.path, CatalogSection.foundation.label);
+    expect([for (final story in pages.single.stories) story.name], ['Tokens']);
+  });
+
+  test('the WidgetStyle page sits under Foundation', () {
+    expect(ContainerLayoutComponent.path, 'Foundation');
+    expect(ContainerLayoutComponent.name, 'WidgetStyle');
+    expect(components, contains(ContainerLayoutComponent));
+  });
+
   test('the Icons & Logos folder lists Icons, Country flags, then Payment', () {
     final ordered = orderBySection(components);
 

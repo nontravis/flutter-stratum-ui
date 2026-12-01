@@ -2,8 +2,8 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/sample_load.dart';
+import 'package:stratum_ui_widgetbook/display/video.stories.dart';
 import 'package:stratum_ui_widgetbook/display/video_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -12,7 +12,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-final _page = components.singleWhere((component) => component.name == 'Video');
+final _page = StratumVideoComponent;
+final _catalog = [_page];
 
 Story _story(String name) =>
     _page.stories.singleWhere((story) => story.name == name);
@@ -77,6 +78,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'removable': 'true', 'removeLabel': 'Sample name'},
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -105,6 +107,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'thumbHash': 'Sample hash', 'loadingLook': 'skeleton'},
+      catalog: _catalog,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -121,6 +124,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+      catalog: _catalog,
     );
 
     expect(_preview, findsOneWidget);
@@ -144,6 +148,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'slow', 'thumbHash': 'Sample hash'},
+      catalog: _catalog,
     );
     Future<void> pumpUntil(Duration since) =>
         tester.pump(start.add(since).difference(tester.binding.clock.now()));
@@ -183,6 +188,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.playground}',
         knobs: {'load': 'never', ...knobs},
+        catalog: _catalog,
       );
       await tester.pump(const Duration(seconds: 5));
     }
@@ -207,6 +213,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'load': 'fails'},
+      catalog: _catalog,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -226,6 +233,7 @@ void main() {
         'loadingLook': 'skeleton',
         'loading': 'true',
       },
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -256,6 +264,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.playground}',
         knobs: {'poster': name},
+        catalog: _catalog,
       );
       final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
       paths.add((video.poster! as AssetImage).assetName);
@@ -270,6 +279,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'poster': 'None', 'label': 'Sample label', 'showIcon': 'false'},
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -284,6 +294,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'poster': 'Broken', 'label': 'Sample label'},
+      catalog: _catalog,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -298,6 +309,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'kindLabel': 'Sample kind', 'child': 'Stub player'},
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -313,6 +325,7 @@ void main() {
     await openStory<StratumVideo>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -325,6 +338,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'ratio': 'r4x3'},
+      catalog: _catalog,
     );
 
     final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
@@ -340,6 +354,7 @@ void main() {
     await openStory<StratumVideo>(
       tester,
       '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
     );
 
     final videos = tester.widgetList<StratumVideo>(find.byType(StratumVideo));
@@ -374,6 +389,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.example}',
         scenario.name,
+        catalog: _catalog,
       );
       expect(tester.takeException(), isNull, reason: scenario.name);
     }

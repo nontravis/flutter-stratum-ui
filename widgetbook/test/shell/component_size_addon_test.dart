@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_themes.dart';
@@ -10,6 +9,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/sections/display_pages.dart';
+import '../support/sections/feedback_pages.dart';
 
 /// Story args of [_ProbeStory].
 class _NoArgs extends StoryArgs<_SizeProbe> {
@@ -77,7 +78,9 @@ Component _probePage(String name, ValueChanged<WidgetSize> onRead) => Component(
   stories: [_ProbeStory('${name}Story', onRead)],
 );
 
-final _badge = components.singleWhere((page) => page.name == 'Badge');
+final _pages = [...displayPages, ...feedbackPages];
+
+final _badge = _pages.singleWhere((page) => page.name == 'Badge');
 
 /// Expects every Badge on screen that sets no `size:` to draw at [size], and
 /// at least one such Badge to show.
@@ -132,6 +135,7 @@ void main() {
     await openStory<StratumBadge>(
       tester,
       '${_badge.fullPath}/${StoryNames.variants}',
+      catalog: [_badge],
       toolbar: toolbar,
     );
     _expectBadgesAt(tester, WidgetSize.huge, StoryNames.variants);
@@ -143,6 +147,7 @@ void main() {
       tester,
       '${_badge.fullPath}/${StoryNames.example}',
       example.scenarios.first.name,
+      catalog: [_badge],
       toolbar: toolbar,
     );
     _expectBadgesAt(tester, WidgetSize.huge, StoryNames.example);
@@ -307,6 +312,7 @@ void main() {
     await openStory<StratumBadge>(
       tester,
       '${_badge.fullPath}/${StoryNames.playground}',
+      catalog: [_badge],
       toolbar: const {
         'component-size': {'size': 'huge'},
       },
@@ -322,6 +328,7 @@ void main() {
     await openStory<StratumBadge>(
       tester,
       '${_badge.fullPath}/${StoryNames.playground}',
+      catalog: [_badge],
       knobs: const {'size': 'small'},
       toolbar: const {
         'component-size': {'size': 'huge'},
@@ -340,6 +347,7 @@ void main() {
       await openStory<StratumBadge>(
         tester,
         '${_badge.fullPath}/${StoryNames.variants}',
+        catalog: [_badge],
         toolbar: {
           'component-size': {'size': size},
         },
@@ -384,10 +392,11 @@ void _defineOwnDefaultTests<T extends StratumStatelessWidget>(
     WidgetTester tester,
     Map<String, String> knobs,
   ) async {
-    final component = components.singleWhere((c) => c.name == page);
+    final component = _pages.singleWhere((c) => c.name == page);
     await openStory<T>(
       tester,
       '${component.fullPath}/${StoryNames.playground}',
+      catalog: [component],
       knobs: knobs,
       toolbar: const {
         'component-size': {'size': 'huge'},

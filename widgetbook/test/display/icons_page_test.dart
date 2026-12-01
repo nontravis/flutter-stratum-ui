@@ -18,6 +18,7 @@ import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
 const _story = '${CatalogFolder.iconsAndLogos}/Icons/Grid';
+final _catalog = [IconsPageComponent];
 
 /// The filter field of the page, not the catalog's own search field.
 Finder _filterField() => find.descendant(
@@ -173,7 +174,7 @@ void main() {
   });
 
   testWidgets('the grid story opens the Icons page', (tester) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     expect(find.byType(IconsPage), findsOneWidget);
   });
@@ -181,7 +182,7 @@ void main() {
   testWidgets('the grid lists a tile for a glyph set, named by its Dart name', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     expect(find.text('addressBook'), findsOneWidget);
   });
@@ -189,7 +190,7 @@ void main() {
   testWidgets('a typed Figma keyword keeps only the matching tiles', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.enterText(_filterField(), 'roledex');
     await tester.pumpAndSettle();
@@ -201,7 +202,7 @@ void main() {
   testWidgets('clearing the filter lists every glyph set again', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.enterText(_filterField(), 'roledex');
     await tester.pumpAndSettle();
@@ -214,7 +215,7 @@ void main() {
   });
 
   testWidgets('a filter that matches no glyph lists no tile', (tester) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.enterText(_filterField(), 'zzzz-no-glyph');
     await tester.pumpAndSettle();
@@ -226,7 +227,7 @@ void main() {
   testWidgets('screen reader: the filter field has a visible label it reads', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     expect(find.text('Filter glyphs by name or keyword'), findsOneWidget);
     final semantics = tester.ensureSemantics();
@@ -252,6 +253,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'en'},
       },
+      catalog: _catalog,
     );
 
     expect(
@@ -271,6 +273,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     expect(
@@ -286,7 +289,7 @@ void main() {
   testWidgets('the grid scrolls to the last tile of the glyph set', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
     final last = iconsCatalog.last;
 
     await tester.scrollUntilVisible(
@@ -314,6 +317,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
     await tester.enterText(_filterField(), 'alignCenterHorizontalSimple');
     await tester.pumpAndSettle();
@@ -328,7 +332,12 @@ void main() {
   testWidgets('the fill weight knob draws every tile in its fill glyph', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story, knobs: {'weight': 'fill'});
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'weight': 'fill'},
+      catalog: _catalog,
+    );
 
     final glyphs = _gridGlyphs(tester);
     expect(glyphs, isNotEmpty);
@@ -341,7 +350,12 @@ void main() {
   testWidgets('the light weight knob draws every tile in its light glyph', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story, knobs: {'weight': 'light'});
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'weight': 'light'},
+      catalog: _catalog,
+    );
 
     final glyphs = _gridGlyphs(tester);
     expect(glyphs, isNotEmpty);
@@ -354,7 +368,7 @@ void main() {
   testWidgets('the weight knob left unset draws every tile regular', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     final glyphs = _gridGlyphs(tester);
     expect(glyphs, isNotEmpty);
@@ -365,7 +379,12 @@ void main() {
   });
 
   testWidgets('the size knob draws every tile at that size', (tester) async {
-    await openStory<IconsPage>(tester, _story, knobs: {'size': '48'});
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'size': '48'},
+      catalog: _catalog,
+    );
 
     final glyphs = _gridGlyphs(tester);
     expect(glyphs, isNotEmpty);
@@ -378,7 +397,7 @@ void main() {
   testWidgets('the size knob left unset leaves the theme size in charge', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     final themeSize = IconTheme.of(tester.element(find.byType(IconsPage))).size;
     final glyphs = _gridGlyphs(tester);
@@ -397,6 +416,7 @@ void main() {
       tester,
       _story,
       knobs: {'color': 'icon.color.brand'},
+      catalog: _catalog,
     );
 
     final brand = tester
@@ -413,7 +433,7 @@ void main() {
   testWidgets('the color knob left unset leaves the theme color in charge', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     final glyphs = _gridGlyphs(tester);
     expect(glyphs, isNotEmpty);
@@ -456,6 +476,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
 
     final glyph = find
@@ -494,7 +515,7 @@ void main() {
     tester,
   ) async {
     final copied = _recordClipboard(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.tap(_tile('addressBook'));
     await tester.pump();
@@ -505,7 +526,7 @@ void main() {
   testWidgets('a second tile tapped leaves the clipboard holding the second '
       'name alone', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.tap(_tile('addressBook'));
     await tester.pump();
@@ -523,7 +544,12 @@ void main() {
       tester,
     ) async {
       final copied = _recordClipboard(tester);
-      await openStory<IconsPage>(tester, _story, knobs: {'weight': knob});
+      await openStory<IconsPage>(
+        tester,
+        _story,
+        knobs: {'weight': knob},
+        catalog: _catalog,
+      );
 
       await tester.tap(_tile('addressBook'));
       await tester.pump();
@@ -540,6 +566,7 @@ void main() {
       tester,
       _story,
       knobs: {'weight': 'fill', 'size': '48', 'color': 'icon.color.brand'},
+      catalog: _catalog,
     );
 
     await tester.tap(_tile('addressBook'));
@@ -551,7 +578,7 @@ void main() {
   testWidgets('keyboard and focus: Tab reaches the tiles in grid order, and '
       'Enter and Space copy the focused tile name', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
     await tester.tap(_filterField());
     await tester.pump();
 
@@ -572,7 +599,7 @@ void main() {
 
   testWidgets('keyboard and focus: the focused tile paints a focus ring the '
       'idle tile lacks', (tester) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
     RenderObject ring(String name) => tester.renderObject(
       find.descendant(
         of: _tile(name),
@@ -595,7 +622,7 @@ void main() {
   testWidgets('a tap shows and announces the copied name', (tester) async {
     _recordClipboard(tester);
     final announced = _recordAnnouncements(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
     expect(find.textContaining('Copied'), findsNothing);
 
     await tester.tap(_tile('addressBook'));
@@ -610,7 +637,7 @@ void main() {
   ) async {
     _recordClipboard(tester);
     _recordAnnouncements(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.tap(_tile('addressBook'));
     await tester.pump();
@@ -638,7 +665,7 @@ void main() {
       ),
     );
     final announced = _recordAnnouncements(tester);
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
 
     await tester.tap(_tile('addressBook'));
     await tester.pump();
@@ -651,7 +678,7 @@ void main() {
   testWidgets('a font that loads late measures the tile height again', (
     tester,
   ) async {
-    await openStory<IconsPage>(tester, _story);
+    await openStory<IconsPage>(tester, _story, catalog: _catalog);
     SliverGridDelegate delegate() => tester
         .widget<GridView>(
           find.descendant(
@@ -679,6 +706,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     await tester.tap(_tile('addressBook'));
@@ -690,7 +718,12 @@ void main() {
 
   testWidgets('screen reader: a tile is a button labeled with the name a copy '
       'carries', (tester) async {
-    await openStory<IconsPage>(tester, _story, knobs: {'weight': 'fill'});
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'weight': 'fill'},
+      catalog: _catalog,
+    );
     final semantics = tester.ensureSemantics();
     await tester.pump();
 

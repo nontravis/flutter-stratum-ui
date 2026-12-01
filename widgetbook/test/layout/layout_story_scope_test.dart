@@ -1,5 +1,16 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/layout/custom_scroll_view_layout.stories.dart'
+    as custom;
+import 'package:stratum_ui_widgetbook/layout/grid_view_layout.stories.dart'
+    as grid;
+import 'package:stratum_ui_widgetbook/layout/list_view_layout.stories.dart'
+    as list;
+import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
+import 'package:stratum_ui_widgetbook/layout/page_view_layout.stories.dart'
+    as page_view;
+import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
+    as split;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
@@ -10,6 +21,7 @@ import '../support/open_story.dart';
 class _ControllerPage<T extends Widget> {
   const _ControllerPage({
     required this.name,
+    required this.component,
     required this.preset,
     required this.knob,
     required this.value,
@@ -17,6 +29,7 @@ class _ControllerPage<T extends Widget> {
   });
 
   final String name;
+  final Component component;
   final String preset;
   final String knob;
   final String value;
@@ -27,6 +40,7 @@ class _ControllerPage<T extends Widget> {
   Future<void> open(WidgetTester tester) => openStory<T>(
     tester,
     path,
+    catalog: [component],
     knobs: {'controller': preset},
     toolbar: {
       'viewport': {'name': WindowSize.desktop.name},
@@ -49,6 +63,7 @@ class _ControllerPage<T extends Widget> {
 final _pages = <_ControllerPage<Widget>>[
   _ControllerPage<ListViewLayout>(
     name: 'ListViewLayout',
+    component: list.ListViewLayoutComponent,
     preset: 'Start at item 2',
     knob: 'reverse',
     value: 'true',
@@ -56,6 +71,7 @@ final _pages = <_ControllerPage<Widget>>[
   ),
   _ControllerPage<GridViewLayout>(
     name: 'GridViewLayout',
+    component: grid.GridViewLayoutComponent,
     preset: 'Start at item 2',
     knob: 'reverse',
     value: 'true',
@@ -63,6 +79,7 @@ final _pages = <_ControllerPage<Widget>>[
   ),
   _ControllerPage<CustomScrollViewLayout>(
     name: 'CustomScrollViewLayout',
+    component: custom.CustomScrollViewLayoutComponent,
     preset: 'Start at item 2',
     knob: 'reverse',
     value: 'true',
@@ -70,6 +87,7 @@ final _pages = <_ControllerPage<Widget>>[
   ),
   _ControllerPage<PageViewLayout>(
     name: 'PageViewLayout',
+    component: page_view.PageViewLayoutComponent,
     preset: 'Start at page 2',
     knob: 'reverse',
     value: 'true',
@@ -77,6 +95,7 @@ final _pages = <_ControllerPage<Widget>>[
   ),
   _ControllerPage<SplitLayout>(
     name: 'SplitLayout',
+    component: split.SplitLayoutComponent,
     preset: 'Start pane 30%',
     knob: 'dividerLabel',
     value: 'Label',
@@ -84,6 +103,7 @@ final _pages = <_ControllerPage<Widget>>[
   ),
   _ControllerPage<PageLayout>(
     name: 'PageLayout',
+    component: page.PageLayoutComponent,
     preset: 'Story controller',
     knob: 'rightAsOverlay',
     value: 'true',
@@ -156,6 +176,7 @@ void main() {
       await openStory<SplitLayout>(
         tester,
         'Layout/SplitLayout/Playground',
+        catalog: [split.SplitLayoutComponent],
         knobs: {'setting': setting},
         toolbar: {
           'viewport': {'name': WindowSize.desktop.name},

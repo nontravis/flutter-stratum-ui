@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -11,7 +10,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import 'catalog_theme.dart';
 
-/// Opens the story at [path] in the whole catalog with the knob values
+/// Opens the story at [path] in [catalog] with the knob values
 /// [knobs] (arg name to field value), and asserts that a [T] shows, so a
 /// test never runs against a story that did not open.
 ///
@@ -19,7 +18,7 @@ import 'catalog_theme.dart';
 /// query fields: `{'viewport': {'name': 'desktop'}}`,
 /// `{'locale': {'name': 'th'}}`, `{'right-to-left': {'enabled': 'true'}}`.
 ///
-/// [catalog] replaces the generated components, for a test-only story.
+/// [catalog] holds the pages the test opens, so its imports name each one.
 ///
 /// Fails right after the story opens, and on any later frame the test pumps,
 /// when a route sits on Widgetbook's root navigator (see
@@ -34,7 +33,7 @@ Future<void> openStory<T extends Widget>(
   String path, {
   Map<String, String> knobs = const {},
   Map<String, Map<String, String>> toolbar = const {},
-  List<Component>? catalog,
+  required List<Component> catalog,
 }) async {
   final config = await _pumpCatalog(
     tester,
@@ -46,12 +45,25 @@ Future<void> openStory<T extends Widget>(
 
   expect(find.byType(T), findsWidgets);
   final state = WidgetbookState.of(tester.element(find.byType(T).first));
-  _expectKnobs(state.story!, knobs);
+  _expectKnobs('openStory', state.story!, knobs);
   _expectToolbar('openStory', config.addons ?? const [], toolbar);
 }
 
-/// Opens the Example scenario [scenario] of the story at [storyPath] in the
-/// whole catalog, and asserts that a [T] shows inside the scene and that
+/// Picks the preset [value] of the knob [knob] on the story [openStory]
+/// opened, in place, and asserts the knob decodes it.
+///
+/// It sets the knob's query group on the Widgetbook state, as the knobs panel
+/// does, and pumps no new app, so the root-navigator check [openStory]
+/// installed keeps watching the later frames.
+Future<void> pickKnob(WidgetTester tester, String knob, String value) async {
+  final state = WidgetbookState.of(_workbench(tester));
+  state.updateQueryGroup(knob, QueryGroup({'value': value}));
+  await _settle(tester);
+  _expectKnobs('pickKnob', state.story!, {knob: value});
+}
+
+/// Opens the Example scenario [scenario] of the story at [storyPath] in
+/// [catalog], and asserts that a [T] shows inside the scene and that
 /// [toolbar] applied.
 ///
 /// A [T] the frame around the scene builds (the callback report's
@@ -66,7 +78,7 @@ Future<void> openScenario<T extends Widget>(
   String storyPath,
   String scenario, {
   Map<String, Map<String, String>> toolbar = const {},
-  List<Component>? catalog,
+  required List<Component> catalog,
 }) => _openScene<T>(
   tester,
   helper: 'openScenario',
@@ -77,11 +89,11 @@ Future<void> openScenario<T extends Widget>(
   catalog: catalog,
 );
 
-/// Opens the Accessibility scenario [scenario] of [page] in the whole
-/// catalog, and asserts that a [T] shows inside the scene, as [openScenario]
-/// does with the accessibility scene's key.
+/// Opens the Accessibility scenario [scenario] of [page] in a catalog of that
+/// page alone, and asserts that a [T] shows inside the scene, as
+/// [openScenario] does with the accessibility scene's key.
 ///
-/// [toolbar] and [catalog] work as in [openStory].
+/// [toolbar] works as in [openStory]; [catalog] replaces the one-page catalog.
 Future<void> openAccessibilityScenario<T extends Widget>(
   WidgetTester tester,
   Component page,
@@ -95,7 +107,7 @@ Future<void> openAccessibilityScenario<T extends Widget>(
   scenario: scenario,
   sceneKey: accessibilitySceneKey,
   toolbar: toolbar,
-  catalog: catalog,
+  catalog: catalog ?? [page],
 );
 
 Future<void> _openScene<T extends Widget>(
@@ -105,7 +117,7 @@ Future<void> _openScene<T extends Widget>(
   required String scenario,
   required Key sceneKey,
   required Map<String, Map<String, String>> toolbar,
-  required List<Component>? catalog,
+  required List<Component> catalog,
 }) async {
   final config = await _pumpCatalog(
     tester,
@@ -128,19 +140,21 @@ Future<void> _openScene<T extends Widget>(
   _expectToolbar(helper, config.addons ?? const [], toolbar);
 }
 
-/// Opens the Example scenario [scenario] of the layout page [page] on a
-/// desktop viewport in Thai, and asserts that a [T] shows inside the scene,
-/// as [openScenario] does: `find.byType` matches the exact runtime type, so
-/// name the page's own layout widget, not `Widget`.
+/// Opens the Example scenario [scenario] of the layout page [page], in a
+/// catalog of that page alone, on a desktop viewport in Thai, and asserts that
+/// a [T] shows inside the scene, as [openScenario] does: `find.byType` matches
+/// the exact runtime type, so name the page's own layout widget, not `Widget`.
 Future<void> openLayoutScenario<T extends Widget>(
   WidgetTester tester,
   Component page,
-  String scenario,
-) => openScenario<T>(
+  String scenario, {
+  List<Component>? catalog,
+}) => openScenario<T>(
   tester,
   '${page.fullPath}/${StoryNames.example}',
   scenario,
   toolbar: _desktopThaiToolbar,
+  catalog: catalog ?? [page],
 );
 
 const _desktopThaiToolbar = {
@@ -148,18 +162,21 @@ const _desktopThaiToolbar = {
   'locale': {'name': 'th'},
 };
 
-/// Opens the Accessibility scenario [scenario] of the layout page [page] on a
-/// desktop viewport in Thai, and asserts that a [T] shows inside the scene, as
-/// [openLayoutScenario] does for an Example scenario.
+/// Opens the Accessibility scenario [scenario] of the layout page [page], in a
+/// catalog of that page alone, on a desktop viewport in Thai, and asserts that
+/// a [T] shows inside the scene, as [openLayoutScenario] does for an Example
+/// scenario.
 Future<void> openLayoutAccessibilityScenario<T extends Widget>(
   WidgetTester tester,
   Component page,
-  String scenario,
-) => openAccessibilityScenario<T>(
+  String scenario, {
+  List<Component>? catalog,
+}) => openAccessibilityScenario<T>(
   tester,
   page,
   scenario,
   toolbar: _desktopThaiToolbar,
+  catalog: catalog,
 );
 
 /// The element of Widgetbook's workbench, the one page of its root navigator;
@@ -168,15 +185,16 @@ BuildContext _workbench(WidgetTester tester) =>
     // ignore: invalid_use_of_internal_member
     tester.element(find.byType(Workbench));
 
-/// Pumps the whole catalog at [path] with [knobs] and [toolbar] in the route,
-/// and fails when a route sits on Widgetbook's root navigator, then or on any
-/// later frame. Returns the catalog config.
+/// Pumps [catalog] at [path] with
+/// [knobs] and [toolbar] in the route, and fails when a route sits on
+/// Widgetbook's root navigator, then or on any later frame. Returns the
+/// catalog config.
 Future<Config> _pumpCatalog(
   WidgetTester tester,
   String path, {
   Map<String, String> knobs = const {},
   Map<String, Map<String, String>> toolbar = const {},
-  List<Component>? catalog,
+  required List<Component> catalog,
 }) async {
   tester.view.physicalSize = const Size(1200, 800);
   tester.view.devicePixelRatio = 1.0;
@@ -195,7 +213,7 @@ Future<Config> _pumpCatalog(
     },
   ).toString();
   final config = catalogConfig(
-    components: catalog ?? components,
+    components: catalog,
     themes: {'default': set},
     initialRoute: route,
   );
@@ -277,17 +295,17 @@ void expectNoRootRoute(NavigatorState rootNavigator, String path) {
 /// Widgetbook ignores a key that names no knob and decodes a value it does
 /// not know as the default, so the story would open at its defaults and a
 /// test would pass against them.
-void _expectKnobs(Story story, Map<String, String> knobs) {
+void _expectKnobs(String helper, Story story, Map<String, String> knobs) {
   final args = {for (final arg in story.args.safeList) arg.name: arg};
   for (final MapEntry(:key, :value) in knobs.entries) {
     final arg = args[key];
     if (arg == null) {
-      fail('openStory: no knob "$key"; the story has ${args.keys.toList()}');
+      fail('$helper: no knob "$key"; the story has ${args.keys.toList()}');
     }
     expect(
       arg.toQueryGroup()?.toParam(),
       QueryGroup({'value': value}).toParam(),
-      reason: 'openStory: knob "$key" did not decode "$value"',
+      reason: '$helper: knob "$key" did not decode "$value"',
     );
   }
 }

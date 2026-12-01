@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/tag.stories.dart' as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -8,7 +7,8 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere((component) => component.name == 'Tag');
+final _page = stories.StratumTagComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Tag page sits directly under Display', () {
@@ -44,6 +44,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.example}',
         scenario.name,
+        catalog: _catalog,
       );
       final before = tester.widgetList(find.byType(StratumTag)).length;
       final tag = find.byType(StratumTag).first;
@@ -147,6 +148,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'onRemove': 'Report'},
+      catalog: _catalog,
     );
 
     await tester.tap(find.bySemanticsLabel(RegExp('^Remove ')));

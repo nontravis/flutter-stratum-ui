@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart';
 import 'package:stratum_ui_widgetbook/foundation/widget_style_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
@@ -10,6 +9,7 @@ import '../support/open_story.dart';
 
 const _sampleKey = widgetStyleSampleKey;
 const _playground = 'Foundation/WidgetStyle/Playground';
+final _catalog = [ContainerLayoutComponent];
 
 /// The field names of `WidgetStyle`, in declaration order.
 const _fieldNames = [
@@ -55,6 +55,7 @@ void main() {
     await openStory<ContainerLayout>(
       tester,
       _playground,
+      catalog: _catalog,
       knobs: {
         'backgroundColor': 'ff00ff00',
         'border': '4.0',
@@ -80,6 +81,7 @@ void main() {
     await openStory<ContainerLayout>(
       tester,
       _playground,
+      catalog: _catalog,
       knobs: {'dropShadow': 'shadow.3', 'innerShadow': 'shadow.1'},
     );
     final style = _sampleStyle(tester)!;
@@ -91,7 +93,7 @@ void main() {
 
   testWidgets('a preset knob set to None leaves its field '
       'unset', (tester) async {
-    await openStory<ContainerLayout>(tester, _playground);
+    await openStory<ContainerLayout>(tester, _playground, catalog: _catalog);
     final style = _sampleStyle(tester)!;
 
     expect(style.alignment, isNull);
@@ -111,6 +113,7 @@ void main() {
     await openStory<ContainerLayout>(
       tester,
       _playground,
+      catalog: _catalog,
       knobs: {
         'alignment': 'bottomRight',
         'backgroundGradient': 'brand.normal to brand.active',
@@ -138,6 +141,7 @@ void main() {
     await openStory<ContainerLayout>(
       tester,
       _playground,
+      catalog: _catalog,
       knobs: {
         'opacity': '0.5',
         'margin': '4.0',
@@ -178,7 +182,7 @@ void main() {
 
   testWidgets('the animation knob sets a sine-curve '
       'animation style', (tester) async {
-    await openStory<ContainerLayout>(tester, _playground);
+    await openStory<ContainerLayout>(tester, _playground, catalog: _catalog);
     final context = tester.element(find.byKey(_sampleKey));
     final knobs = WidgetStyleKnobs(
       animationStyle: const Duration(milliseconds: 300),
@@ -212,7 +216,7 @@ void main() {
 
   testWidgets('a knob change keeps the sample box, so its '
       'animation style plays the change', (tester) async {
-    await openStory<ContainerLayout>(tester, _playground);
+    await openStory<ContainerLayout>(tester, _playground, catalog: _catalog);
     final before = tester.element(find.byKey(_sampleKey));
     expect(_sampleStyle(tester)!.width, isNot(120));
 
@@ -225,12 +229,6 @@ void main() {
 
     expect(_sampleStyle(tester)!.width, 120);
     expect(tester.element(find.byKey(_sampleKey)), same(before));
-  });
-
-  test('the WidgetStyle page sits under Foundation', () {
-    expect(ContainerLayoutComponent.path, 'Foundation');
-    expect(ContainerLayoutComponent.name, 'WidgetStyle');
-    expect(components, contains(ContainerLayoutComponent));
   });
 }
 

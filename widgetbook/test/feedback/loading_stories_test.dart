@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/loading_range_knob.dart';
 import 'package:stratum_ui_widgetbook/feedback/spinner.stories.dart'
@@ -15,6 +14,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/sections/feedback_pages.dart';
 
 /// The pages the Loading folder holds.
 const _loadingPages = [
@@ -33,7 +33,7 @@ const _loadingPages = [
 ];
 
 Component _page(String name) =>
-    components.singleWhere((component) => component.name == name);
+    feedbackPages.singleWhere((component) => component.name == name);
 
 Arg _knob(String page, String name) =>
     _page(page).stories
@@ -168,7 +168,7 @@ void main() {
   });
 
   test('the other Feedback pages stay directly under Feedback', () {
-    final others = components.where(
+    final others = feedbackPages.where(
       (component) =>
           component.path.startsWith(CatalogSection.feedback.label) &&
           !_loadingPages.contains(component.name),
@@ -264,6 +264,9 @@ void main() {
       tester,
       '${_page('Spinner indeterminate').fullPath}/${StoryNames.playground}',
       knobs: {'customSize': lowest.name},
+      catalog: [
+        spinner_indeterminate_stories.StratumSpinnerIndeterminateComponent,
+      ],
     );
 
     expect(tester.takeException(), isNull);

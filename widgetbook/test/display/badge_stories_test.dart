@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -8,7 +7,8 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere((component) => component.name == 'Badge');
+final _page = stories.StratumBadgeComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Badge page sits directly under Display', () {
@@ -142,6 +142,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'variant': 'subtle', 'color': 'white'},
+      catalog: _catalog,
     );
     expect(whiteLight(), findsOneWidget);
     expect(onBrand(whiteLight()), findsOneWidget);
@@ -150,6 +151,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.example}',
       'Food delivery - order progress',
+      catalog: _catalog,
     );
     expect(whiteLight(), findsWidgets);
     for (var i = 0; i < whiteLight().evaluate().length; i++) {
@@ -165,6 +167,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'onRemove': 'Report'},
+      catalog: _catalog,
     );
 
     await tester.tap(find.bySemanticsLabel(RegExp('^Remove ')));

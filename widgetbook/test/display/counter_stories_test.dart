@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/counter.stories.dart' as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -8,9 +7,8 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
-  (component) => component.name == 'Counter',
-);
+final _page = stories.StratumCounterComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Counter page sits directly under Display', () {
@@ -146,6 +144,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'variant': 'subtle', 'color': 'white'},
+      catalog: _catalog,
     );
     expect(whiteLight(), findsOneWidget);
     expect(onBrand(whiteLight()), findsOneWidget);
@@ -154,6 +153,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.example}',
       'E-commerce - items in the cart',
+      catalog: _catalog,
     );
     expect(whiteLight(), findsWidgets);
     for (var i = 0; i < whiteLight().evaluate().length; i++) {
@@ -166,6 +166,7 @@ void main() {
     await openStory<StratumCounter>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
 
     expect(

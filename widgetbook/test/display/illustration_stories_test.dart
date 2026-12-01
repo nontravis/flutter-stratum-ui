@@ -3,20 +3,16 @@ import 'dart:io';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/illustration.stories.dart';
 import 'package:stratum_ui_widgetbook/display/illustration_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_themes.dart';
-import 'package:widgetbook/src/core/widgetbook_app.dart';
-import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import 'package:yaml/yaml.dart';
 
 import '../support/open_story.dart';
 
 final _page = '${CatalogSection.display.label}/Illustration';
+final _catalog = [StratumIllustrationComponent];
 const _artFolder = 'assets/themes/default/illustrations';
 const _placeholderFiles = {
   'flat.svg',
@@ -34,8 +30,7 @@ const _exampleScenes = {
   'Travel - no flights match the dates': ['ไม่พบเที่ยวบินในวันที่เลือก'],
 };
 
-/// Opens the story at [path] in the catalog built from its real theme
-/// loader, so every catalog theme carries the app's `default` layer, with the
+/// Opens the story at [path] on the Illustration page's own catalog with the
 /// knob values [knobs] (arg name to preset name) and the toolbar values
 /// [toolbar]; waits for the art to parse.
 Future<void> _open(
@@ -44,31 +39,12 @@ Future<void> _open(
   Map<String, String> knobs = const {},
   Map<String, Map<String, String>> toolbar = const {},
 }) async {
-  tester.view.physicalSize = const Size(1200, 800);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-
-  final themes = (await tester.runAsync(loadCatalogThemes))!;
-  final route = Uri(
-    path: '/',
-    queryParameters: {
-      'path': path,
-      for (final MapEntry(:key, :value) in knobs.entries)
-        key: QueryGroup({'value': value}).toParam(),
-      for (final MapEntry(:key, :value) in toolbar.entries)
-        key: QueryGroup(value).toParam(),
-    },
-  ).toString();
-  await tester.pumpWidget(
-    WidgetbookApp(
-      key: UniqueKey(),
-      config: catalogConfig(
-        components: components,
-        themes: themes,
-        initialRoute: route,
-      ),
-    ),
+  await openStory<StratumIllustration>(
+    tester,
+    path,
+    knobs: knobs,
+    toolbar: toolbar,
+    catalog: _catalog,
   );
   await _settleArt(tester);
 }
@@ -139,7 +115,7 @@ Set<String> _colorsOf(String file) => {
 
 void main() {
   test('the page holds the kit story set', () {
-    final component = components.singleWhere((c) => c.fullPath == _page);
+    final component = _catalog.singleWhere((c) => c.fullPath == _page);
 
     expect(storySetProblems(component), isEmpty);
     expect(
@@ -237,6 +213,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
       await _settleArt(tester);
 

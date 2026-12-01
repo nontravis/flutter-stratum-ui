@@ -265,6 +265,407 @@ const _rows = [
   ),
 ];
 
+/// One catalog selection scenario: the changed paths, every catalog and
+/// package source the scenario reads, and the expected outcome.
+class _CatalogRow {
+  const new(
+    this.name, {
+    required this.changed,
+    this.catalog = const {},
+    this.package = const {},
+    this.runAll = false,
+    this.reasons = const {},
+  });
+
+  final String name;
+  final Set<String> changed;
+
+  /// Every `widgetbook/lib` and `widgetbook/test` path to its source.
+  final Map<String, String> catalog;
+
+  /// Every `lib/` path to its source.
+  final Map<String, String> package;
+  final bool runAll;
+  final Map<String, String> reasons;
+}
+
+const _badgeStories = 'widgetbook/lib/display/badge.stories.dart';
+const _sections = 'widgetbook/test/support/sections';
+const _shards = 'widgetbook/test/matrix/example_scenarios';
+const _fooStory = 'widgetbook/lib/control/foo.stories.dart';
+const _fooStoryTest = 'widgetbook/test/control/foo_stories_test.dart';
+const _fooStoryImport =
+    "import 'package:stratum_ui_widgetbook/control/foo.stories.dart';";
+
+const _catalogRows = [
+  _CatalogRow(
+    'a changed catalog test picks itself',
+    changed: {'widgetbook/test/a_test.dart'},
+    catalog: {'widgetbook/test/a_test.dart': ''},
+    reasons: {'widgetbook/test/a_test.dart': 'changed test'},
+  ),
+  _CatalogRow(
+    'a deleted catalog test picks nothing',
+    changed: {'widgetbook/test/gone_test.dart'},
+  ),
+  _CatalogRow(
+    'a stories file picks the shard of its section through the section list, '
+    "not another section's",
+    changed: {_badgeStories},
+    catalog: {
+      _badgeStories: '',
+      '$_sections/display_pages.dart':
+          "import 'package:stratum_ui_widgetbook/display/badge.stories.dart';",
+      '$_sections/layout_pages.dart':
+          "import 'package:stratum_ui_widgetbook/layout/box.stories.dart';",
+      '$_shards/display_test.dart':
+          "import '../../support/sections/display_pages.dart';",
+      '$_shards/layout_test.dart':
+          "import '../../support/sections/layout_pages.dart';",
+    },
+    reasons: {'$_shards/display_test.dart': 'import'},
+  ),
+  _CatalogRow(
+    'a part file picks the importers of its library',
+    changed: {'widgetbook/lib/display/card.parts.dart'},
+    catalog: {
+      'widgetbook/lib/display/card.parts.dart': "part of 'card.dart';",
+      'widgetbook/lib/display/card.dart': "part 'card.parts.dart';",
+      'widgetbook/test/display/card_test.dart':
+          "import 'package:stratum_ui_widgetbook/display/card.dart';",
+      'widgetbook/test/display/other_test.dart': '',
+    },
+    reasons: {'widgetbook/test/display/card_test.dart': 'import'},
+  ),
+  _CatalogRow(
+    'a kit, shell, or test support change picks the whole catalog suite',
+    changed: {
+      'widgetbook/lib/kit/x.dart',
+      'widgetbook/lib/shell/y.dart',
+      'widgetbook/test/support/z.dart',
+    },
+    catalog: {
+      'widgetbook/lib/kit/x.dart': '',
+      'widgetbook/lib/shell/y.dart': '',
+      'widgetbook/test/support/z.dart': '',
+    },
+    runAll: true,
+    reasons: {
+      'widgetbook/lib/kit/x.dart': 'catalog shared',
+      'widgetbook/lib/shell/y.dart': 'catalog shared',
+      'widgetbook/test/support/z.dart': 'catalog test support',
+    },
+  ),
+  _CatalogRow(
+    'a catalog pubspec change picks the whole catalog suite',
+    changed: {'widgetbook/pubspec.yaml'},
+    runAll: true,
+    reasons: {'widgetbook/pubspec.yaml': 'catalog config'},
+  ),
+  _CatalogRow(
+    'a catalog lockfile, build config, or asset change picks the whole '
+    'catalog suite',
+    changed: {
+      'widgetbook/pubspec.lock',
+      'widgetbook/build.yaml',
+      'widgetbook/assets/themes/a.yaml',
+    },
+    runAll: true,
+    reasons: {
+      'widgetbook/pubspec.lock': 'catalog config',
+      'widgetbook/build.yaml': 'catalog config',
+      'widgetbook/assets/themes/a.yaml': 'catalog config',
+    },
+  ),
+  _CatalogRow(
+    'a catalog file reached through an export picks the tests importing the '
+    'exporter',
+    changed: {'widgetbook/lib/display/b.dart'},
+    catalog: {
+      'widgetbook/lib/display/b.dart': '',
+      'widgetbook/lib/display/a.dart': "export 'b.dart';",
+      'widgetbook/test/display/a_test.dart':
+          "import 'package:stratum_ui_widgetbook/display/a.dart';",
+    },
+    reasons: {'widgetbook/test/display/a_test.dart': 'import'},
+  ),
+  _CatalogRow(
+    'a non-Dart catalog lib file outside kit, shell, and builder picks nothing',
+    changed: {'widgetbook/lib/display/notes.md'},
+  ),
+  _CatalogRow(
+    'a package part file reaches the catalog test that uses its library',
+    changed: {'lib/src/x/foo_part.dart'},
+    catalog: {_fooStory: 'Foo();', _fooStoryTest: _fooStoryImport},
+    package: {
+      'lib/src/x/foo_part.dart': "part of 'foo.dart';\nclass _Hidden {}\n",
+      _foo: "part 'foo_part.dart';\nclass Foo {}\n",
+    },
+    reasons: {_fooStoryTest: 'package lib/src/x/foo_part.dart'},
+  ),
+  _CatalogRow(
+    'a deleted catalog lib file picks the whole catalog suite',
+    changed: {'widgetbook/lib/display/gone.stories.dart'},
+    runAll: true,
+    reasons: {
+      'widgetbook/lib/display/gone.stories.dart': 'deleted catalog file',
+    },
+  ),
+  _CatalogRow(
+    'a package file named by a catalog story picks the tests importing '
+    'that story',
+    changed: {_foo},
+    catalog: {
+      _fooStory: 'Foo();',
+      _fooStoryTest: _fooStoryImport,
+      'widgetbook/test/control/bar_stories_test.dart': '',
+    },
+    package: {_foo: _fooSource},
+    reasons: {_fooStoryTest: 'package $_foo'},
+  ),
+  _CatalogRow(
+    'a package file reached only through another package file still picks '
+    'the catalog test',
+    changed: {_foo},
+    catalog: {_fooStory: 'Bar();', _fooStoryTest: _fooStoryImport},
+    package: {
+      _foo: _fooSource,
+      'lib/src/x/bar.dart': 'class Bar { Foo? foo; }\n',
+    },
+    reasons: {_fooStoryTest: 'package $_foo'},
+  ),
+  _CatalogRow(
+    'a catalog file importing a package file by its URI picks the tests '
+    'reaching it',
+    changed: {_foo},
+    catalog: {
+      _fooStory: "import 'package:flutter_stratum_ui/src/x/foo.dart';",
+      _fooStoryTest: _fooStoryImport,
+    },
+    package: {_foo: _fooSource},
+    reasons: {_fooStoryTest: 'package $_foo'},
+  ),
+  _CatalogRow(
+    'a package barrel, theme asset, or pubspec change picks the whole '
+    'catalog suite',
+    changed: {
+      'lib/src/src.dart',
+      'assets/themes/default/theme.yaml',
+      'pubspec.yaml',
+    },
+    package: {'lib/src/src.dart': "export 'x/foo.dart';\n"},
+    runAll: true,
+    reasons: {
+      'lib/src/src.dart': 'barrel',
+      'assets/themes/default/theme.yaml': 'theme asset',
+      'pubspec.yaml': 'pubspec.yaml',
+    },
+  ),
+  _CatalogRow(
+    'a deleted package file or a reached public extension picks the whole '
+    'catalog suite',
+    changed: {'lib/src/x/gone.dart', _foo},
+    package: {
+      _foo: _fooSource,
+      'lib/src/x/ext.dart': 'extension FooExt on Foo {}\n',
+    },
+    runAll: true,
+    reasons: {'lib/src/x/gone.dart': 'deleted lib file', _foo: 'extension'},
+  ),
+  _CatalogRow(
+    'a package file whose closure reaches an extension picks the tests naming '
+    "its classes or that extension's members",
+    changed: {'lib/src/x/box.dart'},
+    catalog: {
+      'widgetbook/lib/control/box.stories.dart': 'Box();',
+      'widgetbook/test/control/box_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/box.stories.dart';",
+      'widgetbook/lib/control/pad.stories.dart': 'x.pad();',
+      'widgetbook/test/control/pad_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/pad.stories.dart';",
+      'widgetbook/lib/control/gap.stories.dart': 'x.gap;',
+      'widgetbook/test/control/gap_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/gap.stories.dart';",
+      'widgetbook/lib/control/other.stories.dart': 'Other();',
+      'widgetbook/test/control/other_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/other.stories.dart';",
+    },
+    package: {
+      'lib/src/x/box.dart': 'class Box {}\n',
+      'lib/src/x/box_ext.dart':
+          'extension BoxExt on Box {\n'
+          '  void pad() {}\n'
+          '  int get gap => 1;\n'
+          '  void _hidden() {}\n'
+          '}\n',
+    },
+    reasons: {
+      'widgetbook/test/control/box_stories_test.dart':
+          'package lib/src/x/box.dart',
+      'widgetbook/test/control/gap_stories_test.dart':
+          'package lib/src/x/box.dart',
+      'widgetbook/test/control/pad_stories_test.dart':
+          'package lib/src/x/box.dart',
+    },
+  ),
+  _CatalogRow(
+    'the catalog test config picks the whole catalog suite, and so does a '
+    'package file it imports',
+    changed: {'widgetbook/test/flutter_test_config.dart', _foo},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart':
+          "import 'package:flutter_stratum_ui/src/x/foo.dart';",
+    },
+    package: {_foo: _fooSource},
+    runAll: true,
+    reasons: {
+      'widgetbook/test/flutter_test_config.dart': 'catalog test support',
+      _foo: 'catalog test config',
+    },
+  ),
+  _CatalogRow(
+    'a package file that calls an extension member without naming its type '
+    'joins the closure of the extension file',
+    changed: {'lib/src/themes/curve_convert.dart'},
+    catalog: {
+      'widgetbook/lib/control/panel.stories.dart': 'Panel();',
+      'widgetbook/test/control/panel_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/panel.stories.dart';",
+      'widgetbook/lib/control/other.stories.dart': 'Other();',
+      'widgetbook/test/control/other_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/other.stories.dart';",
+    },
+    package: {
+      'lib/src/themes/curve_convert.dart':
+          'extension CurveConvert on String {\n'
+          '  int get curve => 1;\n'
+          '}\n',
+      'lib/src/x/panel.dart': 'class Panel { int c(String s) => s.curve; }\n',
+    },
+    reasons: {
+      'widgetbook/test/control/panel_stories_test.dart':
+          'package lib/src/themes/curve_convert.dart',
+    },
+  ),
+  _CatalogRow(
+    'a package file calling a method of an extension declared beside its type '
+    'is reached from the declaring file',
+    changed: {'lib/src/x/scope.dart'},
+    catalog: {
+      'widgetbook/lib/control/panel.stories.dart': 'Panel();',
+      'widgetbook/test/control/panel_stories_test.dart':
+          "import 'package:stratum_ui_widgetbook/control/panel.stories.dart';",
+    },
+    package: {
+      'lib/src/x/scope.dart':
+          'class Scope {}\n'
+          'extension ScopeResolve on Scope {\n'
+          '  int resolvedIn(Object c) => 1;\n'
+          '}\n',
+      'lib/src/x/panel.dart':
+          'class Panel { int w(Object s) => s.resolvedIn(1); }\n',
+    },
+    reasons: {
+      'widgetbook/test/control/panel_stories_test.dart':
+          'package lib/src/x/scope.dart',
+    },
+  ),
+  _CatalogRow(
+    'a name the test config uses without importing it picks only the tests '
+    'reaching it',
+    changed: {_foo},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart': 'Foo();',
+      _fooStory: 'Foo();',
+      _fooStoryTest: _fooStoryImport,
+    },
+    package: {_foo: _fooSource},
+    reasons: {_fooStoryTest: 'package $_foo'},
+  ),
+  _CatalogRow(
+    'a catalog file the test config imports picks the whole catalog suite',
+    changed: {_fooStory},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart': _fooStoryImport,
+      _fooStory: '',
+    },
+    runAll: true,
+    reasons: {_fooStory: 'catalog test config'},
+  ),
+  _CatalogRow(
+    'a package file two import hops below a test config import picks the '
+    'whole catalog suite',
+    changed: {'lib/src/x/c.dart'},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart':
+          "import 'package:flutter_stratum_ui/src/y/a.dart';",
+    },
+    package: {
+      'lib/src/y/a.dart': "import '../x/b.dart';\nclass A {}\n",
+      'lib/src/x/b.dart':
+          "import 'package:flutter_stratum_ui/src/x/c.dart';\nclass B {}\n",
+      'lib/src/x/c.dart': 'class C {}\n',
+    },
+    runAll: true,
+    reasons: {'lib/src/x/c.dart': 'catalog test config'},
+  ),
+  _CatalogRow(
+    'a package file below a test config import that also exports picks the '
+    'whole catalog suite',
+    changed: {'lib/src/y/z.dart'},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart':
+          "import 'package:flutter_stratum_ui/src/y/entry.dart';",
+    },
+    package: {
+      'lib/src/y/entry.dart':
+          "export 'y.dart' show Y;\n"
+          "import 'package:flutter_stratum_ui/src/y/z.dart';\n",
+      'lib/src/y/y.dart': 'class Y {}\n',
+      'lib/src/y/z.dart': 'class Z {}\n',
+    },
+    runAll: true,
+    reasons: {'lib/src/y/z.dart': 'catalog test config'},
+  ),
+  _CatalogRow(
+    'the package barrel the test config imports adds no file to the config '
+    'closure',
+    changed: {_foo},
+    catalog: {
+      'widgetbook/test/flutter_test_config.dart':
+          "import 'package:flutter_stratum_ui/src/src.dart';",
+      _fooStory: 'Foo();',
+      _fooStoryTest: _fooStoryImport,
+    },
+    package: {
+      'lib/src/src.dart':
+          "export 'package:flutter_stratum_ui/flutter_stratum_ui.dart';\n",
+      'lib/flutter_stratum_ui.dart': "export 'src/x/foo.dart';\n",
+      _foo: _fooSource,
+    },
+    reasons: {_fooStoryTest: 'package $_foo'},
+  ),
+  _CatalogRow(
+    'a package test or tool change picks no catalog test',
+    changed: {'test/a_test.dart', 'tools/gen.dart', 'docs/readme.md'},
+    catalog: {_fooStory: 'Foo();', _fooStoryTest: _fooStoryImport},
+  ),
+];
+
+/// Every `.dart` file under [roots], as package-relative paths to sources.
+Map<String, String> _sourcesUnder(List<String> roots) => {
+  for (final root in roots)
+    for (final entity in Directory(root).listSync(recursive: true))
+      if (entity is File && entity.path.endsWith('.dart'))
+        entity.path: entity.readAsStringSync(),
+};
+
+TestSelection _selectCatalog(_CatalogRow row) => selectCatalogTests(
+  changed: row.changed,
+  catalogSources: row.catalog,
+  packageSources: row.package,
+);
+
 TestSelection _select(_Row row) => selectTests(
   changed: row.changed,
   existing: {...row.tests.keys, ...row.lib.keys, ...row.unreadable},
@@ -282,6 +683,98 @@ void main() {
         expect(selection.reasons, row.reasons);
       });
     }
+  });
+
+  group('selectCatalogTests', () {
+    for (final row in _catalogRows) {
+      test(row.name, () {
+        final selection = _selectCatalog(row);
+
+        expect(selection.runAll, row.runAll);
+        expect(selection.reasons, row.reasons);
+      });
+    }
+  });
+
+  group('catalogTestCommand', () {
+    const picked = TestSelection(
+      runAll: false,
+      reasons: {
+        'widgetbook/test/b_test.dart': 'import',
+        'widgetbook/test/a_test.dart': 'changed test',
+      },
+    );
+    const all = TestSelection(
+      runAll: true,
+      reasons: {'widgetbook/lib/kit/x.dart': 'catalog shared'},
+    );
+    const none = TestSelection(runAll: false, reasons: {});
+
+    test('catalogTestCommand runs the picked files from the catalog root, '
+        'sorted, and the whole suite on runAll', () {
+      expect(catalogTestCommand(picked, noPub: true), [
+        'flutter',
+        'test',
+        '--no-pub',
+        'test/a_test.dart',
+        'test/b_test.dart',
+      ]);
+      expect(catalogTestCommand(all, noPub: false), ['flutter', 'test']);
+      expect(catalogTestCommand(none, noPub: false), isNull);
+    });
+  });
+
+  group('selectCatalogTests on the real catalog', () {
+    test('on the real catalog, a Badge stories change picks the display shards '
+        'and the tests that reach it only', () {
+      final picked = selectCatalogTests(
+        changed: {'widgetbook/lib/display/badge.stories.dart'},
+        catalogSources: _sourcesUnder(['widgetbook/lib', 'widgetbook/test']),
+        packageSources: _sourcesUnder(['lib']),
+      ).reasons.keys.toSet();
+
+      const shardKinds = [
+        'preset_knobs_guard',
+        'example_scenarios',
+        'accessibility_scenarios',
+        'playground_frame',
+        'variants_grid',
+      ];
+      const wholeCatalog = {
+        'widgetbook/test/shell/catalog_tree_test.dart',
+        'widgetbook/test/matrix/sections_test.dart',
+        'widgetbook/test/matrix/catalog_conformance_test.dart',
+        'widgetbook/test/kit/docs/usage_previews_test.dart',
+      };
+      expect(
+        picked,
+        containsAll([
+          for (final kind in shardKinds)
+            'widgetbook/test/matrix/$kind/display_test.dart',
+          'widgetbook/test/display/badge_stories_test.dart',
+        ]),
+      );
+      // The Badge and chip playground tests open the Badge stories directly;
+      // the others read the display page list.
+      const displayImporters = {
+        'widgetbook/test/display/badge_stories_test.dart',
+        'widgetbook/test/display/chip_playground_size_test.dart',
+        'widgetbook/test/display/chip_scenario_names_test.dart',
+        'widgetbook/test/display/avatar_stories_test.dart',
+        'widgetbook/test/kit/docs/catalog_docs_test.dart',
+        'widgetbook/test/shell/component_size_addon_test.dart',
+      };
+      expect(picked.where((p) => p.contains('/layout')), isEmpty);
+      expect(
+        picked.where(
+          (p) =>
+              !p.endsWith('/display_test.dart') &&
+              !displayImporters.contains(p) &&
+              !wholeCatalog.contains(p),
+        ),
+        isEmpty,
+      );
+    });
   });
 
   group('parseNulSeparated', () {

@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -9,9 +8,8 @@ import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
-  (component) => component.name == 'Large shortcut group',
-);
+final _page = StratumLargeShortcutGroupComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Large shortcut group page sits under Display', () {
@@ -81,6 +79,7 @@ void main() {
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {'keys': 'Command Shift P'},
+      catalog: _catalog,
     );
 
     expect(find.text('command'), findsOneWidget);
@@ -95,6 +94,7 @@ void main() {
     await openStory<StratumLargeShortcutGroup>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
 
     final stageWidth = catalogWindowSizes[WindowSize.mobile]!.width;

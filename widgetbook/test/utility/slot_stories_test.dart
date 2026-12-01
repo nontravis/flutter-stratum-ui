@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -13,6 +12,8 @@ import 'package:stratum_ui_widgetbook/utility/slot.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+
+final _catalog = <Component>[StratumSlotComponent];
 
 final _figma = Uri.parse(
   'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
@@ -65,7 +66,6 @@ void main() {
 
   test('the Slot page sits under Utility', () {
     expect(StratumSlotComponent.path, 'Utility');
-    expect(components, contains(StratumSlotComponent));
   });
 
   testWidgets('the Slot Playground shows the placeholder '
@@ -74,6 +74,7 @@ void main() {
       tester,
       'Utility/Slot/Playground',
       knobs: {'name': 'Avatar'},
+      catalog: _catalog,
     );
 
     expect(find.text('❖ Avatar'), findsOneWidget);
@@ -83,7 +84,11 @@ void main() {
     expect(StratumSlotComponent.stories, hasLength(4));
 
     for (final story in StratumSlotComponent.stories) {
-      await openStory<StratumSlot>(tester, 'Utility/Slot/${story.name}');
+      await openStory<StratumSlot>(
+        tester,
+        'Utility/Slot/${story.name}',
+        catalog: _catalog,
+      );
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });
@@ -99,6 +104,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
 
       expect(find.text(text), findsOneWidget);

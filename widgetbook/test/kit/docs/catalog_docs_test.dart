@@ -1,7 +1,6 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
@@ -17,6 +16,8 @@ import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../../support/catalog_theme.dart';
+import '../../support/sections/display_pages.dart';
+import '../../support/sections/feedback_pages.dart';
 
 Widget _stubBuild(BuildContext context) => const SizedBox.shrink();
 
@@ -110,7 +111,10 @@ void main() {
         'section above', (tester) async {
       await _openComponent(
         tester,
-        components.firstWhere((component) => component.name == name),
+        [
+          ...displayPages,
+          ...feedbackPages,
+        ].firstWhere((component) => component.name == name),
       );
 
       _expectEqualSectionSpacing(tester);

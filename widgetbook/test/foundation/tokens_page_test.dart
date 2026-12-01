@@ -1,8 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/foundation/tokens.stories.dart';
 import 'package:stratum_ui_widgetbook/foundation/tokens_page.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
@@ -216,19 +215,12 @@ void main() {
     );
   });
 
-  test('the Tokens page sits under Foundation', () {
-    final pages = [
-      for (final component in components)
-        if (component.name == 'Tokens') component,
-    ];
-
-    expect(pages, hasLength(1));
-    expect(pages.single.path, CatalogSection.foundation.label);
-    expect([for (final story in pages.single.stories) story.name], ['Tokens']);
-  });
-
   testWidgets('the Tokens story opens in the catalog', (tester) async {
-    await openStory<TokensPage>(tester, 'Foundation/Tokens/Tokens');
+    await openStory<TokensPage>(
+      tester,
+      'Foundation/Tokens/Tokens',
+      catalog: [TokensPageComponent],
+    );
 
     expect(find.text('Typography'), findsOneWidget);
   });

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
+
+import '../support/sections/display_pages.dart';
 
 const _chipPages = [
   'Badge',
@@ -17,7 +18,7 @@ void main() {
   group('a chip page scenario name opens by its path in the browser', () {
     for (final name in _chipPages) {
       test(name, () {
-        final page = components.singleWhere(
+        final page = displayPages.singleWhere(
           (component) => component.name == name,
         );
         final scenarios = [

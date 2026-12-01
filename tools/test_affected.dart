@@ -13,6 +13,15 @@ const _usageExitCode = 64;
 const _unavailableExitCode = 69;
 const _noTestsExitCode = 79;
 
+/// The catalog app's folder, a package of its own inside this one.
+const catalogRoot = 'widgetbook';
+const _catalogPackageName = 'stratum_ui_widgetbook';
+const _catalogLibDir = '$catalogRoot/lib/';
+const _catalogTestDir = '$catalogRoot/test/';
+const _catalogTestConfig = '${_catalogTestDir}flutter_test_config.dart';
+const _catalogUriPrefix = 'package:$_catalogPackageName/';
+const _packageUriPrefix = 'package:$_packageName/';
+
 /// Splits git `-z` [output] into its paths, dropping empty entries.
 Set<String> parseNulSeparated(String output) =>
     output.split('\u0000').where((path) => path.isNotEmpty).toSet();
@@ -49,7 +58,16 @@ Future<void> main(List<String> args) async {
     readLib: (path) => File(path).readAsStringSync(),
   );
   final commands = testCommand(selection, noPub: options.noPub);
-  if (commands.isEmpty) {
+  final catalogSelection = selectCatalogTests(
+    changed: changed,
+    catalogSources: _sourcesUnder(['$catalogRoot/lib', '$catalogRoot/test']),
+    packageSources: _sourcesUnder(['lib']),
+  );
+  final catalogCommand = catalogTestCommand(
+    catalogSelection,
+    noPub: options.noPub,
+  );
+  if (commands.isEmpty && catalogCommand == null) {
     stdout.writeln('nothing to run');
     return;
   }
@@ -58,6 +76,12 @@ Future<void> main(List<String> args) async {
   }
   for (final command in commands) {
     stdout.writeln(command.join(' '));
+  }
+  if (catalogCommand != null) {
+    for (final entry in catalogSelection.reasons.entries) {
+      stdout.writeln('${entry.key}  ${entry.value}');
+    }
+    stdout.writeln('cd $catalogRoot && ${catalogCommand.join(' ')}');
   }
   if (options.dryRun) return;
   for (final command in commands) {
@@ -68,13 +92,18 @@ Future<void> main(List<String> args) async {
         code == _noTestsExitCode && command.contains(_taggedSelector);
     if (code != 0 && !isEmptyTaggedRun) exit(code);
   }
+  if (catalogCommand != null) {
+    final code = await _run(catalogCommand, workingDirectory: catalogRoot);
+    if (code != 0) exit(code);
+  }
 }
 
-Future<int> _run(List<String> command) async {
+Future<int> _run(List<String> command, {String? workingDirectory}) async {
   try {
     final process = await Process.start(
       command.first,
       command.skip(1).toList(),
+      workingDirectory: workingDirectory,
       mode: ProcessStartMode.inheritStdio,
     );
     return await process.exitCode;
@@ -173,6 +202,14 @@ Future<String> _git(List<String> args, {String? failure}) async {
 Set<String> _testFiles() => {
   for (final entity in Directory('test').listSync(recursive: true))
     if (entity is File) entity.path.replaceAll(r'\', '/'),
+};
+
+/// Every `.dart` file under [roots], as package-relative paths to sources.
+Map<String, String> _sourcesUnder(List<String> roots) => {
+  for (final root in roots)
+    for (final entity in Directory(root).listSync(recursive: true))
+      if (entity is File && entity.path.endsWith('.dart'))
+        entity.path.replaceAll(r'\', '/'): entity.readAsStringSync(),
 };
 
 /// The tests a change picks, and why.
@@ -368,6 +405,22 @@ bool _isPublicExtension(CompilationUnitMember declaration) =>
     declaration.name != null &&
     !declaration.name!.lexeme.startsWith('_');
 
+bool _isExport(Directive directive) => directive is ExportDirective;
+
+/// The public, non-operator member names of [extension], in source order.
+List<String> _publicMemberNames(ExtensionDeclaration extension) => [
+  for (final member in extension.body.members)
+    ...switch (member) {
+      MethodDeclaration(:final name, :final isOperator) when !isOperator => [
+        name.lexeme,
+      ],
+      FieldDeclaration(:final fields) => [
+        for (final variable in fields.variables) variable.name.lexeme,
+      ],
+      _ => const <String>[],
+    },
+].where((name) => !name.startsWith('_')).toList();
+
 /// The public top-level names [unit] declares, in source order.
 List<String> _publicNames(CompilationUnit unit) {
   final names = <String>[];
@@ -392,3 +445,361 @@ List<String> _publicNames(CompilationUnit unit) {
   }
   return names.where((name) => !name.startsWith('_')).toList();
 }
+
+/// Maps the package-relative [changed] paths to the catalog tests they can
+/// affect.
+///
+/// [catalogSources] maps every `widgetbook/lib` and `widgetbook/test` Dart
+/// path to its source; [packageSources] maps every existing `lib/` Dart path
+/// to its source. A run-all selection means the whole catalog suite; each key
+/// of its reasons is a catalog test path or the trigger path.
+TestSelection selectCatalogTests({
+  required Set<String> changed,
+  required Map<String, String> catalogSources,
+  required Map<String, String> packageSources,
+}) {
+  final index = _CatalogIndex(catalogSources, packageSources);
+  final reasons = <String, String>{};
+  var runAll = false;
+  for (final path in changed.toList()..sort()) {
+    final outcome = _selectCatalogPath(path, index);
+    runAll = runAll || outcome.runAll;
+    _keepFirst(reasons, outcome.reasons);
+  }
+  return TestSelection(runAll: runAll, reasons: reasons);
+}
+
+/// The command, run from [catalogRoot], that runs [selection]'s catalog
+/// tests, or null when it picks none.
+List<String>? catalogTestCommand(
+  TestSelection selection, {
+  required bool noPub,
+}) {
+  final base = ['flutter', 'test', if (noPub) '--no-pub'];
+  if (selection.runAll) return base;
+  final picked = [
+    for (final path in selection.reasons.keys)
+      if (_isCatalogTest(path)) path.substring(catalogRoot.length + 1),
+  ]..sort();
+  return picked.isEmpty ? null : [...base, ...picked];
+}
+
+bool _isCatalogTest(String path) =>
+    path.startsWith(_catalogTestDir) && path.endsWith(_testSuffix);
+
+const _noCatalogTests = TestSelection(runAll: false, reasons: {});
+
+TestSelection _runAllCatalog(String path, String reason) =>
+    TestSelection(runAll: true, reasons: {path: reason});
+
+TestSelection _selectCatalogPath(String path, _CatalogIndex index) {
+  if (path.startsWith(_catalogTestDir)) {
+    return _selectCatalogTestFile(path, index);
+  }
+  if (path.startsWith(_catalogLibDir)) {
+    return _selectCatalogLibFile(path, index);
+  }
+  if (const {
+        '$catalogRoot/pubspec.yaml',
+        '$catalogRoot/pubspec.lock',
+        '$catalogRoot/build.yaml',
+      }.contains(path) ||
+      path.startsWith('$catalogRoot/assets/')) {
+    return _runAllCatalog(path, 'catalog config');
+  }
+  if (path.startsWith('$catalogRoot/')) return _noCatalogTests;
+  return _selectPackagePathForCatalog(path, index);
+}
+
+TestSelection _selectCatalogTestFile(String path, _CatalogIndex index) {
+  if (!path.endsWith('.dart')) return _noCatalogTests;
+  if (!path.endsWith(_testSuffix)) {
+    return _runAllCatalog(path, 'catalog test support');
+  }
+  if (!index.catalogSources.containsKey(path)) return _noCatalogTests;
+  return TestSelection(runAll: false, reasons: {path: 'changed test'});
+}
+
+TestSelection _selectCatalogLibFile(String path, _CatalogIndex index) {
+  final relative = path.substring(_catalogLibDir.length);
+  const shared = ['kit/', 'shell/', 'builder/'];
+  if (relative == 'components.g.dart' || shared.any(relative.startsWith)) {
+    return _runAllCatalog(path, 'catalog shared');
+  }
+  if (!path.endsWith('.dart')) return _noCatalogTests;
+  if (!index.catalogSources.containsKey(path)) {
+    return _runAllCatalog(path, 'deleted catalog file');
+  }
+  return _selectReaching([path], path, index, 'import');
+}
+
+TestSelection _selectPackagePathForCatalog(String path, _CatalogIndex index) {
+  final affectsCatalog =
+      path.startsWith('assets/') ||
+      path.startsWith('lib/') ||
+      const {'pubspec.yaml', 'l10n.yaml', 'build.yaml'}.contains(path);
+  if (!affectsCatalog) return _noCatalogTests;
+  final trigger = _runAllTrigger(path);
+  if (trigger != null) return _runAllCatalog(path, trigger);
+  if (!path.endsWith('.dart')) return _noCatalogTests;
+  return _selectPackageLibForCatalog(path, index);
+}
+
+TestSelection _selectPackageLibForCatalog(String path, _CatalogIndex index) {
+  if (!index.packageSources.containsKey(path)) {
+    return _runAllCatalog(path, 'deleted lib file');
+  }
+  if (index.unitOf(path).directives.any(_isExport)) {
+    return _runAllCatalog(path, 'barrel');
+  }
+  if (index.loadsThroughConfig(path)) {
+    return _runAllCatalog(path, 'catalog test config');
+  }
+  final reached = index.reachedFrom(path);
+  if (index.hasUnnamedExtension(reached)) {
+    return _runAllCatalog(path, 'extension');
+  }
+  return _selectReaching(index.seedsFor(reached), path, index, 'package $path');
+}
+
+/// The catalog tests that reach [starts], or the whole suite when they reach
+/// the test config, which every catalog test runs through.
+TestSelection _selectReaching(
+  Iterable<String> starts,
+  String path,
+  _CatalogIndex index,
+  String reason,
+) {
+  final reaching = index.filesReaching(starts);
+  if (reaching.contains(_catalogTestConfig)) {
+    return _runAllCatalog(path, 'catalog test config');
+  }
+  return TestSelection(
+    runAll: false,
+    reasons: {
+      for (final test in reaching.where(_isCatalogTest).toList()..sort())
+        test: reason,
+    },
+  );
+}
+
+/// The catalog's import graph and the identifier indexes, each built on first
+/// use and once.
+class _CatalogIndex {
+  new(this.catalogSources, this.packageSources);
+
+  final Map<String, String> catalogSources;
+  final Map<String, String> packageSources;
+  final _units = <String, CompilationUnit>{};
+
+  static final _identifier = RegExp(r'[A-Za-z_$][\w$]*');
+
+  late final Map<String, _CatalogLinks> _links = {
+    for (final entry in catalogSources.entries)
+      entry.key: _CatalogLinks.parse(entry.key, entry.value),
+  };
+
+  late final Map<String, Set<String>> _importers = _invertLinks();
+
+  late final Map<String, Set<String>> _catalogIdentifiers = {
+    for (final entry in catalogSources.entries)
+      entry.key: _identifiersOf(entry.value),
+  };
+
+  late final Map<String, List<String>> _packageFilesNaming = _invertNames();
+
+  CompilationUnit unitOf(String packagePath) => _units.putIfAbsent(
+    packagePath,
+    () => parseString(
+      content: packageSources[packagePath]!,
+      throwIfDiagnostics: false,
+    ).unit,
+  );
+
+  /// [starts] and every catalog file that reaches one through imports,
+  /// exports, and parts.
+  Set<String> filesReaching(Iterable<String> starts) {
+    final seen = {...starts};
+    final queue = [...seen];
+    while (queue.isNotEmpty) {
+      for (final importer
+          in _importers[queue.removeLast()] ?? const <String>{}) {
+        if (seen.add(importer)) queue.add(importer);
+      }
+    }
+    return seen;
+  }
+
+  /// The package files [start] reaches: its library with every part, and each
+  /// file that names a public name of a file already reached, until no file
+  /// is added.
+  Set<String> reachedFrom(String start) {
+    final reached = {start};
+    final queue = [start];
+    final named = <String>{};
+    void reach(String file) {
+      if (packageSources.containsKey(file) && reached.add(file)) {
+        queue.add(file);
+      }
+    }
+
+    while (queue.isNotEmpty) {
+      final file = queue.removeLast();
+      _libraryLinks(file).forEach(reach);
+      for (final name in followedNames(file)) {
+        if (!named.add(name)) continue;
+        (_packageFilesNaming[name] ?? const <String>[]).forEach(reach);
+      }
+    }
+    return reached;
+  }
+
+  /// The owner library of the part [file], and the parts of the library
+  /// [file], as package-relative paths.
+  Iterable<String> _libraryLinks(String file) sync* {
+    for (final directive in unitOf(file).directives) {
+      final uri = switch (directive) {
+        PartDirective(:final uri) => uri.stringValue,
+        PartOfDirective(:final uri) => uri?.stringValue,
+        _ => null,
+      };
+      if (uri != null) yield Uri.parse(file).resolve(uri).path;
+    }
+  }
+
+  /// Whether the package file [path] is one the test config imports, directly
+  /// or through the imports, exports, and parts of the package files it
+  /// imports; every catalog test loads through the config.
+  bool loadsThroughConfig(String path) => _configFiles.contains(path);
+
+  late final Set<String> _configFiles = _forwardClosure(
+    _links[_catalogTestConfig]?.packageFiles ?? const <String>{},
+  );
+
+  /// The package files [starts] import, export, or take parts from, directly
+  /// or not. The package barrel adds nothing: it re-exports the whole
+  /// package, which would make every file one every test loads.
+  Set<String> _forwardClosure(Iterable<String> starts) {
+    final seen = <String>{};
+    final queue = [...starts];
+    while (queue.isNotEmpty) {
+      final file = queue.removeLast();
+      final source = packageSources[file];
+      if (source == null || _isPackageBarrel(file)) continue;
+      if (!seen.add(file)) continue;
+      final links = _CatalogLinks.parse(file, source);
+      queue.addAll([...links.catalogFiles, ...links.packageFiles]);
+    }
+    return seen;
+  }
+
+  /// Whether [file] is the public library or re-exports it.
+  bool _isPackageBarrel(String file) {
+    const publicLibrary = '$_packageUriPrefix$_packageName.dart';
+    return file == 'lib/$_packageName.dart' ||
+        unitOf(file).directives
+            .whereType<ExportDirective>()
+            .any((directive) => directive.uri.stringValue == publicLibrary);
+  }
+
+  /// The names [file] leads the closure to: its public top-level names and
+  /// the public member names of its extensions, which callers use without
+  /// naming the extension.
+  Set<String> followedNames(String file) => {
+    ..._publicNames(unitOf(file)),
+    for (final extension in _publicExtensions(file))
+      ..._publicMemberNames(extension),
+  };
+
+  Iterable<ExtensionDeclaration> _publicExtensions(String file) =>
+      unitOf(file).declarations
+          .whereType<ExtensionDeclaration>()
+          .where(_isPublicExtension);
+
+  /// Whether one of the extensions [files] declare has no member a catalog
+  /// file could name.
+  bool hasUnnamedExtension(Set<String> files) => files.any(
+    (file) =>
+        _publicExtensions(file)
+            .any((extension) => _publicMemberNames(extension).isEmpty),
+  );
+
+  /// The catalog files that import one of the package [files] or name one of
+  /// their followed names.
+  List<String> seedsFor(Set<String> files) {
+    final names = {for (final file in files) ...followedNames(file)};
+    return [
+      for (final entry in _catalogIdentifiers.entries)
+        if (entry.key != _catalogTestConfig &&
+            (_links[entry.key]!.packageFiles.any(files.contains) ||
+                names.any(entry.value.contains)))
+          entry.key,
+    ];
+  }
+
+  Map<String, Set<String>> _invertLinks() {
+    final importers = <String, Set<String>>{};
+    for (final entry in _links.entries) {
+      for (final target in entry.value.catalogFiles) {
+        importers.putIfAbsent(target, () => {}).add(entry.key);
+      }
+    }
+    return importers;
+  }
+
+  Map<String, List<String>> _invertNames() {
+    final naming = <String, List<String>>{};
+    for (final entry in packageSources.entries) {
+      for (final name in _identifiersOf(entry.value)) {
+        (naming[name] ??= []).add(entry.key);
+      }
+    }
+    return naming;
+  }
+
+  static Set<String> _identifiersOf(String source) => {
+    for (final match in _identifier.allMatches(source)) match[0]!,
+  };
+}
+
+/// The files a catalog file's `import`, `export`, and `part` URIs lead to.
+class _CatalogLinks {
+  const new({required this.catalogFiles, required this.packageFiles});
+
+  /// Reads the directive URIs of [source], the file at package-relative
+  /// [path]: a catalog package URI or a relative URI leads to a catalog file,
+  /// a package URI to a `lib/` file, and any other scheme nowhere.
+  factory parse(String path, String source) {
+    final catalogFiles = <String>{};
+    final packageFiles = <String>{};
+    final unit = parseString(content: source, throwIfDiagnostics: false).unit;
+    for (final uri in unit.directives.expand(_directiveUris)) {
+      if (uri.startsWith(_catalogUriPrefix)) {
+        catalogFiles.add(
+          '$_catalogLibDir${uri.substring(_catalogUriPrefix.length)}',
+        );
+      } else if (uri.startsWith(_packageUriPrefix)) {
+        packageFiles.add('lib/${uri.substring(_packageUriPrefix.length)}');
+      } else if (!Uri.parse(uri).hasScheme) {
+        catalogFiles.add(Uri.parse(path).resolve(uri).path);
+      }
+    }
+    return _CatalogLinks(
+      catalogFiles: catalogFiles,
+      packageFiles: packageFiles,
+    );
+  }
+
+  final Set<String> catalogFiles;
+  final Set<String> packageFiles;
+}
+
+/// The URIs [directive] names, conditional ones included.
+Iterable<String> _directiveUris(Directive directive) => switch (directive) {
+  NamespaceDirective(:final uri, :final configurations) => [
+    ?uri.stringValue,
+    for (final configuration in configurations) ?configuration.uri.stringValue,
+  ],
+  PartDirective(:final uri) => [?uri.stringValue],
+  _ => const [],
+};

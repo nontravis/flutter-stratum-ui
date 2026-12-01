@@ -1,13 +1,15 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
+import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
+final _catalog = <Component>[StratumIconButtonComponent];
+
+final _page = _catalog.singleWhere(
   (component) => component.name == 'Icon button',
 );
 
@@ -49,6 +51,7 @@ void main() {
     await openStory<StratumIconButton>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
     await tester.tap(find.byType(StratumIconButton));
     await tester.pump();
@@ -63,6 +66,7 @@ void main() {
     await openStory<StratumIconButton>(
       tester,
       '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
     );
 
     final buttons = tester.widgetList<StratumIconButton>(

@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -14,6 +13,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/motion_readout.dart';
 import '../support/open_story.dart';
+
+final _catalog = <Component>[StratumCaretComponent];
 
 final _figma = Uri.parse(
   'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
@@ -68,6 +69,7 @@ void main() {
       tester,
       'Utility/Caret/Playground',
       knobs: {'disabled': 'true'},
+      catalog: _catalog,
     );
 
     expect(
@@ -81,6 +83,7 @@ void main() {
       tester,
       'Utility/Caret/Playground',
       knobs: {'size': 'small'},
+      catalog: _catalog,
     );
     final small = tester.getSize(_glyphBox);
 
@@ -88,6 +91,7 @@ void main() {
       tester,
       'Utility/Caret/Playground',
       knobs: {'size': 'large'},
+      catalog: _catalog,
     );
     final large = tester.getSize(_glyphBox);
 
@@ -97,7 +101,11 @@ void main() {
 
   testWidgets('the caret Variants show every glyph, direction, '
       'size, and state', (tester) async {
-    await openStory<StratumCaret>(tester, 'Utility/Caret/Variants');
+    await openStory<StratumCaret>(
+      tester,
+      'Utility/Caret/Variants',
+      catalog: _catalog,
+    );
 
     expect(
       find.byType(StratumCaret),
@@ -115,7 +123,11 @@ void main() {
   });
 
   testWidgets('the caret Variants follow the Figma page order', (tester) async {
-    await openStory<StratumCaret>(tester, 'Utility/Caret/Variants');
+    await openStory<StratumCaret>(
+      tester,
+      'Utility/Caret/Variants',
+      catalog: _catalog,
+    );
 
     // Figma node 56236:100390 lays its glyph columns out Regular, Light,
     // Fill and its direction rows Down, Right, Up, Left.
@@ -158,14 +170,17 @@ void main() {
 
   test('the Caret page sits under Utility', () {
     expect(StratumCaretComponent.path, 'Utility');
-    expect(components, contains(StratumCaretComponent));
   });
 
   testWidgets('every Caret story opens without an error', (tester) async {
     expect(StratumCaretComponent.stories, hasLength(4));
 
     for (final story in StratumCaretComponent.stories) {
-      await openStory<StratumCaret>(tester, 'Utility/Caret/${story.name}');
+      await openStory<StratumCaret>(
+        tester,
+        'Utility/Caret/${story.name}',
+        catalog: _catalog,
+      );
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });
@@ -181,6 +196,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
 
       expect(find.text(text), findsOneWidget);
@@ -198,6 +214,7 @@ void main() {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     StratumCaretDirection direction() =>
         tester.widget<StratumCaret>(find.byType(StratumCaret)).direction;
@@ -221,6 +238,7 @@ void main() {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     const replies = [
       'ขอบคุณที่แบ่งปันครับ',

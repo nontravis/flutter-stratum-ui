@@ -14,6 +14,7 @@ import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
 const _story = '${CatalogFolder.iconsAndLogos}/Country flags/Grid';
+final _catalog = [FlagsPageComponent];
 
 /// The filter field of the page, not the catalog's own search field.
 Finder _filterField() => find.descendant(
@@ -180,14 +181,14 @@ void main() {
   });
 
   testWidgets('the grid story opens the flags page', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     expect(find.byType(FlagsPage), findsOneWidget);
   });
 
   testWidgets('with no filter text the grid starts with the first flag tile '
       'and holds every flag tile', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     expect(_flagTile(flagCatalog.first.dartName), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -209,7 +210,7 @@ void main() {
   testWidgets('the country flags page lists flag tiles and no bank tile', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     expect(find.byKey(const ValueKey('flags.tile.bualuang')), findsNothing);
     await _filter(tester, 'thai');
@@ -218,7 +219,7 @@ void main() {
   });
 
   testWidgets('an English name keeps only the matching tiles', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'thailand');
 
@@ -234,6 +235,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'en'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, 'ญี่ปุ่น');
@@ -245,7 +247,7 @@ void main() {
   testWidgets('a code keeps only the matching tiles, whatever the case', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'jp');
 
@@ -254,7 +256,7 @@ void main() {
   });
 
   testWidgets('clearing the filter lists every tile again', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
     expect(_flagTile(flagCatalog.first.dartName), findsNothing);
 
@@ -264,7 +266,7 @@ void main() {
   });
 
   testWidgets('a filter that matches nothing lists no tile', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'zzzz-no-flag');
 
@@ -273,7 +275,7 @@ void main() {
 
   testWidgets('a tile shows the display name and the code, and a code-less '
       'tile shows the name alone', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'thailand');
     expect(
@@ -308,6 +310,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, 'thailand');
@@ -321,7 +324,7 @@ void main() {
   testWidgets('screen reader: the filter field has a visible label it reads', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     expect(find.text('Filter flags by name or code'), findsOne);
     final semantics = tester.ensureSemantics();
@@ -345,6 +348,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     expect(
@@ -360,7 +364,7 @@ void main() {
   testWidgets('the shape toggle left unset draws every flag as a circle', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -373,7 +377,12 @@ void main() {
   testWidgets('the rectangle shape draws every flag as a rectangle', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story, knobs: {'shape': 'rectangle'});
+    await openStory<FlagsPage>(
+      tester,
+      _story,
+      knobs: {'shape': 'rectangle'},
+      catalog: _catalog,
+    );
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -384,7 +393,12 @@ void main() {
   });
 
   testWidgets('the size knob draws every tile at that size', (tester) async {
-    await openStory<FlagsPage>(tester, _story, knobs: {'size': '48'});
+    await openStory<FlagsPage>(
+      tester,
+      _story,
+      knobs: {'size': '48'},
+      catalog: _catalog,
+    );
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -397,7 +411,7 @@ void main() {
 
   testWidgets('the size knob left unset draws every tile at the default '
       'artwork size', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -414,6 +428,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
 
     expect(tester.getSize(find.byWidget(_gridImages(tester).first)).width, 48);
@@ -432,6 +447,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, longest);
@@ -465,7 +481,7 @@ void main() {
   testWidgets('a font that loads late measures the tile height again', (
     tester,
   ) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     SliverGridDelegate delegate() => tester
         .widget<GridView>(
           find.descendant(
@@ -488,7 +504,7 @@ void main() {
     tester,
   ) async {
     final copied = _recordClipboard(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
 
     await tester.tap(_flagTile('thailand'));
@@ -500,7 +516,12 @@ void main() {
   testWidgets('the rectangle shape puts the rectangle flag name in the '
       'clipboard', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<FlagsPage>(tester, _story, knobs: {'shape': 'rectangle'});
+    await openStory<FlagsPage>(
+      tester,
+      _story,
+      knobs: {'shape': 'rectangle'},
+      catalog: _catalog,
+    );
     await _filter(tester, 'thailand');
 
     await tester.tap(_flagTile('thailand'));
@@ -512,7 +533,7 @@ void main() {
   testWidgets('a second tile tapped leaves the clipboard holding the second '
       'name alone', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     final [first, second, ...] = flagCatalog;
 
     await tester.tap(_flagTile(first.dartName));
@@ -530,7 +551,12 @@ void main() {
     tester,
   ) async {
     final copied = _recordClipboard(tester);
-    await openStory<FlagsPage>(tester, _story, knobs: {'size': '48'});
+    await openStory<FlagsPage>(
+      tester,
+      _story,
+      knobs: {'size': '48'},
+      catalog: _catalog,
+    );
     await _filter(tester, 'thailand');
 
     await tester.tap(_flagTile('thailand'));
@@ -542,7 +568,7 @@ void main() {
   testWidgets('keyboard and focus: Tab reaches the tiles in grid order, and '
       'Enter and Space copy the focused tile name', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await tester.tap(_filterField());
     await tester.pump();
 
@@ -561,7 +587,7 @@ void main() {
 
   testWidgets('keyboard and focus: the focused tile paints a focus ring the '
       'idle tile lacks', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     RenderObject ring(String name) => tester.renderObject(
       find.descendant(
         of: _flagTile(name),
@@ -587,7 +613,7 @@ void main() {
   testWidgets('a tap shows and announces the copied name', (tester) async {
     _recordClipboard(tester);
     final announced = _recordAnnouncements(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
     expect(find.textContaining('Copied'), findsNothing);
 
@@ -603,7 +629,7 @@ void main() {
   ) async {
     _recordClipboard(tester);
     _recordAnnouncements(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
 
     await tester.tap(_flagTile('thailand'));
@@ -632,7 +658,7 @@ void main() {
       ),
     );
     final announced = _recordAnnouncements(tester);
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
 
     await tester.tap(_flagTile('thailand'));
@@ -652,6 +678,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     await _filter(tester, 'thailand');
 
@@ -664,7 +691,7 @@ void main() {
 
   testWidgets('screen reader: a flag tile is a button labeled with its '
       'display name and its code', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'thailand');
     final semantics = tester.ensureSemantics();
     await tester.pump();
@@ -680,7 +707,7 @@ void main() {
 
   testWidgets('screen reader: a code-less tile is labeled with its name '
       'alone', (tester) async {
-    await openStory<FlagsPage>(tester, _story);
+    await openStory<FlagsPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'earth');
     final semantics = tester.ensureSemantics();
     await tester.pump();

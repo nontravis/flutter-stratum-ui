@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -13,6 +12,8 @@ import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+
+final _catalog = <Component>[StratumWebZoomComponent];
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
@@ -58,12 +59,15 @@ void main() {
 
   test('the Web zoom page sits under Utility', () {
     expect(StratumWebZoomComponent.path, 'Utility');
-    expect(components, contains(StratumWebZoomComponent));
   });
 
   testWidgets('the Web zoom Playground shows the content '
       'slot', (tester) async {
-    await openStory<StratumWebZoom>(tester, 'Utility/Web zoom/Playground');
+    await openStory<StratumWebZoom>(
+      tester,
+      'Utility/Web zoom/Playground',
+      catalog: _catalog,
+    );
 
     expect(find.text('❖ content'), findsOneWidget);
   });
@@ -72,7 +76,11 @@ void main() {
     expect(StratumWebZoomComponent.stories, hasLength(4));
 
     for (final story in StratumWebZoomComponent.stories) {
-      await openStory<StratumWebZoom>(tester, 'Utility/Web zoom/${story.name}');
+      await openStory<StratumWebZoom>(
+        tester,
+        'Utility/Web zoom/${story.name}',
+        catalog: _catalog,
+      );
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });
@@ -88,6 +96,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
 
       expect(find.text(text), findsOneWidget);

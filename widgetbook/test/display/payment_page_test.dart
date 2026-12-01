@@ -14,6 +14,7 @@ import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
 const _story = '${CatalogFolder.iconsAndLogos}/Payment/Grid';
+final _catalog = [PaymentPageComponent];
 
 /// The filter field of the page, not the catalog's own search field.
 Finder _filterField() => find.descendant(
@@ -177,7 +178,7 @@ void main() {
   });
 
   testWidgets('the grid story opens the payment page', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     expect(find.byType(PaymentPage), findsOneWidget);
   });
@@ -185,7 +186,7 @@ void main() {
   testWidgets('the payment page lists bank tiles and no flag tile', (
     tester,
   ) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     expect(find.byKey(const ValueKey('flags.tile.thailand')), findsNothing);
     expect(_bankTile('thailand'), findsNothing);
@@ -199,7 +200,7 @@ void main() {
 
   testWidgets('with no filter text the grid starts with the first bank tile '
       'and holds every bank tile', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     expect(_bankTile(bankLogoCatalog.first.dartName), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -219,7 +220,7 @@ void main() {
   });
 
   testWidgets('an English name keeps only the matching tiles', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'bangkok');
 
@@ -235,6 +236,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'en'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, 'ไทยพาณิชย์');
@@ -244,7 +246,7 @@ void main() {
   });
 
   testWidgets('a bank code keeps the bank logo tile', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, '002');
 
@@ -253,7 +255,7 @@ void main() {
   });
 
   testWidgets('clearing the filter lists every tile again', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
     expect(_bankTile(bankLogoCatalog.first.dartName), findsNothing);
 
@@ -263,7 +265,7 @@ void main() {
   });
 
   testWidgets('a filter that matches nothing lists no tile', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'zzzz-no-bank');
 
@@ -272,7 +274,7 @@ void main() {
 
   testWidgets('a tile shows the display name and the code, and a code-less '
       'tile shows the name alone', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, '002');
     expect(
@@ -301,7 +303,7 @@ void main() {
   testWidgets('the none fallback tile shows with its name and no code', (
     tester,
   ) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, 'none');
     final semantics = tester.ensureSemantics();
@@ -329,6 +331,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, '002');
@@ -345,7 +348,7 @@ void main() {
   testWidgets('screen reader: the filter field has a visible label it reads', (
     tester,
   ) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     expect(find.text('Filter bank logos by name or code'), findsOne);
     final semantics = tester.ensureSemantics();
@@ -371,6 +374,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
 
     expect(
@@ -384,7 +388,7 @@ void main() {
   });
 
   testWidgets('a bank logo draws one artwork', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     await _filter(tester, '002');
 
@@ -392,7 +396,12 @@ void main() {
   });
 
   testWidgets('the size knob draws every tile at that size', (tester) async {
-    await openStory<PaymentPage>(tester, _story, knobs: {'size': '48'});
+    await openStory<PaymentPage>(
+      tester,
+      _story,
+      knobs: {'size': '48'},
+      catalog: _catalog,
+    );
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -405,7 +414,7 @@ void main() {
 
   testWidgets('the size knob left unset draws every tile at the default '
       'artwork size', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
 
     final images = _gridImages(tester);
     expect(images, isNotEmpty);
@@ -422,6 +431,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
 
     expect(tester.getSize(find.byWidget(_gridImages(tester).first)).width, 48);
@@ -440,6 +450,7 @@ void main() {
       toolbar: {
         'text-scale': {'factor': '2.00'},
       },
+      catalog: _catalog,
     );
 
     await _filter(tester, longest);
@@ -473,7 +484,7 @@ void main() {
   testWidgets('a font that loads late measures the tile height again', (
     tester,
   ) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     SliverGridDelegate delegate() => tester
         .widget<GridView>(
           find.descendant(
@@ -496,7 +507,7 @@ void main() {
     tester,
   ) async {
     final copied = _recordClipboard(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
 
     await tester.tap(_bankTile('bualuang'));
@@ -508,7 +519,7 @@ void main() {
   testWidgets('a second tile tapped leaves the clipboard holding the second '
       'name alone', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     final [first, second, ...] = bankLogoCatalog;
 
     await tester.tap(_bankTile(first.dartName));
@@ -526,7 +537,12 @@ void main() {
     tester,
   ) async {
     final copied = _recordClipboard(tester);
-    await openStory<PaymentPage>(tester, _story, knobs: {'size': '48'});
+    await openStory<PaymentPage>(
+      tester,
+      _story,
+      knobs: {'size': '48'},
+      catalog: _catalog,
+    );
     await _filter(tester, '002');
 
     await tester.tap(_bankTile('bualuang'));
@@ -538,7 +554,7 @@ void main() {
   testWidgets('keyboard and focus: Tab reaches the tiles in grid order, and '
       'Enter and Space copy the focused tile name', (tester) async {
     final copied = _recordClipboard(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await tester.tap(_filterField());
     await tester.pump();
 
@@ -557,7 +573,7 @@ void main() {
 
   testWidgets('keyboard and focus: the focused tile paints a focus ring the '
       'idle tile lacks', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     RenderObject ring(String name) => tester.renderObject(
       find.descendant(
         of: _bankTile(name),
@@ -583,7 +599,7 @@ void main() {
   testWidgets('a tap shows and announces the copied name', (tester) async {
     _recordClipboard(tester);
     final announced = _recordAnnouncements(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
     expect(find.textContaining('Copied'), findsNothing);
 
@@ -599,7 +615,7 @@ void main() {
   ) async {
     _recordClipboard(tester);
     _recordAnnouncements(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
 
     await tester.tap(_bankTile('bualuang'));
@@ -628,7 +644,7 @@ void main() {
       ),
     );
     final announced = _recordAnnouncements(tester);
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
 
     await tester.tap(_bankTile('bualuang'));
@@ -648,6 +664,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     await _filter(tester, '002');
 
@@ -660,7 +677,7 @@ void main() {
 
   testWidgets('screen reader: a bank logo tile is a button labeled with its '
       'display name and its code', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, '002');
     final semantics = tester.ensureSemantics();
     await tester.pump();
@@ -682,6 +699,7 @@ void main() {
       toolbar: {
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     await _filter(tester, '002');
     final semantics = tester.ensureSemantics();
@@ -696,7 +714,7 @@ void main() {
 
   testWidgets('screen reader: a code-less tile is labeled with its name '
       'alone', (tester) async {
-    await openStory<PaymentPage>(tester, _story);
+    await openStory<PaymentPage>(tester, _story, catalog: _catalog);
     await _filter(tester, 'none');
     final semantics = tester.ensureSemantics();
     await tester.pump();

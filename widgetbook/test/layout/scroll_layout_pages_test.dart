@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
@@ -241,6 +240,7 @@ class _Page<T extends Widget> {
     tester,
     'Layout/$name/${StoryNames.example}',
     scenario,
+    catalog: [component],
     toolbar: toolbar,
   );
 
@@ -260,6 +260,7 @@ class _Page<T extends Widget> {
   }) => openStory<StratumSlot>(
     tester,
     path,
+    catalog: [component],
     knobs: knobs,
     toolbar: {
       'viewport': {'name': WindowSize.desktop.name},
@@ -477,7 +478,6 @@ void main() {
       test('the page sits under Layout with the layout '
           'story set', () {
         expect(page.component.path, 'Layout');
-        expect(components, contains(page.component));
         expect(
           [for (final story in page.component.stories) story.name],
           [

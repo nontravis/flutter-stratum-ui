@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -20,6 +19,8 @@ import '../support/open_story.dart';
 
 final _page = '${CatalogSection.feedback.label}/Toast';
 final _playground = '$_page/Playground';
+
+final _catalog = <Component>[StratumToastHostComponent];
 
 final _figma = Uri.parse(
   'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
@@ -155,7 +156,6 @@ void main() {
   test('the Toast page sits under Feedback', () {
     expect(StratumToastHostComponent.path, CatalogSection.feedback.label);
     expect(StratumToastHostComponent.name, 'Toast');
-    expect(components, contains(StratumToastHostComponent));
   });
 
   testWidgets('the action reports onPressed called', (tester) async {
@@ -163,6 +163,7 @@ void main() {
       tester,
       _playground,
       knobs: {'action': 'With action'},
+      catalog: _catalog,
     );
     await _showToast(tester);
 
@@ -187,7 +188,7 @@ void main() {
         .style
         ?.border;
 
-    await openStory<StratumToastHost>(tester, _playground);
+    await openStory<StratumToastHost>(tester, _playground, catalog: _catalog);
     await _showToast(tester);
     final plain = noticeBorder();
     await _closeStory(tester);
@@ -196,6 +197,7 @@ void main() {
       tester,
       _playground,
       knobs: {'customStyle': 'Outlined'},
+      catalog: _catalog,
     );
     await _showToast(tester);
 
@@ -206,7 +208,7 @@ void main() {
 
   testWidgets('the toast\'s own close button is built, '
       'never stood in', (tester) async {
-    await openStory<StratumToastHost>(tester, _playground);
+    await openStory<StratumToastHost>(tester, _playground, catalog: _catalog);
     await _showToast(tester);
 
     expect(find.text(_message), findsOneWidget);
@@ -225,6 +227,7 @@ void main() {
         'theme': {'name': 'default · Dark'},
         'right-to-left': {'enabled': 'true'},
       },
+      catalog: _catalog,
     );
     await _showToast(tester);
 
@@ -236,7 +239,7 @@ void main() {
 
   testWidgets('a notice reads the dark '
       'data after the theme switches', (tester) async {
-    await openStory<StratumToastHost>(tester, _playground);
+    await openStory<StratumToastHost>(tester, _playground, catalog: _catalog);
     await _showToast(tester);
     expect(
       StratumThemeApplication.of(tester.element(find.text(_message))).themeMode,
@@ -271,6 +274,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
       await tester.pump(const Duration(seconds: 1));
 
@@ -298,6 +302,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
       await tester.pump(const Duration(seconds: 1));
     }
@@ -348,9 +353,9 @@ void main() {
     for (final story in StratumToastHostComponent.stories) {
       final path = '$_page/${story.name}';
       if (story.name == 'Variants') {
-        await openStory<StratumToastPlainLook>(tester, path);
+        await openStory<StratumToastPlainLook>(tester, path, catalog: _catalog);
       } else {
-        await openStory<StratumToastHost>(tester, path);
+        await openStory<StratumToastHost>(tester, path, catalog: _catalog);
       }
       expect(tester.takeException(), isNull, reason: story.name);
     }
@@ -360,7 +365,11 @@ void main() {
   testWidgets('the Toast Variants paint all eight notices, '
       'each with its kind label, and none disappears', (tester) async {
     final semantics = tester.ensureSemantics();
-    await openStory<StratumToastPlainLook>(tester, '$_page/Variants');
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '$_page/Variants',
+      catalog: _catalog,
+    );
 
     const labels = {
       FeedbackState.info: 'Info',
@@ -398,7 +407,11 @@ void main() {
 
   testWidgets('the Variants close button reports close '
       'called', (tester) async {
-    await openStory<StratumToastPlainLook>(tester, '$_page/Variants');
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '$_page/Variants',
+      catalog: _catalog,
+    );
     expect(find.text('close called'), findsNothing);
 
     await tester.ensureVisible(find.byIcon(StratumIcons.x).first);

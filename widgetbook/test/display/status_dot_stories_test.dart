@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -10,9 +9,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
-  (component) => component.name == 'Status dot',
-);
+final _page = stories.StratumStatusDotComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Status dot page sits directly under Display', () {
@@ -50,6 +48,7 @@ void main() {
         tester,
         '${_page.fullPath}/${StoryNames.example}',
         scenario.name,
+        catalog: _catalog,
       );
       final dots = tester.widgetList(find.byType(StratumStatusDot)).length;
       final labeled = tester
@@ -144,6 +143,7 @@ void main() {
     await openStory<StratumStatusDot>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
 
     expect(find.byType(StratumStatusDot), findsOneWidget);

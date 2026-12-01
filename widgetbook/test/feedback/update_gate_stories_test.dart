@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/feedback/update_gate.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -17,6 +16,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../support/open_story.dart';
 
 final _page = '${CatalogSection.feedback.label}/Update gate';
+
+final _catalog = <Component>[StratumUpdateGateComponent];
 
 void main() {
   test('the Update gate Playground has one knob per '
@@ -77,6 +78,7 @@ void main() {
       tester,
       '$_page/Playground',
       knobs: {'checker': 'required'},
+      catalog: _catalog,
     );
 
     expect(find.text('❖ force update screen'), findsOneWidget);
@@ -91,6 +93,7 @@ void main() {
       tester,
       '$_page/Playground',
       knobs: {'checker': 'maintenance'},
+      catalog: _catalog,
     );
 
     expect(find.text('❖ maintenance screen'), findsOneWidget);
@@ -103,6 +106,7 @@ void main() {
       tester,
       '$_page/Playground',
       knobs: {'checker': 'available'},
+      catalog: _catalog,
     );
 
     final dialogRoute = ModalRoute.of(
@@ -127,6 +131,7 @@ void main() {
         'right-to-left': {'enabled': 'true'},
         'viewport': {'name': 'desktop'},
       },
+      catalog: _catalog,
     );
 
     final dialog = tester.element(find.text('❖ update dialog'));
@@ -136,7 +141,11 @@ void main() {
 
   testWidgets('the Update gate Variants show one frame per '
       'status', (tester) async {
-    await openStory<StratumUpdateGate>(tester, '$_page/Variants');
+    await openStory<StratumUpdateGate>(
+      tester,
+      '$_page/Variants',
+      catalog: _catalog,
+    );
     await tester.pumpAndSettle();
 
     for (final status in UpdateStatus.values) {
@@ -150,7 +159,6 @@ void main() {
 
   test('the Update gate page sits under Feedback', () {
     expect(StratumUpdateGateComponent.path, CatalogSection.feedback.label);
-    expect(components, contains(StratumUpdateGateComponent));
   });
 
   const exampleScenes = {
@@ -180,6 +188,7 @@ void main() {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
+        catalog: _catalog,
       );
 
       expect(find.text(text), findsOneWidget, reason: name);
@@ -198,6 +207,7 @@ void main() {
         'viewport': {'name': 'mobile'},
         'locale': {'name': 'th'},
       },
+      catalog: _catalog,
     );
     expect(find.text('มีเวอร์ชันใหม่ให้ใช้งาน'), findsOneWidget);
     final semantics = tester.ensureSemantics();
@@ -220,7 +230,11 @@ void main() {
     expect(StratumUpdateGateComponent.stories, hasLength(4));
 
     for (final story in StratumUpdateGateComponent.stories) {
-      await openStory<StratumUpdateGate>(tester, '$_page/${story.name}');
+      await openStory<StratumUpdateGate>(
+        tester,
+        '$_page/${story.name}',
+        catalog: _catalog,
+      );
       expect(tester.takeException(), isNull, reason: story.name);
     }
   });

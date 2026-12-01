@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -9,9 +8,8 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
 
-final _page = components.singleWhere(
-  (component) => component.name == 'Status indicator',
-);
+final _page = stories.StratumStatusIndicatorComponent;
+final _catalog = [_page];
 
 void main() {
   test('the Status indicator page sits directly under Display', () {
@@ -117,6 +115,7 @@ void main() {
     await openStory<StratumStatusIndicator>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
     );
 
     expect(find.byType(StratumStatusIndicator), findsOneWidget);
