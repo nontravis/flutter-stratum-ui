@@ -15,6 +15,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 /// The height of a stage that holds a screen-filling or Run example.
 const usagePreviewFillHeight = 320.0;
 
+/// How long the Copied confirmation stays after a copy.
+const usageCopiedDuration = Duration(seconds: 2);
+
 const _stageBand = EdgeInsets.all(12);
 const _borderAlpha = 0.2;
 const _borderWidth = 1.0;
@@ -195,9 +198,16 @@ class _CodeBox extends StatefulWidget {
 
 class _CodeBoxState extends State<_CodeBox> {
   bool _copied = false;
+  Timer? _copiedTimer;
 
-  /// Copies the code, then shows the confirmation beside the button and
-  /// announces it.
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Copies the code, then shows the confirmation beside the button for
+  /// [usageCopiedDuration] and announces it; a second copy restarts the time.
   Future<void> _copy() async {
     try {
       await Clipboard.setData(ClipboardData(text: widget.code));
@@ -206,6 +216,10 @@ class _CodeBoxState extends State<_CodeBox> {
     }
     if (!mounted) return;
     setState(() => _copied = true);
+    _copiedTimer?.cancel();
+    _copiedTimer = Timer(usageCopiedDuration, () {
+      if (mounted) setState(() => _copied = false);
+    });
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),

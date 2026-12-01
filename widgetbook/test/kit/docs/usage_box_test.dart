@@ -222,6 +222,53 @@ void main() {
     });
   }
 
+  testWidgets('the Copied confirmation goes after its display time and the '
+      'action reads Copy again', (tester) async {
+    _recordClipboard(tester);
+    await _openUsage(tester, _show());
+
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    expect(find.text('Copied'), findsOneWidget);
+
+    await tester.pump(usageCopiedDuration - const Duration(milliseconds: 1));
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+
+    expect(find.text('Copied'), findsNothing);
+    expect(find.text('Copy'), findsOneWidget);
+  });
+
+  testWidgets('a second copy restarts the Copied time', (tester) async {
+    _recordClipboard(tester);
+    await _openUsage(tester, _show());
+
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Copied'), findsNothing);
+  });
+
+  testWidgets('a box removed while Copied shows leaves no timer running', (
+    tester,
+  ) async {
+    _recordClipboard(tester);
+    await _pumpBoxes(tester, [_show()]);
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+
+    await tester.pumpWidget(probeApp(child: const SizedBox()));
+
+    // The test binding fails the test when a timer is still pending here.
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (language, example, copy, run) in [
     ('en', 'Example', 'Copy', 'Run'),
     ('th', 'ตัวอย่าง', 'คัดลอก', 'ลองรัน'),
