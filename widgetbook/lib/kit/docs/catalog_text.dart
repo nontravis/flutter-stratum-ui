@@ -16,6 +16,10 @@ abstract final class CatalogText {
   static const usage = SampleText(th: 'การใช้งาน', en: 'Usage');
   static const run = SampleText(th: 'ลองรัน', en: 'Run');
   static const copied = SampleText(th: 'คัดลอกแล้ว', en: 'Copied');
+  static const copyFailed = SampleText(
+    th: 'คัดลอกไม่สำเร็จ',
+    en: 'Copy failed',
+  );
   static const example = SampleText(th: 'ตัวอย่าง', en: 'Example');
   static const doLabel = SampleText(th: 'ควรทำ', en: 'Do');
   static const dontLabel = SampleText(th: 'ไม่ควรทำ', en: "Don't");

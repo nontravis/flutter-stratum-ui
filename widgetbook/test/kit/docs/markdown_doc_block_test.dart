@@ -257,19 +257,22 @@ void main() {
   testWidgets('inline code reads in place within its sentence for a screen '
       'reader', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      probeApp(child: const MarkdownText('Reads `label` aloud')),
-    );
+    try {
+      await tester.pumpWidget(
+        probeApp(child: const MarkdownText('Reads `label` aloud')),
+      );
 
-    // The paragraph joins its text and the code's label with line breaks.
-    expect(
-      find.semantics.byPredicate(
-        (node) =>
-            node.label.replaceAll(RegExp(r'\s+'), ' ') == 'Reads label aloud',
-      ),
-      findsOneWidget,
-    );
-    handle.dispose();
+      // The paragraph joins its text and the code's label with line breaks.
+      expect(
+        find.semantics.byPredicate(
+          (node) =>
+              node.label.replaceAll(RegExp(r'\s+'), ' ') == 'Reads label aloud',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      handle.dispose();
+    }
   });
 
   testWidgets('inline code in a heading takes the heading size and weight', (
@@ -291,29 +294,32 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      probeApp(child: const MarkdownText('# A\n\n## B\n\n### C\n\nbody')),
-    );
+    try {
+      await tester.pumpWidget(
+        probeApp(child: const MarkdownText('# A\n\n## B\n\n### C\n\nbody')),
+      );
 
-    for (final heading in ['A', 'B', 'C']) {
-      final run = find.byWidgetPredicate(
-        (w) => w is RichText && w.text.toPlainText() == heading,
-      );
+      for (final heading in ['A', 'B', 'C']) {
+        final run = find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText() == heading,
+        );
+        expect(
+          tester.getSemantics(run),
+          matchesSemantics(label: heading, isHeader: true),
+          reason: heading,
+        );
+      }
       expect(
-        tester.getSemantics(run),
-        matchesSemantics(label: heading, isHeader: true),
-        reason: heading,
-      );
-    }
-    expect(
-      tester.getSemantics(
-        find.byWidgetPredicate(
-          (w) => w is RichText && w.text.toPlainText() == 'body',
+        tester.getSemantics(
+          find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == 'body',
+          ),
         ),
-      ),
-      matchesSemantics(label: 'body'),
-    );
-    handle.dispose();
+        matchesSemantics(label: 'body'),
+      );
+    } finally {
+      handle.dispose();
+    }
   });
 
   testWidgets('a heading keeps its inline code, link and emphasis', (

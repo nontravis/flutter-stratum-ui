@@ -36,6 +36,34 @@ List<String> _recordClipboard(WidgetTester tester) {
   return copied;
 }
 
+/// Makes every `Clipboard.setData` call throw a [PlatformException].
+void _failClipboard(WidgetTester tester) {
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'Clipboard.setData') {
+        throw PlatformException(code: 'unavailable');
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+}
+
+/// Records every [debugPrint] message until the test ends.
+List<String> _recordDebugPrint() {
+  final logged = <String>[];
+  final original = debugPrint;
+  debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
+  addTearDown(() => debugPrint = original);
+  return logged;
+}
+
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _recordAnnouncements(WidgetTester tester) {
   final announced = <String>[];
@@ -158,6 +186,24 @@ Future<void> _openUsage(
   expect(find.byType(UsageBox), findsOneWidget);
 }
 
+/// The contrast of the [text] button's label in [state] against [surface] with
+/// the button's overlay for that state blended in.
+double _labelContrast(
+  WidgetTester tester,
+  String text,
+  WidgetState state,
+  Color surface,
+) {
+  final style = tester
+      .widget<TextButton>(find.widgetWithText(TextButton, text))
+      .style!;
+  final overlay = style.overlayColor!.resolve({state})!;
+  return contrastRatio(
+    style.foregroundColor!.resolve({state})!,
+    Color.alphaBlend(overlay, surface),
+  );
+}
+
 ShowUsage _show({String code = 'Stub()', bool fill = false}) =>
     ShowUsage(code: code, build: (_) => const _Stub(), fill: fill);
 
@@ -239,6 +285,54 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
   });
 
+  for (final (language, copy, failed) in [
+    ('en', 'Copy', 'Copy failed'),
+    ('th', 'คัดลอก', 'คัดลอกไม่สำเร็จ'),
+  ]) {
+    testWidgets('a failed copy shows, announces, and logs the failure instead '
+        'of Copied, then clears: $language', (tester) async {
+      _failClipboard(tester);
+      final announced = _recordAnnouncements(tester);
+      final logged = _recordDebugPrint();
+      await _openUsage(tester, _show(), language: language);
+
+      await tester.tap(find.text(copy));
+      await tester.pump();
+
+      expect(find.text('Copied'), findsNothing);
+      expect(find.text('คัดลอกแล้ว'), findsNothing);
+      expect(find.text(failed), findsOneWidget);
+      expect(announced, [failed]);
+      expect(logged, hasLength(1));
+
+      await tester.pump(usageCopiedDuration - const Duration(milliseconds: 1));
+      expect(find.text(failed), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text(failed), findsNothing);
+    });
+  }
+
+  testWidgets('a later copy replaces the failed message and restarts the '
+      'time', (tester) async {
+    _failClipboard(tester);
+    await _openUsage(tester, _show());
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+    expect(find.text('Copy failed'), findsOneWidget);
+
+    _recordClipboard(tester);
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+
+    expect(find.text('Copy failed'), findsNothing);
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(usageCopiedDuration - const Duration(seconds: 1));
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Copied'), findsNothing);
+  });
+
   testWidgets('a second copy restarts the Copied time', (tester) async {
     _recordClipboard(tester);
     await _openUsage(tester, _show());
@@ -272,12 +366,15 @@ void main() {
   testWidgets('the buttons of a page with one example carry the plain action '
       'name', (tester) async {
     final handle = tester.ensureSemantics();
-    await _openUsage(tester, RunUsage(code: 'a()', run: (_) {}));
+    try {
+      await _openUsage(tester, RunUsage(code: 'a()', run: (_) {}));
 
-    String label(String text) =>
-        tester.getSemantics(find.widgetWithText(TextButton, text)).label;
-    expect([label('Run'), label('Copy')], ['Run', 'Copy']);
-    handle.dispose();
+      String label(String text) =>
+          tester.getSemantics(find.widgetWithText(TextButton, text)).label;
+      expect([label('Run'), label('Copy')], ['Run', 'Copy']);
+    } finally {
+      handle.dispose();
+    }
   });
 
   for (final (language, example, copy, run) in [
@@ -287,57 +384,60 @@ void main() {
     testWidgets('each Copy and Run button of a page names its example to a '
         'screen reader: $language', (tester) async {
       final handle = tester.ensureSemantics();
-      final set = await loadDefaultThemeSet();
-      _setView(tester, 1200);
-      final component = Component(
-        name: 'Stub',
-        path: 'Foundation',
-        docsBuilder: (_) => [
-          WidgetDocBlock(
-            ColumnLayout(
-              children: [
-                UsageBox(RunUsage(code: 'a()', run: (_) {}), number: 1),
-                UsageBox(RunUsage(code: 'b()', run: (_) {}), number: 2),
-              ],
+      try {
+        final set = await loadDefaultThemeSet();
+        _setView(tester, 1200);
+        final component = Component(
+          name: 'Stub',
+          path: 'Foundation',
+          docsBuilder: (_) => [
+            WidgetDocBlock(
+              ColumnLayout(
+                children: [
+                  UsageBox(RunUsage(code: 'a()', run: (_) {}), number: 1),
+                  UsageBox(RunUsage(code: 'b()', run: (_) {}), number: 2),
+                ],
+              ),
+            ),
+          ],
+          stories: [_StubStory()],
+        );
+        await tester.pumpWidget(
+          WidgetbookApp(
+            key: UniqueKey(),
+            config: Config(
+              components: catalogConfig(
+                components: [component],
+                themes: {'default': set},
+              ).components,
+              addons: catalogAddons({'default': set}),
+              initialRoute: Uri(
+                path: '/',
+                queryParameters: {
+                  'path': component.docsPath,
+                  'locale': QueryGroup({'name': language}).toParam(),
+                },
+              ).toString(),
             ),
           ),
-        ],
-        stories: [_StubStory()],
-      );
-      await tester.pumpWidget(
-        WidgetbookApp(
-          key: UniqueKey(),
-          config: Config(
-            components: catalogConfig(
-              components: [component],
-              themes: {'default': set},
-            ).components,
-            addons: catalogAddons({'default': set}),
-            initialRoute: Uri(
-              path: '/',
-              queryParameters: {
-                'path': component.docsPath,
-                'locale': QueryGroup({'name': language}).toParam(),
-              },
-            ).toString(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      String label(String text, int at) => tester
-          .getSemantics(find.widgetWithText(TextButton, text).at(at))
-          .label;
-      expect(
-        [label(run, 0), label(copy, 0), label(run, 1), label(copy, 1)],
-        [
-          '$run: $example 1',
-          '$copy: $example 1',
-          '$run: $example 2',
-          '$copy: $example 2',
-        ],
-      );
-      handle.dispose();
+        String label(String text, int at) => tester
+            .getSemantics(find.widgetWithText(TextButton, text).at(at))
+            .label;
+        expect(
+          [label(run, 0), label(copy, 0), label(run, 1), label(copy, 1)],
+          [
+            '$run: $example 1',
+            '$copy: $example 1',
+            '$run: $example 2',
+            '$copy: $example 2',
+          ],
+        );
+      } finally {
+        handle.dispose();
+      }
     });
   }
 
@@ -548,6 +648,47 @@ void main() {
         greaterThanOrEqualTo(docsMinContrast),
       );
     });
+  }
+
+  for (final state in [
+    WidgetState.hovered,
+    WidgetState.focused,
+    WidgetState.pressed,
+  ]) {
+    testWidgets('the Copy label reads at 4.5:1 or more on the code surface '
+        'while ${state.name}', (tester) async {
+      await _openUsage(tester, _show());
+
+      final surface = docsPaneLook(tester.element(find.byType(DartCodeView)))
+          .codeSurface;
+      expect(
+        _labelContrast(tester, 'Copy', state, surface),
+        greaterThanOrEqualTo(docsMinContrast),
+      );
+    });
+
+    for (final theme in ['default · Light', 'default · Dark']) {
+      testWidgets('the Run label reads at 4.5:1 or more on the stage while '
+          '${state.name} in the $theme theme', (tester) async {
+        await _openUsage(
+          tester,
+          RunUsage(code: 'show()', run: (_) {}),
+          theme: theme,
+        );
+
+        final set = await loadDefaultThemeSet();
+        final surface = set
+            .pick(dark: theme.endsWith('Dark'), highContrast: false)
+            .color
+            .background
+            .defaults
+            .normal;
+        expect(
+          _labelContrast(tester, 'Run', state, surface),
+          greaterThanOrEqualTo(docsMinContrast),
+        );
+      });
+    }
   }
 
   for (final (language, run, copy) in [
