@@ -11,6 +11,9 @@ class StratumSlot extends StatelessWidget {
     this.name = 'Slot',
   });
 
+  static const _strokeWidth = 1.0;
+  static const _outerCornerRadius = 6.0;
+
   final double? height;
   final double? width;
   final EdgeInsets? padding;
@@ -19,9 +22,12 @@ class StratumSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DottedBorder(
     options: RoundedRectDottedBorderOptions(
-      dashPattern: [4, 4],
-      strokeWidth: 1,
-      radius: const Radius.circular(6),
+      dashPattern: [4, 2],
+      strokeWidth: _strokeWidth,
+      // Flutter centers a stroke on its path; inset the path by half the
+      // stroke so the whole dash sits inside the box, as Figma's inside stroke.
+      borderPadding: const EdgeInsets.all(_strokeWidth / 2),
+      radius: const Radius.circular(_outerCornerRadius - _strokeWidth / 2),
       padding: padding ?? const EdgeInsets.all(12),
       color: const Color(0xFF9747FF),
     ),
