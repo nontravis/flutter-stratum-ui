@@ -24,6 +24,8 @@ import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.storie
     show ReorderableListViewLayoutComponent;
 import 'package:stratum_ui_widgetbook/layout/row_layout.stories.dart'
     show RowLayoutComponent;
+import 'package:stratum_ui_widgetbook/layout/side_divider.stories.dart'
+    show StratumSideDividerComponent;
 import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
     show SplitLayoutComponent;
 import 'package:stratum_ui_widgetbook/layout/stack_layout.stories.dart'
@@ -47,6 +49,7 @@ final List<Component> layoutPages = [
   PageViewLayoutComponent,
   ReorderableListViewLayoutComponent,
   RowLayoutComponent,
+  StratumSideDividerComponent,
   SplitLayoutComponent,
   StackLayoutComponent,
   WrapLayoutComponent,

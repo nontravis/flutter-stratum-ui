@@ -16,6 +16,7 @@ class PageLayoutStyle with _$PageLayoutStyle {
   const new({
     this.outer,
     this.header,
+    this.mainTop,
     this.top,
     this.tab,
     this.left,
@@ -24,6 +25,7 @@ class PageLayoutStyle with _$PageLayoutStyle {
     this.bottom,
     this.footer,
     this.snack,
+    this.loading,
   });
 
   /// The page's own box, behind every slot.
@@ -31,6 +33,9 @@ class PageLayoutStyle with _$PageLayoutStyle {
 
   /// The box around `PageLayout.header`.
   final WidgetStyle? header;
+
+  /// The box around `PageLayout.mainTop`.
+  final WidgetStyle? mainTop;
 
   /// The box around `PageLayout.top`.
   final WidgetStyle? top;
@@ -56,6 +61,9 @@ class PageLayoutStyle with _$PageLayoutStyle {
   /// The box around `PageLayout.snack`.
   final WidgetStyle? snack;
 
+  /// The wash the loading layer paints under its content.
+  final WidgetStyle? loading;
+
   /// Returns a copy where each part merges [other]'s part over this one
   /// through [WidgetStyle.merge].
   PageLayoutStyle merge(PageLayoutStyle? other) {
@@ -63,6 +71,7 @@ class PageLayoutStyle with _$PageLayoutStyle {
     return PageLayoutStyle(
       outer: _mergePart(outer, other.outer),
       header: _mergePart(header, other.header),
+      mainTop: _mergePart(mainTop, other.mainTop),
       top: _mergePart(top, other.top),
       tab: _mergePart(tab, other.tab),
       left: _mergePart(left, other.left),
@@ -71,6 +80,7 @@ class PageLayoutStyle with _$PageLayoutStyle {
       bottom: _mergePart(bottom, other.bottom),
       footer: _mergePart(footer, other.footer),
       snack: _mergePart(snack, other.snack),
+      loading: _mergePart(loading, other.loading),
     );
   }
 

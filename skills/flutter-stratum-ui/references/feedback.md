@@ -222,7 +222,8 @@ wait that locks the whole screen takes the planned full loading modal.
   extra-tiny, 14 px above); the
   arc keeps its size at any text scale, does not mirror in right-to-left text, and stops on a still frame under
   reduced motion. `size` (null takes the theme's default widget size), `themeMode`, `colored` (the brand arc), `label`,
-  `showLabel`, `type`, `value`, `feedbackState`, `successMessage`, and `errorMessage` are its parameters.
+  `showLabel`, `type`, `value`, `feedbackState`, `successMessage`, `errorMessage`, and `customStyle` (its
+  `foregroundColor` paints the arc, ring, or pie in place of the token color) are its parameters.
 - **`StratumSpinnerType`** — `indeterminate` (the default), `progress`, or `pieFill`. A `progress` or `pieFill` spinner
   with a `value` from 0.0 to 1.0 (clamped) fills a ring or a pie to it, moving over the theme's motion on
   `Curves.easeInOutSine` and jumping while motion is reduced; with no `value` it draws the indeterminate arc, and the
@@ -273,7 +274,8 @@ it has no outcome to show. A wait on a screen that a screen reader must hear tak
   Figma arc at the theme's `component.spinner.side`, `stroke`, and `inset` steps for its widget size, `small` 24 px and `medium` 40 px in the
   default theme; a size the ladder lacks takes its nearest step, the smaller one on a tie. `size` (a `WidgetSize`, default `medium`), `customSize` (logical px; wins over `size` when set, on the stroke and inset of the
   largest ladder step that fits), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
-  true in `icon.color.brand`) are its parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the
+  true in `icon.color.brand`) and `customStyle` (its `foregroundColor` paints the arc in place of either) are its
+  parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the
   stroke and inset of the largest ladder step that fits, or the theme's default widget size when no axis is bounded; a null `size` no
   longer fills. No Material `Theme` or `ProgressIndicatorTheme` above it changes its colors, stroke cap, or stroke alignment (a
   themed `controller` would still drive the spin), and it does not mirror in right-to-left text. Under reduced motion it shows a still quarter arc, and spins on again when motion returns.

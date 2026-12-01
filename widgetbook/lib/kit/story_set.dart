@@ -35,7 +35,8 @@ abstract final class StoryNames {
     rightToLeft,
   ];
 
-  /// The stories a `Layout` page shows in place of [variants].
+  /// The stories a layout primitive page (a `Layout` section page named
+  /// `...Layout`) shows in place of [variants].
   static const recipes = [
     'Recipe: form row',
     'Recipe: card',
@@ -63,7 +64,8 @@ bool isTileGridPage(Component component) =>
 const _exampleScenarioMinimum = (count: 3, word: 'three');
 
 /// One message per breach of the story-set order, empty when [component]
-/// reads Playground, Variants (the five recipes on a `Layout` page),
+/// reads Playground, Variants (the five recipes on a layout primitive page: a
+/// `Layout` section page whose name ends in `Layout`),
 /// Accessibility (holding the nine [StoryNames.accessibilityScenarios] in that
 /// order), then one Example story that holds at least three local scenarios,
 /// and empty for a tile-grid page, which keeps no story set.
@@ -120,8 +122,12 @@ bool _sameList(List<String> a, List<String> b) =>
     a.length == b.length &&
     Iterable.generate(a.length).every((i) => a[i] == b[i]);
 
+/// Whether [component] is a layout primitive: a page of the `Layout` section
+/// whose name ends in `Layout`. Other pages of that section are components
+/// drawn in Figma and keep [StoryNames.variants].
 bool _isLayoutPage(Component component) =>
-    component.path.split('/').first == CatalogSection.layout.label;
+    component.path.split('/').first == CatalogSection.layout.label &&
+    component.name.endsWith('Layout');
 
 /// [child] in a box of [height] (and [width] when set): the way to show a
 /// widget that fills its parent in a scrolling column, which leaves the height

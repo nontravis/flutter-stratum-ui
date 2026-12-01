@@ -83,6 +83,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     Arg<bool?>? safeArea,
     Arg<bool?>? fullHeight,
     Arg<bool>? scrollBody,
+    Arg<bool>? inverseBackground,
     required Arg<Preset<ModalLayoutStyle>> customStyle,
   }) : this.topArg = $initArg(
          'top',
@@ -126,6 +127,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          NullableBoolArg(null),
        )!,
        this.scrollBodyArg = $initArg('scrollBody', scrollBody, BoolArg(true))!,
+       this.inverseBackgroundArg = $initArg(
+         'inverseBackground',
+         inverseBackground,
+         BoolArg(false),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   ModalLayoutKnobsArgs.fixed({
@@ -140,6 +146,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     bool? safeArea = null,
     bool? fullHeight = null,
     bool scrollBody = true,
+    bool inverseBackground = false,
     required Preset<ModalLayoutStyle> customStyle,
   }) : this.topArg = $initArg('top', Arg.fixed(top), null)!,
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
@@ -172,6 +179,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          Arg.fixed(scrollBody),
          null,
        )!,
+       this.inverseBackgroundArg = $initArg(
+         'inverseBackground',
+         Arg.fixed(inverseBackground),
+         null,
+       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -200,6 +212,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> scrollBodyArg;
 
+  final Arg<bool> inverseBackgroundArg;
+
   final Arg<Preset<ModalLayoutStyle>> customStyleArg;
 
   SlotPreset get top => topArg.value;
@@ -224,6 +238,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get scrollBody => scrollBodyArg.value;
 
+  bool get inverseBackground => inverseBackgroundArg.value;
+
   Preset<ModalLayoutStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -239,6 +255,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     safeAreaArg,
     fullHeightArg,
     scrollBodyArg,
+    inverseBackgroundArg,
     customStyleArg,
   ];
 }

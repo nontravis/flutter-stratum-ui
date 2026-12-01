@@ -4,6 +4,11 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 // ignore: implementation_imports
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show resolveModalLayoutType;
+// The route's own scrim, drawn behind the Playground's modal as an app shows
+// it; not public API either.
+// ignore: implementation_imports
+import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
+    show Scrim;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
@@ -133,11 +138,21 @@ Alignment _alignmentOf(ModalLayoutType type) => switch (type) {
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) => alignedPlaygroundSetup(
-    context,
-    child,
-    args,
-    _alignmentOf(resolveModalLayoutType(args.type, context.windowSize)),
+  setup: (context, child, args) => StackLayout(
+    fit: StackFit.expand,
+    children: [
+      Scrim(
+        animation: kAlwaysCompleteAnimation,
+        inverse: args.inverseBackground,
+        onDismiss: () {},
+      ),
+      alignedPlaygroundSetup(
+        context,
+        child,
+        args,
+        _alignmentOf(resolveModalLayoutType(args.type, context.windowSize)),
+      ),
+    ],
   ),
   builder: (context, args) => ModalLayout(
     top: slotFor(context, args.top, name: 'top'),

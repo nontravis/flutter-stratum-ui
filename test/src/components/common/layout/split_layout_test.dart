@@ -43,6 +43,8 @@ Widget _split({
   bool resizable = true,
   bool detail = true,
   bool endPrimary = false,
+  double dividerThickness = 0,
+  double? dividerPaintedThickness,
   String? label,
   SplitDividerBuilder? dividerBuilder,
   SplitLayoutController? controller,
@@ -59,6 +61,8 @@ Widget _split({
     axis: axis,
     resizable: resizable,
     endPrimary: endPrimary,
+    dividerThickness: dividerThickness,
+    dividerPaintedThickness: dividerPaintedThickness,
     dividerLabel: label,
     dividerBuilder: dividerBuilder,
     controller: controller,
@@ -252,6 +256,72 @@ void main() {
         tester.getTopRight(find.text('List')).dx,
       );
       expect(_divider, findsOneWidget);
+    });
+
+    for (final (direction, a, b, c, centers) in [
+      (
+        TextDirection.ltr,
+        (0.0, 200.0),
+        (208.0, 308.0),
+        (316.0, 1000.0),
+        [204.0, 312.0],
+      ),
+      (
+        TextDirection.rtl,
+        (800.0, 1000.0),
+        (692.0, 792.0),
+        (0.0, 684.0),
+        [688.0, 796.0],
+      ),
+    ]) {
+      testWidgets('a divider thickness takes layout space between three panes '
+          'and each hit area centers on its strip, $direction', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _split(
+            direction: direction,
+            dividerThickness: 8,
+            panes: [
+              SplitPane(size: 200, child: _pane('A')),
+              SplitPane(size: 100, child: _pane('B')),
+              SplitPane(child: _pane('C')),
+            ],
+          ),
+        );
+        for (final (label, (left, right)) in [('A', a), ('B', b), ('C', c)]) {
+          final rect = tester.getRect(find.text(label));
+          expect((rect.left, rect.right), (left, right), reason: label);
+        }
+        expect(_divider, findsNWidgets(2));
+        expect(
+          [for (var i = 0; i < 2; i++) tester.getCenter(_divider.at(i)).dx]
+            ..sort(),
+          centers,
+        );
+      });
+    }
+
+    test('a negative or infinite divider thickness asserts', () {
+      for (final bad in [-1.0, double.infinity, double.nan]) {
+        expect(
+          () => SplitLayout(panes: const [], dividerThickness: bad),
+          throwsAssertionError,
+          reason: '$bad',
+        );
+        expect(
+          () => SplitLayout(panes: const [], dividerPaintedThickness: bad),
+          throwsAssertionError,
+          reason: 'painted $bad',
+        );
+      }
+    });
+
+    testWidgets('a divider thickness with one pane shown takes no space', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split(detail: false, dividerThickness: 8));
+      expect(_listWidth(tester), 1000);
     });
 
     testWidgets('a null pane leaves no divider', (tester) async {
@@ -576,6 +646,16 @@ void main() {
       expect(tester.getSemantics(_divider).value, '32%');
     });
 
+    testWidgets('pointer: the slider node lets the pointer through to the '
+        'canvas so the resize cursor shows on the web', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      expect(
+        tester.getSemantics(_divider).getSemanticsData().hitTestBehavior,
+        SemanticsHitTestBehavior.transparent,
+      );
+    });
+
     testWidgets('screen reader: the slider reads the restored 40% on the '
         'first frame', (tester) async {
       _view(tester);
@@ -704,6 +784,83 @@ void main() {
       await _tab(tester);
       await tester.pumpAndSettle();
       expect(_ring(tester).a, greaterThan(0));
+    });
+
+    testWidgets('a seam with layout width gets a 24 px hit area centered on it '
+        'and a focus ring as wide as the seam, and a 0 px seam keeps the '
+        'platform-size hit area and ring', (tester) async {
+      _view(tester);
+      final ring = find.descendant(
+        of: _divider,
+        matching: find.byType(StratumFocusBorder),
+      );
+      await tester.pumpWidget(_split(dividerThickness: 5));
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(_ring(tester).a, greaterThan(0));
+      expect(tester.getSize(ring).width, 5);
+      expect(tester.getSize(ring).height, tester.getSize(_divider).height);
+      expect(tester.getCenter(ring), tester.getCenter(_divider));
+      expect(tester.getSize(_divider).width, 24);
+
+      await tester.pumpWidget(_split());
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(ring), tester.getRect(_divider));
+    });
+
+    testWidgets('a painted thickness on a 0 px seam keeps the panes flush, '
+        'centers a 24 px hit area on their edge, and hugs the ring to the '
+        'painted strip', (tester) async {
+      _view(tester);
+      final ring = find.descendant(
+        of: _divider,
+        matching: find.byType(StratumFocusBorder),
+      );
+      await tester.pumpWidget(_split(dividerPaintedThickness: 5));
+      expect(_listWidth(tester), 300);
+      expect(tester.getTopLeft(find.text('Detail')).dx, 300);
+      expect(tester.getSize(_divider).width, 24);
+      expect(tester.getCenter(_divider).dx, 300);
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(_ring(tester).a, greaterThan(0));
+      expect(tester.getSize(ring).width, 5);
+      expect(tester.getCenter(ring).dx, 300);
+    });
+
+    testWidgets('a drag starting 12 px from the edge of a 0 px seam with a '
+        'painted thickness resizes, one starting 13 px away does not', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split(dividerPaintedThickness: 5));
+      await tester.dragFrom(const Offset(311.5, 200), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(340, 1));
+
+      final edge = _listWidth(tester);
+      await tester.dragFrom(Offset(edge + 13, 200), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(edge, 0.01));
+    });
+
+    testWidgets('a painted thickness above 24 px widens the hit area and the '
+        'ring to the whole painted divider', (tester) async {
+      _view(tester);
+      final ring = find.descendant(
+        of: _divider,
+        matching: find.byType(StratumFocusBorder),
+      );
+      await tester.pumpWidget(_split(dividerPaintedThickness: 30));
+      expect(tester.getSize(_divider).width, 30);
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(ring).width, 30);
+
+      await tester.dragFrom(const Offset(314, 200), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(340, 1));
     });
 
     testWidgets('a painted divider overlays the seam and takes no '
@@ -1670,6 +1827,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(350, 1));
       expect(tester.getSize(find.text('Detail')).width, closeTo(650, 1));
+    });
+
+    testWidgets('a drag with a divider thickness resizes both panes and keeps '
+        'the strip', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(dividerThickness: 8));
+      await tester.dragFrom(tester.getCenter(_divider), const Offset(50, 0));
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(350, 1));
+      expect(tester.getSize(find.text('Detail')).width, closeTo(642, 1));
+      expect(tester.getCenter(_divider).dx, closeTo(354, 1));
     });
 
     testWidgets('a drag past the maximum stops there', (tester) async {

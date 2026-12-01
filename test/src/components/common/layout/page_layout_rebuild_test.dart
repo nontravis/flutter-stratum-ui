@@ -29,31 +29,48 @@ void _view(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
-/// [header], [left], [body], and [footer] in one [PageLayout], under a
-/// theme and direction only: no ambient `MediaQuery` override, since the
-/// view's own size is read directly.
+/// [header], [left], [mainTop], [body], and [footer] in one [PageLayout],
+/// under a theme and direction only: no ambient `MediaQuery` override, since
+/// the view's own size is read directly.
 Widget _page({
   Widget? header,
   Widget? left,
+  Widget? mainTop,
+  Widget? right,
   required Widget body,
   Widget? footer,
   PageLayoutController? controller,
   bool loading = false,
-}) => StratumThemeApplication(
-  themes: StratumThemeSet(light: fakeTheme),
-  themeMode: ThemeMode.light,
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: PageLayout(
-      header: header,
-      left: left,
-      body: body,
-      footer: footer,
-      controller: controller,
-      loading: loading,
+  bool keyboard = false,
+}) {
+  final page = PageLayout(
+    header: header,
+    left: left,
+    mainTop: mainTop,
+    right: right,
+    body: body,
+    footer: footer,
+    controller: controller,
+    loading: loading,
+  );
+  return StratumThemeApplication(
+    themes: StratumThemeSet(light: fakeTheme),
+    themeMode: ThemeMode.light,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      // The app's default Tab key in a focused scope, so Tab walks focus.
+      child: keyboard
+          ? Shortcuts(
+              shortcuts: WidgetsApp.defaultShortcuts,
+              child: Actions(
+                actions: WidgetsApp.defaultActions,
+                child: FocusScope(autofocus: true, child: page),
+              ),
+            )
+          : page,
     ),
-  ),
-);
+  );
+}
 
 void main() {
   group('PageLayout build counts', () {
@@ -66,6 +83,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -92,6 +110,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -113,6 +132,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -131,6 +151,42 @@ void main() {
       expect(counts, isEmpty);
     });
 
+    testWidgets('hovering and keyboard-focusing a side divider builds no '
+        'slot again', (tester) async {
+      _view(tester, const Size(1300, 800));
+      final counts = <String, int>{};
+      await tester.pumpWidget(
+        _page(
+          header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
+          left: _Counter('left', counts),
+          right: _Counter('right', counts),
+          body: _Counter('body', counts),
+          footer: _Counter('footer', counts),
+          keyboard: true,
+        ),
+      );
+      counts.clear();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      Iterable<SplitDividerState> states() => tester
+          .widgetList<StratumSideDivider>(find.byType(StratumSideDivider))
+          .map((divider) => divider.state);
+      await mouse.addPointer(
+        location: tester.getCenter(find.bySemanticsLabel('Resize panes').first),
+      );
+      await tester.pump();
+      expect(states().any((state) => state.hovered), isTrue);
+      await mouse.moveTo(const Offset(650, 400));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(states().any((state) => state.focused), isTrue);
+      expect(counts, isEmpty);
+    });
+
     testWidgets('a tablet-to-desktop resize, both above the drawer '
         'cut, builds no slot', (tester) async {
       _view(tester, const Size(1000, 800)); // tablet
@@ -138,6 +194,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -158,6 +215,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -180,6 +238,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -202,6 +261,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           left: _Counter('left', counts),
           body: _Counter('body', counts),
           footer: _Counter('footer', counts),
@@ -240,6 +300,13 @@ void main() {
       // Not pumpAndSettle: the default spinner is indeterminate and
       // never settles while loading stays true.
       await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.descendant(
+          of: find.byType(FadeTransition),
+          matching: find.byType(ContainerLayout),
+        ),
+        findsOneWidget,
+      );
       expect(counts, isEmpty);
     });
 
@@ -253,6 +320,7 @@ void main() {
       await tester.pumpWidget(
         _page(
           header: _Counter('header', counts),
+          mainTop: _Counter('mainTop', counts),
           body: ValueListenableBuilder<int>(
             valueListenable: state,
             builder: (context, value, _) => _Counter('body $value', counts),

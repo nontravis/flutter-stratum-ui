@@ -7,8 +7,6 @@ export 'placeholder_page/placeholder_page.dart';
 export 'progress_bar/progress_bar.dart';
 export 'segmented_bar/segmented_bar.dart';
 export 'skeleton/skeleton.dart';
-export 'spinner/spinner.dart';
-export 'spinner_indeterminate/spinner_indeterminate.dart';
 export 'square_skeleton/square_skeleton.dart';
 export 'text_skeleton/text_skeleton.dart';
 export 'toast/toast.dart';

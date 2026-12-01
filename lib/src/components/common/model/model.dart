@@ -29,6 +29,7 @@ export 'scroll.dart';
 export 'scroll_focus/scroll_focus_style.dart';
 export 'shortcut/stratum_key.dart';
 export 'shortcut/stratum_shortcut_style.dart';
+export 'side_divider/stratum_side_divider_handle.dart';
 export 'spinner/stratum_spinner_type.dart';
 export 'split_layout/split_divider_state.dart';
 export 'split_layout/split_layout_style.dart';

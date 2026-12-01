@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/indeterminate_bar_painter.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 

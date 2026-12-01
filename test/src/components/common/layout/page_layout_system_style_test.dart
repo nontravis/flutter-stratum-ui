@@ -43,6 +43,8 @@ Widget _page({
   Widget? left,
   SystemStyle? systemStyle,
   PageLayoutStyle? customStyle,
+  bool loading = false,
+  WidgetBuilder? loadingBuilder,
 }) => PageLayout(
   header: header,
   top: top,
@@ -52,6 +54,8 @@ Widget _page({
   left: left,
   systemStyle: systemStyle,
   customStyle: customStyle,
+  loading: loading,
+  loadingBuilder: loadingBuilder,
 );
 
 /// A phone view, 390 by 844 logical pixels, so `left` opens as a drawer and
@@ -508,6 +512,220 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+  });
+
+  /// The loading layer's fade, and the box and the bar declaration of its
+  /// wash.
+  Finder fade() => find.descendant(
+    of: find.byType(PageLayout),
+    matching: find.byType(FadeTransition),
+  );
+  Finder wash() =>
+      find.descendant(of: fade(), matching: find.byType(ContainerLayout));
+  double opacity(WidgetTester tester) =>
+      tester.widget<FadeTransition>(fade()).opacity.value;
+  Duration fast() => defaultThemeSet.light.animation.fast.duration!;
+
+  testWidgets("the loading wash declares its color scaled by the layer's "
+      'opacity on every frame', (tester) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump(fast() ~/ 2);
+
+    Color declared() => tester
+        .widget<SystemBarFill>(
+          find.ancestor(of: wash(), matching: find.byType(SystemBarFill)).first,
+        )
+        .color;
+    final washColor = tester
+        .widget<ContainerLayout>(wash())
+        .style!
+        .backgroundColor!;
+    final halfway = opacity(tester);
+    expect(halfway, inExclusiveRange(0, 1));
+    expect(declared().a, closeTo(washColor.a * halfway, 1e-6));
+    expect(declared().a, lessThan(washColor.a));
+
+    await tester.pump(fast());
+    expect(opacity(tester), 1);
+    expect(declared().a, closeTo(washColor.a, 1e-6));
+  });
+
+  testWidgets('loading blends the wash over the header, flipping the status '
+      'bar icons, and back once the layer is gone', (tester) async {
+    systemBarsView(tester);
+    Widget page({required bool loading}) => systemStyleApp(
+      home: _page(
+        header: const SizedBox(),
+        loading: loading,
+        loadingBuilder: (_) => const SizedBox(),
+        customStyle: const PageLayoutStyle(
+          header: WidgetStyle(backgroundColor: _black),
+          loading: WidgetStyle(backgroundColor: _white),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(loading: false));
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+
+    await tester.pumpWidget(page(loading: true));
+    await tester.pumpAndSettle();
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+
+    await tester.pumpWidget(page(loading: false));
+    await tester.pumpAndSettle();
+    expect(wash(), findsNothing);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+  });
+
+  testWidgets('loading over an open drawer blends the wash over the scrim '
+      'over the header', (tester) async {
+    systemBarsView(tester);
+    _phoneView(tester);
+    Widget page({required bool loading}) => systemStyleApp(
+      home: PageLayout(
+        header: const SizedBox(),
+        body: const Text('Body'),
+        left: const SizedBox(),
+        leftSide: const PageSide(maxWidth: 40),
+        loading: loading,
+        loadingBuilder: (_) => const SizedBox(),
+        customStyle: const PageLayoutStyle(
+          header: WidgetStyle(backgroundColor: _flipGray),
+          loading: WidgetStyle(backgroundColor: _white),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(loading: false));
+    PageLayout.of(tester.element(find.text('Body'))).openLeft();
+    await tester.pumpAndSettle();
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+    final fills = find.byType(SystemBarFill).evaluate().length;
+
+    await tester.pumpWidget(page(loading: true));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SystemBarFill).evaluate().length, greaterThan(fills));
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('loading turned off or on halfway through its fade reverses from '
+      'the halfway value and keeps the declared wash in step', (tester) async {
+    systemBarsView(tester);
+    Widget page({required bool loading}) => systemStyleApp(
+      home: _page(
+        header: const SizedBox(),
+        loading: loading,
+        loadingBuilder: (_) => const SizedBox(),
+      ),
+    );
+    double declared() => tester
+        .widget<SystemBarFill>(
+          find.ancestor(of: wash(), matching: find.byType(SystemBarFill)).first,
+        )
+        .color
+        .a;
+
+    await tester.pumpWidget(page(loading: true));
+    await tester.pump(fast() ~/ 2);
+    final halfway = opacity(tester);
+    expect(halfway, inExclusiveRange(0, 1));
+    final halfwayDeclared = declared();
+
+    await tester.pumpWidget(page(loading: false));
+    await tester.pump(fast() ~/ 4);
+    final falling = opacity(tester);
+    expect(wash(), findsOneWidget);
+    expect(falling, inExclusiveRange(0, halfway));
+    expect(declared(), inExclusiveRange(0, halfwayDeclared));
+
+    await tester.pumpWidget(page(loading: true));
+    await tester.pump(fast() ~/ 8);
+    expect(opacity(tester), greaterThan(falling));
+    expect(declared(), greaterThan(0));
+
+    await tester.pumpAndSettle();
+    expect(opacity(tester), 1);
+
+    await tester.pumpWidget(page(loading: false));
+    await tester.pumpAndSettle();
+    expect(wash(), findsNothing);
+  });
+
+  testWidgets('a gradient wash declares a fully transparent fill', (
+    tester,
+  ) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+          customStyle: const PageLayoutStyle(
+            header: WidgetStyle(backgroundColor: _black),
+            loading: WidgetStyle(
+              backgroundColor: _white,
+              backgroundGradient: LinearGradient(colors: [_white, _black]),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fill = tester.widget<SystemBarFill>(
+      find.ancestor(of: wash(), matching: find.byType(SystemBarFill)).first,
+    );
+    expect(fill.color.a, 0);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+  });
+
+  testWidgets('a RepaintBoundary isolates the wash blur from the per-frame '
+      'declaration', (tester) async {
+    systemBarsView(tester);
+    await tester.pumpWidget(
+      systemStyleApp(
+        home: _page(
+          header: const SizedBox(),
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final blurred = tester.renderObject(
+      find.descendant(of: fade(), matching: find.byType(BackdropFilter)),
+    );
+    var repaints = 0;
+    final previous = debugOnProfilePaint;
+    debugOnProfilePaint = (object) {
+      if (identical(object, blurred)) repaints++;
+    };
+    try {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    } finally {
+      debugOnProfilePaint = previous;
+    }
+
+    expect(
+      repaints,
+      lessThanOrEqualTo(1),
+      reason:
+          'the boundary absorbs the fill color change; the blur paints '
+          'once, not once per fade frame',
+    );
   });
 
   testWidgets('a scrim with showBackground false declares '

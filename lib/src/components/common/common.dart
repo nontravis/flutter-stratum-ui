@@ -9,6 +9,7 @@ export 'ink_well.dart'
         tapSurfaceStateOf,
         tapSurfaceTakesFocus;
 export 'layout/layout.dart';
+export 'loading/loading.dart';
 export 'model/model.dart';
 export 'responsive/responsive.dart';
 export 'splash_screen.dart';

@@ -9,6 +9,7 @@ class PageLayoutKnobs {
   const PageLayoutKnobs({
     this.header = SlotPreset.slot,
     this.left = SlotPreset.slot,
+    this.mainTop = SlotPreset.slot,
     this.top = SlotPreset.slot,
     this.tab = SlotPreset.slot,
     this.body = SlotPreset.slot,
@@ -20,6 +21,8 @@ class PageLayoutKnobs {
     this.resizeToAvoidKeyboard = true,
     this.loading = false,
     required this.loadingBuilder,
+    required this.loadingLabel,
+    this.loadingInverse = false,
     required this.controller,
     required this.leftSide,
     required this.rightSide,
@@ -37,6 +40,7 @@ class PageLayoutKnobs {
 
   final SlotPreset header;
   final SlotPreset left;
+  final SlotPreset mainTop;
   final SlotPreset top;
   final SlotPreset tab;
   final SlotPreset body;
@@ -48,6 +52,8 @@ class PageLayoutKnobs {
   final bool resizeToAvoidKeyboard;
   final bool loading;
   final Preset<WidgetBuilder> loadingBuilder;
+  final Preset<String> loadingLabel;
+  final bool loadingInverse;
   final Preset<PageLayoutController> controller;
   final RequiredPreset<PageSide> leftSide;
   final RequiredPreset<PageSide> rightSide;

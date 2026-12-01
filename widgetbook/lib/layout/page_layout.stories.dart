@@ -53,8 +53,10 @@ const _docs = CatalogDocs(
     'An open drawer keeps focus inside it, reads as its own named screen, '
         'and hides the page behind it from a screen reader.',
     'The divider beside an inline pane is a Tab stop; the arrow keys step '
-        'its width.',
-    'The loading layer blocks the page and announces that it is busy.',
+        'its width. With no divider builder (the none preset) it paints the '
+        "side divider with its side's handle.",
+    'The loading layer blocks the page and announces that it is busy; with a '
+        'loading label it draws that text under the spinner and announces it.',
   ],
 );
 
@@ -87,6 +89,7 @@ Responsive<bool> _inlinePanesOf(WindowSize from) => switch (from) {
 PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
   safeArea: requiredPresetKnob('safeArea', _safeAreas),
   loadingBuilder: presetKnob('loadingBuilder', _loadingBuilders),
+  loadingLabel: presetKnob('loadingLabel', _loadingLabels),
   controller: presetKnob('controller', _controllers),
   leftSide: requiredPresetKnob('leftSide', _sides),
   rightSide: requiredPresetKnob('rightSide', _sides),
@@ -115,6 +118,11 @@ final _loadingBuilders = <Preset<WidgetBuilder>>[
   ),
 ];
 
+final _loadingLabels = <Preset<String>>[
+  const Preset.none(),
+  Preset('Saving', (context) => _savingLabel.of(context)),
+];
+
 final _controllers = <Preset<PageLayoutController>>[
   const Preset.none(),
   Preset(
@@ -126,11 +134,18 @@ final _controllers = <Preset<PageLayoutController>>[
 final _sides = <RequiredPreset<PageSide>>[
   const RequiredPreset('Default', _defaultSide),
   const RequiredPreset('Wide', _wideSide),
+  const RequiredPreset('Top-bottom hide handle', _hideHandleSide),
+  const RequiredPreset('Labeled divider', _labeledSide),
 ];
 
 PageSide _defaultSide(BuildContext context) => const PageSide();
 PageSide _wideSide(BuildContext context) =>
     const PageSide(minWidth: 320, maxWidth: 400);
+
+PageSide _hideHandleSide(BuildContext context) =>
+    const PageSide(dividerHandle: StratumSideDividerHandle.topBottomHide);
+PageSide _labeledSide(BuildContext context) =>
+    const PageSide(dividerLabel: 'ปรับความกว้างของแผง / Resize the pane');
 
 final _leftDividers = <Preset<SplitDividerBuilder>>[
   const Preset.none(),
@@ -156,6 +171,7 @@ final _customStyles = <Preset<PageLayoutStyle>>[
     final card = stylePreset('Card').build(context);
     return PageLayoutStyle(
       header: card,
+      mainTop: card,
       top: card,
       tab: card,
       left: card,
@@ -166,6 +182,14 @@ final _customStyles = <Preset<PageLayoutStyle>>[
       snack: card,
     );
   }),
+  Preset(
+    'Tinted loading wash',
+    (context) => PageLayoutStyle(
+      loading: WidgetStyle(
+        backgroundColor: context.theme.color.background.muted.brand,
+      ),
+    ),
+  ),
 ];
 
 final _systemStyles = <Preset<SystemStyle>>[
@@ -183,6 +207,7 @@ SystemStyle? _darkIcons(BuildContext context) =>
 PageLayoutKnobsArgs _fixedKnobs() => PageLayoutKnobsArgs.fixed(
   safeArea: _safeAreas.first,
   loadingBuilder: _loadingBuilders.first,
+  loadingLabel: _loadingLabels.first,
   controller: _controllers.first,
   leftSide: _sides.first,
   rightSide: _sides.first,
@@ -237,6 +262,7 @@ final $Playground = _Story(
   builder: (context, args) => PageLayout(
     header: slotFor(context, args.header, name: 'header'),
     left: slotFor(context, args.left, name: 'left'),
+    mainTop: slotFor(context, args.mainTop, name: 'mainTop'),
     top: slotFor(context, args.top, name: 'top'),
     tab: slotFor(context, args.tab, name: 'tab'),
     body: slotFor(context, args.body, name: 'body'),
@@ -248,6 +274,8 @@ final $Playground = _Story(
     resizeToAvoidKeyboard: args.resizeToAvoidKeyboard,
     loading: args.loading,
     loadingBuilder: args.loadingBuilder.build(context),
+    loadingLabel: args.loadingLabel.build(context),
+    loadingInverse: args.loadingInverse,
     controller: args.controller.build(context),
     leftSide: args.leftSide.valueOf(context),
     rightSide: args.rightSide.valueOf(context),
@@ -401,6 +429,11 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
+const _savingLabel = SampleText(
+  th: 'กำลังบันทึกการเปลี่ยนแปลง',
+  en: 'Saving your changes',
+);
+
 const _foodScenario = 'Food delivery: checkout with the pay bar';
 const _chatScenario = 'Chat: conversation with the message composer';
 const _bankScenario = 'Banking: home with bottom navigation';
@@ -413,6 +446,10 @@ const _orderLines = [
 ];
 const _payTotal = SampleText(th: 'รวมทั้งหมด ฿140', en: 'Total ฿140');
 const _payButtonPart = 'pay button';
+const _payingLabel = SampleText(
+  th: 'กำลังชำระเงิน',
+  en: 'Processing your payment',
+);
 
 const _chatName = SampleText(th: 'ร้านกาแฟบ้านสวน', en: 'Baan Suan Coffee');
 
@@ -472,6 +509,7 @@ Widget _foodScene(BuildContext context) => _pageScene(
   context,
   PageLayout(
     loading: true,
+    loadingLabel: _payingLabel.of(context),
     header: Builder(
       builder: (context) => Padding(
         padding: EdgeInsets.all(context.theme.space.md),

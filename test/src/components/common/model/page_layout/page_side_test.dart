@@ -31,6 +31,15 @@ void main() {
     expect(build, throwsAssertionNaming('PageSide.semanticsLabel'));
   });
 
+  test('an empty dividerLabel asserts in debug builds', () {
+    const side = PageSide(dividerLabel: 'Menu width');
+    expect(
+      () => side.copyWith(dividerLabel: ''),
+      throwsAssertionNaming('PageSide.dividerLabel'),
+    );
+    expect(side.copyWith(dividerLabel: null).dividerLabel, isNull);
+  });
+
   test('copyWith(type: null) clears type and keeps the rest', () {
     const side = PageSide(type: PageDrawerType.front, minWidth: 200);
     final cleared = side.copyWith(type: null);

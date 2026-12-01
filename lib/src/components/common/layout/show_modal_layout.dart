@@ -23,7 +23,8 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// A null [type] shows a bottom sheet below [WindowSize.tablet] and a centered
 /// modal at tablet and above. The route sits over a
 /// scrim of the theme's `background/default/normal-inverse` color at its
-/// `opacity.scrim` opacity, blurred by `blur/1`; with [showBackground]
+/// `opacity.scrim` opacity, blurred by `blur/1`, or of `background/default/normal`
+/// with [inverseBackground]; with [showBackground]
 /// false no scrim draws, while the page behind still refuses every tap and
 /// a tap on it dismisses.
 ///
@@ -51,6 +52,7 @@ Future<T?> showModalLayout<T>(
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool showBackground = true,
+  bool inverseBackground = false,
   bool useRootNavigator = true,
 }) {
   assert(
@@ -72,6 +74,7 @@ Future<T?> showModalLayout<T>(
         label: semanticsLabel,
         barrierLabel: labels.dismissLabel,
         showBackground: showBackground,
+        inverseBackground: inverseBackground,
         transitionDuration: duration,
         reverseTransitionDuration: reverseDuration,
         curve: curve,
@@ -87,6 +90,7 @@ Future<T?> showModalLayout<T>(
       barrierBuilder: (route, dismiss) => Scrim(
         animation: route.animation!.drive(CurveTween(curve: curve)),
         showBackground: showBackground,
+        inverse: inverseBackground,
         onDismiss: dismiss,
       ),
       builder: (context) => _SheetContent(
@@ -108,6 +112,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
     required this.label,
     required this.barrierLabel,
     required this.showBackground,
+    required this.inverseBackground,
     required this.transitionDuration,
     required this.reverseTransitionDuration,
     required this.curve,
@@ -122,6 +127,8 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
   final String? label;
 
   final bool showBackground;
+
+  final bool inverseBackground;
 
   @override
   final String barrierLabel;
@@ -142,6 +149,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
   Widget buildModalBarrier() => Scrim(
     animation: animation!.drive(CurveTween(curve: curve)),
     showBackground: showBackground,
+    inverse: inverseBackground,
   );
 
   @override

@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/spinner/pie_fill_painter.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/pie_fill_painter.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Shows that one piece of work runs beside the element it belongs to: a
@@ -72,6 +72,7 @@ class StratumSpinner extends StratumStatefulWidget {
     super.feedbackState,
     this.successMessage,
     this.errorMessage,
+    this.customStyle,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
@@ -122,6 +123,10 @@ class StratumSpinner extends StratumStatefulWidget {
   /// stands for the built-in failed label. Must not be empty: a debug build
   /// asserts.
   final String? errorMessage;
+
+  /// Its foreground color paints the arc, ring, or pie in place of the token
+  /// color.
+  final WidgetStyle? customStyle;
 
   @override
   State<StratumSpinner> createState() => _StratumSpinnerState();
@@ -197,7 +202,9 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     final side = ladders.side(size);
     final inset = ladders.inset(size);
     final icon = theme.color.icon;
-    final color = widget.colored ? icon.color.brand : icon.defaults.secondary;
+    final color =
+        widget.customStyle?.resolvedIn(context).foregroundColor ??
+        (widget.colored ? icon.color.brand : icon.defaults.secondary);
     // A level built with no duration or curve takes none and easeInOutSine.
     final motion = theme.animation.normal;
     return ExcludeSemantics(
@@ -300,6 +307,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
           size: widget.resolveDefaultSize(context),
           themeMode: widget.themeMode,
           colored: widget.colored,
+          customStyle: widget.customStyle,
         )
       : _fill(context, fraction);
 

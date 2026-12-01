@@ -107,6 +107,7 @@ final _pages = <_Page>[
     expectedKnobs: const [
       'header',
       'left',
+      'mainTop',
       'top',
       'tab',
       'body',
@@ -118,6 +119,8 @@ final _pages = <_Page>[
       'resizeToAvoidKeyboard',
       'loading',
       'loadingBuilder',
+      'loadingLabel',
+      'loadingInverse',
       'controller',
       'leftSide',
       'rightSide',
@@ -135,6 +138,7 @@ final _pages = <_Page>[
     slots: [
       'header',
       'left',
+      'mainTop',
       'top',
       'tab',
       'body',
@@ -172,6 +176,7 @@ final _pages = <_Page>[
       'safeArea',
       'fullHeight',
       'scrollBody',
+      'inverseBackground',
       'customStyle',
     ],
     slots: ['top', 'tab', 'body'],
@@ -366,6 +371,16 @@ void main() {
         );
         loadingPages[name] = page.loading;
         expect(
+          page.loadingLabel,
+          page.loading ? 'กำลังชำระเงิน' : isNull,
+          reason: name,
+        );
+        expect(
+          find.text('กำลังชำระเงิน'),
+          page.loading ? findsOneWidget : findsNothing,
+          reason: name,
+        );
+        expect(
           find.descendant(
             of: find.byKey(exampleSceneKey),
             matching: find.byType(CircularProgressIndicator),
@@ -377,6 +392,34 @@ void main() {
 
       expect(loadingPages.values.where((loading) => loading), hasLength(1));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the loadingLabel preset "Saving" draws its text under the '
+        'spinner of the loading layer', (tester) async {
+      await pageLayout.open(
+        tester,
+        pageLayout.playground,
+        knobs: {'loading': 'true', 'loadingLabel': 'Saving'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Saving your changes'), findsOneWidget);
+    });
+
+    testWidgets('the loadingInverse knob washes the loading layer in the '
+        'light look', (tester) async {
+      await pageLayout.open(
+        tester,
+        pageLayout.playground,
+        knobs: {'loading': 'true', 'loadingInverse': 'true'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        _layoutsAbove<PageLayout>(tester)
+            .map((layout) => layout.loadingInverse),
+        contains(true),
+      );
     });
 
     testWidgets('the page layout follows the '
@@ -534,6 +577,38 @@ void main() {
       (WindowSize.tablet, 'floating', ModalLayoutType.floating),
       (WindowSize.tablet, null, ModalLayoutType.modal),
     ];
+
+    for (final inverse in [false, true]) {
+      testWidgets('the inverseBackground knob $inverse draws the scrim '
+          '${inverse ? 'light' : 'dark'} behind the modal', (tester) async {
+        await modalLayout.open(
+          tester,
+          modalLayout.playground,
+          knobs: {'inverseBackground': '$inverse'},
+        );
+
+        expect(tester.takeException(), isNull);
+        final colors = StratumTheme.of(tester.element(find.byType(ModalLayout)))
+            .color
+            .background
+            .defaults;
+        final scrim = find.descendant(
+          of: find
+              .ancestor(
+                of: find.byType(ModalBarrier),
+                matching: find.byType(StackLayout),
+              )
+              .first,
+          matching: find.byType(ContainerLayout),
+        );
+        final fill = tester
+            .widget<ContainerLayout>(scrim)
+            .style!
+            .backgroundColor!;
+        final wash = inverse ? colors.normal : colors.normalInverse;
+        expect(fill.withValues(alpha: 1), wash.withValues(alpha: 1));
+      });
+    }
 
     for (final (window, knob, drawn) in cases) {
       testWidgets('the ${knob ?? 'unset'} type draws as a ${drawn.name} on '

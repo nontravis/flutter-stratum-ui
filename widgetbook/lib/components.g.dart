@@ -55,6 +55,7 @@ import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as _strat
 import 'package:stratum_ui_widgetbook/layout/page_view_layout.stories.dart' as _stratum_ui_widgetbook_layout_page_view_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.stories.dart' as _stratum_ui_widgetbook_layout_reorderable_list_view_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/row_layout.stories.dart' as _stratum_ui_widgetbook_layout_row_layout_stories;
+import 'package:stratum_ui_widgetbook/layout/side_divider.stories.dart' as _stratum_ui_widgetbook_layout_side_divider_stories;
 import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart' as _stratum_ui_widgetbook_layout_split_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/stack_layout.stories.dart' as _stratum_ui_widgetbook_layout_stack_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/wrap_layout.stories.dart' as _stratum_ui_widgetbook_layout_wrap_layout_stories;
@@ -112,6 +113,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_layout_page_view_layout_stories.PageViewLayoutComponent,
   _stratum_ui_widgetbook_layout_reorderable_list_view_layout_stories.ReorderableListViewLayoutComponent,
   _stratum_ui_widgetbook_layout_row_layout_stories.RowLayoutComponent,
+  _stratum_ui_widgetbook_layout_side_divider_stories.StratumSideDividerComponent,
   _stratum_ui_widgetbook_layout_split_layout_stories.SplitLayoutComponent,
   _stratum_ui_widgetbook_layout_stack_layout_stories.StackLayoutComponent,
   _stratum_ui_widgetbook_layout_wrap_layout_stories.WrapLayoutComponent,

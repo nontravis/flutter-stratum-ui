@@ -2,11 +2,11 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The scrim a modal layout's route and a page drawer share: the theme's
-/// `normal-inverse` color, its own alpha times the `opacity.scrim` opacity as
-/// a Figma layer opacity, blurred by `blur/1`, fading with [animation], over a
-/// [ModalBarrier] that blocks what sits under it for taps and screen readers,
-/// reads the dismiss label, and calls [onDismiss] on a tap; with
-/// [showBackground] false only the barrier stays.
+/// `normal-inverse` color, or `normal` with [inverse], its own alpha times
+/// the `opacity.scrim` opacity as a Figma layer opacity, blurred by `blur/1`,
+/// fading with [animation], over a [ModalBarrier] that blocks what sits under
+/// it for taps and screen readers, reads the dismiss label, and calls
+/// [onDismiss] on a tap; with [showBackground] false only the barrier stays.
 ///
 /// It reads the theme from its own context, so a theme switch restyles an open
 /// scrim. It declares the color it paints at this frame for the automatic bar
@@ -17,6 +17,7 @@ class Scrim extends StatelessWidget {
     super.key,
     required this.animation,
     this.showBackground = true,
+    this.inverse = false,
     this.onDismiss,
   });
 
@@ -26,6 +27,10 @@ class Scrim extends StatelessWidget {
 
   final bool showBackground;
 
+  /// Whether the scrim paints the light `normal` color in place of the dark
+  /// `normal-inverse` one.
+  final bool inverse;
+
   /// Dismisses what the scrim sits under; null pops the nearest
   /// navigator's top route.
   final VoidCallback? onDismiss;
@@ -33,7 +38,8 @@ class Scrim extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final color = theme.color.background.defaults.normalInverse;
+    final fills = theme.color.background.defaults;
+    final color = inverse ? fills.normal : fills.normalInverse;
     return StackLayout(
       fit: StackFit.expand,
       children: [

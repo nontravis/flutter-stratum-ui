@@ -101,8 +101,9 @@ class PageLayoutController extends ChangeNotifier {
 /// A page's slots in the geometry of the Figma page layout: [header] across
 /// the full width on top; below it
 /// [left], full height between [header] and [footer], beside a main column of
-/// [top] over the center column ([tab] over [body] over [bottom]) and [right],
-/// which starts under [top]; [footer] across the full width at the end; and
+/// [mainTop] over the center column ([top] over [tab] over [body] over
+/// [bottom]) and [right], which starts under [mainTop]; [footer] across the
+/// full width at the end; and
 /// [snack] floating at the bottom center over every slot, taking no layout
 /// space.
 ///
@@ -124,7 +125,8 @@ class PageLayoutController extends ChangeNotifier {
 /// bottom edge under the keyboard.
 ///
 /// Where [inlinePanes] resolves no, below [WindowSize.tablet] by default,
-/// [left] and [right] are drawers that take no space:
+/// [left] and [right] are drawers that take no space, and the one column
+/// stacks [mainTop], [top], [tab], [body], and [bottom]:
 /// [PageLayoutController.openLeft] and
 /// [PageLayoutController.openRight] open them, a swipe from their screen
 /// edge opens them while [edgeSwipe] holds, and a tap on the scrim, a drag
@@ -137,28 +139,36 @@ class PageLayoutController extends ChangeNotifier {
 /// Where [inlinePanes] resolves yes both sides sit inline beside the
 /// center column, as two nested [SplitLayout]s, with a divider the EndUser
 /// drags or moves by the arrow, Home, and End keys, within the side's
-/// width bounds. A divider paints only what [leftDividerBuilder] or
-/// [rightDividerBuilder] paints, while it always takes the drag, the keys,
-/// and focus, and reads as a slider. Each pane opens at the controller's
-/// chosen width, else at the theme's `layouts.left-pane-width` or
-/// `layouts.right-pane-width` for the window size, and the controller
+/// width bounds. A divider paints [StratumSideDivider] with its side's
+/// handle, or what [leftDividerBuilder] or [rightDividerBuilder] paints in
+/// its place, and always takes the drag, the keys, and focus, and reads as a
+/// slider named by its side's divider label. Each seam takes no layout width:
+/// the pane sits flush on the center column, and the divider overlays their
+/// edge, centered, [StratumSideDivider.thickness] wide, with a 24 logical pixel
+/// hit area. Each pane opens at the
+/// controller's chosen width, else at the theme's `layouts.left-pane-width`
+/// or `layouts.right-pane-width` for the window size, and the controller
 /// hears each settled resize as the new width. With
 /// [rightAsOverlay], [right] opens there instead as a front drawer over a
 /// scrim, with a close button. A drawer open as the
 /// window crosses into inline panes closes.
 ///
 /// While [loading] holds, a layer over the whole page refuses every tap and
-/// keyboard focus, reads as a live region with the built-in loading label,
-/// and shows [loadingBuilder]'s widget, else the theme's `loading` asset when
-/// the theme sets one, else a plain spinner; focus returns
+/// keyboard focus, reads as a live region with [loadingLabel] or else the
+/// built-in loading label, dims and blurs the page with a wash (the `loading`
+/// part of [PageLayoutStyle], dark by default and light with
+/// [loadingInverse]) that it declares to the system bars, and shows
+/// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
+/// when the theme sets one, else a plain spinner, with [loadingLabel] drawn
+/// under that default content; focus returns
 /// to where it sat once [loading] turns false. The layer fades in and out
 /// over the theme's `fast` level with no other movement.
 ///
 /// Each part's style layers the theme defaults, then the app-wide
 /// [PageLayoutStyle] the application registers for [PageLayout], then
 /// [customStyle]. Tab visits [header], [left] and its
-/// divider, [top], [tab], [body], [bottom], the divider of [right] and
-/// [right], [footer], then [snack].
+/// divider, [mainTop], [top], [tab], [body], [bottom], the divider of [right]
+/// and [right], [footer], then [snack].
 ///
 /// The page needs bounded constraints, as a route's page has.
 ///
@@ -173,6 +183,7 @@ class PageLayout extends StatefulWidget {
     super.key,
     this.header,
     this.left,
+    this.mainTop,
     this.top,
     this.tab,
     this.body,
@@ -184,6 +195,8 @@ class PageLayout extends StatefulWidget {
     this.resizeToAvoidKeyboard = true,
     this.loading = false,
     this.loadingBuilder,
+    this.loadingLabel,
+    this.loadingInverse = false,
     this.controller,
     this.leftSide = const PageSide(),
     this.rightSide = const PageSide(),
@@ -197,7 +210,10 @@ class PageLayout extends StatefulWidget {
     this.customStyle,
     this.systemStyle,
     this.setting,
-  });
+  }) : assert(
+         loadingLabel == null || loadingLabel != '',
+         'A loading label is text to read; pass null for the built-in one.',
+       );
 
   /// The slot across the full width on top.
   final Widget? header;
@@ -206,6 +222,9 @@ class PageLayout extends StatefulWidget {
   final Widget? left;
 
   /// The slot over the center column and [right].
+  final Widget? mainTop;
+
+  /// The center column's slot above [tab].
   final Widget? top;
 
   /// The center column's slot above [body].
@@ -217,7 +236,7 @@ class PageLayout extends StatefulWidget {
   /// The center column's slot below [body], above the keyboard.
   final Widget? bottom;
 
-  /// The end-side slot, under [top].
+  /// The end-side slot, under [mainTop].
   final Widget? right;
 
   /// The slot across the full width at the end.
@@ -239,9 +258,21 @@ class PageLayout extends StatefulWidget {
   /// Builds what the loading layer shows; null shows the theme's `loading`
   /// asset when the theme sets one, centered and scaled to fit a box the
   /// spinner's extra-huge side, else a plain spinner from theme tokens. The
-  /// layer keeps the blocking, the announcement, and the fade whatever it
-  /// builds.
+  /// widget sits over the layer's wash, which, with the blocking, the
+  /// announcement, and the fade, stays whatever it builds.
   final WidgetBuilder? loadingBuilder;
+
+  /// The text the loading layer draws under its default content, centered
+  /// and wrapping, and announces in place of the built-in loading label; a
+  /// [loadingBuilder] draws none of it but the announcement still reads it.
+  /// Null draws no text and announces the built-in label; an empty string is
+  /// rejected.
+  final String? loadingLabel;
+
+  /// Whether the loading wash is the light `normal` background with a
+  /// secondary-colored label, in place of the dark `normal-inverse` wash with
+  /// a primary-inverse label.
+  final bool loadingInverse;
 
   /// Opens and closes the drawers and holds the chosen side pane widths;
   /// null makes one of the page's own.
@@ -274,8 +305,8 @@ class PageLayout extends StatefulWidget {
   final double minCenterWidth;
 
   /// Paints the divider between the inline [left] pane and the page beside
-  /// it; null paints none, while the divider still takes a drag, the keys,
-  /// and focus.
+  /// it, centered on their edge; null paints [StratumSideDivider] with
+  /// [leftSide]'s divider handle.
   final SplitDividerBuilder? leftDividerBuilder;
 
   /// Paints the divider between the center column and the inline [right]
@@ -329,7 +360,18 @@ class PageLayout extends StatefulWidget {
 }
 
 /// The slots, in Tab order.
-enum _Slot { header, left, top, tab, body, bottom, right, footer, snack }
+enum _Slot {
+  header,
+  left,
+  mainTop,
+  top,
+  tab,
+  body,
+  bottom,
+  right,
+  footer,
+  snack,
+}
 
 /// The screen edges one slot touches, by side from the start.
 typedef _Edges = ({bool top, bool bottom, bool start, bool end});
@@ -792,6 +834,9 @@ class _PageLayoutState extends State<PageLayout>
             _LoadingLayer(
               loading: widget.loading,
               builder: widget.loadingBuilder,
+              label: widget.loadingLabel,
+              inverse: widget.loadingInverse,
+              wash: style.loading!,
             ),
           ],
         ),
@@ -819,6 +864,7 @@ class _PageLayoutState extends State<PageLayout>
     return style.copyWith(
       outer: resolved(style.outer),
       header: resolved(style.header),
+      mainTop: resolved(style.mainTop),
       top: resolved(style.top),
       tab: resolved(style.tab),
       left: resolved(style.left),
@@ -827,6 +873,7 @@ class _PageLayoutState extends State<PageLayout>
       bottom: resolved(style.bottom),
       footer: resolved(style.footer),
       snack: resolved(style.snack),
+      loading: resolved(style.loading),
     );
   }
 
@@ -1105,10 +1152,10 @@ class _PageLayoutState extends State<PageLayout>
     );
   }
 
-  /// [side]'s drawer panel: its slot in the side's resolved slot fill under the
-  /// `shadow/4` effect, with [corners] on its screen corners, padded by the
-  /// insets of the top, bottom, and its own screen edge, and the close button
-  /// over it as the overlay drawer.
+  /// [side]'s drawer panel: its slot in the normal fill, under the side's
+  /// resolved slot style and the `shadow/4` effect, with [corners] on its
+  /// screen corners, padded by the insets of the top, bottom, and its own
+  /// screen edge, and the close button over it as the overlay drawer.
   Widget _drawerPanel(
     PageDrawerSide side,
     BorderRadius corners,
@@ -1117,6 +1164,7 @@ class _PageLayoutState extends State<PageLayout>
   ) {
     final start = side == PageDrawerSide.left;
     final fill = WidgetStyle(
+      backgroundColor: context.theme.color.background.defaults.normal,
       dropShadow: context.theme.shadow.level4,
       borderRadius: corners,
     ).merge(start ? style.left : style.right);
@@ -1157,9 +1205,9 @@ class _PageLayoutState extends State<PageLayout>
   );
 
   /// [side]'s content as the page a `page` drawer opens, read at the
-  /// route's [context]: the side's slot fill over the whole screen and its
-  /// content padded by every inset, read as a named screen that takes focus
-  /// and closes by Esc.
+  /// route's [context]: the normal fill and the side's slot style over the
+  /// whole screen and its content padded by every inset, read as a named
+  /// screen that takes focus and closes by Esc.
   Widget _drawerPage(BuildContext context, PageDrawerSide side) {
     final start = side == PageDrawerSide.left;
     final style = _style(context);
@@ -1186,7 +1234,9 @@ class _PageLayoutState extends State<PageLayout>
             child: _slotBox(
               start ? _Slot.left : _Slot.right,
               _slotOf(side) ?? const SizedBox.shrink(),
-              start ? style.left : style.right,
+              WidgetStyle(
+                backgroundColor: context.theme.color.background.defaults.normal,
+              ).merge(start ? style.left : style.right),
               (insets: _insets(context), textStyle: _textStyle(context)),
               edges: (top: true, bottom: true, start: true, end: true),
             ),
@@ -1271,6 +1321,7 @@ class _PageLayoutState extends State<PageLayout>
               ),
             );
           case _Slot.header:
+          case _Slot.mainTop:
           case _Slot.top:
           case _Slot.tab:
           case _Slot.right:
@@ -1285,6 +1336,7 @@ class _PageLayoutState extends State<PageLayout>
     final center = ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?slot(_Slot.top, page.top, style.top),
         ?slot(_Slot.tab, page.tab, style.tab),
         Expanded(
           child: body == null
@@ -1298,13 +1350,14 @@ class _PageLayoutState extends State<PageLayout>
     final main = ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?slot(_Slot.top, page.top, style.top),
+        ?slot(_Slot.mainTop, page.mainTop, style.mainTop),
         Expanded(
           child: _sideSplit(
             PageDrawerSide.right,
+            look: look,
             column: center,
             pane: slot(_Slot.right, _inlineRight, style.right),
-            order: _Slot.tab,
+            order: _Slot.top,
           ),
         ),
       ],
@@ -1317,6 +1370,7 @@ class _PageLayoutState extends State<PageLayout>
         Expanded(
           child: _sideSplit(
             PageDrawerSide.left,
+            look: look,
             column: main,
             pane: left == null ? null : reported(_Slot.left, left),
             order: _Slot.left,
@@ -1337,7 +1391,8 @@ class _PageLayoutState extends State<PageLayout>
 
   /// [column] beside [side]'s inline [pane], or alone where [side] has
   /// none, as one [SplitLayout] at Tab [order], its divider painted by the
-  /// side's divider builder.
+  /// side's divider builder, else [StratumSideDivider] padded by the [look]'s
+  /// top and bottom insets where no slot covers that end of the seam.
   ///
   /// The divider's Home, End, and slider speak for [pane], the WAI-ARIA
   /// window splitter's primary pane, so `right`'s split passes its end pane
@@ -1349,12 +1404,18 @@ class _PageLayoutState extends State<PageLayout>
   /// as drawers, so `inlinePanes` flipping remounts nothing in [column].
   Widget _sideSplit(
     PageDrawerSide side, {
+    required _SlotLook look,
     required Widget column,
     required Widget? pane,
     required _Slot order,
   }) {
     final start = side == PageDrawerSide.left;
     final config = _sideOf(side);
+    final seamEdges = _edgesOf(start ? _Slot.left : _Slot.right);
+    final seamInsets = EdgeInsets.only(
+      top: seamEdges.top ? look.insets.top : 0,
+      bottom: seamEdges.bottom ? look.insets.bottom : 0,
+    );
     return FocusTraversalOrder(
       order: NumericFocusOrder(order.index + 1),
       child: LayoutBuilder(
@@ -1381,10 +1442,20 @@ class _PageLayoutState extends State<PageLayout>
               final columnPane = SplitPane(min: keep, child: column);
               return SplitLayout(
                 endPrimary: !start,
+                dividerPaintedThickness: StratumSideDivider.thickness,
                 controller: start ? _leftSplit : _rightSplit,
-                dividerBuilder: start
-                    ? widget.leftDividerBuilder
-                    : widget.rightDividerBuilder,
+                dividerBuilder:
+                    (start
+                        ? widget.leftDividerBuilder
+                        : widget.rightDividerBuilder) ??
+                    (context, state) => ContainerLayout(
+                      style: WidgetStyle(padding: seamInsets),
+                      child: StratumSideDivider(
+                        state: state,
+                        handle: config.dividerHandle,
+                      ),
+                    ),
+                dividerLabel: config.dividerLabel,
                 panes: start ? [sidePane, columnPane] : [columnPane, sidePane],
               );
             },
@@ -1416,8 +1487,8 @@ class _PageLayoutState extends State<PageLayout>
 
   /// The least width of the main column beside `left` in a split [extent]
   /// wide: the center column's minimum plus room for `right` at its open
-  /// width, capped at what [leftPane]'s own minimum leaves, but never under
-  /// the center's and `right`'s minimums.
+  /// width, capped at what [leftPane]'s minimum leaves, but never under the
+  /// center's and `right`'s minimums.
   ///
   /// So a `left` drag stops with `right` at its open width while the window
   /// allows it, and a narrow window narrows `right`, in its own split, down
@@ -1425,13 +1496,13 @@ class _PageLayoutState extends State<PageLayout>
   double _mainColumnKeep(double extent, {required Widget? leftPane}) {
     final center = widget.minCenterWidth;
     if (_inlineRight == null) return center;
-    final leftMin = leftPane == null
+    final leftTaken = leftPane == null
         ? 0.0
         : _minWidthOf(_sideOf(PageDrawerSide.left)) ?? 0.0;
     final rightMin = _minWidthOf(_sideOf(PageDrawerSide.right)) ?? 0.0;
     return math.min(
       center + _openWidth(PageDrawerSide.right),
-      math.max(center + rightMin, extent - leftMin),
+      math.max(center + rightMin, extent - leftTaken),
     );
   }
 
@@ -1524,23 +1595,29 @@ class _PageLayoutState extends State<PageLayout>
     );
   }
 
-  /// The theme layer of every part: the edge
-  /// slots fill the surface token, the page and the body the normal token.
+  /// The theme layer of every part: the page fills the normal token and
+  /// every slot has no fill of its own, so the whole page reads one fill.
   PageLayoutStyle _themeStyle(StratumTheme theme) {
     final fills = theme.color.background.defaults;
-    final edge = WidgetStyle(backgroundColor: fills.surface);
-    final page = WidgetStyle(backgroundColor: fills.normal);
+    final wash = widget.loadingInverse ? fills.normal : fills.normalInverse;
     return PageLayoutStyle(
-      outer: page,
-      header: edge,
-      top: edge,
-      tab: edge,
-      left: edge,
-      body: page,
-      right: edge,
-      bottom: edge,
-      footer: edge,
+      outer: WidgetStyle(backgroundColor: fills.normal),
+      header: const WidgetStyle(),
+      mainTop: const WidgetStyle(),
+      top: const WidgetStyle(),
+      tab: const WidgetStyle(),
+      left: const WidgetStyle(),
+      body: const WidgetStyle(),
+      right: const WidgetStyle(),
+      bottom: const WidgetStyle(),
+      footer: const WidgetStyle(),
       snack: const WidgetStyle(),
+      loading: WidgetStyle(
+        backgroundColor: wash.withValues(
+          alpha: wash.a * theme.data.opacity.scrim,
+        ),
+        backgroundBlur: theme.blur.level1,
+      ),
     );
   }
 
@@ -1566,16 +1643,22 @@ class _PageLayoutState extends State<PageLayout>
     final noLeft = _inlineLeft == null;
     final noRight = _inlineRight == null;
     // Nothing above the row of the center column and right.
-    final openTop = noHeader && page.top == null;
+    final openTop = noHeader && page.mainTop == null;
     return switch (slot) {
       _Slot.header => (top: true, bottom: false, start: true, end: true),
       _Slot.footer => (top: false, bottom: true, start: true, end: true),
       _Slot.left => (top: noHeader, bottom: noFooter, start: true, end: false),
       _Slot.right => (top: openTop, bottom: noFooter, start: false, end: true),
-      _Slot.top => (top: noHeader, bottom: false, start: noLeft, end: true),
-      _Slot.tab => (top: openTop, bottom: false, start: noLeft, end: noRight),
+      _Slot.mainTop => (top: noHeader, bottom: false, start: noLeft, end: true),
+      _Slot.top => (top: openTop, bottom: false, start: noLeft, end: noRight),
+      _Slot.tab => (
+        top: openTop && page.top == null,
+        bottom: false,
+        start: noLeft,
+        end: noRight,
+      ),
       _Slot.body => (
-        top: openTop && page.tab == null,
+        top: openTop && page.top == null && page.tab == null,
         bottom: noFooter && page.bottom == null,
         start: noLeft,
         end: noRight,
@@ -1729,18 +1812,28 @@ class _SlotMedia extends StatelessWidget {
   }
 }
 
-/// The fraction of a full turn the loading layer's arc shows while motion is
-/// reduced: a quarter turn, a clear partial arc.
-const double _stillSpinnerTurn = 0.25;
-
 /// The layer that blocks a [PageLayout] while [loading]:
 /// built only while [loading] holds or its fade-out runs, so its spinner
-/// schedules no frame once hidden.
+/// schedules no frame once hidden. It paints [wash] under its content and
+/// declares the wash's color at this frame to the system bars, and announces
+/// [label] in place of the built-in loading label; its default content draws
+/// [label] under itself.
 class _LoadingLayer extends StatefulWidget {
-  const new({required this.loading, required this.builder});
+  const new({
+    required this.loading,
+    required this.builder,
+    required this.label,
+    required this.inverse,
+    required this.wash,
+  });
 
   final bool loading;
   final WidgetBuilder? builder;
+  final String? label;
+
+  /// Whether the wash is the light one, which reads a secondary label.
+  final bool inverse;
+  final WidgetStyle wash;
 
   @override
   State<_LoadingLayer> createState() => _LoadingLayerState();
@@ -1788,14 +1881,16 @@ class _LoadingLayerState extends State<_LoadingLayer>
 
   /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
   /// side, else a plain spinner; the spinner also stands in for an asset that
-  /// fails to load, at its own size in the middle of the box. The arc holds a
-  /// still quarter turn while `context.reducesMotion` is true.
+  /// fails to load, at its own size in the middle of the box. The spinner is
+  /// the medium [StratumSpinnerIndeterminate], its ring in the inverse icon
+  /// color, or the tertiary one over the light wash; it adds no node and no
+  /// announcement, since the layer's own live region reads the label.
   Widget _themeContent(StratumTheme theme) {
-    final spinner = CircularProgressIndicator(
-      // A null value spins on Material's own ticker; a value draws a still
-      // arc and runs none.
-      value: context.reducesMotion ? _stillSpinnerTurn : null,
-      color: theme.color.icon.defaults.primary,
+    final icon = theme.color.icon.defaults;
+    final spinner = StratumSpinnerIndeterminate(
+      customStyle: WidgetStyle(
+        foregroundColor: widget.inverse ? icon.tertiary : icon.primaryInverse,
+      ),
     );
     if (theme.assets.loading == null) return spinner;
     return SizedBox.square(
@@ -1807,33 +1902,93 @@ class _LoadingLayerState extends State<_LoadingLayer>
     );
   }
 
+  StratumTextStyle get _labelStyle {
+    final label = StratumTextStyle.paragraph.s18.regular;
+    return widget.inverse ? label.colorSecondary : label.colorPrimaryInverse;
+  }
+
+  /// [_themeContent] with the label under it, when there is one. The text
+  /// stays out of the semantics tree, since the layer's own node reads it.
+  Widget _defaultContent(StratumTheme theme) {
+    final label = widget.label;
+    final content = _themeContent(theme);
+    if (label == null) return content;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      gap: theme.space.md,
+      children: [
+        content,
+        ExcludeSemantics(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: theme.space.md,
+              ),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: _labelStyle.build(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loading = widget.loading;
     if (!loading && _fade.isDismissed) return const SizedBox.shrink();
     final theme = context.theme;
     final curve = theme.animation.normal.curve ?? Curves.easeInOutSine;
+    final opacity = _fade.drive(CurveTween(curve: curve));
     return IgnorePointer(
       ignoring: !loading,
       child: ExcludeSemantics(
         excluding: !loading,
         child: FadeTransition(
-          opacity: _fade.drive(CurveTween(curve: curve)),
+          opacity: opacity,
           alwaysIncludeSemantics: true,
           child: AbsorbPointer(
             child: BlockSemantics(
               child: Semantics(
                 container: true,
                 liveRegion: true,
-                label: builtInLabelsOf(context).loadingLabel,
-                child: Center(
-                  child: widget.builder?.call(context) ?? _themeContent(theme),
+                label: widget.label ?? builtInLabelsOf(context).loadingLabel,
+                child: StackLayout(
+                  fit: StackFit.expand,
+                  children: [
+                    _washBox(opacity),
+                    Center(
+                      child:
+                          widget.builder?.call(context) ??
+                          _defaultContent(theme),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// The wash under the content, declaring its color scaled by [opacity] at
+  /// every frame, so the bar icons follow the page as it is seen during the
+  /// fade. The box behind the boundary paints the same pixels each frame;
+  /// the boundary stops the changing declaration from repainting the blur.
+  Widget _washBox(Animation<double> opacity) {
+    final base = solidFillColor(widget.wash);
+    return AnimatedBuilder(
+      animation: opacity,
+      builder: (context, child) => SystemBarFill(
+        color: base.withValues(alpha: base.a * opacity.value),
+        child: child!,
+      ),
+      child: RepaintBoundary(child: ContainerLayout(style: widget.wash)),
     );
   }
 }

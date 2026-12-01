@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';

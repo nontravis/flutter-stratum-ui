@@ -47,6 +47,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     super.themeMode,
     this.colored = false,
     this.customSize,
+    this.customStyle,
   }) : assert(
          customSize == null || (customSize > 0 && customSize < double.infinity),
          'customSize must be a finite, positive number of logical pixels.',
@@ -54,15 +55,22 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
        _fills = false;
 
   /// The arc that fills the shorter side of its parent, square.
-  const new fill({super.key, super.themeMode, this.colored = false})
-    : customSize = null,
-      _fills = true;
+  const new fill({
+    super.key,
+    super.themeMode,
+    this.colored = false,
+    this.customStyle,
+  }) : customSize = null,
+       _fills = true;
 
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
 
   /// The arc's side in logical px; wins over `size` when set.
   final double? customSize;
+
+  /// Its foreground color paints the arc in place of the token color.
+  final WidgetStyle? customStyle;
 
   final bool _fills;
 
@@ -154,7 +162,8 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
         strokeCap: StrokeCap.round,
         strokeAlign: CircularProgressIndicator.strokeAlignInside,
         valueColor: AlwaysStoppedAnimation(
-          colored ? icon.color.brand : icon.defaults.tertiary,
+          customStyle?.resolvedIn(context).foregroundColor ??
+              (colored ? icon.color.brand : icon.defaults.tertiary),
         ),
         backgroundColor: const Color(0x00000000),
       ),

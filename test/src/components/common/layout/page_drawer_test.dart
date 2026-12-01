@@ -298,12 +298,13 @@ class _OpenRight extends StatelessWidget {
 
 /// A page with a start side `left pane` kept within 200 and 400 px and an
 /// end side `right pane`, each left out when [left] or [right] is false,
-/// an optional [top], and [body], else an [_OpenRight] button.
+/// an optional [mainTop] and [top], and [body], else an [_OpenRight] button.
 Widget _sides({
   Responsive<bool> inlinePanes = const Responsive(false, tablet: true),
   bool overlay = false,
   bool left = true,
   bool right = true,
+  Widget? mainTop,
   Widget? top,
   Widget? rightPane,
   Widget body = const _OpenRight(),
@@ -312,6 +313,8 @@ Widget _sides({
   SplitDividerBuilder? leftDivider,
   SplitDividerBuilder? rightDivider,
   PageLayoutStyle? style,
+  PageSide leftSide = const PageSide(minWidth: 200, maxWidth: 400),
+  PageSide rightSide = const PageSide(),
 }) => PageLayout(
   inlinePanes: inlinePanes,
   rightAsOverlay: overlay,
@@ -320,8 +323,10 @@ Widget _sides({
   leftDividerBuilder: leftDivider,
   rightDividerBuilder: rightDivider,
   customStyle: style,
-  leftSide: const PageSide(minWidth: 200, maxWidth: 400),
+  leftSide: leftSide,
+  rightSide: rightSide,
   left: left ? const Text('left pane') : null,
+  mainTop: mainTop,
   top: top,
   right: right ? rightPane ?? const Text('right pane') : null,
   body: body,
@@ -375,18 +380,45 @@ Future<void> _openRight(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The side divider of the start side (`start`) or the end side, when both
+/// sit inline: the end split wraps the start split, so the tree lists the end
+/// side's divider first.
+Finder _sideDivider({required bool start}) =>
+    find.byType(StratumSideDivider).at(start ? 1 : 0);
+
+/// The opacity the pill of [divider] paints at; 1 when it builds no
+/// `Opacity`.
+double _pillOpacity(WidgetTester tester, Finder divider) {
+  final opacity = find.descendant(of: divider, matching: find.byType(Opacity));
+  return opacity.evaluate().isEmpty
+      ? 1
+      : tester.widget<Opacity>(opacity.first).opacity;
+}
+
 /// The node that holds focus, a divider's or a slot's.
 String? get _focusLabel => FocusManager.instance.primaryFocus?.debugLabel;
 
 /// The color the focus ring of [divider] paints, alpha 0 while hidden.
+///
+/// Reads the last paint call under the first `DecoratedBox` of the divider's
+/// `StratumFocusBorder`, which assumes the ring paints last, in that box's
+/// foreground.
 Color _ring(WidgetTester tester, Finder divider) {
   Color? color;
   expect(
     tester.renderObject(
-      find.descendant(of: divider, matching: find.byType(DecoratedBox)).first,
+      find
+          .descendant(
+            of: find.descendant(
+              of: divider,
+              matching: find.byType(StratumFocusBorder),
+            ),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
     ),
     paints..everything((method, arguments) {
-      color ??= arguments.whereType<Paint>().firstOrNull?.color;
+      color = arguments.whereType<Paint>().lastOrNull?.color ?? color;
       return true;
     }),
   );
@@ -1019,15 +1051,12 @@ void main() {
       }
     });
 
-    testWidgets("the panel fills its side's slot fill "
+    testWidgets('the panel fills the normal token '
         'under shadow/4', (tester) async {
       await _pump(tester, _page());
       await _openMenu(tester);
       final style = _panelStyle(tester);
-      expect(
-        style.backgroundColor,
-        fakeTheme.color.background.defaults.surface,
-      );
+      expect(style.backgroundColor, fakeTheme.color.background.defaults.normal);
       expect(style.dropShadow, fakeTheme.shadow.level4);
     });
 
@@ -1324,8 +1353,36 @@ void main() {
     });
 
     testWidgets('a tablet shows both sides inline '
-        'beside the center column, one divider each, with top spanning the '
+        'beside the center column, one divider each, with mainTop spanning the '
         'center column and right', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          mainTop: const Text('main top bar'),
+        ),
+        size: _tablet,
+      );
+      expect(
+        tester.getRect(_box('left pane')),
+        const Rect.fromLTRB(0, 0, 240, 800),
+      );
+      final mainTop = tester.getRect(_box('main top bar'));
+      expect(mainTop.left, 240);
+      expect(mainTop.right, 1000);
+      expect(
+        tester.getRect(_box('right pane')),
+        Rect.fromLTRB(700, mainTop.bottom, 1000, 800),
+      );
+      expect(
+        tester.getRect(_box('Open right')),
+        Rect.fromLTRB(240, mainTop.bottom, 700, 800),
+      );
+      expect(_dividers, findsNWidgets(2));
+    });
+
+    testWidgets('a tablet shows top spanning the center column only, with '
+        'the right pane starting at the top of the row', (tester) async {
       await _pump(
         tester,
         _sides(
@@ -1334,22 +1391,17 @@ void main() {
         ),
         size: _tablet,
       );
-      expect(
-        tester.getRect(_box('left pane')),
-        const Rect.fromLTRB(0, 0, 240, 800),
-      );
       final top = tester.getRect(_box('top bar'));
       expect(top.left, 240);
-      expect(top.right, 1000);
+      expect(top.right, 700);
       expect(
         tester.getRect(_box('right pane')),
-        Rect.fromLTRB(700, top.bottom, 1000, 800),
+        const Rect.fromLTRB(700, 0, 1000, 800),
       );
       expect(
         tester.getRect(_box('Open right')),
         Rect.fromLTRB(240, top.bottom, 700, 800),
       );
-      expect(_dividers, findsNWidgets(2));
     });
 
     testWidgets('inlinePanes Responsive(false, desktop: true) on a '
@@ -1417,15 +1469,22 @@ void main() {
 
     testWidgets('inlinePanes flipping both ways remounts '
         'no center slot', (tester) async {
-      final made = [0];
-      await _pump(tester, _sides(body: _Kept(made)));
+      final body = [0];
+      final mainTop = [0];
+      final top = [0];
+      await _pump(
+        tester,
+        _sides(body: _Kept(body), mainTop: _Kept(mainTop), top: _Kept(top)),
+      );
       _view(tester, _tablet);
       await tester.pumpAndSettle();
       expect(find.text('left pane'), findsOneWidget);
       _view(tester);
       await tester.pumpAndSettle();
       expect(find.text('left pane'), findsNothing);
-      expect(made.single, 1);
+      expect(body.single, 1);
+      expect(mainTop.single, 1);
+      expect(top.single, 1);
     });
   });
 
@@ -1599,6 +1658,92 @@ void main() {
       );
       expect(tester.getRect(_box('left pane')).width, 240);
       expect(tester.getRect(_box('Open right')).left, 240);
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('the seam of an inline pane takes no layout width: the pane '
+          'sits flush on the main column, $direction', (tester) async {
+        await _pump(
+          tester,
+          _sides(controller: _widths(left: 240, right: 300)),
+          size: _desktop,
+          direction: direction,
+        );
+        final start = tester.getRect(_box('left pane'));
+        final end = tester.getRect(_box('right pane'));
+        final main = tester.getRect(_box('Open right'));
+        final rtl = direction == TextDirection.rtl;
+        expect(rtl ? start.left - main.right : main.left - start.right, 0);
+        expect(rtl ? main.left - end.right : end.left - main.right, 0);
+        expect(start.width, 240);
+        expect(end.width, 300);
+        expect(main.width, 1300 - 240 - 300);
+      });
+    }
+
+    testWidgets('the default divider paints its line centered on the edge of '
+        'the pane and the Tab ring hugs the 5 px painted strip', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _sides(right: false, controller: _widths(left: 240)),
+        size: _desktop,
+      );
+      final line = find.descendant(
+        of: find.byType(StratumSideDivider),
+        matching: find.byType(ContainerLayout),
+      );
+      expect(line, findsOneWidget);
+      expect(tester.getCenter(line).dx, 240);
+      expect(tester.getSize(line).width, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final ring = find.descendant(
+        of: _dividers,
+        matching: find.byType(StratumFocusBorder),
+      );
+      expect(tester.getSize(ring).width, StratumSideDivider.thickness);
+      expect(tester.getSize(ring).width, 5);
+      expect(tester.getCenter(ring).dx, 240);
+    });
+
+    testWidgets('a drag starting 12 px from the edge of the pane resizes it, '
+        'one starting 13 px away does not', (tester) async {
+      final controller = _widths(left: 240);
+      await _pump(
+        tester,
+        _sides(right: false, controller: controller),
+        size: _desktop,
+      );
+      await tester.dragFrom(const Offset(251.5, 400), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_box('left pane')).width, closeTo(280, 1));
+
+      final edge = tester.getRect(_box('left pane')).right;
+      await tester.dragFrom(Offset(edge + 13, 400), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_box('left pane')).right, closeTo(edge, 0.01));
+    });
+
+    testWidgets('a SplitLayout the app builds keeps its panes flush', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const SizedBox(
+          width: 600,
+          child: SplitLayout(
+            panes: [
+              SplitPane(size: 200, child: Text('first')),
+              SplitPane(child: Text('second')),
+            ],
+          ),
+        ),
+        size: _desktop,
+      );
+      final first = tester.getRect(find.text('first'));
+      expect(tester.getRect(find.text('second')).left, first.left + 200);
     });
 
     test('the Figma side widths: left 280 and right 380 at '
@@ -2099,35 +2244,291 @@ void main() {
       expect(builds, 1);
     });
 
-    testWidgets('with no divider builders nothing paints '
-        'over a seam, while each seam still reads as a slider', (tester) async {
+    testWidgets('with no divider builders each seam paints the side divider '
+        "with its side's handle, and still reads as a slider", (tester) async {
       await _pump(
         tester,
-        _sides(controller: _widths(left: 240, right: 300)),
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerHandle: StratumSideDividerHandle.topBottom,
+          ),
+        ),
         size: _desktop,
       );
       expect(_dividers, findsNWidgets(2));
-      for (final seam in _dividers.evaluate()) {
-        var visible = false;
-        expect(
-          seam.renderObject,
-          paints..everything((method, arguments) {
-            for (final paint in arguments.whereType<Paint>()) {
-              if (paint.color.a > 0) visible = true;
-            }
-            return true;
-          }),
-        );
-        expect(visible, isFalse);
-      }
+      expect(find.byType(StratumSideDivider), findsNWidgets(2));
+      expect(
+        tester.widget<StratumSideDivider>(_sideDivider(start: true)).handle,
+        StratumSideDividerHandle.topBottom,
+      );
+      expect(
+        tester.widget<StratumSideDivider>(_sideDivider(start: false)).handle,
+        StratumSideDividerHandle.divider,
+      );
       expect(
         tester.getSemantics(_dividers.first),
         isSemantics(label: 'Resize panes', isSlider: true),
       );
     });
 
-    testWidgets('the divider builders paint over their seams '
-        'with no layout space and hear the focused state', (tester) async {
+    testWidgets('with no header, mainTop, or footer the default divider keeps '
+        'its end pills out of the status bar and the home indicator', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerHandle: StratumSideDividerHandle.topBottom,
+          ),
+          rightSide: const PageSide(
+            dividerHandle: StratumSideDividerHandle.topBottom,
+          ),
+        ),
+        size: _desktop,
+        media: (data) =>
+            data.copyWith(padding: const EdgeInsets.only(top: 44, bottom: 34)),
+      );
+      for (final start in [true, false]) {
+        final pills = find.descendant(
+          of: _sideDivider(start: start),
+          matching: find.byType(ContainerLayout),
+        );
+        expect(pills, findsNWidgets(2));
+        expect(tester.getRect(pills.at(0)).top, 44);
+        expect(tester.getRect(pills.at(1)).bottom, _desktop.height - 34);
+      }
+    });
+
+    testWidgets('a divider builder replaces the side divider '
+        'on its own side only', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftDivider: (context, state) =>
+              const ColoredBox(key: ValueKey('left'), color: Color(0xFF000000)),
+        ),
+        size: _desktop,
+      );
+      expect(find.byKey(const ValueKey('left')), findsOneWidget);
+      expect(find.byType(StratumSideDivider), findsOneWidget);
+      expect(
+        tester.getCenter(find.byType(StratumSideDivider)).dx,
+        closeTo(1000, 1e-6),
+      );
+    });
+
+    testWidgets('a custom divider builder with a dividerLabel paints its box '
+        'and the slider reads the label with a percent value', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftDivider: (context, state) =>
+              const ColoredBox(key: ValueKey('left'), color: Color(0xFF000000)),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerLabel: 'Menu width',
+          ),
+        ),
+        size: _desktop,
+      );
+      expect(find.byKey(const ValueKey('left')), findsOneWidget);
+      final slider = tester.getSemantics(find.bySemanticsLabel('Menu width'));
+      expect(slider, isSemantics(label: 'Menu width', isSlider: true));
+      expect(slider.value, endsWith('%'));
+    });
+
+    testWidgets('a window shrinking to a phone and growing back mid-drag '
+        'drops the drag with no exception, no notification, and the divider '
+        'at rest', (tester) async {
+      final notes = [0];
+      final controller = _widths(left: 240, right: 300, notes: notes);
+      await _pump(tester, _sides(controller: controller), size: _desktop);
+      final drag = await tester.startGesture(
+        tester.getCenter(_sideDivider(start: true)),
+      );
+      await drag.moveBy(const Offset(30, 0));
+      await tester.pump();
+      expect(
+        tester.widget<StratumSideDivider>(_sideDivider(start: true)).state,
+        const SplitDividerState(dragging: true),
+      );
+      _view(tester, _phone);
+      await tester.pumpAndSettle();
+      expect(find.byType(StratumSideDivider), findsNothing);
+      await drag.up();
+      _view(tester, _desktop);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(controller.leftWidth, 240);
+      expect(notes.single, 0);
+      expect(
+        tester.widget<StratumSideDivider>(_sideDivider(start: true)).state,
+        const SplitDividerState(),
+      );
+    });
+
+    testWidgets('a hovered hide handle shows its pills again once the window '
+        'grows back under the pointer', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerHandle: StratumSideDividerHandle.centerHide,
+          ),
+        ),
+        size: _desktop,
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(240, 450));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_pillOpacity(tester, _sideDivider(start: true)), 1);
+      _view(tester, _phone);
+      await tester.pumpAndSettle();
+      _view(tester, _desktop);
+      await tester.pumpAndSettle();
+      await mouse.moveBy(const Offset(1, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(_pillOpacity(tester, _sideDivider(start: true)), 1);
+    });
+
+    testWidgets("screen reader: a side's dividerLabel labels its divider "
+        'slider, and null keeps the built-in label', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerLabel: 'Menu width',
+          ),
+        ),
+        size: _desktop,
+      );
+      expect(find.bySemanticsLabel('Menu width'), findsOneWidget);
+      expect(_dividers, findsOneWidget);
+      final slider = tester.getSemantics(find.bySemanticsLabel('Menu width'));
+      expect(slider, isSemantics(label: 'Menu width', isSlider: true));
+      expect(slider.value, endsWith('%'));
+    });
+
+    testWidgets('the overlay right drawer paints no side divider, '
+        'while the left seam paints one', (tester) async {
+      await _pump(
+        tester,
+        _sides(overlay: true, controller: _widths(left: 240)),
+        size: _desktop,
+      );
+      expect(find.byType(StratumSideDivider), findsOneWidget);
+      await _openRight(tester);
+      expect(find.byType(StratumSideDivider), findsOneWidget);
+    });
+
+    testWidgets('a SplitLayout passed as body paints no side divider by '
+        'default', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          left: false,
+          right: false,
+          body: const SplitLayout(
+            panes: [
+              SplitPane(size: 200, child: Text('first')),
+              SplitPane(flex: 1, child: Text('second')),
+            ],
+          ),
+        ),
+        size: _desktop,
+      );
+      expect(find.text('first'), findsOneWidget);
+      expect(find.byType(StratumSideDivider), findsNothing);
+    });
+
+    testWidgets('target size: the default divider fills a 24 px hit area '
+        'centered on the seam', (tester) async {
+      await _pump(
+        tester,
+        _sides(controller: _widths(left: 240, right: 300)),
+        size: _desktop,
+      );
+      const hit = 24.0;
+      final left = _sideDivider(start: true);
+      final right = _sideDivider(start: false);
+      expect(tester.getCenter(left).dx, 240);
+      expect(tester.getSize(left).width, hit);
+      expect(tester.getCenter(right).dx, 1000);
+      expect(tester.getSize(right).width, hit);
+    });
+
+    testWidgets('a hide-handle divider shows its pills while the pointer '
+        'hovers it and paints none once the pointer leaves', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerHandle: StratumSideDividerHandle.centerHide,
+          ),
+        ),
+        size: _desktop,
+      );
+      double pill() => _pillOpacity(tester, _sideDivider(start: true));
+      expect(pill(), 0);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(240, 450));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(pill(), 1);
+      await mouse.moveTo(const Offset(700, 450));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(pill(), 0);
+    });
+
+    testWidgets('keyboard and focus: Tab focus on a hide-handle divider shows '
+        'its pills inside the focus ring', (tester) async {
+      await _pump(
+        tester,
+        _sides(
+          controller: _widths(left: 240, right: 300),
+          leftSide: const PageSide(
+            minWidth: 200,
+            maxWidth: 400,
+            dividerHandle: StratumSideDividerHandle.centerHide,
+          ),
+        ),
+        size: _desktop,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final seam = _sideDivider(start: true);
+      expect(tester.widget<StratumSideDivider>(seam).state.focused, isTrue);
+      expect(_pillOpacity(tester, seam), 1);
+    });
+
+    testWidgets('the divider builders paint centered on the edge of the pane '
+        'and the main column and hear the focused state', (tester) async {
       final states = <String, List<SplitDividerState>>{'left': [], 'right': []};
       SplitDividerBuilder line(String side) => (context, state) {
         states[side]!.add(state);
@@ -2142,11 +2543,11 @@ void main() {
         ),
         size: _desktop,
       );
-      final minimum = TapTargetSize.minimumFor(defaultTargetPlatform).width;
+      const hit = 24.0;
       expect(tester.getRect(_box('left pane')).right, 240);
       expect(tester.getRect(_box('Open right')).left, 240);
       expect(tester.getCenter(find.byKey(const ValueKey('left'))).dx, 240);
-      expect(tester.getSize(find.byKey(const ValueKey('left'))).width, minimum);
+      expect(tester.getSize(find.byKey(const ValueKey('left'))).width, hit);
       expect(tester.getCenter(find.byKey(const ValueKey('right'))).dx, 1000);
       expect(states['left']!.last.focused, isFalse);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -2293,19 +2694,18 @@ void main() {
     });
 
     testWidgets('target size: each divider hit area spans the '
-        'platform minimum centered on its seam', (tester) async {
+        '24 px centered on its seam', (tester) async {
       await _pump(
         tester,
         _sides(controller: _widths(left: 240, right: 300)),
         size: _desktop,
       );
-      final minimum = TapTargetSize.minimumFor(defaultTargetPlatform).width;
       final centers = [
         for (var i = 0; i < 2; i++) tester.getCenter(_dividers.at(i)).dx,
       ]..sort();
       expect(centers, [240, 1000]);
       for (var i = 0; i < 2; i++) {
-        expect(tester.getSize(_dividers.at(i)).width, minimum);
+        expect(tester.getSize(_dividers.at(i)).width, 24);
       }
     }, variant: TargetPlatformVariant.all());
 
@@ -2522,7 +2922,7 @@ void main() {
 
       final light = await fill(defaultThemeSet.light);
       final dark = await fill(defaultThemeSet.dark!);
-      expect(light, defaultThemeSet.light.color.background.defaults.surface);
+      expect(light, defaultThemeSet.light.color.background.defaults.normal);
       expect(dark, isNot(light));
     });
 

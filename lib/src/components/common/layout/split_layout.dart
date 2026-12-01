@@ -28,9 +28,8 @@ const double _step = 16;
 /// One arrow-key step of a divider with Shift held, in logical pixels.
 const double _largeStep = 64;
 
-/// The layout engine's theme: dividers take no layout space and no hit area,
-/// since the split draws its own hit layer over each seam.
-final _engineTheme = MultiSplitViewThemeData(dividerThickness: 0);
+/// The hit width, in logical pixels, of a seam that has layout width.
+const double _seamHitExtent = 24;
 
 /// One shown pane as the layout engine holds it: its index in
 /// [SplitLayout.panes], its size along the axis, and its limits, all in
@@ -63,11 +62,14 @@ double splitStep({
 
 /// Paints a [SplitLayout] divider over its seam for [state].
 ///
-/// The widget fills the divider's hit area, the platform's minimum target
-/// size across the seam and the split's full length along it, centered on
-/// the seam; it takes no layout space, takes no pointer, and adds no
-/// semantics, since the split owns the drag, the keys, the focus ring, and
-/// the slider node.
+/// The widget fills the divider's hit area, 24 logical pixels across a divider
+/// with a width (the platform's minimum target size when it has none) and the
+/// split's full length along it, centered on the seam, the middle of the strip
+/// [SplitLayout.dividerThickness] leaves between the panes; it takes no
+/// pointer and adds no semantics, since the split owns the drag, the keys, the
+/// focus ring, and the slider node. The focus ring hugs the divider's width,
+/// [SplitLayout.dividerPaintedThickness] else [SplitLayout.dividerThickness],
+/// when it has one, else the whole hit area.
 typedef SplitDividerBuilder = Widget Function(
   BuildContext context,
   SplitDividerState state,
@@ -128,10 +130,13 @@ class SplitLayoutController extends ChangeNotifier {
 ///
 /// A null pane does not show, and the shown panes fill the split. Under
 /// [TextDirection.rtl] a horizontal split mirrors, so the first pane sits
-/// on the right. The divider takes no layout space, so neighbors stay
-/// flush, and paints nothing unless [dividerBuilder] paints it. Whether or
-/// not one paints, the divider's hit area spans the platform's minimum
-/// target size ([TapTargetSize.minimumFor]) centered on the seam, shows a
+/// on the right. The divider takes [dividerThickness] of layout space, none
+/// by default so neighbors stay flush, and paints nothing unless
+/// [dividerBuilder] paints it. Whether or
+/// not one paints, the divider's hit area spans 24 logical pixels when the
+/// divider has a width ([dividerThickness] or [dividerPaintedThickness]), or
+/// the platform's minimum target size
+/// ([TapTargetSize.minimumFor]) when it has none, centered on the seam, shows a
 /// resize cursor on hover, and takes a drag along the axis, while a tap, a
 /// scroll, or a drag across the axis that starts there still reaches the
 /// pane under it; the divider is a Tab stop after every Tab stop of the
@@ -155,10 +160,22 @@ class SplitLayout extends StatefulWidget {
     this.controller,
     this.dividerLabel,
     this.dividerBuilder,
+    this.dividerThickness = 0,
+    this.dividerPaintedThickness,
     this.customStyle,
     this.setting,
     @internal this.endPrimary = false,
   }) : assert(
+         dividerThickness >= 0 && dividerThickness < double.infinity,
+         'SplitLayout.dividerThickness must be finite and at least 0.',
+       ),
+       assert(
+         dividerPaintedThickness == null ||
+             (dividerPaintedThickness >= 0 &&
+                 dividerPaintedThickness < double.infinity),
+         'SplitLayout.dividerPaintedThickness must be finite and at least 0.',
+       ),
+       assert(
          dividerLabel != '',
          'SplitLayout.dividerLabel must not be empty; pass null for the '
          'built-in divider label.',
@@ -183,6 +200,18 @@ class SplitLayout extends StatefulWidget {
 
   /// Paints each divider over its seam; null paints nothing.
   final SplitDividerBuilder? dividerBuilder;
+
+  /// The layout space, in logical pixels, each divider takes between its
+  /// two panes; finite, at least 0. Above 0, the keyboard focus ring hugs
+  /// this strip while the hit area spans 24 logical pixels, unless
+  /// [dividerPaintedThickness] says otherwise.
+  final double dividerThickness;
+
+  /// The width, in logical pixels, of the divider the builder paints, centered
+  /// on the seam, taking no layout space of its own; null takes
+  /// [dividerThickness]. Above 0, the hit area spans 24 logical pixels and the
+  /// focus ring hugs this width.
+  final double? dividerPaintedThickness;
 
   /// This split's own style: its `focus` field restyles the focus ring of
   /// every divider of this split, level 3, over the app-wide
@@ -223,7 +252,8 @@ class _SplitLayoutState extends State<SplitLayout> {
   /// it, alone.
   List<_PaneArea>? _pushed;
 
-  /// The split's extent along its axis at the last layout.
+  /// The split's extent along its axis at the last layout, less the
+  /// dividers' own: the room the panes share.
   double _space = 0;
 
   /// Whether the engine holds the panes in reverse, as of the last build:
@@ -274,8 +304,17 @@ class _SplitLayoutState extends State<SplitLayout> {
   /// [SplitLayout.endPrimary].
   double get _widen => widget.endPrimary ? -1 : 1;
 
-  /// The platform's minimum target size across the seam.
+  /// The width of the painted divider, which the focus ring hugs.
+  double get _paintedThickness =>
+      widget.dividerPaintedThickness ?? widget.dividerThickness;
+
+  /// The size of the hit area across the seam: 24, or the painted width when
+  /// that is wider, while a divider has width, else the platform's minimum
+  /// target size.
   double get _hitExtent {
+    if (_paintedThickness > 0) {
+      return math.max(_seamHitExtent, _paintedThickness);
+    }
     final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
     return _horizontal ? minimum.width : minimum.height;
   }
@@ -339,14 +378,17 @@ class _SplitLayoutState extends State<SplitLayout> {
             space.isFinite,
             'SplitLayout needs a bounded extent along its axis.',
           );
-          _space = space;
-          final target = _resolve(panes, _controller.fractions, space);
+          final paneSpace = math.max(0.0, space - _dividerSpace(panes));
+          _space = paneSpace;
+          final target = _resolve(panes, _controller.fractions, paneSpace);
           _sync(mirrored ? target.reversed.toList() : target);
           return StackLayout(
             clipBehavior: Clip.none,
             children: [
               MultiSplitViewTheme(
-                data: _engineTheme,
+                data: MultiSplitViewThemeData(
+                  dividerThickness: widget.dividerThickness,
+                ),
                 child: MultiSplitView(
                   axis: widget.axis,
                   controller: _engine,
@@ -379,6 +421,12 @@ class _SplitLayoutState extends State<SplitLayout> {
         },
       ),
     );
+  }
+
+  /// The layout space the dividers between [panes]' shown ones take.
+  double _dividerSpace(List<SplitPane?> panes) {
+    final shown = panes.where((pane) => pane != null).length;
+    return widget.dividerThickness * math.max(0, shown - 1);
   }
 
   /// Moves the listener from [oldWidget]'s controller to the current one
@@ -645,11 +693,13 @@ class _SplitLayoutState extends State<SplitLayout> {
         ? SystemMouseCursors.resizeColumn
         : SystemMouseCursors.resizeRow;
     final children = <Widget>[];
-    var seam = 0.0;
+    final thickness = widget.dividerThickness;
+    var seam = thickness / 2;
     for (var index = 0; index < count - 1; index++) {
       seam += sum > 0 ? areas[index].size * _space / sum : 0;
       final divider = _mirrored ? count - 2 - index : index;
       final offset = seam - hit / 2;
+      seam += thickness;
       children.add(
         Positioned.fill(
           key: ValueKey((
@@ -709,6 +759,7 @@ class _SplitLayoutState extends State<SplitLayout> {
       axis: widget.axis,
       offset: offset,
       extent: extent,
+      ringExtent: _paintedThickness,
       builder: widget.dividerBuilder,
       ringStyle: focusStyleOver(
         StratumComponentDefaults.partsOf<SplitLayoutStyle>(
@@ -943,6 +994,7 @@ class _Seam extends StatefulWidget {
     required this.axis,
     required this.offset,
     required this.extent,
+    required this.ringExtent,
     required this.builder,
     required this.ringStyle,
     required this.cursor,
@@ -968,6 +1020,10 @@ class _Seam extends StatefulWidget {
   /// Where the hit area starts across the seam, and its size there.
   final double offset;
   final double extent;
+
+  /// The ring's size across the seam, centered on it: the seam's layout
+  /// width, or the whole hit area when that width is 0.
+  final double ringExtent;
 
   final SplitDividerBuilder? builder;
 
@@ -1072,19 +1128,32 @@ class _SeamState extends State<_Seam> {
             : (details) => _onUpdate(along(details.globalPosition)),
         onVerticalDragEnd: horizontal ? null : (_) => _onEnd(),
         onVerticalDragCancel: horizontal ? null : _onCancel,
-        child: Semantics(
-          container: true,
-          slider: true,
-          label: widget.label,
-          value: widget.value,
-          increasedValue: widget.increasedValue,
-          decreasedValue: widget.decreasedValue,
-          onIncrease: widget.onIncrease,
-          onDecrease: widget.onDecrease,
+        child: ListenableBuilder(
+          listenable: node,
+          builder: (context, child) => Semantics(
+            // The web slider input would otherwise take the pointer and show
+            // the browser's default cursor. A node that is not default-hit
+            // cannot merge with the Focus widget's own node, so the focus
+            // semantics sit on this node instead.
+            hitTestBehavior: SemanticsHitTestBehavior.transparent,
+            container: true,
+            slider: true,
+            focusable: node.canRequestFocus,
+            focused: node.canRequestFocus ? node.hasPrimaryFocus : null,
+            onFocus: node.canRequestFocus ? node.requestFocus : null,
+            label: widget.label,
+            value: widget.value,
+            increasedValue: widget.increasedValue,
+            decreasedValue: widget.decreasedValue,
+            onIncrease: widget.onIncrease,
+            onDecrease: widget.onDecrease,
+            child: child,
+          ),
           child: FocusTraversalOrder(
             order: NumericFocusOrder(widget.order),
             child: Focus(
               focusNode: node,
+              includeSemantics: false,
               onKeyEvent: (node, event) => widget.onKey(event),
               child: ListenableBuilder(
                 listenable: _ringChanges,
@@ -1094,21 +1163,16 @@ class _SeamState extends State<_Seam> {
                       FocusVisibility.instance.showsRing(
                         FocusType.focusedVisible,
                       );
-                  return StratumFocusBorder(
-                    insideEdge: true,
-                    customStyle: widget.ringStyle,
-                    state: ringShown
-                        ? FullWidgetState.focused
-                        : FullWidgetState.normal,
-                    child: _painted(
-                      context,
-                      widget.builder,
-                      SplitDividerState(
-                        hovered: _hovered && !dragging,
-                        dragging: dragging,
-                        focused: ringShown,
-                      ),
-                    ),
+                  final state = SplitDividerState(
+                    hovered: _hovered && !dragging,
+                    dragging: dragging,
+                    focused: ringShown,
+                  );
+                  return _ringed(
+                    context,
+                    ringShown: ringShown,
+                    horizontal: horizontal,
+                    state: state,
                   );
                 },
               ),
@@ -1128,6 +1192,48 @@ class _SeamState extends State<_Seam> {
         child: MouseRegion(cursor: widget.cursor),
       ),
       child: hitArea,
+    );
+  }
+
+  /// The painted divider with its focus ring: around the whole hit area
+  /// when the seam has no layout width, else over the painted divider as a
+  /// strip as wide as the seam, centered on it.
+  Widget _ringed(
+    BuildContext context, {
+    required bool ringShown,
+    required bool horizontal,
+    required SplitDividerState state,
+  }) {
+    final focus = ringShown ? FullWidgetState.focused : FullWidgetState.normal;
+    final painted = _painted(context, widget.builder, state);
+    if (widget.ringExtent <= 0) {
+      return StratumFocusBorder(
+        insideEdge: true,
+        customStyle: widget.ringStyle,
+        state: focus,
+        child: painted,
+      );
+    }
+    return StackLayout(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        painted,
+        IgnorePointer(
+          child: Center(
+            child: SizedBox(
+              width: horizontal ? widget.ringExtent : null,
+              height: horizontal ? null : widget.ringExtent,
+              child: StratumFocusBorder(
+                insideEdge: true,
+                customStyle: widget.ringStyle,
+                state: focus,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -23,8 +23,9 @@ final PageLayoutComponent = Component<PageLayout, StoryArgs<PageLayout>>(
   docComment: r'''A page's slots in the geometry of the Figma page layout: [header] across
 the full width on top; below it
 [left], full height between [header] and [footer], beside a main column of
-[top] over the center column ([tab] over [body] over [bottom]) and [right],
-which starts under [top]; [footer] across the full width at the end; and
+[mainTop] over the center column ([top] over [tab] over [body] over
+[bottom]) and [right], which starts under [mainTop]; [footer] across the
+full width at the end; and
 [snack] floating at the bottom center over every slot, taking no layout
 space.
 
@@ -46,7 +47,8 @@ keyboard's top, so [bottom] rides above it, and [footer] stays docked at the
 bottom edge under the keyboard.
 
 Where [inlinePanes] resolves no, below [WindowSize.tablet] by default,
-[left] and [right] are drawers that take no space:
+[left] and [right] are drawers that take no space, and the one column
+stacks [mainTop], [top], [tab], [body], and [bottom]:
 [PageLayoutController.openLeft] and
 [PageLayoutController.openRight] open them, a swipe from their screen
 edge opens them while [edgeSwipe] holds, and a tap on the scrim, a drag
@@ -59,28 +61,36 @@ hides the page behind from screen readers.
 Where [inlinePanes] resolves yes both sides sit inline beside the
 center column, as two nested [SplitLayout]s, with a divider the EndUser
 drags or moves by the arrow, Home, and End keys, within the side's
-width bounds. A divider paints only what [leftDividerBuilder] or
-[rightDividerBuilder] paints, while it always takes the drag, the keys,
-and focus, and reads as a slider. Each pane opens at the controller's
-chosen width, else at the theme's `layouts.left-pane-width` or
-`layouts.right-pane-width` for the window size, and the controller
+width bounds. A divider paints [StratumSideDivider] with its side's
+handle, or what [leftDividerBuilder] or [rightDividerBuilder] paints in
+its place, and always takes the drag, the keys, and focus, and reads as a
+slider named by its side's divider label. Each seam takes no layout width:
+the pane sits flush on the center column, and the divider overlays their
+edge, centered, [StratumSideDivider.thickness] wide, with a 24 logical pixel
+hit area. Each pane opens at the
+controller's chosen width, else at the theme's `layouts.left-pane-width`
+or `layouts.right-pane-width` for the window size, and the controller
 hears each settled resize as the new width. With
 [rightAsOverlay], [right] opens there instead as a front drawer over a
 scrim, with a close button. A drawer open as the
 window crosses into inline panes closes.
 
 While [loading] holds, a layer over the whole page refuses every tap and
-keyboard focus, reads as a live region with the built-in loading label,
-and shows [loadingBuilder]'s widget, else the theme's `loading` asset when
-the theme sets one, else a plain spinner; focus returns
+keyboard focus, reads as a live region with [loadingLabel] or else the
+built-in loading label, dims and blurs the page with a wash (the `loading`
+part of [PageLayoutStyle], dark by default and light with
+[loadingInverse]) that it declares to the system bars, and shows
+[loadingBuilder]'s widget over the wash, else the theme's `loading` asset
+when the theme sets one, else a plain spinner, with [loadingLabel] drawn
+under that default content; focus returns
 to where it sat once [loading] turns false. The layer fades in and out
 over the theme's `fast` level with no other movement.
 
 Each part's style layers the theme defaults, then the app-wide
 [PageLayoutStyle] the application registers for [PageLayout], then
 [customStyle]. Tab visits [header], [left] and its
-divider, [top], [tab], [body], [bottom], the divider of [right] and
-[right], [footer], then [snack].
+divider, [mainTop], [top], [tab], [body], [bottom], the divider of [right]
+and [right], [footer], then [snack].
 
 The page needs bounded constraints, as a route's page has.
 
@@ -121,6 +131,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
   PageLayoutKnobsArgs({
     Arg<SlotPreset>? header,
     Arg<SlotPreset>? left,
+    Arg<SlotPreset>? mainTop,
     Arg<SlotPreset>? top,
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
@@ -132,6 +143,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     Arg<bool>? resizeToAvoidKeyboard,
     Arg<bool>? loading,
     required Arg<Preset<Widget Function(BuildContext)>> loadingBuilder,
+    required Arg<Preset<String>> loadingLabel,
+    Arg<bool>? loadingInverse,
     required Arg<Preset<PageLayoutController>> controller,
     required Arg<RequiredPreset<PageSide>> leftSide,
     required Arg<RequiredPreset<PageSide>> rightSide,
@@ -155,6 +168,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
        this.leftArg = $initArg(
          'left',
          left,
+         EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
+       )!,
+       this.mainTopArg = $initArg(
+         'mainTop',
+         mainTop,
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
        this.topArg = $initArg(
@@ -204,6 +222,12 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          loadingBuilder,
          null,
        )!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.loadingInverseArg = $initArg(
+         'loadingInverse',
+         loadingInverse,
+         BoolArg(false),
+       )!,
        this.controllerArg = $initArg('controller', controller, null)!,
        this.leftSideArg = $initArg('leftSide', leftSide, null)!,
        this.rightSideArg = $initArg('rightSide', rightSide, null)!,
@@ -245,6 +269,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
   PageLayoutKnobsArgs.fixed({
     SlotPreset header = SlotPreset.slot,
     SlotPreset left = SlotPreset.slot,
+    SlotPreset mainTop = SlotPreset.slot,
     SlotPreset top = SlotPreset.slot,
     SlotPreset tab = SlotPreset.slot,
     SlotPreset body = SlotPreset.slot,
@@ -256,6 +281,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     bool resizeToAvoidKeyboard = true,
     bool loading = false,
     required Preset<Widget Function(BuildContext)> loadingBuilder,
+    required Preset<String> loadingLabel,
+    bool loadingInverse = false,
     required Preset<PageLayoutController> controller,
     required RequiredPreset<PageSide> leftSide,
     required RequiredPreset<PageSide> rightSide,
@@ -273,6 +300,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     required Preset<WidgetSettingKey> setting,
   }) : this.headerArg = $initArg('header', Arg.fixed(header), null)!,
        this.leftArg = $initArg('left', Arg.fixed(left), null)!,
+       this.mainTopArg = $initArg('mainTop', Arg.fixed(mainTop), null)!,
        this.topArg = $initArg('top', Arg.fixed(top), null)!,
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
@@ -290,6 +318,16 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
        this.loadingBuilderArg = $initArg(
          'loadingBuilder',
          Arg.fixed(loadingBuilder),
+         null,
+       )!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.loadingInverseArg = $initArg(
+         'loadingInverse',
+         Arg.fixed(loadingInverse),
          null,
        )!,
        this.controllerArg = $initArg(
@@ -346,6 +384,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<SlotPreset> leftArg;
 
+  final Arg<SlotPreset> mainTopArg;
+
   final Arg<SlotPreset> topArg;
 
   final Arg<SlotPreset> tabArg;
@@ -367,6 +407,10 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
   final Arg<bool> loadingArg;
 
   final Arg<Preset<Widget Function(BuildContext)>> loadingBuilderArg;
+
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<bool> loadingInverseArg;
 
   final Arg<Preset<PageLayoutController>> controllerArg;
 
@@ -400,6 +444,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   SlotPreset get left => leftArg.value;
 
+  SlotPreset get mainTop => mainTopArg.value;
+
   SlotPreset get top => topArg.value;
 
   SlotPreset get tab => tabArg.value;
@@ -422,6 +468,10 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   Preset<Widget Function(BuildContext)> get loadingBuilder =>
       loadingBuilderArg.value;
+
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  bool get loadingInverse => loadingInverseArg.value;
 
   Preset<PageLayoutController> get controller => controllerArg.value;
 
@@ -455,6 +505,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
   List<Arg?> get list => [
     headerArg,
     leftArg,
+    mainTopArg,
     topArg,
     tabArg,
     bodyArg,
@@ -466,6 +517,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     resizeToAvoidKeyboardArg,
     loadingArg,
     loadingBuilderArg,
+    loadingLabelArg,
+    loadingInverseArg,
     controllerArg,
     leftSideArg,
     rightSideArg,

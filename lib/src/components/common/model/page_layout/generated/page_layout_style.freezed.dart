@@ -27,20 +27,20 @@ $PageLayoutStyleCopyWith<PageLayoutStyle> get copyWith => _$PageLayoutStyleCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as PageLayoutStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageLayoutStyle&&(identical(other.outer, _this.outer) || other.outer == _this.outer)&&(identical(other.header, _this.header) || other.header == _this.header)&&(identical(other.top, _this.top) || other.top == _this.top)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&(identical(other.left, _this.left) || other.left == _this.left)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.right, _this.right) || other.right == _this.right)&&(identical(other.bottom, _this.bottom) || other.bottom == _this.bottom)&&(identical(other.footer, _this.footer) || other.footer == _this.footer)&&(identical(other.snack, _this.snack) || other.snack == _this.snack));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageLayoutStyle&&(identical(other.outer, _this.outer) || other.outer == _this.outer)&&(identical(other.header, _this.header) || other.header == _this.header)&&(identical(other.mainTop, _this.mainTop) || other.mainTop == _this.mainTop)&&(identical(other.top, _this.top) || other.top == _this.top)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&(identical(other.left, _this.left) || other.left == _this.left)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.right, _this.right) || other.right == _this.right)&&(identical(other.bottom, _this.bottom) || other.bottom == _this.bottom)&&(identical(other.footer, _this.footer) || other.footer == _this.footer)&&(identical(other.snack, _this.snack) || other.snack == _this.snack)&&(identical(other.loading, _this.loading) || other.loading == _this.loading));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PageLayoutStyle;
-  return Object.hash(runtimeType,_this.outer,_this.header,_this.top,_this.tab,_this.left,_this.body,_this.right,_this.bottom,_this.footer,_this.snack);
+  return Object.hash(runtimeType,_this.outer,_this.header,_this.mainTop,_this.top,_this.tab,_this.left,_this.body,_this.right,_this.bottom,_this.footer,_this.snack,_this.loading);
 }
 
 @override
 String toString() {
   final _this = this as PageLayoutStyle;
-  return 'PageLayoutStyle(outer: ${_this.outer}, header: ${_this.header}, top: ${_this.top}, tab: ${_this.tab}, left: ${_this.left}, body: ${_this.body}, right: ${_this.right}, bottom: ${_this.bottom}, footer: ${_this.footer}, snack: ${_this.snack})';
+  return 'PageLayoutStyle(outer: ${_this.outer}, header: ${_this.header}, mainTop: ${_this.mainTop}, top: ${_this.top}, tab: ${_this.tab}, left: ${_this.left}, body: ${_this.body}, right: ${_this.right}, bottom: ${_this.bottom}, footer: ${_this.footer}, snack: ${_this.snack}, loading: ${_this.loading})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $PageLayoutStyleCopyWith<$Res>  {
   factory $PageLayoutStyleCopyWith(PageLayoutStyle value, $Res Function(PageLayoutStyle) _then) = _$PageLayoutStyleCopyWithImpl;
 @useResult
 $Res call({
- WidgetStyle? outer, WidgetStyle? header, WidgetStyle? top, WidgetStyle? tab, WidgetStyle? left, WidgetStyle? body, WidgetStyle? right, WidgetStyle? bottom, WidgetStyle? footer, WidgetStyle? snack
+ WidgetStyle? outer, WidgetStyle? header, WidgetStyle? mainTop, WidgetStyle? top, WidgetStyle? tab, WidgetStyle? left, WidgetStyle? body, WidgetStyle? right, WidgetStyle? bottom, WidgetStyle? footer, WidgetStyle? snack, WidgetStyle? loading
 });
 
 
-$WidgetStyleCopyWith<$Res>? get outer;$WidgetStyleCopyWith<$Res>? get header;$WidgetStyleCopyWith<$Res>? get top;$WidgetStyleCopyWith<$Res>? get tab;$WidgetStyleCopyWith<$Res>? get left;$WidgetStyleCopyWith<$Res>? get body;$WidgetStyleCopyWith<$Res>? get right;$WidgetStyleCopyWith<$Res>? get bottom;$WidgetStyleCopyWith<$Res>? get footer;$WidgetStyleCopyWith<$Res>? get snack;
+$WidgetStyleCopyWith<$Res>? get outer;$WidgetStyleCopyWith<$Res>? get header;$WidgetStyleCopyWith<$Res>? get mainTop;$WidgetStyleCopyWith<$Res>? get top;$WidgetStyleCopyWith<$Res>? get tab;$WidgetStyleCopyWith<$Res>? get left;$WidgetStyleCopyWith<$Res>? get body;$WidgetStyleCopyWith<$Res>? get right;$WidgetStyleCopyWith<$Res>? get bottom;$WidgetStyleCopyWith<$Res>? get footer;$WidgetStyleCopyWith<$Res>? get snack;$WidgetStyleCopyWith<$Res>? get loading;
 
 }
 /// @nodoc
@@ -68,10 +68,11 @@ class _$PageLayoutStyleCopyWithImpl<$Res>
 
 /// Create a copy of PageLayoutStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? outer = freezed,Object? header = freezed,Object? top = freezed,Object? tab = freezed,Object? left = freezed,Object? body = freezed,Object? right = freezed,Object? bottom = freezed,Object? footer = freezed,Object? snack = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? outer = freezed,Object? header = freezed,Object? mainTop = freezed,Object? top = freezed,Object? tab = freezed,Object? left = freezed,Object? body = freezed,Object? right = freezed,Object? bottom = freezed,Object? footer = freezed,Object? snack = freezed,Object? loading = freezed,}) {
   return _then(PageLayoutStyle(
 outer: freezed == outer ? _self.outer : outer // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,header: freezed == header ? _self.header : header // ignore: cast_nullable_to_non_nullable
+as WidgetStyle?,mainTop: freezed == mainTop ? _self.mainTop : mainTop // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,top: freezed == top ? _self.top : top // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,tab: freezed == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,left: freezed == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
@@ -80,6 +81,7 @@ as WidgetStyle?,right: freezed == right ? _self.right : right // ignore: cast_nu
 as WidgetStyle?,bottom: freezed == bottom ? _self.bottom : bottom // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,footer: freezed == footer ? _self.footer : footer // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,snack: freezed == snack ? _self.snack : snack // ignore: cast_nullable_to_non_nullable
+as WidgetStyle?,loading: freezed == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,
   ));
 }
@@ -106,6 +108,18 @@ $WidgetStyleCopyWith<$Res>? get header {
 
   return $WidgetStyleCopyWith<$Res>(_self.header!, (value) {
     return _then(_self.copyWith(header: value));
+  });
+}/// Create a copy of PageLayoutStyle
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$WidgetStyleCopyWith<$Res>? get mainTop {
+    if (_self.mainTop == null) {
+    return null;
+  }
+
+  return $WidgetStyleCopyWith<$Res>(_self.mainTop!, (value) {
+    return _then(_self.copyWith(mainTop: value));
   });
 }/// Create a copy of PageLayoutStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -202,6 +216,18 @@ $WidgetStyleCopyWith<$Res>? get snack {
 
   return $WidgetStyleCopyWith<$Res>(_self.snack!, (value) {
     return _then(_self.copyWith(snack: value));
+  });
+}/// Create a copy of PageLayoutStyle
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$WidgetStyleCopyWith<$Res>? get loading {
+    if (_self.loading == null) {
+    return null;
+  }
+
+  return $WidgetStyleCopyWith<$Res>(_self.loading!, (value) {
+    return _then(_self.copyWith(loading: value));
   });
 }
 }

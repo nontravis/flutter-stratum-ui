@@ -179,21 +179,38 @@ void main() {
     expect(storySetProblems(page), isEmpty);
   });
 
-  test('a Layout page carries Recipes in the Variants '
+  test('a layout primitive page in Layout carries Recipes in the Variants '
       'place', () {
-    final recipes = _page([
-      StoryNames.playground,
-      ...StoryNames.recipes,
-      ..._tail,
-    ], path: 'Layout');
-    final variants = _page([
-      StoryNames.playground,
-      StoryNames.variants,
-      ..._tail,
-    ], path: 'Layout');
+    final recipes = _page(
+      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
+      path: 'Layout',
+      name: 'ColumnLayout',
+    );
+    final variants = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      path: 'Layout',
+      name: 'ColumnLayout',
+    );
 
     expect(storySetProblems(recipes), isEmpty);
     expect(storySetProblems(variants), isNotEmpty);
+  });
+
+  test('a component page in Layout that is no layout primitive keeps '
+      'Variants', () {
+    final variants = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      path: 'Layout',
+      name: 'SideDivider',
+    );
+    final recipes = _page(
+      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
+      path: 'Layout',
+      name: 'SideDivider',
+    );
+
+    expect(storySetProblems(variants), isEmpty);
+    expect(storySetProblems(recipes), isNotEmpty);
   });
 
   test('a page outside Layout fails with Recipes', () {

@@ -18,6 +18,7 @@ class ModalLayoutKnobs {
     this.safeArea,
     this.fullHeight,
     this.scrollBody = true,
+    this.inverseBackground = false,
     required this.customStyle,
   });
 
@@ -36,5 +37,9 @@ class ModalLayoutKnobs {
   final bool? safeArea;
   final bool? fullHeight;
   final bool scrollBody;
+
+  /// The `showModalLayout` knob of the same name: the scrim behind the
+  /// Playground's modal is light with it.
+  final bool inverseBackground;
   final Preset<ModalLayoutStyle> customStyle;
 }

@@ -11,21 +11,23 @@ void main() {
       return PageLayoutStyle(
         outer: at(0),
         header: at(1),
-        top: at(2),
-        tab: at(3),
-        left: at(4),
-        body: at(5),
-        right: at(6),
-        bottom: at(7),
-        footer: at(8),
-        snack: at(9),
+        mainTop: at(2),
+        top: at(3),
+        tab: at(4),
+        left: at(5),
+        body: at(6),
+        right: at(7),
+        bottom: at(8),
+        footer: at(9),
+        snack: at(10),
+        loading: at(11),
       );
     }
 
     expect(style(), isNot(same(style())));
     expect(style(), style());
     expect(style().hashCode, style().hashCode);
-    for (var field = 0; field < 10; field++) {
+    for (var field = 0; field < 12; field++) {
       expect(style(field), isNot(style()), reason: 'field $field');
     }
   });
@@ -56,13 +58,19 @@ void main() {
     const base = PageLayoutStyle(
       body: WidgetStyle(width: 1, height: 2),
       header: WidgetStyle(width: 3),
+      mainTop: WidgetStyle(width: 5, height: 6),
+      loading: WidgetStyle(width: 7, height: 8),
     );
     final merged = base.merge(
       const PageLayoutStyle(
         body: WidgetStyle(width: 10),
         footer: WidgetStyle(height: 4),
+        mainTop: WidgetStyle(width: 50),
+        loading: WidgetStyle(width: 70),
       ),
     );
+    expect(merged.mainTop, const WidgetStyle(width: 50, height: 6));
+    expect(merged.loading, const WidgetStyle(width: 70, height: 8));
     expect(merged.body, const WidgetStyle(width: 10, height: 2));
     expect(merged.header, const WidgetStyle(width: 3));
     expect(merged.footer, const WidgetStyle(height: 4));

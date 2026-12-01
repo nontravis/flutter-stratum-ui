@@ -177,6 +177,7 @@ class _Opener extends StatefulWidget {
   const new({
     this.type,
     this.showBackground = true,
+    this.inverseBackground = false,
     this.semanticsLabel,
     this.body,
     this.scrollBody = true,
@@ -185,6 +186,7 @@ class _Opener extends StatefulWidget {
 
   final ModalLayoutType? type;
   final bool showBackground;
+  final bool inverseBackground;
   final String? semanticsLabel;
 
   /// The modal layout's body; null shows a `Choose A` button that closes
@@ -207,6 +209,7 @@ class _OpenerState extends State<_Opener> {
       context,
       type: widget.type,
       showBackground: widget.showBackground,
+      inverseBackground: widget.inverseBackground,
       semanticsLabel: widget.semanticsLabel,
       useRootNavigator: widget.useRootNavigator,
       builder: (c) => ModalLayout(
@@ -1460,6 +1463,38 @@ void main() {
       );
       expect(style.backgroundBlur, fakeTheme.blur.level1);
     });
+
+    for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+      testWidgets('inverseBackground draws the $type scrim in normal at '
+          'opacity.scrim with the blur/1 token', (tester) async {
+        await _pumpApp(tester, _Opener(type: type, inverseBackground: true));
+        await _open(tester);
+        final fill = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(of: _scrim, matching: find.byType(DecoratedBox)),
+            )
+            .map((box) => box.decoration)
+            .whereType<StyleDecoration>()
+            .first
+            .color;
+        final normal = fakeTheme.color.background.defaults.normal;
+        expect(
+          fill,
+          normal.withValues(alpha: normal.a * fakeTheme.opacity.scrim),
+        );
+        expect(
+          tester
+              .widget<BackdropFilter>(
+                find.descendant(
+                  of: _scrim,
+                  matching: find.byType(BackdropFilter),
+                ),
+              )
+              .filter,
+          fakeTheme.blur.level1.blur,
+        );
+      });
+    }
 
     testWidgets('theme look: a theme with another blur/1 '
         'and opacity.scrim restyles the open scrim', (tester) async {

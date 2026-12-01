@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/side_divider/stratum_side_divider_handle.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -23,7 +24,8 @@ enum PageDrawerType {
 }
 
 /// How one side of a `PageLayout` behaves as a drawer; its width bounds
-/// also bound the side's inline pane.
+/// also bound the side's inline pane, and its divider handle and label set
+/// how that pane's divider looks and is named.
 @valueModel
 class PageSide with _$PageSide {
   const new({
@@ -32,6 +34,8 @@ class PageSide with _$PageSide {
     this.maxWidth,
     this.pageScale,
     this.semanticsLabel,
+    this.dividerHandle = StratumSideDividerHandle.divider,
+    this.dividerLabel,
   }) : assert(
          pageScale == null || (pageScale > 0 && pageScale <= 1),
          'A page scale is a share of the page size, above 0 and at most 1.',
@@ -40,6 +44,11 @@ class PageSide with _$PageSide {
          semanticsLabel != '',
          'PageSide.semanticsLabel must not be empty; pass null for the '
          'built-in drawer label.',
+       ),
+       assert(
+         dividerLabel != '',
+         'PageSide.dividerLabel must not be empty; pass null for the '
+         'built-in divider label.',
        );
 
   /// How the drawer opens; null takes `slide` on iOS and `front` elsewhere.
@@ -61,4 +70,11 @@ class PageSide with _$PageSide {
   /// built-in drawer label in the current language. An empty label asserts
   /// in debug builds.
   final String? semanticsLabel;
+
+  /// The handle the inline pane's default divider paints.
+  final StratumSideDividerHandle dividerHandle;
+
+  /// The label the inline pane's divider slider reads; null reads the
+  /// built-in one. An empty label asserts in debug builds.
+  final String? dividerLabel;
 }

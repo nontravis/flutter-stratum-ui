@@ -1,5 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/stripes_painter.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 

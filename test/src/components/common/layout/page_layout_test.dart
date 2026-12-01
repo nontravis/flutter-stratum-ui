@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/announce_recorder.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 // Target size: the page draws no target of its own; the loading layer
@@ -103,6 +105,16 @@ Finder get _outer => find
     )
     .first;
 
+/// The fill [box] paints this frame, null when it paints none.
+Color? _paintedFill(WidgetTester tester, Finder box) => tester
+    .widgetList<DecoratedBox>(
+      find.descendant(of: box, matching: find.byType(DecoratedBox)),
+    )
+    .map((decoration) => decoration.decoration)
+    .whereType<StyleDecoration>()
+    .map((decoration) => decoration.color)
+    .firstOrNull;
+
 Finder get _loading => find.bySemanticsLabel('Loading');
 
 /// [fakeTheme] whose `loading` asset slot is set.
@@ -115,16 +127,94 @@ final StratumThemeData _withLoadingAsset = fakeTheme.copyWith(
   }),
 );
 
-/// The opacity the loading layer's fade reaches this frame.
+/// The opacity the loading layer's fade reaches this frame: the outermost
+/// fade, since the spinner inside it holds fades of its own.
 double _opacity(WidgetTester tester) => tester
     .widget<FadeTransition>(
-      find.descendant(
-        of: find.byType(PageLayout),
-        matching: find.byType(FadeTransition),
-      ),
+      find
+          .descendant(
+            of: find.byType(PageLayout),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
     )
     .opacity
     .value;
+
+/// The loading layer's wash box: the one `ContainerLayout` under the layer's
+/// fade, which every test of it shows a static `loadingBuilder` widget in.
+Finder get _wash => find.descendant(
+  of: find.descendant(
+    of: find.byType(PageLayout),
+    matching: find.byType(FadeTransition),
+  ),
+  matching: find.byType(ContainerLayout),
+);
+
+Iterable<DecoratedBox> _washBoxes(WidgetTester tester) =>
+    tester.widgetList<DecoratedBox>(
+      find.descendant(of: _wash, matching: find.byType(DecoratedBox)),
+    );
+
+/// The fill the wash box paints.
+Color? _washColor(WidgetTester tester) =>
+    _washBoxes(tester)
+        .map((box) => box.decoration)
+        .whereType<StyleDecoration>()
+        .first
+        .color;
+
+/// The border the wash box paints, null when it draws none.
+Border? _washBorder(WidgetTester tester) =>
+    _washBoxes(tester)
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.border)
+        .whereType<Border>()
+        .firstOrNull;
+
+/// The filter the wash blurs the page through, null when it blurs nothing.
+ImageFilter? _washFilter(WidgetTester tester) {
+  final filter = find.descendant(
+    of: _wash,
+    matching: find.byType(BackdropFilter),
+  );
+  return filter.evaluate().isEmpty
+      ? null
+      : tester.widget<BackdropFilter>(filter).filter;
+}
+
+const _loadingLabel = 'Saving your changes';
+
+/// The theme and look pairs whose label measures under 4.5:1 on the page's
+/// own fill under the wash, as the Figma tokens give them (the light themes
+/// 3.40 without and 3.98 with `loadingInverse`). The contrast test fails when
+/// a pair joins or leaves this set, so a token change shows.
+const _labelBelowContrast = <String>{
+  'light inverse=false',
+  'light inverse=true',
+  'highContrastLight inverse=false',
+  'highContrastLight inverse=true',
+};
+
+/// The pairs whose default spinner ring (the inverse primary icon color, the
+/// tertiary one with `loadingInverse`) measures under 3:1 on the page's own
+/// fill under the wash: the `loadingInverse` pairs only, from 1.83 to 2.25; the
+/// other pairs measure 3.40 (light) and 5.03 (dark). The contrast test fails
+/// when a pair joins or leaves this set.
+const _spinnerBelowContrast = <String>{
+  'light inverse=true',
+  'dark inverse=true',
+  'highContrastLight inverse=true',
+  'highContrastDark inverse=true',
+};
+
+/// The contrast ratio of [text] over the opaque [under].
+double _contrast(Color text, Color under) {
+  final a = Color.alphaBlend(text, under).computeLuminance();
+  final b = under.computeLuminance();
+  return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05);
+}
 
 /// A body text only as large as its glyphs: a full-body text node's rect,
 /// grown by the guideline's 4 px margin, would sample the header fill
@@ -190,7 +280,7 @@ void main() {
       expect(_rect(tester, 'body'), const Rect.fromLTRB(0, 80, 1400, 900));
     });
 
-    testWidgets('with top null tab and right start under '
+    testWidgets('with mainTop and top null tab and right start under '
         'the header', (tester) async {
       _view(tester);
       await tester.pumpWidget(
@@ -209,7 +299,7 @@ void main() {
       expect(_rect(tester, 'body'), const Rect.fromLTRB(0, 80, 1100, 900));
     });
 
-    testWidgets('with right set and top null right runs from '
+    testWidgets('with right set and mainTop and top null right runs from '
         'under the header to above the footer', (tester) async {
       _view(tester);
       await tester.pumpWidget(
@@ -228,13 +318,14 @@ void main() {
       expect(_rect(tester, 'bottom'), const Rect.fromLTRB(0, 820, 1100, 860));
     });
 
-    testWidgets('top spans the center column and right, '
-        'which starts under it', (tester) async {
+    testWidgets('mainTop spans the center column and right, above top; top '
+        'spans the center column only, above tab', (tester) async {
       _view(tester);
       await tester.pumpWidget(
         _host(
           PageLayout(
             controller: _widths(right: 300),
+            mainTop: _slot('mainTop'),
             top: _slot('top'),
             tab: _slot('tab'),
             right: const Text('right'),
@@ -242,9 +333,51 @@ void main() {
           ),
         ),
       );
-      expect(_rect(tester, 'top'), const Rect.fromLTRB(0, 0, 1400, 40));
+      expect(_rect(tester, 'mainTop'), const Rect.fromLTRB(0, 0, 1400, 40));
+      expect(_rect(tester, 'top'), const Rect.fromLTRB(0, 40, 1100, 80));
       expect(_rect(tester, 'right'), const Rect.fromLTRB(1100, 40, 1400, 900));
-      expect(_rect(tester, 'tab'), const Rect.fromLTRB(0, 40, 1100, 80));
+      expect(_rect(tester, 'tab'), const Rect.fromLTRB(0, 80, 1100, 120));
+    });
+
+    testWidgets('with drawers the one column stacks mainTop, top, tab, body, '
+        'and bottom', (tester) async {
+      _view(tester, size: _phone);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            left: const Text('left'),
+            right: const Text('right'),
+            mainTop: _slot('mainTop'),
+            top: _slot('top'),
+            tab: _slot('tab'),
+            body: const Text('body'),
+            bottom: _slot('bottom'),
+          ),
+        ),
+      );
+      expect(_rect(tester, 'mainTop'), const Rect.fromLTRB(0, 0, 390, 40));
+      expect(_rect(tester, 'top').top, _rect(tester, 'mainTop').bottom);
+      expect(_rect(tester, 'tab').top, _rect(tester, 'top').bottom);
+      expect(_rect(tester, 'body').top, _rect(tester, 'tab').bottom);
+      expect(_rect(tester, 'bottom').bottom, 844);
+    });
+
+    testWidgets('with mainTop null and top set, right starts under the '
+        'header beside top', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            controller: _widths(right: 300),
+            header: _slot('header'),
+            top: _slot('top'),
+            right: const Text('right'),
+            body: const Text('body'),
+          ),
+        ),
+      );
+      expect(_rect(tester, 'top'), const Rect.fromLTRB(0, 40, 1100, 80));
+      expect(_rect(tester, 'right'), const Rect.fromLTRB(1100, 40, 1400, 900));
     });
 
     testWidgets('under RTL left sits on the right edge and '
@@ -263,6 +396,53 @@ void main() {
       );
       expect(_rect(tester, 'left'), const Rect.fromLTRB(1200, 0, 1400, 900));
       expect(_rect(tester, 'right'), const Rect.fromLTRB(0, 0, 300, 900));
+    });
+
+    testWidgets('under RTL mainTop spans the center column and right while '
+        'top spans the center column only', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            controller: _widths(left: 200, right: 300),
+            left: const Text('left'),
+            mainTop: _slot('mainTop'),
+            top: _slot('top'),
+            right: const Text('right'),
+            body: const Text('body'),
+          ),
+          direction: TextDirection.rtl,
+        ),
+      );
+      expect(_rect(tester, 'left'), const Rect.fromLTRB(1200, 0, 1400, 900));
+      expect(_rect(tester, 'mainTop'), const Rect.fromLTRB(0, 0, 1200, 40));
+      expect(_rect(tester, 'right'), const Rect.fromLTRB(0, 40, 300, 900));
+      expect(_rect(tester, 'top'), const Rect.fromLTRB(300, 40, 1200, 80));
+    });
+
+    testWidgets('under RTL mainTop pads the physical right inset only with no '
+        'left pane and the physical left inset always', (tester) async {
+      _view(tester, padding: const FakeViewPadding(left: 44, right: 44));
+      Widget page({required bool withLeft}) => _host(
+        PageLayout(
+          controller: _widths(left: 200, right: 300),
+          left: withLeft ? const Text('left') : null,
+          mainTop: _slot('mainTop'),
+          right: const Text('right'),
+          body: const Text('body'),
+        ),
+        direction: TextDirection.rtl,
+      );
+      await tester.pumpWidget(page(withLeft: true));
+      expect(_rect(tester, 'mainTop'), const Rect.fromLTRB(44, 0, 1200, 40));
+      expect(_rect(tester, 'left').right, 1400 - 44);
+      expect(_rect(tester, 'right').left, 44);
+
+      await tester.pumpWidget(page(withLeft: false));
+      expect(
+        _rect(tester, 'mainTop'),
+        const Rect.fromLTRB(44, 0, 1400 - 44, 40),
+      );
     });
 
     testWidgets('snack floats at the bottom center and the '
@@ -346,14 +526,61 @@ void main() {
       expect(tester.getTopLeft(find.byType(PageLayout)).dy, 0);
     });
 
-    testWidgets('with header null top pads by the top '
-        'inset', (tester) async {
+    testWidgets('with header null mainTop pads by the top inset and top below '
+        'it does not', (tester) async {
       _view(tester, size: _phone, padding: statusBar);
       await tester.pumpWidget(
-        _host(PageLayout(top: _slot('top'), body: const Text('b'))),
+        _host(
+          PageLayout(
+            mainTop: _slot('mainTop'),
+            top: _slot('top'),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      expect(_rect(tester, 'mainTop').top, 44);
+      expect(tester.getRect(_fill('mainTop')).top, 0);
+      expect(_rect(tester, 'top').top, _rect(tester, 'mainTop').bottom);
+      expect(tester.getRect(_fill('top')).height, 40);
+    });
+
+    testWidgets('with header and mainTop null, top and right pad by the top '
+        'inset', (tester) async {
+      _view(tester, size: const Size(768, 1024), padding: statusBar);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            controller: _widths(right: 100),
+            top: _slot('top'),
+            right: const Text('right'),
+            body: const Text('body'),
+          ),
+        ),
       );
       expect(_rect(tester, 'top').top, 44);
       expect(tester.getRect(_fill('top')).top, 0);
+      expect(_rect(tester, 'right').top, 44);
+    });
+
+    testWidgets('with the drawers shown and header null, mainTop pads by the '
+        'top inset and top below it does not', (tester) async {
+      _view(tester, size: _phone, padding: statusBar);
+      final controller = _widths();
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            controller: controller,
+            left: const Text('left'),
+            mainTop: _slot('mainTop'),
+            top: _slot('top'),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      controller.openLeft();
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 'mainTop').top, 44);
+      expect(_rect(tester, 'top').top, _rect(tester, 'mainTop').bottom);
     });
 
     testWidgets('a top padding set in an '
@@ -581,20 +808,39 @@ void main() {
       expect(_rect(tester, 'right'), const Rect.fromLTRB(668, 0, 768, 1024));
     });
 
-    testWidgets('right under top takes no top inset', (tester) async {
+    testWidgets('right under mainTop takes no top inset', (tester) async {
       _view(tester, size: const Size(768, 1024), padding: statusBar);
       await tester.pumpWidget(
         _host(
           PageLayout(
             controller: _widths(right: 100),
-            top: _slot('top'),
+            mainTop: _slot('mainTop'),
             right: const Text('right'),
             body: const Text('body'),
           ),
         ),
       );
-      expect(_rect(tester, 'top').top, 44);
-      expect(_rect(tester, 'right').top, _rect(tester, 'top').bottom);
+      expect(_rect(tester, 'mainTop').top, 44);
+      expect(_rect(tester, 'right').top, _rect(tester, 'mainTop').bottom);
+    });
+
+    testWidgets('left with no header and mainTop set pads by the top inset', (
+      tester,
+    ) async {
+      _view(tester, size: const Size(768, 1024), padding: statusBar);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            controller: _widths(left: 100),
+            mainTop: _slot('mainTop'),
+            left: const Text('left'),
+            body: const Text('body'),
+          ),
+        ),
+      );
+      expect(_rect(tester, 'left').top, 44);
+      expect(tester.getRect(_fill('left')).top, 0);
+      expect(_rect(tester, 'mainTop').top, 44);
     });
   });
 
@@ -678,8 +924,8 @@ void main() {
   });
 
   group('PageLayout style', () {
-    testWidgets('edge slots fill the surface token, the '
-        'page and body the normal token', (tester) async {
+    testWidgets('the page paints the normal token and no slot paints a '
+        'fill of its own', (tester) async {
       _view(tester);
       final colors = defaultThemeSet.light.color.background.defaults;
       await tester.pumpWidget(
@@ -687,6 +933,7 @@ void main() {
           PageLayout(
             header: _slot('header'),
             left: const Text('left'),
+            mainTop: _slot('mainTop'),
             top: _slot('top'),
             tab: _slot('tab'),
             body: const Text('body'),
@@ -697,40 +944,50 @@ void main() {
           theme: defaultThemeSet.light,
         ),
       );
-      for (final edge in [
+      expect(_paintedFill(tester, _outer), colors.normal);
+      for (final slot in [
         'header',
         'left',
+        'mainTop',
         'top',
         'tab',
+        'body',
         'bottom',
         'right',
         'footer',
       ]) {
-        expect(
-          _style(tester, edge).backgroundColor,
-          colors.surface,
-          reason: edge,
-        );
+        expect(_paintedFill(tester, _fill(slot)), isNull, reason: slot);
       }
-      expect(_style(tester, 'body').backgroundColor, colors.normal);
-      expect(
-        tester.widget<ContainerLayout>(_outer).style!.backgroundColor,
-        colors.normal,
-      );
     });
 
-    testWidgets('theme look: slot fills follow the theme', (tester) async {
+    testWidgets('an app slot style still paints its fill', (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            customStyle: const PageLayoutStyle(
+              header: WidgetStyle(backgroundColor: red),
+            ),
+            header: _slot('header'),
+            body: const Text('body'),
+          ),
+        ),
+      );
+      expect(_paintedFill(tester, _fill('header')), red);
+      expect(_paintedFill(tester, _fill('body')), isNull);
+    });
+
+    testWidgets('theme look: the page fill follows the theme', (tester) async {
       _view(tester);
       Widget page(StratumThemeData theme) => _host(
         PageLayout(header: _slot('header'), body: const Text('b')),
         theme: theme,
       );
       await tester.pumpWidget(page(defaultThemeSet.light));
-      final body = _style(tester, 'b').backgroundColor;
-      final header = _style(tester, 'header').backgroundColor;
+      final outer = _paintedFill(tester, _outer);
       await tester.pumpWidget(page(defaultThemeSet.dark!));
-      expect(_style(tester, 'b').backgroundColor, isNot(body));
-      expect(_style(tester, 'header').backgroundColor, isNot(header));
+      expect(_paintedFill(tester, _outer), isNot(outer));
     });
 
     testWidgets('custom style: customStyle sets one field and the '
@@ -749,11 +1006,28 @@ void main() {
       );
       final body = _style(tester, 'b');
       expect(body.border, const Border.fromBorderSide(BorderSide()));
-      expect(body.backgroundColor, fakeTheme.color.background.defaults.normal);
-      expect(
-        _style(tester, 'header').backgroundColor,
-        fakeTheme.color.background.defaults.surface,
+      expect(body.backgroundColor, isNull);
+      expect(_style(tester, 'header').backgroundColor, isNull);
+    });
+
+    testWidgets('custom style: a mainTop part style sets the mainTop fill and '
+        "keeps the other slots' fills", (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            customStyle: const PageLayoutStyle(
+              mainTop: WidgetStyle(backgroundColor: red),
+            ),
+            mainTop: _slot('mainTop'),
+            top: _slot('top'),
+            body: const Text('b'),
+          ),
+        ),
       );
+      expect(_style(tester, 'mainTop').backgroundColor, red);
+      expect(_style(tester, 'top').backgroundColor, isNull);
     });
 
     testWidgets('customStyle wins over the app-wide default, '
@@ -785,19 +1059,21 @@ void main() {
 
     testWidgets('a null slot draws nothing', (tester) async {
       _view(tester);
-      final surface = fakeTheme.color.background.defaults.surface;
       await tester.pumpWidget(_host(const PageLayout(body: Text('b'))));
-      expect(
-        find.descendant(
-          of: find.byType(PageLayout),
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is ContainerLayout &&
-                widget.style?.backgroundColor == surface,
-          ),
+      // Each slot box is a system-bar fill under its own focus order.
+      final slotBoxes = find.descendant(
+        of: find.byType(PageLayout),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is FocusTraversalOrder && widget.child is SystemBarFill,
         ),
-        findsNothing,
       );
+      expect(slotBoxes, findsOneWidget);
+
+      await tester.pumpWidget(
+        _host(PageLayout(header: _slot('header'), body: const Text('b'))),
+      );
+      expect(slotBoxes, findsNWidgets(2));
     });
   });
 
@@ -814,6 +1090,25 @@ void main() {
       expect(taps, isEmpty);
       expect(_loading, findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('the default loading content is the indeterminate spinner as '
+        'Figma draws it: medium, not colored, with no label text '
+        'and no announcement of its own', (tester) async {
+      final announced = announceRecorder(tester);
+      await tester.pumpWidget(
+        _host(const PageLayout(loading: true, body: Text('b'))),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final spinner = tester.widget<StratumSpinnerIndeterminate>(
+        find.byType(StratumSpinnerIndeterminate),
+      );
+      expect(spinner.size, WidgetSize.medium);
+      expect(spinner.colored, isFalse);
+      expect(find.byType(StratumSpinner), findsNothing);
+      // The layer's live region speaks the label; the spinner adds no
+      // announcement beside it.
+      expect(announced, isEmpty);
     });
 
     testWidgets('in Thai the layer reads the Thai built-in '
@@ -1029,6 +1324,397 @@ void main() {
       expect(taps, isEmpty);
     });
 
+    testWidgets('a loadingLabel draws centered under the default content, '
+        'a space md gap below it', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          const PageLayout(
+            loading: true,
+            loadingLabel: _loadingLabel,
+            body: Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final gap = StratumTheme.of(tester.element(find.text(_loadingLabel)))
+          .space
+          .md;
+      final spinner = tester.getRect(find.byType(StratumSpinnerIndeterminate));
+      final label = tester.getRect(find.text(_loadingLabel));
+      expect(label.top, spinner.bottom + gap);
+      expect(label.center.dx, _desktop.width / 2);
+      expect(spinner.center.dx, _desktop.width / 2);
+    });
+
+    testWidgets('a loadingLabel draws in the paragraph size 18 regular and the '
+        'primary inverse text color of each theme', (tester) async {
+      _view(tester);
+      final colors = <Color?>[];
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        await tester.pumpWidget(
+          _host(
+            const PageLayout(
+              loading: true,
+              loadingLabel: _loadingLabel,
+              body: Text('b'),
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        final style = tester.widget<Text>(find.text(_loadingLabel)).style!;
+        final expected = StratumTextStyle.paragraph.s18.regular.build(
+          tester.element(find.text(_loadingLabel)),
+        );
+        expect(style.fontSize, expected.fontSize);
+        expect(style.fontFamily, expected.fontFamily);
+        expect(style.fontWeight, FontWeight.w400);
+        expect(style.color, theme.color.text.defaults.primaryInverse);
+        colors.add(style.color);
+      }
+      expect(colors.first, isNot(colors.last));
+    });
+
+    testWidgets('the default spinner paints the inverse primary icon color, '
+        'and the tertiary icon color with loadingInverse, in each theme', (
+      tester,
+    ) async {
+      _view(tester);
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        for (final inverse in [false, true]) {
+          await tester.pumpWidget(
+            _host(
+              PageLayout(
+                loading: true,
+                loadingInverse: inverse,
+                body: const Text('b'),
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          final ring = inverse
+              ? theme.color.icon.defaults.tertiary
+              : theme.color.icon.defaults.primaryInverse;
+          expect(
+            tester.renderObject(
+              find
+                  .descendant(
+                    of: find.byType(CircularProgressIndicator),
+                    matching: find.byType(CustomPaint),
+                  )
+                  .first,
+            ),
+            // The transparent track is drawn first; the ring follows it.
+            paints
+              ..arc(color: const Color(0x00000000))
+              ..arc(color: ring),
+          );
+        }
+      }
+    });
+
+    testWidgets('loadingInverse washes the page in the normal background at '
+        'the scrim opacity under blur level 1 and draws the label in the '
+        'secondary text color', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          const PageLayout(
+            loading: true,
+            loadingInverse: true,
+            loadingLabel: _loadingLabel,
+            body: Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final normal = fakeTheme.color.background.defaults.normal;
+      expect(
+        _washColor(tester),
+        normal.withValues(alpha: normal.a * fakeTheme.opacity.scrim),
+      );
+      expect(_washFilter(tester), fakeTheme.blur.level1.blur);
+      final style = tester.widget<Text>(find.text(_loadingLabel)).style!;
+      expect(style.color, fakeTheme.color.text.defaults.secondary);
+      expect(
+        style.fontSize,
+        StratumTextStyle.paragraph.s18.regular
+            .build(tester.element(find.text(_loadingLabel)))
+            .fontSize,
+      );
+    });
+
+    testWidgets('loadingInverse still takes a per-instance loading part '
+        'style', (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            loading: true,
+            loadingInverse: true,
+            loadingBuilder: (_) => const SizedBox(),
+            customStyle: const PageLayoutStyle(
+              loading: WidgetStyle(backgroundColor: red),
+            ),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), red);
+      expect(_washFilter(tester), fakeTheme.blur.level1.blur);
+    });
+
+    testWidgets('a loadingLabel under a loadingBuilder draws no text', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            loading: true,
+            loadingLabel: _loadingLabel,
+            loadingBuilder: (_) => const Text('mine'),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('mine'), findsOneWidget);
+      expect(find.text(_loadingLabel), findsNothing);
+    });
+
+    test('an empty loadingLabel is rejected', () {
+      expect(() => PageLayout(loadingLabel: ''), throwsAssertionError);
+      expect(() => const PageLayout(loadingLabel: 'Saving'), returnsNormally);
+    });
+
+    testWidgets('with no loadingLabel the layer draws no text and announces '
+        'the built-in loading label', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(const PageLayout(loading: true, body: Text('b'))),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(Text), findsOneWidget);
+      expect(
+        tester.getSemantics(_loading),
+        matchesSemantics(label: 'Loading', isLiveRegion: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the loading layer washes the page in the inverse normal '
+        'background at the scrim opacity and blurs it by blur level 1, under '
+        'its content', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            loading: true,
+            loadingBuilder: (_) => const Text('busy'),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final inverse = fakeTheme.color.background.defaults.normalInverse;
+      expect(
+        _washColor(tester),
+        inverse.withValues(alpha: inverse.a * fakeTheme.opacity.scrim),
+      );
+      expect(_washFilter(tester), fakeTheme.blur.level1.blur);
+      expect(tester.getRect(_wash), Offset.zero & _desktop);
+
+      final stack = tester.widget<StackLayout>(
+        find
+            .ancestor(of: find.text('busy'), matching: find.byType(StackLayout))
+            .first,
+      );
+      expect(stack.children, hasLength(2));
+      expect(
+        find.descendant(
+          of: find.byWidget(stack.children.first),
+          matching: _wash,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byWidget(stack.children.last),
+          matching: find.text('busy'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the wash fades in and out with the layer', (tester) async {
+      _view(tester);
+      Widget page(bool loading) => _host(
+        PageLayout(
+          loading: loading,
+          loadingBuilder: (_) => const SizedBox(),
+          body: const Text('b'),
+        ),
+        theme: motionTheme(fast: const Duration(milliseconds: 100)),
+      );
+      await tester.pumpWidget(page(false));
+      expect(_wash, findsNothing);
+      await tester.pumpWidget(page(true));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_wash, findsOneWidget);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_opacity(tester), 1);
+
+      await tester.pumpWidget(page(false));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_wash, findsOneWidget);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(_wash, findsNothing);
+    });
+
+    testWidgets('theme look: the loading wash follows the theme', (
+      tester,
+    ) async {
+      _view(tester);
+      Widget page(StratumThemeData theme) => _host(
+        PageLayout(
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+          body: const Text('b'),
+        ),
+        theme: theme,
+      );
+      await tester.pumpWidget(page(defaultThemeSet.light));
+      await tester.pump(const Duration(milliseconds: 200));
+      final light = _washColor(tester);
+      await tester.pumpWidget(page(defaultThemeSet.dark!));
+      await tester.pump(const Duration(milliseconds: 200));
+      final dark = defaultThemeSet.dark!;
+      final inverse = dark.color.background.defaults.normalInverse;
+      expect(_washColor(tester), isNot(light));
+      expect(
+        _washColor(tester),
+        inverse.withValues(alpha: inverse.a * dark.opacity.scrim),
+      );
+    });
+
+    testWidgets('custom style: a per-instance loading part style sets the '
+        "wash color and keeps the theme's blur", (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            loading: true,
+            loadingBuilder: (_) => const SizedBox(),
+            customStyle: const PageLayoutStyle(
+              loading: WidgetStyle(backgroundColor: red),
+            ),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), red);
+      expect(_washFilter(tester), fakeTheme.blur.level1.blur);
+    });
+
+    testWidgets('custom style: a loading part with a zero blur paints the '
+        'custom color under a blur of sigma 0', (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _host(
+          PageLayout(
+            loading: true,
+            loadingBuilder: (_) => const SizedBox(),
+            customStyle: const PageLayoutStyle(
+              loading: WidgetStyle(
+                backgroundColor: red,
+                backgroundBlur: ImageBlurFilter(),
+              ),
+            ),
+            body: const Text('b'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), red);
+      expect(_washFilter(tester), const ImageBlurFilter().blur);
+      expect(_washFilter(tester), isNot(fakeTheme.blur.level1.blur));
+    });
+
+    testWidgets('custom style: a loading part with a window override shows '
+        'the override at its window size only', (tester) async {
+      const red = Color(0xFFFF0000);
+      const green = Color(0xFF00FF00);
+      Widget page() => _host(
+        PageLayout(
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+          customStyle: PageLayoutStyle(
+            loading: const WidgetStyle(backgroundColor: green)
+                .at(tablet: const WidgetStyle(backgroundColor: red)),
+          ),
+          body: const Text('b'),
+        ),
+      );
+      _view(tester, size: _tablet);
+      await tester.pumpWidget(page());
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), red);
+
+      _view(tester, size: _phone);
+      await tester.pumpWidget(page());
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), green);
+    });
+
+    testWidgets('an app-wide loading part style restyles the wash and the '
+        'per-instance one wins field by field', (tester) async {
+      _view(tester);
+      const red = Color(0xFFFF0000);
+      const green = Color(0xFF00FF00);
+      const border = Border.fromBorderSide(BorderSide());
+      Widget page(PageLayoutStyle? custom) => _host(
+        PageLayout(
+          loading: true,
+          loadingBuilder: (_) => const SizedBox(),
+          customStyle: custom,
+          body: const Text('b'),
+        ),
+        parts: const {
+          PageLayout: PageLayoutStyle(
+            loading: WidgetStyle(backgroundColor: green),
+          ),
+        },
+      );
+      await tester.pumpWidget(page(null));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), green);
+
+      await tester.pumpWidget(
+        page(const PageLayoutStyle(loading: WidgetStyle(border: border))),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), green);
+      expect(_washBorder(tester), border);
+
+      await tester.pumpWidget(
+        page(const PageLayoutStyle(loading: WidgetStyle(backgroundColor: red))),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_washColor(tester), red);
+      expect(_washFilter(tester), fakeTheme.blur.level1.blur);
+    });
+
     testWidgets('UX states: loading shows the theme loading asset in a box the '
         'spinner extra-huge side and reads Loading', (tester) async {
       _view(tester);
@@ -1085,7 +1771,7 @@ void main() {
           _host(const PageLayout(loading: true, body: Text('b'))),
         );
         await tester.pump(const Duration(milliseconds: 200));
-        final plain = tester.getSize(find.byType(CircularProgressIndicator));
+        final plain = tester.getSize(find.byType(StratumSpinnerIndeterminate));
 
         await tester.pumpWidget(
           _host(
@@ -1096,7 +1782,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pump();
 
-        final spinner = find.byType(CircularProgressIndicator);
+        final spinner = find.byType(StratumSpinnerIndeterminate);
         expect(tester.getSize(spinner), plain);
         final box = find.ancestor(
           of: find.byType(StratumThemeAssetView),
@@ -1436,8 +2122,8 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: Tab follows header, left, its divider, top, tab, '
-      'body, bottom, the right divider, right, footer',
+      'keyboard and focus: Tab follows header, left, its divider, mainTop, '
+      'top, tab, body, bottom, the right divider, right, footer',
       (tester) async {
         _view(tester);
         final order = <String>[];
@@ -1460,6 +2146,7 @@ void main() {
             PageLayout(
               header: stop('header'),
               left: stop('left'),
+              mainTop: stop('mainTop'),
               top: stop('top'),
               tab: stop('tab'),
               // Reading order would visit right's top stop before the
@@ -1477,7 +2164,7 @@ void main() {
             ),
           ),
         );
-        for (var i = 0; i < 10; i++) {
+        for (var i = 0; i < 11; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
         }
@@ -1485,6 +2172,7 @@ void main() {
           'header',
           'left',
           'divider',
+          'mainTop',
           'top',
           'tab',
           'body',
@@ -1522,8 +2210,10 @@ void main() {
         await tester.pumpWidget(page(false));
         await tester.pumpWidget(page(true));
         expect(tester.getRect(_loading), Offset.zero & _desktop);
+        expect(tester.getRect(_wash), Offset.zero & _desktop);
         await tester.pump(const Duration(milliseconds: 50));
         expect(tester.getRect(_loading), Offset.zero & _desktop);
+        expect(tester.getRect(_wash), Offset.zero & _desktop);
         expect(_opacity(tester), inExclusiveRange(0, 1));
         await tester.pump(const Duration(milliseconds: 50));
         expect(_opacity(tester), 1);
@@ -1536,6 +2226,7 @@ void main() {
       Widget page(double scale) => _host(
         const PageLayout(
           header: Text('A header title'),
+          mainTop: Text('A main top title'),
           footer: Text('A footer line'),
           body: Text('b'),
         ),
@@ -1543,12 +2234,39 @@ void main() {
       );
       await tester.pumpWidget(page(1));
       final header = tester.getSize(_fill('A header title')).height;
+      final mainTop = tester.getSize(_fill('A main top title')).height;
       await tester.pumpWidget(page(2));
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(_fill('A header title')).height,
         greaterThan(header),
       );
+      expect(
+        tester.getSize(_fill('A main top title')).height,
+        greaterThan(mainTop),
+      );
+    });
+
+    testWidgets('text scale: at twice the text size mainTop grows beside the '
+        'inline panes and right follows its foot', (tester) async {
+      _view(tester, size: _tablet);
+      Widget page(double scale) => _host(
+        PageLayout(
+          controller: _widths(left: 200, right: 300),
+          left: const Text('left'),
+          mainTop: const Text('A main top title'),
+          right: const Text('right'),
+          body: const Text('b'),
+        ),
+        media: (data) => data.copyWith(textScaler: TextScaler.linear(scale)),
+      );
+      await tester.pumpWidget(page(1));
+      final mainTop = tester.getSize(_fill('A main top title')).height;
+      await tester.pumpWidget(page(2));
+      expect(tester.takeException(), isNull);
+      final grown = tester.getRect(_fill('A main top title'));
+      expect(grown.height, greaterThan(mainTop));
+      expect(_rect(tester, 'right').top, grown.bottom);
     });
 
     testWidgets('screen reader: slots keep their child nodes unchanged', (
@@ -1559,22 +2277,25 @@ void main() {
       await tester.pumpWidget(
         _host(
           PageLayout(
+            mainTop: TextButton(onPressed: () {}, child: const Text('Top')),
             body: TextButton(onPressed: () {}, child: const Text('Act')),
           ),
         ),
       );
-      expect(
-        tester.getSemantics(find.text('Act')),
-        matchesSemantics(
-          label: 'Act',
-          isButton: true,
-          hasTapAction: true,
-          hasFocusAction: true,
-          isFocusable: true,
-          hasEnabledState: true,
-          isEnabled: true,
-        ),
-      );
+      for (final label in ['Top', 'Act']) {
+        expect(
+          tester.getSemantics(find.text(label)),
+          matchesSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+            isFocusable: true,
+            hasEnabledState: true,
+            isEnabled: true,
+          ),
+        );
+      }
       handle.dispose();
     });
 
@@ -1583,14 +2304,121 @@ void main() {
       _view(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _host(const PageLayout(loading: true, body: Text('b'))),
+        _host(
+          PageLayout(
+            loading: true,
+            loadingBuilder: (_) => const SizedBox(),
+            body: const Text('b'),
+          ),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(
         tester.getSemantics(_loading),
         matchesSemantics(label: 'Loading', isLiveRegion: true),
       );
+      expect(_wash, findsOneWidget);
+      expect(tester.getSemantics(_loading).childrenCount, 0);
       handle.dispose();
+    });
+
+    testWidgets('screen reader: the loading layer announces loadingLabel in '
+        'place of Loading, with and without a loadingBuilder', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      for (final (builder, drawn) in <(WidgetBuilder?, bool)>[
+        (null, true),
+        ((_) => const SizedBox(), false),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              loadingLabel: _loadingLabel,
+              loadingBuilder: builder,
+              body: const Text('b'),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text(_loadingLabel), drawn ? findsOneWidget : findsNothing);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_loadingLabel)),
+          matchesSemantics(label: _loadingLabel, isLiveRegion: true),
+        );
+        expect(_loading, findsNothing);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('text scale: at twice the text size the loading label wraps '
+        'with no overflow', (tester) async {
+      _view(tester, size: _phone);
+      const long =
+          'Saving your changes and syncing them to every device you own';
+      Widget page(double scale) => _host(
+        const PageLayout(loading: true, loadingLabel: long, body: Text('b')),
+        media: (data) => data.copyWith(textScaler: TextScaler.linear(scale)),
+      );
+      await tester.pumpWidget(page(1));
+      await tester.pump(const Duration(milliseconds: 200));
+      final height = tester.getSize(find.text(long)).height;
+      await tester.pumpWidget(page(2));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+      final label = find.text(long);
+      expect(tester.getSize(label).height, greaterThan(height));
+      final inset = StratumTheme.of(tester.element(label)).space.md;
+      final rect = tester.getRect(label);
+      expect(rect.left, greaterThanOrEqualTo(inset));
+      expect(rect.right, lessThanOrEqualTo(_phone.width - inset));
+      expect(tester.widget<Text>(label).maxLines, isNull);
+      expect(
+        tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+        isFalse,
+      );
+    });
+
+    testWidgets('contrast in every theme: the loading label passes contrast '
+        'over the wash in every bundled theme, but the listed pairs that '
+        'measure under 4.5', (tester) async {
+      _view(tester, size: _phone);
+      final themes = {
+        'light': defaultThemeSet.light,
+        'dark': defaultThemeSet.dark!,
+        'highContrastLight': defaultThemeSet.highContrastLight!,
+        'highContrastDark': defaultThemeSet.highContrastDark!,
+      };
+      final below = <String>{};
+      final ringBelow = <String>{};
+      for (final MapEntry(key: name, value: theme) in themes.entries) {
+        for (final inverse in [false, true]) {
+          await tester.pumpWidget(
+            _host(
+              PageLayout(
+                loading: true,
+                loadingInverse: inverse,
+                loadingLabel: _loadingLabel,
+                body: const SizedBox.expand(),
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          final text = tester.widget<Text>(find.text(_loadingLabel)).style!;
+          final page = theme.color.background.defaults.normal;
+          final seen = Color.alphaBlend(_washColor(tester)!, page);
+          final ratio = _contrast(text.color!, seen);
+          final ringColor = inverse
+              ? theme.color.icon.defaults.tertiary
+              : theme.color.icon.defaults.primaryInverse;
+          final ring = _contrast(ringColor, seen);
+          if (ratio < 4.5) below.add('$name inverse=$inverse');
+          if (ring < 3) ringBelow.add('$name inverse=$inverse');
+        }
+      }
+      expect(below, _labelBelowContrast);
+      expect(ringBelow, _spinnerBelowContrast);
     });
 
     testWidgets(
@@ -1614,10 +2442,52 @@ void main() {
           );
           await tester.pumpAndSettle();
           await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+          await tester.pumpWidget(
+            _host(
+              PageLayout(
+                loading: true,
+                loadingBuilder: (_) => const Center(child: Text('Busy')),
+                body: const Text('b'),
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
         }
         handle.dispose();
       },
     );
+
+    testWidgets('contrast and labels: loading text passes contrast over a body '
+        'of the opposite polarity in the light and dark themes', (
+      tester,
+    ) async {
+      _view(tester, size: _phone);
+      final handle = tester.ensureSemantics();
+      for (final (theme, body) in [
+        (defaultThemeSet.light, const Color(0xFF000000)),
+        (defaultThemeSet.dark!, const Color(0xFFFFFFFF)),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              loadingBuilder: (_) => const Center(child: Text('Busy')),
+              customStyle: PageLayoutStyle(
+                body: WidgetStyle(backgroundColor: body),
+              ),
+              body: const SizedBox.expand(),
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+      handle.dispose();
+    });
 
     testWidgets(
       'color-only meaning: loading also shows a spinner shape under high '

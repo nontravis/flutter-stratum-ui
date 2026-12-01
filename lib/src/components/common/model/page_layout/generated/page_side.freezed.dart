@@ -27,20 +27,20 @@ $PageSideCopyWith<PageSide> get copyWith => _$PageSideCopyWithImpl<PageSide>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as PageSide;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageSide&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.minWidth, _this.minWidth) || other.minWidth == _this.minWidth)&&(identical(other.maxWidth, _this.maxWidth) || other.maxWidth == _this.maxWidth)&&(identical(other.pageScale, _this.pageScale) || other.pageScale == _this.pageScale)&&(identical(other.semanticsLabel, _this.semanticsLabel) || other.semanticsLabel == _this.semanticsLabel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageSide&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.minWidth, _this.minWidth) || other.minWidth == _this.minWidth)&&(identical(other.maxWidth, _this.maxWidth) || other.maxWidth == _this.maxWidth)&&(identical(other.pageScale, _this.pageScale) || other.pageScale == _this.pageScale)&&(identical(other.semanticsLabel, _this.semanticsLabel) || other.semanticsLabel == _this.semanticsLabel)&&(identical(other.dividerHandle, _this.dividerHandle) || other.dividerHandle == _this.dividerHandle)&&(identical(other.dividerLabel, _this.dividerLabel) || other.dividerLabel == _this.dividerLabel));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PageSide;
-  return Object.hash(runtimeType,_this.type,_this.minWidth,_this.maxWidth,_this.pageScale,_this.semanticsLabel);
+  return Object.hash(runtimeType,_this.type,_this.minWidth,_this.maxWidth,_this.pageScale,_this.semanticsLabel,_this.dividerHandle,_this.dividerLabel);
 }
 
 @override
 String toString() {
   final _this = this as PageSide;
-  return 'PageSide(type: ${_this.type}, minWidth: ${_this.minWidth}, maxWidth: ${_this.maxWidth}, pageScale: ${_this.pageScale}, semanticsLabel: ${_this.semanticsLabel})';
+  return 'PageSide(type: ${_this.type}, minWidth: ${_this.minWidth}, maxWidth: ${_this.maxWidth}, pageScale: ${_this.pageScale}, semanticsLabel: ${_this.semanticsLabel}, dividerHandle: ${_this.dividerHandle}, dividerLabel: ${_this.dividerLabel})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PageSideCopyWith<$Res>  {
   factory $PageSideCopyWith(PageSide value, $Res Function(PageSide) _then) = _$PageSideCopyWithImpl;
 @useResult
 $Res call({
- PageDrawerType? type, double? minWidth, double? maxWidth, double? pageScale, String? semanticsLabel
+ PageDrawerType? type, double? minWidth, double? maxWidth, double? pageScale, String? semanticsLabel, StratumSideDividerHandle dividerHandle, String? dividerLabel
 });
 
 
@@ -68,13 +68,15 @@ class _$PageSideCopyWithImpl<$Res>
 
 /// Create a copy of PageSide
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = freezed,Object? minWidth = freezed,Object? maxWidth = freezed,Object? pageScale = freezed,Object? semanticsLabel = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = freezed,Object? minWidth = freezed,Object? maxWidth = freezed,Object? pageScale = freezed,Object? semanticsLabel = freezed,Object? dividerHandle = null,Object? dividerLabel = freezed,}) {
   return _then(PageSide(
 type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as PageDrawerType?,minWidth: freezed == minWidth ? _self.minWidth : minWidth // ignore: cast_nullable_to_non_nullable
 as double?,maxWidth: freezed == maxWidth ? _self.maxWidth : maxWidth // ignore: cast_nullable_to_non_nullable
 as double?,pageScale: freezed == pageScale ? _self.pageScale : pageScale // ignore: cast_nullable_to_non_nullable
 as double?,semanticsLabel: freezed == semanticsLabel ? _self.semanticsLabel : semanticsLabel // ignore: cast_nullable_to_non_nullable
+as String?,dividerHandle: null == dividerHandle ? _self.dividerHandle : dividerHandle // ignore: cast_nullable_to_non_nullable
+as StratumSideDividerHandle,dividerLabel: freezed == dividerLabel ? _self.dividerLabel : dividerLabel // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

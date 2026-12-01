@@ -26,10 +26,13 @@ EndUser drags between each two neighbors.
 
 A null pane does not show, and the shown panes fill the split. Under
 [TextDirection.rtl] a horizontal split mirrors, so the first pane sits
-on the right. The divider takes no layout space, so neighbors stay
-flush, and paints nothing unless [dividerBuilder] paints it. Whether or
-not one paints, the divider's hit area spans the platform's minimum
-target size ([TapTargetSize.minimumFor]) centered on the seam, shows a
+on the right. The divider takes [dividerThickness] of layout space, none
+by default so neighbors stay flush, and paints nothing unless
+[dividerBuilder] paints it. Whether or
+not one paints, the divider's hit area spans 24 logical pixels when the
+divider has a width ([dividerThickness] or [dividerPaintedThickness]), or
+the platform's minimum target size
+([TapTargetSize.minimumFor]) when it has none, centered on the seam, shows a
 resize cursor on hover, and takes a drag along the axis, while a tap, a
 scroll, or a drag across the axis that starts there still reaches the
 pane under it; the divider is a Tab stop after every Tab stop of the

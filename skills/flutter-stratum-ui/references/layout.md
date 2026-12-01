@@ -417,8 +417,9 @@ beside `style`, which draws the box.
   completes with the value `Navigator.pop(c, value)` closes it with, or null when the user dismisses it by Esc, a tap
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
-  and a tap on it closes the modal. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label;
-  an empty one asserts in debug builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
+  and a tap on it closes the modal; `inverseBackground: true` paints the scrim in the light `normal` background in
+  place of `normal-inverse`. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label; an
+  empty one asserts in debug builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
   focus returns to the opener on close. It enters over the theme's `normal` level and fades with no slide under
   reduced motion. It opens on the root navigator, so it also covers a tab bar
   outside a nested navigator; `useRootNavigator: false` keeps it in the nearest one. After every drag a sheet
@@ -468,10 +469,14 @@ beside `style`, which draws the box.
   move stays within both panes' `min` and `max`. Each divider is a Tab stop with the focus ring; `customStyle:
   SplitLayoutStyle(focus: StratumFocusBorderStyle(...))` restyles that ring for one split, over
   `componentPartDefaults: (theme) => {SplitLayout: SplitLayoutStyle(focus: ...)}` for every split. Each divider reads
-  as a slider valued by the start pane's percent; `dividerLabel:` replaces the built-in "Resize panes" label,
-  and an empty one asserts in debug builds.
-- **Divider look** — nothing paints by default and the divider takes no space, so the panes stay flush; its hit area
-  is the platform's minimum target size centered on the seam, with a resize cursor on hover; a tap, a scroll, or a
+  as a slider valued by the start pane's percent; `dividerLabel:` replaces the built-in "Resize panes" label, and an
+  empty one asserts in debug builds.
+- **Divider look** — nothing paints by default and the divider takes no space (`dividerThickness:`, default 0, sets the
+  layout width each divider takes between its panes), so the panes stay flush; `dividerPaintedThickness:` (default
+  null, which takes `dividerThickness`) sets the width of the divider the builder paints, centered on the seam with no
+  layout space of its own. Its hit area is 24 px when the divider has a width, else the platform's minimum target
+  size, centered on the seam, with a resize cursor on hover, and a keyboard focus ring that hugs the divider's width;
+  a tap, a scroll, or a
   drag across the axis that starts there still reaches the pane content under it. Paint one with
   `dividerBuilder: (context, state) => ...`, where `state.hovered`, `state.dragging`, and `state.focused` pick the
   look; the widget fills the hit area, so center a thin line in it and read its color from a theme token.
@@ -489,11 +494,13 @@ beside `style`, which draws the box.
 
 ## Page layout
 
-- **`PageLayout`** — `PageLayout(header: ..., left: ..., top: ..., tab: ..., body: ..., bottom: ..., right: ...,
-  footer: ..., snack: ...)` lays out a page in Figma's slot geometry: `header` on top, `left` full height beside a
-  main column of `top` over the center column (`tab`, `body`, `bottom`) and `right`, `footer` at the end, and
-  `snack` floating at the bottom center. A null slot takes no space; under right-to-left text `left` sits on the
-  right. Each slot hosts any widget, a `ListTile` included, with no `Scaffold`. The page needs bounded constraints.
+- **`PageLayout`** — `PageLayout(header: ..., left: ..., mainTop: ..., top: ..., tab: ..., body: ..., bottom: ...,
+  right: ..., footer: ..., snack: ...)` lays out a page in Figma's slot geometry: `header` on top, `left` full height
+  beside a main column of `mainTop` over the center column (`top` over `tab`, `body`, `bottom`) and `right`, so
+  `mainTop` spans the center column and `right` while `top` spans the center column only, `footer` at the end, and
+  `snack` floating at the bottom center. Where the sides are drawers, the one column stacks `mainTop` above `top`. A
+  null slot takes no space; under right-to-left text `left` sits on the right. Each slot hosts any widget, a
+  `ListTile` included, with no `Scaffold`. The page needs bounded constraints.
   `systemStyle: SystemStyle(...)` sets this page's system bar style as an inner scope over the app-wide one.
 - **Rebuild scope** — slots take plain widgets, so you pick what rebuilds: put a `BlocBuilder`, `BlocSelector`,
   `Consumer` (Riverpod), or `context.select` (Provider) inside one slot to rebuild only that slot, or around the
@@ -506,10 +513,15 @@ beside `style`, which draws the box.
 - **Keyboard** — the page above `footer` ends at the keyboard's top, so `bottom` rides above it and `footer` stays
   docked under it; `resizeToAvoidKeyboard: false` lets the keyboard cover the page.
 - **Loading** — `loading: true` fades in a layer that refuses taps and keyboard focus and reads as "Loading"; focus
-  returns to where it sat once `loading` turns false. The layer shows the theme's `loading` asset when the theme sets
-  one, else a plain spinner; pass `loadingBuilder:` to draw your own.
-- **Style** — `customStyle: PageLayoutStyle(outer:, header:, top:, tab:, left:, body:, right:, bottom:, footer:,
-  snack:)`, merged over the theme (edge slots `background.default.surface`, page and body
+  returns to where it sat once `loading` turns false. The layer dims and blurs the page from the theme (the
+  `normal-inverse` background at `opacity.scrim` under blur level 1, with a `paragraph` 18 regular label in
+  `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
+  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a plain spinner,
+  over the wash; pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
+  theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` draws that text under
+  the default content and announces it in place of "Loading"; under a `loadingBuilder:` it is only announced.
+- **Style** — `customStyle: PageLayoutStyle(outer:, header:, mainTop:, top:, tab:, left:, body:, right:, bottom:,
+  footer:, snack:, loading:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.
 - **Drawers** — where `inlinePanes` (a `Responsive<bool>`, default `Responsive(false, tablet: true)`) resolves false,
   `left` and `right` are drawers that take no space; where it resolves true they sit inline. Open one from a menu
@@ -520,21 +532,42 @@ beside `style`, which draws the box.
   and closes it by the scrim, Esc, back, or a drag. `leftSide: PageSide(type: PageDrawerType.back, pageScale: 0.9,
   maxWidth: 320)` picks the type (`front`, `back`, `slide`, `permanent`, or `page`; default `slide` on iOS, `front`
   elsewhere), the width bounds (80% of the `PageLayout`'s own box, up to 360 by default, never wider than that box), an
-  optional page scale, and `semanticsLabel:` (an empty one asserts in debug builds). A `page` drawer opens as a new
-  page that sits outside the `PageLayout`, so close it with `Navigator.pop`, never `PageLayout.of`. A drawer open when `inlinePanes` flips to true closes
+  optional page scale, `semanticsLabel:`, and, for its inline pane, `dividerHandle:` and `dividerLabel:`; an empty
+  `semanticsLabel` or `dividerLabel` asserts in debug builds. A `page`
+  drawer opens as a new page that sits outside the `PageLayout`, so close it with `Navigator.pop`, never
+  `PageLayout.of`. A drawer open when `inlinePanes` flips to true closes
   (`onDrawerChanged` hears null after that frame) and the side shows inline.
-- **Side panes** — where `inlinePanes` resolves true, `left` and `right` sit beside the center column as `SplitLayout` panes the EndUser
-  resizes by drag, arrow keys, Home, and End, within the side's `minWidth` and `maxWidth`; on either divider End widens
-  the side pane to its maximum, Home narrows it to its minimum, and the slider reads its share, while the arrows move by
-  screen direction. Nothing paints between a pane and the center column; paint a line with `leftDividerBuilder:` or
-  `rightDividerBuilder:`, the same `(context, state)` shape as `SplitLayout.dividerBuilder`. A pane opens at the
-  controller's chosen width, else at the theme's `layouts.left-pane-width` or `layouts.right-pane-width` for the window
-  size (left 280 and right 380 at `bigDesktop`; 260 and 320 below, on the default theme). The center
+- **Side panes** — where `inlinePanes` resolves true, `left` and `right` sit beside the center column as `SplitLayout`
+  panes the EndUser resizes by drag, arrow keys, Home, and End, within the side's `minWidth` and `maxWidth`; on either
+  divider End widens the side pane to its maximum, Home narrows it to its minimum, and the slider reads its share,
+  while the arrows move by screen direction. Each seam paints `StratumSideDivider` with the side's
+  `PageSide(dividerHandle:)`, padded by the top and bottom insets where no slot covers that end of the seam, unless
+  `leftDividerBuilder:` or `rightDividerBuilder:` replaces it, in the same `(context, state)` shape as
+  `SplitLayout.dividerBuilder`; each seam takes no layout width, so the pane sits flush on the center column, whatever
+  paints it, and the divider overlays their edge, centered, 5 px wide (`StratumSideDivider.thickness`), with a 24 px hit
+  area and a focus ring that hugs the 5 px. `PageSide(dividerHandle:)` defaults to `divider` (a full-length
+  line). `PageSide(dividerLabel:)` names its slider and takes no
+  empty string. A pane opens at
+  the controller's chosen width, else at the theme's `layouts.left-pane-width` or `layouts.right-pane-width` for the
+  window size (left 280 and right 380 at `bigDesktop`; 260 and 320 below, on the default theme). The center
   column keeps at least `minCenterWidth` (default 320): a divider stops there, and a narrow window narrows the panes
   first. `rightAsOverlay: true` instead opens `right` where the panes sit inline as a front drawer over a scrim, as wide
   as `layouts.overlay-drawer-width` for the window size (450 at `bigDesktop` and 400 below on the default theme; never
   wider than the `PageLayout`'s own box), with a close button; open it with
   `openRight()`.
+- **Side divider** — `StratumSideDivider(state:, handle:, customStyle:)` paints a side pane's seam from the
+  `SplitDividerState` of a `SplitDividerBuilder`. `PageLayout` paints it by default on a page's inline panes, with the
+  handle of `PageSide(dividerHandle:)`; use `leftDividerBuilder:` or `rightDividerBuilder:` only to replace it or to
+  give it a `customStyle:`, and pick the handle through the side. The five handles are `center` (one pill, always
+  shown), `centerHide` (one pill, shown while hovered, dragged, or focused), `topBottom` (a pill at each end,
+  square on the seam end it touches), `topBottomHide`, and `divider` (a full-length line, no pill). It fills the split's hit area,
+  puts nothing in the semantics tree, and takes no pointer, key, or focus: the split owns those. A state change fades
+  on the theme's `fast` level and jumps under reduced motion; `customStyle:` merges over each painted pill or line.
+  An app that builds its own `SplitLayout` with this divider passes `dividerPaintedThickness:
+  StratumSideDivider.thickness` (5, the width Figma draws) to overlay it on a flush seam, as a page does, or
+  `dividerThickness: StratumSideDivider.thickness` to give the seam that layout width, since a split's seam takes no
+  width by default.
+  Catalog path: Layout / SideDivider.
 - **Controller** — `PageLayout.of(context)` returns the page's `PageLayoutController`, which opens and closes its
   drawers; pass your own `PageLayoutController(leftWidth:, rightWidth:)` to restore kept side pane widths, listen to
   it to save `leftWidth` and `rightWidth`, and set them from code. It notifies once per settled resize (a drag's end,

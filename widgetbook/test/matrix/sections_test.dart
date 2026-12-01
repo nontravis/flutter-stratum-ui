@@ -64,12 +64,9 @@ void main() {
   });
 
   test('the Variants shards hold every Variants case of the catalog', () {
-    // No Layout page has a Variants story, so Layout has no shard.
-    expect(variantsCases(layoutPages), isEmpty);
     expect([
-      for (final MapEntry(key: section, value: pages) in _sections.entries)
-        if (section != CatalogSection.layout)
-          ...variantsCases(pages).map((c) => c.description),
+      for (final pages in _sections.values)
+        ...variantsCases(pages).map((c) => c.description),
     ], unorderedEquals(variantsCases(components).map((c) => c.description)));
   });
 

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/components/feedback/spinner/pie_fill_painter.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/pie_fill_painter.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../common/fakes/assertion_matchers.dart';
-import '../../common/fakes/fake_stratum_theme.dart';
+import '../fakes/assertion_matchers.dart';
+import '../fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
 
@@ -479,6 +479,57 @@ void main() {
         _arcColor(tester),
         isSameColorAs(defaultThemeSet.light.color.icon.defaults.tertiary),
       );
+    });
+
+    testWidgets('customStyle foreground color paints the arc and the pie', (
+      tester,
+    ) async {
+      const red = Color(0xFFFF0000);
+      const style = WidgetStyle(foregroundColor: red);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumSpinner(customStyle: style, showLabel: false),
+        ),
+      );
+      expect(_arcColor(tester), isSameColorAs(red));
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumSpinner(
+            type: StratumSpinnerType.pieFill,
+            value: 0.5,
+            customStyle: style,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_pieColor(tester), isSameColorAs(red));
+    });
+
+    testWidgets('customStyle foreground color set for desktop paints the arc '
+        'and the pie on a desktop window', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1300, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const red = Color(0xFFFF0000);
+      final style = const WidgetStyle().at(
+        desktop: const WidgetStyle(foregroundColor: red),
+      );
+      await tester.pumpWidget(
+        _defaultThemeHost(StratumSpinner(customStyle: style, showLabel: false)),
+      );
+      expect(_arcColor(tester), isSameColorAs(red));
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          StratumSpinner(
+            type: StratumSpinnerType.pieFill,
+            value: 0.5,
+            customStyle: style,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_pieColor(tester), isSameColorAs(red));
     });
 
     testWidgets('does not mirror the arc under right-to-left text', (
