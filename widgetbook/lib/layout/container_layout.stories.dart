@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,14 +19,17 @@ import 'layout_page.dart';
 import 'recipes.dart';
 
 part 'container_layout.stories.g.dart';
+part 'container_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => ContainerLayout(
+  style: WidgetStyle(padding: EdgeInsets.all(16)),
+  child: Text('Content'),
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-ContainerLayout(
-  style: WidgetStyle(padding: EdgeInsets.all(16)),
-  child: Text('Content'),
-)''',
+  usage: _$usage,
   dos: [
     'Use it for every box: fill, border, padding, size, and shadow all come '
         'from one WidgetStyle.',

@@ -4,7 +4,11 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart'
+    show ActionBar, AppHeader, Content, Navigation;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -19,16 +23,19 @@ import 'page_layout_knobs.dart';
 import 'recipes.dart';
 
 part 'page_layout.stories.g.dart';
+part 'page_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-PageLayout(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => PageLayout(
   header: AppHeader(),
   left: Navigation(),
   body: Content(),
   footer: ActionBar(),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it for a whole screen: every slot is optional, and a null slot '
         'takes no space.',

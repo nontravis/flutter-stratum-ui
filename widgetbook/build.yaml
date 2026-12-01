@@ -1,0 +1,11 @@
+builders:
+  usage_builder:
+    import: "package:stratum_ui_widgetbook/builder/usage_builder.dart"
+    builder_factories: ["usageBuilder"]
+    build_extensions: { ".stories.dart": [".stories.usage.g.dart"] }
+    auto_apply: root_package
+    build_to: source
+    runs_before: ["widgetbook:story_builder", "widgetbook:components_builder"]
+    defaults:
+      generate_for:
+        - lib/**.stories.dart

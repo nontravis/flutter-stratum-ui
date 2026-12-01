@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/bar_variants.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
@@ -15,18 +17,18 @@ import 'progress_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
 
 part 'progress_bar.stories.g.dart';
+part 'progress_bar.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) =>
+    StratumProgressBar(value: 0.3, label: 'Uploading', size: WidgetSize.medium);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55686-46732',
   ),
-  usage: '''
-StratumProgressBar(
-  value: 0.3,
-  label: 'Uploading',
-  size: WidgetSize.medium,
-)''',
+  usage: _$usage,
   dos: [
     'Name the work in the label and show the amount done or left, such as '
         '"Uploading 3 of 8 files".',

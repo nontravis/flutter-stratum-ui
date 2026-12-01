@@ -146,17 +146,15 @@ void main() {
     expect(link.figma?.queryParameters['node-id'], '56182-120549');
   });
 
-  test('the flags page usage code places a circle flag and a rectangle flag, '
-      'and no bank logo', () {
+  test('the flags page usage holds a circle flag and a rectangle flag, and '
+      'no bank logo', () {
     final blocks = FlagsPageComponent.docsBuilder!([]);
     final usage = blocks.whereType<UsageDocBlock>().single.docs.usage;
 
-    expect(usage, contains('StratumArtworkImage(StratumCircleFlags.thailand)'));
-    expect(
-      usage,
-      contains('StratumArtworkImage(StratumRectangleFlags.thailand)'),
-    );
-    expect(usage, isNot(contains('StratumBankLogos')));
+    expect(usage.map((example) => example.code), [
+      'StratumArtworkImage(StratumCircleFlags.thailand)',
+      'StratumArtworkImage(StratumRectangleFlags.thailand)',
+    ]);
   });
 
   test('the flags page docs carry an accessibility note', () {

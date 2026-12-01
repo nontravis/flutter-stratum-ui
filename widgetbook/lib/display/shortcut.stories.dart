@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -15,21 +17,26 @@ import '../shell/catalog_section.dart';
 import 'shortcut_knobs.dart';
 
 part 'shortcut.stories.g.dart';
+part 'shortcut.stories.usage.g.dart';
+
+/// A hint beside a menu item.
+@UsageExample.show()
+Widget _menuHint(BuildContext context) =>
+    const StratumShortcut(keyboardKey: StratumKey.character('K'));
+
+/// A cap that sinks while the user holds Command.
+@UsageExample.show()
+Widget _pressingKey(BuildContext context) => const StratumShortcut(
+  keyboardKey: StratumKey.command(),
+  pressesOnKey: true,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=40000314-134973',
   ),
-  usage: '''
-// A hint beside a menu item.
-const StratumShortcut(keyboardKey: StratumKey.character('K'))
-
-// A cap that sinks while the user holds Command.
-const StratumShortcut(
-  keyboardKey: StratumKey.command(),
-  pressesOnKey: true,
-)''',
+  usage: _$usage,
   dos: [
     'Write the key as printed on the keyboard, such as "Enter" or "K", with '
         'named keys in title case.',

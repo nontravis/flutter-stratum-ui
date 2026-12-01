@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,28 +16,34 @@ import '../shell/catalog_section.dart';
 import 'large_shortcut_group_knobs.dart';
 
 part 'large_shortcut_group.stories.g.dart';
+part 'large_shortcut_group.stories.usage.g.dart';
+
+/// An onboarding step that teaches quick search.
+@UsageExample.show()
+Widget _quickSearch(BuildContext context) => const StratumLargeShortcutGroup(
+  keys: [StratumKey.command(), StratumKey.character('K')],
+);
+
+/// Black caps on a dark surface that sink while the user holds the keys.
+@UsageExample.show()
+Widget _darkKeys(BuildContext context) => const StratumLargeShortcutGroup(
+  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('Z')],
+  darkKeys: true,
+  showBackground: false,
+  pressesOnKey: true,
+);
+
+/// One cap in your own layout, such as a keyboard map.
+@UsageExample.show()
+Widget _oneKey(BuildContext context) =>
+    const StratumLargeShortcut(keyboardKey: StratumKey.character('K'));
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=56034-101553',
   ),
-  usage: '''
-// An onboarding step that teaches quick search.
-const StratumLargeShortcutGroup(
-  keys: [StratumKey.command(), StratumKey.character('K')],
-)
-
-// Black caps on a dark surface that sink while the user holds the keys.
-const StratumLargeShortcutGroup(
-  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('Z')],
-  darkKeys: true,
-  showBackground: false,
-  pressesOnKey: true,
-)
-
-// One cap in your own layout, such as a keyboard map.
-const StratumLargeShortcut(keyboardKey: StratumKey.character('K'))''',
+  usage: _$usage,
   dos: [
     'Keep the combination to five keys or fewer, so it stays readable at a '
         'glance.',

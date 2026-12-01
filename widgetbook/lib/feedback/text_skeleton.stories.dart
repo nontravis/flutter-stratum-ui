@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
@@ -13,26 +15,30 @@ import 'loading_range_knob.dart';
 import 'text_skeleton_knobs.dart';
 
 part 'text_skeleton.stories.g.dart';
+part 'text_skeleton.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _aligned(BuildContext context) => StratumTextSkeleton(
+  fontSize: FontSize.s16,
+  length: StratumTextSkeletonLength.threeFifths,
+  align: StratumTextSkeletonAlign.end,
+);
+
+/// Several lines, the last one shorter, or each line picked by seed.
+@UsageExample.show()
+Widget _seeded(BuildContext context) => StratumTextSkeleton(
+  fontSize: FontSize.s16,
+  lines: 3,
+  length: StratumTextSkeletonLength.random,
+  seed: 7,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=3749-114130',
   ),
-  usage: '''
-StratumTextSkeleton(
-  fontSize: FontSize.s16,
-  length: StratumTextSkeletonLength.threeFifths,
-  align: StratumTextSkeletonAlign.end,
-)
-
-// Several lines, the last one shorter, or each line picked by seed.
-StratumTextSkeleton(
-  fontSize: FontSize.s16,
-  lines: 3,
-  length: StratumTextSkeletonLength.random,
-  seed: 7,
-)''',
+  usage: _$usage,
   dos: [
     'Match the number and length of lines to the real copy, with the last '
         'line of a paragraph shorter.',

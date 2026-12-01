@@ -146,12 +146,13 @@ void main() {
     expect(link.figma?.queryParameters['node-id'], '3339-31592');
   });
 
-  test('the payment page usage code places a bank logo and no flag', () {
+  test('the payment page usage holds one bank logo example and no flag', () {
     final blocks = PaymentPageComponent.docsBuilder!([]);
     final usage = blocks.whereType<UsageDocBlock>().single.docs.usage;
 
-    expect(usage, contains('StratumArtworkImage(StratumBankLogos.bualuang)'));
-    expect(usage, isNot(contains('Flags')));
+    expect(usage.map((example) => example.code), [
+      'StratumArtworkImage(StratumBankLogos.bualuang)',
+    ]);
   });
 
   test('the payment page docs carry an accessibility note', () {

@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show ProfileCard, isLoading, profile;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
@@ -14,14 +17,17 @@ import 'loading_range_knob.dart';
 import 'skeleton_knobs.dart';
 
 part 'skeleton.stories.g.dart';
+part 'skeleton.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumSkeleton(
+  enabled: isLoading,
+  child: ProfileCard(profile: profile),
+);
 
 final _docs = CatalogDocs(
   figma: null,
-  usage: '''
-StratumSkeleton(
-  enabled: isLoading,
-  child: ProfileCard(profile: profile),
-)''',
+  usage: _$usage,
   dos: [
     'Give the child its real layout and placeholder data, so the skeleton '
         'keeps the shape of the screen that arrives.',

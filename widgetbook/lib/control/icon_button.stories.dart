@@ -4,7 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show deleteComment;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,18 +17,21 @@ import '../shell/catalog_section.dart';
 import 'icon_button_knobs.dart';
 
 part 'icon_button.stories.g.dart';
+part 'icon_button.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumIconButton(
+  icon: StratumIcons.trash,
+  semanticLabel: 'Delete comment',
+  onPressed: deleteComment,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55488-29806',
   ),
-  usage: '''
-StratumIconButton(
-  icon: StratumIcons.trash,
-  semanticLabel: 'Delete comment',
-  onPressed: deleteComment,
-)''',
+  usage: _$usage,
   dos: [
     'Name the exact action, such as "Delete comment": no text shows, so the '
         'name is all a screen reader hears.',

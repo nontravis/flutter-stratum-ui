@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
@@ -14,14 +16,15 @@ import '../shell/catalog_section.dart';
 import 'web_zoom_knobs.dart';
 
 part 'web_zoom.stories.g.dart';
+part 'web_zoom.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) =>
+    StratumWebZoom(maxScale: 3, child: Image.asset('assets/sample_image.png'));
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-StratumWebZoom(
-  maxScale: 3,
-  child: Image.asset('assets/map.png'),
-)''',
+  usage: _$usage,
   dos: [
     'Wrap the whole page of a web app that people should pinch to zoom.',
     'Set maxScale to at least minScale; the constructor asserts it.',

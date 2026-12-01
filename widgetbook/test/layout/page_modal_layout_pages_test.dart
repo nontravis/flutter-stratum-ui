@@ -2,8 +2,12 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/props_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
@@ -11,9 +15,12 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart'
     as modal;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
+import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
+import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/catalog_theme.dart';
 import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
@@ -211,8 +218,9 @@ void main() {
           FigmaLinkDocBlock,
           DescriptionDocBlock,
           UsageDocBlock,
+          DoDontDocBlock,
           AccessibilityNotesDocBlock,
-          ArgsDocBlock,
+          PropsDocBlock,
         ]);
         expect((blocks[1] as FigmaLinkDocBlock).figma, isNull);
       });
@@ -587,5 +595,54 @@ void main() {
       final total = widths.reduce((a, b) => a + b);
       expect(widths.first / total, closeTo(0.3, 0.01));
     });
+  });
+
+  testWidgets('Run on the modal layout docs opens the modal inside the '
+      'preview', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final usage = modal.ModalLayoutComponent.docsBuilder!([])
+        .whereType<UsageDocBlock>()
+        .single
+        .docs
+        .usage
+        .whereType<RunUsage>()
+        .single;
+    final set = await loadDefaultThemeSet();
+    final component = Component(
+      name: 'Stub',
+      path: 'Foundation',
+      docsBuilder: (_) => [WidgetDocBlock(UsageBox(usage))],
+      stories: <Story<Widget, StoryArgs<Widget>>>[],
+    );
+    final route = Uri(
+      path: '/',
+      queryParameters: {'path': component.docsPath},
+    ).toString();
+    await tester.pumpWidget(
+      WidgetbookApp(
+        key: UniqueKey(),
+        config: Config(
+          components: catalogConfig(
+            components: [component],
+            themes: {'default': set},
+          ).components,
+          addons: catalogAddons({'default': set}),
+          initialRoute: route,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Run'));
+    await tester.pumpAndSettle();
+
+    final preview = tester.getRect(find.byType(UsagePreview));
+    final layout = tester.getRect(find.byType(ModalLayout));
+    expect(find.byType(ModalLayout), findsOneWidget);
+    expect(preview.contains(layout.topLeft), isTrue);
+    expect(preview.contains(layout.bottomRight), isTrue);
   });
 }

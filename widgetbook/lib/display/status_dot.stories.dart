@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -13,17 +15,18 @@ import '../shell/catalog_section.dart';
 import 'status_dot_knobs.dart';
 
 part 'status_dot.stories.g.dart';
+part 'status_dot.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) =>
+    StratumStatusDot(color: ColorEnum.green, semanticsLabel: 'Online');
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55651-42478',
   ),
-  usage: '''
-StratumStatusDot(
-  color: ColorEnum.green,
-  semanticsLabel: 'Online',
-)''',
+  usage: _$usage,
   dos: [
     'Put the dot beside a name or label that already says what it means, or '
         'give `semanticsLabel` the meaning, such as `Online`.',

@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show HeaderDelegate, ItemTile, items;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -18,16 +21,22 @@ import 'layout_slots.dart';
 import 'recipes.dart';
 
 part 'custom_scroll_view_layout.stories.g.dart';
+part 'custom_scroll_view_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => CustomScrollViewLayout(
+  slivers: [
+    SliverPersistentHeader(delegate: HeaderDelegate()),
+    SliverList.builder(
+      itemCount: items.length,
+      itemBuilder: (context, i) => ItemTile(items[i]),
+    ),
+  ],
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-CustomScrollViewLayout(
-  slivers: [
-    SliverPersistentHeader(delegate: HeaderDelegate()),
-    SliverList.builder(itemBuilder: (context, i) => ItemTile(items[i])),
-  ],
-)''',
+  usage: _$usage,
   dos: [
     'Use it when one scroll needs more than a list: a pinned header over a '
         'list, several lists under one scrollbar.',

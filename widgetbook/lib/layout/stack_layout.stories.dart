@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,17 +19,17 @@ import 'recipes.dart';
 import 'stack_layout_knobs.dart';
 
 part 'stack_layout.stories.g.dart';
+part 'stack_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => StackLayout(
+  alignment: AlignmentDirectional.bottomEnd,
+  children: [Image.asset('assets/sample_image.png'), Text('Caption')],
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-StackLayout(
-  alignment: AlignmentDirectional.bottomEnd,
-  children: [
-    Image.asset('assets/photo.png'),
-    Text('Caption'),
-  ],
-)''',
+  usage: _$usage,
   dos: [
     'Use it to overlap children: a badge on an avatar, text on an image.',
     'Set alignment to place the children that have no Positioned.',

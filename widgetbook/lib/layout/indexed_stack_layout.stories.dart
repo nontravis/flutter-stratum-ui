@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show HomeView, SearchView;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,17 +20,15 @@ import 'layout_slots.dart';
 import 'recipes.dart';
 
 part 'indexed_stack_layout.stories.g.dart';
+part 'indexed_stack_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) =>
+    IndexedStackLayout(index: 1, children: [HomeView(), SearchView()]);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-IndexedStackLayout(
-  index: 1,
-  children: [
-    HomeView(),
-    SearchView(),
-  ],
-)''',
+  usage: _$usage,
   dos: [
     'Use it to switch between views that must keep their state while hidden.',
     'Wrap the content in an AnimatedSwitcher when the switch needs a '

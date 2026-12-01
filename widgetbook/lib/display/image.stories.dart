@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -16,18 +18,21 @@ import 'image_knobs.dart';
 import 'sample_load.dart';
 
 part 'image.stories.g.dart';
+part 'image.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumImage(
+  image: AssetImage('assets/sample_image.png'),
+  semanticLabel: 'Beach at dusk',
+  ratio: StratumMediaRatio.r16x9,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55605-36142',
   ),
-  usage: '''
-StratumImage(
-  image: NetworkImage(photoUrl),
-  semanticLabel: 'Beach at dusk',
-  ratio: StratumMediaRatio.r16x9,
-)''',
+  usage: _$usage,
   dos: [
     'Give every meaningful picture alt text that says what it shows.',
     'Pass any ImageProvider: an asset, a network address, bytes in memory, '

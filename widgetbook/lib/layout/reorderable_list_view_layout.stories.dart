@@ -6,7 +6,11 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart'
+    show SettingTile, ref, settings, settingsProvider;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -20,19 +24,20 @@ import 'recipes.dart';
 import 'reorderable_list_view_layout_knobs.dart';
 
 part 'reorderable_list_view_layout.stories.g.dart';
+part 'reorderable_list_view_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => ReorderableListViewLayout.builder(
+  itemCount: settings.length,
+  itemBuilder: (context, index) =>
+      SettingTile(key: ValueKey(settings[index].id), setting: settings[index]),
+  onReorderItem: (oldIndex, newIndex) =>
+      ref.read(settingsProvider).reorder(oldIndex, newIndex),
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-ReorderableListViewLayout.builder(
-  itemCount: settings.length,
-  itemBuilder: (context, index) => SettingTile(
-    key: ValueKey(settings[index].id),
-    setting: settings[index],
-  ),
-  onReorderItem: (oldIndex, newIndex) =>
-      ref.read(settingsProvider).reorder(oldIndex, newIndex),
-)''',
+  usage: _$usage,
   dos: [
     'Give every item a key that follows the data, not the index, so a moved '
         'item keeps its State and focus.',

@@ -4,7 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show PhotoTile, photos;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -18,15 +21,18 @@ import 'layout_page.dart';
 import 'recipes.dart';
 
 part 'grid_view_layout.stories.g.dart';
+part 'grid_view_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-GridViewLayout.builder(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => GridViewLayout.builder(
   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3),
   itemCount: photos.length,
   itemBuilder: (context, index) => PhotoTile(photos[index]),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it for a photo grid or a card grid; it builds only the cells near '
         'the viewport.',

@@ -1,9 +1,12 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/accessibility_notes_doc_block.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/figma_link_doc_block.dart';
 import '../kit/docs/usage_doc_block.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/preset.dart';
 import '../shell/catalog_section.dart';
 import 'flags_knobs.dart';
@@ -11,16 +14,22 @@ import 'flags_page.dart';
 import 'icons_knobs.dart';
 
 part 'flags.stories.g.dart';
+part 'flags.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _circle(BuildContext context) =>
+    StratumArtworkImage(StratumCircleFlags.thailand);
+
+@UsageExample.show()
+Widget _rectangle(BuildContext context) =>
+    StratumArtworkImage(StratumRectangleFlags.thailand);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=56182-120549',
   ),
-  usage: '''
-StratumArtworkImage(StratumCircleFlags.thailand)
-
-StratumArtworkImage(StratumRectangleFlags.thailand)''',
+  usage: _$usage,
   dos: [],
   donts: [],
   accessibility: [

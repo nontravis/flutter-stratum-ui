@@ -1,6 +1,10 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/dart_code_view.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -27,7 +31,7 @@ List<String> _recordClipboard(WidgetTester tester) {
   return copied;
 }
 
-CatalogDocs _docs(String usage) => CatalogDocs(
+CatalogDocs _docs(List<CatalogUsage> usage) => CatalogDocs(
   figma: null,
   usage: usage,
   dos: const ['Keep it short'],
@@ -35,12 +39,17 @@ CatalogDocs _docs(String usage) => CatalogDocs(
   accessibility: const ['Reads as a button', 'Focus ring on keyboard focus'],
 );
 
+ShowUsage _show(String code) =>
+    ShowUsage(code: code, build: (_) => const SizedBox.shrink());
+
 void main() {
+  setUp(resetDartCodeViewCache);
+
   testWidgets('the copy action puts the shown code on the '
       'clipboard', (tester) async {
     final copied = _recordClipboard(tester);
     await tester.pumpWidget(
-      probeApp(child: UsageDocBlock(_docs('Stub(label: 1)'))),
+      probeApp(child: UsageDocBlock(_docs([_show('Stub(label: 1)')]))),
     );
 
     expect(find.text('Copy'), findsOneWidget);
@@ -55,7 +64,9 @@ void main() {
   ) async {
     const usage = "StratumPlaceholderPage(\n  title: 'หน้านี้ยังไม่พร้อม',\n)";
     final copied = _recordClipboard(tester);
-    await tester.pumpWidget(probeApp(child: UsageDocBlock(_docs(usage))));
+    await tester.pumpWidget(
+      probeApp(child: UsageDocBlock(_docs([_show(usage)]))),
+    );
 
     await tester.tap(find.text('Copy'));
     await tester.pump();
@@ -68,7 +79,7 @@ void main() {
       probeApp(
         child: ColumnLayout(
           children: [
-            UsageDocBlock(_docs('Stub()')),
+            UsageDocBlock(_docs([_show('Stub()')])),
             const AccessibilityNotesDocBlock(['Reads as a button']),
             ArgsDocBlock(args: [StringArg('hello', name: 'label')]),
           ],
@@ -76,12 +87,11 @@ void main() {
       ),
     );
 
-    final code = tester.widget<SelectableText>(find.byType(SelectableText));
-    expect(code.data, 'Stub()');
-    expect(code.style?.fontFamily, 'monospace');
+    expect(
+      tester.widget<DartCodeView>(find.byType(DartCodeView)).code,
+      'Stub()',
+    );
     expect(find.text('Copy'), findsOneWidget);
-    expect(find.text('Do'), findsOneWidget);
-    expect(find.text("Don't"), findsOneWidget);
     expect(find.text('Accessibility'), findsOneWidget);
     expect(find.textContaining('Reads as a button'), findsOneWidget);
     expect(find.text('label'), findsOneWidget);
@@ -94,15 +104,56 @@ void main() {
         locale: const Locale('th'),
         child: ColumnLayout(
           children: [
-            UsageDocBlock(_docs('Stub()')),
+            UsageDocBlock(_docs([_show('Stub()')])),
             const AccessibilityNotesDocBlock(['x']),
           ],
         ),
       ),
     );
 
-    for (final label in ['คัดลอก', 'ควรทำ', 'ไม่ควรทำ', 'การเข้าถึง']) {
+    for (final label in ['คัดลอก', 'การเข้าถึง']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('a page with two examples shows two boxes in its order', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      probeApp(child: UsageDocBlock(_docs([_show('A()'), _show('B()')]))),
+    );
+
+    final boxes = find.byType(UsageBox);
+    expect(boxes, findsNWidgets(2));
+    expect(tester.widget<UsageBox>(boxes.at(0)).usage.code, 'A()');
+    expect(tester.widget<UsageBox>(boxes.at(1)).usage.code, 'B()');
+    expect(tester.widget<UsageBox>(boxes.at(0)).number, 1);
+    expect(tester.widget<UsageBox>(boxes.at(1)).number, 2);
+    expect(
+      tester.getTopLeft(boxes.at(0)).dy,
+      lessThan(tester.getTopLeft(boxes.at(1)).dy),
+    );
+  });
+
+  testWidgets('the usage section shows one heading', (tester) async {
+    await tester.pumpWidget(
+      probeApp(child: UsageDocBlock(_docs([_show('A()'), _show('B()')]))),
+    );
+    expect(find.text('Usage'), findsOneWidget);
+
+    await tester.pumpWidget(
+      probeApp(
+        locale: const Locale('th'),
+        child: UsageDocBlock(_docs([_show('A()'), _show('B()')])),
+      ),
+    );
+    expect(find.text('การใช้งาน'), findsOneWidget);
+  });
+
+  testWidgets('a page with no example hides the usage section', (tester) async {
+    await tester.pumpWidget(probeApp(child: UsageDocBlock(_docs(const []))));
+
+    expect(find.text('Usage'), findsNothing);
+    expect(find.byType(UsageBox), findsNothing);
   });
 }

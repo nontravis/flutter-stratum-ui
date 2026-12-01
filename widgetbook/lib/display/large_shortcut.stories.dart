@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -15,22 +17,27 @@ import '../shell/catalog_section.dart';
 import 'large_shortcut_knobs.dart';
 
 part 'large_shortcut.stories.g.dart';
+part 'large_shortcut.stories.usage.g.dart';
+
+/// One key of a keyboard map in your own layout.
+@UsageExample.show()
+Widget _keyboardMap(BuildContext context) =>
+    const StratumLargeShortcut(keyboardKey: StratumKey.character('K'));
+
+/// A black cap on a dark surface that sinks while the user holds Command.
+@UsageExample.show()
+Widget _darkKey(BuildContext context) => const StratumLargeShortcut(
+  keyboardKey: StratumKey.command(),
+  darkKeys: true,
+  pressesOnKey: true,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=40001616-319550',
   ),
-  usage: '''
-// One key of a keyboard map in your own layout.
-const StratumLargeShortcut(keyboardKey: StratumKey.character('K'))
-
-// A black cap on a dark surface that sinks while the user holds Command.
-const StratumLargeShortcut(
-  keyboardKey: StratumKey.command(),
-  darkKeys: true,
-  pressesOnKey: true,
-)''',
+  usage: _$usage,
   dos: [
     'Lay several single caps in your own layout, such as a keyboard map.',
     'Write the key as printed on the keyboard, such as "Enter" or "K", with '

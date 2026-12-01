@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -15,15 +17,18 @@ import '../shell/catalog_section.dart';
 import 'web_view_knobs.dart';
 
 part 'web_view.stories.g.dart';
+part 'web_view.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-StratumWebView(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => StratumWebView(
   source: StratumWebViewSource.url(Uri.parse('https://example.com')),
   allowedOrigins: {Uri.parse('https://example.com')},
   onError: (error) => debugPrint(error.description),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'List every origin that may send messages in allowedOrigins; the bridge '
         'stays off while it is empty.',

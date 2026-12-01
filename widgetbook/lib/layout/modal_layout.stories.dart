@@ -9,7 +9,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -23,17 +25,18 @@ import 'modal_layout_knobs.dart';
 import 'recipes.dart';
 
 part 'modal_layout.stories.g.dart';
+part 'modal_layout.stories.usage.g.dart';
+
+@UsageExample.run()
+void _example(BuildContext context) => showModalLayout(
+  context,
+  builder: (context) => ModalLayout(top: Text('Title'), body: Text('Message')),
+  useRootNavigator: false,
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-showModalLayout(
-  context: context,
-  builder: (context) => ModalLayout(
-    top: Text('Title'),
-    body: Text('Message'),
-  ),
-)''',
+  usage: _$usage,
   dos: [
     'Show it through showModalLayout in an app; the Playground draws it in '
         'place so the toolbar window size reaches it.',

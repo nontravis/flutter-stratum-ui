@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show PostTile, posts;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -18,11 +21,10 @@ import 'nested_scroll_view_layout_knobs.dart';
 import 'recipes.dart';
 
 part 'nested_scroll_view_layout.stories.g.dart';
+part 'nested_scroll_view_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-NestedScrollViewLayout(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => NestedScrollViewLayout(
   headerSliverBuilder: (context, innerBoxIsScrolled) => [
     SliverAppBar(title: Text('Profile'), pinned: true),
   ],
@@ -30,7 +32,11 @@ NestedScrollViewLayout(
     itemCount: posts.length,
     itemBuilder: (context, index) => PostTile(posts[index]),
   ),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it for a header that collapses while the body scrolls: a profile '
         'over a feed, a toolbar over a list.',

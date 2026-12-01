@@ -4,7 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show StepPage, steps, updateDots;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -18,15 +21,18 @@ import 'page_view_layout_knobs.dart';
 import 'recipes.dart';
 
 part 'page_view_layout.stories.g.dart';
+part 'page_view_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-PageViewLayout.builder(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => PageViewLayout.builder(
   itemCount: steps.length,
   itemBuilder: (context, index) => StepPage(steps[index]),
   onPageChanged: (index) => updateDots(index),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it for full-screen pages the EndUser swipes through: an onboarding '
         'flow, a photo carousel.',

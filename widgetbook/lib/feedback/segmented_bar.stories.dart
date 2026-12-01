@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/bar_variants.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -16,19 +18,22 @@ import 'segmented_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
 
 part 'segmented_bar.stories.g.dart';
+part 'segmented_bar.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumSegmentedBar(
+  segmentCount: 5,
+  completedCount: 2,
+  label: 'Stage 2 of 5: Review',
+  size: WidgetSize.medium,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55687-47176',
   ),
-  usage: '''
-StratumSegmentedBar(
-  segmentCount: 5,
-  completedCount: 2,
-  label: 'Stage 2 of 5: Review',
-  size: WidgetSize.medium,
-)''',
+  usage: _$usage,
   dos: [
     'Say the count in the label, such as "Stage 2 of 5: Review".',
     'Set the outcome when the work ends, with the error or success message '

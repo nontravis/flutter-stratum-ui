@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -16,18 +18,21 @@ import 'sample_load.dart';
 import 'video_knobs.dart';
 
 part 'video.stories.g.dart';
+part 'video.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumVideo(
+  poster: AssetImage('assets/sample_image.png'),
+  semanticLabel: 'Product tour',
+  ratio: StratumMediaRatio.r16x9,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=56458-7864',
   ),
-  usage: '''
-StratumVideo(
-  poster: NetworkImage(posterUrl),
-  semanticLabel: 'Product tour',
-  ratio: StratumMediaRatio.r16x9,
-)''',
+  usage: _$usage,
   dos: [
     'Give every clip a name that says what it shows, and provide captions '
         'for its speech.',

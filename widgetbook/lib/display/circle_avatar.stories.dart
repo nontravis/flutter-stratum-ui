@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show openProfile, user;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,20 +17,23 @@ import 'avatar_knobs.dart';
 import 'image_knobs.dart' show samplePicturePath;
 
 part 'circle_avatar.stories.g.dart';
+part 'circle_avatar.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumCircleAvatar(
+  name: 'Jane Cooper',
+  image: AssetImage('assets/sample_image.png'),
+  statusDotColor: ColorEnum.green,
+  statusLabel: 'online',
+  onPressed: () => openProfile(user),
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55630-41410',
   ),
-  usage: '''
-StratumCircleAvatar(
-  name: 'Jane Cooper',
-  image: NetworkImage(user.photoUrl),
-  statusDotColor: ColorEnum.green,
-  statusLabel: 'online',
-  onPressed: () => openProfile(user),
-)''',
+  usage: _$usage,
   dos: [
     'Pass the full `name` even with a picture: the initials stand in while '
         'it loads or fails, and a screen reader reads the name.',

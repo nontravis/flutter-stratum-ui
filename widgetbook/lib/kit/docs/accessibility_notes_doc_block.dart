@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/markdown_text.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/section_heading.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/toolbar_locale.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -12,14 +13,16 @@ class AccessibilityNotesDocBlock extends DocBlock {
   final List<String> notes;
 
   @override
-  Widget build(BuildContext context) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        CatalogText.accessibility.resolve(toolbarLocale(context)),
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      for (final note in notes) MarkdownText(note),
-    ],
-  );
+  Widget build(BuildContext context) {
+    if (notes.isEmpty) return const SizedBox.shrink();
+    return ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeading(
+          CatalogText.accessibility.resolve(toolbarLocale(context)),
+        ),
+        for (final note in notes) MarkdownText(note),
+      ],
+    );
+  }
 }

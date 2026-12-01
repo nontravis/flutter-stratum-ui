@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show ItemTile, items;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,15 +20,18 @@ import 'list_view_layout_knobs.dart';
 import 'recipes.dart';
 
 part 'list_view_layout.stories.g.dart';
+part 'list_view_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-ListViewLayout.builder(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => ListViewLayout.builder(
   style: WidgetStyle(padding: EdgeInsets.all(16)),
   itemCount: items.length,
   itemBuilder: (context, index) => ItemTile(items[index]),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it for every long list: it builds only the items near the viewport.',
     'Set gap instead of a spacer widget between the items.',

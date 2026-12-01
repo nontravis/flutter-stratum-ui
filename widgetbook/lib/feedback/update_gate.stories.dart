@@ -4,7 +4,16 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart'
+    show
+        MyForceUpdateScreen,
+        MyHomePage,
+        MyMaintenanceScreen,
+        MyUpdateChecker,
+        MyUpdateDialog;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,6 +26,7 @@ import '../shell/catalog_section.dart';
 import 'update_gate_knobs.dart';
 
 part 'update_gate.stories.g.dart';
+part 'update_gate.stories.usage.g.dart';
 
 /// The `builder` param's signature, which the package does not typedef; it
 /// exists only here (RL from main: never in the package).
@@ -28,23 +38,25 @@ const _maintenanceScreen = 'maintenance screen';
 const _updateDialog = 'update dialog';
 const _appSlot = 'app';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-MaterialApp(
+@UsageExample.setup()
+Widget _example() => MaterialApp(
   builder: (context, child) => StratumUpdateGate(
     checker: MyUpdateChecker(),
     builder: (context, gate) => switch (gate) {
       UpdateGateRequired() => MyForceUpdateScreen(),
-      UpdateGateMaintenance(:final retry) =>
-          MyMaintenanceScreen(onRetry: retry),
-      UpdateGateAvailable(:final dismiss) =>
-          MyUpdateDialog(onLater: dismiss),
+      UpdateGateMaintenance(:final retry) => MyMaintenanceScreen(
+        onRetry: retry,
+      ),
+      UpdateGateAvailable(:final dismiss) => MyUpdateDialog(onLater: dismiss),
     },
     child: child!,
   ),
   home: MyHomePage(),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Place it in `MaterialApp.builder`, around the navigator, so it covers '
         'every route.',

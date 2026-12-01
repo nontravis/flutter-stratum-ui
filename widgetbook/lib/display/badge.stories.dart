@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -15,18 +17,21 @@ import '../shell/catalog_section.dart';
 import 'badge_knobs.dart';
 
 part 'badge.stories.g.dart';
+part 'badge.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumBadge(
+  label: 'In review',
+  variant: StratumBadgeVariant.subtle,
+  color: StratumBadgeColor.amber,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55646-40568',
   ),
-  usage: '''
-StratumBadge(
-  label: 'In review',
-  variant: StratumBadgeVariant.subtle,
-  color: StratumBadgeColor.amber,
-)''',
+  usage: _$usage,
   dos: [
     'Keep the label to one or two words in sentence case, such as '
         '`In review`.',

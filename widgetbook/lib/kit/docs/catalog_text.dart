@@ -13,9 +13,17 @@ abstract final class CatalogText {
     en: 'No Figma design',
   );
   static const copy = SampleText(th: 'คัดลอก', en: 'Copy');
+  static const usage = SampleText(th: 'การใช้งาน', en: 'Usage');
+  static const run = SampleText(th: 'ลองรัน', en: 'Run');
   static const copied = SampleText(th: 'คัดลอกแล้ว', en: 'Copied');
+  static const example = SampleText(th: 'ตัวอย่าง', en: 'Example');
   static const doLabel = SampleText(th: 'ควรทำ', en: 'Do');
   static const dontLabel = SampleText(th: 'ไม่ควรทำ', en: "Don't");
+  static const doAndDont = SampleText(
+    th: 'ควรทำและไม่ควรทำ',
+    en: "Do and Don't",
+  );
+  static const props = SampleText(th: 'พร็อพ', en: 'Props');
   static const accessibility = SampleText(
     th: 'การเข้าถึง',
     en: 'Accessibility',

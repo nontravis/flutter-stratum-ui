@@ -40,6 +40,7 @@ void main() {
       _dependencyNames(package).where((name) => name.contains('markdown')),
       isEmpty,
     );
+    expect(_dependencyNames(package), isNot(contains('syntax_highlight')));
   });
   test('the catalog has no widgetbook generator or '
       'annotation', () {

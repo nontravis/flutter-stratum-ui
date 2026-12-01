@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -13,17 +15,18 @@ import '../shell/catalog_section.dart';
 import 'counter_knobs.dart';
 
 part 'counter.stories.g.dart';
+part 'counter.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) =>
+    StratumCounter(count: 3, semanticsLabel: '3 unread messages');
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55651-41289',
   ),
-  usage: '''
-StratumCounter(
-  count: 3,
-  semanticsLabel: '3 unread messages',
-)''',
+  usage: _$usage,
   dos: [
     'Give `semanticsLabel` the count with what it counts, such as '
         '`3 unread messages`, so a screen reader hears more than a bare '

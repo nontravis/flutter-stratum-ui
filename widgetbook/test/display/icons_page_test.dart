@@ -138,6 +138,16 @@ void main() {
     expect(usage.docs.donts, isEmpty);
   });
 
+  test('the Icons page usage holds a regular icon and a fill icon', () {
+    final blocks = IconsPageComponent.docsBuilder!([]);
+    final usage = blocks.whereType<UsageDocBlock>().single.docs.usage;
+
+    expect(usage.map((example) => example.code), [
+      'Icon(StratumIcons.addressBook)',
+      'Icon(StratumIcons.addressBookFill)',
+    ]);
+  });
+
   test('the Icons page docs link the Figma page of the glyph set', () {
     final blocks = IconsPageComponent.docsBuilder!([]);
     final link = blocks.whereType<FigmaLinkDocBlock>().single;

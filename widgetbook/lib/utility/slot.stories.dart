@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,18 +16,18 @@ import '../shell/catalog_section.dart';
 import 'slot_knobs.dart';
 
 part 'slot.stories.g.dart';
+part 'slot.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) =>
+    StratumSlot(name: 'Avatar', width: 64, height: 64);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=40000310-9233',
   ),
-  usage: '''
-StratumSlot(
-  name: 'Avatar',
-  width: 64,
-  height: 64,
-)''',
+  usage: _$usage,
   dos: [
     'Name the slot after the content that belongs in it.',
     'Give it the width and height the real content will take.',

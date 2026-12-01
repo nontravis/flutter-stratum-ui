@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -15,15 +17,18 @@ import '../shell/catalog_section.dart';
 import 'placeholder_page_knobs.dart';
 
 part 'placeholder_page.stories.g.dart';
+part 'placeholder_page.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-StratumPlaceholderPage(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => StratumPlaceholderPage(
   title: 'Coming soon',
   message: 'This screen arrives in the next release.',
   icon: Icon(StratumIcons.hammer),
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Put it where a screen is not built yet, in place of the whole screen.',
     'Give the icon its own color when the theme default does not fit.',

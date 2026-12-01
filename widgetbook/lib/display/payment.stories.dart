@@ -1,9 +1,12 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/accessibility_notes_doc_block.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/figma_link_doc_block.dart';
 import '../kit/docs/usage_doc_block.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/preset.dart';
 import '../shell/catalog_section.dart';
 import 'icons_knobs.dart';
@@ -11,13 +14,18 @@ import 'payment_knobs.dart';
 import 'payment_page.dart';
 
 part 'payment.stories.g.dart';
+part 'payment.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _bankLogo(BuildContext context) =>
+    StratumArtworkImage(StratumBankLogos.bualuang);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=3339-31592',
   ),
-  usage: 'StratumArtworkImage(StratumBankLogos.bualuang)',
+  usage: _$usage,
   dos: [],
   donts: [],
   accessibility: [

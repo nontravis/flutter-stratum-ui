@@ -4,7 +4,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/bar_variants.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/sample_text.dart';
@@ -15,18 +17,21 @@ import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
 
 part 'buffering_bar.stories.g.dart';
+part 'buffering_bar.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumBufferingBar(
+  value: 0.3,
+  label: 'Loading the video',
+  size: WidgetSize.medium,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55687-47756',
   ),
-  usage: '''
-StratumBufferingBar(
-  value: 0.3,
-  label: 'Loading the video',
-  size: WidgetSize.medium,
-)''',
+  usage: _$usage,
   dos: [
     'Announce a stall that pauses playback, such as "Buffering", from the '
         'player, not each change of the buffered amount.',

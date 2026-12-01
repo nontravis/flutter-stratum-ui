@@ -4,7 +4,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show MyHomePage, undoSave;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -16,6 +19,7 @@ import '../shell/catalog_section.dart';
 import 'toast_knobs.dart';
 
 part 'toast.stories.g.dart';
+part 'toast.stories.usage.g.dart';
 
 /// The slot names the Playground's stand-ins carry.
 const _appSlot = 'app';
@@ -24,23 +28,30 @@ const _lookSlot = 'app toast look';
 /// The text of the trigger beside the app slot.
 const _showToastText = SampleText(th: 'แสดงการแจ้งเตือน', en: 'Show toast');
 
+/// Mounts the toast host that a Run example needs above its button.
+Widget _toastHost(BuildContext context, Widget child) =>
+    StratumToastHost(child: child);
+
+@UsageExample.setup()
+Widget _hostApp() => MaterialApp(
+  builder: (context, child) => StratumToastHost(child: child!),
+  home: MyHomePage(),
+);
+
+/// Anywhere below the host:
+@UsageExample.run(host: _toastHost)
+void _showSaved(BuildContext context) => context.showToast(
+  message: 'Saved',
+  kind: FeedbackState.positive,
+  action: StratumToastAction(label: 'Undo', onPressed: undoSave),
+);
+
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=935-17178',
   ),
-  usage: '''
-MaterialApp(
-  builder: (context, child) => StratumToastHost(child: child!),
-  home: MyHomePage(),
-)
-
-// Anywhere below the host:
-context.showToast(
-  message: 'Saved',
-  kind: FeedbackState.positive,
-  action: StratumToastAction(label: 'Undo', onPressed: undoSave),
-)''',
+  usage: _$usage,
   dos: [
     'Mount one host in `MaterialApp.builder`, below the theme application, '
         'so every route shows its notices.',

@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,16 +16,18 @@ import 'loading_range_knob.dart';
 import 'spinner_indeterminate_knobs.dart';
 
 part 'spinner_indeterminate.stories.g.dart';
+part 'spinner_indeterminate.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) =>
+    StratumSpinnerIndeterminate(size: WidgetSize.small);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55676-46613',
   ),
-  usage: '''
-StratumSpinnerIndeterminate(
-  size: WidgetSize.small,
-)''',
+  usage: _$usage,
   dos: [
     'Put it inside a control that waits on its own work, such as a button '
         'while it submits.',

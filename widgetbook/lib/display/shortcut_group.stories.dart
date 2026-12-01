@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,24 +16,28 @@ import '../shell/catalog_section.dart';
 import 'shortcut_group_knobs.dart';
 
 part 'shortcut_group.stories.g.dart';
+part 'shortcut_group.stories.usage.g.dart';
+
+/// A hint beside a menu item.
+@UsageExample.show()
+Widget _menuHint(BuildContext context) => const StratumShortcutGroup(
+  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('P')],
+  style: StratumShortcutStyle.subtle,
+);
+
+/// Caps that sink while the user holds Command and S.
+@UsageExample.show()
+Widget _pressingKeys(BuildContext context) => const StratumShortcutGroup(
+  keys: [StratumKey.command(), StratumKey.character('S')],
+  pressesOnKey: true,
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=56032-101547',
   ),
-  usage: '''
-// A hint beside a menu item.
-const StratumShortcutGroup(
-  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('P')],
-  style: StratumShortcutStyle.subtle,
-)
-
-// Caps that sink while the user holds Command and S.
-const StratumShortcutGroup(
-  keys: [StratumKey.command(), StratumKey.character('S')],
-  pressesOnKey: true,
-)''',
+  usage: _$usage,
   dos: [
     'Order the keys by platform convention and end with the action key.',
     'Use the subtle style in dense rows such as menu items, so the hint does '

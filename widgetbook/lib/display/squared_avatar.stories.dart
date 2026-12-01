@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show openTeam, team;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -14,19 +17,22 @@ import 'avatar_knobs.dart';
 import 'image_knobs.dart' show samplePicturePath;
 
 part 'squared_avatar.stories.g.dart';
+part 'squared_avatar.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumSquaredAvatar(
+  name: 'Acme Studio',
+  image: AssetImage('assets/sample_image.png'),
+  badgeCount: team.unread,
+  onPressed: () => openTeam(team),
+);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=56296-12990',
   ),
-  usage: '''
-StratumSquaredAvatar(
-  name: 'Acme Studio',
-  image: NetworkImage(team.logoUrl),
-  badgeCount: team.unread,
-  onPressed: () => openTeam(team),
-)''',
+  usage: _$usage,
   dos: [
     'Pass the full `name` even with a picture: the initials stand in while '
         'it loads or fails, and a screen reader reads the name.',

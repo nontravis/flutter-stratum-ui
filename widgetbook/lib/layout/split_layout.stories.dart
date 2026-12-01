@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show DetailPane, ListPane;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -18,16 +21,19 @@ import 'recipes.dart';
 import 'split_layout_knobs.dart';
 
 part 'split_layout.stories.g.dart';
+part 'split_layout.stories.usage.g.dart';
 
-const _docs = CatalogDocs(
-  figma: null,
-  usage: '''
-SplitLayout(
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => SplitLayout(
   panes: [
     SplitPane(child: ListPane(), size: 240),
     SplitPane(child: DetailPane()),
   ],
-)''',
+);
+
+const _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
   dos: [
     'Use it to split a page body, such as a list beside its detail.',
     'Give the split a bounded extent along its axis.',

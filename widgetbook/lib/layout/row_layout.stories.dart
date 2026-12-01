@@ -3,7 +3,9 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,17 +19,15 @@ import 'layout_slots.dart';
 import 'recipes.dart';
 
 part 'row_layout.stories.g.dart';
+part 'row_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) =>
+    RowLayout(gap: 8, children: [Text('Title'), Text('Body')]);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-RowLayout(
-  gap: 8,
-  children: [
-    Text('Title'),
-    Text('Body'),
-  ],
-)''',
+  usage: _$usage,
   dos: [
     'Use it for every horizontal run of children; it takes the same style, interaction, '
         'and scroll as the other box layouts.',

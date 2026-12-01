@@ -3,7 +3,10 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_stand_ins.dart' show tags;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -17,16 +20,19 @@ import 'recipes.dart';
 import 'wrap_layout_knobs.dart';
 
 part 'wrap_layout.stories.g.dart';
+part 'wrap_layout.stories.usage.g.dart';
+
+@UsageExample.show(fill: true)
+Widget _example(BuildContext context) => WrapLayout(
+  gap: 8,
+  maxRuns: 2,
+  overflowBuilder: (context, hidden) => Text('+$hidden'),
+  children: [for (final tag in tags) StratumTag(label: tag)],
+);
 
 const _docs = CatalogDocs(
   figma: null,
-  usage: '''
-WrapLayout(
-  gap: 8,
-  maxRuns: 2,
-  overflowBuilder: (context, hidden) => Text('+\$hidden'),
-  children: [for (final tag in tags) Chip(label: Text(tag))],
-)''',
+  usage: _$usage,
 
   dos: [
     'Use it for tags and chips that flow onto new runs.',

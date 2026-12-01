@@ -1,3 +1,5 @@
+import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
+
 /// The hand-written docs of one component page.
 final class CatalogDocs {
   const CatalogDocs({
@@ -11,8 +13,8 @@ final class CatalogDocs {
   /// The component's Figma page, or null exactly when it has no Figma node.
   final Uri? figma;
 
-  /// Code that compiles against the package barrel, shown copyable.
-  final String usage;
+  /// The page's usage examples, in the order the Usage section lists them.
+  final List<CatalogUsage> usage;
 
   final List<String> dos;
   final List<String> donts;
