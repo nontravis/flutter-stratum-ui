@@ -117,7 +117,9 @@ Widget linearBarFill({
 /// helper text and the outcome message with its glyph below it, the one
 /// semantics node, and the announcements.
 ///
-/// The node reads as a progress bar with the label, else the built-in loading
+/// The label shows above the bar only when [showLabel] is true, as the
+/// label, else the built-in loading label; the node reads it either way. The
+/// node reads as a progress bar with the label, else the built-in loading
 /// label, and [semanticsValue] while the work runs, as a loading spinner when
 /// there is no value; once an outcome shows it reads the outcome message
 /// instead, with no role or value. One announcement tells a screen reader what
@@ -132,6 +134,7 @@ class BarFrame extends StatefulWidget {
     super.key,
     required this.bar,
     required this.feedbackState,
+    required this.showLabel,
     this.themeMode,
     this.label,
     this.helperText,
@@ -156,29 +159,32 @@ class BarFrame extends StatefulWidget {
   /// The theme mode the text and glyph colors read, or null for the app's.
   final ThemeMode? themeMode;
 
-  /// The text above the bar and what a screen reader reads; null or empty
-  /// shows no text and reads the built-in loading label.
+  /// The text above the bar when [showLabel] is true, and what a screen reader
+  /// reads; null stands for the built-in loading label.
   final String? label;
 
-  /// The text under the bar, read as the node's hint; null or empty shows
-  /// none.
+  /// True shows the label text above the bar; false hides it on screen only,
+  /// and a screen reader reads the label either way.
+  final bool showLabel;
+
+  /// The text under the bar, read as the node's hint; null shows none.
   final String? helperText;
 
   /// What shows under the bar while the feedbackState is negative, and what a
-  /// screen reader hears when it turns to error; null or empty shows no text
-  /// and hears the built-in failed label.
+  /// screen reader hears when it turns to error; null stands for the built-in
+  /// failed label.
   final String? errorMessage;
 
   /// What shows under the bar while the feedbackState is positive, and what a
-  /// screen reader hears when it turns to success; null or empty shows no
-  /// text and hears the built-in done label.
+  /// screen reader hears when it turns to success; null stands for the
+  /// built-in done label.
   final String? successMessage;
 
-  /// False hides [errorMessage] on screen; the glyph stays and a screen
+  /// False hides the error text on screen; the glyph stays and a screen
   /// reader still hears it.
   final bool showErrorText;
 
-  /// False hides [successMessage] on screen; the glyph stays and a screen
+  /// False hides the success text on screen; the glyph stays and a screen
   /// reader still hears it.
   final bool showSuccessText;
 
@@ -198,7 +204,7 @@ class BarFrame extends StatefulWidget {
 
   /// What a screen reader reads after the label while the work runs, for a
   /// value the progress role cannot hold as a number, such as `2 of 6`; null
-  /// or empty reads none.
+  /// reads none.
   final String? semanticsValueText;
 
   @override
@@ -241,29 +247,26 @@ class _BarFrameState extends State<BarFrame> {
     );
   }
 
-  /// [text], or null when it is null or empty.
-  String? _present(String? text) => text == null || text.isEmpty ? null : text;
-
   /// The caller's message for the current outcome, else the built-in done or
   /// failed label.
   String _feedbackMessage(BuildContext context) {
     final labels = builtInLabelsOf(context);
     return widget.feedbackState == FeedbackState.positive
-        ? _present(widget.successMessage) ?? labels.doneLabel
-        : _present(widget.errorMessage) ?? labels.failedLabel;
+        ? widget.successMessage ?? labels.doneLabel
+        : widget.errorMessage ?? labels.failedLabel;
   }
 
   /// What the bar's one node reads: the loading label while the work runs,
   /// the outcome message once it ended.
   String _nodeLabel(BuildContext context) => widget.feedbackState == null
-      ? _present(widget.label) ?? builtInLabelsOf(context).loadingLabel
+      ? widget.label ?? builtInLabelsOf(context).loadingLabel
       : _feedbackMessage(context);
 
   /// [_nodeLabel] and, while a valued bar runs, [BarFrame.semanticsValueText]
   /// on the next line, as Flutter joins the labels it merges.
   String _semanticsLabel(BuildContext context, {required bool valued}) {
     final label = _nodeLabel(context);
-    final text = valued ? _present(widget.semanticsValueText) : null;
+    final text = valued ? widget.semanticsValueText : null;
     return text == null ? label : '$label\n$text';
   }
 
@@ -273,15 +276,13 @@ class _BarFrameState extends State<BarFrame> {
   }
 
   /// The glyph and message of the outcome, the glyph alone when the caller
-  /// hides the text or gives none.
+  /// hides the text.
   Widget _feedbackRow(BuildContext context, StratumTheme theme) {
     final success = widget.feedbackState == FeedbackState.positive;
     final text = theme.color.text.color;
     final color = success ? text.positive : text.negative;
     final shown = success ? widget.showSuccessText : widget.showErrorText;
-    final message = shown
-        ? _present(success ? widget.successMessage : widget.errorMessage)
-        : null;
+    final message = shown ? _feedbackMessage(context) : null;
     final style = StratumTextStyle.body.s12.color(color).build(context);
     return RowLayout(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -301,7 +302,7 @@ class _BarFrameState extends State<BarFrame> {
   /// The outcome row, then the helper text, under the bar; null when
   /// neither shows.
   Widget? _bottom(BuildContext context, StratumTheme theme) {
-    final helper = _present(widget.helperText);
+    final helper = widget.helperText;
     final rows = [
       if (widget.feedbackState != null) _feedbackRow(context, theme),
       if (helper != null)
@@ -322,7 +323,9 @@ class _BarFrameState extends State<BarFrame> {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final label = _present(widget.label);
+    final label = widget.showLabel
+        ? widget.label ?? builtInLabelsOf(context).loadingLabel
+        : null;
     final running = widget.feedbackState == null;
     final valued = running && widget.semanticsValue != null;
     return Semantics(
@@ -336,7 +339,7 @@ class _BarFrameState extends State<BarFrame> {
       value: valued ? widget.semanticsValue : null,
       minValue: valued ? widget.semanticsMin : null,
       maxValue: valued ? widget.semanticsMax : null,
-      hint: _present(widget.helperText),
+      hint: widget.helperText,
       excludeSemantics: true,
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,

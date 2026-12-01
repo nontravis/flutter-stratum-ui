@@ -9,8 +9,8 @@ widget exists.
 **Short example:** `StratumSlot(name: 'Avatar', width: 120, height: 48)` shows "❖ Avatar" centered in a 120 by 48 area
 inside the outline.
 
-**Key props:** `name` (default `'Slot'`), `width` and `height` (the area inside the padding), and `padding` (between the
-outline and that area, default 12 on every side).
+**Key props:** `name` (default `'Slot'`; an empty name asserts in debug builds), `width` and `height` (the area
+inside the padding), and `padding` (between the outline and that area, default 12 on every side).
 
 **Variants:** —
 

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -1194,23 +1195,120 @@ void main() {
       );
     });
 
-    testWidgets('an empty label on a failed picture reads the built-in '
-        'string', (tester) async {
+    for (final (name, build) in <(String, Widget Function())>[
+      (
+        'StratumImage.label',
+        () => StratumImage(image: null, semanticLabel: _alt, label: ''),
+      ),
+      (
+        'StratumImage.decorative.label',
+        () => StratumImage.decorative(image: null, label: ''),
+      ),
+    ]) {
+      test('an empty label asserts in debug builds: $name', () {
+        expect(build, throwsAssertionNaming(name));
+      });
+    }
+
+    testWidgets('showLabel false draws no label text and the image node '
+        'still reads the alt text then the label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            showLabel: false,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+
+      expect(icon(), findsOneWidget);
+      expect(find.text(cover), findsNothing);
+      final nodes = find.semantics.byFlag(SemanticsFlag.isImage);
+      expect(nodes.evaluate().single.label, '$_alt\n$cover');
+      handle.dispose();
+    });
+
+    testWidgets('showLabel true, the default, draws the label in the empty '
+        'look', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const StratumImage(
+            image: null,
+            semanticLabel: _alt,
+            label: cover,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+
+      expect(find.text(cover), findsOneWidget);
+    });
+
+    testWidgets('a decorative image with showLabel false draws no label text '
+        'and adds no semantics node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          const StratumImage.decorative(
+            image: null,
+            label: cover,
+            showLabel: false,
+            ratio: StratumMediaRatio.r2x1,
+          ),
+        ),
+      );
+
+      expect(icon(), findsOneWidget);
+      expect(find.text(cover), findsNothing);
+      expect(find.bySemanticsLabel(cover), findsNothing);
+      expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('showLabel false still draws the caller label in the failed '
+        'look', (tester) async {
       await tester.pumpWidget(
         host(
           const StratumImage(
             image: BrokenPicture(),
             semanticLabel: _alt,
-            label: '',
+            label: cover,
+            showLabel: false,
             ratio: StratumMediaRatio.r2x1,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Image unavailable'), findsOneWidget);
-      expect(icon(), findsOneWidget);
+      expect(find.text(cover), findsOneWidget);
     });
+
+    for (final (locale, text) in [
+      (const Locale('en'), 'Image unavailable'),
+      (const Locale('th'), 'แสดงรูปภาพไม่ได้'),
+    ]) {
+      testWidgets('showLabel false still draws the built-in unavailable text '
+          'in a failed look under ${locale.languageCode}', (tester) async {
+        await tester.pumpWidget(
+          host(
+            const StratumImage(
+              image: BrokenPicture(),
+              semanticLabel: _alt,
+              showLabel: false,
+              ratio: StratumMediaRatio.r2x1,
+            ),
+            locale: locale,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(text), findsOneWidget);
+      });
+    }
 
     testWidgets('the custom style sets the icon size and color, the gap, and '
         'the label style', (tester) async {

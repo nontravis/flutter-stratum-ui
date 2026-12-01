@@ -7,10 +7,16 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dar
 /// Reads English for a language the table does not hold.
 /// Internal: no barrel exports this file.
 StratumLabels builtInLabelsOf(BuildContext context) {
-  return builtInLabelsFor(
-    Localizations.maybeLocaleOf(context) ??
-        View.of(context).platformDispatcher.locale,
-  );
+  return builtInLabelsFor(builtInLocaleOf(context));
+}
+
+/// The locale Stratum's built-in text reads in for [context]: the nearest
+/// [Localizations] locale, else the view's platform locale.
+///
+/// Internal: no barrel exports this file.
+Locale builtInLocaleOf(BuildContext context) {
+  return Localizations.maybeLocaleOf(context) ??
+      View.of(context).platformDispatcher.locale;
 }
 
 /// Stratum's built-in labels for [locale]'s language, matched by

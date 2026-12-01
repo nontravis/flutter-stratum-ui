@@ -156,7 +156,7 @@ Widget _illustration({
   StratumIllustrationName name = StratumIllustrationName.success,
   double? width,
   double? height,
-}) => StratumIllustration(name, width: width, height: height);
+}) => StratumIllustration.decorative(name, width: width, height: height);
 
 typedef _Entry = ({String key, StratumIllustrationRoles? roles});
 

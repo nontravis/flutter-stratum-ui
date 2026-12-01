@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../themes/remote/remote_fakes.dart';
 import '../../../themes/theme_runtime_fakes.dart' show captureDebugPrint;
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'No connection';
@@ -188,6 +189,11 @@ Future<List<FlutterErrorDetails>> _reporting(
   return reports;
 }
 
+/// A Thai label long enough to wrap at twice the text size.
+const _longThaiLabel =
+    'กำลังบันทึกข้อมูลการตั้งค่าทั้งหมด'
+    'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
+
 void main() {
   setUp(() {
     useSyncParse();
@@ -201,12 +207,14 @@ void main() {
     StratumIllustrationName name = StratumIllustrationName.success,
     double? width,
     double? height,
-  }) => StratumIllustration(
-    name,
-    width: width,
-    height: height,
-    semanticLabel: label,
-  );
+  }) => label == null
+      ? StratumIllustration.decorative(name, width: width, height: height)
+      : StratumIllustration(
+          name,
+          width: width,
+          height: height,
+          semanticLabel: label,
+        );
 
   group('StratumIllustration accessibility gate', () {
     testWidgets('text scale: twice the text size shows no overflow and keeps '
@@ -219,6 +227,23 @@ void main() {
         tester.getSize(find.byType(StratumIllustration)),
         const Size(64, 48),
       );
+    });
+
+    testWidgets('text scale: a long Thai label keeps the size at twice the '
+        'text size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _prepare(tester);
+      await tester.pumpWidget(
+        _host(illustration(label: _longThaiLabel), textScale: 2),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel(_longThaiLabel), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(StratumIllustration)),
+        const Size(64, 48),
+      );
+      handle.dispose();
     });
 
     testWidgets('screen reader: a labeled illustration exposes an image node '
@@ -235,29 +260,38 @@ void main() {
       handle.dispose();
     });
 
-    for (final MapEntry(key: name, value: label) in const {
-      'an unlabeled illustration': null,
-      'an illustration with an empty label': '',
-    }.entries) {
-      testWidgets('screen reader: $name has no semantics node', (tester) async {
-        final handle = tester.ensureSemantics();
-        await _prepare(tester);
-        await tester.pumpWidget(_host(illustration(label: label)));
+    testWidgets('screen reader: a decorative illustration has no semantics '
+        'node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _prepare(tester);
+      await tester.pumpWidget(_host(illustration()));
 
-        expect(_artPaint, findsOneWidget);
-        expect(_announced(tester), isEmpty);
-        expect(
-          find.byWidgetPredicate(
-            (widget) => widget is Semantics && widget.properties.image == true,
-          ),
-          findsNothing,
-        );
-        handle.dispose();
-      });
-    }
+      expect(_artPaint, findsOneWidget);
+      expect(_announced(tester), isEmpty);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.image == true,
+        ),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an illustration with an empty label stops a '
+        'debug build', (tester) async {
+      expect(
+        () => StratumIllustration(
+          StratumIllustrationName.success,
+          semanticLabel: [''].single,
+        ),
+        throwsAssertionNaming('StratumIllustration.semanticLabel'),
+      );
+    });
 
     testWidgets('screen reader: a labeled illustration whose art is not '
-        'parsed yet is skipped, then reads once it draws', (tester) async {
+        'parsed yet exposes the image node, before and after it draws', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await _prepare(tester);
       await tester.pumpWidget(
@@ -267,11 +301,32 @@ void main() {
         ),
       );
 
-      expect(_announced(tester), isEmpty);
+      expect(IllustrationArtCache.art(_art, _contrastRoles), isNull);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(label: _label, isImage: true),
+      );
+      expect(_announced(tester), hasLength(1));
 
       await _settle(tester, _art, _contrastRoles);
 
       expect(_announced(tester), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a decorative illustration whose art is not '
+        'parsed yet adds no node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _prepare(tester);
+      await tester.pumpWidget(
+        _host(illustration(), contrast: StratumHighContrastMode.on),
+      );
+
+      expect(_announced(tester), isEmpty);
+
+      await _settle(tester, _art, _contrastRoles);
+
+      expect(_announced(tester), isEmpty);
       handle.dispose();
     });
 
@@ -331,7 +386,7 @@ void main() {
     const missing = StratumIllustrationName('empty-cart');
 
     testWidgets('a missing name reports a debug error naming the key and '
-        'paints an excluded blank box sized by width and height', (
+        'paints a blank box sized by width and height that reads the label', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -353,6 +408,24 @@ void main() {
         const Size(120, 80),
       );
       expect(_artPaint, findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(label: _label, isImage: true),
+      );
+      expect(_announced(tester), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('a decorative illustration with a missing name adds no node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _reporting(
+        () => tester.pumpWidget(
+          _host(illustration(name: missing, width: 120, height: 80)),
+        ),
+      );
+
       expect(_announced(tester), isEmpty);
       handle.dispose();
     });
@@ -425,7 +498,11 @@ void main() {
         const Size(120, 80),
       );
       expect(_artPaint, findsNothing);
-      expect(_announced(tester), isEmpty);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(label: _label, isImage: true),
+      );
+      expect(_announced(tester), hasLength(1));
       handle.dispose();
     });
   });

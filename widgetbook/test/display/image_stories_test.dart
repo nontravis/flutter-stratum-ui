@@ -60,6 +60,7 @@ void main() {
         'ratio',
         'portrait',
         'label',
+        'showLabel',
         'showIcon',
         'placeholder',
         'loadingLook',

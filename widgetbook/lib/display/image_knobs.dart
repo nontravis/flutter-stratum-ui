@@ -20,6 +20,7 @@ class ImageKnobs {
     this.ratio = StratumMediaRatio.square,
     this.portrait = false,
     required this.label,
+    this.showLabel = true,
     this.showIcon = true,
     this.placeholder = SlotPreset.none,
     this.loadingLook = StratumMediaLoadingLook.spinner,
@@ -37,6 +38,7 @@ class ImageKnobs {
   final StratumMediaRatio ratio;
   final bool portrait;
   final Preset<String> label;
+  final bool showLabel;
   final bool showIcon;
   final SlotPreset placeholder;
   final StratumMediaLoadingLook loadingLook;

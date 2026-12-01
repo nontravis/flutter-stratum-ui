@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _big = 240.0;
@@ -33,6 +34,12 @@ Widget _pageHost(Widget child, StratumThemeData theme) => themedHost(
     ),
   ),
   theme: theme,
+);
+
+Widget _localized(Widget child, Locale locale) => Localizations(
+  locale: locale,
+  delegates: const [DefaultWidgetsLocalizations.delegate],
+  child: child,
 );
 
 Widget _row(Widget art) => Row(
@@ -282,15 +289,71 @@ void main() {
       }
     });
 
-    testWidgets('an artwork with an empty label is silent', (tester) async {
+    test('an empty text prop asserts in debug builds', () {
+      expect(
+        () =>
+            StratumArtworkImage(StratumCircleFlags.thailand, semanticLabel: ''),
+        throwsAssertionNaming('StratumArtworkImage.semanticLabel'),
+      );
+    });
+
+    for (final (locale, name) in [
+      (const Locale('en'), 'Thailand'),
+      (const Locale('th'), 'ไทย'),
+    ]) {
+      testWidgets('an unlabeled artwork reads its built-in name in '
+          '${locale.languageCode}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _localized(
+            themedHost(const StratumArtworkImage(StratumCircleFlags.thailand)),
+            locale,
+          ),
+        );
+
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(name)),
+          matchesSemantics(label: name, isImage: true),
+        );
+        handle.dispose();
+      });
+    }
+
+    testWidgets('an unlabeled artwork re-reads its name when the locale '
+        'switches from en to th', (tester) async {
+      final handle = tester.ensureSemantics();
+      final art = themedHost(
+        const StratumArtworkImage(StratumCircleFlags.thailand),
+      );
+      await tester.pumpWidget(_localized(art, const Locale('en')));
+      expect(_labels(tester), ['Thailand']);
+
+      await tester.pumpWidget(_localized(art, const Locale('th')));
+      await tester.pump();
+
+      expect(_labels(tester), ['ไทย']);
+      handle.dispose();
+    });
+
+    testWidgets('an unlabeled artwork with no Localizations ancestor reads its '
+        'name in the platform locale', (tester) async {
+      final handle = tester.ensureSemantics();
+      tester.platformDispatcher.localeTestValue = const Locale('th');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      await tester.pumpWidget(
+        themedHost(const StratumArtworkImage(StratumCircleFlags.thailand)),
+      );
+
+      expect(_labels(tester), ['ไทย']);
+      handle.dispose();
+    });
+
+    testWidgets('a decorative artwork adds no node', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
           _row(
-            const StratumArtworkImage(
-              StratumCircleFlags.thailand,
-              semanticLabel: '',
-            ),
+            const StratumArtworkImage.decorative(StratumCircleFlags.thailand),
           ),
         ),
       );
@@ -320,22 +383,23 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('an unlabeled artwork in a picker row adds no label', (
-      tester,
-    ) async {
+    testWidgets('a caller label replaces the built-in name', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
-          _row(const StratumArtworkImage(StratumCircleFlags.thailand)),
+          const StratumArtworkImage(
+            StratumCircleFlags.thailand,
+            semanticLabel: 'Pay with',
+          ),
         ),
       );
 
-      expect(_labels(tester), ['Thailand']);
+      expect(_labels(tester), ['Pay with']);
       handle.dispose();
     });
 
     testWidgets(
-      'screen reader: a labeled artwork is an image, an unlabeled one silent',
+      'screen reader: a labeled artwork is an image, a decorative one silent',
       (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
@@ -353,7 +417,9 @@ void main() {
         );
 
         await tester.pumpWidget(
-          themedHost(const StratumArtworkImage(StratumBankLogos.kbank)),
+          themedHost(
+            const StratumArtworkImage.decorative(StratumBankLogos.kbank),
+          ),
         );
 
         expect(_labels(tester), isEmpty);

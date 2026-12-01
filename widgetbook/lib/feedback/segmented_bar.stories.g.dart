@@ -34,7 +34,8 @@ in the fill color and the rest in the track color. A segment changes
 color over the theme's motion on `Curves.easeInOutSine`, at once while
 `context.reducesMotion` is true. Sends a screen reader one announcement
 when it shows, the [label] or else the built-in loading label, and none
-for a change of [completedCount].
+for a change of [completedCount]. The label shows on screen only when
+[showLabel] is true.
 
 A [feedbackState] of positive or negative shows a check or warning glyph
 under the bar, with [successMessage] or [errorMessage] beside the glyph.
@@ -105,6 +106,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     Arg<int>? segmentCount,
     Arg<int?>? completedCount,
     Arg<String?>? label,
+    Arg<bool>? showLabel,
     Arg<String?>? helperText,
     Arg<String?>? errorMessage,
     Arg<String?>? successMessage,
@@ -138,6 +140,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          label,
          NullableStringArg('Setting up'),
        )!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText,
@@ -181,6 +184,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     int segmentCount = 6,
     int? completedCount = 2,
     String? label = 'Setting up',
+    bool showLabel = false,
     String? helperText = null,
     String? errorMessage = 'Setup failed',
     String? successMessage = 'Setup complete',
@@ -214,6 +218,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          label == null ? null : Arg.fixed(label),
          null,
        ),
+       this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText == null ? null : Arg.fixed(helperText),
@@ -261,6 +266,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   final Arg<String?>? labelArg;
 
+  final Arg<bool> showLabelArg;
+
   final Arg<String?>? helperTextArg;
 
   final Arg<String?>? errorMessageArg;
@@ -287,6 +294,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   String? get label => labelArg?.value;
 
+  bool get showLabel => showLabelArg.value;
+
   String? get helperText => helperTextArg?.value;
 
   String? get errorMessage => errorMessageArg?.value;
@@ -311,6 +320,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     segmentCountArg,
     completedCountArg,
     labelArg,
+    showLabelArg,
     helperTextArg,
     errorMessageArg,
     successMessageArg,

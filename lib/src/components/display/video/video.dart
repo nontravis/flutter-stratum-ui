@@ -53,10 +53,29 @@ class StratumVideo extends StratumStatelessWidget {
     this.child,
     this.customStyle,
     super.themeMode,
-  });
+  }) : assert(
+         semanticLabel != '',
+         'StratumVideo.semanticLabel must not be empty; name what the clip '
+         'shows.',
+       ),
+       assert(
+         label != '',
+         'StratumVideo.label must not be empty; pass null for the built-in '
+         'unavailable text.',
+       ),
+       assert(
+         kindLabel != '',
+         'StratumVideo.kindLabel must not be empty; pass null for the '
+         'built-in kind word.',
+       ),
+       assert(
+         removeLabel != '',
+         'StratumVideo.removeLabel must not be empty; pass null for the '
+         'built-in remove label.',
+       );
 
   /// What the clip shows, in words, read by a screen reader as the video's
-  /// name after the kind word; empty reads the kind word alone.
+  /// name after the kind word; an empty text stops a debug build.
   final String semanticLabel;
 
   /// The clip's poster; null shows the placeholder.
@@ -76,10 +95,12 @@ class StratumVideo extends StratumStatelessWidget {
   final bool showIcon;
 
   /// The text under the icon once the poster fails; null reads the built-in
-  /// string. No text shows while the clip has no poster.
+  /// string, and an empty text stops a debug build. No text shows while the
+  /// clip has no poster.
   final String? label;
 
-  /// The word read before the name; null or empty reads the built-in word.
+  /// The word read before the name; null reads the built-in word. An empty
+  /// text stops a debug build.
   final String? kindLabel;
 
   /// What shows while the poster loads.
@@ -88,7 +109,8 @@ class StratumVideo extends StratumStatelessWidget {
   /// Runs when the close button is pressed; null shows no close button.
   final VoidCallback? onRemove;
 
-  /// The close button's name; null or empty reads the built-in label.
+  /// The close button's name; null reads the built-in label. An empty text
+  /// stops a debug build.
   final String? removeLabel;
 
   /// Draws over the poster and its preview, under the spinner and the close
@@ -107,11 +129,9 @@ class StratumVideo extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final failedText = label == null || label!.isEmpty
-        ? builtInLabelsOf(context).videoUnavailableLabel
-        : label;
+    final failedText = label ?? builtInLabelsOf(context).videoUnavailableLabel;
     final kind = _kindWord(context);
-    final name = semanticLabel.isEmpty ? kind : '$kind, $semanticLabel';
+    final name = '$kind, $semanticLabel';
     return Semantics(
       container: true,
       image: child == null,
@@ -140,18 +160,13 @@ class StratumVideo extends StratumStatelessWidget {
       onRemove: remove,
       customStyle: customStyle?.closeButton,
       themeMode: themeMode,
-      label: switch (removeLabel) {
-        final name? when name.isNotEmpty => name,
-        _ => builtInLabelsOf(context).removeVideoLabel,
-      },
+      label: removeLabel ?? builtInLabelsOf(context).removeVideoLabel,
     ),
     null => null,
   };
 
   String _kindWord(BuildContext context) =>
-      kindLabel == null || kindLabel!.isEmpty
-      ? builtInLabelsOf(context).videoKindLabel
-      : kindLabel!;
+      kindLabel ?? builtInLabelsOf(context).videoKindLabel;
 
   Widget _look(String? text) => MediaPlaceholder(
     icon: StratumIcons.filmStripFill,

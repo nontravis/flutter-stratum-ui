@@ -40,7 +40,8 @@ theme's `component.indeterminate-progress-bar.cycle`, and holds a still
 band across the middle of the track while `context.reducesMotion` is
 true or that cycle is zero, which moves on again when motion returns.
 Sends a screen reader one announcement when it shows, the [label] or else
-the built-in loading label.
+the built-in loading label. The label shows on screen only when
+[showLabel] is true.
 
 A [feedbackState] of positive or negative fills the whole bar in its Figma
 color and shows a check or warning glyph under it, with [successMessage] or
@@ -115,6 +116,7 @@ class IndeterminateProgressBarKnobsArgs
     Arg<WidgetSize?>? size,
     Arg<ThemeMode?>? themeMode,
     Arg<String?>? label,
+    Arg<bool>? showLabel,
     Arg<String?>? helperText,
     Arg<String?>? errorMessage,
     Arg<String?>? successMessage,
@@ -138,6 +140,7 @@ class IndeterminateProgressBarKnobsArgs
          label,
          NullableStringArg('Scanning files'),
        )!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText,
@@ -179,6 +182,7 @@ class IndeterminateProgressBarKnobsArgs
     WidgetSize? size = null,
     ThemeMode? themeMode = null,
     String? label = 'Scanning files',
+    bool showLabel = false,
     String? helperText = null,
     String? errorMessage = 'Scan failed',
     String? successMessage = 'Scan complete',
@@ -202,6 +206,7 @@ class IndeterminateProgressBarKnobsArgs
          label == null ? null : Arg.fixed(label),
          null,
        ),
+       this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText == null ? null : Arg.fixed(helperText),
@@ -241,6 +246,8 @@ class IndeterminateProgressBarKnobsArgs
 
   final Arg<String?>? labelArg;
 
+  final Arg<bool> showLabelArg;
+
   final Arg<String?>? helperTextArg;
 
   final Arg<String?>? errorMessageArg;
@@ -263,6 +270,8 @@ class IndeterminateProgressBarKnobsArgs
 
   String? get label => labelArg?.value;
 
+  bool get showLabel => showLabelArg.value;
+
   String? get helperText => helperTextArg?.value;
 
   String? get errorMessage => errorMessageArg?.value;
@@ -284,6 +293,7 @@ class IndeterminateProgressBarKnobsArgs
     sizeArg,
     themeModeArg,
     labelArg,
+    showLabelArg,
     helperTextArg,
     errorMessageArg,
     successMessageArg,

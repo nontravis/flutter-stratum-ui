@@ -90,7 +90,7 @@ is the app's to reveal; a key from that node is still brought back first. Tab am
 reading order on every platform: an app's `FocusTraversalOrder` on the items does not reorder them, even under its own
 `OrderedTraversalPolicy` around the view; only a `FocusTraversalGroup` inside an item keeps its own order.
 Pass `semanticsLabel` to a focusable view: its Tab stop has no other accessible name for a screen reader to read
-(WCAG 4.1.2).
+(WCAG 4.1.2); null leaves it unnamed, and an empty text asserts in debug builds on every scroll layout.
 `ScrollFocus` is the scrolling area's focus host: `componentPartDefaults: (theme) => {ScrollFocus:
 ScrollFocusStyle(focus: StratumFocusBorderStyle(...))}` restyles every scrolling area's ring, and each scroll
 view's `scrollFocusStyle` one area's; the window check counts a second ring's width.
@@ -176,8 +176,8 @@ beside `style`, which draws the box.
   past either end is still handled, so it never reaches the browser (Chrome's Alt+Left/Alt+Right Back/Forward).
   A screen reader hears each move by key, screen-reader action, or drop, and each reorder key past an end, in English or
   Thai; a held key speaks once, where the item ends, when it is let go. `moveAnnouncement`, `atStartAnnouncement`, and
-  `atEndAnnouncement` replace the texts, and an empty one stays silent. A screen-reader move treats its item as focused
-  while focus stays put, moving no focus.
+  `atEndAnnouncement` replace the texts; an empty one, or an empty `moveAnnouncement` result, asserts in debug
+  builds. A screen-reader move treats its item as focused while focus stays put, moving no focus.
   A tappable row: a root tap surface that holds the whole item, `ContainerLayout(interaction: Interaction(onTap: ...))`
   or a `StratumInkWell`, with only `Padding`, `KeyedSubtree`, or a `Dismissible` at rest between the item and it, adds
   no node of its own: a screen reader reads the row's label, button role, enabled or dimmed state, tap, and move actions
@@ -417,9 +417,10 @@ beside `style`, which draws the box.
   completes with the value `Navigator.pop(c, value)` closes it with, or null when the user dismisses it by Esc, a tap
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
-  and a tap on it closes the modal. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label.
-  Focus moves in, Tab stays inside, and focus returns to the opener on close. It enters over the theme's `normal`
-  level and fades with no slide under reduced motion. It opens on the root navigator, so it also covers a tab bar
+  and a tap on it closes the modal. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label;
+  an empty one asserts in debug builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
+  focus returns to the opener on close. It enters over the theme's `normal` level and fades with no slide under
+  reduced motion. It opens on the root navigator, so it also covers a tab bar
   outside a nested navigator; `useRootNavigator: false` keeps it in the nearest one. After every drag a sheet
   settles on its nearest resting height, hidden, half, or full, over the `fast` level (at once under reduced
   motion); settling hidden closes it with null, unless a `PopScope` keeps it open, which brings it back to full
@@ -467,7 +468,8 @@ beside `style`, which draws the box.
   move stays within both panes' `min` and `max`. Each divider is a Tab stop with the focus ring; `customStyle:
   SplitLayoutStyle(focus: StratumFocusBorderStyle(...))` restyles that ring for one split, over
   `componentPartDefaults: (theme) => {SplitLayout: SplitLayoutStyle(focus: ...)}` for every split. Each divider reads
-  as a slider valued by the start pane's percent; `dividerLabel:` replaces the built-in "Resize panes" label.
+  as a slider valued by the start pane's percent; `dividerLabel:` replaces the built-in "Resize panes" label,
+  and an empty one asserts in debug builds.
 - **Divider look** — nothing paints by default and the divider takes no space, so the panes stay flush; its hit area
   is the platform's minimum target size centered on the seam, with a resize cursor on hover; a tap, a scroll, or a
   drag across the axis that starts there still reaches the pane content under it. Paint one with
@@ -518,8 +520,8 @@ beside `style`, which draws the box.
   and closes it by the scrim, Esc, back, or a drag. `leftSide: PageSide(type: PageDrawerType.back, pageScale: 0.9,
   maxWidth: 320)` picks the type (`front`, `back`, `slide`, `permanent`, or `page`; default `slide` on iOS, `front`
   elsewhere), the width bounds (80% of the `PageLayout`'s own box, up to 360 by default, never wider than that box), an
-  optional page scale, and `semanticsLabel:`. A `page` drawer opens as a new page that sits outside the `PageLayout`, so
-  close it with `Navigator.pop`, never `PageLayout.of`. A drawer open when `inlinePanes` flips to true closes
+  optional page scale, and `semanticsLabel:` (an empty one asserts in debug builds). A `page` drawer opens as a new
+  page that sits outside the `PageLayout`, so close it with `Navigator.pop`, never `PageLayout.of`. A drawer open when `inlinePanes` flips to true closes
   (`onDrawerChanged` hears null after that frame) and the side shows inline.
 - **Side panes** — where `inlinePanes` resolves true, `left` and `right` sit beside the center column as `SplitLayout` panes the EndUser
   resizes by drag, arrow keys, Home, and End, within the side's `minWidth` and `maxWidth`; on either divider End widens

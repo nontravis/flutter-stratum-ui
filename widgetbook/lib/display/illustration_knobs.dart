@@ -11,20 +11,44 @@ abstract final class IllustrationPlaceholders {
   static const pair = StratumIllustrationName('pair');
 
   static const all = [flat, multiColor, pair];
+
+  /// What each placeholder shows, in both toolbar languages: the label the
+  /// Playground gives it by default.
+  static final words = <StratumIllustrationName, SampleText>{
+    flat: SampleText(th: 'ภาพประกอบแบบเรียบ', en: 'Flat illustration'),
+    multiColor: SampleText(
+      th: 'ภาพประกอบหลายสี',
+      en: 'Multi-color illustration',
+    ),
+    pair: SampleText(
+      th: 'ภาพประกอบคู่สว่างและมืด',
+      en: 'Light and dark illustration',
+    ),
+  };
 }
 
 /// One field per `StratumIllustration` constructor param, the `argsType` of
-/// its stories.
+/// its stories, and the `decorative` switch of its other constructor.
 class IllustrationKnobs {
   const IllustrationKnobs({
     required this.name,
     required this.width,
     required this.semanticLabel,
+    this.decorative = false,
   });
 
   final RequiredPreset<StratumIllustrationName> name;
   final Preset<double> width;
-  final Preset<String> semanticLabel;
+
+  /// Builds the label from the shown name, since a preset reads only the
+  /// context and cannot see the name knob; has no effect while `decorative`
+  /// is on.
+  final RequiredPreset<String Function(StratumIllustrationName name)>
+  semanticLabel;
+
+  /// Builds the decorative form, which adds no screen reader node and takes
+  /// no label.
+  final bool decorative;
 }
 
 /// One preset per placeholder, named by its key.
@@ -48,8 +72,17 @@ const illustrationLabel = SampleText(
   en: 'Sample illustration',
 );
 
-/// `None`, which leaves the art silent, then a sample label.
-final illustrationLabelPresets = <Preset<String>>[
-  const Preset.none(),
-  Preset('Label', (context) => illustrationLabel.of(context)),
-];
+/// The label of the shown art in words, then one sample label for any art.
+final illustrationLabelPresets =
+    <RequiredPreset<String Function(StratumIllustrationName name)>>[
+      RequiredPreset(
+        'Name in words',
+        (context) =>
+            (name) => IllustrationPlaceholders.words[name]!.of(context),
+      ),
+      RequiredPreset(
+        'Sample label',
+        (context) =>
+            (_) => illustrationLabel.of(context),
+      ),
+    ];

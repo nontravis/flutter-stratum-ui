@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/spinner/pie_fill_pain
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
@@ -392,10 +393,67 @@ void main() {
       expect(tester.getSize(_arc), const Size(40, 40));
     });
 
-    testWidgets('shows the arc alone when it has no label', (tester) async {
-      await tester.pumpWidget(_defaultThemeHost(_widget()));
+    testWidgets('shows the arc alone by default, its label still read', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _defaultThemeHost(const StratumSpinner(label: _label)),
+      );
       expect(find.byType(Text), findsNothing);
       expect(_arc, findsOneWidget);
+      expect(_spinnerNode(tester, _label).getSemanticsData().label, _label);
+      handle.dispose();
+    });
+
+    testWidgets('shows the built-in loading label when showLabel is true, in '
+        'English and Thai', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (locale, text) in [
+        (const Locale('en'), 'Loading'),
+        (const Locale('th'), 'กำลังโหลด'),
+      ]) {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            const StratumSpinner(showLabel: true),
+            locale: locale,
+          ),
+        );
+        expect(find.text(text), findsOneWidget);
+        expect(_spinnerNode(tester, text).getSemanticsData().label, text);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('shows the built-in Thai label at twice the text size with no '
+        'layout exception', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _defaultThemeHost(
+            const StratumSpinner(size: WidgetSize.tiny, showLabel: true),
+            locale: const Locale('th'),
+            width: 60,
+          ),
+        ),
+      );
+      expect(find.text('กำลังโหลด'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reads the built-in loading label while hidden with no label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _defaultThemeHost(const StratumSpinner(), locale: const Locale('en')),
+      );
+      expect(find.byType(Text), findsNothing);
+      expect(
+        _spinnerNode(tester, 'Loading').getSemanticsData().label,
+        'Loading',
+      );
+      handle.dispose();
     });
 
     testWidgets('hides the label on screen when showLabel is false', (
@@ -896,22 +954,19 @@ void main() {
       );
     });
 
-    testWidgets('reads and announces the built-in label for an empty label', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final announced = _announceRecorder(tester);
-      await tester.pumpWidget(
-        _defaultThemeHost(_widget(label: ''), locale: const Locale('en')),
-      );
-      await tester.pump();
-      expect(find.byType(Text), findsNothing);
+    test('an empty text prop asserts in debug builds', () {
       expect(
-        _spinnerNode(tester, 'Loading').getSemanticsData().label,
-        'Loading',
+        () => StratumSpinner(label: ''),
+        throwsAssertionNaming('StratumSpinner.label'),
       );
-      expect(announced, ['Loading']);
-      handle.dispose();
+      expect(
+        () => StratumSpinner(successMessage: ''),
+        throwsAssertionNaming('StratumSpinner.successMessage'),
+      );
+      expect(
+        () => StratumSpinner(errorMessage: ''),
+        throwsAssertionNaming('StratumSpinner.errorMessage'),
+      );
     });
 
     testWidgets('announces nothing while its subtree is offstage', (
@@ -1654,27 +1709,6 @@ void main() {
         await tester.pump();
         expect(announced.skip(1), [done, failed]);
       }
-    });
-
-    testWidgets('announces the built-in label for an empty message', (
-      tester,
-    ) async {
-      final announced = _announceRecorder(tester);
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(successMessage: ''),
-          locale: const Locale('en'),
-        ),
-      );
-      await tester.pump();
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(successMessage: '', feedbackState: success),
-          locale: const Locale('en'),
-        ),
-      );
-      await tester.pump();
-      expect(announced, ['Loading', 'Done']);
     });
 
     testWidgets('announces three outcome changes in a row once each', (

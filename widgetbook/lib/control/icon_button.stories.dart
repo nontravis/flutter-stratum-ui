@@ -78,12 +78,18 @@ const _iconButtonSizes = [
   WidgetSize.extraHuge,
 ];
 
+const _savingLabel = SampleText(th: 'กำลังบันทึก', en: 'Saving');
 const _deleteLabel = SampleText(th: 'ลบความคิดเห็น', en: 'Delete comment');
 const _likeLabel = SampleText(th: 'ถูกใจ', en: 'Like');
 const _shareLabel = SampleText(th: 'แชร์', en: 'Share');
 const _editLabel = SampleText(th: 'แก้ไข', en: 'Edit');
 const _copyLabel = SampleText(th: 'คัดลอก', en: 'Copy');
 const _saveLabel = SampleText(th: 'บันทึกไว้อ่านทีหลัง', en: 'Save for later');
+final _loadingLabels = <Preset<String>>[
+  const Preset.none(),
+  Preset('Saving', (context) => _savingLabel.of(context)),
+];
+
 const _lessLabel = SampleText(th: 'ลดจำนวน', en: 'Decrease quantity');
 const _moreLabel = SampleText(th: 'เพิ่มจำนวน', en: 'Increase quantity');
 const _removeLabel = SampleText(th: 'เอาออกจากตะกร้า', en: 'Remove from cart');
@@ -134,6 +140,7 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
       FullWidgetState.pressed,
     ],
   ),
+  loadingLabel: presetKnob('loadingLabel', _loadingLabels),
   progress: NullableDoubleArg(
     null,
     name: 'progress',
@@ -145,6 +152,7 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 IconButtonKnobsArgs _fixedKnobs() => IconButtonKnobsArgs.fixed(
   icon: _icons.first,
+  loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
 );
 
@@ -278,6 +286,7 @@ final $Playground = _Story(
     state: args.state,
     disabled: args.disabled,
     loading: args.loading,
+    loadingLabel: args.loadingLabel.build(context),
     themeMode: args.themeMode,
     progress: args.progress,
     onPressed: reportCallback(context, 'onPressed'),

@@ -158,7 +158,11 @@ class SplitLayout extends StatefulWidget {
     this.customStyle,
     this.setting,
     @internal this.endPrimary = false,
-  });
+  }) : assert(
+         dividerLabel != '',
+         'SplitLayout.dividerLabel must not be empty; pass null for the '
+         'built-in divider label.',
+       );
 
   /// The panes from the start side; a null pane does not show.
   final List<SplitPane?> panes;
@@ -173,7 +177,8 @@ class SplitLayout extends StatefulWidget {
   final SplitLayoutController? controller;
 
   /// The screen-reader label of every divider; null reads Stratum's
-  /// built-in divider label in the locale's language.
+  /// built-in divider label in the locale's language. An empty label
+  /// asserts in debug builds.
   final String? dividerLabel;
 
   /// Paints each divider over its seam; null paints nothing.

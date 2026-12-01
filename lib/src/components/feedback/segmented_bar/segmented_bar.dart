@@ -19,7 +19,8 @@ const int _figmaSegmentCount = 6;
 /// color over the theme's motion on `Curves.easeInOutSine`, at once while
 /// `context.reducesMotion` is true. Sends a screen reader one announcement
 /// when it shows, the [label] or else the built-in loading label, and none
-/// for a change of [completedCount].
+/// for a change of [completedCount]. The label shows on screen only when
+/// [showLabel] is true.
 ///
 /// A [feedbackState] of positive or negative shows a check or warning glyph
 /// under the bar, with [successMessage] or [errorMessage] beside the glyph.
@@ -65,6 +66,7 @@ class StratumSegmentedBar extends StratumStatefulWidget {
     this.segmentCount = _figmaSegmentCount,
     this.completedCount,
     this.label,
+    this.showLabel = false,
     this.helperText,
     this.errorMessage,
     this.successMessage,
@@ -78,6 +80,26 @@ class StratumSegmentedBar extends StratumStatefulWidget {
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
          'feedbackState supports only negative and positive.',
+       ),
+       assert(
+         label != '',
+         'StratumSegmentedBar.label must not be empty; pass null for the '
+         'built-in loading label.',
+       ),
+       assert(
+         helperText != '',
+         'StratumSegmentedBar.helperText must not be empty; pass null for no '
+         'helper text.',
+       ),
+       assert(
+         errorMessage != '',
+         'StratumSegmentedBar.errorMessage must not be empty; pass null for '
+         'the built-in failed label.',
+       ),
+       assert(
+         successMessage != '',
+         'StratumSegmentedBar.successMessage must not be empty; pass null for '
+         'the built-in done label.',
        );
 
   /// How many segments the bar draws, at least 1; the bar's width must hold
@@ -89,29 +111,36 @@ class StratumSegmentedBar extends StratumStatefulWidget {
   /// [segmentCount]; null fills none.
   final int? completedCount;
 
-  /// The text above the bar, and what a screen reader reads and hears when
-  /// the bar shows; null or empty reads the built-in loading label and shows
-  /// no text.
+  /// The text above the bar when [showLabel] is true, and what a screen reader
+  /// reads and hears when the bar shows; null stands for the built-in loading
+  /// label. Must not be empty: a debug build asserts.
   final String? label;
 
-  /// The text under the bar; null or empty shows none.
+  /// True shows the label text above the bar; false, the default, hides it on
+  /// screen only, and a screen reader reads the label either way.
+  final bool showLabel;
+
+  /// The text under the bar; null shows none. Must not be empty: a debug build
+  /// asserts.
   final String? helperText;
 
-  /// What shows under the bar while [feedbackState] is negative, and what a
-  /// screen reader hears when it turns to error; null or empty shows no text
-  /// and hears the built-in failed label.
+  /// What shows under the bar while [feedbackState] is negative and
+  /// [showErrorText] is true, and what a screen reader hears when it turns to
+  /// error; null stands for the built-in failed label. Must not be empty: a
+  /// debug build asserts.
   final String? errorMessage;
 
-  /// What shows under the bar while [feedbackState] is positive, and what a
-  /// screen reader hears when it turns to success; null or empty shows no text
-  /// and hears the built-in done label.
+  /// What shows under the bar while [feedbackState] is positive and
+  /// [showSuccessText] is true, and what a screen reader hears when it turns to
+  /// success; null stands for the built-in done label. Must not be empty: a
+  /// debug build asserts.
   final String? successMessage;
 
-  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// False hides the error text on screen; the warning glyph stays and a
   /// screen reader still hears it.
   final bool showErrorText;
 
-  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// False hides the success text on screen; the check glyph stays and a
   /// screen reader still hears it.
   final bool showSuccessText;
 
@@ -122,7 +151,8 @@ class StratumSegmentedBar extends StratumStatefulWidget {
   /// of the total, in place of the built-in "2 of 6" in English or Thai.
   ///
   /// The counts change as the work goes on, so the caller gets both numbers
-  /// and keeps its own word order.
+  /// and keeps its own word order. The bar calls it only while no outcome
+  /// shows; an empty result then stops a debug build when the bar builds.
   final String Function(int completed, int total)? progressCountLabel;
 
   @override
@@ -149,10 +179,19 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
     );
   }
 
-  String _countText() =>
-      widget.progressCountLabel?.call(_completed, widget.segmentCount) ??
-      builtInLabelsOf(context)
-          .progressCountLabel(_completed, widget.segmentCount);
+  String _countText() {
+    final custom = widget.progressCountLabel?.call(
+      _completed,
+      widget.segmentCount,
+    );
+    assert(
+      custom != '',
+      'StratumSegmentedBar.progressCountLabel must not return an empty text.',
+    );
+    return custom ??
+        builtInLabelsOf(context)
+            .progressCountLabel(_completed, widget.segmentCount);
+  }
 
   Widget _bar(StratumTheme theme) {
     final size = widget.resolveDefaultSize(context);
@@ -191,6 +230,7 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,
+      showLabel: widget.showLabel,
       helperText: widget.helperText,
       errorMessage: widget.errorMessage,
       successMessage: widget.successMessage,

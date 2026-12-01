@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 void main() {
@@ -9,6 +10,15 @@ void main() {
       await tester.pumpWidget(themedHost(const StratumSlot()));
 
       expect(find.text('❖ Slot'), findsOneWidget);
+    });
+
+    test('an empty name asserts in debug builds', () {
+      var name = 'Avatar';
+      name = '';
+      expect(
+        () => StratumSlot(name: name),
+        throwsAssertionNaming('StratumSlot.name'),
+      );
     });
 
     testWidgets('draws a 1 px 4-on 2-off dash inside its box, outer corner 6', (

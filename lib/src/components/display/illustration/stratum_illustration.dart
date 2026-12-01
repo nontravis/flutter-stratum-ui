@@ -7,16 +7,33 @@ import 'package:flutter_stratum_ui/src/themes/theme_asset_bundle.dart';
 ///
 /// With no size the art draws at its own size, shrunk to fit; one of [width]
 /// and [height] sets that side and the other follows the art's ratio; both fit
-/// the art inside that box. Missing art draws an empty box that screen readers
-/// skip, and a debug build reports the key.
+/// the art inside that box. Missing art draws an empty box that reads like the
+/// art, and a debug build reports the key.
+///
+/// ## Accessibility
+///
+/// - Reads [semanticLabel] as one image node, in every look: the art, the empty
+///   box of missing or failed art, and the art not yet parsed; an empty label
+///   stops a debug build
+/// - Adds no node for [StratumIllustration.decorative]; use it only beside text
+///   that says what the art shows
 class StratumIllustration extends StatefulWidget {
   const new(
     this.name, {
     super.key,
     this.width,
     this.height,
-    this.semanticLabel,
-  });
+    required String this.semanticLabel,
+  }) : assert(
+         semanticLabel != '',
+         'StratumIllustration.semanticLabel must not be empty; use '
+         'StratumIllustration.decorative for art screen readers skip.',
+       );
+
+  /// Places art that adds nothing a screen reader needs, such as art beside
+  /// text that already says what it shows; screen readers skip it.
+  const new decorative(this.name, {super.key, this.width, this.height})
+    : semanticLabel = null;
 
   /// The illustration to draw: a standard name or a project's own.
   final StratumIllustrationName name;
@@ -29,8 +46,8 @@ class StratumIllustration extends StatefulWidget {
   /// own height.
   final double? height;
 
-  /// The text a screen reader reads with the art as an image; null leaves the
-  /// art silent.
+  /// The text a screen reader reads with the art as an image; null only for a
+  /// [StratumIllustration.decorative] one, which adds no node.
   final String? semanticLabel;
 
   @override
@@ -63,32 +80,36 @@ class _StratumIllustrationState extends State<StratumIllustration> {
     final size = _sizeOf(ref.key);
     if (size == null) return _emptyBox();
     final art = IllustrationArtCache.art(ref.key, ref.roles);
-    final painted = ContainerLayout(
-      style: WidgetStyle(width: widget.width, height: widget.height),
-      fit: BoxFit.contain,
-      child: SizedBox.fromSize(
-        size: size,
-        child: CustomPaint(
-          painter: _ArtPainter(ref, art?.picture, _handleMissingArt),
+    return _read(
+      ContainerLayout(
+        style: WidgetStyle(width: widget.width, height: widget.height),
+        fit: BoxFit.contain,
+        child: SizedBox.fromSize(
+          size: size,
+          child: CustomPaint(
+            painter: _ArtPainter(ref, art?.picture, _handleMissingArt),
+          ),
         ),
       ),
     );
+  }
+
+  /// The empty box of the requested size, read like the art.
+  Widget _emptyBox() =>
+      _read(SizedBox(width: widget.width, height: widget.height));
+
+  /// [box] as one image node of the label, or skipped by screen readers for a
+  /// decorative illustration.
+  Widget _read(Widget box) {
     final label = widget.semanticLabel;
-    if (label == null || label.isEmpty || art == null) {
-      return ExcludeSemantics(child: painted);
-    }
+    if (label == null) return ExcludeSemantics(child: box);
     return Semantics(
       image: true,
       label: label,
       excludeSemantics: true,
-      child: painted,
+      child: box,
     );
   }
-
-  /// The empty box of the requested size, skipped by screen readers.
-  Widget _emptyBox() => ExcludeSemantics(
-    child: SizedBox(width: widget.width, height: widget.height),
-  );
 
   /// Reports why [ref] has no art, once per cause.
   void _reportMissing(StratumThemeData data, IllustrationArtEntry? ref) {

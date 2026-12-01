@@ -13,7 +13,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// band across the middle of the track while `context.reducesMotion` is
 /// true or that cycle is zero, which moves on again when motion returns.
 /// Sends a screen reader one announcement when it shows, the [label] or else
-/// the built-in loading label.
+/// the built-in loading label. The label shows on screen only when
+/// [showLabel] is true.
 ///
 /// A [feedbackState] of positive or negative fills the whole bar in its Figma
 /// color and shows a check or warning glyph under it, with [successMessage] or
@@ -52,6 +53,7 @@ class StratumIndeterminateProgressBar extends StratumStatefulWidget {
     super.size,
     super.themeMode,
     this.label,
+    this.showLabel = false,
     this.helperText,
     this.errorMessage,
     this.successMessage,
@@ -63,31 +65,58 @@ class StratumIndeterminateProgressBar extends StratumStatefulWidget {
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
          'feedbackState supports only negative and positive.',
+       ),
+       assert(
+         label != '',
+         'StratumIndeterminateProgressBar.label must not be empty; pass null '
+         'for the built-in loading label.',
+       ),
+       assert(
+         helperText != '',
+         'StratumIndeterminateProgressBar.helperText must not be empty; pass '
+         'null for no helper text.',
+       ),
+       assert(
+         errorMessage != '',
+         'StratumIndeterminateProgressBar.errorMessage must not be empty; pass '
+         'null for the built-in failed label.',
+       ),
+       assert(
+         successMessage != '',
+         'StratumIndeterminateProgressBar.successMessage must not be empty; '
+         'pass null for the built-in done label.',
        );
 
-  /// The text above the bar, and what a screen reader reads and hears when
-  /// the bar shows; null or empty reads the built-in loading label and shows
-  /// no text.
+  /// The text above the bar when [showLabel] is true, and what a screen reader
+  /// reads and hears when the bar shows; null stands for the built-in loading
+  /// label. Must not be empty: a debug build asserts.
   final String? label;
 
-  /// The text under the bar; null or empty shows none.
+  /// True shows the label text above the bar; false, the default, hides it on
+  /// screen only, and a screen reader reads the label either way.
+  final bool showLabel;
+
+  /// The text under the bar; null shows none. Must not be empty: a debug build
+  /// asserts.
   final String? helperText;
 
-  /// What shows under the bar while [feedbackState] is negative, and what a
-  /// screen reader hears when it turns to error; null or empty shows no text
-  /// and hears the built-in failed label.
+  /// What shows under the bar while [feedbackState] is negative and
+  /// [showErrorText] is true, and what a screen reader hears when it turns to
+  /// error; null stands for the built-in failed label. Must not be empty: a
+  /// debug build asserts.
   final String? errorMessage;
 
-  /// What shows under the bar while [feedbackState] is positive, and what a
-  /// screen reader hears when it turns to success; null or empty shows no text
-  /// and hears the built-in done label.
+  /// What shows under the bar while [feedbackState] is positive and
+  /// [showSuccessText] is true, and what a screen reader hears when it turns to
+  /// success; null stands for the built-in done label. Must not be empty: a
+  /// debug build asserts.
   final String? successMessage;
 
-  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// False hides the error text on screen; the warning glyph stays and a
   /// screen reader still hears it.
   final bool showErrorText;
 
-  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// False hides the success text on screen; the check glyph stays and a
   /// screen reader still hears it.
   final bool showSuccessText;
 
@@ -170,6 +199,7 @@ class _StratumIndeterminateProgressBarState
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,
+      showLabel: widget.showLabel,
       helperText: widget.helperText,
       errorMessage: widget.errorMessage,
       successMessage: widget.successMessage,

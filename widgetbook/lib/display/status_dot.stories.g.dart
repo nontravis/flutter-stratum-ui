@@ -21,12 +21,12 @@ final StratumStatusDotComponent =
       name: componentMeta.name ?? 'StratumStatusDot',
       path: componentMeta.path ?? 'display',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Shows the smallest presence signal: a plain dot with no label, for spots
-too tight for text.
+      docComment: r'''Shows the smallest presence signal: a plain dot with no visible text, for
+spots too tight for text.
 
-Also called: Presence Indicator. Nearby words must already say what it
-means, or [semanticsLabel] must. It is also the dot inside the status
-indicator.
+Also called: Presence Indicator. It names its status in [semanticsLabel];
+[StratumStatusDot.decorative] drops the name for a dot whose nearby words
+already say what it means, such as the dot inside the status indicator.
 
 [color] picks the hue and takes the theme's icon color of it. The theme
 gives the dot one side whatever [size] is, so [size] only matters to a
@@ -45,10 +45,10 @@ theme whose dot ladder has more than one step.
 
 ## Accessibility
 
-- Hidden from the screen reader unless given [semanticsLabel], such as
-  "Online"
-- Needs adjacent text or [semanticsLabel]: color alone never carries the
-  meaning
+- Reads [semanticsLabel], such as "Online", as one node; an empty label
+  stops a debug build
+- Adds no node for [StratumStatusDot.decorative]; use it only beside text
+  that names the status: color alone never carries the meaning
 - Takes no focus and no tap''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -80,7 +80,8 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
   StatusDotKnobsArgs({
     Arg<ColorEnum>? color,
     Arg<WidgetSize?>? size,
-    required Arg<Preset<String>> semanticsLabel,
+    required Arg<RequiredPreset<String>> semanticsLabel,
+    Arg<bool>? decorative,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.colorArg = $initArg(
          'color',
@@ -97,12 +98,14 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
          semanticsLabel,
          null,
        )!,
+       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   StatusDotKnobsArgs.fixed({
     ColorEnum color = ColorEnum.brand,
     WidgetSize? size = null,
-    required Preset<String> semanticsLabel,
+    required RequiredPreset<String> semanticsLabel,
+    bool decorative = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.sizeArg = $initArg(
@@ -115,6 +118,11 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
          Arg.fixed(semanticsLabel),
          null,
        )!,
+       this.decorativeArg = $initArg(
+         'decorative',
+         Arg.fixed(decorative),
+         null,
+       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -125,7 +133,9 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   final Arg<WidgetSize?>? sizeArg;
 
-  final Arg<Preset<String>> semanticsLabelArg;
+  final Arg<RequiredPreset<String>> semanticsLabelArg;
+
+  final Arg<bool> decorativeArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -133,10 +143,18 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   WidgetSize? get size => sizeArg?.value;
 
-  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+  RequiredPreset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  bool get decorative => decorativeArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
-  List<Arg?> get list => [colorArg, sizeArg, semanticsLabelArg, customStyleArg];
+  List<Arg?> get list => [
+    colorArg,
+    sizeArg,
+    semanticsLabelArg,
+    decorativeArg,
+    customStyleArg,
+  ];
 }

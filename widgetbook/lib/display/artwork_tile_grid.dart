@@ -215,7 +215,7 @@ class _ArtworkTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           gap: theme.space.sm,
           children: [
-            StratumArtworkImage(artwork, size: size),
+            StratumArtworkImage.decorative(artwork, size: size),
             Text(
               name,
               textAlign: TextAlign.center,

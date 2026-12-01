@@ -22,6 +22,7 @@ part 'indeterminate_progress_bar.stories.usage.g.dart';
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumIndeterminateProgressBar(
   label: 'Scanning files',
+  showLabel: true,
   size: WidgetSize.medium,
 );
 
@@ -89,6 +90,7 @@ StratumIndeterminateProgressBar _frameChild(
 /// A bar with the sample label and helper text, the story's own.
 Widget _labelled(BuildContext context) => StratumIndeterminateProgressBar(
   label: SampleTexts.label.of(context),
+  showLabel: true,
   helperText: SampleTexts.message.of(context),
 );
 
@@ -107,6 +109,7 @@ final _outcomeStates = [
     ),
     build: (context) => StratumIndeterminateProgressBar(
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.negative,
       errorMessage: _failedMessage.of(context),
     ),
@@ -119,6 +122,7 @@ final _outcomeStates = [
     ),
     build: (context) => StratumIndeterminateProgressBar(
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.positive,
       successMessage: _doneMessage.of(context),
     ),
@@ -134,21 +138,26 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       colored: colored,
       feedbackState: outcome,
       label: '${size.name} ${SampleTexts.label.of(context)}',
+      showLabel: true,
       errorMessage: 'Scan failed',
       successMessage: 'Scan complete',
     ),
   ),
 );
 
+/// A cleared text knob reads `''`; the widget takes null for no text.
+String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
+
 final $Playground = _Story(
   args: _knobs(),
   builder: (context, args) => StratumIndeterminateProgressBar(
     size: args.size,
     themeMode: args.themeMode,
-    label: args.label,
-    helperText: args.helperText,
-    errorMessage: args.errorMessage,
-    successMessage: args.successMessage,
+    label: _textOrNull(args.label),
+    showLabel: args.showLabel,
+    helperText: _textOrNull(args.helperText),
+    errorMessage: _textOrNull(args.errorMessage),
+    successMessage: _textOrNull(args.successMessage),
     showErrorText: args.showErrorText,
     showSuccessText: args.showSuccessText,
     colored: args.colored,
@@ -225,6 +234,7 @@ Widget _screen(
     Text(title.of(context)),
     StratumIndeterminateProgressBar(
       label: label.of(context),
+      showLabel: true,
       helperText: helper.of(context),
     ),
   ],

@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 const _children = [
@@ -118,6 +119,13 @@ void main() {
       );
 
       expect(tester.takeException(), isAssertionError);
+    });
+
+    test('an empty semanticsLabel asserts in debug builds', () {
+      expect(
+        () => CustomScrollViewLayout(semanticsLabel: '', children: const []),
+        throwsAssertionNaming('CustomScrollViewLayout.semanticsLabel'),
+      );
     });
 
     test('asserts exactly one of slivers and children', () {

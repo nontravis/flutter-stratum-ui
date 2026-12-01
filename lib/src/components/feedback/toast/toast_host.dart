@@ -179,7 +179,16 @@ class StratumToastHost extends StatefulWidget {
     this.kindLabels,
     this.focusShortcuts,
     this.focusShortcutHint,
-  });
+  }) : assert(
+         closeButtonLabel != '',
+         'StratumToastHost.closeButtonLabel must not be empty; pass null for '
+         'the built-in label.',
+       ),
+       assert(
+         focusShortcutHint != '',
+         'StratumToastHost.focusShortcutHint must not be empty; pass null for '
+         'the built-in hint.',
+       );
 
   final Widget child;
 
@@ -189,12 +198,14 @@ class StratumToastHost extends StatefulWidget {
   final StratumToastBuilder? builder;
 
   /// Replaces the built-in close button label in the announcement and the
-  /// close button's accessible name; null keeps the built-in label.
+  /// close button's accessible name; null keeps the built-in label. An empty
+  /// string asserts in debug builds.
   final String? closeButtonLabel;
 
   /// Replaces the built-in kind name per [FeedbackState] in the announcement
   /// and the icon's accessible name; a kind missing from the map, or a
-  /// null [kindLabels], keeps that kind's built-in name.
+  /// null [kindLabels], keeps that kind's built-in name. An empty name asserts
+  /// in debug builds.
   final Map<FeedbackState, String>? kindLabels;
 
   /// The keys that move focus into the newest notice on screen, null
@@ -204,7 +215,8 @@ class StratumToastHost extends StatefulWidget {
   final List<SingleActivator>? focusShortcuts;
 
   /// Replaces the built-in shortcut hint in the announcement, which otherwise
-  /// names the first `focusShortcuts` entry; null keeps the built-in hint.
+  /// names the first `focusShortcuts` entry; null keeps the built-in hint. An
+  /// empty string asserts in debug builds.
   final String? focusShortcutHint;
 
   /// The host state above [context], or the `FlutterError` of a tree with
@@ -716,6 +728,11 @@ class StratumToastHostState extends State<StratumToastHost> {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      widget.kindLabels?.values.every((name) => name.isNotEmpty) ?? true,
+      'StratumToastHost.kindLabels must hold no empty name; leave a kind out '
+      'for its built-in name.',
+    );
     // The Shortcuts and Actions pair wraps the host's child, above the
     // Navigator, so a key press from any focused route, a dialog
     // included, bubbles to it.

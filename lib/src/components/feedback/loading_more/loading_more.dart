@@ -45,13 +45,18 @@ class StratumLoadingMore extends StratumStatelessWidget {
     super.themeMode,
     this.colored = false,
     this.label,
-  });
+  }) : assert(
+         label != '',
+         'StratumLoadingMore.label must not be empty; pass null for the '
+         'built-in loading more label.',
+       );
 
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
 
-  /// What a screen reader reads and hears when the row shows; null or empty
-  /// reads the built-in loading more label. Never shows on screen.
+  /// What a screen reader reads and hears when the row shows; null stands for
+  /// the built-in loading more label. Never shows on screen. Must not be
+  /// empty: a debug build asserts.
   final String? label;
 
   /// The spinner step the Figma row of [rowSize] draws: one ladder step below
@@ -62,12 +67,8 @@ class StratumLoadingMore extends StratumStatelessWidget {
     return WidgetSize.tiny;
   }
 
-  String _spokenLabel(BuildContext context) {
-    final label = this.label;
-    return label == null || label.isEmpty
-        ? builtInLabelsOf(context).loadingMoreLabel
-        : label;
-  }
+  String _spokenLabel(BuildContext context) =>
+      label ?? builtInLabelsOf(context).loadingMoreLabel;
 
   @override
   Widget build(BuildContext context) {

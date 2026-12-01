@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../fakes/assertion_matchers.dart';
 import '../../fakes/fake_stratum_theme.dart';
 import 'reorderable_test_helpers.dart';
 
@@ -1492,15 +1493,14 @@ void main() {
       expect(harnessOf(tester).moves, isEmpty);
     });
 
-    testWidgets('each override replaces its text, and an '
-        'empty one announces nothing', (tester) async {
+    testWidgets('each override replaces its text', (tester) async {
       await tester.pumpWidget(
         app(
           Harness(
             count: 5,
             moveAnnouncement: (position, count) => 'Row $position of $count',
             atStartAnnouncement: 'Top',
-            atEndAnnouncement: '',
+            atEndAnnouncement: 'Bottom',
           ),
         ),
       );
@@ -1513,8 +1513,43 @@ void main() {
       await focusItem(tester, 0);
       await alt(tester, LogicalKeyboardKey.arrowDown);
 
-      expect(log, ['Top', 'Row 2 of 5']);
+      expect(log, ['Top', 'Bottom', 'Row 2 of 5']);
     });
+
+    final emptyTexts = ValueVariant<String>({
+      'atStartAnnouncement',
+      'atEndAnnouncement',
+      'semanticsLabel',
+      'moveAnnouncement',
+    });
+    testWidgets('an empty announcement text asserts in debug builds', (
+      tester,
+    ) async {
+      final prop = emptyTexts.currentValue;
+      await tester.pumpWidget(
+        app(
+          Harness(
+            count: 5,
+            atStartAnnouncement: prop == 'atStartAnnouncement' ? '' : null,
+            atEndAnnouncement: prop == 'atEndAnnouncement' ? '' : null,
+            semanticsLabel: prop == 'semanticsLabel' ? '' : null,
+            moveAnnouncement: prop == 'moveAnnouncement'
+                ? (position, count) => ''
+                : null,
+          ),
+        ),
+      );
+      if (prop == 'moveAnnouncement') {
+        expect(tester.takeException(), isNull);
+        await focusItem(tester, 0);
+        await alt(tester, LogicalKeyboardKey.arrowDown);
+      }
+
+      expect(
+        tester.takeException(),
+        isAssertionNaming('ReorderableListViewLayout.$prop'),
+      );
+    }, variant: emptyTexts);
 
     testWidgets('where the platform discourages announcements, each one '
         'is a new live-region node', (tester) async {

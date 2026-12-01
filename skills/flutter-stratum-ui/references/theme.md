@@ -123,9 +123,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   again and the builder gets its loading state, while `minimumDuration` keeps counting from the first frame.
   `StratumSplashFailed.stackTrace` is `error`'s stack trace, `StackTrace.empty` when none was caught with it, for
   your own crash reporting. After a theme failure the builder's frames read the package default theme alone. Screen
-  readers hear the built-in "Loading" label (Thai on a Thai device), or your `loadingLabel`, on every loading frame
-  your builder draws. The app takes over in place by `exitTransition`, default `ScreenTransitionType.fadeThrough`,
-  on the theme's `slow` level and `standard` curve unless you pass `exitDuration` and `exitCurve`; every type but
+  readers hear the built-in "Loading" label (Thai on a Thai device), or your `loadingLabel` (an empty one asserts in
+  debug builds), on every loading frame your builder draws. The app takes over in place by `exitTransition`, default
+  `ScreenTransitionType.fadeThrough`, on the theme's `slow` level and `standard` curve unless you pass `exitDuration` and `exitCurve`; every type but
   `platform` and `cupertino` works, and reduced motion keeps only the fade a type has, as page routes do. Above
   `MaterialApp` the platform locale picks the text
   direction. On the web, remove your page's loader when `window` dispatches `stratum-splash-shown`:

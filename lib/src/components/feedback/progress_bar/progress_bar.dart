@@ -13,13 +13,14 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// jumping while `context.reducesMotion` is true. The fill grows from the
 /// right in right-to-left text. Sends a screen reader one announcement when
 /// it shows, the [label] or else the built-in loading label, and none for a
-/// change of [value].
+/// change of [value]. The label shows on screen only when [showLabel] is true.
 ///
 /// A [feedbackState] of positive fills the whole bar in its Figma color;
 /// negative keeps the fill at [value] in its Figma color, so a failed upload
 /// at 40% reads 40%, and fills the whole bar when there is no value. Either
 /// shows a check or warning glyph under the bar, with [successMessage] or
-/// [errorMessage] beside the glyph. It stays until the app sets [feedbackState]
+/// [errorMessage] beside the glyph, each message or else the built-in done or
+/// failed label. It stays until the app sets [feedbackState]
 /// back to null, and sends a screen reader one announcement each time it turns:
 /// the message, else the built-in done or failed label. Null draws the loading
 /// look; [FeedbackState.info] and [FeedbackState.warning] are not supported.
@@ -60,6 +61,7 @@ class StratumProgressBar extends StratumStatefulWidget {
     super.themeMode,
     this.value,
     this.label,
+    this.showLabel = false,
     this.helperText,
     this.errorMessage,
     this.successMessage,
@@ -71,35 +73,62 @@ class StratumProgressBar extends StratumStatefulWidget {
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
          'feedbackState supports only negative and positive.',
+       ),
+       assert(
+         label != '',
+         'StratumProgressBar.label must not be empty; pass null for the '
+         'built-in loading label.',
+       ),
+       assert(
+         helperText != '',
+         'StratumProgressBar.helperText must not be empty; pass null for no '
+         'helper text.',
+       ),
+       assert(
+         errorMessage != '',
+         'StratumProgressBar.errorMessage must not be empty; pass null for the '
+         'built-in failed label.',
+       ),
+       assert(
+         successMessage != '',
+         'StratumProgressBar.successMessage must not be empty; pass null for '
+         'the built-in done label.',
        );
 
   /// The filled fraction from 0.0 to 1.0, clamped to that range; null or NaN
   /// draws the indeterminate look.
   final double? value;
 
-  /// The text above the bar, and what a screen reader reads and hears when
-  /// the bar shows; null or empty reads the built-in loading label and shows
-  /// no text.
+  /// The text above the bar when [showLabel] is true, and what a screen reader
+  /// reads and hears when the bar shows; null stands for the built-in loading
+  /// label. Must not be empty: a debug build asserts.
   final String? label;
 
-  /// The text under the bar; null or empty shows none.
+  /// True shows the label text above the bar; false, the default, hides it on
+  /// screen only, and a screen reader reads the label either way.
+  final bool showLabel;
+
+  /// The text under the bar; null shows none. Must not be empty: a debug build
+  /// asserts.
   final String? helperText;
 
-  /// What shows under the bar while [feedbackState] is negative, and what a
-  /// screen reader hears when it turns to error; null or empty shows no text
-  /// and hears the built-in failed label.
+  /// What shows under the bar while [feedbackState] is negative and
+  /// [showErrorText] is true, and what a screen reader hears when it turns to
+  /// error; null stands for the built-in failed label. Must not be empty: a
+  /// debug build asserts.
   final String? errorMessage;
 
-  /// What shows under the bar while [feedbackState] is positive, and what a
-  /// screen reader hears when it turns to success; null or empty shows no text
-  /// and hears the built-in done label.
+  /// What shows under the bar while [feedbackState] is positive and
+  /// [showSuccessText] is true, and what a screen reader hears when it turns to
+  /// success; null stands for the built-in done label. Must not be empty: a
+  /// debug build asserts.
   final String? successMessage;
 
-  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// False hides the error text on screen; the warning glyph stays and a
   /// screen reader still hears it.
   final bool showErrorText;
 
-  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// False hides the success text on screen; the check glyph stays and a
   /// screen reader still hears it.
   final bool showSuccessText;
 
@@ -146,6 +175,7 @@ class _StratumProgressBarState extends State<StratumProgressBar> {
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,
+      showLabel: widget.showLabel,
       helperText: widget.helperText,
       errorMessage: widget.errorMessage,
       successMessage: widget.successMessage,

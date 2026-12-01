@@ -30,6 +30,10 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// ## Accessibility
 ///
+/// - Reads the name, status words, and count as one node; with no name it
+///   reads the built-in "Avatar"
+/// - [StratumCircleAvatar.decorative] adds no node, for a name already
+///   beside the avatar
 /// - The initials keep their size at any system text size; the box is fixed
 /// - Never shows a spinner or an error icon: the initials stand in for the
 ///   picture
@@ -47,17 +51,84 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     this.statusLabel,
     this.badgeCount,
     this.badgeLabel,
-    this.excludeSemantics = false,
     super.state,
     super.disabled,
     this.onPressed,
     this.customStyle,
-  }) : badgeColor = color ?? StratumBadgeColor.brand;
+  }) : badgeColor = color ?? StratumBadgeColor.brand,
+       _isDecorative = false,
+       assert(
+         name != '',
+         'StratumCircleAvatar.name must not be empty; pass null for no name.',
+       ),
+       assert(
+         initials != '',
+         'StratumCircleAvatar.initials must not be empty;'
+         ' pass null to derive them from name.',
+       ),
+       assert(
+         statusLabel != '',
+         'StratumCircleAvatar.statusLabel must not be empty;'
+         ' pass null for no status words.',
+       ),
+       assert(
+         badgeLabel != '',
+         'StratumCircleAvatar.badgeLabel must not be empty;'
+         ' pass null for the built-in count phrase.',
+       );
+
+  /// Places an avatar that adds nothing a screen reader needs, such as one
+  /// beside its name; screen readers skip it, status ring, dot, and count
+  /// included. It takes no press action, so a pressable skipped avatar cannot
+  /// be written: put the press on the control beside the name.
+  const new decorative({
+    super.key,
+    this.name,
+    this.initials,
+    this.image,
+    this.style = StratumAvatarStyle.image,
+    StratumBadgeColor? color,
+    super.size,
+    this.statusRingColor,
+    this.statusDotColor,
+    this.statusLabel,
+    this.badgeCount,
+    this.badgeLabel,
+    super.state,
+    super.disabled,
+    this.customStyle,
+  }) : badgeColor = color ?? StratumBadgeColor.brand,
+       onPressed = null,
+       _isDecorative = true,
+       assert(
+         name != '',
+         'StratumCircleAvatar.decorative name must not be empty;'
+         ' pass null for no name.',
+       ),
+       assert(
+         initials != '',
+         'StratumCircleAvatar.decorative initials must not be empty;'
+         ' pass null to derive them from name.',
+       ),
+       assert(
+         statusLabel != '',
+         'StratumCircleAvatar.decorative statusLabel must not be empty;'
+         ' pass null for no status words.',
+       ),
+       assert(
+         badgeLabel != '',
+         'StratumCircleAvatar.decorative badgeLabel must not be empty;'
+         ' pass null for the built-in count phrase.',
+       );
 
   /// The person's full name, such as "Jane Cooper"; the initials come from it.
+  ///
+  /// Null or blank draws no initials and reads the built-in "Avatar" as the
+  /// label; an empty string stops a debug build.
   final String? name;
 
-  /// The letters to show in place of the ones taken from [name].
+  /// The letters to show in place of the ones taken from [name]; null derives
+  /// them, and an empty string stops a debug build.
   final String? initials;
 
   /// The picture; null, or the [style] `subtle` or `filled`, shows the
@@ -74,9 +145,9 @@ class StratumCircleAvatar extends StratumStatelessWidget {
   @override
   ColorEnum? get color => badgeColor.hue;
 
-  /// False with [excludeSemantics], so a disabled avatar forms no node either.
+  /// False for a decorative avatar, so a disabled one forms no node either.
   @override
-  bool get contributesSemantics => !excludeSemantics;
+  bool get contributesSemantics => !_isDecorative;
 
   /// The color of the ring around the box; null draws none.
   final StratumBadgeColor? statusRingColor;
@@ -85,24 +156,22 @@ class StratumCircleAvatar extends StratumStatelessWidget {
   final ColorEnum? statusDotColor;
 
   /// The ring's or dot's status in words, such as "online"; required, with a
-  /// non-blank character, with either.
+  /// non-blank character, with either, except on `.decorative`. An empty string
+  /// stops a debug build.
   final String? statusLabel;
 
   /// The count of the badge at the top end; null or zero draws none.
   final int? badgeCount;
 
-  /// The words read for [badgeCount] in place of the built-in "N new".
+  /// The words read for [badgeCount] in place of the built-in "N new"; an
+  /// empty string stops a debug build.
   final String? badgeLabel;
 
-  /// Whether a screen reader skips the avatar, for a name already beside it.
-  ///
-  /// A debug build asserts when [onPressed] is also set: put the press on the
-  /// control beside the name.
-  final bool excludeSemantics;
+  /// True for the decorative form, which adds no semantics node.
+  final bool _isDecorative;
 
-  /// Runs on a tap; null takes no tap, hover, press, or focus. Needs no
-  /// [excludeSemantics]. With no [name], the screen reader reads the built-in
-  /// label "Avatar" in its place.
+  /// Runs on a tap; null takes no tap, hover, press, or focus. Always null for
+  /// a decorative avatar.
   final VoidCallback? onPressed;
 
   /// The avatar's own look over the theme's, after the app-wide default: `box`
@@ -124,7 +193,7 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     statusLabel: statusLabel,
     badgeCount: badgeCount,
     badgeLabel: badgeLabel,
-    excludeSemantics: excludeSemantics,
+    isDecorative: _isDecorative,
     state: state,
     onPressed: onPressed,
     customStyle: chipStyleOf(context, StratumCircleAvatar, customStyle),

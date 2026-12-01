@@ -30,12 +30,13 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - Reads [semanticLabel] as one image node; give alt text that says what
 ///   the picture shows
-/// - While the box shows its empty or failed look, reads the visible label
-///   after [semanticLabel] in the same node, whole at any text scale
+/// - While the box shows its empty look, reads [label] after [semanticLabel]
+///   in the same node, whether or not [showLabel] draws it; the failed look
+///   draws and reads its text, whole at any text scale
 /// - Beside a [placeholder], names the node [semanticLabel] with no look label
 ///   after it; the placeholder adds no node, focus stop, or tap
-/// - Adds no image node for [StratumImage.decorative] or an empty
-///   [semanticLabel]
+/// - Adds no image node for [StratumImage.decorative]; an empty
+///   [semanticLabel] stops a debug build
 /// - Keeps the box at the same size whether the picture loads, shows, is
 ///   missing, or fails
 class StratumImage extends StratumStatelessWidget {
@@ -47,6 +48,7 @@ class StratumImage extends StratumStatelessWidget {
     this.ratio = StratumMediaRatio.square,
     this.portrait = false,
     this.label,
+    this.showLabel = true,
     this.showIcon = true,
     this.placeholder,
     this.loadingLook = StratumMediaLoadingLook.spinner,
@@ -55,7 +57,22 @@ class StratumImage extends StratumStatelessWidget {
     this.removeLabel,
     this.customStyle,
     super.themeMode,
-  });
+  }) : _isDecorative = false,
+       assert(
+         semanticLabel != '',
+         'StratumImage.semanticLabel must not be empty; use '
+         'StratumImage.decorative for a picture screen readers skip.',
+       ),
+       assert(
+         label != '',
+         'StratumImage.label must not be empty; pass null for the built-in '
+         'unavailable text.',
+       ),
+       assert(
+         removeLabel != '',
+         'StratumImage.removeLabel must not be empty; pass null for the '
+         'built-in remove label.',
+       );
 
   /// Places a picture that adds nothing a screen reader needs, such as one
   /// beside text that already says what it shows; screen readers skip it.
@@ -66,6 +83,7 @@ class StratumImage extends StratumStatelessWidget {
     this.ratio = StratumMediaRatio.square,
     this.portrait = false,
     this.label,
+    this.showLabel = true,
     this.showIcon = true,
     this.placeholder,
     this.loadingLook = StratumMediaLoadingLook.spinner,
@@ -74,18 +92,30 @@ class StratumImage extends StratumStatelessWidget {
     this.removeLabel,
     this.customStyle,
     super.themeMode,
-  }) : semanticLabel = null;
+  }) : semanticLabel = null,
+       _isDecorative = true,
+       assert(
+         label != '',
+         'StratumImage.decorative.label must not be empty; pass null for the '
+         'built-in unavailable text.',
+       ),
+       assert(
+         removeLabel != '',
+         'StratumImage.decorative.removeLabel must not be empty; pass null '
+         'for the built-in remove label.',
+       );
 
   /// The picture to show; null shows the empty look or the [placeholder], or
   /// the loading look while [loading].
   final ImageProvider? image;
 
   /// What the picture shows, in words, read by a screen reader as the
-  /// image's name; null for a [StratumImage.decorative] one, and empty
-  /// reads as decorative too, as an empty HTML `alt` does.
+  /// image's name; always null for a [StratumImage.decorative] one. An empty
+  /// text stops a debug build.
   final String? semanticLabel;
 
-  bool get _isDecorative => semanticLabel?.isEmpty ?? true;
+  /// True for the decorative form, which adds no image node.
+  final bool _isDecorative;
 
   /// The base64 ThumbHash of the picture; its blurred preview shows while
   /// the picture loads.
@@ -98,8 +128,14 @@ class StratumImage extends StratumStatelessWidget {
   final bool portrait;
 
   /// The text under the placeholder icon while no picture shows; null shows
-  /// no text until the picture fails. Shows nothing beside a [placeholder].
+  /// no text until the picture fails, then the built-in unavailable text. An
+  /// empty text stops a debug build. Shows nothing beside a [placeholder].
   final String? label;
+
+  /// Whether the empty look draws [label]; false still reads it, except on
+  /// [StratumImage.decorative], which adds no node. The failed look always
+  /// draws its text, so a failure never shows the icon alone.
+  final bool showLabel;
 
   /// Whether the placeholder icon shows; nothing beside a [placeholder].
   final bool showIcon;
@@ -115,7 +151,8 @@ class StratumImage extends StratumStatelessWidget {
   /// Runs when the close button is pressed; null shows no close button.
   final VoidCallback? onRemove;
 
-  /// The close button's name; null or empty reads the built-in label.
+  /// The close button's name; null reads the built-in label. An empty text
+  /// stops a debug build.
   final String? removeLabel;
 
   /// This picture's own surface, radius, and spacing, over the theme's.
@@ -130,11 +167,10 @@ class StratumImage extends StratumStatelessWidget {
       thumbHash: thumbHash,
       loadingLook: loadingLook,
       loading: loading,
-      emptyLook: _look(label),
+      emptyLook: _look(label, shown: showLabel),
       failedLook: _look(
-        label == null || label!.isEmpty
-            ? builtInLabelsOf(context).imageUnavailableLabel
-            : label,
+        label ?? builtInLabelsOf(context).imageUnavailableLabel,
+        shown: true,
       ),
       placeholder: placeholder,
       closeButton: _closeButton(context),
@@ -156,19 +192,17 @@ class StratumImage extends StratumStatelessWidget {
       onRemove: remove,
       customStyle: customStyle?.closeButton,
       themeMode: themeMode,
-      label: switch (removeLabel) {
-        final name? when name.isNotEmpty => name,
-        _ => builtInLabelsOf(context).removePhotoLabel,
-      },
+      label: removeLabel ?? builtInLabelsOf(context).removePhotoLabel,
     ),
     null => null,
   };
 
-  Widget _look(String? text) {
+  Widget _look(String? text, {required bool shown}) {
     final look = MediaPlaceholder(
       icon: StratumIcons.imageFill,
       showIcon: showIcon,
       label: text,
+      showLabel: shown,
       customStyle: customStyle,
       themeMode: themeMode,
     );

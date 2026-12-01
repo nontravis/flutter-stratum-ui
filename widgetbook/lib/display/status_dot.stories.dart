@@ -28,8 +28,8 @@ final _docs = CatalogDocs(
   ),
   usage: _$usage,
   dos: [
-    'Put the dot beside a name or label that already says what it means, or '
-        'give `semanticsLabel` the meaning, such as `Online`.',
+    'Give `semanticsLabel` the status in words, such as `Online`, or use the '
+        'decorative form beside text that already says it.',
     'Pick the hue from one set across the app, so green always means the same '
         'thing.',
   ],
@@ -40,8 +40,8 @@ final _docs = CatalogDocs(
     'Show a count in a dot; the counter takes numbers.',
   ],
   accessibility: [
-    'A screen reader skips the dot unless `semanticsLabel` is set; then it '
-        'reads that one label.',
+    'A screen reader reads `semanticsLabel` as one node; the decorative form '
+        'adds no node.',
     'The dot takes no focus and no tap, so it adds no Tab stop.',
     'Color never carries the meaning alone: nearby text or `semanticsLabel` '
         'says it.',
@@ -64,9 +64,8 @@ final componentMeta = ComponentMeta(
 
 const _onlineLabel = SampleText(th: 'ออนไลน์', en: 'Online');
 
-final _semanticsLabels = <Preset<String>>[
-  const Preset.none(),
-  Preset('Online', (context) => _onlineLabel.of(context)),
+final _semanticsLabels = <RequiredPreset<String>>[
+  RequiredPreset('Online', (context) => _onlineLabel.of(context)),
 ];
 
 final _styles = <Preset<WidgetStyle>>[
@@ -91,7 +90,7 @@ final _styles = <Preset<WidgetStyle>>[
 /// A fresh set of knobs: one per constructor param, in constructor order.
 StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: const [WidgetSize.medium]),
-  semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
+  semanticsLabel: requiredPresetKnob('semanticsLabel', _semanticsLabels),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -104,7 +103,7 @@ StatusDotKnobsArgs _fixedKnobs() => StatusDotKnobsArgs.fixed(
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
 StratumStatusDot _frameChild(BuildContext context, StatusDotKnobsArgs args) =>
-    const StratumStatusDot();
+    const StratumStatusDot.decorative();
 
 /// The dot of an Accessibility scenario: a labeled green dot.
 Widget _labeled(BuildContext context) => StratumStatusDot(
@@ -121,7 +120,7 @@ Widget _variantsGrid() => VariantsGrid(
         for (final color in ColorEnum.values)
           VariantCell(
             caption: color.name,
-            child: StratumStatusDot(color: color),
+            child: StratumStatusDot.decorative(color: color),
           ),
       ],
     ),
@@ -131,12 +130,18 @@ Widget _variantsGrid() => VariantsGrid(
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
-  builder: (context, args) => StratumStatusDot(
-    color: args.color,
-    size: args.size,
-    semanticsLabel: args.semanticsLabel.build(context),
-    customStyle: args.customStyle.build(context),
-  ),
+  builder: (context, args) => args.decorative
+      ? StratumStatusDot.decorative(
+          color: args.color,
+          size: args.size,
+          customStyle: args.customStyle.build(context),
+        )
+      : StratumStatusDot(
+          color: args.color,
+          size: args.size,
+          semanticsLabel: args.semanticsLabel.valueOf(context),
+          customStyle: args.customStyle.build(context),
+        ),
 );
 
 final $Variants = _Story(
@@ -158,7 +163,7 @@ Widget _dotWithText(
   crossAxisAlignment: CrossAxisAlignment.center,
   gap: 8,
   children: [
-    StratumStatusDot(color: color),
+    StratumStatusDot.decorative(color: color),
     Text(text.of(context)),
   ],
 );
@@ -246,7 +251,7 @@ Widget _row(
   crossAxisAlignment: CrossAxisAlignment.center,
   gap: 8,
   children: [
-    StratumStatusDot(color: color),
+    StratumStatusDot.decorative(color: color),
     Flexible(child: Text('${name.of(context)}, ${status.of(context)}')),
   ],
 );

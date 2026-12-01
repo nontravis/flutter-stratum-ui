@@ -29,9 +29,11 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 ///
 /// The route blocks the page behind for screen readers, reads as a named
 /// screen labeled [semanticsLabel], else the built-in dialog or sheet
-/// label in the current language, keeps Tab inside it, and gives focus
-/// back to the opener when it closes. Esc, a tap outside, back, the close
-/// button, a tap on the handle, and a drag down on a sheet dismiss it. It
+/// label in the current language; an empty [semanticsLabel] asserts in
+/// debug builds, so pass null for the built-in label. The route keeps Tab
+/// inside it, and gives focus back to the opener when it closes. Esc, a tap
+/// outside, back, the close button, a tap on the handle, and a drag down on a
+/// sheet dismiss it. It
 /// enters and leaves over the theme's `normal` level, a sheet sliding and
 /// a modal fading, and fades with no slide under reduced motion.
 ///
@@ -51,6 +53,11 @@ Future<T?> showModalLayout<T>(
   bool showBackground = true,
   bool useRootNavigator = true,
 }) {
+  assert(
+    semanticsLabel != '',
+    'showModalLayout semanticsLabel must not be empty; pass null for the '
+    'built-in dialog or sheet label.',
+  );
   final shown = resolveModalLayoutType(type, context.deviceWindow.windowSize);
   final labels = builtInLabelsOf(context);
   final motion = context.theme.animation.normal;

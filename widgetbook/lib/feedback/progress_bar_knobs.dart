@@ -11,6 +11,7 @@ class ProgressBarKnobs {
     this.themeMode,
     this.value = 0.4,
     this.label = 'Uploading',
+    this.showLabel = false,
     this.helperText,
     this.errorMessage = 'Upload failed',
     this.successMessage = 'Uploaded',
@@ -24,6 +25,7 @@ class ProgressBarKnobs {
   final ThemeMode? themeMode;
   final double? value;
   final String? label;
+  final bool showLabel;
   final String? helperText;
   final String? errorMessage;
   final String? successMessage;

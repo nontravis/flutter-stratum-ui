@@ -1,6 +1,8 @@
+import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_body.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 typedef _Avatar = Widget Function({
@@ -12,7 +14,7 @@ typedef _Avatar = Widget Function({
   String? statusLabel,
   int? badgeCount,
   String? badgeLabel,
-  bool excludeSemantics,
+  bool decorative,
   StratumChipStyle? customStyle,
   bool disabled,
   VoidCallback? onPressed,
@@ -28,25 +30,38 @@ Widget _circle({
   String? statusLabel,
   int? badgeCount,
   String? badgeLabel,
-  bool excludeSemantics = false,
+  bool decorative = false,
   StratumChipStyle? customStyle,
   bool disabled = false,
   VoidCallback? onPressed,
-}) => StratumCircleAvatar(
-  name: name,
-  style: style,
-  color: color,
-  size: size,
-  statusRingColor: statusRingColor,
-  statusDotColor: statusDotColor,
-  statusLabel: statusLabel,
-  badgeCount: badgeCount,
-  badgeLabel: badgeLabel,
-  excludeSemantics: excludeSemantics,
-  customStyle: customStyle,
-  disabled: disabled,
-  onPressed: onPressed,
-);
+}) => decorative
+    ? StratumCircleAvatar.decorative(
+        name: name,
+        style: style,
+        color: color,
+        size: size,
+        statusRingColor: statusRingColor,
+        statusDotColor: statusDotColor,
+        statusLabel: statusLabel,
+        badgeCount: badgeCount,
+        badgeLabel: badgeLabel,
+        customStyle: customStyle,
+        disabled: disabled,
+      )
+    : StratumCircleAvatar(
+        name: name,
+        style: style,
+        color: color,
+        size: size,
+        statusRingColor: statusRingColor,
+        statusDotColor: statusDotColor,
+        statusLabel: statusLabel,
+        badgeCount: badgeCount,
+        badgeLabel: badgeLabel,
+        customStyle: customStyle,
+        disabled: disabled,
+        onPressed: onPressed,
+      );
 
 Widget _squared({
   String? name = 'Jane Cooper',
@@ -57,24 +72,36 @@ Widget _squared({
   String? statusLabel,
   int? badgeCount,
   String? badgeLabel,
-  bool excludeSemantics = false,
+  bool decorative = false,
   StratumChipStyle? customStyle,
   bool disabled = false,
   VoidCallback? onPressed,
-}) => StratumSquaredAvatar(
-  name: name,
-  style: style,
-  size: size,
-  statusRingColor: statusRingColor,
-  statusDotColor: statusDotColor,
-  statusLabel: statusLabel,
-  badgeCount: badgeCount,
-  badgeLabel: badgeLabel,
-  excludeSemantics: excludeSemantics,
-  customStyle: customStyle,
-  disabled: disabled,
-  onPressed: onPressed,
-);
+}) => decorative
+    ? StratumSquaredAvatar.decorative(
+        name: name,
+        style: style,
+        size: size,
+        statusRingColor: statusRingColor,
+        statusDotColor: statusDotColor,
+        statusLabel: statusLabel,
+        badgeCount: badgeCount,
+        badgeLabel: badgeLabel,
+        customStyle: customStyle,
+        disabled: disabled,
+      )
+    : StratumSquaredAvatar(
+        name: name,
+        style: style,
+        size: size,
+        statusRingColor: statusRingColor,
+        statusDotColor: statusDotColor,
+        statusLabel: statusLabel,
+        badgeCount: badgeCount,
+        badgeLabel: badgeLabel,
+        customStyle: customStyle,
+        disabled: disabled,
+        onPressed: onPressed,
+      );
 
 const _shapes = <(String, _Avatar)>[('circle', _circle), ('squared', _squared)];
 
@@ -412,26 +439,6 @@ void main() {
       expect(_focusIsIn<StratumSquaredAvatar>(), isTrue);
     });
 
-    testWidgets('keyboard and focus: a pressable avatar the screen reader '
-        'skips fails its assert, so no Tab stop is silent or missing', (
-      tester,
-    ) async {
-      for (final (shape, avatar) in _shapes) {
-        await tester.pumpWidget(
-          themedHost(avatar(excludeSemantics: true, onPressed: _noop)),
-        );
-        expect(
-          tester.takeException(),
-          isA<AssertionError>().having(
-            (error) => '${error.message}',
-            'message',
-            contains('control beside the name'),
-          ),
-          reason: shape,
-        );
-      }
-    });
-
     testWidgets('pointer and drag: a press completes on a tap alone, and a '
         'press dragged off the box before release runs nothing', (
       tester,
@@ -524,31 +531,12 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('screen reader: with excludeSemantics the avatar leaves no '
-        'node', (tester) async {
-      final handle = tester.ensureSemantics();
-      for (final (_, avatar) in _shapes) {
-        await tester.pumpWidget(
-          themedHost(
-            avatar(
-              statusDotColor: ColorEnum.green,
-              statusLabel: 'online',
-              badgeCount: 6,
-              excludeSemantics: true,
-            ),
-          ),
-        );
-        expect(tester.semantics.simulatedAccessibilityTraversal(), isEmpty);
-      }
-      handle.dispose();
-    });
-
-    testWidgets('screen reader: with excludeSemantics a disabled avatar '
+    testWidgets('screen reader: a decorative disabled avatar '
         'leaves no node and no disabled state', (tester) async {
       final handle = tester.ensureSemantics();
       for (final (shape, avatar) in _shapes) {
         await tester.pumpWidget(
-          themedHost(avatar(excludeSemantics: true, disabled: true)),
+          themedHost(avatar(decorative: true, disabled: true)),
         );
         expect(
           tester.semantics.simulatedAccessibilityTraversal(),
@@ -564,12 +552,152 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('screen reader: an avatar with no name, status, or count '
-        'leaves no node', (tester) async {
+    testWidgets('screen reader: an avatar with no name, status, count, or '
+        'press action reads the built-in avatar name as one image', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(themedHost(_circle(name: null)));
-      expect(tester.semantics.simulatedAccessibilityTraversal(), isEmpty);
+      for (final name in <String?>[null, '   ']) {
+        for (final (shape, avatar) in _shapes) {
+          await tester.pumpWidget(themedHost(avatar(name: name)));
+          expect(
+            tester.getSemantics(find.bySemanticsLabel('Avatar')),
+            matchesSemantics(label: 'Avatar', isImage: true),
+            reason: '$shape "$name"',
+          );
+        }
+      }
       handle.dispose();
+    });
+
+    testWidgets('screen reader: a decorative avatar with a status and a '
+        'count still adds no node, dot and count included', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(
+            avatar(
+              decorative: true,
+              statusDotColor: ColorEnum.green,
+              statusRingColor: StratumBadgeColor.green,
+              statusLabel: 'online',
+              badgeCount: 6,
+              badgeLabel: '6 unread',
+            ),
+          ),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          isEmpty,
+          reason: shape,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a decorative avatar with a ring or a dot and '
+        'no status words builds with no assert and adds no node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        for (final (mark, ring, dot)
+            in <(String, StratumBadgeColor?, ColorEnum?)>[
+              ('ring', StratumBadgeColor.green, null),
+              ('dot', null, ColorEnum.green),
+            ]) {
+          await tester.pumpWidget(
+            themedHost(
+              avatar(
+                decorative: true,
+                statusRingColor: ring,
+                statusDotColor: dot,
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull, reason: '$shape $mark');
+          expect(
+            tester.semantics.simulatedAccessibilityTraversal(),
+            isEmpty,
+            reason: '$shape $mark',
+          );
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a decorative avatar beside a name adds no '
+        'node', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(avatar(decorative: true, name: 'Jane Cooper')),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          isEmpty,
+          reason: shape,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a release build passes an empty name and empty initials '
+        'through unchanged', (tester) async {
+      final handle = tester.ensureSemantics();
+      // AvatarBody skips the constructors' asserts, as a release build does.
+      await tester.pumpWidget(
+        themedHost(
+          const AvatarBody(
+            shape: AvatarShape.circle,
+            size: WidgetSize.large,
+            style: StratumAvatarStyle.subtle,
+            badgeColor: StratumBadgeColor.brand,
+            name: '',
+            initials: '',
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Avatar'), findsNothing);
+      expect(find.byType(Text), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('an empty text prop asserts in debug builds', (tester) async {
+      final calls = <String, Widget Function()>{
+        'StratumCircleAvatar.name': () => StratumCircleAvatar(name: ''),
+        'StratumCircleAvatar.initials': () => StratumCircleAvatar(initials: ''),
+        'StratumCircleAvatar.statusLabel': () =>
+            StratumCircleAvatar(statusLabel: ''),
+        'StratumCircleAvatar.badgeLabel': () =>
+            StratumCircleAvatar(badgeLabel: ''),
+        'StratumCircleAvatar.decorative name': () =>
+            StratumCircleAvatar.decorative(name: ''),
+        'StratumCircleAvatar.decorative initials': () =>
+            StratumCircleAvatar.decorative(initials: ''),
+        'StratumCircleAvatar.decorative statusLabel': () =>
+            StratumCircleAvatar.decorative(statusLabel: ''),
+        'StratumCircleAvatar.decorative badgeLabel': () =>
+            StratumCircleAvatar.decorative(badgeLabel: ''),
+        'StratumSquaredAvatar.name': () => StratumSquaredAvatar(name: ''),
+        'StratumSquaredAvatar.initials': () =>
+            StratumSquaredAvatar(initials: ''),
+        'StratumSquaredAvatar.statusLabel': () =>
+            StratumSquaredAvatar(statusLabel: ''),
+        'StratumSquaredAvatar.badgeLabel': () =>
+            StratumSquaredAvatar(badgeLabel: ''),
+        'StratumSquaredAvatar.decorative name': () =>
+            StratumSquaredAvatar.decorative(name: ''),
+        'StratumSquaredAvatar.decorative initials': () =>
+            StratumSquaredAvatar.decorative(initials: ''),
+        'StratumSquaredAvatar.decorative statusLabel': () =>
+            StratumSquaredAvatar.decorative(statusLabel: ''),
+        'StratumSquaredAvatar.decorative badgeLabel': () =>
+            StratumSquaredAvatar.decorative(badgeLabel: ''),
+      };
+      for (final MapEntry(:key, :value) in calls.entries) {
+        expect(value, throwsAssertionNaming(key), reason: key);
+      }
     });
 
     for (final (locale, phrase) in [

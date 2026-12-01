@@ -211,12 +211,12 @@ void _pageTests<T extends Widget>({
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Playground with excludeSemantics and onPressed both set '
-      'builds a pressable avatar the screen reader reads', (tester) async {
+  testWidgets('the Playground with decorative and onPressed both set builds '
+      'a pressable avatar the screen reader reads', (tester) async {
     await openStory<T>(
       tester,
       '$path/${StoryNames.playground}',
-      knobs: {'excludeSemantics': 'true', 'onPressed': 'Report'},
+      knobs: {'decorative': 'true', 'onPressed': 'Report'},
       catalog: _catalog,
     );
 
@@ -242,8 +242,8 @@ void _pageTests<T extends Widget>({
 }
 
 bool _isHidden(Widget avatar) => switch (avatar) {
-  StratumCircleAvatar(:final excludeSemantics) => excludeSemantics,
-  StratumSquaredAvatar(:final excludeSemantics) => excludeSemantics,
+  StratumCircleAvatar(:final contributesSemantics) => !contributesSemantics,
+  StratumSquaredAvatar(:final contributesSemantics) => !contributesSemantics,
   _ => throw ArgumentError('Not an avatar: $avatar'),
 };
 

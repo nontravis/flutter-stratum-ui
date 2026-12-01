@@ -37,6 +37,7 @@ void main() {
           'state',
           'disabled',
           'loading',
+          'loadingLabel',
           'themeMode',
           'progress',
           'customStyle',

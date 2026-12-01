@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _title = 'Reports';
@@ -493,5 +494,25 @@ void main() {
       );
       expect(scroll.position.pixels, greaterThan(0));
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
+  group('an empty text asserts in debug builds', () {
+    testWidgets('an empty title asserts in debug builds', (tester) async {
+      var title = 'Reports';
+      title = '';
+      expect(
+        () => _widget(title: title),
+        throwsAssertionNaming('StratumPlaceholderPage.title'),
+      );
+    });
+
+    testWidgets('an empty message asserts in debug builds', (tester) async {
+      var message = 'Soon';
+      message = '';
+      expect(
+        () => _widget(message: message),
+        throwsAssertionNaming('StratumPlaceholderPage.message'),
+      );
+    });
   });
 }

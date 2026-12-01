@@ -11,6 +11,7 @@ class SegmentedBarKnobs {
     this.segmentCount = 6,
     this.completedCount = 2,
     this.label = 'Setting up',
+    this.showLabel = false,
     this.helperText,
     this.errorMessage = 'Setup failed',
     this.successMessage = 'Setup complete',
@@ -26,6 +27,7 @@ class SegmentedBarKnobs {
   final int segmentCount;
   final int? completedCount;
   final String? label;
+  final bool showLabel;
   final String? helperText;
   final String? errorMessage;
   final String? successMessage;

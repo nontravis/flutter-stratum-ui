@@ -42,7 +42,7 @@ class AvatarBody extends StatelessWidget {
     this.statusLabel,
     this.badgeCount,
     this.badgeLabel,
-    this.excludeSemantics = false,
+    this.isDecorative = false,
     this.state = FullWidgetState.normal,
     this.onPressed,
     this.customStyle,
@@ -64,7 +64,9 @@ class AvatarBody extends StatelessWidget {
   final String? statusLabel;
   final int? badgeCount;
   final String? badgeLabel;
-  final bool excludeSemantics;
+
+  /// Whether the avatar adds no screen reader node, for a name beside it.
+  final bool isDecorative;
   final FullWidgetState state;
   final VoidCallback? onPressed;
 
@@ -77,16 +79,12 @@ class AvatarBody extends StatelessWidget {
   Widget build(BuildContext context) {
     // Checked here, not in the const constructors, which cannot trim.
     assert(
-      (statusRingColor == null && statusDotColor == null) ||
+      isDecorative ||
+          (statusRingColor == null && statusDotColor == null) ||
           (statusLabel?.trim().isNotEmpty ?? false),
       'A status ring or dot needs a statusLabel with a non-blank character: '
-      'color alone never carries the status.',
-    );
-    assert(
-      onPressed == null || !excludeSemantics,
-      'A pressable avatar cannot set excludeSemantics: the screen reader '
-      'would skip it, leaving a silent Tab stop or none for keyboard users. '
-      'Put the press on the control beside the name.',
+      'color alone never carries the status. A decorative avatar adds no '
+      'node and needs none.',
     );
     final theme = StratumTheme.of(context);
     final ladder = theme.component.avatar;
@@ -127,13 +125,13 @@ class AvatarBody extends StatelessWidget {
 
   /// Wraps [body] in the avatar's one screen reader node, read as an image;
   /// a pressable avatar's tap surface holds that node as a button instead.
-  /// With [excludeSemantics], or nothing to read and no tap, in no node.
+  /// With [isDecorative], in no node.
   Widget _node(
     Widget body, {
     required String label,
     required bool isPressable,
   }) {
-    if (excludeSemantics || (label.isEmpty && !isPressable)) {
+    if (isDecorative) {
       return ExcludeSemantics(child: body);
     }
     if (isPressable) return body;
@@ -146,16 +144,15 @@ class AvatarBody extends StatelessWidget {
   }
 
   /// The name, the status words, and the count phrase, such as
-  /// "Jane Cooper, online, 6 new"; the phrase reads the full count. A
-  /// pressable avatar with no name reads the built-in label in its place.
+  /// "Jane Cooper, online, 6 new"; the phrase reads the full count. An avatar
+  /// with a null or blank name reads the built-in label in its place.
   String _label(BuildContext context) {
     final count = badgeCount ?? 0;
-    final hasName = name?.trim().isNotEmpty ?? false;
+    final given = name;
+    // Only a null or all-blank name falls back; an empty one passes through.
+    final hasName = given != null && (given.isEmpty || given.trim().isNotEmpty);
     return [
-          if (hasName || onPressed == null)
-            name
-          else
-            builtInLabelsOf(context).avatarLabel,
+          if (hasName) name else builtInLabelsOf(context).avatarLabel,
           statusLabel,
           if (count > 0)
             badgeLabel ?? builtInLabelsOf(context).avatarNewCountLabel(count),
@@ -351,6 +348,7 @@ class AvatarBody extends StatelessWidget {
   /// The given [initials], else the ones taken from [name]; empty when
   /// neither has a letter.
   String _shownInitials() {
+    if (initials == '') return '';
     final given = initials?.trim() ?? '';
     if (given.isNotEmpty) return given;
     return avatarInitials(name ?? '', single: size <= WidgetSize.tiny);

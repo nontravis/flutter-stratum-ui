@@ -30,7 +30,11 @@ void main() {
   group('a disabled chip with no interaction shows the normal cursor', () {
     final chips = <(String, Widget, Finder)>[
       ('Counter', const StratumCounter(count: 3), find.byType(StratumCounter)),
-      ('StatusDot', const StratumStatusDot(), find.byType(StratumStatusDot)),
+      (
+        'StatusDot',
+        const StratumStatusDot.decorative(),
+        find.byType(StratumStatusDot),
+      ),
       (
         'StatusIndicator',
         const StratumStatusIndicator(label: _label),

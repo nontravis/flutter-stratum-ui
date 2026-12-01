@@ -27,8 +27,8 @@ spinning arc with an optional label.
 Also called: Activity Indicator, Loader.
 
 Spins the Figma arc at the theme's spinner side, stroke, and inset for its
-widget size, with [label] centered below it, and stops the arc on a still
-frame while `context.reducesMotion` is true. A
+widget size, with [label] centered below it when [showLabel] is true, and
+stops the arc on a still frame while `context.reducesMotion` is true. A
 [StratumSpinnerType.progress] or [StratumSpinnerType.pieFill] spinner with
 a [value] fills a ring or a pie to it instead, moving over the theme's
 motion and jumping while motion is reduced. Sends a screen reader one
@@ -62,7 +62,9 @@ start again.
 
 - Reads as a loading spinner whose label is [label], else the built-in
   loading label in English or Thai; the label stays readable while
-  [showLabel] is false
+  [showLabel] is false, its default
+- Asserts in a debug build when [label], [successMessage], or
+  [errorMessage] is empty; pass null for the built-in text
 - Reads the rounded percent of [value] as its value, on request and
   never announced
 - Reads the outcome message, not the loading role or the percent, once an
@@ -130,7 +132,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
        )!,
        this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
        this.labelArg = $initArg('label', label, NullableStringArg('Saving'))!,
-       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(true))!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
        this.feedbackStateArg = $initArg(
          'feedbackState',
@@ -154,7 +156,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
     StratumSpinnerType type = StratumSpinnerType.indeterminate,
     double? value = 0.4,
     String? label = 'Saving',
-    bool showLabel = true,
+    bool showLabel = false,
     bool colored = false,
     FeedbackState? feedbackState = null,
     String? successMessage = null,

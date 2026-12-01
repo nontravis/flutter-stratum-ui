@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_sha
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -1010,16 +1011,6 @@ void main() {
         handle.dispose();
       });
     }
-
-    testWidgets('an empty kind label reads the built-in word', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _host(const StratumVideo(semanticLabel: _clip, kindLabel: '')),
-      );
-
-      expect(find.semantics.byLabel('Video, $_clip'), findsOne);
-      handle.dispose();
-    });
   });
 
   group('the layers', () {
@@ -1221,22 +1212,11 @@ void main() {
     });
   });
 
-  testWidgets('an empty label falls back to the built-in failed text', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(
-        const StratumVideo(
-          semanticLabel: _clip,
-          poster: BrokenPicture(),
-          label: '',
-          ratio: StratumMediaRatio.r2x1,
-        ),
-      ),
+  test('an empty label asserts in debug builds', () {
+    expect(
+      () => StratumVideo(semanticLabel: _clip, label: ''),
+      throwsAssertionNaming('StratumVideo.label'),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Video unavailable'), findsOneWidget);
   });
 
   testWidgets('the frame gets every prop the video passes', (tester) async {

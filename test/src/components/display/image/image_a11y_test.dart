@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_sha
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -627,42 +628,24 @@ void main() {
       }
     }
 
-    testWidgets('screen reader: an empty alt text reads as a decorative '
-        'picture, and an empty close name reads the built-in name', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        themedHost(
-          const SizedBox(
-            width: 200,
-            child: StratumImage(
-              image: BrokenPicture(),
-              semanticLabel: '',
-              onRemove: _noop,
-              removeLabel: '',
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
-      expect(find.bySemanticsLabel(_failedText), findsNothing);
-      expect(
-        tester.getSemantics(find.bySemanticsLabel(_removeLabel)),
-        matchesSemantics(
-          label: _removeLabel,
-          isButton: true,
-          hasEnabledState: true,
-          isEnabled: true,
-          isFocusable: true,
-          hasTapAction: true,
-          hasFocusAction: true,
-        ),
-      );
-      handle.dispose();
-    });
+    for (final (name, build) in <(String, Widget Function())>[
+      (
+        'StratumImage.semanticLabel',
+        () => StratumImage(image: null, semanticLabel: ''),
+      ),
+      (
+        'StratumImage.removeLabel',
+        () => StratumImage(image: null, semanticLabel: _alt, removeLabel: ''),
+      ),
+      (
+        'StratumImage.decorative.removeLabel',
+        () => StratumImage.decorative(image: null, removeLabel: ''),
+      ),
+    ]) {
+      test('an empty text prop asserts in debug builds: $name', () {
+        expect(build, throwsAssertionNaming(name));
+      });
+    }
 
     testWidgets('contrast in every theme: text contrast passes in every '
         'bundled theme with the style that replaces the tertiary tokens, and '

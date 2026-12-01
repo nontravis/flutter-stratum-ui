@@ -110,16 +110,19 @@ final $Playground = _Story(
     null => StratumLoadingMore(
       themeMode: args.themeMode,
       colored: args.colored,
-      label: args.label,
+      label: _textOrNull(args.label),
     ),
     final size => StratumLoadingMore(
       size: size,
       themeMode: args.themeMode,
       colored: args.colored,
-      label: args.label,
+      label: _textOrNull(args.label),
     ),
   },
 );
+
+/// A cleared text knob reads `''`; the widget takes null for no text.
+String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
 
 final $Variants = _Story(
   args: _fixedKnobs(),

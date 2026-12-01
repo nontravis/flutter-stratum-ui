@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../fakes/assertion_matchers.dart';
+
 void main() {
   test('PageSide has value equality and copyWith', () {
     // Built at run time from a parameter, so no const canonicalization
@@ -20,6 +22,13 @@ void main() {
   test('PageSide copyWith honors the page scale assert', () {
     const side = PageSide(pageScale: 0.5);
     expect(() => side.copyWith(pageScale: 2), throwsA(isA<AssertionError>()));
+  });
+
+  test('an empty semanticsLabel asserts in debug builds', () {
+    var label = 'Menu';
+    PageSide build() => PageSide(semanticsLabel: label);
+    label = '';
+    expect(build, throwsAssertionNaming('PageSide.semanticsLabel'));
   });
 
   test('copyWith(type: null) clears type and keeps the rest', () {

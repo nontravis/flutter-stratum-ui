@@ -25,6 +25,7 @@ Widget _example(BuildContext context) => StratumSegmentedBar(
   segmentCount: 5,
   completedCount: 2,
   label: 'Stage 2 of 5: Review',
+  showLabel: true,
   size: WidgetSize.medium,
 );
 
@@ -105,6 +106,7 @@ StratumSegmentedBar _frameChild(
 Widget _labelled(BuildContext context) => StratumSegmentedBar(
   completedCount: 2,
   label: SampleTexts.label.of(context),
+  showLabel: true,
   helperText: SampleTexts.message.of(context),
 );
 
@@ -124,6 +126,7 @@ final _outcomeStates = [
     build: (context) => StratumSegmentedBar(
       completedCount: 2,
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.negative,
       errorMessage: _failedMessage.of(context),
     ),
@@ -137,6 +140,7 @@ final _outcomeStates = [
     build: (context) => StratumSegmentedBar(
       completedCount: 2,
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.positive,
       successMessage: _doneMessage.of(context),
     ),
@@ -153,6 +157,7 @@ final _valueTrigger = MotionTrigger(
   build: (context, triggered) => StratumSegmentedBar(
     completedCount: triggered ? 5 : 2,
     label: SampleTexts.label.of(context),
+    showLabel: true,
     helperText: SampleTexts.message.of(context),
   ),
 );
@@ -167,11 +172,15 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       colored: colored,
       feedbackState: outcome,
       label: '${size.name} ${SampleTexts.label.of(context)}',
+      showLabel: true,
       errorMessage: 'Setup failed',
       successMessage: 'Setup complete',
     ),
   ),
 );
+
+/// A cleared text knob reads `''`; the widget takes null for no text.
+String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
 
 final $Playground = _Story(
   args: _knobs(),
@@ -181,10 +190,11 @@ final $Playground = _Story(
     themeMode: args.themeMode,
     segmentCount: args.segmentCount,
     completedCount: args.completedCount,
-    label: args.label,
-    helperText: args.helperText,
-    errorMessage: args.errorMessage,
-    successMessage: args.successMessage,
+    label: _textOrNull(args.label),
+    showLabel: args.showLabel,
+    helperText: _textOrNull(args.helperText),
+    errorMessage: _textOrNull(args.errorMessage),
+    successMessage: _textOrNull(args.successMessage),
     showErrorText: args.showErrorText,
     showSuccessText: args.showSuccessText,
     colored: args.colored,
@@ -258,6 +268,7 @@ Widget _screen(
       segmentCount: segmentCount,
       completedCount: completedCount,
       label: label.of(context),
+      showLabel: true,
       helperText: helper.of(context),
     ),
   ],

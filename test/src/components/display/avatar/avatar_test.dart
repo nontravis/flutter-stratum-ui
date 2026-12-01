@@ -983,7 +983,7 @@ void main() {
 
   group('a pressable avatar with no name', () {
     for (final shape in ['circle', 'squared']) {
-      for (final name in <String?>[null, '', '  ']) {
+      for (final name in <String?>[null, '  ']) {
         testWidgets('a $shape with name "$name" builds without an assert and '
             'takes its tap', (tester) async {
           var presses = 0;
@@ -1051,10 +1051,10 @@ void main() {
       );
     });
 
-    testWidgets('an empty or blank name with no picture shows the person '
+    testWidgets('a null or blank name with no picture shows the person '
         'icon in the tint', (tester) async {
       for (final style in StratumAvatarStyle.values) {
-        for (final name in [null, '', '   ']) {
+        for (final name in [null, '   ']) {
           await tester.pumpWidget(_host(_circle(name: name, style: style)));
           final reason = '${style.name} "$name"';
           expect(_personIcon, findsOneWidget, reason: reason);

@@ -16,6 +16,7 @@ class IconButtonKnobs {
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
+    required this.loadingLabel,
     this.themeMode,
     this.progress,
     required this.customStyle,
@@ -28,6 +29,7 @@ class IconButtonKnobs {
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
+  final Preset<String> loadingLabel;
   final ThemeMode? themeMode;
   final double? progress;
   final Preset<StratumIconButtonCustomStyle> customStyle;

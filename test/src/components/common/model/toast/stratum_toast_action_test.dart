@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../fakes/assertion_matchers.dart';
+
 void _noop() {}
 
 void main() {
@@ -17,5 +19,14 @@ void main() {
     final c = a.copyWith(label: 'Redo');
     expect(c.label, 'Redo');
     expect(c.onPressed, _noop);
+  });
+
+  test('an empty label asserts in debug builds', () {
+    var label = 'Undo';
+    label = '';
+    expect(
+      () => StratumToastAction(label: label, onPressed: _noop),
+      throwsAssertionNaming('StratumToastAction.label'),
+    );
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dar
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 // contrast and labels, contrast in every theme: n/a, the divider draws no
@@ -1707,5 +1708,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(_listWidth(tester), 300);
     });
+  });
+
+  test('an empty dividerLabel asserts in debug builds', () {
+    var label = 'Divider';
+    SplitLayout build() => SplitLayout(panes: const [], dividerLabel: label);
+    label = '';
+    expect(build, throwsAssertionNaming('SplitLayout.dividerLabel'));
   });
 }

@@ -50,6 +50,10 @@ the subtle look. Set [customStyle]'s `labelColor` to a color that passes.
 
 ## Accessibility
 
+- Reads the name, status words, and count as one node; with no name it
+  reads the built-in "Avatar"
+- [StratumSquaredAvatar.decorative] adds no node, for a name already
+  beside the avatar
 - The initials keep their size at any system text size; the box is fixed
 - Never shows a spinner or an error icon: the initials stand in for the
   picture''',
@@ -92,7 +96,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     required Arg<Preset<String>> statusLabel,
     Arg<int?>? badgeCount,
     required Arg<Preset<String>> badgeLabel,
-    Arg<bool>? excludeSemantics,
+    Arg<bool>? decorative,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     required Arg<Preset<void Function()>> onPressed,
@@ -141,11 +145,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
          NullableIntArg(null),
        )!,
        this.badgeLabelArg = $initArg('badgeLabel', badgeLabel, null)!,
-       this.excludeSemanticsArg = $initArg(
-         'excludeSemantics',
-         excludeSemantics,
-         BoolArg(false),
-       )!,
+       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -170,7 +170,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     required Preset<String> statusLabel,
     int? badgeCount = null,
     required Preset<String> badgeLabel,
-    bool excludeSemantics = false,
+    bool decorative = false,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     required Preset<void Function()> onPressed,
@@ -214,9 +214,9 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
          Arg.fixed(badgeLabel),
          null,
        )!,
-       this.excludeSemanticsArg = $initArg(
-         'excludeSemantics',
-         Arg.fixed(excludeSemantics),
+       this.decorativeArg = $initArg(
+         'decorative',
+         Arg.fixed(decorative),
          null,
        )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
@@ -250,7 +250,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
 
   final Arg<Preset<String>> badgeLabelArg;
 
-  final Arg<bool> excludeSemanticsArg;
+  final Arg<bool> decorativeArg;
 
   final Arg<FullWidgetState> stateArg;
 
@@ -282,7 +282,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
 
   Preset<String> get badgeLabel => badgeLabelArg.value;
 
-  bool get excludeSemantics => excludeSemanticsArg.value;
+  bool get decorative => decorativeArg.value;
 
   FullWidgetState get state => stateArg.value;
 
@@ -305,7 +305,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     statusLabelArg,
     badgeCountArg,
     badgeLabelArg,
-    excludeSemanticsArg,
+    decorativeArg,
     stateArg,
     disabledArg,
     onPressedArg,

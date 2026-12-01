@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../themes/system/system_style_fakes.dart';
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 // The accessibility checks of the plain look, plus the close rules, the
@@ -199,6 +200,17 @@ Widget _systemApp({
 }
 
 void main() {
+  testWidgets('an empty message asserts in debug builds', (tester) async {
+    _view(tester);
+    var message = 'Saved';
+    await tester.pumpWidget(
+      _app(_button('go', (c) => c.showToast(message: message))),
+    );
+    message = '';
+    await tester.tap(find.text('go'));
+    expect(tester.takeException(), isAssertionNaming('showToast message'));
+  });
+
   test('defaultToastPlacement keeps bottom center from watch to '
       'tablet and bottom start on desktop and big desktop', () {
     for (final window in [

@@ -38,7 +38,7 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     super.size,
     this.maxLines,
     this.customStyle,
-  }) : assert(label != '', 'A StratumStatusIndicator needs a label.');
+  }) : assert(label != '', 'StratumStatusIndicator.label must not be empty.');
 
   /// The status in one or two words of sentence case, such as "Online".
   final String label;
@@ -65,7 +65,7 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     final ladder = theme.component.statusIndicator;
     final colors = theme.color;
     final outline = variant == StratumStatusIndicatorVariant.outline;
-    final dot = StratumStatusDot(color: color, size: size);
+    final dot = StratumStatusDot.decorative(color: color, size: size);
     final atStart = dotPosition == StratumDotPosition.start;
     return ChipRow(
       size: size,

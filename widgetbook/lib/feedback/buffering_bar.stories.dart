@@ -23,6 +23,7 @@ part 'buffering_bar.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumBufferingBar(
   value: 0.3,
   label: 'Loading the video',
+  showLabel: true,
   size: WidgetSize.medium,
 );
 
@@ -92,6 +93,7 @@ StratumBufferingBar _frameChild(
 Widget _labelled(BuildContext context) => StratumBufferingBar(
   value: 0.4,
   label: SampleTexts.label.of(context),
+  showLabel: true,
   helperText: SampleTexts.message.of(context),
 );
 
@@ -111,6 +113,7 @@ final _outcomeStates = [
     build: (context) => StratumBufferingBar(
       value: 0.4,
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.negative,
       errorMessage: _failedMessage.of(context),
     ),
@@ -124,6 +127,7 @@ final _outcomeStates = [
     build: (context) => StratumBufferingBar(
       value: 0.4,
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.positive,
       successMessage: _doneMessage.of(context),
     ),
@@ -140,6 +144,7 @@ final _valueTrigger = MotionTrigger(
   build: (context, triggered) => StratumBufferingBar(
     value: triggered ? 0.9 : 0.4,
     label: SampleTexts.label.of(context),
+    showLabel: true,
     helperText: SampleTexts.message.of(context),
   ),
 );
@@ -154,11 +159,15 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       colored: colored,
       feedbackState: outcome,
       label: '${size.name} ${SampleTexts.label.of(context)}',
+      showLabel: true,
       errorMessage: 'Loading failed',
       successMessage: 'Loaded',
     ),
   ),
 );
+
+/// A cleared text knob reads `''`; the widget takes null for no text.
+String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
 
 final $Playground = _Story(
   args: _knobs(),
@@ -166,10 +175,11 @@ final $Playground = _Story(
     size: args.size,
     themeMode: args.themeMode,
     value: args.value,
-    label: args.label,
-    helperText: args.helperText,
-    errorMessage: args.errorMessage,
-    successMessage: args.successMessage,
+    label: _textOrNull(args.label),
+    showLabel: args.showLabel,
+    helperText: _textOrNull(args.helperText),
+    errorMessage: _textOrNull(args.errorMessage),
+    successMessage: _textOrNull(args.successMessage),
     showErrorText: args.showErrorText,
     showSuccessText: args.showSuccessText,
     colored: args.colored,
@@ -245,6 +255,7 @@ Widget _screen(
       value: value,
       colored: true,
       label: label.of(context),
+      showLabel: true,
       helperText: helper.of(context),
     ),
   ],

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 class _BouncingBehavior extends ScrollBehavior {
@@ -658,6 +659,18 @@ void main() {
   });
 
   group('ScrollFocus', () {
+    test('an empty semanticsLabel asserts in debug builds', () {
+      expect(
+        () => ScrollFocus(
+          focusable: true,
+          axis: Axis.vertical,
+          semanticsLabel: '',
+          child: const SizedBox(),
+        ),
+        throwsAssertionNaming('ScrollFocus.semanticsLabel'),
+      );
+    });
+
     testWidgets('the viewport takes focus, carries its label, and shows '
         'an unclipped ring', (tester) async {
       _useTraditionalHighlight();

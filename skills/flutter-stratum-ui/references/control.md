@@ -13,13 +13,17 @@ could be misread, takes the planned Button.
   24 px, `extraHuge` 56 px with 28 px (the Figma HUGE). A size the ladder lacks takes its nearest step, the smaller
   one on a tie, so `tiny` draws `small` and `huge` draws `large`. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
-  required. `size` (a `WidgetSize`, default the theme's), `disabled` (half opacity, no input), `state` (forces the
-  hovered or pressed look for a preview), `loading`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover
-  and press overlay included, over the app's, null follows it), `progress`, and `customStyle` are its other parameters.
+  required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
+  `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `loading`,
+  `loadingLabel`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover and press overlay included, over the
+  app's, null follows it), `progress`, and `customStyle` are its other parameters.
   `loading: true` draws the busy look: the glyph gives way to a centered spinner on a subtle gray fill (subtle negative
-  on `destructive`, none on `ghost`, and the `outline` keeps its own input fill), the box keeps its size, and a tap, Enter, or Space runs nothing while the button
-  stays in the Tab order and keeps focus. `progress` (a fraction from 0 to 1) draws a bar filled to it in place of the
-  spinner, only while `loading` is true; a value outside 0 to 1 draws clamped, and `double.nan` draws the spinner.
+  on `destructive`, none on `ghost`, and the `outline` keeps its own input fill), the box keeps its size, and a tap,
+  Enter, or Space runs nothing while the button stays in the Tab order and keeps focus. `progress` (a fraction from 0
+  to 1) draws a bar filled to it in place of the spinner, only while `loading` is true; a value outside 0 to 1 draws
+  clamped, and `double.nan` draws the spinner. While busy with no progress, a screen reader reads the name, then
+  `loadingLabel`, or the built-in loading label when it is null; it never shows on screen, and an empty `loadingLabel`
+  asserts in debug builds.
 - **`StratumIconButtonCustomStyle`** — `StratumIconButtonCustomStyle(side: 64, glyphSide: 32)` sets this button's own
   `side`, `glyphSide`, `padding`, `borderRadius`, `background`, `foreground`, and `borderColor`; each field left null
   keeps the themed value.

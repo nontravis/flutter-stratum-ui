@@ -207,7 +207,11 @@ class StratumInkWell extends StatefulWidget {
     this.shortcuts = const {},
     this.customStyle,
     this.themeMode,
-  });
+  }) : assert(
+         secondaryTapSemanticsLabel != '',
+         'StratumInkWell.secondaryTapSemanticsLabel must not be empty; pass '
+         'null for the built-in show menu label.',
+       );
 
   final Widget child;
   final GestureTapCallback? onTap;
@@ -297,7 +301,8 @@ class StratumInkWell extends StatefulWidget {
   /// `MaterialLocalizations.showMenuTooltip` when material localizations
   /// are present, else Stratum's built-in show menu label in the locale's
   /// language when the built-in labels hold it (English and Thai), else in
-  /// English.
+  /// English. An empty string asserts in debug builds; a release build reads
+  /// it as given.
   final String? secondaryTapSemanticsLabel;
 
   /// Key bindings that fire while this widget or a descendant has focus,

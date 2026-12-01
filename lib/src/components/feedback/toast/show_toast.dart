@@ -9,7 +9,8 @@ extension StratumToastContextExtension on BuildContext {
   /// [customStyle] that wins the notice's style order.
   ///
   /// The host shows and announces [message] as is, above every route;
-  /// never pass a secret or personal data. The default placement is read
+  /// never pass a secret or personal data. An empty [message] asserts in
+  /// debug builds. The default placement is read
   /// from the host, so this call ties this context to no window size.
   ///
   /// Throws the host's `FlutterError` when none is above.
@@ -20,6 +21,7 @@ extension StratumToastContextExtension on BuildContext {
     StratumToastPlacement? placement,
     WidgetStyle? customStyle,
   }) {
+    assert(message != '', 'showToast message must not be empty.');
     StratumToastHost.of(this).show(
       StratumToastRequest(
         message: message,

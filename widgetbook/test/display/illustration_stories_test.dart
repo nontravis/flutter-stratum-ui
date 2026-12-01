@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/display/illustration.stories.dart';
 import 'package:stratum_ui_widgetbook/display/illustration_knobs.dart';
+import 'package:stratum_ui_widgetbook/kit/sample_text.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:yaml/yaml.dart';
@@ -159,13 +160,13 @@ void main() {
     final semantics = tester.ensureSemantics();
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
-      ['name', 'width', 'semanticLabel'],
+      ['name', 'width', 'semanticLabel', 'decorative'],
     );
 
     await _open(
       tester,
       '$_page/${StoryNames.playground}',
-      knobs: {'name': 'pair', 'width': '120', 'semanticLabel': 'Label'},
+      knobs: {'name': 'pair', 'width': '120', 'semanticLabel': 'Sample label'},
       toolbar: {
         'theme': {'name': 'default · Dark'},
       },
@@ -179,6 +180,7 @@ void main() {
     expect(illustration.semanticLabel, illustrationLabel.en);
     expect(_boxSize(tester), const Size(120, 90));
     expect(find.bySemanticsLabel(illustrationLabel.en), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(
       StratumThemeApplication.of(
         tester.element(find.byType(StratumIllustration)),
@@ -198,8 +200,67 @@ void main() {
     expect(illustration.name, IllustrationPlaceholders.flat);
     expect(illustration.width, isNull);
     expect(illustration.height, isNull);
-    expect(illustration.semanticLabel, isNull);
+    expect(illustration.semanticLabel, 'Flat illustration');
     expect(_boxSize(tester), const Size(240, 180));
+  });
+
+  test('every placeholder has words in both toolbar languages', () {
+    expect(
+      IllustrationPlaceholders.words.keys,
+      unorderedEquals(IllustrationPlaceholders.all),
+    );
+    for (final words in IllustrationPlaceholders.words.values) {
+      expect(words.en, isNotEmpty);
+      expect(words.th, isNotEmpty);
+    }
+  });
+
+  for (final name in IllustrationPlaceholders.all) {
+    for (final (:locale, :pick) in [
+      (locale: 'en', pick: (SampleText words) => words.en),
+      (locale: 'th', pick: (SampleText words) => words.th),
+    ]) {
+      testWidgets('the default label of ${name.key} is its words in '
+          '$locale', (tester) async {
+        await _open(
+          tester,
+          '$_page/${StoryNames.playground}',
+          knobs: {'name': name.key},
+          toolbar: {
+            'locale': {'name': locale},
+          },
+        );
+
+        expect(
+          tester
+              .widget<StratumIllustration>(find.byType(StratumIllustration))
+              .semanticLabel,
+          pick(IllustrationPlaceholders.words[name]!),
+        );
+      });
+    }
+  }
+
+  testWidgets('the decorative knob adds no node', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(
+      tester,
+      '$_page/${StoryNames.playground}',
+      knobs: {'decorative': 'true'},
+    );
+
+    final illustration = tester.widget<StratumIllustration>(
+      find.byType(StratumIllustration),
+    );
+    expect(illustration.semanticLabel, isNull);
+    expect(
+      find.descendant(
+        of: find.byType(StratumIllustration),
+        matching: find.bySemanticsLabel(RegExp('.+')),
+      ),
+      findsNothing,
+    );
+    semantics.dispose();
   });
 
   for (final MapEntry(key: name, value: texts) in _exampleScenes.entries) {

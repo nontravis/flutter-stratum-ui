@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/stripes
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
@@ -28,6 +29,7 @@ Widget _widget({
   WidgetSize? size,
   double? value,
   String? label,
+  bool showLabel = true,
   String? helperText,
   String? errorMessage,
   String? successMessage,
@@ -40,6 +42,7 @@ Widget _widget({
   size: size,
   value: value,
   label: label,
+  showLabel: showLabel,
   helperText: helperText,
   errorMessage: errorMessage,
   successMessage: successMessage,
@@ -719,14 +722,44 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('shows no text with no label or helper text', (tester) async {
-      await tester.pumpWidget(_defaultThemeHost(_widget(value: 0.3)));
-      expect(find.byType(Text), findsNothing);
+    testWidgets('shows no text with no label shown and no helper text', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _defaultThemeHost(_widget(value: 0.3, label: '', helperText: '')),
+        _defaultThemeHost(_widget(value: 0.3, showLabel: false)),
       );
       expect(find.byType(Text), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('hides its label by default and shows it with showLabel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(const StratumBufferingBar(value: 0.3, label: _label)),
+      );
+      expect(find.text(_label), findsNothing);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumBufferingBar(value: 0.3, label: _label, showLabel: true),
+        ),
+      );
+      expect(find.text(_label), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('an empty text prop asserts in debug builds', (tester) async {
+      <String, Widget Function()>{
+        'StratumBufferingBar.label': () => StratumBufferingBar(label: ''),
+        'StratumBufferingBar.helperText': () =>
+            StratumBufferingBar(helperText: ''),
+        'StratumBufferingBar.errorMessage': () =>
+            StratumBufferingBar(errorMessage: ''),
+        'StratumBufferingBar.successMessage': () =>
+            StratumBufferingBar(successMessage: ''),
+      }.forEach((prop, build) {
+        expect(build, throwsAssertionNaming(prop));
+      });
     });
 
     testWidgets('theme look: the fill follows the theme', (tester) async {
@@ -1525,14 +1558,12 @@ void main() {
       }
     });
 
-    testWidgets('announces the built-in label for an empty message', (
-      tester,
-    ) async {
+    testWidgets('announces the built-in label for no message', (tester) async {
       final announced = _announceRecorder(tester);
       for (final outcome in [null, success]) {
         await tester.pumpWidget(
           _defaultThemeHost(
-            _widget(value: 0.3, successMessage: '', feedbackState: outcome),
+            _widget(value: 0.3, feedbackState: outcome),
             locale: const Locale('en'),
           ),
         );

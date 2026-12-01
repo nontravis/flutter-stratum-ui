@@ -33,8 +33,8 @@ final _docs = CatalogDocs(
   dos: [
     'Name each file under `illustrations.files` in the theme; the widget '
         'draws nothing for a name the theme lacks.',
-    'Give the art a `semanticLabel` when it carries meaning a screen reader '
-        'user needs.',
+    'Give the art a `semanticLabel`, or use `StratumIllustration.decorative` '
+        'when the words beside it already say what it shows.',
     'Paint one-file art in the three key colors so it follows the theme; '
         'give a light and dark pair for art that keeps its own colors.',
   ],
@@ -43,8 +43,8 @@ final _docs = CatalogDocs(
     'Set a height beside a width unless the art should fit that box.',
   ],
   accessibility: [
-    'Art with a label reads as an image with that label; art without one is '
-        'skipped by a screen reader.',
+    'Art reads as an image with its label, even while it loads or is missing; '
+        'decorative art is skipped by a screen reader.',
     'The art keeps its width at 200% text scale.',
     'One-file art paints in the theme roles, so its contrast follows the '
         'theme.',
@@ -106,7 +106,7 @@ const _changeDatesPart = 'change dates';
 IllustrationKnobsArgs _knobs() => IllustrationKnobsArgs(
   name: requiredPresetKnob('name', illustrationNamePresets),
   width: presetKnob('width', illustrationWidthPresets),
-  semanticLabel: presetKnob('semanticLabel', illustrationLabelPresets),
+  semanticLabel: requiredPresetKnob('semanticLabel', illustrationLabelPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -121,7 +121,7 @@ IllustrationKnobsArgs _fixedKnobs() => IllustrationKnobsArgs.fixed(
 StratumIllustration _frameChild(
   BuildContext context,
   IllustrationKnobsArgs args,
-) => const StratumIllustration(IllustrationPlaceholders.flat);
+) => const StratumIllustration.decorative(IllustrationPlaceholders.flat);
 
 /// The labelled placeholder of each kind: flat, multi-color, and a light and
 /// dark pair that follows the toolbar's theme mode.
@@ -132,21 +132,21 @@ Widget _variantsGrid() => const VariantsGrid(
       cells: [
         VariantCell(
           caption: 'flat',
-          child: StratumIllustration(
+          child: StratumIllustration.decorative(
             IllustrationPlaceholders.flat,
             width: _variantWidth,
           ),
         ),
         VariantCell(
           caption: 'multi-color',
-          child: StratumIllustration(
+          child: StratumIllustration.decorative(
             IllustrationPlaceholders.multiColor,
             width: _variantWidth,
           ),
         ),
         VariantCell(
           caption: 'pair, light and dark by the theme mode',
-          child: StratumIllustration(
+          child: StratumIllustration.decorative(
             IllustrationPlaceholders.pair,
             width: _variantWidth,
           ),
@@ -165,11 +165,17 @@ Widget _labelled(BuildContext context) => StratumIllustration(
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
-  builder: (context, args) => StratumIllustration(
-    args.name.valueOf(context),
-    width: args.width.build(context),
-    semanticLabel: args.semanticLabel.build(context),
-  ),
+  builder: (context, args) {
+    final name = args.name.valueOf(context);
+    final width = args.width.build(context);
+    return args.decorative
+        ? StratumIllustration.decorative(name, width: width)
+        : StratumIllustration(
+            name,
+            width: width,
+            semanticLabel: args.semanticLabel.valueOf(context)(name),
+          );
+  },
 );
 
 final $Variants = _Story(
@@ -190,7 +196,10 @@ List<Widget> _emptyState(
   BuildContext context,
   StratumIllustrationName name,
   SampleText line,
-) => [StratumIllustration(name, width: _variantWidth), Text(line.of(context))];
+) => [
+  StratumIllustration.decorative(name, width: _variantWidth),
+  Text(line.of(context)),
+];
 
 Widget _cartScene(BuildContext context) => ColumnLayout(
   mainAxisSize: MainAxisSize.min,

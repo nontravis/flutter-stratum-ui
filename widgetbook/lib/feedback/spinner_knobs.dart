@@ -12,7 +12,7 @@ class SpinnerKnobs {
     this.type = StratumSpinnerType.indeterminate,
     this.value = 0.4,
     this.label = 'Saving',
-    this.showLabel = true,
+    this.showLabel = false,
     this.colored = false,
     this.feedbackState,
     this.successMessage,

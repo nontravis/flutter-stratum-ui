@@ -37,7 +37,8 @@ fill at constant speed, one cycle taking the theme's
 reduced or that cycle is zero. A bar with no [value]
 fills across and runs its stripes across the whole bar. Sends a screen
 reader one announcement when it shows, the [label] or else the built-in
-loading label, and none for a change of [value].
+loading label, and none for a change of [value]. The label shows on screen
+only when [showLabel] is true.
 
 A [feedbackState] of positive fills the whole bar in its Figma color with no
 stripes, and error keeps the fill at [value] in its Figma color with its
@@ -107,6 +108,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     Arg<ThemeMode?>? themeMode,
     Arg<double?>? value,
     Arg<String?>? label,
+    Arg<bool>? showLabel,
     Arg<String?>? helperText,
     Arg<String?>? errorMessage,
     Arg<String?>? successMessage,
@@ -132,6 +134,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          label,
          NullableStringArg('Loading the video'),
        )!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText,
@@ -175,6 +178,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     ThemeMode? themeMode = null,
     double? value = 0.4,
     String? label = 'Loading the video',
+    bool showLabel = false,
     String? helperText = null,
     String? errorMessage = 'Loading failed',
     String? successMessage = 'Loaded',
@@ -204,6 +208,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          label == null ? null : Arg.fixed(label),
          null,
        ),
+       this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText == null ? null : Arg.fixed(helperText),
@@ -246,6 +251,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   final Arg<String?>? labelArg;
 
+  final Arg<bool> showLabelArg;
+
   final Arg<String?>? helperTextArg;
 
   final Arg<String?>? errorMessageArg;
@@ -272,6 +279,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   String? get label => labelArg?.value;
 
+  bool get showLabel => showLabelArg.value;
+
   String? get helperText => helperTextArg?.value;
 
   String? get errorMessage => errorMessageArg?.value;
@@ -296,6 +305,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     themeModeArg,
     valueArg,
     labelArg,
+    showLabelArg,
     helperTextArg,
     errorMessageArg,
     successMessageArg,

@@ -1,11 +1,11 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// Shows the smallest presence signal: a plain dot with no label, for spots
-/// too tight for text.
+/// Shows the smallest presence signal: a plain dot with no visible text, for
+/// spots too tight for text.
 ///
-/// Also called: Presence Indicator. Nearby words must already say what it
-/// means, or [semanticsLabel] must. It is also the dot inside the status
-/// indicator.
+/// Also called: Presence Indicator. It names its status in [semanticsLabel];
+/// [StratumStatusDot.decorative] drops the name for a dot whose nearby words
+/// already say what it means, such as the dot inside the status indicator.
 ///
 /// [color] picks the hue and takes the theme's icon color of it. The theme
 /// gives the dot one side whatever [size] is, so [size] only matters to a
@@ -24,24 +24,35 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// ## Accessibility
 ///
-/// - Hidden from the screen reader unless given [semanticsLabel], such as
-///   "Online"
-/// - Needs adjacent text or [semanticsLabel]: color alone never carries the
-///   meaning
+/// - Reads [semanticsLabel], such as "Online", as one node; an empty label
+///   stops a debug build
+/// - Adds no node for [StratumStatusDot.decorative]; use it only beside text
+///   that names the status: color alone never carries the meaning
 /// - Takes no focus and no tap
 class StratumStatusDot extends StratumStatelessWidget {
   const new({
     super.key,
     super.color = ColorEnum.brand,
     super.size,
-    this.semanticsLabel,
+    required String this.semanticsLabel,
     this.customStyle,
   }) : assert(
          semanticsLabel != '',
-         'A StratumStatusDot semanticsLabel must not be empty.',
+         'StratumStatusDot.semanticsLabel must not be empty; use '
+         'StratumStatusDot.decorative for a dot with no name.',
        );
 
-  /// What a screen reader reads, such as "Online"; null hides the dot from it.
+  /// Places a dot that adds nothing a screen reader needs, such as one beside
+  /// text that already names its status; screen readers skip it.
+  const new decorative({
+    super.key,
+    super.color = ColorEnum.brand,
+    super.size,
+    this.customStyle,
+  }) : semanticsLabel = null;
+
+  /// What a screen reader reads, such as "Online"; null only for a
+  /// [StratumStatusDot.decorative] dot, which adds no node.
   final String? semanticsLabel;
 
   /// The dot's own style over the theme's, field by field.

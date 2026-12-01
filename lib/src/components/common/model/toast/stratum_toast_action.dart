@@ -7,8 +7,10 @@ part 'generated/stratum_toast_action.freezed.dart';
 /// One button on a notice: a tap runs [onPressed] and closes the notice.
 @valueModel
 class StratumToastAction with _$StratumToastAction {
-  const new({required this.label, required this.onPressed});
+  const new({required this.label, required this.onPressed})
+    : assert(label != '', 'StratumToastAction.label must not be empty.');
 
+  /// The button's text; an empty string asserts in debug builds.
   final String label;
   final VoidCallback onPressed;
 }

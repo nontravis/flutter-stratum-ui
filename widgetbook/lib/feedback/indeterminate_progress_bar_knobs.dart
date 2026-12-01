@@ -12,6 +12,7 @@ class IndeterminateProgressBarKnobs {
     this.size,
     this.themeMode,
     this.label = 'Scanning files',
+    this.showLabel = false,
     this.helperText,
     this.errorMessage = 'Scan failed',
     this.successMessage = 'Scan complete',
@@ -25,6 +26,7 @@ class IndeterminateProgressBarKnobs {
   final WidgetSize? size;
   final ThemeMode? themeMode;
   final String? label;
+  final bool showLabel;
   final String? helperText;
   final String? errorMessage;
   final String? successMessage;

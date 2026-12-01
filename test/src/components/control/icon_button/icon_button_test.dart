@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Delete comment';
@@ -16,18 +17,21 @@ Widget _widget({
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   bool loading = false,
+  String? loadingLabel,
+  String semanticLabel = _label,
   double? progress,
   VoidCallback? onPressed,
   StratumIconButtonCustomStyle? customStyle,
   ThemeMode? themeMode,
 }) => StratumIconButton(
   icon: StratumIcons.trash,
-  semanticLabel: _label,
+  semanticLabel: semanticLabel,
   style: style,
   size: size,
   state: state,
   disabled: disabled,
   loading: loading,
+  loadingLabel: loadingLabel,
   progress: progress,
   onPressed: onPressed ?? () {},
   customStyle: customStyle,
@@ -227,6 +231,11 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   await gesture.moveTo(tester.getCenter(_subject));
   return gesture;
 }
+
+/// A Thai label long enough to wrap at twice the text size.
+const _longThaiLabel =
+    'กำลังบันทึกข้อมูลการตั้งค่าทั้งหมด'
+    'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
 
 void main() {
   group('StratumIconButton', () {
@@ -536,6 +545,25 @@ void main() {
         expect(tester.getSize(_glyph), const Size.square(20));
         expect(tester.getSize(_subject), const Size.square(40));
       });
+    });
+
+    testWidgets('text scale: a long Thai loading label keeps the size at '
+        'twice the text size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              _widget(loading: true, loadingLabel: _longThaiLabel),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(_busyNodes(tester).single.label, _longThaiLabel);
+        expect(tester.getSize(_subject), const Size.square(40));
+      });
+      handle.dispose();
     });
 
     testWidgets('target size: the target meets the platform size', (
@@ -931,6 +959,30 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('screen reader: the busy node reads the name, then the loading '
+        'label, under the one button node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(loading: true)));
+      final button = _buttonNodes(tester).single;
+      final busy = _busyNodes(tester).single;
+      var ancestor = busy.parent;
+      while (ancestor != null && ancestor.id != button.id) {
+        ancestor = ancestor.parent;
+      }
+      expect(ancestor, isNotNull);
+      final reads = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .map((node) => node.getSemanticsData().label)
+          .where((label) => label.isNotEmpty)
+          .toList();
+      expect(reads.indexWhere((read) => read.contains(_label)), isNonNegative);
+      expect(
+        reads.indexWhere((read) => read.contains(_label)),
+        lessThan(reads.indexOf(_loadingLabel(tester))),
+      );
+      handle.dispose();
+    });
+
     testWidgets('screen reader: the name, then the percent while progress '
         'shows, in one button node', (tester) async {
       final handle = tester.ensureSemantics();
@@ -944,6 +996,43 @@ void main() {
       expect(busy.label, isNot(contains(_loadingLabel(tester))));
       handle.dispose();
     });
+
+    testWidgets('screen reader: the name, then a given loading label, in one '
+        'button node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, loadingLabel: 'Saving')),
+      );
+      expect(_buttonNodes(tester), hasLength(1));
+      expect(_buttonNodes(tester).single.label, contains(_label));
+      final busy = _busyNodes(tester).single;
+      expect(busy.label, 'Saving');
+      expect(busy.label, isNot(_loadingLabel(tester)));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the percent reads and the loading label does '
+        'not while progress shows', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _widget(loading: true, loadingLabel: 'Saving', progress: 0.4),
+        ),
+      );
+      final busy = _busyNodes(tester).single;
+      expect(busy.value, '40%');
+      expect(busy.label, isNot(contains('Saving')));
+      handle.dispose();
+    });
+
+    for (final (name, build) in <(String, Widget Function())>[
+      ('semanticLabel', () => _widget(semanticLabel: '')),
+      ('loadingLabel', () => _widget(loadingLabel: '')),
+    ]) {
+      test('an empty $name asserts in debug builds', () {
+        expect(build, throwsAssertionNaming('StratumIconButton.$name'));
+      });
+    }
 
     testWidgets('screen reader: an idle button holds no busy node', (
       tester,

@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
@@ -1629,5 +1630,51 @@ void main() {
       );
       expect(fill(), const Color(0xFF123456));
     });
+  });
+
+  testWidgets('a hidden placeholder label is read and not drawn', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      themedHost(
+        const SizedBox(
+          width: 200,
+          height: 200,
+          child: MediaPlaceholder(
+            icon: StratumIcons.imageFill,
+            showIcon: true,
+            label: 'Add a cover',
+            showLabel: false,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Add a cover'), findsNothing);
+    expect(find.bySemanticsLabel('Add a cover'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a release build passes an empty placeholder label through '
+      'unchanged', (tester) async {
+    // MediaPlaceholder skips the asserts of Image and Video, as a release
+    // build does, so an empty label reaches it.
+    await tester.pumpWidget(
+      themedHost(
+        const SizedBox(
+          width: 200,
+          height: 200,
+          child: MediaPlaceholder(
+            icon: StratumIcons.imageFill,
+            showIcon: true,
+            label: '',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(''), findsOneWidget);
+    expect(find.text('Image unavailable'), findsNothing);
   });
 }

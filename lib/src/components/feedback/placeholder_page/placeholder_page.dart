@@ -12,15 +12,26 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// secondary icon color is only a default an icon with its own color
 /// overrides.
 class StratumPlaceholderPage extends StatelessWidget {
-  const new({super.key, this.title, this.message, this.icon});
+  const new({super.key, this.title, this.message, this.icon})
+    : assert(
+        title != '',
+        'StratumPlaceholderPage.title must not be empty; pass null for the '
+        'built-in title.',
+      ),
+      assert(
+        message != '',
+        'StratumPlaceholderPage.message must not be empty; pass null for no '
+        'message.',
+      );
 
   /// Replaces the built-in placeholder page title, on screen and for a
-  /// screen reader; an empty string shows as given, not as the default —
-  /// pass null for the default title.
+  /// screen reader; null shows the default title. An empty string asserts in
+  /// debug builds; a release build shows it as given.
   final String? title;
 
   /// Shown below the title only when passed; it has no built-in text. An
-  /// empty string shows as given, not as absent — pass null for no message.
+  /// empty string asserts in debug builds, so pass null for no message; a
+  /// release build shows it as given.
   final String? message;
 
   /// Shown above the title only when passed, laid out at [iconSize]

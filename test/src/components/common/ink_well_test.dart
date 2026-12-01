@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes/assertion_matchers.dart';
 import 'fakes/fake_stratum_theme.dart';
 
 const _box = SizedBox(width: 40, height: 20);
@@ -6748,5 +6749,18 @@ void main() {
         expect(runs, 2);
       }
     });
+  });
+
+  test('an empty secondaryTapSemanticsLabel asserts in debug builds', () {
+    var label = 'Menu';
+    label = '';
+    expect(
+      () => StratumInkWell(
+        onSecondaryTap: _noop,
+        secondaryTapSemanticsLabel: label,
+        child: _box,
+      ),
+      throwsAssertionNaming('StratumInkWell.secondaryTapSemanticsLabel'),
+    );
   });
 }

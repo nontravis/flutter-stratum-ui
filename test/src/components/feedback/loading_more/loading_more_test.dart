@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/announce_recorder.dart';
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
@@ -277,12 +278,11 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('screen reader: an empty label reads the built-in loading '
-        'more label', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_listHost(_widget(label: '')));
-      expect(find.bySemanticsLabel('Loading more'), findsOneWidget);
-      handle.dispose();
+    test('an empty text prop asserts in debug builds', () {
+      expect(
+        () => StratumLoadingMore(label: ''),
+        throwsAssertionNaming('StratumLoadingMore.label'),
+      );
     });
 
     testWidgets('screen reader: the row announces the label prop once', (

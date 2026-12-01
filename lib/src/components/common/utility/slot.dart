@@ -9,7 +9,7 @@ class StratumSlot extends StatelessWidget {
     this.width,
     this.padding,
     this.name = 'Slot',
-  });
+  }) : assert(name != '', 'StratumSlot.name must not be empty.');
 
   static const _strokeWidth = 1.0;
   static const _outerCornerRadius = 6.0;
@@ -17,6 +17,9 @@ class StratumSlot extends StatelessWidget {
   final double? height;
   final double? width;
   final EdgeInsets? padding;
+
+  /// The marker text drawn after the glyph; an empty string asserts in debug
+  /// builds, and a release build draws it as given.
   final String name;
 
   @override

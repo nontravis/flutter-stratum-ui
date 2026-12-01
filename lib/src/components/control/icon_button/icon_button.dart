@@ -37,8 +37,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// - Shows no tooltip while the Tooltip component is not built
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - While [loading], keeps its place, size, focus, and Tab stop but runs
-///   nothing on a tap, Enter, or Space; reads the name, then the built-in
-///   loading label, or the percent once [progress] shows
+///   nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
+///   or the built-in loading label, or the percent once [progress] shows
 /// - Honors reduced motion by jumping the hover and press change and
 ///   stopping the spinner on a still frame
 class StratumIconButton extends StratumStatefulWidget {
@@ -51,17 +51,32 @@ class StratumIconButton extends StratumStatefulWidget {
     super.state,
     super.disabled,
     super.loading,
+    this.loadingLabel,
     super.themeMode,
     this.progress,
     this.onPressed,
     this.customStyle,
-  });
+  }) : assert(
+         semanticLabel != '',
+         'StratumIconButton.semanticLabel must not be empty.',
+       ),
+       assert(
+         loadingLabel != '',
+         'StratumIconButton.loadingLabel must not be empty; pass null for '
+         'the built-in loading label.',
+       );
 
   /// The glyph, a `StratumIcons` member.
   final IconData icon;
 
   /// The exact action in words, read by a screen reader as the button's name.
+  /// Must not be empty: a debug build asserts.
   final String semanticLabel;
+
+  /// What a screen reader reads after the name while [loading] shows no
+  /// progress; null stands for the built-in loading label. Never shows on
+  /// screen. Must not be empty: a debug build asserts.
+  final String? loadingLabel;
 
   /// The Figma look of the fill, border, and glyph colors.
   final StratumIconButtonStyle style;
@@ -192,14 +207,16 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   }
 
   /// The busy mark, `glyphSide` square: the bar at [_drawnProgress], else
-  /// the spinner, under one busy node that reads the percent or the built-in
-  /// loading label.
+  /// the spinner, under one busy node that reads the percent, or
+  /// [StratumIconButton.loadingLabel] else the built-in loading label.
   Widget _busy(BuildContext context, double glyphSide) {
     final fraction = _drawnProgress;
     return Semantics(
       container: true,
       role: SemanticsRole.loadingSpinner,
-      label: fraction == null ? builtInLabelsOf(context).loadingLabel : null,
+      label: fraction == null
+          ? (widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel)
+          : null,
       value: loadingPercent(fraction),
       child: SizedBox.square(
         dimension: glyphSide,

@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_sha
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -409,25 +410,37 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('screen reader: an empty name reads the kind word alone, and '
-        'an empty close name reads the built-in name', (tester) async {
+    for (final (name, build) in <(String, Widget Function())>[
+      ('StratumVideo.semanticLabel', () => StratumVideo(semanticLabel: '')),
+      (
+        'StratumVideo.kindLabel',
+        () => StratumVideo(semanticLabel: _clip, kindLabel: ''),
+      ),
+      (
+        'StratumVideo.removeLabel',
+        () => StratumVideo(semanticLabel: _clip, removeLabel: ''),
+      ),
+    ]) {
+      test('an empty text prop asserts in debug builds: $name', () {
+        expect(build, throwsAssertionNaming(name));
+      });
+    }
+
+    testWidgets('screen reader: no remove name reads the built-in name, and '
+        'the name reads after the kind word', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
           const SizedBox(
             width: 200,
-            child: StratumVideo(
-              semanticLabel: '',
-              onRemove: _noop,
-              removeLabel: '',
-            ),
+            child: StratumVideo(semanticLabel: _clip, onRemove: _noop),
           ),
         ),
       );
 
       expect(
         find.semantics.byFlag(SemanticsFlag.isImage).evaluate().single,
-        matchesSemantics(label: 'Video', isImage: true),
+        matchesSemantics(label: _kindAndName, isImage: true),
       );
       expect(find.bySemanticsLabel(_removeLabel), findsOne);
       handle.dispose();

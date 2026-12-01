@@ -11,7 +11,8 @@ sized and styled badge), none of which ship yet.
 `StratumArtworkImage(StratumCircleFlags.thailand, semanticLabel: 'Thailand')` draws the Thailand circle flag.
 
 **Key props:** `StratumIcons.<name>` is a `const IconData`; pass it to Flutter's `Icon`. For a flag or logo, pass
-a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabel:)`.
+a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabel:)`, or to
+`StratumArtworkImage.decorative(artwork, size:)` beside text that names it.
 
 - **`StratumIcons`** — one static constant per Figma glyph set and weight: the set name in lowerCamelCase for the
   regular weight (`StratumIcons.bell`, `StratumIcons.xSquare`), then `Light` or `Fill` appended for the other two
@@ -37,9 +38,11 @@ a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabe
 - **`StratumArtworkImage`** — draws one `StratumArtwork` in its own colors, a flag with its 10 % black ring or border
   and a bank logo on its own tile. `size` is the side in logical pixels and defaults to 24 (`StratumArtworkImage.defaultSize`); the text scale never
   resizes it. It reads no `IconTheme` and no theme color, so a nearer icon color, size, or opacity changes nothing,
-  and it never mirrors under right-to-left text. `semanticLabel` makes it an image for a screen reader (pass
-  `artwork.englishName` or `artwork.thaiName` for the built-in name); with none it is silent, so a picker row reads
-  its own text alone. For a look of your own, put your own widget in its place.
+  and it never mirrors under right-to-left text. It reads as an image: `semanticLabel` when you pass one, else the
+  artwork's name in the app's language (Thai under a Thai locale, English otherwise), so an unlabeled flag still says
+  "Thailand". An empty `semanticLabel` stops a debug build. `StratumArtworkImage.decorative(artwork, size:)` adds no
+  node: use it only beside text that already names the artwork, such as a picker row. It replaces the old silent
+  `StratumArtworkImage(artwork)`. For a look of your own, put your own widget in its place.
 - **Default look** — under the Stratum theme, a glyph that sets no color or size draws at 24 px in the theme's primary
   icon color (`icon.default.primary`), and the text scale never resizes it. A color or size set on the `Icon`, or on a
   nearer `IconTheme`, wins.
@@ -57,8 +60,9 @@ a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabe
 
 **Responsive props:** —
 
-**Accessibility:** Silent unless the caller passes `semanticLabel`, for a glyph and for `StratumArtworkImage`; the
-control that holds one sets its tap target and role.
+**Accessibility:** A glyph is silent unless the caller passes `semanticLabel`. `StratumArtworkImage` reads its
+`semanticLabel`, else the artwork's name, and is silent only as `StratumArtworkImage.decorative`; the control that holds
+one sets its tap target and role.
 
 **Related:** Toast, modal layout, and page layout draw these glyphs for their kinds and close buttons.
 
@@ -84,15 +88,18 @@ control that holds one sets its tap target and role.
 not for art the package ships (it ships none: your theme names every file under `illustrations.files`), an animated
 illustration (use a theme asset slot), or a decorative icon (use `StratumIcons`).
 
-**Short example:** `StratumIllustration(StratumIllustrationName.noConnection, width: 240)` draws the file the active
-theme sets at `illustrations.files.no-connection`, 240 px wide with its own ratio.
+**Short example:** `StratumIllustration(StratumIllustrationName.noConnection, width: 240, semanticLabel: 'No
+connection')` draws the file the active theme sets at `illustrations.files.no-connection`, 240 px wide with its own
+ratio, and reads as an image named "No connection". `StratumIllustration.decorative(StratumIllustrationName.noConnection,
+width: 240)` draws the same art for a screen reader to skip.
 
 **Key props:**
 
 - **`name`** — a `StratumIllustrationName`: a standard constant or `StratumIllustrationName('empty-cart')` for your own
   key.
-- **`semanticLabel`** — the text a screen reader reads with the art as an image; null (the default) or an empty string
-  leaves the art silent and out of the reader's way. Pass it when the art carries meaning, and keep a heading beside it.
+- **`semanticLabel`** — required: the text a screen reader reads with the art as an image; an empty string stops a debug
+  build. Use `StratumIllustration.decorative` instead for art whose meaning the words beside it already give; it takes no
+  label and adds no screen-reader node.
 - **`width`, `height`** — none draws the art's own size, shrunk to fit a smaller space; one gives that side and the other
   follows the art's ratio; both fit the art inside that box, centered. The ratio never changes.
 - **Theme files** — a theme sets `illustrations.files.<key>` to one path or a `light` and `dark` pair; the topmost theme
@@ -104,9 +111,10 @@ theme sets at `illustrations.files.no-connection`, 240 px wide with its own rati
 - **Layout** — it never mirrors under right-to-left text and never scales with the text scale. A high-contrast set's
   first use draws an empty box of the art's size, then the art, with no spinner.
 - **Missing art** — a name the active theme sets no file for, or a file that fails to load or parse, draws an empty box
-  of `width` by `height` (nothing when no size is given), which screen readers skip. A debug build also reports a
-  `FlutterError` that names the missing key and the theme's `illustrations.files`; add that key to the theme to fix it.
-  A release build reports nothing and keeps the screen running.
+  of `width` by `height` (nothing when no size is given), which reads as the same labeled image as the art would (a
+  decorative one adds no node). A debug build also reports a `FlutterError` that names the missing key and the theme's
+  `illustrations.files`; add that key to the theme to fix it. A release build reports nothing and keeps the screen
+  running.
 
 **Variants:** —
 
@@ -114,8 +122,8 @@ theme sets at `illustrations.files.no-connection`, 240 px wide with its own rati
 
 **Responsive props:** —
 
-**Accessibility:** Not interactive and not in the Tab order. With a `semanticLabel` it reads as an image with that label;
-without one it adds no screen-reader node.
+**Accessibility:** Not interactive and not in the Tab order. It reads as an image with its `semanticLabel` in every look,
+the empty box and the art not yet parsed included; `StratumIllustration.decorative` adds no screen-reader node.
 
 **Related:** `StratumIllustrationName` names the art; `StratumThemeAssetView` shows a theme's animated asset slots.
 
@@ -139,8 +147,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
   Beside a `placeholder` the node's name is the alt text with no look label after it.
 - **`StratumImage.decorative`** — the same parameters minus `semanticLabel`, for a picture beside text that already says
-  what it shows: it adds no image node, and screen readers skip it. An empty `semanticLabel` reads the same way, as an
-  empty HTML `alt` does. Give every other picture alt text.
+  what it shows: it adds no image node, and screen readers skip it, and it is the one silent form. An empty
+  `semanticLabel` stops a debug build. Give every other picture alt text.
 - **`ratio`** — a `StratumMediaRatio`, `square` by default: `square` (1 : 1), `golden` (1.618 : 1), `a4` (297 : 210),
   `letter` (11 : 8.5), `r21x9`, `r2x1`, `r16x9`, `r16x10`, `r3x2`, `r4x3`, and `r5x4`, each the landscape width to
   height. `ratio.aspectOf(portrait: true)` gives the swapped value.
@@ -155,9 +163,12 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   `foreground` to pass.
 - **`label`** — the text under the placeholder icon. With no picture it shows the icon above `label`, or the icon alone
   when `label` is null. When the picture fails, the icon shows above `label`, else above the built-in "Image
-  unavailable" (English or Thai). `label` wins over the built-in string. The label wraps at any text scale; the icon
-  hides once icon, gap, and label together are taller than the box, and the box keeps its ratio's size. Beside a
-  `placeholder` it shows nothing.
+  unavailable" (English or Thai). `label` wins over the built-in string, and an empty `label` stops a debug build: pass
+  null for the built-in text. The label wraps at any text scale; the icon hides once icon, gap, and label together are
+  taller than the box, and the box keeps its ratio's size. Beside a `placeholder` it shows nothing.
+- **`showLabel`** — true by default; false hides the label text of the empty look while the image node still reads it
+  after the alt text; `StratumImage.decorative` adds no node, so it then reads nothing. The failed look always draws
+  its text, so a failure never shows the icon alone. Beside a `placeholder` it does nothing.
 - **`showIcon`** — true by default; false hides the placeholder icon, empty or failed. While `loading` holds with no
   picture, the icon and the label hide behind the loading look. Beside a `placeholder` it does nothing.
 - **`placeholder`** — any widget, such as initials; it stands in while no picture shows: empty, waiting with no
@@ -184,8 +195,9 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs
   it, also while `loading` holds or the picture failed; unset shows no button. The button is the Image's one Tab stop
   and its tap target grows to the platform minimum without growing its drawn size.
-- **`removeLabel`** — the close button's name for a screen reader, read as a button; null or empty reads the built-in
-  "Remove photo" (English or Thai). Name what it removes, such as "Remove cover".
+- **`removeLabel`** — the close button's name for a screen reader, read as a button; null reads the built-in
+  "Remove photo" (English or Thai), and an empty text stops a debug build. Name what it removes, such as "Remove
+  cover".
 - **`themeMode`** — a `ThemeMode` the box, its placeholder, spinner, skeleton, and close button follow; null (the
   default) follows the app's.
 
@@ -200,9 +212,10 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 **Key props:**
 
 - **`semanticLabel`** — required: what the clip shows, read after the kind word as one image node, such as "Video,
-  Product tour"; Video has no decorative form, and an empty name reads the kind word alone. While the poster fails, the
-  same node reads the failed label after the name.
-- **`kindLabel`** — the word read before the name; null or empty reads the built-in "Video" (English or Thai).
+  Product tour"; Video has no decorative form, and an empty name stops a debug build. While the poster fails, the same
+  node reads the failed label after the name.
+- **`kindLabel`** — the word read before the name; null reads the built-in "Video" (English or Thai), and an empty
+  text stops a debug build.
 - **`child`** — any widget, such as a player. It draws above the poster or its ThumbHash preview and below the spinner.
   With a child the screen reader reads one group, kind word then name, and then reaches the child's own controls in
   order, with Tab doing the same; with no child it reads one image node. The child fills the box: position content
@@ -212,10 +225,12 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`showIcon`** — true by default; false hides the FilmStrip icon, empty or failed.
 - **`label`** — the failed text. With no poster the FilmStrip icon shows alone, centered. When the poster fails, the icon
   shows above `label`, else above the built-in "Video unavailable" (English or Thai), and a ThumbHash preview leaves.
+  An empty `label` stops a debug build: pass null for the built-in text.
 - **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. With no child it
   is the Video's one Tab stop; with a child, Tab reaches it first, then the child's own controls. The Video orders its
   own focus, so a `FocusTraversalOrder` above it does not reorder those two.
-- **`removeLabel`** — the close button's name; null or empty reads the built-in "Remove video" (English or Thai).
+- **`removeLabel`** — the close button's name; null reads the built-in "Remove video" (English or Thai), and an empty
+  text stops a debug build.
 
 ## Shortcut key
 
@@ -562,17 +577,18 @@ or a filter bar; not a status or category on a record (use `StratumBadge`), nor 
 
 ## StatusDot
 
-**When to use and not:** Show the smallest presence signal, a plain dot with no label, beside a name in a dense list;
-not a dot that must read on its own (use `StratumStatusIndicator`), a count (use `StratumCounter`), nor a ring on an
-avatar. Words nearby, or `semanticsLabel`, must say what it means.
+**When to use and not:** Show the smallest presence signal, a plain dot with no visible text, beside a name in a dense
+list; not a dot that must read on its own (use `StratumStatusIndicator`), a count (use `StratumCounter`), nor a ring on
+an avatar. `semanticsLabel` names the status; beside text that already says it, use `StratumStatusDot.decorative`.
 
-**Short example:** `const StratumStatusDot(color: ColorEnum.green, semanticsLabel: 'Online')`.
+**Short example:** `const StratumStatusDot(color: ColorEnum.green, semanticsLabel: 'Online')`; with text beside it,
+`const StratumStatusDot.decorative(color: ColorEnum.green)`.
 
 **Key props:**
 
 - **`color`** — a `ColorEnum` hue (default `brand`); the dot takes the theme's icon color of it.
-- **`semanticsLabel`** — what a screen reader reads, such as "Online"; null hides the dot from it. Empty asserts in
-  debug builds.
+- **`semanticsLabel`** — required; what a screen reader reads, such as "Online". Empty asserts in debug builds.
+  `StratumStatusDot.decorative` takes no label and adds no node.
 - **`size`** — null takes the theme default; the default theme gives the dot one side at every size.
 - **`customStyle`** — a `WidgetStyle` laid over the dot's theme look, after the app-wide default for `StratumStatusDot`.
 
@@ -635,8 +651,9 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 **Key props:**
 
 - **`name`** — the full name; the initials come from the first letter of its first and last words (Latin upper-cased,
-  Thai leading vowels skipped). **`initials`** — letters that replace them. Optional;
-  a pressable avatar with no name reads the built-in label "Avatar" instead.
+  Thai leading vowels skipped). **`initials`** — letters that replace them. Both optional; null or a blank `name` reads
+  the built-in label "Avatar" instead, pressable or not. An empty `name`, `initials`, `statusLabel`, or `badgeLabel`
+  asserts in debug (a release build keeps it as given): pass null.
 - **`image`** — any `ImageProvider`. While it loads, and when it fails, the initials show; no spinner or error icon. A
   new provider never shows the last picture while it loads.
 - **`style`** — `StratumAvatarStyle.image` (default, the picture), `subtle` (initials on a tint), or `filled`
@@ -648,19 +665,19 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 - **`statusRingColor`** — a `StratumBadgeColor` (hues, `black`, `white`) for a ring drawn outside the box in its
   outline; the box keeps its size. **`statusDotColor`** — a `ColorEnum` hue for a dot at the bottom end, in a white
   cut-out. **`statusLabel`** — the status in words, such as `'online'`; required with either, with a non-blank
-  character, or a debug build asserts.
+  character, or a debug build asserts; `.decorative` needs none.
 - **`badgeCount`** — above zero, a red counter at the top end from `large` up (`99+` past 99), a red dot below;
   null, zero, or a negative count shows nothing. **`badgeLabel`** — words read in place of the built-in "N new".
-- **`excludeSemantics`** — `true` hides the avatar from the screen reader, for a name already shown beside it; it
-  leaves no node, and a disabled one leaves no disabled node. A pressable avatar (`onPressed` set) cannot be hidden: a
-  debug build asserts on that pair, so put the press on the control beside the name.
+- **`.decorative`** — `StratumCircleAvatar.decorative(...)` and `StratumSquaredAvatar.decorative(...)` take the same
+  props but `onPressed`, and add no node for the screen reader, ring, dot, and count included, for a name already shown
+  beside it; a disabled one leaves no disabled node. A pressable decorative avatar cannot be written: put the press on
+  the control beside the name.
 - **`onPressed`** — makes the avatar pressable: a hover and a press overlay in its look (fading on the theme's `fast`
   level, jumping under reduced motion), a focus ring in the box's shape (outside the status ring when one is set), one
-  Tab stop, and Enter or Space to press. It needs no `excludeSemantics`, or a debug build asserts. `name` is optional:
-  with none, or a blank one, the screen reader reads the built-in label "Avatar" (Thai "รูปโปรไฟล์") as the button's
-  name, and the status and count phrase follow it. The tap area is exactly the box at every size and on every
-  platform, never grown toward the 44, 48, or 24 px tap-target minimums; keep pressable avatars apart, or give a whole
-  row one tap target. Null takes no tap, hover, press, or focus.
+  Tab stop, and Enter or Space to press. With no `name`, or a blank one, the screen reader reads the built-in label
+  "Avatar" (Thai "รูปโปรไฟล์") as the button's name, and the status and count phrase follow it. The tap area is exactly
+  the box at every size and on every platform, never grown toward the 44, 48, or 24 px tap-target minimums; keep
+  pressable avatars apart, or give a whole row one tap target. Null takes no tap, hover, press, or focus.
 - **`disabled`** — draws at the theme's disabled opacity, takes no tap or key, and reads as disabled.
 - **`state`** — `FullWidgetState.hovered` or `pressed` draws that overlay on a pressable avatar, as Figma's variants do.
 - **`customStyle`** — a `StratumChipStyle` laid over the theme look, after the app-wide default for the widget:
@@ -680,9 +697,10 @@ rest on the circle at 45 degrees, on a squared box on its corner.
 contrast pass (on most hues under 4.5:1), as are the gray subtle initials, so set `customStyle`'s `labelColor` to a
 color that passes. One screen reader node reads the name, `statusLabel`, and the count phrase as an image, or as a
 button with `onPressed`, such as "Jane Cooper, online, 6 new" (Thai "6 รายการใหม่"); the phrase reads the full count.
-With nothing to read and no `onPressed` it leaves no node. A pressable avatar's tap area is a declared exception to the platform tap-target
-minimums. The initials keep their size at any system text size. With no picture and no name it shows a person icon. In a
-skeleton mode the box draws as one skeleton shape in its own outline, with no ring, dot, or badge.
+With no name, status, or count it reads the built-in label "Avatar", as an image or a button. A pressable avatar's tap
+area is a declared exception to the platform tap-target minimums. The initials keep their size at any system text size.
+With no picture and no name it shows a person icon. In a skeleton mode the box draws as one skeleton shape in its own
+outline, with no ring, dot, or badge.
 
 **Related:** `StratumImage` shows a content picture; `StratumBadgeColor` is shared with `StratumBadge` and
 `StratumCounter`.

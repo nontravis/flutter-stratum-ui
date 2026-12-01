@@ -127,7 +127,21 @@ class ReorderableListViewLayout extends StatelessWidget {
     this.moveAnnouncement,
     this.atStartAnnouncement,
     this.atEndAnnouncement,
-  });
+  }) : assert(
+         atStartAnnouncement != '',
+         'ReorderableListViewLayout.atStartAnnouncement must not be empty; '
+         'pass null for the built-in text.',
+       ),
+       assert(
+         atEndAnnouncement != '',
+         'ReorderableListViewLayout.atEndAnnouncement must not be empty; '
+         'pass null for the built-in text.',
+       ),
+       assert(
+         semanticsLabel != '',
+         'ReorderableListViewLayout.semanticsLabel must not be empty; '
+         'pass null for no label.',
+       );
 
   final WidgetStyle? style;
   final Axis scrollDirection;
@@ -198,7 +212,8 @@ class ReorderableListViewLayout extends StatelessWidget {
   /// on web, mobile web included, and on macOS, Windows, and Linux.
   final bool? focusable;
 
-  /// Names the focusable list for a screen reader.
+  /// Names the focusable list for a screen reader; null leaves it unnamed.
+  /// An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside
@@ -224,17 +239,17 @@ class ReorderableListViewLayout extends StatelessWidget {
   /// reorder key, a screen-reader move action, or a drop: `position`
   /// counts from 1 and `count` is [itemCount]. Null reads the built-in
   /// "Moved to position {position} of {count}" in the locale's language;
-  /// an empty text announces nothing.
+  /// an empty result asserts in debug builds.
   final String Function(int position, int count)? moveAnnouncement;
 
   /// What a screen reader hears when a reorder key would move the first
   /// item before the start; null reads the built-in "Already at the start
-  /// of the list"; an empty text announces nothing.
+  /// of the list"; an empty text asserts in debug builds.
   final String? atStartAnnouncement;
 
   /// What a screen reader hears when a reorder key would move the last
   /// item past the end; null reads the built-in "Already at the end of
-  /// the list"; an empty text announces nothing.
+  /// the list"; an empty text asserts in debug builds.
   final String? atEndAnnouncement;
 
   @override
@@ -2440,8 +2455,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final index = moved.index;
     if (!mounted || index == null) return;
     final position = index.value + 1;
+    final text = _layout.moveAnnouncement?.call(position, _dataCount);
+    assert(
+      text != '',
+      'ReorderableListViewLayout.moveAnnouncement must not return an empty '
+      'text.',
+    );
     _announce(
-      _layout.moveAnnouncement?.call(position, _dataCount) ??
+      text ??
           builtInLabelsOf(context)
               .reorderMoveAnnouncement(position, _dataCount),
     );
@@ -2462,8 +2483,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Sends [text] to the screen reader: as an announcement where the
   /// platform supports one, else through the live-region node, which
-  /// leaves the tree [_liveHold] later. An empty text, an app override's
-  /// way to word its own, sends nothing.
+  /// leaves the tree [_liveHold] later. An empty text, which a debug build
+  /// rejects before it gets here, sends nothing.
   void _announce(String text) {
     if (text.isEmpty || !mounted) return;
     if (MediaQuery.maybeSupportsAnnounceOf(context) ?? false) {

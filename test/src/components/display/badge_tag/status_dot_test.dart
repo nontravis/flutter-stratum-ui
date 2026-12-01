@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 Finder get _subject => find.byType(StratumStatusDot);
@@ -11,17 +12,24 @@ Finder get _box =>
 
 StratumThemeData get _light => defaultThemeSet.light;
 
+/// A labeled dot, or the decorative one when [semanticsLabel] is null.
 Widget _dot({
   ColorEnum color = ColorEnum.brand,
   WidgetSize? size,
   String? semanticsLabel,
   WidgetStyle? customStyle,
-}) => StratumStatusDot(
-  color: color,
-  size: size,
-  semanticsLabel: semanticsLabel,
-  customStyle: customStyle,
-);
+}) => semanticsLabel == null
+    ? StratumStatusDot.decorative(
+        color: color,
+        size: size,
+        customStyle: customStyle,
+      )
+    : StratumStatusDot(
+        color: color,
+        size: size,
+        semanticsLabel: semanticsLabel,
+        customStyle: customStyle,
+      );
 
 /// [child] on the page background of [theme], else the light theme.
 Widget _pageHost(Widget child, {StratumThemeData? theme}) {
@@ -98,21 +106,34 @@ List<Color> _fills(WidgetTester tester) {
   return colors.where((color) => color.a > 0).toList();
 }
 
+/// A Thai label long enough to wrap at twice the text size.
+const _longThaiLabel =
+    'กำลังบันทึกข้อมูลการตั้งค่าทั้งหมด'
+    'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
+
 void main() {
   group('StratumStatusDot accessibility gate', () {
-    testWidgets('screen reader: hidden without a semanticsLabel, one node '
-        'carrying it with one', (tester) async {
+    testWidgets('screen reader: a labeled dot exposes one node read with '
+        'its label', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_pageHost(_dot()));
-      expect(tester.getSemantics(_subject).label, isEmpty);
-      expect(find.bySemanticsLabel(RegExp('.')), findsNothing);
-
       await tester.pumpWidget(_pageHost(_dot(semanticsLabel: 'Online')));
       expect(find.bySemanticsLabel('Online'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.')), findsOneWidget);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Online')),
         matchesSemantics(label: 'Online'),
       );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the decorative dot adds no node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_pageHost(_dot()));
+      expect(tester.getSemantics(_subject).label, isEmpty);
+      expect(find.bySemanticsLabel(RegExp('.')), findsNothing);
+      expect(tester.semantics.simulatedAccessibilityTraversal(), isEmpty);
       handle.dispose();
     });
 
@@ -127,6 +148,22 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_box), Size.square(side));
+    });
+
+    testWidgets('text scale: a long Thai label keeps the side at twice the '
+        'text size', (tester) async {
+      final handle = tester.ensureSemantics();
+      final side = _light.component.statusDot.side(WidgetSize.medium);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _pageHost(_dot(semanticsLabel: _longThaiLabel)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel(_longThaiLabel), findsOneWidget);
+      expect(tester.getSize(_box), Size.square(side));
+      handle.dispose();
     });
 
     testWidgets('contrast in every theme: every hue paints its icon color '
@@ -249,7 +286,10 @@ void main() {
     });
 
     testWidgets('a semanticsLabel of empty text asserts', (tester) async {
-      expect(() => _dot(semanticsLabel: ''), throwsAssertionError);
+      expect(
+        () => _dot(semanticsLabel: ''),
+        throwsAssertionNaming('StratumStatusDot.semanticsLabel'),
+      );
     });
   });
 }

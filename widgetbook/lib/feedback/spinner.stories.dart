@@ -20,7 +20,7 @@ part 'spinner.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) =>
-    StratumSpinner(label: 'Saving', size: WidgetSize.small);
+    StratumSpinner(label: 'Saving', showLabel: true, size: WidgetSize.small);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
@@ -78,7 +78,7 @@ StratumSpinner _frameChild(BuildContext context, SpinnerKnobsArgs args) =>
 
 /// A spinner with the sample label, the story's own.
 Widget _labelled(BuildContext context) =>
-    StratumSpinner(label: SampleTexts.label.of(context));
+    StratumSpinner(label: SampleTexts.label.of(context), showLabel: true);
 
 const _failedLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
 const _doneLabel = SampleText(th: 'สำเร็จ', en: 'Success');
@@ -93,6 +93,7 @@ final _outcomeStates = [
     ),
     build: (context) => StratumSpinner(
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.negative,
     ),
   ),
@@ -104,6 +105,7 @@ final _outcomeStates = [
     ),
     build: (context) => StratumSpinner(
       label: SampleTexts.label.of(context),
+      showLabel: true,
       feedbackState: FeedbackState.positive,
     ),
   ),
@@ -180,7 +182,11 @@ Widget _variantsGrid() => VariantsGrid(
         for (final size in _spinnerSizes)
           VariantCell(
             caption: size.name,
-            child: StratumSpinner(size: size, label: _gridLabel),
+            child: StratumSpinner(
+              size: size,
+              label: _gridLabel,
+              showLabel: true,
+            ),
           ),
       ],
     ),
@@ -195,14 +201,17 @@ final $Playground = _Story(
     themeMode: args.themeMode,
     type: args.type,
     value: args.value,
-    label: args.label,
+    label: _textOrNull(args.label),
     showLabel: args.showLabel,
     colored: args.colored,
     feedbackState: args.feedbackState,
-    successMessage: args.successMessage,
-    errorMessage: args.errorMessage,
+    successMessage: _textOrNull(args.successMessage),
+    errorMessage: _textOrNull(args.errorMessage),
   ),
 );
+
+/// A cleared text knob reads `''`; the widget takes null for no text.
+String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
 
 final $Variants = _Story(
   args: _fixedKnobs(),
@@ -255,7 +264,11 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
   children: [
     Text(_noteTitle.of(context)),
     Text(_noteBody.of(context)),
-    StratumSpinner(size: WidgetSize.small, label: _saving.of(context)),
+    StratumSpinner(
+      size: WidgetSize.small,
+      label: _saving.of(context),
+      showLabel: true,
+    ),
   ],
 );
 
@@ -265,7 +278,11 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
   children: [
     Text(_transferTitle.of(context)),
     Text(_transferAmount.of(context)),
-    StratumSpinner(size: WidgetSize.large, label: _confirming.of(context)),
+    StratumSpinner(
+      size: WidgetSize.large,
+      label: _confirming.of(context),
+      showLabel: true,
+    ),
   ],
 );
 
@@ -280,6 +297,7 @@ Widget _foodScene(BuildContext context) => ColumnLayout(
       size: WidgetSize.medium,
       colored: true,
       label: _finding.of(context),
+      showLabel: true,
     ),
   ],
 );

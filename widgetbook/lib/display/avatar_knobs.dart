@@ -21,7 +21,7 @@ class AvatarKnobs {
     required this.statusLabel,
     this.badgeCount,
     required this.badgeLabel,
-    this.excludeSemantics = false,
+    this.decorative = false,
     this.state = FullWidgetState.normal,
     this.disabled = false,
     required this.onPressed,
@@ -39,7 +39,10 @@ class AvatarKnobs {
   final Preset<String> statusLabel;
   final int? badgeCount;
   final Preset<String> badgeLabel;
-  final bool excludeSemantics;
+
+  /// Builds the decorative form, which adds no screen reader node; a set
+  /// press action wins over it, since that form takes none.
+  final bool decorative;
 
   /// The forced look of Figma's variants; hovered and pressed draw only with
   /// `onPressed`.

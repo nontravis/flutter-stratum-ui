@@ -249,7 +249,11 @@ class ScrollFocus extends StatefulWidget {
     this.ownsFocus = true,
     this.customStyle,
     required this.child,
-  });
+  }) : assert(
+         semanticsLabel != '',
+         'ScrollFocus.semanticsLabel must not be empty; '
+         'pass null for no label.',
+       );
 
   /// Whether the viewport takes focus and handles keys; false passes
   /// [child] through.
@@ -267,7 +271,8 @@ class ScrollFocus extends StatefulWidget {
   /// which makes End do nothing.
   final int? pageCount;
 
-  /// Names the viewport node that a screen reader announces on focus.
+  /// Names the viewport node that a screen reader announces on focus; null
+  /// leaves it unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// Shape of the focus ring.

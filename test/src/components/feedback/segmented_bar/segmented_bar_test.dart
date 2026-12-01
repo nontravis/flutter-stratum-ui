@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
@@ -26,6 +27,7 @@ Widget _widget({
   int segmentCount = 6,
   int? completedCount,
   String? label,
+  bool showLabel = true,
   String? helperText,
   String? errorMessage,
   String? successMessage,
@@ -40,6 +42,7 @@ Widget _widget({
   segmentCount: segmentCount,
   completedCount: completedCount,
   label: label,
+  showLabel: showLabel,
   helperText: helperText,
   errorMessage: errorMessage,
   successMessage: successMessage,
@@ -386,9 +389,61 @@ void main() {
       );
     });
 
-    testWidgets('shows no text with no label or helper text', (tester) async {
-      await tester.pumpWidget(_defaultThemeHost(_widget(completedCount: 2)));
+    testWidgets('shows no text with no label shown and no helper text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(completedCount: 2, showLabel: false)),
+      );
       expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('hides its label by default and shows it with showLabel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumSegmentedBar(completedCount: 2, label: _label),
+        ),
+      );
+      expect(find.text(_label), findsNothing);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumSegmentedBar(
+            completedCount: 2,
+            label: _label,
+            showLabel: true,
+          ),
+        ),
+      );
+      expect(find.text(_label), findsOneWidget);
+    });
+
+    testWidgets('an empty text prop asserts in debug builds', (tester) async {
+      <String, Widget Function()>{
+        'StratumSegmentedBar.label': () => StratumSegmentedBar(label: ''),
+        'StratumSegmentedBar.helperText': () =>
+            StratumSegmentedBar(helperText: ''),
+        'StratumSegmentedBar.errorMessage': () =>
+            StratumSegmentedBar(errorMessage: ''),
+        'StratumSegmentedBar.successMessage': () =>
+            StratumSegmentedBar(successMessage: ''),
+      }.forEach((prop, build) {
+        expect(build, throwsAssertionNaming(prop));
+      });
+    });
+
+    testWidgets('a progressCountLabel that returns an empty text stops a '
+        'debug build', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(completedCount: 2, progressCountLabel: (_, _) => ''),
+        ),
+      );
+      expect(
+        tester.takeException(),
+        isAssertionNaming('StratumSegmentedBar.progressCountLabel'),
+      );
     });
 
     testWidgets('colors the label with the primary and the helper text with '
@@ -1143,18 +1198,12 @@ void main() {
       }
     });
 
-    testWidgets('announces the built-in label for an empty message', (
-      tester,
-    ) async {
+    testWidgets('announces the built-in label for no message', (tester) async {
       final announced = _announceRecorder(tester);
       for (final outcome in [null, success]) {
         await tester.pumpWidget(
           _defaultThemeHost(
-            _widget(
-              completedCount: 3,
-              successMessage: '',
-              feedbackState: outcome,
-            ),
+            _widget(completedCount: 3, feedbackState: outcome),
             locale: const Locale('en'),
           ),
         );

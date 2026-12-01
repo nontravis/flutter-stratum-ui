@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import '../../themes/theme_runtime_fakes.dart';
+import 'fakes/assertion_matchers.dart';
 import 'widget_settings/support/counting_setting_store.dart';
 
 /// The text the test builder draws for [state], so a finder reads which
@@ -1465,6 +1466,19 @@ void main() {
 
       expect(identical(found, above), isTrue);
     });
+  });
+
+  test('an empty loadingLabel asserts in debug builds', () {
+    var label = 'Please wait';
+    label = '';
+    expect(
+      () => StratumSplashScreen<String>(
+        loadingLabel: label,
+        postload: (context, controller) async => 'data',
+        builder: (context, state) => const SizedBox(),
+      ),
+      throwsAssertionNaming('StratumSplashScreen.loadingLabel'),
+    );
   });
 }
 

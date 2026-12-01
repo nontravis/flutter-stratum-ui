@@ -19,6 +19,7 @@ class MediaPlaceholder extends StatelessWidget {
     required this.icon,
     required this.showIcon,
     this.label,
+    this.showLabel = true,
     this.customStyle,
     this.themeMode,
   });
@@ -29,8 +30,13 @@ class MediaPlaceholder extends StatelessWidget {
   /// Whether the icon shows; false leaves the label alone.
   final bool showIcon;
 
-  /// The text under the icon; null or empty shows the icon alone.
+  /// The text under the icon; null shows the icon alone, and an empty text is
+  /// shown as given.
   final String? label;
+
+  /// Whether the label is drawn; false still reads it, so a screen reader
+  /// keeps the text the box does not show.
+  final bool showLabel;
 
   /// The box's own icon color, size, label style, and gap, over the theme's.
   final StratumMediaStyle? customStyle;
@@ -44,7 +50,7 @@ class MediaPlaceholder extends StatelessWidget {
     final custom = customStyle;
     final iconSize =
         custom?.iconSize ?? theme.component.media.iconSize(WidgetSize.medium);
-    final text = label == null || label!.isEmpty ? null : label;
+    final text = label;
     final layout = CustomMultiChildLayout(
       delegate: _PlaceholderDelegate(
         iconSize: iconSize,
@@ -67,7 +73,7 @@ class MediaPlaceholder extends StatelessWidget {
                     ),
             ),
           ),
-        if (text != null)
+        if (text != null && showLabel)
           LayoutId(
             id: _Part.label,
             child: Text(

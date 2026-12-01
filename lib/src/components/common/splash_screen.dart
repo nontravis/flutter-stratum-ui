@@ -109,7 +109,11 @@ class StratumSplashScreen<T> extends StatefulWidget {
     this.highContrast = StratumHighContrastMode.system,
     this.loadingLabel,
     this.widgetSettings,
-  });
+  }) : assert(
+         loadingLabel != '',
+         'StratumSplashScreen.loadingLabel must not be empty; pass null for '
+         'the built-in loading label.',
+       );
 
   /// The theme id the app saved, else null for `default`.
   final String? initialThemeId;
@@ -178,7 +182,8 @@ class StratumSplashScreen<T> extends StatefulWidget {
 
   /// What screen readers hear on every loading frame, the app's own frames
   /// included; null reads the built-in loading label in the platform
-  /// locale's language.
+  /// locale's language. An empty string asserts in debug builds; a release
+  /// build reads it as given.
   final String? loadingLabel;
 
   /// The widget settings this splash loads beside the start theme, under

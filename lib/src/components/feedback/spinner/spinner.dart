@@ -9,8 +9,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// Also called: Activity Indicator, Loader.
 ///
 /// Spins the Figma arc at the theme's spinner side, stroke, and inset for its
-/// widget size, with [label] centered below it, and stops the arc on a still
-/// frame while `context.reducesMotion` is true. A
+/// widget size, with [label] centered below it when [showLabel] is true, and
+/// stops the arc on a still frame while `context.reducesMotion` is true. A
 /// [StratumSpinnerType.progress] or [StratumSpinnerType.pieFill] spinner with
 /// a [value] fills a ring or a pie to it instead, moving over the theme's
 /// motion and jumping while motion is reduced. Sends a screen reader one
@@ -44,7 +44,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - Reads as a loading spinner whose label is [label], else the built-in
 ///   loading label in English or Thai; the label stays readable while
-///   [showLabel] is false
+///   [showLabel] is false, its default
+/// - Asserts in a debug build when [label], [successMessage], or
+///   [errorMessage] is empty; pass null for the built-in text
 /// - Reads the rounded percent of [value] as its value, on request and
 ///   never announced
 /// - Reads the outcome message, not the loading role or the percent, once an
@@ -65,7 +67,7 @@ class StratumSpinner extends StratumStatefulWidget {
     this.type = StratumSpinnerType.indeterminate,
     this.value,
     this.label,
-    this.showLabel = true,
+    this.showLabel = false,
     this.colored = false,
     super.feedbackState,
     this.successMessage,
@@ -74,6 +76,21 @@ class StratumSpinner extends StratumStatefulWidget {
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
          'feedbackState supports only negative and positive.',
+       ),
+       assert(
+         label != '',
+         'StratumSpinner.label must not be empty; pass null for the built-in '
+         'loading label.',
+       ),
+       assert(
+         successMessage != '',
+         'StratumSpinner.successMessage must not be empty; pass null for the '
+         'built-in done label.',
+       ),
+       assert(
+         errorMessage != '',
+         'StratumSpinner.errorMessage must not be empty; pass null for the '
+         'built-in failed label.',
        );
 
   /// Which look the spinner draws.
@@ -83,23 +100,27 @@ class StratumSpinner extends StratumStatefulWidget {
   /// clamped to that range; null draws the indeterminate look.
   final double? value;
 
-  /// The text below the arc, and what a screen reader reads and hears when
-  /// the spinner shows; null or empty reads the built-in loading label and
-  /// shows no text.
+  /// What a screen reader reads and hears when the spinner shows, and the text
+  /// below the arc when [showLabel] is true; null stands for the built-in
+  /// loading label. Must not be empty: a debug build asserts.
   final String? label;
 
-  /// False hides [label] on screen; a screen reader still reads it.
+  /// True shows [label], or the built-in loading label when it is null, below
+  /// the arc; false, the default, draws the arc alone. A screen reader reads
+  /// the label either way.
   final bool showLabel;
 
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
 
-  /// What a screen reader hears when [feedbackState] turns positive; null or
-  /// empty hears the built-in done label.
+  /// What a screen reader hears when [feedbackState] turns positive; null
+  /// stands for the built-in done label. Must not be empty: a debug build
+  /// asserts.
   final String? successMessage;
 
-  /// What a screen reader hears when [feedbackState] turns negative; null or
-  /// empty hears the built-in failed label.
+  /// What a screen reader hears when [feedbackState] turns negative; null
+  /// stands for the built-in failed label. Must not be empty: a debug build
+  /// asserts.
   final String? errorMessage;
 
   @override
@@ -143,23 +164,17 @@ class _StratumSpinnerState extends State<StratumSpinner> {
   }
 
   /// The caller's message for the current outcome, else the built-in done or
-  /// failed label; an empty message counts as none.
+  /// failed label.
   String _feedbackMessage(BuildContext context) {
     final labels = builtInLabelsOf(context);
     final (message, builtIn) = widget.feedbackState == FeedbackState.positive
         ? (widget.successMessage, labels.doneLabel)
         : (widget.errorMessage, labels.failedLabel);
-    return message == null || message.isEmpty ? builtIn : message;
-  }
-
-  /// The caller's label, or null when it is null or empty.
-  String? get _label {
-    final label = widget.label;
-    return label == null || label.isEmpty ? null : label;
+    return message ?? builtIn;
   }
 
   String _spokenLabel(BuildContext context) =>
-      _label ?? builtInLabelsOf(context).loadingLabel;
+      widget.label ?? builtInLabelsOf(context).loadingLabel;
 
   /// What the spinner's one node reads: the loading label while the work
   /// runs, the outcome message once it ended.
@@ -328,7 +343,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = widget.showLabel ? _label : null;
+    final shown = widget.showLabel ? _spokenLabel(context) : null;
     final fraction = _fraction;
     final percent = loadingPercent(fraction);
     final size = widget.resolveDefaultSize(context);

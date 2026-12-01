@@ -35,6 +35,11 @@ class PageSide with _$PageSide {
   }) : assert(
          pageScale == null || (pageScale > 0 && pageScale <= 1),
          'A page scale is a share of the page size, above 0 and at most 1.',
+       ),
+       assert(
+         semanticsLabel != '',
+         'PageSide.semanticsLabel must not be empty; pass null for the '
+         'built-in drawer label.',
        );
 
   /// How the drawer opens; null takes `slide` on iOS and `front` elsewhere.
@@ -53,6 +58,7 @@ class PageSide with _$PageSide {
   final double? pageScale;
 
   /// The label screen readers read for the open drawer; null reads the
-  /// built-in drawer label in the current language.
+  /// built-in drawer label in the current language. An empty label asserts
+  /// in debug builds.
   final String? semanticsLabel;
 }

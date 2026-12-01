@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 Widget _item(BuildContext context, int index) {
@@ -367,6 +368,17 @@ void main() {
       final first = tester.getTopRight(find.byKey(const ValueKey(0)));
       final second = tester.getTopLeft(find.byKey(const ValueKey(1)));
       expect(second.dx - first.dx, 8);
+    });
+
+    test('an empty semanticsLabel asserts in debug builds', () {
+      expect(
+        () => ListViewLayout.builder(
+          semanticsLabel: '',
+          itemCount: 1,
+          itemBuilder: _item,
+        ),
+        throwsAssertionNaming('ListViewLayout.semanticsLabel'),
+      );
     });
 
     test('asserts that gap has an itemCount', () {

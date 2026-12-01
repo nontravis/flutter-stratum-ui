@@ -16,6 +16,7 @@ class BufferingBarKnobs {
     this.themeMode,
     this.value = 0.4,
     this.label = 'Loading the video',
+    this.showLabel = false,
     this.helperText,
     this.errorMessage = 'Loading failed',
     this.successMessage = 'Loaded',
@@ -31,6 +32,7 @@ class BufferingBarKnobs {
   final ThemeMode? themeMode;
   final double? value;
   final String? label;
+  final bool showLabel;
   final String? helperText;
   final String? errorMessage;
   final String? successMessage;

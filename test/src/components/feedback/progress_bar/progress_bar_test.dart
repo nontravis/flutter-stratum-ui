@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _frame = Duration(milliseconds: 500);
@@ -18,6 +19,7 @@ Widget _widget({
   WidgetSize? size,
   double? value,
   String? label,
+  bool showLabel = true,
   String? helperText,
   String? errorMessage,
   String? successMessage,
@@ -30,6 +32,7 @@ Widget _widget({
   size: size,
   value: value,
   label: label,
+  showLabel: showLabel,
   helperText: helperText,
   errorMessage: errorMessage,
   successMessage: successMessage,
@@ -413,13 +416,42 @@ void main() {
       );
     });
 
-    testWidgets('shows no text with no label or helper text', (tester) async {
-      await tester.pumpWidget(_defaultThemeHost(_widget(value: 0.3)));
-      expect(find.byType(Text), findsNothing);
+    testWidgets('shows no text with no label shown and no helper text', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _defaultThemeHost(_widget(value: 0.3, label: '', helperText: '')),
+        _defaultThemeHost(_widget(value: 0.3, showLabel: false)),
       );
       expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('hides its label by default and shows it with showLabel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(const StratumProgressBar(value: 0.3, label: _label)),
+      );
+      expect(find.text(_label), findsNothing);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          const StratumProgressBar(value: 0.3, label: _label, showLabel: true),
+        ),
+      );
+      expect(find.text(_label), findsOneWidget);
+    });
+
+    testWidgets('an empty text prop asserts in debug builds', (tester) async {
+      <String, Widget Function()>{
+        'StratumProgressBar.label': () => StratumProgressBar(label: ''),
+        'StratumProgressBar.helperText': () =>
+            StratumProgressBar(helperText: ''),
+        'StratumProgressBar.errorMessage': () =>
+            StratumProgressBar(errorMessage: ''),
+        'StratumProgressBar.successMessage': () =>
+            StratumProgressBar(successMessage: ''),
+      }.forEach((prop, build) {
+        expect(build, throwsAssertionNaming(prop));
+      });
     });
 
     testWidgets('colors the label with the primary and the helper text with '
@@ -1244,14 +1276,12 @@ void main() {
       }
     });
 
-    testWidgets('announces the built-in label for an empty message', (
-      tester,
-    ) async {
+    testWidgets('announces the built-in label for no message', (tester) async {
       final announced = _announceRecorder(tester);
       for (final outcome in [null, success]) {
         await tester.pumpWidget(
           _defaultThemeHost(
-            _widget(value: 0.3, successMessage: '', feedbackState: outcome),
+            _widget(value: 0.3, feedbackState: outcome),
             locale: const Locale('en'),
           ),
         );

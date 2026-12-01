@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 const _delegate = SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2);
@@ -28,6 +29,18 @@ List<Type> _physicsChain(WidgetTester tester) {
 
 void main() {
   group('GridViewLayout', () {
+    test('an empty semanticsLabel asserts in debug builds', () {
+      expect(
+        () => GridViewLayout.builder(
+          gridDelegate: _delegate,
+          semanticsLabel: '',
+          itemCount: 1,
+          itemBuilder: _item,
+        ),
+        throwsAssertionNaming('GridViewLayout.semanticsLabel'),
+      );
+    });
+
     testWidgets('builds its items', (tester) async {
       await tester.pumpWidget(
         themedHost(

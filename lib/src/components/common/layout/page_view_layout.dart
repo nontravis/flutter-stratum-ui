@@ -45,7 +45,12 @@ class PageViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
-  }) : itemBuilder = null,
+  }) : assert(
+         semanticsLabel != '',
+         'PageViewLayout.semanticsLabel must not be empty; '
+         'pass null for no label.',
+       ),
+       itemBuilder = null,
        findChildIndexCallback = null,
        itemCount = null;
 
@@ -71,7 +76,12 @@ class PageViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
-  }) : children = null;
+  }) : assert(
+         semanticsLabel != '',
+         'PageViewLayout.builder.semanticsLabel must not be empty; '
+         'pass null for no label.',
+       ),
+       children = null;
 
   final WidgetStyle? style;
   final Axis scrollDirection;
@@ -115,7 +125,8 @@ class PageViewLayout extends StatelessWidget {
   /// means on web, mobile web included, and on macOS, Windows, and Linux.
   final bool? focusable;
 
-  /// Names the focusable page view for a screen reader.
+  /// Names the focusable page view for a screen reader; null leaves it
+  /// unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside `style`, which draws the

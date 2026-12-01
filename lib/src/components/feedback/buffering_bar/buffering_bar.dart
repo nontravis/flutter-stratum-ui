@@ -21,7 +21,8 @@ const double _stripeOpacity = 0.3;
 /// reduced or that cycle is zero. A bar with no [value]
 /// fills across and runs its stripes across the whole bar. Sends a screen
 /// reader one announcement when it shows, the [label] or else the built-in
-/// loading label, and none for a change of [value].
+/// loading label, and none for a change of [value]. The label shows on screen
+/// only when [showLabel] is true.
 ///
 /// A [feedbackState] of positive fills the whole bar in its Figma color with no
 /// stripes, and error keeps the fill at [value] in its Figma color with its
@@ -66,6 +67,7 @@ class StratumBufferingBar extends StratumStatefulWidget {
     super.themeMode,
     this.value,
     this.label,
+    this.showLabel = false,
     this.helperText,
     this.errorMessage,
     this.successMessage,
@@ -77,35 +79,62 @@ class StratumBufferingBar extends StratumStatefulWidget {
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,
          'feedbackState supports only negative and positive.',
+       ),
+       assert(
+         label != '',
+         'StratumBufferingBar.label must not be empty; pass null for the '
+         'built-in loading label.',
+       ),
+       assert(
+         helperText != '',
+         'StratumBufferingBar.helperText must not be empty; pass null for no '
+         'helper text.',
+       ),
+       assert(
+         errorMessage != '',
+         'StratumBufferingBar.errorMessage must not be empty; pass null for '
+         'the built-in failed label.',
+       ),
+       assert(
+         successMessage != '',
+         'StratumBufferingBar.successMessage must not be empty; pass null for '
+         'the built-in done label.',
        );
 
   /// The buffered fraction from 0.0 to 1.0, clamped to that range; null or
   /// NaN runs the stripes across the whole bar.
   final double? value;
 
-  /// The text above the bar, and what a screen reader reads and hears when
-  /// the bar shows; null or empty reads the built-in loading label and shows
-  /// no text.
+  /// The text above the bar when [showLabel] is true, and what a screen reader
+  /// reads and hears when the bar shows; null stands for the built-in loading
+  /// label. Must not be empty: a debug build asserts.
   final String? label;
 
-  /// The text under the bar; null or empty shows none.
+  /// True shows the label text above the bar; false, the default, hides it on
+  /// screen only, and a screen reader reads the label either way.
+  final bool showLabel;
+
+  /// The text under the bar; null shows none. Must not be empty: a debug build
+  /// asserts.
   final String? helperText;
 
-  /// What shows under the bar while [feedbackState] is negative, and what a
-  /// screen reader hears when it turns to error; null or empty shows no text
-  /// and hears the built-in failed label.
+  /// What shows under the bar while [feedbackState] is negative and
+  /// [showErrorText] is true, and what a screen reader hears when it turns to
+  /// error; null stands for the built-in failed label. Must not be empty: a
+  /// debug build asserts.
   final String? errorMessage;
 
-  /// What shows under the bar while [feedbackState] is positive, and what a
-  /// screen reader hears when it turns to success; null or empty shows no text
-  /// and hears the built-in done label.
+  /// What shows under the bar while [feedbackState] is positive and
+  /// [showSuccessText] is true, and what a screen reader hears when it turns to
+  /// success; null stands for the built-in done label. Must not be empty: a
+  /// debug build asserts.
   final String? successMessage;
 
-  /// False hides [errorMessage] on screen; the warning glyph stays and a
+  /// False hides the error text on screen; the warning glyph stays and a
   /// screen reader still hears it.
   final bool showErrorText;
 
-  /// False hides [successMessage] on screen; the check glyph stays and a
+  /// False hides the success text on screen; the check glyph stays and a
   /// screen reader still hears it.
   final bool showSuccessText;
 
@@ -234,6 +263,7 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,
+      showLabel: widget.showLabel,
       helperText: widget.helperText,
       errorMessage: widget.errorMessage,
       successMessage: widget.successMessage,

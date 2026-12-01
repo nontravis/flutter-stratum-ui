@@ -81,7 +81,217 @@ Widget _host(Widget bar, {bool offstage = false}) => TickerMode(
   ),
 );
 
+/// A bar of one of the four kinds with every text prop of the frame free.
+typedef _TextBarBuilder = Widget Function({
+  String? label,
+  bool showLabel,
+  FeedbackState? outcome,
+  bool showErrorText,
+  bool showSuccessText,
+});
+
+final List<(String, _TextBarBuilder)> _textBars = [
+  (
+    'progress bar',
+    ({
+      label,
+      showLabel = false,
+      outcome,
+      showErrorText = true,
+      showSuccessText = true,
+    }) => StratumProgressBar(
+      value: 0.3,
+      label: label,
+      showLabel: showLabel,
+      feedbackState: outcome,
+      showErrorText: showErrorText,
+      showSuccessText: showSuccessText,
+    ),
+  ),
+  (
+    'indeterminate progress bar',
+    ({
+      label,
+      showLabel = false,
+      outcome,
+      showErrorText = true,
+      showSuccessText = true,
+    }) => StratumIndeterminateProgressBar(
+      label: label,
+      showLabel: showLabel,
+      feedbackState: outcome,
+      showErrorText: showErrorText,
+      showSuccessText: showSuccessText,
+    ),
+  ),
+  (
+    'segmented bar',
+    ({
+      label,
+      showLabel = false,
+      outcome,
+      showErrorText = true,
+      showSuccessText = true,
+    }) => StratumSegmentedBar(
+      completedCount: 2,
+      label: label,
+      showLabel: showLabel,
+      feedbackState: outcome,
+      showErrorText: showErrorText,
+      showSuccessText: showSuccessText,
+    ),
+  ),
+  (
+    'buffering bar',
+    ({
+      label,
+      showLabel = false,
+      outcome,
+      showErrorText = true,
+      showSuccessText = true,
+    }) => StratumBufferingBar(
+      value: 0.3,
+      label: label,
+      showLabel: showLabel,
+      feedbackState: outcome,
+      showErrorText: showErrorText,
+      showSuccessText: showSuccessText,
+    ),
+  ),
+];
+
+/// [bar] under the default theme set in [locale], at [textScale].
+Widget _localizedHost(
+  Widget bar, {
+  required Locale locale,
+  double textScale = 1.0,
+  double width = 200,
+}) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Localizations(
+      locale: locale,
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: Center(
+          child: SizedBox(width: width, child: bar),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
+  for (final (name, build) in _textBars) {
+    group('the $name label and outcome text', () {
+      testWidgets('hides the label text while the node still reads it', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(build(label: _label, showLabel: false)));
+        expect(find.text(_label), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(_label)), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('shows the built-in loading label above the bar, in English '
+          'and Thai', (tester) async {
+        for (final (locale, text) in [
+          (const Locale('en'), 'Loading'),
+          (const Locale('th'), 'กำลังโหลด'),
+        ]) {
+          await tester.pumpWidget(
+            _localizedHost(build(showLabel: true), locale: locale),
+          );
+          expect(find.text(text), findsOneWidget);
+        }
+      });
+
+      testWidgets('lays out a shown Thai built-in label at a 200% text scale '
+          'in a narrow bar', (tester) async {
+        await tester.pumpWidget(
+          _localizedHost(
+            build(showLabel: true),
+            locale: const Locale('th'),
+            textScale: 2.0,
+            width: 80,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('lays out a Thai built-in outcome text at a 200% text scale '
+          'in a narrow bar', (tester) async {
+        for (final outcome in [_error, _success]) {
+          await tester.pumpWidget(
+            _localizedHost(
+              build(outcome: outcome),
+              locale: const Locale('th'),
+              textScale: 2.0,
+              width: 80,
+            ),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      });
+
+      testWidgets('shows the built-in failed and done label under the bar '
+          'when no message is given', (tester) async {
+        for (final (outcome, text) in [
+          (_error, 'Failed'),
+          (_success, 'Done'),
+        ]) {
+          await tester.pumpWidget(
+            _localizedHost(build(outcome: outcome), locale: const Locale('en')),
+          );
+          expect(find.text(text), findsOneWidget);
+        }
+      });
+
+      testWidgets('shows the glyph alone when the outcome text is hidden', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _localizedHost(
+            build(outcome: _error, showErrorText: false),
+            locale: const Locale('en'),
+          ),
+        );
+        expect(find.text('Failed'), findsNothing);
+        expect(find.byType(Icon), findsOneWidget);
+        await tester.pumpWidget(
+          _localizedHost(
+            build(outcome: _success, showSuccessText: false),
+            locale: const Locale('en'),
+          ),
+        );
+        expect(find.text('Done'), findsNothing);
+        expect(find.byType(Icon), findsOneWidget);
+      });
+
+      testWidgets('announces the same outcome text shown or hidden', (
+        tester,
+      ) async {
+        final announced = announceRecorder(tester);
+        for (final showText in [true, false]) {
+          for (final outcome in [_none, _error]) {
+            await tester.pumpWidget(
+              _localizedHost(
+                build(outcome: outcome, showErrorText: showText),
+                locale: const Locale('en'),
+              ),
+            );
+            await tester.pump(_frame);
+          }
+        }
+        expect(announced, ['Loading', 'Failed', 'Loading', 'Failed']);
+      });
+    });
+  }
+
   for (final (name, build) in _bars) {
     group('the $name announcement', () {
       testWidgets('announces nothing when it leaves before its first frame '

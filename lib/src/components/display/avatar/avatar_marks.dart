@@ -87,7 +87,7 @@ class AvatarMarks extends StatelessWidget {
 
   Widget _dot(StratumTheme theme, ColorEnum color) {
     final side = theme.component.avatar.statusDot(size);
-    return StratumStatusDot(
+    return StratumStatusDot.decorative(
       color: color,
       customStyle: WidgetStyle(width: side, height: side),
     );

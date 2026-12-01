@@ -55,8 +55,8 @@ size.
 - Shows no tooltip while the Tooltip component is not built
 - Keeps its drawn size at any text scale, since it holds no text
 - While [loading], keeps its place, size, focus, and Tab stop but runs
-  nothing on a tap, Enter, or Space; reads the name, then the built-in
-  loading label, or the percent once [progress] shows
+  nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
+  or the built-in loading label, or the percent once [progress] shows
 - Honors reduced motion by jumping the hover and press change and
   stopping the spinner on a still frame''',
       stories: [
@@ -94,6 +94,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
+    required Arg<Preset<String>> loadingLabel,
     Arg<ThemeMode?>? themeMode,
     Arg<double?>? progress,
     required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
@@ -126,6 +127,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -146,6 +148,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
+    required Preset<String> loadingLabel,
     ThemeMode? themeMode = null,
     double? progress = null,
     required Preset<StratumIconButtonCustomStyle> customStyle,
@@ -164,6 +167,11 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -194,6 +202,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<bool> loadingArg;
 
+  final Arg<Preset<String>> loadingLabelArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<double?>? progressArg;
@@ -214,6 +224,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   bool get loading => loadingArg.value;
 
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
   ThemeMode? get themeMode => themeModeArg?.value;
 
   double? get progress => progressArg?.value;
@@ -229,6 +241,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     stateArg,
     disabledArg,
     loadingArg,
+    loadingLabelArg,
     themeModeArg,
     progressArg,
     customStyleArg,

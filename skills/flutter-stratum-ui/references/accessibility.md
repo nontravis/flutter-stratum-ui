@@ -12,7 +12,7 @@
   app does, for its own material widgets; Stratum reads
   the resulting locale without registering a delegate of its own. Above `MaterialApp` the platform locale picks the
   language. A component's label prop, such as `StratumInkWell.secondaryTapSemanticsLabel`, replaces its built-in
-  label.
+  label; an empty one asserts in debug builds.
 
 ## Reduced motion
 

@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/constant_bytes_loader.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:vector_graphics/vector_graphics.dart';
@@ -8,10 +9,27 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// Reads no [IconTheme], never mirrors under right-to-left text, and keeps
 /// its size under any text scale.
 ///
-/// A non-empty [semanticLabel] makes it an image for a screen reader; with
-/// none it is silent.
+/// ## Accessibility
+///
+/// - Reads as one image: [semanticLabel], else the artwork's name in the
+///   app's language, Thai or English; an empty [semanticLabel] stops a debug
+///   build
+/// - Adds no node for [StratumArtworkImage.decorative]; use it only beside
+///   text that already names the artwork, such as a picker row
 class StratumArtworkImage extends StatelessWidget {
-  const new(this.artwork, {super.key, this.size, this.semanticLabel});
+  const new(this.artwork, {super.key, this.size, this.semanticLabel})
+    : _isDecorative = false,
+      assert(
+        semanticLabel != '',
+        'StratumArtworkImage.semanticLabel must not be empty; pass null for '
+        'the artwork name, or use StratumArtworkImage.decorative for no node.',
+      );
+
+  /// Draws an artwork that adds nothing a screen reader needs, such as one
+  /// beside text that already names it; screen readers skip it.
+  const new decorative(this.artwork, {super.key, this.size})
+    : semanticLabel = null,
+      _isDecorative = true;
 
   /// The side in logical pixels the artwork draws at when [size] is null.
   static const double defaultSize = 24;
@@ -22,14 +40,17 @@ class StratumArtworkImage extends StatelessWidget {
   /// The side of the square box in logical pixels; null draws [defaultSize].
   final double? size;
 
-  /// What a screen reader says, such as `artwork.englishName`; null or empty
-  /// says nothing.
+  /// What a screen reader says, such as "Pay with Thailand"; null reads the
+  /// artwork's name in the app's language. Always null for a decorative
+  /// artwork.
   final String? semanticLabel;
+
+  /// True for the decorative form, which adds no semantics node.
+  final bool _isDecorative;
 
   @override
   Widget build(BuildContext context) {
     final side = size ?? defaultSize;
-    final label = semanticLabel;
     final art = VectorGraphic(
       loader: ConstantBytesLoader(artwork),
       width: side,
@@ -39,9 +60,15 @@ class StratumArtworkImage extends StatelessWidget {
     );
     return ContainerLayout(
       style: WidgetStyle(width: side, height: side),
-      child: label == null || label.isEmpty
+      child: _isDecorative
           ? ExcludeSemantics(child: art)
-          : Semantics(image: true, label: label, child: art),
+          : Semantics(
+              image: true,
+              label:
+                  semanticLabel ??
+                  artwork.displayName(builtInLocaleOf(context)),
+              child: art,
+            ),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 // The reduced-motion row has no test in the `ModalLayout` group: the modal
@@ -1533,6 +1534,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ModalLayout), findsNothing);
       expect(_opener(tester).result, isNull);
+    });
+
+    testWidgets('an empty semanticsLabel asserts in debug builds', (
+      tester,
+    ) async {
+      var label = 'Dialog';
+      await _pumpApp(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalLayout<void>(
+              context,
+              semanticsLabel: label,
+              builder: (_) => const ModalLayout(body: Text('Body')),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      label = '';
+      await tester.tap(find.text('Open'));
+      expect(
+        tester.takeException(),
+        isAssertionNaming('showModalLayout semanticsLabel'),
+      );
     });
 
     testWidgets('an SDK ListTile in a sheet builds and takes '

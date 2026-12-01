@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 // The accessibility checks that draw the notice's look sit in the plain-look
@@ -900,5 +901,55 @@ void main() {
       tester.getRect(_fill('Once')).bottom,
       closeTo(_phone.height - 300 - lg, 0.5),
     );
+  });
+
+  group('an empty text asserts in debug builds', () {
+    testWidgets('an empty closeButtonLabel asserts in debug builds', (
+      tester,
+    ) async {
+      var label = 'Close';
+      label = '';
+      expect(
+        () =>
+            StratumToastHost(closeButtonLabel: label, child: const SizedBox()),
+        throwsAssertionNaming('StratumToastHost.closeButtonLabel'),
+      );
+    });
+
+    testWidgets('an empty focusShortcutHint asserts in debug builds', (
+      tester,
+    ) async {
+      var hint = 'Press F8';
+      hint = '';
+      expect(
+        () =>
+            StratumToastHost(focusShortcutHint: hint, child: const SizedBox()),
+        throwsAssertionNaming('StratumToastHost.focusShortcutHint'),
+      );
+    });
+
+    testWidgets('an empty kindLabels name asserts in debug builds', (
+      tester,
+    ) async {
+      var name = 'Success';
+      name = '';
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(
+              kindLabels: {FeedbackState.positive: name},
+              child: child!,
+            ),
+          ),
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      expect(
+        tester.takeException(),
+        isAssertionNaming('StratumToastHost.kindLabels'),
+      );
+    });
   });
 }

@@ -31,7 +31,8 @@ along a screen edge, above every route; never make its action the only way to do
 
 - **`context.showToast`** — shows one notice from any context under the host: `message` (required), `kind`
   (`FeedbackState.info`, the default, `.positive`, `.warning`, `.negative`), `action` (a `StratumToastAction` of label
-  and callback), and `placement`. A call with no host above throws a `FlutterError` naming `StratumToastHost`.
+  and callback), and `placement`. A call with no host above throws a `FlutterError` naming `StratumToastHost`. An
+  empty `message`, or an empty `label` on the `StratumToastAction`, asserts in debug builds.
 - **`context.dismissAllToasts()`** — closes every notice at once, float and solid, and empties the solid queue, so no
   waiting notice shows later; it does nothing while none shows or waits, runs no exit animation under reduced motion,
   and returns focus from a notice that held it. Call it on logout and on account switch, as
@@ -88,13 +89,14 @@ touched.
   it. Each notice announces once on show, the kind's name then the message, taking no focus.
 - **`StratumToastHost(closeButtonLabel:, kindLabels:)`** — replace the built-in close-button label and, per
   `FeedbackState`, the kind's name; each reaches the announcement and the accessible names alike, and a kind missing
-  from `kindLabels` keeps its built-in name.
+  from `kindLabels` keeps its built-in name. An empty `closeButtonLabel` or an empty name in `kindLabels` asserts in
+  debug builds.
 - **`StratumToastHost(focusShortcuts:, focusShortcutHint:)`** — a host shortcut moves focus into the newest notice on
   screen from any page or dialog, to its action, else its close button; it does nothing while no notice shows.
   Platform-ordered by default: Option+T then F8 on macOS and iOS, since F8 is a media key there, and F8 then Alt+T
   elsewhere. Pass your own `focusShortcuts` to replace the keys, `const []` to turn the shortcut off, and
   `focusShortcutHint` to replace the announcement's hint, which otherwise names the first key; the hint speaks on
-  desktop and web only.
+  desktop and web only. An empty `focusShortcutHint` asserts in debug builds.
 - A notice's action is never the only way to do that action: offer it in your own page too, as Gmail offers undo on
   its `z` key beside the notice's Undo, since a notice can close, or sit under a pushed route, before the end user
   reaches it.
@@ -118,7 +120,8 @@ the app bar and the back action.
 
 **Short example:** `StratumPlaceholderPage(message: 'Coming in the next release.', icon: Icon(StratumIcons.hammer))`
 
-**Key props:** `title` (null keeps the built-in title; an empty string shows as given) and `message` (null shows none).
+**Key props:** `title` (null keeps the built-in title) and `message` (null shows none); an empty `title` or `message`
+asserts in debug builds.
 
 **Variants:** —
 
@@ -213,8 +216,8 @@ Android back button closes it, and Esc calls `dismiss`.
 save, with an optional label; a wait inside a small control with no outcome takes `StratumSpinnerIndeterminate`, and a
 wait that locks the whole screen takes the planned full loading modal.
 
-- **`StratumSpinner`** — put `StratumSpinner(label: 'Saving')` beside the work. It spins the Figma arc at the theme's
-  `component.spinner.side`, `stroke`, and `inset` steps for its widget size, with the label centered below it in
+- **`StratumSpinner`** — put `StratumSpinner(label: 'Saving', showLabel: true)` beside the work. It spins the Figma arc at the theme's
+  `component.spinner.side`, `stroke`, and `inset` steps for its widget size, with the label (when `showLabel` is true) centered below it in
   `text.color.primary` (`text.color.positive` or `negative` once an outcome shows) at the `label-gap` of the step (12 px type at
   extra-tiny, 14 px above); the
   arc keeps its size at any text scale, does not mirror in right-to-left text, and stops on a still frame under
@@ -234,15 +237,16 @@ wait that locks the whole screen takes the planned full loading modal.
   transition, for a green disc with a check glyph or a red disc with a warning glyph from the medium step up, and for the
   glyph alone in `icon.color.positive` or `icon.color.negative` at small and below, for every type, a ring or pie included. The look stays until you set
   `feedbackState` back to null. The glyph comes with the color, so the outcome never rests on color alone.
-- **Label and announcement** — `label` is the text on screen and what a screen reader reads; with none, the screen
-  reader reads the built-in loading label in English or Thai, and no text shows. `showLabel: false` hides the text on
-  screen and keeps it readable. The spinner sends the screen reader one announcement when it shows, never again for a
+- **Label and announcement** — `label` is what a screen reader reads, and the text on screen when `showLabel` is true;
+  null stands for the built-in loading label in English or Thai, which shows too with `showLabel: true`. `showLabel`
+  defaults to `false`, so the arc draws alone and the label stays readable. An empty `label`, `successMessage`, or
+  `errorMessage` asserts in a debug build; pass null for the built-in text. The spinner sends the screen reader one announcement when it shows, never again for a
   change of label, size, or type, and reads as a loading spinner with that label. Each time `feedbackState` turns to `positive` or `negative` it sends one more announcement: `successMessage` or `errorMessage`, else the built-in "Done" or "Failed"
-  (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A spinner that shows with an outcome already set announces that message, not the loading label. Once an
+  (English or Thai). When `feedbackState` goes back to null, it announces the loading start again, as on first show. A spinner that shows with an outcome already set announces that message, not the loading label. Once an
   outcome shows, the one node reads the message with no loading role or percent, and returns to the loading node when
   `feedbackState` goes back to null.
 
-**Short example:** `StratumSpinner(label: 'Saving', size: WidgetSize.small)`
+**Short example:** `StratumSpinner(label: 'Saving', showLabel: true, size: WidgetSize.small)`
 
 **Key props:** `label`, `showLabel`, `size`, `colored`, `type`, `value`, and `feedbackState`, each described above.
 
@@ -298,7 +302,7 @@ state, since a wait the screen reader must hear needs the labelled `StratumSpinn
 export that reports a percent; work with no known end takes `StratumIndeterminateProgressBar`, whole countable
 steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `StratumBufferingBar`.
 
-- **`StratumProgressBar`** — put `StratumProgressBar(value: 0.3, label: 'Uploading')` where the bar has room, such as in
+- **`StratumProgressBar`** — put `StratumProgressBar(value: 0.3, label: 'Uploading', showLabel: true)` where the bar has room, such as in
   a form, drawer, or card. It fills the Figma bar at the theme's `component.progress-bar.thickness` step for its widget
   size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme; a size the ladder lacks takes its nearest
   step, the smaller one on a tie. The fill grows from the start side, so from the right in right-to-left text, moves to a
@@ -308,23 +312,25 @@ steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `Stra
   `large` 8 px in the default theme. The fill takes `background.default.normal-inverse`, or
   `background.color.blue` when `colored`, on a `background.control.progress` track; no Material `Theme` or
   `ProgressIndicatorTheme` above it changes that look. `size` (null takes the theme's default widget size),
-  `themeMode`, `value`, `label`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
+  `themeMode`, `value`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
   `colored`, and `feedbackState` are its parameters.
-- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
-  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` only when `showLabel` is true (false by
+  default; a screen reader reads the label either way, null standing for the built-in loading label), and `helperText`
+  shows under it in `text.color.secondary`, null showing none; both wrap at any text scale while the bar keeps its
+  thickness. An empty `label`, `helperText`, `errorMessage`, or `successMessage` asserts in debug builds.
 - **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: on `positive` the fill moves to the
   whole bar in `background.color.positive`, on `negative` it keeps its value, so a failed upload at 40% reads 40%, in
   `background.color.negative` (the whole bar when no value is known), and a check or warning glyph shows under the bar with
   `successMessage` or `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or
-  `showErrorText: false` hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null.
+  `showErrorText: false` hides the text and keeps the glyph; with the text shown, a null message shows the built-in "Done" or "Failed" label. The look stays until you set `feedbackState` back to null.
   The glyph and message come with the color, so the outcome never rests on color alone.
 - **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
   label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
-  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing.
+  "Done" or "Failed" (English or Thai); a null message reads the built-in label. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing.
 
-**Short example:** `StratumProgressBar(value: 0.3, label: 'Uploading', size: WidgetSize.medium)`
+**Short example:** `StratumProgressBar(value: 0.3, label: 'Uploading', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
 described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -350,7 +356,7 @@ a server, as a bar whose fill moves along the track; a known percent takes `Stra
 take `StratumSegmentedBar`, media loaded ahead of playback takes `StratumBufferingBar`, and a wait in one spot
 takes `StratumSpinner`.
 
-- **`StratumIndeterminateProgressBar`** — put `StratumIndeterminateProgressBar(label: 'Scanning files')` where the bar
+- **`StratumIndeterminateProgressBar`** — put `StratumIndeterminateProgressBar(label: 'Scanning files', showLabel: true)` where the bar
   has room, such as in a form, drawer, or card. It takes no value. It draws the same Figma bar as `StratumProgressBar`:
   the theme's `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large`
   24 px in the default theme, a size the ladder lacks taking its nearest step, the track's corner radius from
@@ -359,22 +365,24 @@ takes `StratumSpinner`.
   changes that look. The fill moves along the track as two segments on Material's indeterminate motion at constant speed, one
   cycle per the theme's `component.indeterminate-progress-bar.cycle` (1800 ms in the default theme), and while motion is reduced
   or that cycle is 0 it holds a still band across the middle of the track and moves on again when motion returns. `size` (null takes the
-  theme's default widget size), `themeMode`, `label`, `helperText`, `errorMessage`, `successMessage`,
+  theme's default widget size), `themeMode`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`,
   `showErrorText`, `showSuccessText`, `colored`, and `feedbackState` are its parameters.
-- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
-  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` only when `showLabel` is true (false by
+  default; a screen reader reads the label either way, null standing for the built-in loading label), and `helperText`
+  shows under it in `text.color.secondary`, null showing none; both wrap at any text scale while the bar keeps its
+  thickness. An empty `label`, `helperText`, `errorMessage`, or `successMessage` asserts in debug builds.
 - **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: the fill stops and
   covers the whole bar in `background.color.positive` or `negative`, and a check or warning glyph shows under the bar
   with `successMessage` or `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or
-  `showErrorText: false` hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null,
+  `showErrorText: false` hides the text and keeps the glyph; with the text shown, a null message shows the built-in "Done" or "Failed" label. The look stays until you set `feedbackState` back to null,
   and the fill moves again. The glyph and message come with the color, so the outcome never rests on color alone.
 - **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
   label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
-  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show.
+  "Done" or "Failed" (English or Thai); a null message reads the built-in label. When `feedbackState` goes back to null, it announces the loading start again, as on first show.
 
-**Short example:** `StratumIndeterminateProgressBar(label: 'Scanning files', size: WidgetSize.medium)`
+**Short example:** `StratumIndeterminateProgressBar(label: 'Scanning files', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each described
+**Key props:** `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each described
 above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -399,7 +407,7 @@ at 200% text scale.
 five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBar`, work with no known end takes
 `StratumIndeterminateProgressBar`, and media loaded ahead of playback takes `StratumBufferingBar`.
 
-- **`StratumSegmentedBar`** — put `StratumSegmentedBar(segmentCount: 5, completedCount: 2, label: 'Stage 2 of 5')`
+- **`StratumSegmentedBar`** — put `StratumSegmentedBar(segmentCount: 5, completedCount: 2, label: 'Stage 2 of 5', showLabel: true)`
   where the bar has room, such as in a form, drawer, or card. It draws `segmentCount` equal segments (6 by default, at
   least 1), `completedCount` of them filled from the start side, so from the right in right-to-left text, in
   `background.default.normal-inverse`, or `background.color.blue` when `colored`, and the rest in the
@@ -408,28 +416,30 @@ five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBa
   for the widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme, with the corner radius of
   `component.progress-bar.radius`, `small` 0, `medium` 6, and `large` 8 px, and 2 px (`space.5xs`) between segments.
   A segment changes color over the theme's motion on `Curves.easeInOutSine` and at once while motion is reduced.
-  `size` (null takes the theme's default widget size), `themeMode`, `segmentCount`, `completedCount`, `label`,
+  `size` (null takes the theme's default widget size), `themeMode`, `segmentCount`, `completedCount`, `label`, `showLabel`,
   `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`, `colored`, `progressCountLabel`,
   and `feedbackState` are its parameters.
-- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
-  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` only when `showLabel` is true (false by
+  default; a screen reader reads the label either way, null standing for the built-in loading label), and `helperText`
+  shows under it in `text.color.secondary`, null showing none; both wrap at any text scale while the bar keeps its
+  thickness. An empty `label`, `helperText`, `errorMessage`, or `successMessage` asserts in debug builds.
 - **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when the work ends: `positive` fills every
   segment in `background.color.positive`, `negative` keeps the completed segments and fills them in
   `background.color.negative`, and a check or warning glyph shows under the bar with `successMessage` or
   `errorMessage` beside it in `text.color.positive` or `negative`. `showSuccessText: false` or `showErrorText: false`
-  hides the message and keeps the glyph. The look stays until you set `feedbackState` back to null. The glyph and message
+  hides the text and keeps the glyph; with the text shown, a null message shows the built-in "Done" or "Failed" label. The look stays until you set `feedbackState` back to null. The glyph and message
   come with the color, so the outcome never rests on color alone.
 - **Count words** — a screen reader reads the completed and total count in English or Thai, such as "2 of 6" or
   "2 จาก 6". Pass `progressCountLabel: (completed, total) => '$completed stages done of $total'` to say it in your own
-  words and word order.
+  words and word order. While no outcome shows, a callback that returns an empty text asserts in debug builds.
 - **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
   label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
-  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `completedCount` announces
+  "Done" or "Failed" (English or Thai); a null message reads the built-in label. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `completedCount` announces
   nothing.
 
 **Short example:** `StratumSegmentedBar(segmentCount: 5, completedCount: 2, size: WidgetSize.medium)`
 
-**Key props:** `segmentCount`, `completedCount`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`,
+**Key props:** `segmentCount`, `completedCount`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`,
 `colored`, `progressCountLabel`, and `size`, each described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -456,7 +466,7 @@ fills to the buffered amount, beside a player's seek bar; the progress of an upl
 `StratumProgressBar`, a bar with no buffered amount and nothing playing takes `StratumIndeterminateProgressBar`, and
 whole countable steps take `StratumSegmentedBar`.
 
-- **`StratumBufferingBar`** — put `StratumBufferingBar(value: 0.3, label: 'Loading the video')` where the bar has room,
+- **`StratumBufferingBar`** — put `StratumBufferingBar(value: 0.3, label: 'Loading the video', showLabel: true)` where the bar has room,
   such as under a player. It draws the same Figma bar as `StratumProgressBar`: the theme's
   `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the
   default theme, a size the ladder lacks taking its nearest step, the corner radius from `component.progress-bar.radius`,
@@ -468,24 +478,26 @@ whole countable steps take `StratumSegmentedBar`.
   that cycle is 0, and while an outcome shows. The plain
   bar takes `background.control.progress` for fill and stripes, as the Figma set draws it; `colored` takes
   `background.color.blue` under white stripes at 30% opacity. `size` (null takes the theme's default widget size),
-  `themeMode`, `value`, `label`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
+  `themeMode`, `value`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
   `colored`, and `feedbackState` are its parameters.
-- **Label and helper text** — `label` shows above the bar in `text.color.primary` and `helperText` under it in `text.color.secondary`
-  and both wrapping at any text scale while the bar keeps its thickness; null or empty shows none.
+- **Label and helper text** — `label` shows above the bar in `text.color.primary` only when `showLabel` is true (false by
+  default; a screen reader reads the label either way, null standing for the built-in loading label), and `helperText`
+  shows under it in `text.color.secondary`, null showing none; both wrap at any text scale while the bar keeps its
+  thickness. An empty `label`, `helperText`, `errorMessage`, or `successMessage` asserts in debug builds.
 - **Outcome** — set `feedbackState` (null by default; `info` and `warning` assert) to `FeedbackState.positive` or `negative` when loading ends: on `positive` the fill moves to the
   whole bar in `background.color.positive` with no stripes; on `negative` it keeps its value in
   `background.color.negative` (the whole bar when no value is known) with its stripes still, and a check or warning glyph shows under the bar with `successMessage` or `errorMessage` beside it in
-  `text.color.positive` or `negative`. `showSuccessText: false` or `showErrorText: false` hides the message and keeps
-  the glyph. The look stays until you set `feedbackState` back to null, and the stripes move again. The glyph and message
+  `text.color.positive` or `negative`. `showSuccessText: false` or `showErrorText: false` hides the text and keeps
+  the glyph; with the text shown, a null message shows the built-in "Done" or "Failed" label. The look stays until you set `feedbackState` back to null, and the stripes move again. The glyph and message
   come with the color, so the outcome never rests on color alone.
 - **Announcement** — the bar sends a screen reader one announcement when it shows, `label` else the built-in loading
   label, and one each time `feedbackState` turns to `positive` or `negative`: the message, hidden or not, else the built-in
-  "Done" or "Failed" (English or Thai); an empty message counts as none. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing; announce
+  "Done" or "Failed" (English or Thai); a null message reads the built-in label. When `feedbackState` goes back to null, it announces the loading start again, as on first show. A change of `value` announces nothing; announce
   a stall that pauses playback from the player.
 
-**Short example:** `StratumBufferingBar(value: 0.3, label: 'Loading the video', size: WidgetSize.medium)`
+**Short example:** `StratumBufferingBar(value: 0.3, label: 'Loading the video', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
 described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -684,7 +696,7 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
   under the default theme, the spinner side from the theme's spinner ladder. It takes no callback and
   listens to no scroll: the app decides when to show the row and when to fetch, and removes the row when the items
   arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`), `label` (what a screen reader reads and hears in
-  place of the built-in "Loading more"; null or empty keeps the built-in; never shown on screen), and `themeMode` are
+  place of the built-in "Loading more"; null keeps the built-in, an empty string asserts in a debug build; never shown on screen), and `themeMode` are
   its other parameters.
 
 **Short example:** `ListView(children: [...items, if (<isFetchingMore>) const StratumLoadingMore()])`

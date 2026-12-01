@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 FocusNode _node(String label) {
@@ -67,6 +68,20 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
 
 void main() {
   group('PageViewLayout', () {
+    test('an empty semanticsLabel asserts in debug builds', () {
+      expect(
+        () => PageViewLayout(semanticsLabel: '', children: const []),
+        throwsAssertionNaming('PageViewLayout.semanticsLabel'),
+      );
+      expect(
+        () => PageViewLayout.builder(
+          semanticsLabel: '',
+          itemBuilder: (context, index) => null,
+        ),
+        throwsAssertionNaming('PageViewLayout.builder.semanticsLabel'),
+      );
+    });
+
     testWidgets('builds pages from children', (tester) async {
       await tester.pumpWidget(
         themedHost(

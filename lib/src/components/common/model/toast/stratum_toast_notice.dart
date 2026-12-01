@@ -25,7 +25,15 @@ class StratumToastNotice with _$StratumToastNotice {
     required this.closeLabel,
     required this.kindLabel,
     this.action,
-  });
+  }) : assert(message != '', 'StratumToastNotice.message must not be empty.'),
+       assert(
+         closeLabel != '',
+         'StratumToastNotice.closeLabel must not be empty.',
+       ),
+       assert(
+         kindLabel != '',
+         'StratumToastNotice.kindLabel must not be empty.',
+       );
 
   final String message;
   final FeedbackState kind;

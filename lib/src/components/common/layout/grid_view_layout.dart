@@ -36,7 +36,11 @@ class GridViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
-  });
+  }) : assert(
+         semanticsLabel != '',
+         'GridViewLayout.semanticsLabel must not be empty; '
+         'pass null for no label.',
+       );
 
   final WidgetStyle? style;
   final SliverGridDelegate gridDelegate;
@@ -66,7 +70,8 @@ class GridViewLayout extends StatelessWidget {
   /// on web, mobile web included, and on macOS, Windows, and Linux.
   final bool? focusable;
 
-  /// Names the focusable grid for a screen reader.
+  /// Names the focusable grid for a screen reader; null leaves it unnamed.
+  /// An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside `style`, which draws the

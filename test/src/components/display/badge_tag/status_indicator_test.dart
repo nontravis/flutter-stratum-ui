@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dar
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Online';
@@ -398,7 +399,10 @@ void main() {
     });
 
     testWidgets('an empty label asserts in debug', (tester) async {
-      expect(() => StratumStatusIndicator(label: ''), throwsAssertionError);
+      expect(
+        () => StratumStatusIndicator(label: ''),
+        throwsAssertionNaming('StratumStatusIndicator.label'),
+      );
     });
   });
 }

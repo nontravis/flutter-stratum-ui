@@ -33,13 +33,14 @@ size, to [value] over the theme's motion on `Curves.easeInOutSine`,
 jumping while `context.reducesMotion` is true. The fill grows from the
 right in right-to-left text. Sends a screen reader one announcement when
 it shows, the [label] or else the built-in loading label, and none for a
-change of [value].
+change of [value]. The label shows on screen only when [showLabel] is true.
 
 A [feedbackState] of positive fills the whole bar in its Figma color;
 negative keeps the fill at [value] in its Figma color, so a failed upload
 at 40% reads 40%, and fills the whole bar when there is no value. Either
 shows a check or warning glyph under the bar, with [successMessage] or
-[errorMessage] beside the glyph. It stays until the app sets [feedbackState]
+[errorMessage] beside the glyph, each message or else the built-in done or
+failed label. It stays until the app sets [feedbackState]
 back to null, and sends a screen reader one announcement each time it turns:
 the message, else the built-in done or failed label. Null draws the loading
 look; [FeedbackState.info] and [FeedbackState.warning] are not supported.
@@ -105,6 +106,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     Arg<ThemeMode?>? themeMode,
     Arg<double?>? value,
     Arg<String?>? label,
+    Arg<bool>? showLabel,
     Arg<String?>? helperText,
     Arg<String?>? errorMessage,
     Arg<String?>? successMessage,
@@ -128,6 +130,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          label,
          NullableStringArg('Uploading'),
        )!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText,
@@ -165,6 +168,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     ThemeMode? themeMode = null,
     double? value = 0.4,
     String? label = 'Uploading',
+    bool showLabel = false,
     String? helperText = null,
     String? errorMessage = 'Upload failed',
     String? successMessage = 'Uploaded',
@@ -192,6 +196,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          label == null ? null : Arg.fixed(label),
          null,
        ),
+       this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.helperTextArg = $initArg(
          'helperText',
          helperText == null ? null : Arg.fixed(helperText),
@@ -232,6 +237,8 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   final Arg<String?>? labelArg;
 
+  final Arg<bool> showLabelArg;
+
   final Arg<String?>? helperTextArg;
 
   final Arg<String?>? errorMessageArg;
@@ -254,6 +261,8 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   String? get label => labelArg?.value;
 
+  bool get showLabel => showLabelArg.value;
+
   String? get helperText => helperTextArg?.value;
 
   String? get errorMessage => errorMessageArg?.value;
@@ -274,6 +283,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     themeModeArg,
     valueArg,
     labelArg,
+    showLabelArg,
     helperTextArg,
     errorMessageArg,
     successMessageArg,

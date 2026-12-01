@@ -41,8 +41,8 @@ final _docs = CatalogDocs(
         'squared avatar.',
     'Give a status ring or dot its `statusLabel`, such as `online`, so the '
         'status never rests on color alone.',
-    'Set `excludeSemantics` on a plain avatar when the name already sits '
-        'beside it, so a screen reader reads it once.',
+    'Use `StratumCircleAvatar.decorative` on a plain avatar when the name '
+        'already sits beside it, so a screen reader reads it once.',
     'Keep pressable avatars apart, or give the row one tap target instead: '
         'the tap area is exactly the box and never grows.',
   ],
@@ -50,8 +50,8 @@ final _docs = CatalogDocs(
     'Show a photo that is content, such as a picture in a post; the image '
         'takes those.',
     'Show a count with no avatar; the counter takes that.',
-    'Set `excludeSemantics` with `onPressed`: a debug build asserts, so put '
-        'the press on the control beside the name.',
+    'Make a `StratumCircleAvatar.decorative` pressable: it takes no `onPressed`, so '
+        'put the press on the control beside the name.',
     'Wrap an avatar in your own tap handler; `onPressed` brings the overlay, '
         'the focus ring, and the button role.',
   ],
@@ -256,7 +256,25 @@ final $Playground = _Story(
   setup: playgroundSetup,
   builder: (context, args) {
     final onPressed = args.onPressed.build(context);
-    // A pressable avatar cannot be hidden from the screen reader.
+    // A pressable avatar cannot be decorative, so a press action wins.
+    if (args.decorative && onPressed == null) {
+      return StratumCircleAvatar.decorative(
+        name: args.name.build(context),
+        initials: args.initials.build(context),
+        image: args.image.build(context),
+        style: args.style,
+        color: args.color,
+        size: args.size,
+        statusRingColor: args.statusRingColor,
+        statusDotColor: args.statusDotColor,
+        statusLabel: args.statusLabel.build(context),
+        badgeCount: args.badgeCount,
+        badgeLabel: args.badgeLabel.build(context),
+        state: args.state,
+        disabled: args.disabled,
+        customStyle: args.customStyle.build(context),
+      );
+    }
     return StratumCircleAvatar(
       name: args.name.build(context),
       initials: args.initials.build(context),
@@ -269,7 +287,6 @@ final $Playground = _Story(
       statusLabel: args.statusLabel.build(context),
       badgeCount: args.badgeCount,
       badgeLabel: args.badgeLabel.build(context),
-      excludeSemantics: args.excludeSemantics && onPressed == null,
       state: args.state,
       disabled: args.disabled,
       onPressed: onPressed,
@@ -459,11 +476,10 @@ Widget _socialScene(BuildContext context) => _card(
   children: [
     _row(
       context,
-      StratumCircleAvatar(
+      StratumCircleAvatar.decorative(
         name: _poster.of(context),
         image: avatarFailingPicture,
         size: WidgetSize.medium,
-        excludeSemantics: true,
       ),
       _poster.of(context),
       _postTime.of(context),
@@ -480,11 +496,10 @@ Widget _bankScene(BuildContext context) => StratumSkeleton(
       for (final payee in _payees)
         _row(
           context,
-          StratumCircleAvatar(
+          StratumCircleAvatar.decorative(
             name: payee.of(context),
             style: StratumAvatarStyle.subtle,
             size: WidgetSize.medium,
-            excludeSemantics: true,
           ),
           payee.of(context),
           '฿1,200',
