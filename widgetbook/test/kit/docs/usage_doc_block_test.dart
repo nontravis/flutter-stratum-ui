@@ -135,6 +135,16 @@ void main() {
     );
   });
 
+  testWidgets('a page with one example gives its box no number', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      probeApp(child: UsageDocBlock(_docs([_show('A()')]))),
+    );
+
+    expect(tester.widget<UsageBox>(find.byType(UsageBox)).number, isNull);
+  });
+
   testWidgets('the usage section shows one heading', (tester) async {
     await tester.pumpWidget(
       probeApp(child: UsageDocBlock(_docs([_show('A()'), _show('B()')]))),

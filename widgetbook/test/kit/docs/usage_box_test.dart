@@ -269,6 +269,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the buttons of a page with one example carry the plain action '
+      'name', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _openUsage(tester, RunUsage(code: 'a()', run: (_) {}));
+
+    String label(String text) =>
+        tester.getSemantics(find.widgetWithText(TextButton, text)).label;
+    expect([label('Run'), label('Copy')], ['Run', 'Copy']);
+    handle.dispose();
+  });
+
   for (final (language, example, copy, run) in [
     ('en', 'Example', 'Copy', 'Run'),
     ('th', 'ตัวอย่าง', 'คัดลอก', 'ลองรัน'),
@@ -285,7 +296,7 @@ void main() {
           WidgetDocBlock(
             ColumnLayout(
               children: [
-                UsageBox(RunUsage(code: 'a()', run: (_) {})),
+                UsageBox(RunUsage(code: 'a()', run: (_) {}), number: 1),
                 UsageBox(RunUsage(code: 'b()', run: (_) {}), number: 2),
               ],
             ),

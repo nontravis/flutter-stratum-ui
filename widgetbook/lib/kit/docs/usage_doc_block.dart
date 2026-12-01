@@ -27,7 +27,7 @@ class UsageDocBlock extends DocBlock {
           gap: _boxGap,
           children: [
             for (final (index, usage) in docs.usage.indexed)
-              UsageBox(usage, number: index + 1),
+              UsageBox(usage, number: docs.usage.length > 1 ? index + 1 : null),
           ],
         ),
       ],

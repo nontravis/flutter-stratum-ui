@@ -28,13 +28,14 @@ const _partGap = 8.0;
 /// One usage example: its caption, its preview (none for setup), then its
 /// code with a copy action at the code's top-right.
 class UsageBox extends StatelessWidget {
-  const UsageBox(this.usage, {this.number = 1, super.key});
+  const UsageBox(this.usage, {this.number, super.key});
 
   final CatalogUsage usage;
 
-  /// The place of the example on its page, counted from 1; it names the
-  /// example's buttons to a screen reader.
-  final int number;
+  /// The place of the example on its page, counted from 1, when the page has
+  /// two or more examples; it names the example's buttons to a screen reader.
+  /// Null on a page with one example, whose buttons carry the plain action name.
+  final int? number;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +152,7 @@ class _RunButton extends StatelessWidget {
   const _RunButton(this.usage, {required this.number});
 
   final RunUsage usage;
-  final int number;
+  final int? number;
 
   @override
   Widget build(BuildContext context) {
@@ -182,15 +183,19 @@ class _RunButton extends StatelessWidget {
 }
 
 /// [action] followed by the example's [number], so a page's buttons read
-/// apart.
-String _namedFor(SampleText action, int number, Locale locale) =>
-    '${action.resolve(locale)}: ${CatalogText.example.resolve(locale)} $number';
+/// apart; [action] alone when [number] is null.
+String _namedFor(SampleText action, int? number, Locale locale) {
+  final name = action.resolve(locale);
+  return number == null
+      ? name
+      : '$name: ${CatalogText.example.resolve(locale)} $number';
+}
 
 class _CodeBox extends StatefulWidget {
   const _CodeBox(this.code, {required this.number});
 
   final String code;
-  final int number;
+  final int? number;
 
   @override
   State<_CodeBox> createState() => _CodeBoxState();
