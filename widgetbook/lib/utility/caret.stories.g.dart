@@ -21,40 +21,10 @@ final StratumCaretComponent = Component<StratumCaret, StoryArgs<StratumCaret>>(
   path: componentMeta.path ?? 'utility',
   docsBuilder: componentMeta.docsBuilder,
   docComment:
-      r'''Indicates that an element is **expandable** or that a **menu/dropdown
-will appear** on interaction. The style variants control visual weight
-to match the density of the surrounding UI.
-
-Points [StratumCaretDirection.start] and [StratumCaretDirection.end] by
-the ambient text direction, turns the short way when [direction]
-changes, shows the new direction at once under reduced motion, and
-stays out of the semantics tree: the owning component announces
-expanded or collapsed.
-
-## Use when
-
-- A control toggles open a dropdown, select menu, or disclosure
-- An interactive element needs a directional affordance to signal
-  hidden content
-
-## Don't use when
-
-- Navigation between pages or sections — use a dedicated arrow or
-  chevron icon instead
-- Pagination or sequential movement — use directional arrows
-- The element is purely decorative with no expand/collapse behavior
-
-## Related
-
-- Use a chevron or arrow icon instead when indicating **navigation
-  direction** rather than expand/collapse
-
-The base `color` picks the theme's `icon.color.<name>` token through
-[resolveColor], else `icon.default.primary`; `red`, `green`, and `amber`
-read `negative`, `positive`, and `warning`. The caret takes no
-`state`, `feedbackState`, `loading`, or `windowSize`, since none of
-them changes its look and no caret code reads a window size; its own
-`customStyle` styles the square box, never the glyph.''',
+      r'''Shows that a control opens a menu, dropdown, or disclosure when
+activated, as in a select or an accordion trigger. To move to another
+page or section, use an arrow icon instead. It stays out of the
+semantics tree: the parent control announces expanded or collapsed.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',

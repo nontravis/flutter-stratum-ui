@@ -21,6 +21,24 @@ final Finder _glyph = find.byWidgetPredicate(
 CaretPainter _painter(WidgetTester tester) =>
     tester.widget<CustomPaint>(_glyph).foregroundPainter! as CaretPainter;
 
+/// Expects the glyph to move its center to ([x], [y]) before it turns, and
+/// to turn to [turn] radians, whichever way round it got there.
+void _expectOffsetThenTurn(
+  WidgetTester tester, {
+  required double x,
+  required double y,
+  required double turn,
+}) {
+  final angle = _painter(tester).angle;
+  expect(angle % (2 * math.pi), closeTo(turn, 1e-9));
+  expect(
+    _glyph,
+    paints
+      ..translate(x: x, y: y)
+      ..rotate(angle: angle),
+  );
+}
+
 /// The style, color, and angle the glyph paints with.
 List<Object> _look(WidgetTester tester) {
   final painter = _painter(tester);
@@ -41,21 +59,6 @@ List<Object> _look(WidgetTester tester) {
     }),
   );
   return (path: path, paint: paint);
-}
-
-/// The box of the points the outline of [path] passes through; unlike
-/// `Path.getBounds`, it leaves out the control points of an arc.
-Rect _outlineBounds(Path path) {
-  Rect? bounds;
-  for (final metric in path.computeMetrics()) {
-    for (var at = 0.0; at <= metric.length; at += 0.01) {
-      final point = metric.getTangentForOffset(at)!.position;
-      bounds =
-          bounds?.expandToInclude(Rect.fromPoints(point, point)) ??
-          Rect.fromPoints(point, point);
-    }
-  }
-  return bounds!;
 }
 
 /// The style of the caret's own box, which `customStyle` reaches.
@@ -169,9 +172,10 @@ void main() {
 
       final (:path, :paint) = _drawn();
       expect(paint.style, PaintingStyle.fill);
-      final bounds = _outlineBounds(path);
-      expect(bounds.width, moreOrLessEquals(11, epsilon: 0.05));
-      expect(bounds.height, moreOrLessEquals(6, epsilon: 0.05));
+      expect(
+        path.getBounds(),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-5.5, -3, 5.5, 3)),
+      );
     });
 
     testWidgets('a fill caret rounds its corners as the design draws '
@@ -182,18 +186,34 @@ void main() {
 
       final (:path, paint: _) = _drawn();
       // The three sharp corners of the triangle are cut off.
-      expect(path.contains(const Offset(-5.4, -2.4)), isFalse);
-      expect(path.contains(const Offset(5.4, -2.4)), isFalse);
-      expect(path.contains(const Offset(0, 3.6)), isFalse);
+      expect(path.contains(const Offset(-5.4, -2.9)), isFalse);
+      expect(path.contains(const Offset(5.4, -2.9)), isFalse);
+      expect(path.contains(const Offset(0, 3.1)), isFalse);
       // A point just inside each rounded corner is still filled.
-      expect(path.contains(const Offset(-5.2, -2.2)), isTrue);
-      expect(path.contains(const Offset(5.2, -2.2)), isTrue);
-      expect(path.contains(const Offset(0, 3.2)), isTrue);
+      expect(path.contains(const Offset(-5.2, -2.7)), isTrue);
+      expect(path.contains(const Offset(5.2, -2.7)), isTrue);
+      expect(path.contains(const Offset(0, 2.7)), isTrue);
       // The straight top edge and the bottom of the apex hold the box.
-      expect(path.contains(const Offset(0, -2.4)), isTrue);
-      expect(path.contains(const Offset(0, 3.45)), isTrue);
-      expect(path.contains(const Offset(0, 3.55)), isFalse);
+      expect(path.contains(const Offset(0, -2.9)), isTrue);
+      expect(path.contains(const Offset(0, 2.95)), isTrue);
+      expect(path.contains(const Offset(0, 3.05)), isFalse);
     });
+
+    for (final unit in [1.0, 2.0]) {
+      test('fill rounds each corner of its triangle at unit $unit', () {
+        final path = CaretPainter.fillPath(unit);
+
+        expect(
+          path.getBounds(),
+          rectMoreOrLessEquals(
+            Rect.fromLTRB(-5.5 * unit, -3 * unit, 5.5 * unit, 3 * unit),
+            epsilon: 0.01,
+          ),
+        );
+        expect(path.contains(Offset(-5.45 * unit, -2.97 * unit)), isFalse);
+        expect(path.contains(Offset.zero), isTrue);
+      });
+    }
 
     for (final style in StratumCaretGlyph.values) {
       testWidgets('up points the ${style.name} glyph up', (tester) async {
@@ -207,11 +227,79 @@ void main() {
         expect(
           _glyph,
           paints
-            ..translate(x: 8, y: 8)
+            ..translate(x: 8, y: 8.5)
             ..rotate(angle: math.pi),
         );
       });
     }
+  });
+
+  group('StratumCaret glyph offset', () {
+    for (final style in StratumCaretGlyph.values) {
+      for (final direction in [
+        StratumCaretDirection.down,
+        StratumCaretDirection.up,
+      ]) {
+        testWidgets("down and up glyphs sit 0.5 px below their square's "
+            'center in a 16 px box: ${style.name} ${direction.name}', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            themedHost(StratumCaret(style: style, direction: direction)),
+          );
+
+          expect(_glyph, paints..translate(x: 8, y: 8.5));
+        });
+      }
+    }
+
+    testWidgets("start and end glyphs sit 0.5 px right of their square's "
+        'center', (tester) async {
+      for (final (direction, turn) in [
+        (StratumCaretDirection.start, math.pi / 2),
+        (StratumCaretDirection.end, 3 * math.pi / 2),
+      ]) {
+        await tester.pumpWidget(themedHost(StratumCaret(direction: direction)));
+        await tester.pumpAndSettle();
+
+        _expectOffsetThenTurn(tester, x: 8.5, y: 8, turn: turn);
+      }
+    });
+
+    testWidgets('under right-to-left text the start glyph sits 0.5 px right of '
+        "its square's center", (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumCaret(direction: StratumCaretDirection.start),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+
+      _expectOffsetThenTurn(tester, x: 8.5, y: 8, turn: 3 * math.pi / 2);
+    });
+
+    testWidgets('the offset scales with the side', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const StratumCaret(size: WidgetSize.large)),
+      );
+      expect(_glyph, paints..translate(x: 10, y: 10 + 20 / 32));
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumCaret(
+            size: WidgetSize.large,
+            direction: StratumCaretDirection.end,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectOffsetThenTurn(
+        tester,
+        x: 10 + 20 / 32,
+        y: 10,
+        turn: 3 * math.pi / 2,
+      );
+    });
   });
 
   group('StratumCaret size', () {
@@ -327,7 +415,7 @@ void main() {
     });
 
     testWidgets('in a 100 x 100 space the glyph '
-        'keeps its 16 px and sits centered', (tester) async {
+        'keeps its 16 px and its square sits centered', (tester) async {
       await tester.pumpWidget(
         themedHost(
           const SizedBox(width: 100, height: 100, child: StratumCaret()),
@@ -335,7 +423,7 @@ void main() {
       );
 
       expect(tester.getSize(_glyph), const Size(16, 16));
-      expect(_glyph, paints..translate(x: 8, y: 8));
+      expect(_glyph, paints..translate(x: 8, y: 8.5));
       final (:path, paint: _) = _drawn();
       expect(
         path.getBounds(),
@@ -350,7 +438,7 @@ void main() {
       );
 
       expect(tester.getSize(find.byType(StratumCaret)), const Size(5, 5));
-      expect(_glyph, paints..translate(x: 2.5, y: 2.5));
+      expect(_glyph, paints..translate(x: 2.5, y: 2.5 + 5 / 32));
       final (:path, paint: _) = _drawn();
       expect(
         path.getBounds(),
@@ -396,11 +484,8 @@ void main() {
       final (:path, :paint) = _drawn();
       expect(paint.style, PaintingStyle.fill);
       expect(
-        _outlineBounds(path),
-        rectMoreOrLessEquals(
-          const Rect.fromLTRB(-6.875, -3.125, 6.875, 4.375),
-          epsilon: 0.05,
-        ),
+        path.getBounds(),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-6.875, -3.75, 6.875, 3.75)),
       );
     });
 
@@ -581,8 +666,8 @@ void main() {
       expect(_look(tester), look);
     });
 
-    testWidgets('a customStyle margin leaves the glyph centered in the box '
-        'inside the margin at full size', (tester) async {
+    testWidgets('a customStyle margin leaves the glyph square centered in the '
+        'box inside the margin at full size', (tester) async {
       await tester.pumpWidget(
         themedHost(
           const StratumCaret(
@@ -593,7 +678,7 @@ void main() {
 
       expect(tester.getSize(find.byType(StratumCaret)), const Size(24, 24));
       expect(tester.getSize(_glyph), const Size(24, 24));
-      expect(_glyph, paints..translate(x: 12, y: 12));
+      expect(_glyph, paints..translate(x: 12, y: 12.5));
       final (:path, paint: _) = _drawn();
       expect(
         path.getBounds(),
@@ -618,9 +703,9 @@ void main() {
       expect(tester.getSize(find.byType(StratumCaret)), const Size(24, 16));
       expect(tester.getSize(_glyph), const Size(24, 16));
       // The margin's 8 px sits on the right (RTL start = right), so the
-      // glyph centers in the remaining 16 px on the left, not at the
-      // 24 px box's own center.
-      expect(_glyph, paints..translate(x: 8, y: 8));
+      // glyph square centers in the remaining 16 px on the left, not at
+      // the 24 px box's own center.
+      expect(_glyph, paints..translate(x: 8, y: 8.5));
     });
 
     for (final (name, style, size, center)
@@ -629,30 +714,30 @@ void main() {
             'a width',
             const StratumCaretStyle(width: 40),
             const Size(40, 16),
-            const Offset(20, 8),
+            const Offset(20, 8.5),
           ),
           (
             'a height',
             const StratumCaretStyle(height: 30),
             const Size(16, 30),
-            const Offset(8, 15),
+            const Offset(8, 15.5),
           ),
           (
             'a width and a margin',
             const StratumCaretStyle(width: 40, margin: EdgeInsets.all(4)),
             const Size(48, 24),
-            const Offset(24, 12),
+            const Offset(24, 12.5),
           ),
           (
             'a width below the side',
             const StratumCaretStyle(width: 8),
             const Size(16, 16),
-            const Offset(8, 8),
+            const Offset(8, 8.5),
           ),
         ]) {
       testWidgets('$name grows the box past '
           'side x side, never below it, and the glyph keeps its size, '
-          'centered', (tester) async {
+          'its square centered', (tester) async {
         await tester.pumpWidget(themedHost(StratumCaret(customStyle: style)));
 
         expect(tester.getSize(find.byType(StratumCaret)), size);

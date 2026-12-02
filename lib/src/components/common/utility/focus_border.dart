@@ -144,9 +144,9 @@ double focusBorderOutsideReach(
   return gap + width + (second == null ? 0.0 : second.width ?? width);
 }
 
-/// Provides a **consistent keyboard-focus and hover indicator** that layers
-/// on top of interactive elements, making the active element visually
-/// obvious without modifying the element's own styling.
+/// Overlay ring that shows keyboard focus and pointer hover on an
+/// interactive element without changing the element's own styling. It
+/// gives every component the **same focus indicator**.
 ///
 /// Its colors follow the Figma `FocusBorder` component by default and stay
 /// below the 3:1 contrast of WCAG 1.4.11, an exception scoped to the focus
@@ -155,20 +155,29 @@ double focusBorderOutsideReach(
 ///
 /// ## Use when
 ///
-/// - An interactive element needs a visible focus ring for keyboard
-///   navigation
-/// - You need to indicate hover state without altering the target
-///   element's fills or strokes
-/// - Building a composite component that must expose focus/hover visuals
-///   as a separate, toggleable layer
+/// - Building an interactive component that needs a visible focus ring for
+///   keyboard users
 ///
 /// ## Don't use when
 ///
-/// - The parent component already has built-in focus styling (e.g. native
-///   input fields with their own ring)
-/// - You need a persistent selected/active indicator that remains visible
-///   outside of interaction — use a selection highlight or active-state
-///   variant instead
+/// - Marking an item that stays chosen after interaction; use
+///   SelectBackground instead
+///
+/// ## Do
+///
+/// - Make the ring match or slightly exceed the target's bounds; put it
+///   **inside** a field the user types into and **outside** every other
+///   component
+///
+/// ## Keyboard
+///
+/// - The ring appears when focus arrives by keyboard, not on a pointer
+///   press, so mouse users never see a stray ring
+///
+/// ## Accessibility
+///
+/// - Keep the ring at 3:1 contrast against both the element and the
+///   surface behind it, because it is the only focus cue
 ///
 /// Resolve `state` from focus and hover alone, ahead of any other state of
 /// the box: a box that holds focus while it shows an error or is loading

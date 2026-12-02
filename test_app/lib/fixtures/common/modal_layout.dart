@@ -14,7 +14,8 @@ const _chooseB = 'Choose B';
 /// then `result: <value>` or `result: dismissed` once the modal closes (id
 /// `modal_layout.result`). The open modal holds buttons `Choose A` and
 /// `Choose B`, each closing it with its own text, and the built-in close
-/// button. The buttons carry no id: a semantics identifier would split a
+/// button. The modal is always the centered type: only it draws the close
+/// button, whatever the window size. The buttons carry no id: a semantics identifier would split a
 /// button's label and role from its tap onto two nodes, so a test finds each
 /// by its label, one node with both.
 class ModalLayoutFixture extends StatefulWidget {
@@ -60,6 +61,7 @@ class _ModalLayoutFixtureState extends State<ModalLayoutFixture> {
   Future<void> _openModal() async {
     final value = await showModalLayout<String>(
       context,
+      type: ModalLayoutType.modal,
       builder: (modalContext) => ModalLayout(
         body: ColumnLayout(
           children: [

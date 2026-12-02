@@ -51,15 +51,17 @@ const _docs = CatalogDocs(
     recipeWindowDo,
   ],
   donts: [
-    'Expect a close button in place with onClose null; with no route there '
-        'is nothing to close.',
+    'Expect a close button on a bottom or floating sheet; only the centered '
+        'modal shows one, and in place with onClose null it shows none, since '
+        'with no route there is nothing to close.',
     'Expect size to change a bottom sheet; it takes the window width.',
   ],
   accessibility: [
-    'Tab visits the top, tab, and body slots, then the handle and the close '
-        'button.',
+    'Tab visits the top, tab, and body slots, then the handle on a sheet or '
+        'the close button on the centered modal.',
     'The close button reads as a button labeled by the built-in close '
-        'label.',
+        'label; a sheet closes by its handle, which reads as a button '
+        'labeled by the built-in dismiss label.',
     'Large text scrolls the body inside the sheet rather than clipping it.',
   ],
 );
@@ -205,15 +207,12 @@ final $RecipePageWithDrawer = _Story(
   setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
 );
 
-/// The sheet's drag handle and its drag.
+/// The drag handle and the drag of a bottom or floating sheet.
 const _sheetDrag = GestureAlternative(
-  gesture: SampleText(
-    th: 'ลากแผ่นล่างขึ้นหรือลง',
-    en: 'Drag the bottom sheet up or down',
-  ),
+  gesture: SampleText(th: 'ลากแผ่นขึ้นหรือลง', en: 'Drag the sheet up or down'),
   alternative: SampleText(
-    th: 'กดปุ่มปิด หรือแตะที่จับของแผ่น',
-    en: 'press the close button, or tap the sheet handle',
+    th: 'แตะที่จับของแผ่น แตะนอกแผ่น หรือกด Esc',
+    en: 'tap the sheet handle, tap outside it, or press Esc',
   ),
 );
 

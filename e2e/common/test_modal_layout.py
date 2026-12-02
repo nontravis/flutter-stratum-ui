@@ -2,7 +2,9 @@
 
 Drives the `common/modal_layout` fixture. The fixture's
 page holds `Page control`, `page taps`, `Open modal` and `result`; the open modal holds
-`Choose A`, `Choose B` and the built-in `Close`, over a `Dismiss` scrim. The buttons carry no
+`Choose A`, `Choose B` and the built-in `Close`, over a `Dismiss` scrim. The fixture pins the
+centered modal type: a bottom sheet draws a handle and no `Close`, and the default type on a phone
+is a bottom sheet. The buttons carry no
 id (an id would split a button's label from its tap), so every step finds one by its label.
 The OS tree drops the page's nodes while the modal is open, and VoiceOver walks the modal only.
 """

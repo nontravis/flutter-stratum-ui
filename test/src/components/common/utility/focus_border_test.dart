@@ -5,9 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_stratum_theme.dart';
 
-// Build Gate rows keyboard and focus, target size, and pointer and drag n/a: a
-// decorator whose state the caller supplies; each host's gate proves its keys,
-// target, and gesture.
+// Build Gate rows target size and pointer and drag n/a: a decorator whose
+// state the caller supplies; each host's gate proves its target and gesture.
+// Build Gate row keyboard and focus: the ring paints when the caller supplies
+// the focused state; each host's gate proves its keys.
 // Build Gate row text scale n/a: the ring draws no text; it follows its
 // child's size.
 
@@ -937,6 +938,19 @@ void main() {
   });
 
   group('StratumFocusBorder accessibility gate', () {
+    testWidgets('keyboard and focus: the focused ring paints and the idle '
+        'ring does not', (tester) async {
+      await tester.pumpWidget(_ring());
+      await tester.pumpAndSettle();
+      expect(_hidden(tester), isTrue);
+      final idle = _painted(tester).color;
+
+      await tester.pumpWidget(_ring(state: FullWidgetState.focused));
+      await tester.pumpAndSettle();
+      expect(_hidden(tester), isFalse);
+      expect(_painted(tester).color, isNot(isSameColorAs(idle)));
+    });
+
     testWidgets(
       'screen reader: the ring owns no node; its child reads unchanged',
       (tester) async {

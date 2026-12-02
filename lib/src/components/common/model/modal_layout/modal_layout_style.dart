@@ -35,7 +35,7 @@ class ModalLayoutStyle with _$ModalLayoutStyle {
   /// The box around `ModalLayout.body`, which scrolls inside it.
   final WidgetStyle? body;
 
-  /// The drag handle pill of a bottom sheet.
+  /// The drag handle pill of a bottom or floating sheet.
   final WidgetStyle? handle;
 
   /// The box around the close icon.

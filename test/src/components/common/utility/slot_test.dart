@@ -90,6 +90,19 @@ void main() {
       },
     );
 
+    testWidgets('draws its label at 14 px regular on a 24 px line with -0.6% '
+        'spacing', (tester) async {
+      await tester.pumpWidget(themedHost(const StratumSlot()));
+
+      final style = tester.widget<Text>(find.text('❖ Slot')).style!;
+
+      expect(style.fontSize, 14);
+      expect(style.height, 24 / 14);
+      expect(style.letterSpacing, closeTo(-0.084, 1e-9));
+      expect(style.fontWeight, FontWeight.w400);
+      expect(tester.getSize(find.text('❖ Slot')).height, closeTo(24, 1e-6));
+    });
+
     testWidgets('the outline and the label keep the fixed purple in every '
         'theme', (tester) async {
       final themes = [

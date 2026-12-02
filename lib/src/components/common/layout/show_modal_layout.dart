@@ -33,8 +33,8 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// label in the current language; an empty [semanticsLabel] asserts in
 /// debug builds, so pass null for the built-in label. The route keeps Tab
 /// inside it, and gives focus back to the opener when it closes. Esc, a tap
-/// outside, back, the close button, a tap on the handle, and a drag down on a
-/// sheet dismiss it. It
+/// outside, back, the close button on a centered modal, and a tap on the
+/// handle or a drag down on a sheet dismiss it. It
 /// enters and leaves over the theme's `normal` level, a sheet sliding and
 /// a modal fading, and fades with no slide under reduced motion.
 ///
@@ -46,6 +46,9 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// nearest resting height, hidden, half, or full, over the theme's `fast`
 /// level, at once under reduced motion; settling hidden dismisses it. It
 /// rises by the keyboard height, and a modal moves clear of the keyboard.
+/// A modal keeps the theme's `4xl` space above and below it, inside the
+/// system insets, so a tall one scrolls its body instead of reaching the
+/// window edge.
 Future<T?> showModalLayout<T>(
   BuildContext context, {
   ModalLayoutType? type,
@@ -105,7 +108,8 @@ Future<T?> showModalLayout<T>(
 
 /// The centered modal's route: a fade over the theme's `normal` level on
 /// its `standard` curve, the [Scrim] as its barrier, and the modal
-/// layout centered above the keyboard.
+/// layout centered above the keyboard, the `4xl` space in from the top and
+/// bottom insets.
 class _ModalLayoutRoute<T> extends PopupRoute<T> {
   new({
     required this.builder,
@@ -157,19 +161,33 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => ContainerLayout(
-    style: WidgetStyle(
-      alignment: Alignment.center,
-      padding: EdgeInsets.only(bottom: context.deviceWindow.keyboardHeight),
-    ),
-    child: _RouteScope(
-      type: ModalLayoutType.modal,
-      label: label,
-      showBackground: showBackground,
-      onDismiss: _dismiss,
-      child: builder(context),
-    ),
-  );
+  ) {
+    final window = context.deviceWindow;
+    final margin = context.theme.space.xl4;
+    return ContainerLayout(
+      style: WidgetStyle(
+        alignment: Alignment.center,
+        padding: EdgeInsets.only(
+          top: window.safeArea.top + margin,
+          bottom: window.safeArea.bottom + window.keyboardHeight + margin,
+        ),
+      ),
+      // The padding above keeps the card clear of the top and bottom
+      // insets, so the modal layout's own safe area skips them.
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        child: _RouteScope(
+          type: ModalLayoutType.modal,
+          label: label,
+          showBackground: showBackground,
+          onDismiss: _dismiss,
+          child: builder(context),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget buildTransitions(

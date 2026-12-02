@@ -627,6 +627,7 @@ color:
       highlight: "{palette.blue.200}"
       rating-emoji-parts: "{palette.gray.900}"
       scrollbar: "{transparent.black.20}"
+      sheet-handle: "{transparent.black.35}"
       slider-disabled: "{palette.gray.400}"
     shadow:
       primary: "{transparent.black.15}"
@@ -956,6 +957,7 @@ color:
       highlight: "{palette.blue.900}"
       rating-emoji-parts: "{transparent.white.40}"
       scrollbar: "{transparent.white.20}"
+      sheet-handle: "{transparent.white.35}"
       slider-disabled: "{palette.gray.500}"
     shadow:
       primary: "{transparent.black.45}"

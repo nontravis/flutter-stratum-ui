@@ -40,40 +40,10 @@ enum StratumCaretGlyph {
   fill,
 }
 
-/// Indicates that an element is **expandable** or that a **menu/dropdown
-/// will appear** on interaction. The style variants control visual weight
-/// to match the density of the surrounding UI.
-///
-/// Points [StratumCaretDirection.start] and [StratumCaretDirection.end] by
-/// the ambient text direction, turns the short way when [direction]
-/// changes, shows the new direction at once under reduced motion, and
-/// stays out of the semantics tree: the owning component announces
-/// expanded or collapsed.
-///
-/// ## Use when
-///
-/// - A control toggles open a dropdown, select menu, or disclosure
-/// - An interactive element needs a directional affordance to signal
-///   hidden content
-///
-/// ## Don't use when
-///
-/// - Navigation between pages or sections — use a dedicated arrow or
-///   chevron icon instead
-/// - Pagination or sequential movement — use directional arrows
-/// - The element is purely decorative with no expand/collapse behavior
-///
-/// ## Related
-///
-/// - Use a chevron or arrow icon instead when indicating **navigation
-///   direction** rather than expand/collapse
-///
-/// The base `color` picks the theme's `icon.color.<name>` token through
-/// [resolveColor], else `icon.default.primary`; `red`, `green`, and `amber`
-/// read `negative`, `positive`, and `warning`. The caret takes no
-/// `state`, `feedbackState`, `loading`, or `windowSize`, since none of
-/// them changes its look and no caret code reads a window size; its own
-/// `customStyle` styles the square box, never the glyph.
+/// Shows that a control opens a menu, dropdown, or disclosure when
+/// activated, as in a select or an accordion trigger. To move to another
+/// page or section, use an arrow icon instead. It stays out of the
+/// semantics tree: the parent control announces expanded or collapsed.
 class StratumCaret extends StratumStatefulWidget {
   const new({
     super.key,
@@ -302,7 +272,8 @@ int _quarterTurnsOf(
 };
 
 /// Paints one caret glyph, turned [angle] radians clockwise from pointing
-/// down, scaled to and centered in the area it is given.
+/// down, in a square scaled to and centered in the area it is given, the
+/// glyph half a unit past the square's center.
 ///
 /// Library-internal: `utility.dart` hides it; tests read its fields.
 class CaretPainter extends CustomPainter {
@@ -323,14 +294,48 @@ class CaretPainter extends CustomPainter {
   /// Radians clockwise from pointing down.
   final double angle;
 
-  /// Deflates the canvas before the glyph is measured and centered, so a
-  /// `customStyle` margin leaves the glyph inside it instead of under it;
-  /// resolved with the ambient text direction.
+  /// Deflates the canvas before the glyph's square is measured and
+  /// centered, so a `customStyle` margin leaves the glyph inside it instead
+  /// of under it; resolved with the ambient text direction.
   final EdgeInsets margin;
 
   /// The glyph's own side in logical pixels: the glyph never grows past
   /// it in a larger box and scales down to a tighter canvas.
   final double side;
+
+  /// The `fill` triangle, down-pointing and centered on the origin: the
+  /// 10 x 5 centerline triangle grown by a `0.5 * unit` round corner, so its
+  /// bounds are 11 x 6 times [unit].
+  @visibleForTesting
+  static Path fillPath(double unit) {
+    final radius = 0.5 * unit;
+    final corners = [
+      Offset(-5 * unit, -2.5 * unit),
+      Offset(5 * unit, -2.5 * unit),
+      Offset(0, 2.5 * unit),
+    ];
+    // The axis-aligned point of each corner's arc, in the corners' order
+    // after the first: each corner is drawn as two arcs split there, so no
+    // curve control point leaves the glyph's own bounds.
+    const peaks = [Offset(1, 0), Offset(0, 1), Offset(-1, 0)];
+    final path = Path();
+    for (var i = 0; i < corners.length; i++) {
+      final from = corners[i];
+      final to = corners[(i + 1) % corners.length];
+      final edge = to - from;
+      final outward = Offset(edge.dy, -edge.dx) / edge.distance * radius;
+      if (i == 0) {
+        path.moveTo(from.dx + outward.dx, from.dy + outward.dy);
+      }
+      path.lineTo(to.dx + outward.dx, to.dy + outward.dy);
+      final next = corners[(i + 2) % corners.length] - to;
+      final nextOutward = Offset(next.dy, -next.dx) / next.distance * radius;
+      path
+        ..arcToPoint(to + peaks[i] * radius, radius: Radius.circular(radius))
+        ..arcToPoint(to + nextOutward, radius: Radius.circular(radius));
+    }
+    return path..close();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -345,26 +350,7 @@ class CaretPainter extends CustomPainter {
     final path = Path();
     switch (style) {
       case StratumCaretGlyph.fill:
-        // Each corner is a 0.5 px arc between its two tangent points.
-        const edge = 5.0;
-        const topY = -2.5;
-        const diagonalX = 5.354;
-        const diagonalY = -1.646;
-        const apexX = 0.354;
-        const apexY = 3.354;
-        final corner = Radius.circular(0.5 * unit);
-        path
-          ..moveTo(-edge * unit, topY * unit)
-          ..lineTo(edge * unit, topY * unit)
-          ..arcToPoint(
-            Offset(diagonalX * unit, diagonalY * unit),
-            radius: corner,
-          )
-          ..lineTo(apexX * unit, apexY * unit)
-          ..arcToPoint(Offset(-apexX * unit, apexY * unit), radius: corner)
-          ..lineTo(-diagonalX * unit, diagonalY * unit)
-          ..arcToPoint(Offset(-edge * unit, topY * unit), radius: corner)
-          ..close();
+        path.addPath(fillPath(unit), Offset.zero);
       case StratumCaretGlyph.light || StratumCaretGlyph.regular:
         path
           ..moveTo(-5 * unit, -2.5 * unit)
@@ -378,9 +364,16 @@ class CaretPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round;
     }
+    // The Figma glyph sits half a unit off its square's center: down at
+    // 0 and pi, right at the quarter turns. The offset follows the turn
+    // angle in screen space, so it is physical in either text direction.
+    final shift = unit / 2;
     canvas
       ..save()
-      ..translate(rect.center.dx, rect.center.dy)
+      ..translate(
+        rect.center.dx + shift * math.sin(angle).abs(),
+        rect.center.dy + shift * math.cos(angle).abs(),
+      )
       ..rotate(angle)
       ..drawPath(path, paint)
       ..restore();

@@ -291,8 +291,10 @@ beside `style`, which draws the box.
 ## Spacing
 
 - **`Space`** — static getters/constructors for fixed spacers and insets (`Space.box16`, `Space.empty`, and the
-  rest), returning `SizedBox`, `Gap`, or `EdgeInsets` in steps from 1 to 72 px.
-- **`SpaceDirectional`** — the same steps as `EdgeInsetsDirectional`, so start and end mirror under
+  rest), returning `SizedBox`, `Gap`, or `EdgeInsets` in the 0 to 256 px steps of the Figma `↕ Spacing` collection
+  (0, 2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 128, 160, 192, 224, 256); the any-value
+  constructors (`Space.box(30)`) take a value outside the steps.
+- **`SpaceDirectional`** — the same 0 to 256 px steps as `EdgeInsetsDirectional`, so start and end mirror under
   `TextDirection.rtl`.
 
 ## Focus ring
@@ -426,7 +428,8 @@ beside `style`, which draws the box.
   settles on its nearest resting height, hidden, half, or full, over the `fast` level (at once under reduced
   motion); settling hidden closes it with null, unless a `PopScope` keeps it open, which brings it back to full
   height. A sheet rises with the keyboard and takes the screen radius and the status-bar inset once dragged to the
-  top; a modal moves clear of the keyboard. A body list with `scrollBody: false` hands a drag past its top to the
+  top; a modal moves clear of the keyboard and keeps the theme's `4xl` space above and below it, inside the system
+  insets, so a tall modal scrolls its body. A body list with `scrollBody: false` hands a drag past its top to the
   sheet. Every vertical list in a sheet with no `controller` of its own shares the sheet's scroll controller, on
   desktop too, so give each extra list its own `controller`; two lists sharing it break the desktop scrollbar drag.
   Any widget works in it, a `ListTile` included.
@@ -438,24 +441,33 @@ beside `style`, which draws the box.
   height left unwrapped, with no second scroll view around it.
 - **Type and size** — `type: ModalLayoutType.bottomSheet`, `.floating`, or `.modal`; null picks a bottom sheet
   below the tablet window size and a centered modal at tablet and up. `size: ModalLayoutSize.medium` (400, the
-  default), `.large` (600), `.huge` (800), or `.fillWidth` (the window less the theme's `lg` space on each
-  side); every width clamps to the window less that margin on each side, and below tablet a bottom sheet takes the
-  full width and a floating sheet the width less 8 on each side, both ignoring `size`.
+  default), `.large` (600), `.huge` (800), or `.fillWidth` (the full window for a
+  bottom sheet, less 8 on each side for a floating sheet, and less the theme's `4xl` space on each side for a centered
+  modal); the fixed sizes clamp to the window less the theme's `lg` space on each side, and a floating sheet
+  draws its card at the size less 8 on each side (384, 584, 784); below tablet a bottom
+  sheet takes the full width and a floating sheet the width less 8 on each side, both ignoring `size`.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
   corners take the theme's `radius.sheet` token and its bottom corners the screen radius; a floating sheet's corners
   are the screen radius less 8, else 38; a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
   `customStyle`'s surface radius wins over `borderRadius`. `fullHeight: true` gives a bottom sheet the screen radius
   on top.
-- **Close and handle** — `showClose` (default true) shows a close button at the top end corner; a bottom sheet also
-  shows a drag handle. Both call `onClose`, else dismiss the route of `showModalLayout`. Inline with no `onClose`,
-  no close button shows and the handle draws as decoration that screen readers and Tab skip, so pass `onClose` to
-  let the EndUser close an inline layout. Tab visits `top`, `tab`, and `body`, then the handle and the close
-  button.
+- **Close and handle** — only the centered modal shows a close button, 12 in from its top and end corner
+  (`showClose`, default true); a bottom sheet and a floating sheet show a drag handle instead and ignore `showClose`.
+  The handle's tap target is the platform's minimum tap size (48 on Android, 44 on iOS) centered on the pill and
+  above the slots, so it takes a tap on the top center of the first slot; keep a first-slot control clear of it. In
+  the `showModalLayout` route a sheet closes by a drag down, a tap on the handle, a tap outside, Esc, or back; inline
+  only the handle closes it. The handle's tap calls `onClose`, else dismisses the route of `showModalLayout`, as the
+  modal's close button does. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
+  decoration that screen readers and Tab skip, so pass `onClose` to let the EndUser close an inline layout. Tab visits
+  `top`, `tab`, and `body`, then the handle on a sheet or the close button on the modal.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
-  indicator, and below the status bar once `fullHeight`; on a modal it keeps clear of every inset.
+  indicator, and below the status bar once `fullHeight`; on a modal it keeps clear of every inset, though in the
+  `showModalLayout` route the route already keeps the modal clear of the top and bottom ones.
 - **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
-  part, each merged over the theme defaults (the default background with `shadow.level4`, and the close button's
-  `blur.level3`), then over the app-wide `componentPartDefaults` entry for `ModalLayout`.
+  part, each merged over the theme defaults (the default background with `shadow.level4`, a 44 x 4 handle pill in
+  the `misc.sheet-handle` color, which a theme yaml restyles, and a 36 px close button with an `md` radius that fills
+  with `state.hover-light` while hovered and `state.press-light` while pressed, and blurs nothing), then over the
+  app-wide `componentPartDefaults` entry for `ModalLayout`.
 - Placed inline in a page it draws its surface and slots with no scrim and no route.
 
 ## Split layout

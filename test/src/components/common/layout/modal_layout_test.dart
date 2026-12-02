@@ -89,12 +89,57 @@ Finder get _surface => find
 WidgetStyle _surfaceStyle(WidgetTester tester) =>
     tester.widget<ContainerLayout>(_surface).style!;
 
+/// The box the surface paints its shadow and fill in.
+Finder get _surfaceBox =>
+    find.descendant(of: _surface, matching: find.byType(DecoratedBox)).first;
+
+/// Every color the surface paints in a rounded shape, in paint order: its
+/// shadows first, then its fill.
+List<Color> _surfacePaints(WidgetTester tester) {
+  final colors = <Color>[];
+  expect(
+    tester.renderObject(_surfaceBox),
+    paints..everything((method, arguments) {
+      if (method == #drawRRect) colors.add((arguments[1] as Paint).color);
+      return true;
+    }),
+  );
+  return colors;
+}
+
+/// Every ring color the surface paints around its fill, in paint order.
+List<Color> _surfaceOutlines(WidgetTester tester) {
+  final colors = <Color>[];
+  expect(
+    tester.renderObject(_surfaceBox),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) colors.add((arguments[2] as Paint).color);
+      return true;
+    }),
+  );
+  return colors;
+}
+
+/// Matches a color list that holds every one of [expected].
+Matcher _paintsEach(Iterable<Color> expected) =>
+    allOf([for (final color in expected) anyElement(isSameColorAs(color))]);
+
 /// The part box whose semantics label is [label]: `Close` or `Dismiss`.
 Finder _part(String label) => find.byWidgetPredicate(
   (widget) => widget is ContainerLayout && widget.semantics?.label == label,
 );
 
 Finder get _close => _part('Close');
+
+/// The close button's painted box: the face that pads the glyph by 8.
+Finder get _closeFace => find.descendant(
+  of: _close,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout &&
+        widget.style?.padding == const EdgeInsets.all(8),
+  ),
+);
 
 /// The scroll view the modal layout wraps its body in.
 Finder get _bodyScroll => find.descendant(
@@ -107,24 +152,156 @@ SingleChildScrollView _bodyScrollView(WidgetTester tester) =>
 
 Finder get _handle => _part('Dismiss');
 
+/// A point of the handle's tap target above the first slot, centered on the
+/// pill.
+Offset _handleBand(WidgetTester tester) =>
+    tester.getTopLeft(_handle) + Offset(tester.getSize(_handle).width / 2, 12);
+
+Future<void> _tapHandle(WidgetTester tester) =>
+    tester.tapAt(_handleBand(tester));
+
 /// The handle pill, found by its Figma size, whether or not it has an
 /// action and a label.
 Finder get _pill => find.byWidgetPredicate(
   (widget) =>
       widget is ContainerLayout &&
-      widget.style?.width == 36 &&
+      widget.style?.width == 44 &&
       widget.style?.height == 4,
 );
+
+/// The rect the handle's tap target should take: the platform minimum,
+/// centered on the pill, moved down to start no higher than the layout.
+Rect _expectedHandleTarget(WidgetTester tester) {
+  final pill = tester.getRect(_pill).center;
+  final size = TapTargetSize.currentMinimum;
+  final layoutTop = tester.getTopLeft(find.byType(ModalLayout)).dy;
+  final top = pill.dy - size.height / 2 < layoutTop
+      ? layoutTop
+      : pill.dy - size.height / 2;
+  return Rect.fromLTWH(pill.dx - size.width / 2, top, size.width, size.height);
+}
+
+/// The global rect, in logical pixels, of the semantics node of [finder].
+Rect _semanticsRect(WidgetTester tester, Finder finder) {
+  final node = tester.getSemantics(finder);
+  var rect = node.rect;
+  for (SemanticsNode? at = node; at != null; at = at.parent) {
+    final transform = at.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  final ratio = tester.view.devicePixelRatio;
+  return Rect.fromLTRB(
+    rect.left / ratio,
+    rect.top / ratio,
+    rect.right / ratio,
+    rect.bottom / ratio,
+  );
+}
+
+/// The points 1 px inside each corner of [rect].
+List<Offset> _innerCorners(Rect rect) => [
+  rect.topLeft + const Offset(1, 1),
+  rect.topRight + const Offset(-1, 1),
+  rect.bottomLeft + const Offset(1, -1),
+  rect.bottomRight + const Offset(-1, -1),
+];
+
+/// The color the handle pill paints.
+Color _pillColor(WidgetTester tester) {
+  late Color color;
+  expect(
+    tester.renderObject(
+      find.descendant(of: _pill, matching: find.byType(DecoratedBox)).first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawRRect) color = (arguments[1] as Paint).color;
+      return true;
+    }),
+  );
+  return color;
+}
+
+/// The contrast ratio of [mark] over the opaque [under].
+double _contrast(Color mark, Color under) {
+  final a = Color.alphaBlend(mark, under).computeLuminance();
+  final b = under.computeLuminance();
+  return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05);
+}
 
 WidgetStyle _partStyle(WidgetTester tester, Finder part) =>
     tester.widget<ContainerLayout>(part).style!;
 
 /// The color of the ring the close button's `StratumInkWell` paints.
-Color _closeRing(WidgetTester tester) {
+Color _closeRing(WidgetTester tester) => _ringOf(tester, _close);
+
+typedef _Fill = ({Size size, double radius, Color color});
+
+/// Every rounded fill the close button paints, in paint order.
+List<_Fill> _closeFills(WidgetTester tester) {
+  final fills = <_Fill>[];
+  // `paints` replays the whole subtree, so the outermost box suffices.
+  final box = find
+      .descendant(of: _close, matching: find.byType(DecoratedBox))
+      .first;
+  expect(
+    tester.renderObject(box),
+    paints..everything((method, arguments) {
+      if (method == #drawRRect) {
+        final rrect = arguments[0] as RRect;
+        fills.add((
+          size: rrect.outerRect.size,
+          radius: rrect.tlRadiusX,
+          color: (arguments[1] as Paint).color,
+        ));
+      }
+      return true;
+    }),
+  );
+  return fills;
+}
+
+/// Every visible rect and rounded-rect fill painted under [part], in paint
+/// order; a fully transparent paint shows nothing and is left out.
+List<Rect> _fills(WidgetTester tester, Finder part) {
+  final fills = <Rect>[];
+  expect(
+    tester.renderObject(part),
+    paints..everything((method, arguments) {
+      final paint = arguments.whereType<Paint>().firstOrNull;
+      if (paint == null || paint.color.a == 0) return true;
+      if (method == #drawRect) fills.add(arguments[0] as Rect);
+      if (method == #drawRRect) fills.add((arguments[0] as RRect).outerRect);
+      return true;
+    }),
+  );
+  return fills;
+}
+
+/// A mouse pointer over the close button, hovering it; pass [press] to hold
+/// it down too.
+Future<TestGesture> _pointAtClose(
+  WidgetTester tester, {
+  bool press = false,
+}) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await gesture.addPointer(location: Offset.zero);
+  addTearDown(gesture.removePointer);
+  final center = tester.getCenter(find.byIcon(StratumIcons.x));
+  await gesture.moveTo(center);
+  if (press) await gesture.down(center);
+  await tester.pumpAndSettle();
+  return gesture;
+}
+
+Color _closeGlyph(WidgetTester tester) =>
+    tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!;
+
+/// The color of the ring the `StratumInkWell` of [part] paints.
+Color _ringOf(WidgetTester tester, Finder part) {
   late Color color;
   expect(
     tester.renderObject(
-      find.descendant(of: _close, matching: find.byType(StratumFocusBorder)),
+      find.descendant(of: part, matching: find.byType(StratumFocusBorder)),
     ),
     paints..everything((method, arguments) {
       if (method == #drawDRRect) {
@@ -171,6 +348,19 @@ Widget _button(String label) => ContainerLayout(
 
 const _desktop = Size(1400, 900);
 
+/// A body with a State of its own, to see whether a rebuild keeps it.
+class _Stateful extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Stateful> createState() => _StatefulState();
+}
+
+class _StatefulState extends State<_Stateful> {
+  @override
+  Widget build(BuildContext context) => const Text('Body');
+}
+
 /// A page whose `Open` button shows a modal layout and keeps its result,
 /// beside a `Page button` that counts its taps.
 class _Opener extends StatefulWidget {
@@ -182,6 +372,7 @@ class _Opener extends StatefulWidget {
     this.body,
     this.scrollBody = true,
     this.useRootNavigator = true,
+    this.safeArea,
   });
 
   final ModalLayoutType? type;
@@ -195,6 +386,7 @@ class _Opener extends StatefulWidget {
 
   final bool scrollBody;
   final bool useRootNavigator;
+  final bool? safeArea;
 
   @override
   State<_Opener> createState() => _OpenerState();
@@ -214,6 +406,7 @@ class _OpenerState extends State<_Opener> {
       useRootNavigator: widget.useRootNavigator,
       builder: (c) => ModalLayout(
         scrollBody: widget.scrollBody,
+        safeArea: widget.safeArea,
         body:
             widget.body ??
             TextButton(
@@ -302,9 +495,9 @@ Widget _tall(double height) =>
 /// Drags the shown sheet by [dy] from near its top, which stays on screen
 /// at half height, in slow steps, then holds still before lifting, so the
 /// release carries no fling velocity.
-Future<void> _slowDrag(WidgetTester tester, double dy) async {
+Future<void> _slowDrag(WidgetTester tester, double dy, {Offset? from}) async {
   final gesture = await tester.startGesture(
-    tester.getTopLeft(find.byType(ModalLayout)) + const Offset(40, 24),
+    from ?? tester.getTopLeft(find.byType(ModalLayout)) + const Offset(40, 10),
   );
   const steps = 10;
   for (var i = 0; i < steps; i++) {
@@ -339,19 +532,20 @@ void main() {
         ModalLayoutType.floating,
       );
     });
-    test('a modal on a 1400 px desktop is 400, 800, 1000 wide by size '
-        'and fills the window less both margins for fillWidth', () {
+    test('a modal on a 1400 px desktop is 400, 600, 800 wide by size '
+        'and fills the window less both 40 px margins for fillWidth', () {
       double w(ModalLayoutSize s) => modalContentWidth(
         type: ModalLayoutType.modal,
         size: s,
         window: WindowSize.desktop,
         windowWidth: 1400,
         edgeMargin: 20,
+        modalMargin: 40,
       );
       expect(w(ModalLayoutSize.medium), 400);
       expect(w(ModalLayoutSize.large), 600);
       expect(w(ModalLayoutSize.huge), 800);
-      expect(w(ModalLayoutSize.fillWidth), 1360);
+      expect(w(ModalLayoutSize.fillWidth), 1320);
     });
     test('a sheet below tablet takes the full width', () {
       expect(
@@ -361,6 +555,7 @@ void main() {
           window: WindowSize.mobile,
           windowWidth: 390,
           edgeMargin: 20,
+          modalMargin: 40,
         ),
         390,
       );
@@ -374,8 +569,52 @@ void main() {
           window: WindowSize.mobile,
           windowWidth: 390,
           edgeMargin: 20,
+          modalMargin: 40,
         ),
         374,
+      );
+    });
+    test('fill width spans the window for a bottom sheet, less 8 a side for '
+        'a floating sheet, and less 40 a side for a centered modal', () {
+      double fill(ModalLayoutType type, double windowWidth) =>
+          modalContentWidth(
+            type: type,
+            size: ModalLayoutSize.fillWidth,
+            window: WindowSize.tablet,
+            windowWidth: windowWidth,
+            edgeMargin: 20,
+            modalMargin: 40,
+          );
+      expect(fill(ModalLayoutType.bottomSheet, 1000), 1000);
+      expect(fill(ModalLayoutType.floating, 1000), 984);
+      expect(fill(ModalLayoutType.modal, 1000), 920);
+    });
+    test('fill width never goes below 0 on a window narrower than both '
+        'margins', () {
+      for (final type in ModalLayoutType.values) {
+        expect(
+          modalContentWidth(
+            type: type,
+            size: ModalLayoutSize.fillWidth,
+            window: WindowSize.tablet,
+            windowWidth: 6,
+            edgeMargin: 20,
+            modalMargin: 40,
+          ),
+          greaterThanOrEqualTo(0),
+          reason: type.name,
+        );
+      }
+      expect(
+        modalContentWidth(
+          type: ModalLayoutType.modal,
+          size: ModalLayoutSize.fillWidth,
+          window: WindowSize.tablet,
+          windowWidth: 60,
+          edgeMargin: 20,
+          modalMargin: 40,
+        ),
+        0,
       );
     });
     test('a medium modal on a 390 px window clamps to 350', () {
@@ -386,6 +625,7 @@ void main() {
           window: WindowSize.mobile,
           windowWidth: 390,
           edgeMargin: 20,
+          modalMargin: 40,
         ),
         350,
       );
@@ -394,11 +634,12 @@ void main() {
       for (final size in ModalLayoutSize.values) {
         expect(
           modalContentWidth(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutType.modal,
             size: size,
             window: WindowSize.tablet,
             windowWidth: 768,
             edgeMargin: 20,
+            modalMargin: 40,
           ),
           lessThanOrEqualTo(728),
           reason: size.name,
@@ -411,6 +652,7 @@ void main() {
           window: WindowSize.watch,
           windowWidth: 30,
           edgeMargin: 20,
+          modalMargin: 40,
         ),
         0,
       );
@@ -487,6 +729,21 @@ void main() {
         );
       }
     });
+    test('a floating sheet from tablet up draws its card at the size step '
+        'less its 8 px margin on each side', () {
+      double card(ModalLayoutSize size) => modalContentWidth(
+        type: ModalLayoutType.floating,
+        size: size,
+        window: WindowSize.desktop,
+        windowWidth: 1400,
+        edgeMargin: 20,
+        modalMargin: 40,
+      );
+      expect(card(ModalLayoutSize.medium), 384);
+      expect(card(ModalLayoutSize.large), 584);
+      expect(card(ModalLayoutSize.huge), 784);
+      expect(card(ModalLayoutSize.fillWidth), 1384);
+    });
     test("modalContentWidth keeps each sheet type's width on "
         'every window size', () {
       // Below tablet a sheet spans the window; from tablet up the size
@@ -498,6 +755,7 @@ void main() {
             window: window,
             windowWidth: 500,
             edgeMargin: 20,
+            modalMargin: 40,
           );
       for (final window in [WindowSize.watch, WindowSize.mobile]) {
         expect(
@@ -531,6 +789,13 @@ void main() {
   });
 
   group('ModalLayout', () {
+    testWidgets('a floating sheet on a desktop window draws its card 384 px '
+        'wide', (tester) async {
+      _view(tester, const Size(1400, 900));
+      await tester.pumpWidget(themedHost(_scoped(_modal(type: null))));
+      expect(tester.getSize(_surfaceBox).width, 384);
+    });
+
     testWidgets('null top and tab do not show', (tester) async {
       await tester.pumpWidget(themedHost(_modal()));
       expect(find.text('Body'), findsOneWidget);
@@ -582,14 +847,178 @@ void main() {
       },
     );
 
-    testWidgets('target size: the close button keeps its tap target size', (
-      tester,
-    ) async {
-      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      final size = tester.getSize(_close);
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
+    testWidgets(
+      "target size: the close button's hit area keeps the platform target "
+      'while it paints 36 px',
+      (tester) async {
+        var closed = 0;
+        await tester.pumpWidget(themedHost(_modal(onClose: () => closed++)));
+        final size = tester.getSize(_close);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        await _pointAtClose(tester);
+        expect(
+          _closeFills(tester).map((fill) => fill.size),
+          contains(const Size(36, 36)),
+        );
+        final center = tester.getCenter(find.byIcon(StratumIcons.x));
+        await tester.tapAt(center - const Offset(22, 0));
+        expect(closed, 1);
+      },
+    );
+
+    for (final type in [
+      ModalLayoutType.bottomSheet,
+      ModalLayoutType.floating,
+    ]) {
+      testWidgets('screen reader: a ${type.name} shows no close button '
+          'whatever showClose says', (tester) async {
+        final handle = tester.ensureSemantics();
+        for (final showClose in [true, false]) {
+          await tester.pumpWidget(
+            themedHost(
+              _modal(type: type, onClose: _noop, showClose: showClose),
+            ),
+          );
+          expect(find.byIcon(StratumIcons.x), findsNothing);
+          expect(find.bySemanticsLabel('Close'), findsNothing);
+        }
+        await _pumpApp(tester, _Opener(type: type));
+        await _open(tester);
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(find.byIcon(StratumIcons.x), findsNothing);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('the centered modal paints a 36 px close box, 8 padding, '
+        'radius 10, 12 in from the top and end, mirrored under '
+        'right-to-left text', (tester) async {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          themedHost(
+            Directionality(
+              textDirection: direction,
+              child: _modal(onClose: _noop),
+            ),
+          ),
+        );
+        final gesture = await _pointAtClose(tester);
+        final fill = _closeFills(tester).single;
+        expect(fill.size, const Size(36, 36), reason: direction.name);
+        expect(fill.radius, 10, reason: direction.name);
+        final card = tester.getRect(_surfaceBox);
+        final box = tester.getRect(_closeFace);
+        expect(box.size, const Size(36, 36), reason: direction.name);
+        expect(
+          tester.getRect(find.byIcon(StratumIcons.x)),
+          box.deflate(8),
+          reason: direction.name,
+        );
+        expect(box.top - card.top, 12, reason: direction.name);
+        expect(
+          direction == TextDirection.ltr
+              ? card.right - box.right
+              : box.left - card.left,
+          12,
+          reason: direction.name,
+        );
+        await gesture.removePointer();
+      }
     });
+
+    testWidgets('the close glyph takes icon.default.tertiary, and icon.default.'
+        ' secondary while hovered or pressed', (tester) async {
+      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+      final icon = fakeTheme.color.icon.defaults;
+      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
+      final gesture = await _pointAtClose(tester);
+      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+      await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+      await tester.pumpAndSettle();
+      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+      await gesture.up();
+      await gesture.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
+    });
+
+    testWidgets('a hovered close button paints only the state.hover-light '
+        'fill, a pressed one only state.press-light', (tester) async {
+      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+      expect(_closeFills(tester), isEmpty);
+      final state = fakeTheme.color.state;
+      final gesture = await _pointAtClose(tester);
+      var fills = _closeFills(tester);
+      expect(fills, hasLength(1));
+      expect(fills.single.color, isSameColorAs(state.hoverLight));
+      await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+      await tester.pumpAndSettle();
+      fills = _closeFills(tester);
+      expect(fills, hasLength(1));
+      expect(fills.single.color, isSameColorAs(state.pressLight));
+    });
+
+    testWidgets("a customStyle close radius shapes the close button's hover "
+        'fill', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            onClose: _noop,
+            style: ModalLayoutStyle(
+              close: WidgetStyle(borderRadius: BorderRadius.circular(18)),
+            ),
+          ),
+        ),
+      );
+      await _pointAtClose(tester);
+      expect(_closeFills(tester).single.radius, 18);
+    });
+
+    testWidgets('no color-only meaning: under StratumHighContrastMode the '
+        'hovered and pressed close button shows its rounded 36 px fill box, '
+        'which the idle button does not', (tester) async {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          highContrast: StratumHighContrastMode.on,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: _modal(onClose: _noop)),
+          ),
+        ),
+      );
+      expect(_closeFills(tester), isEmpty);
+      final gesture = await _pointAtClose(tester);
+      for (var pressed = 0; pressed < 2; pressed++) {
+        final fill = _closeFills(tester).single;
+        expect(fill.size, const Size(36, 36));
+        expect(fill.radius, 10);
+        if (pressed == 0) {
+          await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+          await tester.pumpAndSettle();
+        }
+      }
+    });
+
+    testWidgets(
+      'contrast: the close glyph holds 1.83:1 on the default light page '
+      'background, an accepted gap of the default theme',
+      (tester) async {
+        await tester.pumpWidget(
+          themedHost(_modal(onClose: _noop), theme: defaultThemeSet.light),
+        );
+        expect(
+          _contrast(
+            _closeGlyph(tester),
+            defaultThemeSet.light.color.background.defaults.normal,
+          ),
+          closeTo(1.83, 0.01),
+        );
+      },
+    );
 
     testWidgets('showClose hides or shows the close button', (tester) async {
       final handle = tester.ensureSemantics();
@@ -602,39 +1031,80 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('screen reader: inline with no onClose, no close '
-        'button shows and the handle is decoration that a screen reader and '
-        'Tab skip', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _keyboardHost(
-          _modal(type: ModalLayoutType.bottomSheet, body: _button('Body')),
+    testWidgets('the body keeps its state when the close button or the handle '
+        'comes and goes', (tester) async {
+      for (final (type, toggles) in [
+        (
+          ModalLayoutType.modal,
+          [
+            (showClose: true, onClose: _noop),
+            (showClose: false, onClose: _noop),
+          ],
         ),
-      );
-      expect(find.byIcon(StratumIcons.x), findsNothing);
-      expect(find.bySemanticsLabel('Close'), findsNothing);
-      expect(find.bySemanticsLabel('Dismiss'), findsNothing);
-      expect(_pill, findsOneWidget);
-      for (var i = 0; i < 2; i++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        expect(_focused(tester, 'Body'), isTrue, reason: 'Tab ${i + 1}');
+        (
+          ModalLayoutType.bottomSheet,
+          [(showClose: true, onClose: null), (showClose: true, onClose: _noop)],
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        State<_Stateful>? first;
+        for (final toggle in [...toggles, ...toggles]) {
+          await tester.pumpWidget(
+            themedHost(
+              _modal(
+                type: type,
+                showClose: toggle.showClose,
+                onClose: toggle.onClose,
+                body: const _Stateful(),
+              ),
+            ),
+          );
+          final state = tester.state<State<_Stateful>>(find.byType(_Stateful));
+          first ??= state;
+          expect(state, same(first), reason: '${type.name} $toggle');
+        }
       }
-      handle.dispose();
     });
 
-    testWidgets('inline with an onClose, the close button '
-        'and the handle call it', (tester) async {
+    for (final type in [
+      ModalLayoutType.bottomSheet,
+      ModalLayoutType.floating,
+    ]) {
+      testWidgets('screen reader: an inline ${type.name} with no onClose shows '
+          'no close button and draws its handle as decoration that a screen '
+          'reader and Tab skip', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(_modal(type: type, body: _button('Body'))),
+        );
+        expect(find.byIcon(StratumIcons.x), findsNothing);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+        expect(find.bySemanticsLabel('Dismiss'), findsNothing);
+        expect(_pill, findsOneWidget);
+        for (var i = 0; i < 2; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(_focused(tester, 'Body'), isTrue, reason: 'Tab ${i + 1}');
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: an inline sheet with onClose shows no close '
+        'button and its handle closes it', (tester) async {
+      final handle = tester.ensureSemantics();
       var closed = 0;
       await tester.pumpWidget(
         themedHost(
           _modal(type: ModalLayoutType.bottomSheet, onClose: () => closed++),
         ),
       );
-      await tester.tap(_close);
-      await tester.tap(_handle);
+      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.bySemanticsLabel('Close'), findsNothing);
+      await _tapHandle(tester);
       await tester.pump();
-      expect(closed, 2);
+      expect(closed, 1);
+      handle.dispose();
       expect(
         find.descendant(
           of: find.byType(ModalLayout),
@@ -667,6 +1137,108 @@ void main() {
       expect(_surfaceStyle(tester).width, 390);
       expect(_pill, findsOneWidget);
     });
+
+    testWidgets("a bottom sheet's handle paints a 44 × 4 pill in "
+        'misc.sheet-handle', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_modal(type: ModalLayoutType.bottomSheet, onClose: _noop)),
+      );
+      expect(tester.getSize(_pill), const Size(44, 4));
+      expect(
+        _pillColor(tester),
+        isSameColorAs(fakeTheme.color.misc.sheetHandle),
+      );
+    });
+
+    testWidgets('a theme whose misc.sheet-handle differs paints the handle in '
+        'that color', (tester) async {
+      const red = Color(0x80FF0000);
+      final theme = fakeTheme.copyWith(
+        color: StratumColorTokens.fromMap({
+          ...defaultThemeConfig.color.light,
+          'misc.sheet-handle': red,
+        }),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          _modal(type: ModalLayoutType.bottomSheet, onClose: _noop),
+          theme: theme,
+        ),
+      );
+      expect(_pillColor(tester), isSameColorAs(red));
+    });
+
+    testWidgets('a bottom and a floating sheet pad 20 at the top and bottom of '
+        'the surface, plus the safe-area bottom inset when on', (tester) async {
+      for (final type in [
+        ModalLayoutType.bottomSheet,
+        ModalLayoutType.floating,
+      ]) {
+        await tester.pumpWidget(themedHost(_modal(type: type)));
+        expect(
+          _surfaceStyle(tester).padding,
+          const EdgeInsets.symmetric(vertical: 20),
+          reason: type.name,
+        );
+        await tester.pumpWidget(
+          themedHost(
+            _media(
+              _modal(type: type, safeArea: true),
+              (data) =>
+                  data.copyWith(padding: const EdgeInsets.only(bottom: 34)),
+            ),
+          ),
+        );
+        expect(
+          _surfaceStyle(tester).padding,
+          const EdgeInsets.only(top: 20, bottom: 54),
+          reason: type.name,
+        );
+      }
+    });
+
+    for (final type in [
+      ModalLayoutType.bottomSheet,
+      ModalLayoutType.floating,
+    ]) {
+      for (final withClose in [false, true]) {
+        testWidgets('a ${type.name} handle pill paints from 18 to 22 below the '
+            'surface top and the first slot starts at 24, '
+            'with${withClose ? '' : 'out'} a dismiss action', (tester) async {
+          await tester.pumpWidget(
+            themedHost(_modal(type: type, onClose: withClose ? _noop : null)),
+          );
+          final top = tester.getTopLeft(_surfaceBox).dy;
+          final pill = tester.getRect(_pill);
+          expect(pill.top - top, 18);
+          expect(pill.bottom - top, 22);
+          expect(tester.getTopLeft(find.text('Body')).dy - top, 24);
+        });
+      }
+    }
+
+    for (final type in ModalLayoutType.values) {
+      testWidgets('the top, tab, and body slots touch on ${type.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            _modal(
+              type: type,
+              top: const Text('Top'),
+              tab: const Text('Tab'),
+              body: const Text('Body'),
+            ),
+          ),
+        );
+        final topBottom = tester.getBottomLeft(find.text('Top')).dy;
+        expect(tester.getTopLeft(find.text('Tab')).dy, topBottom);
+        expect(
+          tester.getTopLeft(find.text('Body')).dy,
+          tester.getBottomLeft(find.text('Tab')).dy,
+        );
+      });
+    }
 
     testWidgets('no type on a tablet is a 400 px modal with '
         'no handle', (tester) async {
@@ -744,19 +1316,71 @@ void main() {
       expect(_surfaceStyle(tester).borderRadius, r16);
     });
 
-    testWidgets('the surface pads by type and size from the '
-        'space 4xl and lg tokens', (tester) async {
-      await tester.pumpWidget(themedHost(_modal()));
-      expect(
-        _surfaceStyle(tester).padding,
-        const EdgeInsets.fromLTRB(20, 40, 20, 40),
+    testWidgets("a centered modal's card has no padding and its slots take "
+        '400, 600, and 800', (tester) async {
+      _view(tester, const Size(1400, 900));
+      for (final (size, width) in [
+        (ModalLayoutSize.medium, 400.0),
+        (ModalLayoutSize.large, 600.0),
+        (ModalLayoutSize.huge, 800.0),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _modal(
+              size: size,
+              top: const SizedBox(key: Key('top'), height: 10),
+              body: const SizedBox(key: Key('body'), height: 10),
+            ),
+          ),
+        );
+        expect(
+          _surfaceStyle(tester).padding,
+          EdgeInsets.zero,
+          reason: size.name,
+        );
+        expect(tester.getSize(find.byType(ModalLayout)).width, width);
+        expect(tester.getSize(find.byKey(const Key('top'))).width, width);
+        expect(tester.getSize(find.byKey(const Key('body'))).width, width);
+      }
+    });
+
+    testWidgets('a centered modal shorter than its close button grows to hold '
+        "the button's whole tap target", (tester) async {
+      var closed = 0;
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            onClose: () => closed++,
+            body: const SizedBox(height: 10, child: Text('Body')),
+          ),
+        ),
       );
-      await tester.pumpWidget(themedHost(_modal(size: ModalLayoutSize.large)));
-      expect(_surfaceStyle(tester).padding, const EdgeInsets.all(40));
+      final card = tester.getRect(find.byType(ModalLayout));
+      final glyph = tester.getCenter(find.byIcon(StratumIcons.x));
+      expect(card.height, greaterThanOrEqualTo(54));
+      expect(glyph.dy + 24, lessThanOrEqualTo(card.bottom));
+      await tester.tapAt(glyph + const Offset(0, 23));
+      expect(closed, 1);
+    });
+
+    testWidgets('a fill-width centered modal on a 1000 px window is 920 '
+        'wide', (tester) async {
+      _view(tester, const Size(1000, 800));
+      await tester.pumpWidget(
+        themedHost(_modal(size: ModalLayoutSize.fillWidth)),
+      );
+      expect(tester.getSize(find.byType(ModalLayout)).width, 920);
+    });
+
+    testWidgets('a sheet pads its surface by the space lg token above and '
+        'below', (tester) async {
       await tester.pumpWidget(
         themedHost(_modal(type: ModalLayoutType.floating)),
       );
-      expect(_surfaceStyle(tester).padding, EdgeInsets.zero);
+      expect(
+        _surfaceStyle(tester).padding,
+        const EdgeInsets.symmetric(vertical: 20),
+      );
     });
 
     testWidgets('a bottom sheet keeps its content above the '
@@ -772,9 +1396,15 @@ void main() {
         ),
       );
       await tester.pumpWidget(sheet());
-      expect(_surfaceStyle(tester).padding, const EdgeInsets.only(bottom: 34));
+      expect(
+        _surfaceStyle(tester).padding,
+        const EdgeInsets.only(top: 20, bottom: 54),
+      );
       await tester.pumpWidget(sheet(fullHeight: true));
-      expect(_surfaceStyle(tester).padding, insets);
+      expect(
+        _surfaceStyle(tester).padding,
+        const EdgeInsets.only(top: 67, bottom: 54),
+      );
     });
 
     testWidgets('a '
@@ -832,15 +1462,37 @@ void main() {
         ),
       );
       await tester.pumpWidget(modal());
-      expect(
-        _surfaceStyle(tester).padding,
-        const EdgeInsets.fromLTRB(20, 40, 20, 40),
-      );
+      expect(_surfaceStyle(tester).padding, EdgeInsets.zero);
       await tester.pumpWidget(modal(safeArea: true));
-      expect(
-        _surfaceStyle(tester).padding,
-        const EdgeInsets.fromLTRB(30, 60, 50, 80),
-      );
+      expect(_surfaceStyle(tester).padding, insets);
+    });
+
+    testWidgets('with safeArea the close button sits 12 in from the inset '
+        'top and end corner, mirrored under right-to-left text', (
+      tester,
+    ) async {
+      const insets = EdgeInsets.fromLTRB(10, 20, 30, 40);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          themedHost(
+            _media(
+              _modal(safeArea: true, onClose: _noop),
+              (data) => data.copyWith(padding: insets),
+            ),
+            textDirection: direction,
+          ),
+        );
+        final card = tester.getRect(_surfaceBox);
+        final box = tester.getRect(_closeFace);
+        expect(box.top - card.top, 20 + 12, reason: direction.name);
+        expect(
+          direction == TextDirection.ltr
+              ? card.right - box.right
+              : box.left - card.left,
+          direction == TextDirection.ltr ? 30 + 12 : 10 + 12,
+          reason: direction.name,
+        );
+      }
     });
 
     testWidgets('the surface draws the theme shadow/4', (tester) async {
@@ -863,10 +1515,13 @@ void main() {
       expect(_surfaceStyle(tester).dropShadow, level4);
     });
 
-    testWidgets('the close button blurs its own background '
-        'by the theme blur/3', (tester) async {
+    testWidgets('the close button blurs nothing behind it', (tester) async {
       await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      expect(_partStyle(tester, _close).backgroundBlur, fakeTheme.blur.level3);
+      expect(_partStyle(tester, _close).backgroundBlur, isNull);
+      expect(
+        find.descendant(of: _close, matching: find.byType(BackdropFilter)),
+        findsNothing,
+      );
     });
 
     testWidgets('with scrollBody false a list body gets the '
@@ -946,8 +1601,9 @@ void main() {
         );
       });
 
-      testWidgets('the close button and the handle dismiss through '
-          'the scope; onClose wins', (tester) async {
+      testWidgets('the handle dismisses through the scope; onClose wins', (
+        tester,
+      ) async {
         var dismissed = 0;
         var closed = 0;
         Widget sheet({VoidCallback? onClose}) => themedHost(
@@ -958,14 +1614,13 @@ void main() {
           ),
         );
         await tester.pumpWidget(sheet());
-        await tester.tap(_close);
-        await tester.tap(_handle);
+        await _tapHandle(tester);
         await tester.pump();
-        expect(dismissed, 2);
+        expect(dismissed, 1);
         await tester.pumpWidget(sheet(onClose: () => closed++));
-        await tester.tap(_close);
+        await _tapHandle(tester);
         await tester.pump();
-        expect((dismissed, closed), (2, 1));
+        expect((dismissed, closed), (1, 1));
       });
 
       testWidgets(
@@ -973,7 +1628,7 @@ void main() {
         'with its shadow',
         (tester) async {
           await tester.pumpWidget(themedHost(_modal()));
-          expect(_surfaceStyle(tester).border, isNull);
+          expect(_surfaceOutlines(tester), isEmpty);
           await tester.pumpWidget(
             themedHost(
               _scoped(
@@ -983,20 +1638,175 @@ void main() {
               ),
             ),
           );
-          final style = _surfaceStyle(tester);
           expect(
-            style.border,
-            Border.all(
-              color: fakeTheme.color.border.defaults.normal,
-              width: fakeTheme.border.sm,
+            _surfaceOutlines(tester),
+            anyElement(isSameColorAs(fakeTheme.color.border.defaults.normal)),
+          );
+          final shadow = _paintsEach([
+            for (final layer in fakeTheme.shadow.level4) layer.color,
+          ]);
+          expect(_surfacePaints(tester), shadow);
+          await tester.pumpWidget(
+            themedHost(
+              _scoped(
+                _modal(
+                  style: const ModalLayoutStyle(
+                    surface: WidgetStyle(dropShadow: []),
+                  ),
+                ),
+                type: ModalLayoutType.modal,
+                showBackground: false,
+              ),
             ),
           );
-          expect(style.dropShadow, isNotEmpty);
+          expect(_surfacePaints(tester), isNot(shadow));
         },
       );
     });
 
     group('accessibility gate', () {
+      for (final type in [
+        ModalLayoutType.bottomSheet,
+        ModalLayoutType.floating,
+      ]) {
+        testWidgets(
+          "target size: a ${type.name} handle's tap target is the platform "
+          'minimum, centered on the pill, inline and at full height, and its '
+          'screen-reader rect is that rect',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            var closed = 0;
+            for (final fullHeight in [false, true]) {
+              await tester.pumpWidget(
+                themedHost(
+                  _media(
+                    _scoped(
+                      _modal(type: null, onClose: () => closed++),
+                      type: type,
+                      fullHeight: fullHeight,
+                    ),
+                    (data) =>
+                        data.copyWith(padding: const EdgeInsets.only(top: 47)),
+                  ),
+                ),
+              );
+              final target = _expectedHandleTarget(tester);
+              final reason = 'full height $fullHeight';
+              expect(tester.getRect(_handle), target, reason: reason);
+              expect(_semanticsRect(tester, _handle), target, reason: reason);
+              for (final corner in _innerCorners(target)) {
+                await tester.tapAt(corner);
+                expect(closed, 1, reason: '$reason: a tap at $corner');
+                closed = 0;
+              }
+            }
+            handle.dispose();
+          },
+          variant: const TargetPlatformVariant({
+            TargetPlatform.android,
+            TargetPlatform.iOS,
+          }),
+        );
+
+        testWidgets(
+          'a ${type.name} handle lies above the first slot: a slot control '
+          "under the handle's target loses the tap to it, and takes the tap "
+          'below it',
+          (tester) async {
+            var closed = 0;
+            var taps = 0;
+            await tester.pumpWidget(
+              themedHost(
+                _modal(
+                  type: type,
+                  onClose: () => closed++,
+                  top: ContainerLayout(
+                    style: const WidgetStyle(height: 80),
+                    interaction: Interaction(onTap: () => taps++),
+                  ),
+                ),
+              ),
+            );
+            final target = tester.getRect(_handle);
+            await tester.tapAt(target.bottomCenter - const Offset(0, 1));
+            expect((closed, taps), (1, 0));
+            await tester.tapAt(target.bottomCenter + const Offset(0, 1));
+            expect((closed, taps), (1, 1));
+          },
+        );
+
+        testWidgets(
+          'a pressed or hovered ${type.name} handle paints no fill over the '
+          'first slot',
+          (tester) async {
+            var closed = 0;
+            await tester.pumpWidget(
+              themedHost(_modal(type: type, onClose: () => closed++)),
+            );
+            final point = _handleBand(tester);
+            final mouse = await tester.createGesture(
+              kind: PointerDeviceKind.mouse,
+            );
+            await mouse.addPointer(location: Offset.zero);
+            addTearDown(mouse.removePointer);
+            await mouse.moveTo(point);
+            await tester.pumpAndSettle();
+            expect(_fills(tester, _handle), isEmpty, reason: 'hovered');
+            await mouse.down(point);
+            await tester.pump(const Duration(milliseconds: 200));
+            expect(_fills(tester, _handle), isEmpty, reason: 'pressed');
+            await mouse.up();
+            expect(closed, 1, reason: 'the pointer was on the handle');
+          },
+        );
+
+        testWidgets(
+          'keyboard and focus: Tab reaches the ${type.name} handle after the '
+          'body and the handle draws the focus ring',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _keyboardHost(
+                _modal(type: type, onClose: _noop, body: _button('Body')),
+              ),
+            );
+            final idle = _ringOf(tester, _handle);
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(_focused(tester, 'Body'), isTrue);
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pumpAndSettle();
+            expect(_focused(tester, 'Dismiss'), isTrue);
+            expect(_ringOf(tester, _handle), isNot(isSameColorAs(idle)));
+            handle.dispose();
+          },
+        );
+      }
+
+      testWidgets(
+        'contrast: the handle pill holds 2.44:1 on the default light page '
+        'background, the Figma look, and 3.21:1 on the default dark one',
+        (tester) async {
+          final ratios = <double>[];
+          for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+            await tester.pumpWidget(
+              themedHost(
+                _modal(type: ModalLayoutType.bottomSheet, onClose: _noop),
+                theme: theme,
+              ),
+            );
+            ratios.add(
+              _contrast(
+                _pillColor(tester),
+                theme.color.background.defaults.normal,
+              ),
+            );
+          }
+          expect(ratios[0], closeTo(2.44, 0.01));
+          expect(ratios[1], closeTo(3.21, 0.01));
+        },
+      );
+
       testWidgets(
         'contrast and labels: text contrast and labeled tap targets pass',
         (tester) async {
@@ -1029,29 +1839,38 @@ void main() {
       );
 
       testWidgets(
-        'keyboard and focus: Tab order is top, tab, body, then the handle and '
-        'the close button',
+        'keyboard and focus: Tab order is top, tab, body, then the handle on a '
+        'sheet and the close button on the centered modal',
         (tester) async {
           final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            _keyboardHost(
-              _modal(
-                type: ModalLayoutType.bottomSheet,
-                onClose: _noop,
-                top: _button('Top'),
-                tab: _button('Tab'),
-                body: _button('Body'),
+          for (final (type, last) in [
+            (ModalLayoutType.bottomSheet, 'Dismiss'),
+            (ModalLayoutType.modal, 'Close'),
+          ]) {
+            // A fresh tree, so no focus carries over from the last type.
+            await tester.pumpWidget(const SizedBox());
+            await tester.pumpWidget(
+              _keyboardHost(
+                _modal(
+                  type: type,
+                  onClose: _noop,
+                  top: _button('Top'),
+                  tab: _button('Tab'),
+                  body: _button('Body'),
+                ),
               ),
-            ),
-          );
-          const order = ['Top', 'Tab', 'Body', 'Dismiss', 'Close'];
-          final visited = <String>[];
-          for (var i = 0; i < order.length; i++) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-            await tester.pump();
-            visited.add(order.singleWhere((label) => _focused(tester, label)));
+            );
+            final order = ['Top', 'Tab', 'Body', last];
+            final visited = <String>[];
+            for (var i = 0; i < order.length; i++) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+              await tester.pump();
+              visited.add(
+                order.singleWhere((label) => _focused(tester, label)),
+              );
+            }
+            expect(visited, order, reason: type.name);
           }
-          expect(visited, order);
           handle.dispose();
         },
       );
@@ -1064,10 +1883,25 @@ void main() {
             (data) => data.copyWith(textScaler: const TextScaler.linear(2)),
           ),
         );
-        await tester.pumpWidget(
-          scaled(
-            _modal(top: const Text('A title that wraps at twice the size')),
+        const topKey = Key('top');
+        const tabKey = Key('tab');
+        Widget modal() => _modal(
+          top: const Text('A title that wraps at twice the size', key: topKey),
+          tab: const Text(
+            'A tab label that wraps at twice the size',
+            key: tabKey,
           ),
+        );
+        await tester.pumpWidget(themedHost(modal()));
+        final top1 = tester.getSize(find.byKey(topKey)).height;
+        final tab1 = tester.getSize(find.byKey(tabKey)).height;
+        final card1 = tester.getSize(find.byType(ModalLayout)).height;
+        await tester.pumpWidget(scaled(modal()));
+        expect(tester.getSize(find.byKey(topKey)).height, greaterThan(top1));
+        expect(tester.getSize(find.byKey(tabKey)).height, greaterThan(tab1));
+        expect(
+          tester.getSize(find.byType(ModalLayout)).height,
+          greaterThan(card1),
         );
         expect(tester.takeException(), isNull);
         _view(tester, const Size(390, 400));
@@ -1089,7 +1923,11 @@ void main() {
         expect(tester.getTopLeft(find.text('Field label 0')).dy, lessThan(0));
       });
 
-      for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+      for (final type in [
+        ModalLayoutType.modal,
+        ModalLayoutType.bottomSheet,
+        ModalLayoutType.floating,
+      ]) {
         testWidgets('target size: every target of a ${type.name} meets the '
             'platform size', (tester) async {
           final handle = tester.ensureSemantics();
@@ -1109,16 +1947,18 @@ void main() {
       }
 
       testWidgets(
-        'screen reader: the close button and the handle read as labeled '
-        'buttons',
+        "screen reader: the close button and each sheet's handle read as "
+        'labeled buttons',
         (tester) async {
           final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            themedHost(
-              _modal(type: ModalLayoutType.bottomSheet, onClose: _noop),
-            ),
-          );
-          for (final label in ['Close', 'Dismiss']) {
+          for (final (type, label) in [
+            (ModalLayoutType.modal, 'Close'),
+            (ModalLayoutType.bottomSheet, 'Dismiss'),
+            (ModalLayoutType.floating, 'Dismiss'),
+          ]) {
+            await tester.pumpWidget(
+              themedHost(_modal(type: type, onClose: _noop)),
+            );
             expect(
               tester.getSemantics(find.bySemanticsLabel(label)),
               matchesSemantics(
@@ -1130,7 +1970,7 @@ void main() {
                 hasTapAction: true,
                 hasFocusAction: true,
               ),
-              reason: label,
+              reason: type.name,
             );
           }
           handle.dispose();
@@ -1176,7 +2016,11 @@ void main() {
               ),
             ),
           );
-          expect(_surfaceStyle(tester).dropShadow, isNotEmpty);
+          final shadow = defaultThemeSet.highContrastLight!.shadow.level4;
+          expect(
+            _surfacePaints(tester),
+            _paintsEach([for (final layer in shadow) layer.color]),
+          );
         },
       );
 
@@ -1193,14 +2037,23 @@ void main() {
               ),
             ),
           );
-          await tester.tap(_handle);
-          await tester.tap(_close);
+          await _tapHandle(tester);
           await tester.pump();
-          expect(closed, 2);
+          expect(closed, 1);
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pump();
+          expect(closed, 2);
+          await tester.pumpWidget(
+            _keyboardHost(_modal(onClose: () => closed++)),
+          );
+          await tester.tap(_close);
+          await tester.pump();
           expect(closed, 3);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(closed, 4);
         },
       );
 
@@ -1208,13 +2061,16 @@ void main() {
         await tester.pumpWidget(
           themedHost(_modal(), theme: defaultThemeSet.light),
         );
-        final light = _surfaceStyle(tester).backgroundColor;
+        final light = defaultThemeSet.light.color.background.defaults.normal;
+        final dark = defaultThemeSet.dark!.color.background.defaults.normal;
+        expect(light, isNot(isSameColorAs(dark)));
+        expect(_surfacePaints(tester), _paintsEach([light]));
         await tester.pumpWidget(
           themedHost(_modal(), theme: defaultThemeSet.dark),
         );
-        final dark = _surfaceStyle(tester).backgroundColor;
-        expect(light, defaultThemeSet.light.color.background.defaults.normal);
-        expect(dark, isNot(light));
+        await tester.pumpAndSettle();
+        expect(_surfacePaints(tester), _paintsEach([dark]));
+        expect(_surfacePaints(tester), isNot(_paintsEach([light])));
       });
 
       testWidgets(
@@ -1231,8 +2087,13 @@ void main() {
               ),
             ),
           );
-          expect(_surfaceStyle(tester).backgroundColor, red);
-          expect(_surfaceStyle(tester).dropShadow, fakeTheme.shadow.level4);
+          expect(
+            _surfacePaints(tester),
+            _paintsEach([
+              red,
+              for (final layer in fakeTheme.shadow.level4) layer.color,
+            ]),
+          );
         },
       );
     });
@@ -1550,17 +2411,63 @@ void main() {
         'draws its outline', (tester) async {
       await _pumpApp(tester, const _Opener(showBackground: false));
       await _open(tester);
-      expect(_surfaceStyle(tester).border, isNotNull);
+      expect(_surfaceOutlines(tester), isNotEmpty);
+    });
+
+    testWidgets('a drag that starts on the handle moves the sheet', (
+      tester,
+    ) async {
+      await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
+      await _open(tester);
+      final full = _top(tester);
+      await _slowDrag(tester, 80, from: _handleBand(tester));
+      expect(_top(tester), greaterThan(full));
     });
 
     testWidgets('a tap on the handle dismisses the sheet', (tester) async {
       await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
       await _open(tester);
-      await tester.tap(_handle);
+      await _tapHandle(tester);
       await tester.pumpAndSettle();
       expect(find.byType(ModalLayout), findsNothing);
       expect(_opener(tester).result, isNull);
     });
+
+    testWidgets("pointer and drag: a tap on a floating sheet's handle "
+        'dismisses it with null', (tester) async {
+      await _pumpApp(tester, const _Opener(type: ModalLayoutType.floating));
+      await _open(tester);
+      await _tapHandle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(_opener(tester).result, isNull);
+    });
+
+    for (final fullHeight in [false, true]) {
+      testWidgets('pointer and drag: in a route'
+          '${fullHeight ? ' at full height' : ''}, a tap at the bottom of the '
+          "handle's platform-size target over the first slot dismisses the "
+          'sheet with null', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.bottomSheet,
+            body: fullHeight ? _tall(2000) : null,
+          ),
+        );
+        tester.view
+          ..padding = const FakeViewPadding(top: 47)
+          ..viewPadding = const FakeViewPadding(top: 47);
+        await _open(tester);
+        expect(_top(tester), fullHeight ? 0 : greaterThan(47));
+        final target = _expectedHandleTarget(tester);
+        expect(tester.getRect(_handle), target);
+        await tester.tapAt(target.bottomCenter - const Offset(0, 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+    }
 
     testWidgets('the close button dismisses through the route', (tester) async {
       await _pumpApp(tester, const _Opener(), size: _desktop);
@@ -1727,6 +2634,37 @@ void main() {
       expect(lifted.top, lessThan(centered.top));
     });
 
+    testWidgets('a centered modal taller than the window keeps the 4xl space '
+        'above and below it, inside the system insets, and its body '
+        'scrolls', (tester) async {
+      await _pumpApp(tester, _Opener(body: _tall(2000)), size: _desktop);
+      await _open(tester);
+      var card = tester.getRect(find.byType(ModalLayout));
+      expect(card.top, 40);
+      expect(card.bottom, _desktop.height - 40);
+      expect(_bodyScroll, findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      tester.view
+        ..padding = const FakeViewPadding(top: 24, bottom: 20)
+        ..viewPadding = const FakeViewPadding(top: 24, bottom: 20);
+      await _open(tester);
+      card = tester.getRect(find.byType(ModalLayout));
+      expect(card.top, 24 + 40);
+      expect(card.bottom, _desktop.height - 20 - 40);
+    });
+
+    testWidgets('a centered modal with safeArea in the route pads no top or '
+        'bottom inset a second time', (tester) async {
+      await _pumpApp(tester, const _Opener(safeArea: true), size: _desktop);
+      tester.view
+        ..padding = const FakeViewPadding(left: 10, top: 24, bottom: 20)
+        ..viewPadding = const FakeViewPadding(left: 10, top: 24, bottom: 20);
+      await _open(tester);
+      expect(_surfaceStyle(tester).padding, const EdgeInsets.only(left: 10));
+    });
+
     testWidgets('a sheet that reaches the '
         'status bar pads below it and takes the screen radius on top', (
       tester,
@@ -1742,7 +2680,7 @@ void main() {
       expect(_top(tester), 0);
       final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
       expect(radius.topLeft, const Radius.circular(46));
-      expect(tester.getTopLeft(_handle).dy, greaterThanOrEqualTo(47));
+      expect(tester.getCenter(_handle).dy, greaterThanOrEqualTo(67));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 

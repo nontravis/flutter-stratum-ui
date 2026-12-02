@@ -94,10 +94,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(297));
-    expect(config.color.dark, hasLength(297));
-    expect(config.color.highContrastLight, hasLength(297));
-    expect(config.color.highContrastDark, hasLength(297));
+    expect(config.color.light, hasLength(298));
+    expect(config.color.dark, hasLength(298));
+    expect(config.color.highContrastLight, hasLength(298));
+    expect(config.color.highContrastDark, hasLength(298));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -294,6 +294,19 @@ void main() {
     }
   });
 
+  test('misc.sheet-handle is black at 35% in light and white at 35% in '
+      'dark', () {
+    final light = config.color.light['misc.sheet-handle']!;
+    final dark = config.color.dark['misc.sheet-handle']!;
+
+    expect(light.a, closeTo(0.35, 0.005));
+    expect(dark.a, closeTo(0.35, 0.005));
+    expect([light.r, light.g, light.b], everyElement(0));
+    expect([dark.r, dark.g, dark.b], everyElement(1));
+    expect(config.color.highContrastLight['misc.sheet-handle'], light);
+    expect(config.color.highContrastDark['misc.sheet-handle'], dark);
+  });
+
   test('the high-contrast sets equal light and dark save the focus ring '
       'token', () {
     const ring = 'border.subtle.blue';
@@ -464,7 +477,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 297 leaves, each an alias or a '
+  test('the raw yaml gives each color set 298 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -472,7 +485,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(297), reason: 'color.$set');
+      expect(leaves, hasLength(298), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });

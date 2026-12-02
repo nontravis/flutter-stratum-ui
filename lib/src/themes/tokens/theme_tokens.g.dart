@@ -271,6 +271,7 @@ final class StratumColorTokens {
     'misc.highlight': misc.highlight,
     'misc.rating-emoji-parts': misc.ratingEmojiParts,
     'misc.scrollbar': misc.scrollbar,
+    'misc.sheet-handle': misc.sheetHandle,
     'misc.slider-disabled': misc.sliderDisabled,
     'shadow.primary': shadow.primary,
     'shadow.secondary': shadow.secondary,
@@ -1417,6 +1418,7 @@ final class StratumColorMiscTokens {
     : highlight = _color(colors, 'misc.highlight'),
       ratingEmojiParts = _color(colors, 'misc.rating-emoji-parts'),
       scrollbar = _color(colors, 'misc.scrollbar'),
+      sheetHandle = _color(colors, 'misc.sheet-handle'),
       sliderDisabled = _color(colors, 'misc.slider-disabled');
 
   /// `misc.highlight`
@@ -1427,6 +1429,9 @@ final class StratumColorMiscTokens {
 
   /// `misc.scrollbar`
   final Color scrollbar;
+
+  /// `misc.sheet-handle`
+  final Color sheetHandle;
 
   /// `misc.slider-disabled`
   final Color sliderDisabled;

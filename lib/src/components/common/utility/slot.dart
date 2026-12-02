@@ -14,6 +14,9 @@ class StratumSlot extends StatelessWidget {
 
   static const _strokeWidth = 1.0;
   static const _outerCornerRadius = 6.0;
+  static const _labelFontSize = 14.0;
+  static const _labelLineHeight = 24.0;
+  static const _labelLetterSpacingRatio = -0.006;
 
   /// Stands in for the build mode in tests: a test sets it to prove the
   /// release path; [alwaysVisible] wins over it.
@@ -66,7 +69,9 @@ class StratumSlot extends StatelessWidget {
         '❖ $name',
         style: const TextStyle(
           color: Color(0xFF9747FF),
-          fontSize: 16,
+          fontSize: _labelFontSize,
+          height: _labelLineHeight / _labelFontSize,
+          letterSpacing: _labelFontSize * _labelLetterSpacingRatio,
           fontWeight: FontWeight.w400,
         ),
       ),
