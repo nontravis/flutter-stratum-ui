@@ -474,8 +474,9 @@ beside `style`, which draws the box.
 - **Divider look** — nothing paints by default and the divider takes no space (`dividerThickness:`, default 0, sets the
   layout width each divider takes between its panes), so the panes stay flush; `dividerPaintedThickness:` (default
   null, which takes `dividerThickness`) sets the width of the divider the builder paints, centered on the seam with no
-  layout space of its own. Its hit area is 24 px when the divider has a width, else the platform's minimum target
-  size, centered on the seam, with a resize cursor on hover, and a keyboard focus ring that hugs the divider's width;
+  layout space of its own. Its hit area is the platform's minimum target size (24 px on macOS, Windows, and Linux, 44 on iOS, 48 on
+  Android), or the divider's width when that is wider, centered on the seam, with a resize cursor on hover, and a
+  keyboard focus ring that hugs the divider's width;
   a tap, a scroll, or a
   drag across the axis that starts there still reaches the pane content under it. Paint one with
   `dividerBuilder: (context, state) => ...`, where `state.hovered`, `state.dragging`, and `state.focused` pick the
@@ -544,8 +545,9 @@ beside `style`, which draws the box.
   `PageSide(dividerHandle:)`, padded by the top and bottom insets where no slot covers that end of the seam, unless
   `leftDividerBuilder:` or `rightDividerBuilder:` replaces it, in the same `(context, state)` shape as
   `SplitLayout.dividerBuilder`; each seam takes no layout width, so the pane sits flush on the center column, whatever
-  paints it, and the divider overlays their edge, centered, 5 px wide (`StratumSideDivider.thickness`), with a 24 px hit
-  area and a focus ring that hugs the 5 px. `PageSide(dividerHandle:)` defaults to `divider` (a full-length
+  paints it, and the divider overlays their edge, centered, 5 px wide (`StratumSideDivider.thickness`), with a hit
+  area of the platform's minimum target size and a focus ring that hugs the 5 px. `PageSide(dividerHandle:)`
+  defaults to `divider` (a full-length
   line). `PageSide(dividerLabel:)` names its slider and takes no
   empty string. A pane opens at
   the controller's chosen width, else at the theme's `layouts.left-pane-width` or `layouts.right-pane-width` for the

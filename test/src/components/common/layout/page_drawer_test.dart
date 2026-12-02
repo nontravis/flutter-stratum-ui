@@ -1724,7 +1724,7 @@ void main() {
       await tester.dragFrom(Offset(edge + 13, 400), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(tester.getRect(_box('left pane')).right, closeTo(edge, 0.01));
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('a SplitLayout the app builds keeps its panes flush', (
       tester,
@@ -2461,14 +2461,14 @@ void main() {
       expect(find.byType(StratumSideDivider), findsNothing);
     });
 
-    testWidgets('target size: the default divider fills a 24 px hit area '
+    testWidgets('target size: the default divider fills the platform minimum '
         'centered on the seam', (tester) async {
       await _pump(
         tester,
         _sides(controller: _widths(left: 240, right: 300)),
         size: _desktop,
       );
-      const hit = 24.0;
+      final hit = TapTargetSize.minimumFor(defaultTargetPlatform).width;
       final left = _sideDivider(start: true);
       final right = _sideDivider(start: false);
       expect(tester.getCenter(left).dx, 240);
@@ -2543,7 +2543,7 @@ void main() {
         ),
         size: _desktop,
       );
-      const hit = 24.0;
+      final hit = TapTargetSize.minimumFor(defaultTargetPlatform).width;
       expect(tester.getRect(_box('left pane')).right, 240);
       expect(tester.getRect(_box('Open right')).left, 240);
       expect(tester.getCenter(find.byKey(const ValueKey('left'))).dx, 240);
@@ -2693,8 +2693,8 @@ void main() {
       );
     });
 
-    testWidgets('target size: each divider hit area spans the '
-        '24 px centered on its seam', (tester) async {
+    testWidgets('target size: each divider hit area spans the platform '
+        'minimum centered on its seam', (tester) async {
       await _pump(
         tester,
         _sides(controller: _widths(left: 240, right: 300)),
@@ -2705,7 +2705,10 @@ void main() {
       ]..sort();
       expect(centers, [240, 1000]);
       for (var i = 0; i < 2; i++) {
-        expect(tester.getSize(_dividers.at(i)).width, 24);
+        expect(
+          tester.getSize(_dividers.at(i)).width,
+          TapTargetSize.minimumFor(defaultTargetPlatform).width,
+        );
       }
     }, variant: TargetPlatformVariant.all());
 

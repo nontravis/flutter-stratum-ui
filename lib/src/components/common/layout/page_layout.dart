@@ -159,8 +159,8 @@ class PageLayoutController extends ChangeNotifier {
 /// part of [PageLayoutStyle], dark by default and light with
 /// [loadingInverse]) that it declares to the system bars, and shows
 /// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
-/// when the theme sets one, else a plain spinner, with [loadingLabel] drawn
-/// under that default content; focus returns
+/// when the theme sets one, else a medium [StratumSpinnerIndeterminate],
+/// with [loadingLabel] drawn under that default content; focus returns
 /// to where it sat once [loading] turns false. The layer fades in and out
 /// over the theme's `fast` level with no other movement.
 ///
@@ -257,7 +257,8 @@ class PageLayout extends StatefulWidget {
 
   /// Builds what the loading layer shows; null shows the theme's `loading`
   /// asset when the theme sets one, centered and scaled to fit a box the
-  /// spinner's extra-huge side, else a plain spinner from theme tokens. The
+  /// spinner's extra-huge side, else a medium [StratumSpinnerIndeterminate]
+  /// from theme tokens. The
   /// widget sits over the layer's wash, which, with the blocking, the
   /// announcement, and the fade, stays whatever it builds.
   final WidgetBuilder? loadingBuilder;
@@ -1880,8 +1881,9 @@ class _LoadingLayerState extends State<_LoadingLayer>
   }
 
   /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
-  /// side, else a plain spinner; the spinner also stands in for an asset that
-  /// fails to load, at its own size in the middle of the box. The spinner is
+  /// side, else a medium [StratumSpinnerIndeterminate]; the spinner also
+  /// stands in for an asset that fails to load, at its own size in the middle
+  /// of the box. The spinner is
   /// the medium [StratumSpinnerIndeterminate], its ring in the inverse icon
   /// color, or the tertiary one over the light wash; it adds no node and no
   /// announcement, since the layer's own live region reads the label.

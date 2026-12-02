@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart'
     show splitStep;
@@ -786,6 +788,39 @@ void main() {
       expect(_ring(tester).a, greaterThan(0));
     });
 
+    testWidgets(
+      'target size: a seam with a painted width has a 24 px hit area on a '
+      'pointer platform and the platform minimum on a touch platform, never '
+      'less than the painted width, centered on the seam, with the ring at '
+      'the painted width',
+      (tester) async {
+        _view(tester);
+        final platform = defaultTargetPlatform;
+        final touch = switch (platform) {
+          TargetPlatform.iOS => 44.0,
+          TargetPlatform.android || TargetPlatform.fuchsia => 48.0,
+          _ => 24.0,
+        };
+        final ring = find.descendant(
+          of: _divider,
+          matching: find.byType(StratumFocusBorder),
+        );
+        await tester.pumpWidget(_split(dividerPaintedThickness: 5));
+        expect(tester.getSize(_divider).width, touch);
+        expect(tester.getCenter(_divider).dx, 300);
+        await _tab(tester);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(ring).width, 5);
+
+        await tester.pumpWidget(_split(dividerPaintedThickness: 30));
+        expect(tester.getSize(_divider).width, math.max(touch, 30));
+        expect(tester.getCenter(_divider).dx, 300);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(ring).width, 30);
+      },
+      variant: TargetPlatformVariant.all(),
+    );
+
     testWidgets('a seam with layout width gets a 24 px hit area centered on it '
         'and a focus ring as wide as the seam, and a 0 px seam keeps the '
         'platform-size hit area and ring', (tester) async {
@@ -807,7 +842,7 @@ void main() {
       await _tab(tester);
       await tester.pumpAndSettle();
       expect(tester.getRect(ring), tester.getRect(_divider));
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('a painted thickness on a 0 px seam keeps the panes flush, '
         'centers a 24 px hit area on their edge, and hugs the ring to the '
@@ -827,7 +862,7 @@ void main() {
       expect(_ring(tester).a, greaterThan(0));
       expect(tester.getSize(ring).width, 5);
       expect(tester.getCenter(ring).dx, 300);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('a drag starting 12 px from the edge of a 0 px seam with a '
         'painted thickness resizes, one starting 13 px away does not', (
@@ -843,7 +878,7 @@ void main() {
       await tester.dragFrom(Offset(edge + 13, 200), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(edge, 0.01));
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('a painted thickness above 24 px widens the hit area and the '
         'ring to the whole painted divider', (tester) async {
@@ -861,7 +896,7 @@ void main() {
       await tester.dragFrom(const Offset(314, 200), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(340, 1));
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('a painted divider overlays the seam and takes no '
         'layout space', (tester) async {

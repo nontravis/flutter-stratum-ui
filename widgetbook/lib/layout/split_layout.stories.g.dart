@@ -29,10 +29,11 @@ A null pane does not show, and the shown panes fill the split. Under
 on the right. The divider takes [dividerThickness] of layout space, none
 by default so neighbors stay flush, and paints nothing unless
 [dividerBuilder] paints it. Whether or
-not one paints, the divider's hit area spans 24 logical pixels when the
-divider has a width ([dividerThickness] or [dividerPaintedThickness]), or
-the platform's minimum target size
-([TapTargetSize.minimumFor]) when it has none, centered on the seam, shows a
+not one paints, the divider's hit area spans the platform's minimum target
+size ([TapTargetSize.minimumFor]: 24 logical pixels on macOS, Windows, and
+Linux, 44 on iOS, 48 on Android), or the painted width
+([dividerThickness] or [dividerPaintedThickness]) when that is wider,
+centered on the seam, shows a
 resize cursor on hover, and takes a drag along the axis, while a tap, a
 scroll, or a drag across the axis that starts there still reaches the
 pane under it; the divider is a Tab stop after every Tab stop of the

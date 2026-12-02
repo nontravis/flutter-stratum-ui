@@ -28,9 +28,6 @@ const double _step = 16;
 /// One arrow-key step of a divider with Shift held, in logical pixels.
 const double _largeStep = 64;
 
-/// The hit width, in logical pixels, of a seam that has layout width.
-const double _seamHitExtent = 24;
-
 /// One shown pane as the layout engine holds it: its index in
 /// [SplitLayout.panes], its size along the axis, and its limits, all in
 /// logical pixels.
@@ -62,8 +59,8 @@ double splitStep({
 
 /// Paints a [SplitLayout] divider over its seam for [state].
 ///
-/// The widget fills the divider's hit area, 24 logical pixels across a divider
-/// with a width (the platform's minimum target size when it has none) and the
+/// The widget fills the divider's hit area, the platform's minimum target size
+/// across it (the painted width when that is wider) and the
 /// split's full length along it, centered on the seam, the middle of the strip
 /// [SplitLayout.dividerThickness] leaves between the panes; it takes no
 /// pointer and adds no semantics, since the split owns the drag, the keys, the
@@ -133,10 +130,11 @@ class SplitLayoutController extends ChangeNotifier {
 /// on the right. The divider takes [dividerThickness] of layout space, none
 /// by default so neighbors stay flush, and paints nothing unless
 /// [dividerBuilder] paints it. Whether or
-/// not one paints, the divider's hit area spans 24 logical pixels when the
-/// divider has a width ([dividerThickness] or [dividerPaintedThickness]), or
-/// the platform's minimum target size
-/// ([TapTargetSize.minimumFor]) when it has none, centered on the seam, shows a
+/// not one paints, the divider's hit area spans the platform's minimum target
+/// size ([TapTargetSize.minimumFor]: 24 logical pixels on macOS, Windows, and
+/// Linux, 44 on iOS, 48 on Android), or the painted width
+/// ([dividerThickness] or [dividerPaintedThickness]) when that is wider,
+/// centered on the seam, shows a
 /// resize cursor on hover, and takes a drag along the axis, while a tap, a
 /// scroll, or a drag across the axis that starts there still reaches the
 /// pane under it; the divider is a Tab stop after every Tab stop of the
@@ -203,14 +201,15 @@ class SplitLayout extends StatefulWidget {
 
   /// The layout space, in logical pixels, each divider takes between its
   /// two panes; finite, at least 0. Above 0, the keyboard focus ring hugs
-  /// this strip while the hit area spans 24 logical pixels, unless
-  /// [dividerPaintedThickness] says otherwise.
+  /// this strip while the hit area spans the platform's minimum target size,
+  /// unless [dividerPaintedThickness] says otherwise.
   final double dividerThickness;
 
   /// The width, in logical pixels, of the divider the builder paints, centered
   /// on the seam, taking no layout space of its own; null takes
-  /// [dividerThickness]. Above 0, the hit area spans 24 logical pixels and the
-  /// focus ring hugs this width.
+  /// [dividerThickness]. Above 0, the hit area spans the platform's minimum
+  /// target size, or this width when that is wider, and the focus ring hugs
+  /// this width.
   final double? dividerPaintedThickness;
 
   /// This split's own style: its `focus` field restyles the focus ring of
@@ -308,15 +307,15 @@ class _SplitLayoutState extends State<SplitLayout> {
   double get _paintedThickness =>
       widget.dividerPaintedThickness ?? widget.dividerThickness;
 
-  /// The size of the hit area across the seam: 24, or the painted width when
-  /// that is wider, while a divider has width, else the platform's minimum
-  /// target size.
+  /// The size of the hit area across the seam: the platform's minimum target
+  /// size, or the painted width when that is wider.
   double get _hitExtent {
-    if (_paintedThickness > 0) {
-      return math.max(_seamHitExtent, _paintedThickness);
-    }
+    // Touch platforms need 44 (iOS) or 48 (Android); pointer ones need 24.
     final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
-    return _horizontal ? minimum.width : minimum.height;
+    return math.max(
+      _horizontal ? minimum.width : minimum.height,
+      _paintedThickness,
+    );
   }
 
   @override
