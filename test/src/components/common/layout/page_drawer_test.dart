@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart
     show PageDrawerStage, defaultDrawerType, drawerWidth;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/split_step_buttons.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,6 +85,24 @@ Widget _app(Widget home) => MaterialApp(
   ),
   home: home,
 );
+
+/// A drawer item that counts its taps in its own state.
+class _Counter extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => setState(() => _count++),
+    child: Text('count $_count'),
+  );
+}
 
 /// A body button `Menu` that opens the start drawer, as an app's menu
 /// button does.
@@ -957,29 +976,33 @@ void main() {
       );
     });
 
-    testWidgets('pointer and drag: Esc closes a page drawer on a desktop, and '
-        'focus returns to the opener', (tester) async {
-      // Under 600 on its shortest side, a desktop window is mobile, so its
-      // sides are drawers.
-      _view(tester, const Size(1000, 550));
-      final reports = <PageDrawerSide?>[];
-      await tester.pumpWidget(
-        _app(
-          _page(
-            changed: reports.add,
-            leftSide: const PageSide(type: PageDrawerType.page),
+    testWidgets(
+      'keyboard and focus: Esc closes a page drawer on a desktop, and '
+      'focus returns to the opener',
+      (tester) async {
+        // Under 600 on its shortest side, a desktop window is mobile, so its
+        // sides are drawers.
+        _view(tester, const Size(1000, 550));
+        final reports = <PageDrawerSide?>[];
+        await tester.pumpWidget(
+          _app(
+            _page(
+              changed: reports.add,
+              leftSide: const PageSide(type: PageDrawerType.page),
+            ),
           ),
-        ),
-      );
-      final menu = await _openByKeyboard(tester);
-      expect(find.text('drawer item'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(find.text('drawer item'), findsNothing);
-      expect(find.text('Menu'), findsOneWidget);
-      expect(reports, [PageDrawerSide.left, null]);
-      expect(FocusManager.instance.primaryFocus, menu);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+        );
+        final menu = await _openByKeyboard(tester);
+        expect(find.text('drawer item'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('drawer item'), findsNothing);
+        expect(find.text('Menu'), findsOneWidget);
+        expect(reports, [PageDrawerSide.left, null]);
+        expect(FocusManager.instance.primaryFocus, menu);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
 
     testWidgets('screen reader: a page drawer reads as a named screen, '
         'and the page it opened from stays silent', (tester) async {
@@ -1301,7 +1324,7 @@ void main() {
       },
     );
 
-    testWidgets('pointer and drag: Esc alone closes the drawer an edge swipe '
+    testWidgets('keyboard and focus: Esc alone closes the drawer an edge swipe '
         'opened', (tester) async {
       await _pump(tester, _page());
       await tester.dragFrom(const Offset(2, 400), const Offset(250, 0));
@@ -1944,6 +1967,144 @@ void main() {
       expect(tester.getRect(_box('center')).width, closeTo(500, 1e-6));
     });
 
+    /// The shown step button drawn with [icon].
+    Finder shownStep(IconData icon) => find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is SplitStepButtons && widget.shown,
+      ),
+      matching: find.byIcon(icon),
+    );
+
+    testWidgets('pointer and drag: a step button tap widens the left side '
+        'pane one step and notifies the page controller once', (tester) async {
+      final notes = [0];
+      final controller = _widths(left: 240, notes: notes);
+      await _pump(
+        tester,
+        _sides(right: false, controller: controller),
+        size: _desktop,
+      );
+      await tester.tapAt(tester.getCenter(_dividers.at(0)));
+      await tester.pump();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(shownStep(StratumIcons.caretRight));
+      await tester.pump();
+      expect(controller.leftWidth, closeTo(256, 1e-6));
+      expect(notes.single, 1);
+    });
+
+    testWidgets('pointer and drag: a step button tap widens the right side '
+        'pane one step and notifies the page controller once', (tester) async {
+      final notes = [0];
+      final controller = _widths(right: 300, notes: notes);
+      await _pump(
+        tester,
+        _sides(left: false, controller: controller),
+        size: _desktop,
+      );
+      await tester.tapAt(tester.getCenter(_dividers.at(0)));
+      await tester.pump();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(shownStep(StratumIcons.caretLeft));
+      await tester.pump();
+      expect(controller.rightWidth, closeTo(316, 1e-6));
+      expect(tester.getRect(_box('right pane')).width, closeTo(316, 1e-6));
+      expect(notes.single, 1);
+    });
+
+    testWidgets('pointer and drag: a double tap on the left divider returns '
+        'the pane to the left pane width token and notifies the page '
+        'controller once', (tester) async {
+      final notes = [0];
+      final controller = _widths(left: 240, notes: notes);
+      await _pump(
+        tester,
+        _sides(
+          right: false,
+          body: const Text('page body'),
+          controller: controller,
+        ),
+        size: _desktop,
+      );
+      final seam = tester.getCenter(_dividers.at(0));
+      await tester.tapAt(seam);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(seam);
+      await tester.pump();
+      expect(controller.leftWidth, isNull);
+      expect(notes.single, 1);
+      expect(
+        tester.getRect(_box('left pane')).width,
+        closeTo(
+          fakeTheme.layouts['left-pane-width']!
+              .valueFor(WindowSize.desktop)
+              .resolve(of: 1),
+          1e-6,
+        ),
+      );
+    });
+
+    testWidgets('pointer and drag: under right-to-left text a double tap on '
+        'the start divider returns the start pane to the left pane width '
+        'token', (tester) async {
+      final notes = [0];
+      final controller = _widths(left: 240, right: 400, notes: notes);
+      await _pump(
+        tester,
+        _sides(body: const Text('page body'), controller: controller),
+        size: _desktop,
+        direction: TextDirection.rtl,
+      );
+      // The start side sits on the right of the screen, its divider on the
+      // right of the other.
+      final seam = [
+        tester.getCenter(_dividers.at(0)),
+        tester.getCenter(_dividers.at(1)),
+      ].reduce((a, b) => a.dx > b.dx ? a : b);
+      expect(seam.dx, closeTo(_desktop.width - 240, 1));
+      await tester.tapAt(seam);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(seam);
+      await tester.pump();
+      expect(controller.leftWidth, isNull);
+      expect(controller.rightWidth, 400);
+      expect(notes.single, 1);
+    });
+
+    testWidgets('pointer and drag: a double tap on the right divider returns '
+        'the pane to the right pane width token and notifies the page '
+        'controller once', (tester) async {
+      final notes = [0];
+      final controller = _widths(left: 240, right: 400, notes: notes);
+      await _pump(
+        tester,
+        _sides(body: const Text('page body'), controller: controller),
+        size: _desktop,
+      );
+      final seam = tester.getCenter(_dividers.at(0));
+      await tester.tapAt(seam);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(seam);
+      await tester.pump();
+      expect(controller.rightWidth, isNull);
+      expect(controller.leftWidth, 240);
+      expect(notes.single, 1);
+      expect(tester.getRect(_box('right pane')).width, closeTo(320, 1e-6));
+    });
+
+    testWidgets('a step button tap stops the left pane where the body keeps '
+        'its least width', (tester) async {
+      final controller = _widths(left: 670, right: 300);
+      await _pump(tester, unbounded(controller), size: _desktop);
+      await tester.tapAt(tester.getCenter(_dividers.at(1)));
+      await tester.pump();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(shownStep(StratumIcons.caretRight));
+      await tester.pump();
+      expect(tester.getRect(_box('center')).width, closeTo(320, 1e-6));
+      expect(controller.leftWidth, closeTo(680, 1e-6));
+    });
+
     testWidgets('a window too narrow for both panes and '
         'the center minimum narrows the panes first, and notifies nothing', (
       tester,
@@ -2443,8 +2604,8 @@ void main() {
       expect(find.byType(StratumSideDivider), findsOneWidget);
     });
 
-    testWidgets('a SplitLayout passed as body paints no side divider by '
-        'default', (tester) async {
+    testWidgets('a horizontal SplitLayout passed as body paints the side '
+        'divider by default', (tester) async {
       await _pump(
         tester,
         _sides(
@@ -2460,7 +2621,7 @@ void main() {
         size: _desktop,
       );
       expect(find.text('first'), findsOneWidget);
-      expect(find.byType(StratumSideDivider), findsNothing);
+      expect(find.byType(StratumSideDivider), findsOneWidget);
     });
 
     testWidgets('target size: the default divider fills the platform minimum '
@@ -2881,8 +3042,8 @@ void main() {
     );
 
     testWidgets(
-      'pointer and drag: a key or a screen reader step resizes a pane with '
-      'no drag, and a tap closes the overlay drawer',
+      'keyboard and focus: a key or a screen reader step resizes a pane with '
+      'no drag',
       (tester) async {
         final notes = [0];
         final controller = _widths(left: 240, notes: notes);
@@ -2901,6 +3062,13 @@ void main() {
         expect(controller.leftWidth, closeTo(384, 1e-6));
         expect(tester.getRect(_box('left pane')).width, closeTo(384, 1e-6));
         expect(notes.single, 2);
+      },
+    );
+
+    testWidgets(
+      'pointer and drag: a tap on the close button closes the overlay drawer',
+      (tester) async {
+        await _pump(tester, _sides(overlay: true), size: _desktop);
         await _openRight(tester);
         await tester.tap(find.bySemanticsLabel('Close'));
         await tester.pumpAndSettle();
@@ -3181,7 +3349,7 @@ void main() {
         expect(_drawer, findsNothing);
       }, variant: TargetPlatformVariant.only(platform));
 
-      testWidgets('pointer and drag: a drag that starts on the scrim '
+      testWidgets('a drag that starts on the scrim '
           'at the box edge closes the drawer: $type', (tester) async {
         await openInBox(tester);
         await tester.dragFrom(const Offset(380, 500), const Offset(-260, 0));
@@ -3197,6 +3365,328 @@ void main() {
         expect(_drawer, findsOneWidget);
       }, variant: TargetPlatformVariant.only(platform));
     }
+
+    const full = PageSide(minWidth: 400, maxWidth: 400);
+
+    group('a drawer as wide as the box', () {
+      Future<void> pumpFull(
+        WidgetTester tester, {
+        TextDirection direction = TextDirection.ltr,
+        bool end = false,
+        EdgeInsets padding = EdgeInsets.zero,
+        Widget left = const Text('drawer item'),
+      }) async {
+        await _pump(
+          tester,
+          end
+              ? _page(
+                  right: const Text('end item'),
+                  rightSide: full,
+                  body: const _OpenRight(),
+                )
+              : _page(leftSide: full, left: left),
+          direction: direction,
+          media: (data) => data.copyWith(padding: padding),
+        );
+        if (end) {
+          await _openRight(tester);
+        } else {
+          await _openMenu(tester);
+        }
+      }
+
+      testWidgets('pointer and drag: a tap on the close button closes it, '
+          'reports once, and returns focus', (tester) async {
+        final changes = <PageDrawerSide?>[];
+        await _pumpInBox(
+          tester,
+          _page(leftSide: full, changed: changes.add),
+          inset: const EdgeInsets.only(right: 84),
+        );
+        final menu = Focus.of(tester.element(find.text('Menu')))
+          ..requestFocus();
+        await tester.pump();
+        await _openMenu(tester);
+        expect(find.bySemanticsLabel('Close'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Close'));
+        await tester.pumpAndSettle();
+        expect(_drawer, findsNothing);
+        expect(changes, [PageDrawerSide.left, null]);
+        expect(FocusManager.instance.primaryFocus, menu);
+      });
+
+      testWidgets('the full-width close button sits away from the opening '
+          'edge inside the far inset', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpInBox(
+          tester,
+          _page(leftSide: full),
+          inset: const EdgeInsets.only(right: 84),
+        );
+        await _openMenu(tester);
+        final box = tester.getRect(find.bySemanticsLabel('Close'));
+        expect(box.right, 382);
+        expect(box.top, 0);
+        handle.dispose();
+      });
+
+      final corners = [
+        (
+          name: 'left side in left-to-right text',
+          direction: TextDirection.ltr,
+          end: false,
+          padding: const EdgeInsets.fromLTRB(0, 24, 40, 0),
+        ),
+        (
+          name: 'left side in right-to-left text',
+          direction: TextDirection.rtl,
+          end: false,
+          padding: const EdgeInsets.fromLTRB(30, 24, 0, 0),
+        ),
+        (
+          name: 'right side in left-to-right text',
+          direction: TextDirection.ltr,
+          end: true,
+          padding: const EdgeInsets.fromLTRB(30, 24, 0, 0),
+        ),
+        (
+          name: 'right side in right-to-left text',
+          direction: TextDirection.rtl,
+          end: true,
+          padding: const EdgeInsets.fromLTRB(0, 24, 40, 0),
+        ),
+      ];
+      for (final c in corners) {
+        testWidgets('the full-width close button sits away from the opening '
+            'edge inside the far inset: ${c.name}', (tester) async {
+          final handle = tester.ensureSemantics();
+          await pumpFull(
+            tester,
+            direction: c.direction,
+            end: c.end,
+            padding: c.padding,
+          );
+          final box = tester.getRect(find.bySemanticsLabel('Close'));
+          final toRight = c.padding.right > 0;
+          if (toRight) {
+            expect(box.right, 360 - c.padding.right);
+          } else {
+            expect(box.left, c.padding.left);
+          }
+          expect(box.top, 24);
+          handle.dispose();
+        });
+      }
+
+      testWidgets('keyboard and focus: Tab reaches the full-width close '
+          'button after the drawer content', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpFull(
+          tester,
+          left: TextButton(onPressed: () {}, child: const Text('drawer item')),
+        );
+        final item = Focus.of(tester.element(find.text('drawer item')));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(FocusManager.instance.primaryFocus, item);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Close')),
+          isSemantics(label: 'Close', isButton: true, isFocused: true),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('screen reader: the full-width close button reads the '
+          'built-in close label', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpFull(tester);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Close')),
+          isSemantics(label: 'Close', isButton: true, hasTapAction: true),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('screen reader: in Thai the full-width close button reads '
+          'the Thai built-in label', (tester) async {
+        tester.platformDispatcher.localeTestValue = const Locale('th');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+        final handle = tester.ensureSemantics();
+        await pumpFull(tester);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('ปิด').last),
+          isSemantics(label: 'ปิด', isButton: true),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('target size: the full-width close button meets the '
+          'platform size', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpFull(
+          tester,
+          padding: const EdgeInsets.only(top: 20, right: 20),
+        );
+        final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
+        final close = tester.getSize(find.bySemanticsLabel('Close'));
+        expect(close.width, greaterThanOrEqualTo(minimum.width));
+        expect(close.height, greaterThanOrEqualTo(minimum.height));
+        await expectLater(
+          tester,
+          meetsGuideline(MinimumTapTargetGuideline(size: minimum, link: '')),
+        );
+        handle.dispose();
+      }, variant: TargetPlatformVariant.all());
+
+      testWidgets('a drawer item keeps its state as the box crosses the '
+          'full-width threshold, both ways', (tester) async {
+        const item = _Counter();
+        Widget page() => _page(
+          leftSide: const PageSide(minWidth: 400, maxWidth: 400),
+          left: item,
+        );
+        await _pump(tester, page());
+        await _openMenu(tester);
+        await tester.tap(find.byType(_Counter));
+        await tester.pump();
+        expect(find.text('count 1'), findsOneWidget);
+        expect(find.bySemanticsLabel('Close'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(500, 780);
+        await tester.pumpAndSettle();
+        expect(find.text('count 1'), findsOneWidget);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+
+        tester.view.physicalSize = _phone;
+        await tester.pumpAndSettle();
+        expect(find.text('count 1'), findsOneWidget);
+        expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      });
+
+      testWidgets('text scale: at twice the text size the full-width close '
+          'button keeps its size, its corner, and its tap', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          _page(
+            leftSide: full,
+            left: const Text('drawer item with a long label that wraps'),
+          ),
+          media: (data) =>
+              data.copyWith(textScaler: const TextScaler.linear(2)),
+        );
+        await _openMenu(tester);
+        expect(tester.takeException(), isNull);
+        final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
+        final box = tester.getRect(find.bySemanticsLabel('Close'));
+        expect(box.size.width, greaterThanOrEqualTo(minimum.width));
+        expect(box.size.height, greaterThanOrEqualTo(minimum.height));
+        expect(box.right, 360);
+        expect(box.top, 0);
+        await tester.tap(find.bySemanticsLabel('Close'));
+        await tester.pumpAndSettle();
+        expect(_drawer, findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('a window that grows past the inline threshold closes an '
+          'open full-width drawer and drops its close button', (tester) async {
+        final handle = tester.ensureSemantics();
+        final reports = <PageDrawerSide?>[];
+        await _pump(tester, _page(leftSide: full, changed: reports.add));
+        await _openMenu(tester);
+        expect(find.bySemanticsLabel('Close'), findsOneWidget);
+        _view(tester, _tablet);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(reports, [PageDrawerSide.left, null]);
+        expect(_drawer, findsNothing);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('the painted effect of a drawer item past the content box '
+          'shows in the inset around it', (tester) async {
+        const red = Color(0xFFFF0000);
+        await _pump(
+          tester,
+          RepaintBoundary(
+            key: _shot,
+            child: _page(
+              leftSide: full,
+              left: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Transform.translate(
+                  offset: const Offset(-12, 100),
+                  child: const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: ColoredBox(color: red),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          media: (data) =>
+              data.copyWith(padding: const EdgeInsets.only(left: 30)),
+        );
+        await _openMenu(tester);
+        expect(await _pixels(tester, const [Offset(24, 110)]), [red]);
+      });
+
+      testWidgets('a drawer one pixel narrower than the box keeps its scrim '
+          'and shows no close button', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          _page(leftSide: const PageSide(minWidth: 359, maxWidth: 359)),
+        );
+        await _openMenu(tester);
+        expect(find.bySemanticsLabel('Close'), findsNothing);
+        await tester.tapAt(const Offset(359.5, 500));
+        await tester.pumpAndSettle();
+        expect(_drawer, findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('a right overlay drawer as wide as the box puts its close '
+          'button at the corner away from the end edge', (tester) async {
+        final handle = tester.ensureSemantics();
+        _view(tester, _tablet);
+        await tester.pumpWidget(
+          _host(
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: SizedBox(
+                width: 360,
+                child: _sides(overlay: true, left: false),
+              ),
+            ),
+          ),
+        );
+        await _openRight(tester);
+        final box = tester.getRect(find.bySemanticsLabel('Close'));
+        expect(tester.getSize(_box('right pane')).width, 360);
+        expect(box.left, 640);
+        expect(box.top, 0);
+        handle.dispose();
+      });
+    });
+
+    testWidgets('a drawer narrower than the box shows no built-in close '
+        'button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _page());
+      await _openMenu(tester);
+      expect(find.bySemanticsLabel('Close'), findsNothing);
+      await tester.tapAt(const Offset(350, 500));
+      await tester.pumpAndSettle();
+      expect(_drawer, findsNothing);
+      handle.dispose();
+    });
 
     testWidgets('opening and closing a drawer in a box '
         'remounts no page slot', (tester) async {

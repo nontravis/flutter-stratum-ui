@@ -27,8 +27,10 @@ EndUser drags between each two neighbors.
 A null pane does not show, and the shown panes fill the split. Under
 [TextDirection.rtl] a horizontal split mirrors, so the first pane sits
 on the right. The divider takes [dividerThickness] of layout space, none
-by default so neighbors stay flush, and paints nothing unless
-[dividerBuilder] paints it. Whether or
+by default so neighbors stay flush. A horizontal split with no
+[dividerBuilder] paints [StratumSideDivider] with its divider handle,
+centered on the seam; a vertical one paints nothing, and an empty builder
+paints nothing on either. Whether or
 not one paints, the divider's hit area spans the platform's minimum target
 size ([TapTargetSize.minimumFor]: 24 logical pixels on macOS, Windows, and
 Linux, 44 on iOS, 48 on Android, and 24 on the web), or the painted width
@@ -36,14 +38,21 @@ Linux, 44 on iOS, 48 on Android, and 24 on the web), or the painted width
 centered on the seam, shows a
 resize cursor on hover, and takes a drag along the axis, while a tap, a
 scroll, or a drag across the axis that starts there still reaches the
-pane under it; the divider is a Tab stop after every Tab stop of the
-pane before it, shows the focus ring, steps 16 px by the arrow
-keys along the axis by screen direction, 64 px with Shift held, and
-goes to the start pane's minimum and maximum by Home and End; and it
+pane under it; a tap on it that no pane control takes shows two step
+buttons across the seam, pointing by screen direction, that hide when the
+divider loses focus, on a tap outside them, when a drag starts, and when
+[resizable] turns off, and a double tap on it or on a step button returns
+its primary pane to its own size. A tap handler above the split does not
+get a divider tap, but a double-tap or long-press handler above it still
+takes those gestures, so under one a divider double tap does not reset.
+The divider is a Tab stop after every Tab stop of the pane before it,
+shows the focus ring, steps 16 px by
+the arrow keys along the axis by screen direction, 64 px with Shift held,
+and goes to the start pane's minimum and maximum by Home and End; and it
 reads as a slider valued by the start pane's share of the split, with
-increase and decrease actions that step it. With [resizable] false no
-divider takes a drag or focus or adds a slider node, while
-[dividerBuilder] still paints.
+increase and decrease actions that step it. The step buttons add no Tab
+stop and no slider node. With [resizable] false no divider takes a drag, a
+tap, or focus or adds a slider node, while [dividerBuilder] still paints.
 
 The split needs a bounded extent along [axis]. It builds on
 `MultiSplitView` of `multi_split_view` for its layout and its pane

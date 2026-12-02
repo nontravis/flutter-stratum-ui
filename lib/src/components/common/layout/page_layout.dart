@@ -827,8 +827,8 @@ class _PageLayoutState extends State<PageLayout>
                     right: _drawerSide(PageDrawerSide.right),
                     edgeSwipe: widget.edgeSwipe,
                     focusNode: _drawerFocus,
-                    panel: (side, corners) =>
-                        _drawerPanel(side, corners, style, look),
+                    panel: (side, corners, {required fullWidth}) =>
+                        _drawerPanel(side, corners, style, look, fullWidth),
                     onClose: _close,
                     onDragStart: _dragStart,
                     onDragUpdate: _dragUpdate,
@@ -1163,12 +1163,14 @@ class _PageLayoutState extends State<PageLayout>
   /// [side]'s drawer panel: its slot in the normal fill, under the side's
   /// resolved slot style and the `shadow/4` effect, with [corners] on its
   /// screen corners, padded by the insets of the top, bottom, and its own
-  /// screen edge, and the close button over it as the overlay drawer.
+  /// screen edge, and the close button over it as the overlay drawer or a
+  /// drawer as wide as the box ([fullWidth]), which has no scrim beside it.
   Widget _drawerPanel(
     PageDrawerSide side,
     BorderRadius corners,
     PageLayoutStyle style,
     _SlotLook look,
+    bool fullWidth,
   ) {
     final start = side == PageDrawerSide.left;
     final fill = WidgetStyle(
@@ -1177,18 +1179,36 @@ class _PageLayoutState extends State<PageLayout>
       borderRadius: corners,
     ).merge(start ? style.left : style.right);
     final slot = _slotOf(side) ?? const SizedBox.shrink();
+    final overlay = _isOverlay(side);
+    final content = _withClose(
+      slot,
+      show: fullWidth || overlay,
+      corner: fullWidth && !start
+          ? AlignmentDirectional.topStart
+          : AlignmentDirectional.topEnd,
+      farInset: fullWidth ? (start ? look.insets.end : look.insets.start) : 0,
+    );
     return _slotBox(
       start ? _Slot.left : _Slot.right,
-      _isOverlay(side) ? _withClose(slot) : slot,
+      content,
       fill,
       look,
       edges: (top: true, bottom: true, start: start, end: !start),
     );
   }
 
-  /// [child] filling the overlay drawer, with a close button at its top end
+  /// [child] filling a drawer, with a close button, while [show] holds, at
+  /// its [corner], [farInset] in from the screen edge that corner touches,
   /// that Tab visits after [child], as `ModalLayout` shows its own.
-  Widget _withClose(Widget child) => FocusTraversalGroup(
+  ///
+  /// The wrapper keeps its shape whether [show] holds, so [child] keeps its
+  /// state as the box crosses the width where the drawer fills it.
+  Widget _withClose(
+    Widget child, {
+    required bool show,
+    required AlignmentDirectional corner,
+    double farInset = 0,
+  }) => FocusTraversalGroup(
     policy: OrderedTraversalPolicy(),
     child: StackLayout(
       fit: StackFit.expand,
@@ -1196,16 +1216,19 @@ class _PageLayoutState extends State<PageLayout>
         FocusTraversalOrder(order: const NumericFocusOrder(1), child: child),
         PositionedDirectional(
           top: 0,
-          end: 0,
+          start: corner == AlignmentDirectional.topStart ? farInset : null,
+          end: corner == AlignmentDirectional.topEnd ? farInset : null,
           child: FocusTraversalOrder(
             order: const NumericFocusOrder(2),
-            child: ContainerLayout(
-              interaction: Interaction(onTap: _close),
-              semantics: SemanticsProperties(
-                label: builtInLabelsOf(context).closeButtonLabel,
-              ),
-              child: const Icon(StratumIcons.x),
-            ),
+            child: show
+                ? ContainerLayout(
+                    interaction: Interaction(onTap: _close),
+                    semantics: SemanticsProperties(
+                      label: builtInLabelsOf(context).closeButtonLabel,
+                    ),
+                    child: const Icon(StratumIcons.x),
+                  )
+                : const SizedBox.shrink(),
           ),
         ),
       ],
@@ -1450,6 +1473,9 @@ class _PageLayoutState extends State<PageLayout>
               final columnPane = SplitPane(min: keep, child: column);
               return SplitLayout(
                 endPrimary: !start,
+                onReset: () => start
+                    ? _controller.leftWidth = null
+                    : _controller.rightWidth = null,
                 dividerPaintedThickness: StratumSideDivider.thickness,
                 controller: start ? _leftSplit : _rightSplit,
                 dividerBuilder:

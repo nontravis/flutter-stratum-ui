@@ -361,10 +361,28 @@ const _drawerSwipe = GestureAlternative(
     en: 'Swipe from the page edge to open a drawer',
   ),
   alternative: SampleText(
-    th: 'กดปุ่มเมนูที่เรียกตัวควบคุมของหน้า; ปิดด้วย Esc หรือแตะฉากหลัง',
+    th:
+        'แตะปุ่มเมนูที่เรียกตัวควบคุมของหน้า; ปิดด้วยการแตะฉากหลัง หรือแตะปุ่มปิด'
+        'ของลิ้นชักเต็มความกว้าง',
     en:
-        'press a menu button that calls the page controller; close with Esc '
-        'or a tap on the scrim',
+        'tap a menu button that calls the page controller; close with a tap '
+        'on the scrim or on the close button of a full-width drawer',
+  ),
+);
+
+/// A side pane's divider resizes the pane by a drag.
+const _sideDividerDrag = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากตัวแบ่งของช่องด้านข้างเพื่อปรับขนาด',
+    en: "Drag a side pane's divider",
+  ),
+  alternative: SampleText(
+    th:
+        'แตะตัวแบ่ง แล้วแตะปุ่มขยับปุ่มใดปุ่มหนึ่ง; แตะสองครั้งที่ตัวแบ่งเพื่อกลับ'
+        'ไปขนาดเริ่มต้น',
+    en:
+        'tap the divider, then tap a step button; double tap the divider for '
+        'the default size',
   ),
 );
 
@@ -423,7 +441,7 @@ final $Accessibility = _Story(
     build: _sample,
     motionTrigger: _drawerTrigger,
     states: _pageStates,
-    gestureAlternatives: const [_drawerSwipe],
+    gestureAlternatives: const [_drawerSwipe, _sideDividerDrag],
   ),
   args: _fixedKnobs(),
   builder: _frameChild,

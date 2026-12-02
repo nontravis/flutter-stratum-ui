@@ -43,9 +43,9 @@ const _docs = CatalogDocs(
   ],
   donts: [
     'Pass a pane both a size and a flex; the pane asserts it.',
-    'Expect the divider to paint; it paints nothing unless dividerBuilder '
-        'paints it, though its hit area always spans the platform target '
-        'size.',
+    'Expect a vertical divider to paint; it paints nothing unless '
+        'dividerBuilder paints it, though its hit area always spans the '
+        'platform target size.',
   ],
   accessibility: [
     'The divider is a Tab stop; the arrow keys step it, Shift makes the step '
@@ -114,8 +114,34 @@ final _dividerLabels = <Preset<String>>[
   Preset('Title', (context) => SampleTexts.title.of(context)),
 ];
 
+/// The side divider a horizontal split paints with no builder, with [handle].
+Preset<SplitDividerBuilder> _sideDivider(
+  String name,
+  StratumSideDividerHandle handle,
+) => Preset(
+  name,
+  (_) =>
+      (context, state) => StratumSideDivider(state: state, handle: handle),
+);
+
 final _dividerBuilders = <Preset<SplitDividerBuilder>>[
   const Preset.none(),
+  _sideDivider('Center handle', StratumSideDividerHandle.center),
+  _sideDivider(
+    'Center handle, on interaction',
+    StratumSideDividerHandle.centerHide,
+  ),
+  _sideDivider('Top and bottom handles', StratumSideDividerHandle.topBottom),
+  _sideDivider(
+    'Top and bottom handles, on interaction',
+    StratumSideDividerHandle.topBottomHide,
+  ),
+  _sideDivider('Line', StratumSideDividerHandle.divider),
+  Preset(
+    'No divider',
+    (_) =>
+        (context, state) => const SizedBox.shrink(),
+  ),
   Preset(
     'Outlined hit area',
     (_) =>
@@ -224,8 +250,12 @@ const _dragAlternative = GestureAlternative(
     en: 'Drag the divider',
   ),
   alternative: SampleText(
-    th: 'กดลูกศรซ้ายหรือขวา Home หรือ End ขณะที่โฟกัสอยู่ที่ตัวแบ่ง',
-    en: 'the left or right arrow, Home, or End while the divider has focus',
+    th:
+        'แตะตัวแบ่ง แล้วแตะปุ่มขยับปุ่มใดปุ่มหนึ่ง; แตะสองครั้งที่ตัวแบ่งเพื่อกลับ'
+        'ไปขนาดเริ่มต้น',
+    en:
+        'tap the divider, then tap a step button; double tap the divider for '
+        'the default size',
   ),
 );
 

@@ -464,21 +464,29 @@ beside `style`, which draws the box.
   min: 320, child: detail)])` splits a body into panes along `axis` (default horizontal; under right-to-left text the
   first pane sits on the right). A null pane hides and the others fill the split; `resizable: false` turns every
   divider off. The split needs a bounded width (or height, vertical).
-- **Resize** — the EndUser drags a divider, steps it by the arrow keys along the axis (16 px, 64 with Shift), jumps
+- **Resize** — the EndUser drags a divider, taps it to show two step buttons that move it one step each, double taps it
+  to return it to its default size, steps it by the arrow keys along the axis (16 px, 64 with Shift), jumps
   by Home and End to the start pane's min and max, or uses a screen reader's increase and decrease actions; every
   move stays within both panes' `min` and `max`. Each divider is a Tab stop with the focus ring; `customStyle:
   SplitLayoutStyle(focus: StratumFocusBorderStyle(...))` restyles that ring for one split, over
   `componentPartDefaults: (theme) => {SplitLayout: SplitLayoutStyle(focus: ...)}` for every split. Each divider reads
   as a slider valued by the start pane's percent; `dividerLabel:` replaces the built-in "Resize panes" label, and an
   empty one asserts in debug builds.
-- **Divider look** — nothing paints by default and the divider takes no space (`dividerThickness:`, default 0, sets the
-  layout width each divider takes between its panes), so the panes stay flush; `dividerPaintedThickness:` (default
-  null, which takes `dividerThickness`) sets the width of the divider the builder paints, centered on the seam with no
-  layout space of its own. Its hit area is the platform's minimum target size (24 px on macOS, Windows, and Linux, 44 on iOS, 48 on
+- **Divider look** — a horizontal split with no `dividerBuilder` paints `StratumSideDivider` (the `divider` handle) on
+  each seam, in its resting, hovered, dragging, and focused looks, and a vertical one paints nothing; an empty builder
+  paints nothing on either. The divider takes no space (`dividerThickness:`, default 0, sets the layout width each
+  divider takes between its panes), so the panes stay flush; `dividerPaintedThickness:` (default null, which takes
+  `dividerThickness`, or for the default side divider its own width when that is wider) sets the width of the divider the builder
+  paints, centered on the seam with no layout space of its own. Its hit area is the platform's minimum target size (24 px on macOS, Windows, and Linux, 44 on iOS, 48 on
   Android, and 24 on the web), or the divider's width when that is wider, centered on the seam, with a resize cursor on hover, and a
-  keyboard focus ring that hugs the divider's width;
+  keyboard focus ring that hugs the divider's width (with a builder of your own and no painted thickness, the
+  `dividerThickness` strip; the default side divider's ring is its own width, or `dividerThickness` when wider; the
+  whole hit area when that width is 0);
   a tap, a scroll, or a
-  drag across the axis that starts there still reaches the pane content under it. Paint one with
+  drag across the axis that starts there still reaches the pane content under it, and the tap also shows the step
+  buttons. A tap on the divider that no pane control takes never reaches a tap handler above the split, such as a
+  tap-to-dismiss `GestureDetector`, but a double-tap or long-press handler above the split still takes those
+  gestures, so under one a double tap on the divider does not reset it. Paint one with
   `dividerBuilder: (context, state) => ...`, where `state.hovered`, `state.dragging`, and `state.focused` pick the
   look; the widget fills the hit area, so center a thin line in it and read its color from a theme token.
 - **Keep widths** — pass `setting: WidgetSettingKey.global()` (every instance) or `setting:
@@ -532,8 +540,9 @@ beside `style`, which draws the box.
   `openRight()`), close it with `close()`, and listen with `onDrawerChanged:` (the side that opened, then null once it
   closed); `openLeft()` on a side shown inline does nothing. The EndUser also opens one by a swipe from its edge of the
   `PageLayout`'s own box (never from the iOS start edge of a page that can go back, and never with `edgeSwipe: false`)
-  and closes it by the scrim, Esc, back, or a drag. `leftSide: PageSide(type: PageDrawerType.back, pageScale: 0.9,
-  maxWidth: 320)` picks the type (`front`, `back`, `slide`, `permanent`, or `page`; default `slide` on iOS, `front`
+  and closes it by the scrim, Esc, back, or a drag; a drawer as wide as its box has no scrim beside it, so it
+  shows a close button in its top corner away from its opening edge. `leftSide: PageSide(type: PageDrawerType.back,
+  pageScale: 0.9, maxWidth: 320)` picks the type (`front`, `back`, `slide`, `permanent`, or `page`; default `slide` on iOS, `front`
   elsewhere), the width bounds (80% of the `PageLayout`'s own box, up to 360 by default, never wider than that box), an
   optional page scale, `semanticsLabel:`, and, for its inline pane, `dividerHandle:` and `dividerLabel:`; an empty
   `semanticsLabel` or `dividerLabel` asserts in debug builds. A `page`
@@ -541,9 +550,11 @@ beside `style`, which draws the box.
   `PageLayout.of`. A drawer open when `inlinePanes` flips to true closes
   (`onDrawerChanged` hears null after that frame) and the side shows inline.
 - **Side panes** — where `inlinePanes` resolves true, `left` and `right` sit beside the center column as `SplitLayout`
-  panes the EndUser resizes by drag, arrow keys, Home, and End, within the side's `minWidth` and `maxWidth`; on either
-  divider End widens the side pane to its maximum, Home narrows it to its minimum, and the slider reads its share,
-  while the arrows move by screen direction. Each seam paints `StratumSideDivider` with the side's
+  panes the EndUser resizes by drag, by a tap on the divider that shows two step buttons, by arrow keys, Home, and End,
+  within the side's `minWidth` and `maxWidth`; a double tap on a divider returns its side pane to the theme's
+  `layouts.left-pane-width` or `layouts.right-pane-width` for the window size and clears the controller's chosen width.
+  On either divider End widens the side pane to its maximum, Home narrows it to its minimum, and the slider reads its
+  share, while the arrows move by screen direction. Each seam paints `StratumSideDivider` with the side's
   `PageSide(dividerHandle:)`, padded by the top and bottom insets where no slot covers that end of the seam, unless
   `leftDividerBuilder:` or `rightDividerBuilder:` replaces it, in the same `(context, state)` shape as
   `SplitLayout.dividerBuilder`; each seam takes no layout width, so the pane sits flush on the center column, whatever
@@ -557,8 +568,8 @@ beside `style`, which draws the box.
   column keeps at least `minCenterWidth` (default 320): a divider stops there, and a narrow window narrows the panes
   first. `rightAsOverlay: true` instead opens `right` where the panes sit inline as a front drawer over a scrim, as wide
   as `layouts.overlay-drawer-width` for the window size (450 at `bigDesktop` and 400 below on the default theme; never
-  wider than the `PageLayout`'s own box), with a close button; open it with
-  `openRight()`.
+  wider than the `PageLayout`'s own box), with a close button in its top end corner, which moves to the top start
+  corner only when the drawer fills the box; open it with `openRight()`.
 - **Side divider** — `StratumSideDivider(state:, handle:, customStyle:)` paints a side pane's seam from the
   `SplitDividerState` of a `SplitDividerBuilder`. `PageLayout` paints it by default on a page's inline panes, with the
   handle of `PageSide(dividerHandle:)`; use `leftDividerBuilder:` or `rightDividerBuilder:` only to replace it or to

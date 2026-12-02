@@ -3,19 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart'
     show splitStep;
+import 'package:flutter_stratum_ui/src/components/common/layout/split_step_buttons.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
-
-// contrast and labels, contrast in every theme: n/a, the divider draws no
-// text and no line of its own; its one non-text look, the focus ring, has its
-// token pair measured in the theme yaml test.
-// reduced motion: n/a, the divider runs no size or position animation; a drag
-// follows the pointer and a key step jumps. Only the ring's fade animates.
-// text scale: n/a, the divider carries no text; each pane's content wraps or
-// scrolls inside its pane.
 
 /// A 1000 x 400 test view, so a 300 px list pane is 30% of the split;
 /// reset after the test.
@@ -38,8 +31,9 @@ SplitPane _detail({FocusNode? node}) =>
     SplitPane(flex: 1, min: 300, child: _pane('Detail', node));
 
 /// A list and detail split under the app's default Tab and activation
-/// keys, in a focused scope so the first Tab press reaches the keys, and
-/// under a [StratumWidgetSettings] over [settings] when it is set.
+/// keys, in a focused scope so the first Tab press reaches the keys, under
+/// a [StratumWidgetSettings] over [settings] when it is set, and under a
+/// tap handler that runs [onOuterTap] when it is set.
 Widget _split({
   List<SplitPane?>? panes,
   bool resizable = true,
@@ -48,7 +42,7 @@ Widget _split({
   double dividerThickness = 0,
   double? dividerPaintedThickness,
   String? label,
-  SplitDividerBuilder? dividerBuilder,
+  SplitDividerBuilder? dividerBuilder = _noDivider,
   SplitLayoutController? controller,
   TextDirection direction = TextDirection.ltr,
   Axis axis = Axis.horizontal,
@@ -58,6 +52,7 @@ Widget _split({
   SplitLayoutStyle? customStyle,
   WidgetSettingKey? setting,
   StratumWidgetSettingsController? settings,
+  VoidCallback? onOuterTap,
 }) {
   final split = SplitLayout(
     axis: axis,
@@ -72,6 +67,9 @@ Widget _split({
     setting: setting,
     panes: panes ?? [_list(), if (detail) _detail() else null],
   );
+  final settled = settings == null
+      ? split
+      : StratumWidgetSettings(controller: settings, child: split);
   return (highContrast ? _highContrastHost : themedHost)(
     StratumComponentDefaults(
       styles: const {},
@@ -80,11 +78,24 @@ Widget _split({
         shortcuts: WidgetsApp.defaultShortcuts,
         child: Actions(
           actions: WidgetsApp.defaultActions,
-          child: FocusScope(
-            autofocus: true,
-            child: settings == null
-                ? split
-                : StratumWidgetSettings(controller: settings, child: split),
+          // The surface and the opaque page behind the split, as an app's
+          // root provides, which route a tap to the tap regions.
+          child: TapRegionSurface(
+            child: ColoredBox(
+              color: const Color(0x00000000),
+              child: FocusScope(
+                autofocus: true,
+                // Opaque, as an app's tap-to-dismiss handler is, so it takes
+                // part in every press over the split.
+                child: onOuterTap == null
+                    ? settled
+                    : GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onOuterTap,
+                        child: settled,
+                      ),
+              ),
+            ),
           ),
         ),
       ),
@@ -118,6 +129,39 @@ Finder get _divider => find.bySemanticsLabel('Resize panes');
 Finder get _hitArea =>
     find.ancestor(of: _divider, matching: find.byType(Positioned)).first;
 
+/// The glyph of the step button drawn with [icon], found only while the
+/// buttons show.
+Finder _step(IconData icon) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is SplitStepButtons && widget.shown,
+  ),
+  matching: find.byIcon(icon),
+);
+
+/// The step button drawn with [icon].
+Finder _stepButton(IconData icon) => find
+    .ancestor(of: _step(icon), matching: find.byType(ContainerLayout))
+    .first;
+
+/// The opacity the step buttons of the [index]th divider have reached.
+double _stepsOpacity(WidgetTester tester, [int index = 0]) => tester
+    .widget<FadeTransition>(
+      find
+          .descendant(
+            of: find.byType(SplitStepButtons).at(index),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    )
+    .opacity
+    .value;
+
+/// Taps the divider's center and lets the frame build.
+Future<void> _tapSeam(WidgetTester tester) async {
+  await tester.tapAt(tester.getCenter(_divider));
+  await tester.pump();
+}
+
 /// The color the divider's focus ring paints, alpha 0 while hidden.
 Color _ring(WidgetTester tester) {
   Color? color;
@@ -147,6 +191,11 @@ bool _paintsNothingVisible(WidgetTester tester, Finder finder) {
   );
   return !visible;
 }
+
+/// A divider that paints nothing: what [_split] passes unless a test asks for
+/// the split's own default divider with an explicit null.
+Widget _noDivider(BuildContext context, SplitDividerState state) =>
+    const SizedBox.shrink();
 
 /// A painted 1 px line, keyed [_lineKey], that records each state it gets.
 SplitDividerBuilder _line(List<SplitDividerState> states) => (context, state) {
@@ -777,7 +826,7 @@ void main() {
   });
 
   group('SplitLayout divider look', () {
-    testWidgets('with no dividerBuilder nothing paints, yet '
+    testWidgets('with an empty dividerBuilder nothing paints, yet '
         'the hit area and focus ring work', (tester) async {
       _view(tester);
       await tester.pumpWidget(_split());
@@ -786,6 +835,84 @@ void main() {
       await _tab(tester);
       await tester.pumpAndSettle();
       expect(_ring(tester).a, greaterThan(0));
+    });
+
+    testWidgets('with no dividerBuilder a horizontal split paints the side '
+        'divider on each seam with the page side pane handle, and a ring '
+        'as wide as it', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _split(
+          dividerBuilder: null,
+          panes: [
+            _list(),
+            const SplitPane(size: 200, min: 100, child: Text('Middle')),
+            _detail(),
+          ],
+        ),
+      );
+      final dividers = tester.widgetList<StratumSideDivider>(
+        find.byType(StratumSideDivider),
+      );
+      expect(dividers, hasLength(2));
+      expect(
+        dividers.map((divider) => divider.handle),
+        everyElement(StratumSideDividerHandle.divider),
+      );
+      expect(_listWidth(tester), 300);
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      final ring = find.descendant(
+        of: _divider.first,
+        matching: find.byType(StratumFocusBorder),
+      );
+      expect(tester.getSize(ring).width, StratumSideDivider.thickness);
+    });
+
+    testWidgets('with no dividerBuilder the side divider follows the hover, '
+        'the drag, and the focus of its seam', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(dividerBuilder: null));
+      SplitDividerState look() => tester
+          .widget<StratumSideDivider>(find.byType(StratumSideDivider))
+          .state;
+      expect(look(), const SplitDividerState());
+
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(look().focused, isTrue);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(_divider));
+      await tester.pump();
+      expect(look().hovered, isTrue);
+
+      await mouse.down(tester.getCenter(_divider));
+      await mouse.moveBy(const Offset(30, 0));
+      await tester.pump();
+      expect(look().dragging, isTrue);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(look().dragging, isFalse);
+    });
+
+    testWidgets('with no dividerBuilder a vertical split paints no side '
+        'divider, and an empty or explicit builder replaces the default', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _split(axis: Axis.vertical, dividerBuilder: null),
+      );
+      expect(find.byType(StratumSideDivider), findsNothing);
+
+      await tester.pumpWidget(_split());
+      expect(find.byType(StratumSideDivider), findsNothing);
+
+      await tester.pumpWidget(_split(dividerBuilder: _line([])));
+      expect(find.byType(StratumSideDivider), findsNothing);
+      expect(find.byKey(_lineKey), findsOneWidget);
     });
 
     testWidgets(
@@ -1237,10 +1364,12 @@ void main() {
       );
       expect(_listWidth(tester), closeTo(200, 1));
       expect(tester.getSize(find.text('Extra')).width, closeTo(250, 1));
-      await tester.dragFrom(
-        tester.getCenter(_divider.first),
-        const Offset(10, 0),
-      );
+      // A mouse, whose 10 px is past its drag slop, unlike a touch's.
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.down(tester.getCenter(_divider.first));
+      await mouse.moveBy(const Offset(10, 0));
+      await mouse.up();
       await tester.pumpAndSettle();
       expect(notifies.single, 1);
       expect(
@@ -1455,7 +1584,7 @@ void main() {
       },
     );
 
-    testWidgets('pointer and drag: the drag action completes by key alone', (
+    testWidgets('keyboard and focus: the drag action completes by key alone', (
       tester,
     ) async {
       _view(tester);
@@ -1585,7 +1714,7 @@ void main() {
       required VoidCallback onTap,
       required ScrollController scroll,
       bool resizable = true,
-      SplitDividerBuilder? dividerBuilder,
+      SplitDividerBuilder? dividerBuilder = _noDivider,
     }) => _split(
       resizable: resizable,
       dividerBuilder: dividerBuilder,
@@ -1679,6 +1808,1499 @@ void main() {
       await tester.tapAt(const Offset(290, 200));
       await tester.pumpAndSettle();
       expect(taps, 1);
+    });
+
+    testWidgets('a tap on a pane button inside the hit band reaches the '
+        'button and shows the step buttons', (tester) async {
+      _view(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      var taps = 0;
+      await tester.pumpWidget(band(onTap: () => taps++, scroll: scroll));
+      await tester.tapAt(const Offset(290, 200));
+      await tester.pump();
+      expect(taps, 1);
+      expect(paneWidth(tester), 300);
+      expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+    });
+
+    testWidgets('a press on a pane button inside the hit band shows no '
+        'dragging look on the divider', (tester) async {
+      _view(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final states = <SplitDividerState>[];
+      var taps = 0;
+      await tester.pumpWidget(
+        band(
+          onTap: () => taps++,
+          scroll: scroll,
+          dividerBuilder: _line(states),
+        ),
+      );
+      final press = await tester.startGesture(const Offset(290, 200));
+      await tester.pump();
+      await press.up();
+      await tester.pump();
+      expect(taps, 1);
+      expect(states.where((state) => state.dragging), isEmpty);
+    });
+
+    testWidgets('a vertical drag inside the hit band shows no step '
+        'button', (tester) async {
+      _view(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(band(onTap: () {}, scroll: scroll));
+      await tester.dragFrom(const Offset(285, 300), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, greaterThan(0));
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('a touch that travels across the axis past the platform '
+        'touch slop shows no step button', (tester) async {
+      _view(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            gestureSettings: DeviceGestureSettings(touchSlop: 8),
+          ),
+          child: band(onTap: () {}, scroll: scroll),
+        ),
+      );
+      final touch = await tester.createGesture();
+      await touch.down(const Offset(285, 300));
+      await touch.moveBy(const Offset(0, -12));
+      await touch.up();
+      await tester.pumpAndSettle();
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+  });
+
+  group('SplitLayout step buttons', () {
+    testWidgets('pointer and drag: a tap on the divider shows two step '
+        'buttons on the seam at once', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      await _tapSeam(tester);
+      final left = tester.getCenter(_step(StratumIcons.caretLeft));
+      final right = tester.getCenter(_step(StratumIcons.caretRight));
+      expect(left.dx, lessThan(300));
+      expect(right.dx, greaterThan(300));
+      expect(left.dy, 200);
+      expect(right.dy, 200);
+      await tester.pumpAndSettle();
+      final fade = tester.widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byWidgetPredicate(
+                (widget) => widget is SplitStepButtons && widget.shown,
+              ),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, 1);
+    });
+
+    testWidgets('pointer and drag: a primary mouse click on the divider shows '
+        'the step buttons, and a double click resets', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      final seam = tester.getCenter(_divider) + const Offset(0, 120);
+      await mouse.down(seam);
+      await mouse.up();
+      await tester.pump();
+      expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      await tester.pump(kDoubleTapTimeout);
+      await _press(tester, LogicalKeyboardKey.end);
+      expect(_listWidth(tester), closeTo(500, 1));
+      final widened = tester.getCenter(_divider) + const Offset(0, 120);
+      await mouse.down(widened);
+      await mouse.up();
+      await tester.pump(kDoubleTapMinTime);
+      await mouse.down(widened);
+      await mouse.up();
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(300, 1));
+    });
+
+    testWidgets('a tap on a vertical divider shows up and down step '
+        'buttons', (tester) async {
+      _view(tester, const Size(400, 1000));
+      await tester.pumpWidget(_split(axis: Axis.vertical));
+      await _tapSeam(tester);
+      final seam = tester.getCenter(_divider);
+      final up = tester.getCenter(_step(StratumIcons.caretUp));
+      final down = tester.getCenter(_step(StratumIcons.caretDown));
+      expect(up.dy, lessThan(seam.dy));
+      expect(down.dy, greaterThan(seam.dy));
+      expect(up.dx, 200);
+      expect(down.dx, 200);
+    });
+
+    testWidgets('under right-to-left text the step buttons still point by '
+        'screen direction', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(direction: TextDirection.rtl));
+      await _tapSeam(tester);
+      final seam = tester.getCenter(_divider).dx;
+      expect(
+        tester.getCenter(_step(StratumIcons.caretLeft)).dx,
+        lessThan(seam),
+      );
+      expect(
+        tester.getCenter(_step(StratumIcons.caretRight)).dx,
+        greaterThan(seam),
+      );
+    });
+
+    testWidgets('keyboard and focus: the step buttons add no Tab stop', (
+      tester,
+    ) async {
+      _view(tester);
+      final list = FocusNode();
+      final detail = FocusNode();
+      addTearDown(list.dispose);
+      addTearDown(detail.dispose);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            _list(node: list),
+            _detail(node: detail),
+          ],
+        ),
+      );
+      await _tapSeam(tester);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
+      await _tab(tester);
+      expect(detail.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('screen reader: the step buttons add no node and the '
+        'divider stays one slider', (tester) async {
+      final handle = tester.ensureSemantics();
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(find.semantics.byFlag(SemanticsFlag.isSlider), findsOneWidget);
+      expect(find.semantics.byFlag(SemanticsFlag.isButton), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('target size: each step button meets the platform size', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
+      for (final icon in [StratumIcons.caretLeft, StratumIcons.caretRight]) {
+        final size = tester.getSize(_stepButton(icon));
+        expect(size.width, greaterThanOrEqualTo(minimum.width));
+        expect(size.height, greaterThanOrEqualTo(minimum.height));
+      }
+    }, variant: TargetPlatformVariant.all());
+
+    testWidgets('reduced motion: the step buttons fade in with no move or '
+        'resize', (tester) async {
+      _view(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(
+            reduceMotion: true,
+            disableAnimations: true,
+          );
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(_split(theme: defaultThemeSet.light));
+      await _tapSeam(tester);
+      final left = tester.getRect(_stepButton(StratumIcons.caretLeft));
+      final right = tester.getRect(_stepButton(StratumIcons.caretRight));
+      await tester.pump(const Duration(milliseconds: 1));
+      final fade = tester.widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byType(SplitStepButtons),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, lessThan(1));
+      await tester.pumpAndSettle();
+      expect(fade.opacity.value, 1);
+      expect(tester.getRect(_stepButton(StratumIcons.caretLeft)), left);
+      expect(tester.getRect(_stepButton(StratumIcons.caretRight)), right);
+    });
+
+    testWidgets('theme look: the step button fill follows the theme', (
+      tester,
+    ) async {
+      Future<Color?> fill(StratumThemeData theme) async {
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ObjectKey(theme),
+            child: _split(theme: theme),
+          ),
+        );
+        await _tapSeam(tester);
+        return tester
+            .widget<ContainerLayout>(_stepButton(StratumIcons.caretLeft))
+            .style!
+            .backgroundColor;
+      }
+
+      _view(tester);
+      final light = await fill(defaultThemeSet.light);
+      final dark = await fill(defaultThemeSet.dark!);
+      expect(light, isNotNull);
+      expect(dark, isNot(light));
+    });
+
+    testWidgets('a drag along the axis on the divider shows no step '
+        'button', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await tester.dragFrom(tester.getCenter(_divider), const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(340, 1));
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('a mouse drag of 10 px along the axis resizes and shows no '
+        'step button', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.down(tester.getCenter(_divider));
+      await mouse.moveBy(const Offset(10, 0));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(310, 1));
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('a secondary-button click on the divider shows no step '
+        'button', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      final mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.down(tester.getCenter(_divider));
+      await mouse.up();
+      await tester.pump();
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('a tap on a focusable pane control inside the hit band keeps '
+        'its focus and shows no step button', (tester) async {
+      _view(tester);
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            SplitPane(
+              size: 300,
+              min: 200,
+              max: 500,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Focus(
+                  focusNode: node,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: node.requestFocus,
+                    child: const SizedBox(width: 20, height: 20),
+                  ),
+                ),
+              ),
+            ),
+            _detail(),
+          ],
+        ),
+      );
+      await tester.tapAt(const Offset(290, 200));
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+    });
+
+    testWidgets('a long press on a pane control inside the hit band that '
+        'takes focus as it lifts shows no step button', (tester) async {
+      _view(tester);
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            SplitPane(
+              size: 300,
+              min: 200,
+              max: 500,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Focus(
+                  focusNode: node,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPressUp: node.requestFocus,
+                    child: const SizedBox(width: 20, height: 20),
+                  ),
+                ),
+              ),
+            ),
+            _detail(),
+          ],
+        ),
+      );
+      final press = await tester.startGesture(const Offset(290, 200));
+      await tester.pump(const Duration(milliseconds: 700));
+      await press.up();
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('a tap on a pane button that takes no focus inside the hit '
+        'band keeps a focused field focused and shows the step buttons', (
+      tester,
+    ) async {
+      _view(tester);
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      var taps = 0;
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            SplitPane(
+              size: 300,
+              min: 200,
+              max: 500,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => taps++,
+                  child: const SizedBox(width: 20, height: 20),
+                ),
+              ),
+            ),
+            _detail(node: field),
+          ],
+        ),
+      );
+      field.requestFocus();
+      await tester.pump();
+      await tester.tapAt(const Offset(290, 200));
+      await tester.pump();
+      expect(taps, 1);
+      expect(field.hasPrimaryFocus, isTrue);
+      expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+    });
+
+    testWidgets('a second tap on a focused field inside the hit band keeps '
+        'it focused', (tester) async {
+      _view(tester);
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            SplitPane(
+              size: 300,
+              min: 200,
+              max: 500,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Focus(
+                  focusNode: field,
+                  // As a text field does, it asks for focus only without it.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (!field.hasFocus) field.requestFocus();
+                    },
+                    child: const SizedBox(width: 20, height: 20),
+                  ),
+                ),
+              ),
+            ),
+            _detail(),
+          ],
+        ),
+      );
+      await tester.tapAt(const Offset(290, 200));
+      await tester.pump(kDoubleTapMinTime);
+      expect(field.hasPrimaryFocus, isTrue);
+      await tester.tapAt(const Offset(290, 200));
+      await tester.pump();
+      expect(field.hasPrimaryFocus, isTrue);
+    });
+
+    group('under a tap handler around the split', () {
+      testWidgets('a seam tap shows the step buttons, focuses the divider, '
+          'and takes the tap from the handler', (tester) async {
+        _view(tester);
+        final detail = FocusNode();
+        addTearDown(detail.dispose);
+        var outerTaps = 0;
+        await tester.pumpWidget(
+          _split(
+            panes: [
+              _list(),
+              _detail(node: detail),
+            ],
+            onOuterTap: () {
+              outerTaps++;
+              FocusManager.instance.primaryFocus?.unfocus();
+            },
+          ),
+        );
+        detail.requestFocus();
+        await tester.pump();
+        await _tapSeam(tester);
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(StratumIcons.caretRight), findsOneWidget);
+        expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
+        expect(outerTaps, 0);
+      });
+
+      testWidgets('a seam double tap returns the panes to their own sizes', (
+        tester,
+      ) async {
+        _view(tester);
+        await tester.pumpWidget(_split(onOuterTap: () {}));
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        expect(_listWidth(tester), closeTo(500, 1));
+        final at = tester.getCenter(_divider) + const Offset(0, 120);
+        await tester.tapAt(at);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(300, 1));
+      });
+    });
+
+    group('taps on pane controls inside the hit band', () {
+      /// [child], a Tab stop of its own when [node] is set.
+      Widget control(FocusNode? node, Widget child) =>
+          node == null ? child : Focus(focusNode: node, child: child);
+
+      /// A list pane with a 20 px button at its end edge, at each of [tops],
+      /// that counts its taps in [taps] and takes focus on one when [node]
+      /// is set, under a tap handler that runs [onOuterTap] when it is set.
+      Widget controls({
+        required List<double> tops,
+        required List<int> taps,
+        FocusNode? node,
+        VoidCallback? onOuterTap,
+      }) => _split(
+        onOuterTap: onOuterTap,
+        panes: [
+          SplitPane(
+            size: 300,
+            min: 200,
+            max: 500,
+            child: Stack(
+              children: [
+                const Positioned.fill(child: Text('List')),
+                for (final top in tops)
+                  PositionedDirectional(
+                    end: 0,
+                    top: top,
+                    child: control(
+                      node,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          taps[0]++;
+                          node?.requestFocus();
+                        },
+                        child: const SizedBox(width: 20, height: 20),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _detail(),
+        ],
+      );
+
+      /// Drags the divider out to the list pane's largest, 500 px, so a reset
+      /// shows.
+      Future<void> widen(WidgetTester tester) async {
+        await tester.dragFrom(const Offset(300, 350), const Offset(200, 0));
+        await tester.pumpAndSettle();
+        expect(_listWidth(tester), closeTo(500, 1));
+      }
+
+      testWidgets('a double click on a text-field-like control resets '
+          'nothing and reaches the control twice', (tester) async {
+        _view(tester);
+        final taps = [0];
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(controls(tops: [190], taps: taps, node: node));
+        await widen(tester);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump();
+        expect(taps.single, 2);
+        expect(_listWidth(tester), closeTo(500, 1));
+      });
+
+      testWidgets('under a tap handler around the split a double click on a '
+          'control resets nothing and reaches the control twice', (
+        tester,
+      ) async {
+        _view(tester);
+        final taps = [0];
+        var outerTaps = 0;
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(
+          controls(
+            tops: [190],
+            taps: taps,
+            node: node,
+            onOuterTap: () => outerTaps++,
+          ),
+        );
+        await widen(tester);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump();
+        expect(taps.single, 2);
+        expect(outerTaps, 0);
+        expect(_listWidth(tester), closeTo(500, 1));
+      });
+
+      testWidgets('two taps on two controls 60 px apart reset nothing', (
+        tester,
+      ) async {
+        _view(tester);
+        final taps = [0];
+        await tester.pumpWidget(controls(tops: [90, 150], taps: taps));
+        await widen(tester);
+        await tester.tapAt(const Offset(490, 100));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(const Offset(490, 160));
+        await tester.pump();
+        expect(taps.single, 2);
+        expect(_listWidth(tester), closeTo(500, 1));
+      });
+
+      testWidgets('a second tap on a control that the step buttons now cover '
+          'steps and does not reset', (tester) async {
+        _view(tester);
+        final taps = [0];
+        await tester.pumpWidget(controls(tops: [190], taps: taps));
+        await widen(tester);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump(kDoubleTapMinTime);
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        await tester.tapAt(const Offset(490, 200));
+        await tester.pump();
+        expect(taps.single, 1);
+        expect(_listWidth(tester), closeTo(484, 1));
+      });
+
+      testWidgets('a tap on the seam after a tap on a control is a first '
+          'tap, not the second of a double tap', (tester) async {
+        _view(tester);
+        final taps = [0];
+        await tester.pumpWidget(controls(tops: [90], taps: taps));
+        await widen(tester);
+        await tester.tapAt(const Offset(500, 300));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(const Offset(490, 100));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(const Offset(500, 300));
+        await tester.pump();
+        expect(taps.single, 1);
+        expect(_listWidth(tester), closeTo(500, 1));
+      });
+    });
+
+    testWidgets(
+      'pointer and drag: a tap on a step button moves the divider one '
+      'arrow-key step and notifies once',
+      (tester) async {
+        _view(tester);
+        final notifies = [0];
+        await tester.pumpWidget(_split(controller: _counted(notifies)));
+        await _tapSeam(tester);
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(316, 1));
+        expect(notifies.single, 1);
+        await tester.tap(_stepButton(StratumIcons.caretLeft));
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(300, 1));
+        expect(notifies.single, 2);
+      },
+    );
+
+    testWidgets('pointer and drag: a tap on a vertical step button moves the '
+        'divider one step along the axis', (tester) async {
+      _view(tester, const Size(400, 1000));
+      await tester.pumpWidget(_split(axis: Axis.vertical));
+      await _tapSeam(tester);
+      await tester.pump(kDoubleTapTimeout);
+      final seam = tester.getCenter(_divider).dy;
+      await tester.tap(_stepButton(StratumIcons.caretDown));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dy, closeTo(seam + 16, 1));
+      await tester.tap(_stepButton(StratumIcons.caretUp));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dy, closeTo(seam, 1));
+    });
+
+    testWidgets('pointer and drag: under right-to-left text a vertical split '
+        'still steps by screen direction', (tester) async {
+      _view(tester, const Size(400, 1000));
+      await tester.pumpWidget(
+        _split(axis: Axis.vertical, direction: TextDirection.rtl),
+      );
+      await _tapSeam(tester);
+      await tester.pump(kDoubleTapTimeout);
+      final seam = tester.getCenter(_divider).dy;
+      await tester.tap(_stepButton(StratumIcons.caretDown));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dy, closeTo(seam + 16, 1));
+      await tester.tap(_stepButton(StratumIcons.caretUp));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dy, closeTo(seam, 1));
+    });
+
+    testWidgets('under right-to-left text the right step button moves the '
+        'divider right on screen', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(direction: TextDirection.rtl));
+      await _tapSeam(tester);
+      await tester.pump(kDoubleTapTimeout);
+      final seam = tester.getCenter(_divider).dx;
+      await tester.tap(_stepButton(StratumIcons.caretRight));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dx, closeTo(seam + 16, 1));
+      await tester.tap(_stepButton(StratumIcons.caretLeft));
+      await tester.pump();
+      expect(tester.getCenter(_divider).dx, closeTo(seam, 1));
+    });
+
+    testWidgets("pointer and drag: at the start pane's largest width the step "
+        'button toward it is disabled and takes no tap', (tester) async {
+      _view(tester);
+      final notifies = [0];
+      await tester.pumpWidget(_split(controller: _counted(notifies)));
+      await _tab(tester);
+      await _press(tester, LogicalKeyboardKey.end);
+      final before = notifies.single;
+      expect(_listWidth(tester), closeTo(500, 1));
+      await _tapSeam(tester);
+      await tester.pump(kDoubleTapTimeout);
+      ContainerLayout button(IconData icon) =>
+          tester.widget<ContainerLayout>(_stepButton(icon));
+      expect(button(StratumIcons.caretRight).interaction!.disabled, isTrue);
+      expect(button(StratumIcons.caretLeft).interaction!.disabled, isFalse);
+      await tester.tap(_stepButton(StratumIcons.caretRight));
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(500, 1));
+      expect(notifies.single, before);
+    });
+
+    for (final (name, direction, axis, toward, away) in [
+      (
+        'right-to-left',
+        TextDirection.rtl,
+        Axis.horizontal,
+        StratumIcons.caretLeft,
+        StratumIcons.caretRight,
+      ),
+      (
+        'vertical',
+        TextDirection.ltr,
+        Axis.vertical,
+        StratumIcons.caretDown,
+        StratumIcons.caretUp,
+      ),
+    ]) {
+      testWidgets('pointer and drag: at the start pane limit the step button '
+          'toward it is disabled, $name', (tester) async {
+        _view(
+          tester,
+          axis == Axis.vertical ? const Size(400, 1000) : const Size(1000, 400),
+        );
+        await tester.pumpWidget(_split(direction: direction, axis: axis));
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        await _tapSeam(tester);
+        ContainerLayout button(IconData icon) =>
+            tester.widget<ContainerLayout>(_stepButton(icon));
+        expect(button(toward).interaction!.disabled, isTrue);
+        expect(button(away).interaction!.disabled, isFalse);
+      });
+    }
+
+    testWidgets('a seam closer than half the buttons to the split edge keeps '
+        'both step buttons inside the split and tappable', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            SplitPane(size: 20, child: _pane('List')),
+            _detail(),
+          ],
+        ),
+      );
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(kDoubleTapTimeout);
+      final narrower = tester.getRect(_stepButton(StratumIcons.caretLeft));
+      expect(narrower.left, greaterThanOrEqualTo(0));
+      await tester.tapAt(narrower.center);
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(4, 1));
+    });
+
+    testWidgets('the shown step buttons fade out, not vanish in one frame, '
+        'when resizing turns off', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_split(resizable: false));
+      expect(find.byType(SplitStepButtons), findsOneWidget);
+      final fade = tester.widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byType(SplitStepButtons),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, 1);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(fade.opacity.value, inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(fade.opacity.value, 0);
+    });
+
+    testWidgets('color-only meaning: a disabled step button shows the tap '
+        "surface's disabled look under high contrast", (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(highContrast: true));
+      await _tab(tester);
+      await _press(tester, LogicalKeyboardKey.end);
+      await _tapSeam(tester);
+      final colors = <IconData, List<Color>>{};
+      for (final icon in [StratumIcons.caretLeft, StratumIcons.caretRight]) {
+        final painted = <Color>[];
+        expect(
+          tester.renderObject(_stepButton(icon)),
+          paints..everything((method, arguments) {
+            painted.addAll(arguments.whereType<Paint>().map((p) => p.color));
+            return true;
+          }),
+        );
+        colors[icon] = painted;
+      }
+      expect(
+        colors[StratumIcons.caretRight],
+        isNot(colors[StratumIcons.caretLeft]),
+      );
+    });
+
+    testWidgets('color-only meaning: a mouse over a disabled step button '
+        'shows the forbidden cursor, and over an enabled one does not', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tab(tester);
+      await _press(tester, LogicalKeyboardKey.end);
+      await _tapSeam(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(
+        location: tester.getCenter(_stepButton(StratumIcons.caretRight)),
+      );
+      await tester.pump();
+      // A test mouse is device 1.
+      MouseCursor? cursor() =>
+          tester.binding.mouseTracker.debugDeviceActiveCursor(1);
+      expect(cursor(), SystemMouseCursors.forbidden);
+      await mouse.moveTo(tester.getCenter(_stepButton(StratumIcons.caretLeft)));
+      await tester.pump();
+      expect(cursor(), isNot(SystemMouseCursors.forbidden));
+    });
+
+    testWidgets('with resizing off a tap or a double tap on the seam shows '
+        'no step button', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(resizable: false));
+      const seam = Offset(300, 200);
+      await tester.tapAt(seam);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(seam);
+      await tester.pump();
+      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(StratumIcons.caretRight), findsNothing);
+    });
+
+    testWidgets('the step buttons hide when the divider loses focus', (
+      tester,
+    ) async {
+      _view(tester);
+      final list = FocusNode();
+      final detail = FocusNode();
+      addTearDown(list.dispose);
+      addTearDown(detail.dispose);
+      await tester.pumpWidget(
+        _split(
+          panes: [
+            _list(node: list),
+            _detail(node: detail),
+          ],
+        ),
+      );
+      await _tapSeam(tester);
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 1);
+      await _tab(tester);
+      await tester.pumpAndSettle();
+      expect(detail.hasPrimaryFocus, isTrue);
+      expect(_stepsOpacity(tester), 0);
+      await tester.tapAt(
+        tester.getCenter(find.byType(SplitStepButtons)) + const Offset(-24, 0),
+      );
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(300, 1));
+    });
+
+    testWidgets('a tap outside the divider and its buttons hides them', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 1);
+      await tester.tapAt(const Offset(700, 200));
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 0);
+    });
+
+    testWidgets('a tap on a step button keeps the step buttons shown', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(_stepButton(StratumIcons.caretRight));
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 1);
+    });
+
+    testWidgets('a drag on the divider hides the step buttons', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await tester.pumpAndSettle();
+      await tester.dragFrom(
+        tester.getCenter(_divider) + const Offset(0, 120),
+        const Offset(30, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(330, 1));
+      expect(_stepsOpacity(tester), 0);
+    });
+
+    testWidgets('turning resizing off hides the step buttons', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_split(resizable: false));
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 0);
+      await tester.pumpWidget(_split());
+      await tester.pumpAndSettle();
+      expect(_stepsOpacity(tester), 0);
+    });
+
+    testWidgets('the arrow keys move the divider while the step buttons '
+        'show', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      await _tapSeam(tester);
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(_listWidth(tester), closeTo(316, 1));
+      expect(_stepsOpacity(tester), 1);
+    });
+
+    group('a double tap', () {
+      /// Taps [at] twice, the second tap [gap] after the first.
+      Future<void> doubleTap(
+        WidgetTester tester,
+        Offset at, {
+        Duration gap = kDoubleTapMinTime,
+      }) async {
+        await tester.tapAt(at);
+        await tester.pump(gap);
+        await tester.tapAt(at);
+        await tester.pump();
+      }
+
+      testWidgets('pointer and drag: a double tap on the divider returns the '
+          'panes to their own sizes and notifies once', (tester) async {
+        _view(tester);
+        final notifies = [0];
+        final controller = _counted(notifies);
+        await tester.pumpWidget(_split(controller: controller));
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        expect(_listWidth(tester), closeTo(500, 1));
+        expect(notifies.single, 1);
+        await doubleTap(
+          tester,
+          tester.getCenter(_divider) + const Offset(0, 120),
+        );
+        expect(_listWidth(tester), closeTo(300, 1));
+        expect(notifies.single, 2);
+        expect(controller.fractions![0], isNull);
+        expect(controller.fractions![1], isNotNull);
+      });
+
+      testWidgets("a double tap at the seam's middle resets with no step", (
+        tester,
+      ) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(_split(controller: controller));
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_listWidth(tester), closeTo(316, 1));
+        final seam = tester.getCenter(_divider);
+        await tester.tapAt(seam);
+        await tester.pump(kDoubleTapMinTime);
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(StratumIcons.caretRight), findsOneWidget);
+        await tester.tapAt(seam);
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(300, 1));
+        expect(controller.fractions![0], isNull);
+      });
+
+      testWidgets('a mouse double click on a step button whose up lands a few '
+          'pixels from its down resets with no step', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await _tapSeam(tester);
+        await tester.pump(kDoubleTapMinTime);
+        final mouse = await tester.startGesture(
+          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(8, 0));
+        await mouse.up();
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(300, 1));
+      });
+
+      testWidgets('a touch released past the platform touch slop from its down '
+          'on a step button neither resets nor steps', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              gestureSettings: DeviceGestureSettings(touchSlop: 8),
+            ),
+            child: _split(),
+          ),
+        );
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await _tapSeam(tester);
+        await tester.pump(kDoubleTapMinTime);
+        final touch = await tester.startGesture(
+          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+        );
+        await touch.moveBy(const Offset(12, 0));
+        await touch.up();
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(316, 1));
+      });
+
+      testWidgets('turning resizing off between a step button press that '
+          'closes a double tap and its lift resets nothing', (tester) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(_split(controller: controller));
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await _tapSeam(tester);
+        await tester.pump(kDoubleTapMinTime);
+        final press = await tester.startGesture(
+          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+        );
+        await tester.pumpWidget(
+          _split(controller: controller, resizable: false),
+        );
+        await press.up();
+        await tester.pumpAndSettle();
+        expect(_listWidth(tester), closeTo(316, 1));
+        expect(controller.fractions![0], isNotNull);
+        // The disabled button's tap surface waits out an unsettled press.
+        await tester.pump(kDoubleTapTimeout);
+      });
+
+      testWidgets('a double tap closed on a step button resets and leaves '
+          'the next button tap to step', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        await doubleTap(tester, tester.getCenter(_divider));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(316, 1));
+      });
+
+      testWidgets('a double tap at the default size notifies nothing', (
+        tester,
+      ) async {
+        _view(tester);
+        final notifies = [0];
+        await tester.pumpWidget(_split(controller: _counted(notifies)));
+        await doubleTap(
+          tester,
+          tester.getCenter(_divider) + const Offset(0, 120),
+        );
+        expect(_listWidth(tester), closeTo(300, 1));
+        expect(notifies.single, 0);
+      });
+
+      testWidgets('two taps further apart than the double-tap timeout show '
+          'the buttons and reset nothing', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        await doubleTap(
+          tester,
+          tester.getCenter(_divider) + const Offset(0, 120),
+          gap: kDoubleTapTimeout + const Duration(milliseconds: 50),
+        );
+        expect(_listWidth(tester), closeTo(500, 1));
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      });
+
+      testWidgets(
+        'a second press that comes down inside the double-tap timeout '
+        'and lifts after it still resets',
+        (tester) async {
+          _view(tester);
+          await tester.pumpWidget(_split());
+          await _tab(tester);
+          await _press(tester, LogicalKeyboardKey.end);
+          final at = tester.getCenter(_divider) + const Offset(0, 120);
+          await tester.tapAt(at);
+          await tester.pump(
+            kDoubleTapTimeout - const Duration(milliseconds: 50),
+          );
+          final press = await tester.startGesture(at);
+          await tester.pump(const Duration(milliseconds: 80));
+          await press.up();
+          await tester.pump();
+          expect(_listWidth(tester), closeTo(300, 1));
+        },
+      );
+
+      testWidgets(
+        'a second press under the double-tap minimum time is a bounce '
+        'that resets nothing',
+        (tester) async {
+          _view(tester);
+          await tester.pumpWidget(_split());
+          await _tab(tester);
+          await _press(tester, LogicalKeyboardKey.end);
+          await doubleTap(
+            tester,
+            tester.getCenter(_divider) + const Offset(0, 120),
+            gap: const Duration(milliseconds: 10),
+          );
+          expect(_listWidth(tester), closeTo(500, 1));
+          expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        },
+      );
+
+      testWidgets('a seam tap that the pane set or resizing ends is forgotten, '
+          'so a tap soon after is a first tap', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        final at = tester.getCenter(_divider) + const Offset(0, 120);
+        await tester.tapAt(at);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.pumpWidget(_split(resizable: false));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.pumpWidget(_split());
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(500, 1));
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      });
+
+      testWidgets('a click on a step button soon after a click on the seam '
+          'resets, as the second tap of a double tap', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_listWidth(tester), closeTo(316, 1));
+        await _tapSeam(tester);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(300, 1));
+      });
+
+      testWidgets('a third tap at the seam steps once the second reset', (
+        tester,
+      ) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        await doubleTap(tester, tester.getCenter(_divider));
+        expect(_listWidth(tester), closeTo(300, 1));
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(tester.getCenter(_divider));
+        await tester.pump();
+        expect(_listWidth(tester), closeTo(316, 1));
+      });
+
+      testWidgets('with the end pane primary a double tap returns the end '
+          'pane to its own size', (tester) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(
+          _split(endPrimary: true, controller: controller),
+        );
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.end);
+        expect(_listWidth(tester), closeTo(200, 1));
+        await doubleTap(
+          tester,
+          tester.getCenter(_divider) + const Offset(0, 120),
+        );
+        expect(_listWidth(tester), closeTo(300, 1));
+        expect(controller.fractions![0], isNotNull);
+        expect(controller.fractions![1], isNull);
+      });
+    });
+
+    group('with three panes', () {
+      Widget three({bool first = true}) => _split(
+        panes: [
+          if (first)
+            SplitPane(size: 250, min: 100, child: _pane('A'))
+          else
+            null,
+          SplitPane(size: 250, min: 100, child: _pane('B')),
+          SplitPane(flex: 1, min: 100, child: _pane('C')),
+        ],
+      );
+
+      testWidgets('shown step buttons hide when a pane is removed and the '
+          'dividers renumber', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(three());
+        await tester.tapAt(tester.getCenter(_divider.first));
+        await tester.pump();
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        await tester.pumpWidget(three(first: false));
+        await tester.pumpAndSettle();
+        expect(_step(StratumIcons.caretLeft), findsNothing);
+        expect(_stepsOpacity(tester), 0);
+      });
+
+      testWidgets('only the divider whose buttons show holds step '
+          'callbacks', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(three());
+        await tester.tapAt(tester.getCenter(_divider.first));
+        await tester.pump();
+        final buttons = tester
+            .widgetList<SplitStepButtons>(find.byType(SplitStepButtons))
+            .toList();
+        expect(buttons, hasLength(2));
+        expect(buttons[0].shown, isTrue);
+        expect(buttons[0].onBackward, isNotNull);
+        expect(buttons[0].onForward, isNotNull);
+        expect(buttons[1].shown, isFalse);
+        expect(buttons[1].onBackward, isNull);
+        expect(buttons[1].onForward, isNull);
+      });
+
+      testWidgets('a hidden divider keeps its step callbacks while it '
+          'fades out', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(three());
+        await tester.tapAt(tester.getCenter(_divider.first));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(900, 200));
+        await tester.pump();
+        final first = tester.widget<SplitStepButtons>(
+          find.byType(SplitStepButtons).first,
+        );
+        expect(first.shown, isFalse);
+        expect(_stepsOpacity(tester), greaterThan(0));
+        expect(first.onBackward, isNotNull);
+        expect(first.onForward, isNotNull);
+      });
+
+      testWidgets("a tap on a second divider hides the first divider's "
+          "step buttons and shows the second's", (tester) async {
+        _view(tester);
+        await tester.pumpWidget(three());
+        await tester.tapAt(tester.getCenter(_divider.first));
+        await tester.pumpAndSettle();
+        await tester.tapAt(tester.getCenter(_divider.last));
+        await tester.pumpAndSettle();
+        expect(_stepsOpacity(tester, 0), 0);
+        expect(_stepsOpacity(tester, 1), 1);
+      });
+
+      double paneWidth(WidgetTester tester, String label) =>
+          tester.getSize(find.text(label)).width;
+
+      testWidgets('a step tap and a double tap on the second divider move '
+          'and reset its panes', (tester) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(
+          _split(
+            controller: controller,
+            panes: [
+              SplitPane(size: 250, min: 100, child: _pane('A')),
+              SplitPane(size: 250, min: 100, child: _pane('B')),
+              SplitPane(flex: 1, min: 100, child: _pane('C')),
+            ],
+          ),
+        );
+        await tester.tapAt(tester.getCenter(_divider.last));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        expect(paneWidth(tester, 'A'), closeTo(250, 1));
+        expect(paneWidth(tester, 'B'), closeTo(266, 1));
+        await tester.tapAt(const Offset(900, 200));
+        await tester.pumpAndSettle();
+        final seam = tester.getCenter(_divider.last) + const Offset(0, 120);
+        await tester.tapAt(seam);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(seam);
+        await tester.pump();
+        expect(paneWidth(tester, 'B'), closeTo(250, 1));
+        expect(controller.fractions![1], isNull);
+      });
+
+      testWidgets('a double tap resets the pane before the divider when a '
+          'pane further start is hidden', (tester) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(
+          _split(
+            controller: controller,
+            panes: [
+              null,
+              SplitPane(size: 250, min: 100, child: _pane('B')),
+              SplitPane(flex: 1, min: 100, child: _pane('C')),
+            ],
+          ),
+        );
+        await tester.tapAt(tester.getCenter(_divider));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        expect(paneWidth(tester, 'B'), closeTo(266, 1));
+        expect(controller.fractions![1], isNotNull);
+        await tester.tapAt(const Offset(900, 200));
+        await tester.pumpAndSettle();
+        final seam = tester.getCenter(_divider) + const Offset(0, 120);
+        await tester.tapAt(seam);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(seam);
+        await tester.pump();
+        expect(paneWidth(tester, 'B'), closeTo(250, 1));
+        expect(controller.fractions![1], isNull);
+      });
+
+      testWidgets('taps on the first divider, then twice on the second '
+          'inside one window reset only the second', (tester) async {
+        _view(tester);
+        final notifies = [0];
+        await tester.pumpWidget(
+          _split(
+            controller: _counted(notifies),
+            panes: [
+              SplitPane(size: 250, min: 100, child: _pane('A')),
+              SplitPane(size: 250, min: 100, child: _pane('B')),
+              SplitPane(flex: 1, min: 100, child: _pane('C')),
+            ],
+          ),
+        );
+        await tester.tapAt(tester.getCenter(_divider.last));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.pump();
+        await tester.tapAt(const Offset(900, 200));
+        await tester.pumpAndSettle();
+        final first = tester.getCenter(_divider.first) + const Offset(0, 120);
+        final second = tester.getCenter(_divider.last) + const Offset(0, 120);
+        final before = notifies.single;
+        const gap = Duration(milliseconds: 50);
+        await tester.tapAt(first);
+        await tester.pump(gap);
+        await tester.tapAt(second);
+        await tester.pump(gap);
+        expect(paneWidth(tester, 'B'), closeTo(266, 1));
+        expect(notifies.single, before);
+        await tester.tapAt(second);
+        await tester.pump();
+        expect(paneWidth(tester, 'B'), closeTo(250, 1));
+        expect(paneWidth(tester, 'A'), closeTo(250, 1));
+        expect(notifies.single, before + 1);
+      });
+
+      testWidgets("a double tap where two seams' hit bands overlap resets "
+          'the pane of the nearer divider', (tester) async {
+        _view(tester);
+        final controller = _counted([0]);
+        await tester.pumpWidget(
+          _split(
+            controller: controller,
+            panes: [
+              SplitPane(size: 250, min: 100, child: _pane('A')),
+              SplitPane(size: 40, min: 20, child: _pane('B')),
+              SplitPane(flex: 1, min: 100, child: _pane('C')),
+            ],
+          ),
+        );
+        await _tab(tester);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(paneWidth(tester, 'A'), closeTo(266, 1));
+        expect(paneWidth(tester, 'B'), closeTo(24, 1));
+        // Six pixels past the first seam, inside the second seam's band too.
+        const at = Offset(272, 320);
+        await tester.tapAt(at);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(paneWidth(tester, 'A'), closeTo(250, 1));
+        expect(controller.fractions![0], isNull);
+      });
+    });
+
+    for (final (name, wiggle) in [
+      ('a move with no travel', Offset.zero),
+      ('a move across the axis', const Offset(0, 5)),
+    ]) {
+      testWidgets('a touch tap on the divider with $name still shows the '
+          'step buttons', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(_split());
+        final touch = await tester.createGesture();
+        await touch.down(tester.getCenter(_divider));
+        await touch.moveBy(wiggle);
+        await touch.up();
+        await tester.pump();
+        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(StratumIcons.caretRight), findsOneWidget);
+      });
+    }
+
+    testWidgets('a touch tap whose lift lands 0.3 px along the axis from its '
+        'down, as the engine sends it with the lift, shows the step '
+        'buttons', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      final at = tester.getCenter(_divider);
+      final touch = TestPointer(41);
+      tester.binding.handlePointerEvent(touch.down(at));
+      await tester.pump();
+      // One packet: no microtask runs between the move and the lift.
+      tester.binding
+        ..handlePointerEvent(touch.move(at + const Offset(0.3, 0)))
+        ..handlePointerEvent(touch.up());
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(300, 1));
+      expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+    });
+
+    testWidgets('a touch that moves 10 px along the axis, inside the touch '
+        'slop, is a tap that keeps the panes and shows the step buttons', (
+      tester,
+    ) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      final touch = await tester.createGesture();
+      await touch.down(tester.getCenter(_divider));
+      await touch.moveBy(const Offset(10, 0));
+      await touch.up();
+      await tester.pump();
+      expect(_listWidth(tester), closeTo(300, 1));
+      expect(_step(StratumIcons.caretLeft), findsOneWidget);
+      expect(_step(StratumIcons.caretRight), findsOneWidget);
+    });
+
+    testWidgets('a press on the divider shows the dragging look before the '
+        'pointer moves, and a lift ends it', (tester) async {
+      _view(tester);
+      final states = <SplitDividerState>[];
+      await tester.pumpWidget(_split(dividerBuilder: _line(states)));
+      final press = await tester.startGesture(tester.getCenter(_divider));
+      await tester.pump();
+      expect(states.last.dragging, isTrue);
+      await press.up();
+      await tester.pump();
+      expect(states.last.dragging, isFalse);
     });
   });
 

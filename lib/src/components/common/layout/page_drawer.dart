@@ -54,7 +54,8 @@ typedef _Drawn = ({
 /// of `PageLayout`'s own box at the drawer width, and the page behind sits
 /// under the [Scrim]; [progress] moves them by the side's type, or only fades
 /// the panel under `context.reducesMotion`. While a drawer shows, the panel,
-/// the page, and the scrim stay inside that box.
+/// the page, and the scrim stay inside that box. A panel as wide as the box
+/// leaves no scrim to tap, so [panel] learns it through `fullWidth`.
 /// The panel reads as its own named screen, keeps focus in [focusNode], and
 /// closes by Esc; the scrim reads the dismiss label and closes by a tap; back
 /// closes it while [open] holds, before the route pops. A drag on the shown
@@ -103,8 +104,14 @@ class PageDrawerStage extends StatelessWidget {
   final FocusScopeNode focusNode;
 
   /// Builds the panel box of a side, with the given corners on its screen
-  /// corners.
-  final Widget Function(PageDrawerSide side, BorderRadius corners) panel;
+  /// corners; `fullWidth` holds when the panel fills the box, so no scrim
+  /// shows beside it.
+  final Widget Function(
+    PageDrawerSide side,
+    BorderRadius corners, {
+    required bool fullWidth,
+  })
+  panel;
 
   /// Closes the open drawer.
   final VoidCallback onClose;
@@ -137,7 +144,9 @@ class PageDrawerStage extends StatelessWidget {
         final drawn = _drawn(context, platform, box);
         final behind =
             drawn != null && !reduced && drawn.type == PageDrawerType.back;
-        final panel = drawn == null ? null : _panel(context, drawn, reduced);
+        final panel = drawn == null
+            ? null
+            : _panel(context, drawn, reduced, box);
         return PopScope<Object?>(
           canPop: !open,
           onPopInvokedWithResult: (didPop, _) {
@@ -292,7 +301,7 @@ class PageDrawerStage extends StatelessWidget {
   /// [drawn]'s panel on its edge of the box, under the named route scope, the
   /// focus scope, and Esc; it moves in for `front` and `slide`, stays still
   /// for `back` and `permanent`, and only fades when [reduced].
-  Widget _panel(BuildContext context, _Drawn drawn, bool reduced) {
+  Widget _panel(BuildContext context, _Drawn drawn, bool reduced, double box) {
     final screen = context.deviceWindow.radius ?? BorderRadius.zero;
     final corners = drawn.atLeft
         ? BorderRadius.only(
@@ -314,7 +323,9 @@ class PageDrawerStage extends StatelessWidget {
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
         child: FocusScope(
           node: focusNode,
-          child: FocusTraversalGroup(child: panel(drawn.side, corners)),
+          child: FocusTraversalGroup(
+            child: panel(drawn.side, corners, fullWidth: drawn.width >= box),
+          ),
         ),
       ),
     );

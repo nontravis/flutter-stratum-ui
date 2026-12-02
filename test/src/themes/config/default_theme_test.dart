@@ -419,6 +419,20 @@ void main() {
     }
   });
 
+  test('contrast in every theme: the split step button glyph holds the '
+      'non-text contrast on its fill in light and dark', () {
+    for (final colorSet in [config.color.light, config.color.dark]) {
+      final surface = colorSet['background.default.surface']!;
+      expect(surface.a, 1, reason: 'the step button fill must be opaque');
+      final glyph = Color.alphaBlend(
+        colorSet['icon.default.primary']!,
+        surface,
+      );
+
+      expect(_contrast(glyph, surface), greaterThanOrEqualTo(3));
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
