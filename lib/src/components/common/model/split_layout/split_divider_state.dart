@@ -16,7 +16,9 @@ class SplitDividerState with _$SplitDividerState {
   /// runs.
   final bool hovered;
 
-  /// True while the EndUser drags the divider.
+  /// True from a press on the divider's hit area that no pane control takes
+  /// until the lift, a stray past the slop, or a pane claim, and through a
+  /// drag of the divider.
   final bool dragging;
 
   /// True while the divider holds keyboard focus and shows its focus ring.
