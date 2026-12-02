@@ -265,5 +265,90 @@ void main() {
         );
       }
     });
+
+    for (final (platform, height) in [
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android])
+        for (final height in [10.0, 40.0]) (platform, height),
+    ]) {
+      testWidgets('target size: on ${platform.name} a removable badge and tag '
+          "at a custom height of $height take a tap 12 px from the glyph's "
+          'center and none past it', (tester) async {
+        final handle = tester.ensureSemantics();
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          var calls = 0;
+          void remove() => calls++;
+          for (final widget in [
+            StratumBadge(
+              label: 'Draft',
+              customHeight: height,
+              onRemove: remove,
+            ),
+            StratumTag(label: 'Draft', customHeight: height, onRemove: remove),
+          ]) {
+            calls = 0;
+            await tester.pumpWidget(themedHost(widget));
+            final node = tester.getSemantics(
+              find.bySemanticsLabel('Remove Draft'),
+            );
+            expect(node.rect.size, const Size(24, 24));
+            final center = tester.getCenter(
+              find.byType(StratumBadgeCloseButton),
+            );
+            await tester.tapAt(center + const Offset(0, 11.5));
+            await tester.pump();
+            expect(calls, 1, reason: '${widget.runtimeType} 11.5 px');
+            await tester.tapAt(center + const Offset(0, -11.5));
+            await tester.pump();
+            expect(calls, 2, reason: '${widget.runtimeType} -11.5 px');
+            await tester.tapAt(center + const Offset(0, 12.5));
+            await tester.pump();
+            expect(calls, 2, reason: '${widget.runtimeType} 12.5 px');
+            await tester.tapAt(center + const Offset(0, -12.5));
+            await tester.pump();
+            expect(calls, 2, reason: '${widget.runtimeType} -12.5 px');
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          handle.dispose();
+        }
+      });
+    }
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('target size: on ${platform.name} a removable badge and tag '
+          'at a narrow custom width keep the 24 px close area', (tester) async {
+        final handle = tester.ensureSemantics();
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          var calls = 0;
+          void remove() => calls++;
+          for (final widget in [
+            StratumBadge(label: 'Draft', customWidth: 20, onRemove: remove),
+            StratumTag(label: 'Draft', customWidth: 20, onRemove: remove),
+          ]) {
+            calls = 0;
+            await tester.pumpWidget(themedHost(widget));
+            expect(tester.takeException(), isNull);
+            final node = tester.getSemantics(
+              find.bySemanticsLabel('Remove Draft'),
+            );
+            expect(node.rect.size, const Size(24, 24));
+            final center = tester.getCenter(
+              find.byType(StratumBadgeCloseButton),
+            );
+            await tester.tapAt(center + const Offset(0, 11.5));
+            await tester.pump();
+            expect(calls, 1, reason: '${widget.runtimeType} 11.5 px');
+            await tester.tapAt(center + const Offset(0, 12.5));
+            await tester.pump();
+            expect(calls, 1, reason: '${widget.runtimeType} 12.5 px');
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          handle.dispose();
+        }
+      });
+    }
   });
 }

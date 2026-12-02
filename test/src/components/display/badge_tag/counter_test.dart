@@ -23,6 +23,8 @@ Widget _counter({
   StratumCounterVariant variant = StratumCounterVariant.filled,
   StratumBadgeColor color = StratumBadgeColor.brand,
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   String? semanticsLabel,
   StratumChipStyle? customStyle,
 }) => StratumCounter(
@@ -31,6 +33,8 @@ Widget _counter({
   variant: variant,
   color: color,
   size: size,
+  customWidth: customWidth,
+  customHeight: customHeight,
   semanticsLabel: semanticsLabel,
   customStyle: customStyle,
 );
@@ -670,6 +674,135 @@ void main() {
           );
         }
       });
+    });
+
+    testWidgets("custom size sets the chip height and takes the lower step's "
+        'parts', (tester) async {
+      final smallest = _light.component.counter.height(WidgetSize.small);
+      for (final (custom, step) in [
+        (22.0, WidgetSize.medium),
+        (26.0, WidgetSize.large),
+        (12.0, WidgetSize.small),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_counter(count: 123, size: step), theme: _light),
+        );
+        final stepStyle = _textStyle(tester, '99+');
+        final stepBox = tester.widget<ContainerLayout>(_box).style!;
+        await tester.pumpWidget(
+          themedHost(
+            _counter(count: 123, size: WidgetSize.large, customHeight: custom),
+            theme: _light,
+          ),
+        );
+        final box = tester.getSize(_box);
+        expect(box.height, greaterThanOrEqualTo(custom), reason: '$custom');
+        if (custom > smallest) expect(box.height, custom, reason: '$custom');
+        final style = _textStyle(tester, '99+');
+        expect(style.fontSize, stepStyle.fontSize, reason: '$custom');
+        expect(style.fontWeight, stepStyle.fontWeight, reason: '$custom');
+        final padding = tester.widget<ContainerLayout>(_box).style!.padding;
+        expect(padding, stepBox.padding, reason: '$custom');
+        expect(padding, isNotNull, reason: '$custom');
+      }
+    });
+
+    testWidgets('text scale: at twice the text size a counter reading 99 at a '
+        'custom height stays a circle with the digits inside it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_scaled(_counter(count: 99, customHeight: 22)));
+      expect(tester.takeException(), isNull);
+      final box = tester.getSize(_box);
+      expect(box.height, greaterThanOrEqualTo(22));
+      expect(box.width, box.height);
+      expect(tester.getSize(find.text('99')).width, lessThan(box.width));
+    });
+
+    for (final styleHeight in [20.0, 50.0]) {
+      testWidgets('a customStyle box height of $styleHeight wins over '
+          'customHeight, shorter or taller', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _counter(
+              customHeight: 30,
+              customStyle: StratumChipStyle(
+                box: WidgetStyle(height: styleHeight),
+              ),
+            ),
+            theme: _light,
+          ),
+        );
+        expect(tester.getSize(_box).height, styleHeight);
+      });
+    }
+
+    testWidgets('a one-digit counter at a custom height is a circle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_counter(count: 7, customHeight: 30), theme: _light),
+      );
+      final box = tester.getSize(_box);
+      expect(box.height, 30);
+      expect(box.width, box.height);
+    });
+
+    testWidgets('custom width never draws the counter narrower than its '
+        'height, centers the digits, and widens for them', (tester) async {
+      final height = _light.component.counter.height(WidgetSize.large);
+      for (final (width, count, scale) in [
+        (height / 2, 3, 1.0),
+        (height + 40, 3, 1.0),
+        (20.0, 123, 2.0),
+      ]) {
+        final shown = count > 99 ? '99+' : '$count';
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: themedHost(
+              _counter(
+                count: count,
+                size: WidgetSize.large,
+                customWidth: width,
+              ),
+              theme: _light,
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: '$width $count');
+        final box = tester.getRect(_box);
+        final digits = tester.getRect(find.text(shown));
+        expect(box.width, greaterThanOrEqualTo(box.height), reason: '$width');
+        if (count < 10 && width <= height) {
+          expect(box.width, height, reason: '$width');
+        }
+        if (width > height && width > digits.width) {
+          expect(box.width, width, reason: '$width');
+        }
+        if (scale > 1) expect(box.width, greaterThan(width), reason: '$width');
+        expect(digits.left, greaterThanOrEqualTo(box.left), reason: '$width');
+        expect(digits.right, lessThanOrEqualTo(box.right), reason: '$width');
+        expect(digits.center.dx, closeTo(box.center.dx, 0.5), reason: '$width');
+      }
+    });
+
+    testWidgets("an instance style's min size below a custom size only bounds "
+        'it', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _counter(
+            count: 123,
+            customWidth: 60,
+            customHeight: 30,
+            customStyle: const StratumChipStyle(
+              box: WidgetStyle(minWidth: 10, minHeight: 10),
+            ),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_box), const Size(60, 30));
     });
   });
 }

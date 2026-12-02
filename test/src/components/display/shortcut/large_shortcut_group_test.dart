@@ -24,7 +24,11 @@ Widget _widget({
   bool pressesOnKey = false,
   String? semanticLabel,
   WidgetStyle? customStyle,
+  double? customWidth,
+  double? customHeight,
 }) => StratumLargeShortcutGroup(
+  customWidth: customWidth,
+  customHeight: customHeight,
   keys: keys,
   showBackground: showBackground,
   darkKeys: darkKeys,
@@ -67,6 +71,53 @@ void main() {
   tearDown(PressedKeySource.resetForTesting);
 
   group('StratumLargeShortcutGroup', () {
+    testWidgets('modifier caps at a custom size below their content grow to '
+        'fit it with no overflow', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(themedHost(_widget(customHeight: 40)));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(LargeShortcutCap).first).height,
+        capHeight + capDepth,
+      );
+    });
+
+    for (final custom in [60.0, 50.0]) {
+      testWidgets('a group at custom size $custom draws every cap at that '
+          'layout height with the drawn depth, and the plate hugs the caps', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              keys: const [
+                StratumKey.character('K'),
+                StratumKey.character('S'),
+                StratumKey.character('P'),
+              ],
+              customHeight: custom,
+            ),
+          ),
+        );
+
+        for (final glyph in ['K', 'S', 'P']) {
+          expect(
+            capFaceRect(tester, glyph).height,
+            custom - capDepth,
+            reason: glyph,
+          );
+        }
+        final plate = tester.getRect(_plate);
+        final caps = tester.getRect(find.byType(LargeShortcutCap).first);
+        expect(caps.height, custom);
+        expect(plate.height, _plateTop + custom + _plateBottom);
+      });
+    }
+
     testWidgets('each modifier cap shows its glyph above its lower-cased '
         'word, at its drawn width and height', (tester) async {
       useMobileWindow(tester);
@@ -908,5 +959,196 @@ void main() {
       );
       expect(capFill(tester, 'command').gradient, isNotNull);
     });
+  });
+
+  group('StratumLargeShortcutGroup custom width', () {
+    Finder caps() => find.byType(LargeShortcutCap);
+
+    for (final showBackground in [true, false]) {
+      testWidgets('a group ${showBackground ? 'with' : 'without'} its plate at '
+          'custom height 20 with an instance min height 60 draws every cap '
+          'at 60', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              showBackground: showBackground,
+              customHeight: 20,
+              customStyle: const WidgetStyle(minHeight: 60),
+            ),
+          ),
+        );
+
+        for (var i = 0; i < 3; i++) {
+          expect(tester.getSize(caps().at(i)).height, 60, reason: '$i');
+        }
+      });
+    }
+
+    for (final (name, custom, lineCount, showBackground) in [
+      ('wider than its caps', 380.0, 1, true),
+      ('narrower than its caps', 250.0, 2, true),
+      ('wider than its caps and with no plate', 380.0, 1, false),
+    ]) {
+      testWidgets('a row $name draws that width with each line of caps '
+          'centered and every cap at its own width'
+          '${showBackground ? ', the plate hugging the caps' : ''}', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+        await tester.pumpWidget(
+          themedHost(_widget(showBackground: showBackground)),
+        );
+        final own = [for (var i = 0; i < 3; i++) tester.getSize(caps().at(i))];
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(showBackground: showBackground, customWidth: custom),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final row = tester.getRect(_subject);
+        final rects = [
+          for (var i = 0; i < 3; i++) tester.getRect(caps().at(i)),
+        ];
+        final lines = <List<Rect>>[];
+        for (final cap in rects) {
+          if (lines.isNotEmpty && lines.last.first.top == cap.top) {
+            lines.last.add(cap);
+          } else {
+            lines.add([cap]);
+          }
+        }
+        final extent = lines
+            .map((line) => line.last.right - line.first.left)
+            .reduce(math.max);
+
+        expect(tester.takeException(), isNull);
+        expect(row.width, custom);
+        expect([for (final cap in rects) cap.size], own);
+        expect(lines, hasLength(lineCount));
+        expect(rects[0].left, lessThan(rects[1].left));
+        expect(rects[0].top, lessThanOrEqualTo(rects[2].top));
+        for (final line in lines) {
+          expect(
+            (line.first.left + line.last.right) / 2,
+            moreOrLessEquals(row.center.dx),
+          );
+        }
+        if (showBackground) {
+          final plate = tester.getRect(_plate);
+          expect(plate.width, moreOrLessEquals(extent + 2 * _plateSide));
+          expect(plate.center.dx, moreOrLessEquals(row.center.dx));
+        }
+      });
+    }
+
+    testWidgets("the instance style's width beats customWidth on the row", (
+      tester,
+    ) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customWidth: 300, customStyle: const WidgetStyle(width: 200)),
+        ),
+      );
+
+      expect(tester.getSize(_subject).width, 200);
+    });
+
+    testWidgets('a group with no customWidth in a parent wider than its caps '
+        'starts its caps at the start edge of the plate', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(
+        themedHost(SizedBox(width: 380, child: _widget())),
+      );
+
+      expect(tester.getSize(_subject).width, 380);
+      expect(tester.getSize(_plate).width, 380);
+      expect(
+        tester.getRect(caps().first).left,
+        tester.getRect(_plate).left + _plateSide,
+      );
+    });
+
+    for (final showBackground in [true, false]) {
+      testWidgets('a group ${showBackground ? 'with' : 'without'} its plate '
+          'keeps every cap mounted when customWidth is set and cleared', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+        List<State> states() => [
+          for (var i = 0; i < 3; i++) tester.state(caps().at(i)),
+        ];
+        await tester.pumpWidget(
+          themedHost(_widget(showBackground: showBackground)),
+        );
+        final before = states();
+
+        await tester.pumpWidget(
+          themedHost(_widget(showBackground: showBackground, customWidth: 300)),
+        );
+        final set = states();
+        await tester.pumpWidget(
+          themedHost(_widget(showBackground: showBackground)),
+        );
+
+        for (var i = 0; i < 3; i++) {
+          expect(set[i], same(before[i]), reason: 'set $i');
+          expect(states()[i], same(before[i]), reason: 'cleared $i');
+        }
+      });
+    }
+
+    for (final (textScale, opening) in [
+      (1.0, 'a row'),
+      (2.0, 'text scale: at twice the text size a row'),
+    ]) {
+      for (final showBackground in [true, false]) {
+        testWidgets('$opening ${showBackground ? 'with' : 'without'} its '
+            'plate at custom width 12, narrower than one cap, draws as wide '
+            'as its widest cap with no overflow and every cap at its own '
+            'size, one per line', (tester) async {
+          useMobileWindow(tester);
+          Widget scaled(Widget child) => MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+            child: themedHost(child),
+          );
+          await tester.pumpWidget(
+            scaled(_widget(showBackground: showBackground, customHeight: 20)),
+          );
+          final own = [
+            for (var i = 0; i < 3; i++) tester.getSize(caps().at(i)),
+          ];
+
+          await tester.pumpWidget(
+            scaled(
+              _widget(
+                showBackground: showBackground,
+                customWidth: 12,
+                customHeight: 20,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final rects = [
+            for (var i = 0; i < 3; i++) tester.getRect(caps().at(i)),
+          ];
+          final widest = own.map((size) => size.width).reduce(math.max);
+
+          expect(tester.takeException(), isNull);
+          expect([for (final cap in rects) cap.size], own);
+          expect(
+            tester.getSize(_subject).width,
+            moreOrLessEquals(widest + (showBackground ? 2 * _plateSide : 0)),
+          );
+          expect(rects[0].top, lessThan(rects[1].top));
+          expect(rects[1].top, lessThan(rects[2].top));
+        });
+      }
+    }
   });
 }

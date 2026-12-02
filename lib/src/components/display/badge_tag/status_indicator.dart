@@ -9,7 +9,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// [color] picks the dot's hue and [dotPosition] its side of the label. A
 /// [label] that does not fit ends in an ellipsis on one line at the unscaled
 /// text size and wraps onto more lines once the platform enlarges text; a
-/// [maxLines] limit and its ellipsis hold at every text scale.
+/// [maxLines] limit and its ellipsis hold at every text scale. [customHeight]
+/// sets the least height; the label and dot keep the largest step that fits it.
+/// [customWidth] sets the width, wrapping the label inside it.
 ///
 /// ## Use when
 ///
@@ -36,6 +38,8 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     super.color = ColorEnum.green,
     this.dotPosition = StratumDotPosition.start,
     super.size,
+    super.customWidth,
+    super.customHeight,
     this.maxLines,
     this.customStyle,
   }) : assert(label != '', 'StratumStatusIndicator.label must not be empty.');
@@ -57,12 +61,30 @@ class StratumStatusIndicator extends StratumStatelessWidget {
   /// Its `iconColor` does not apply: the dot takes its hue from [color].
   final StratumChipStyle? customStyle;
 
+  /// The steps the indicator ladder draws, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final size = resolveDefaultSize(context);
-    final custom = chipStyleOf(context, StratumStatusIndicator, customStyle);
     final ladder = theme.component.statusIndicator;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder.height,
+      steps: _steps,
+      bounds: customStyle?.box,
+    );
+    final size = fit.step;
+    final custom = chipStyleOf(
+      context,
+      this,
+      StratumStatusIndicator,
+      customStyle,
+    );
     final colors = theme.color;
     final outline = variant == StratumStatusIndicatorVariant.outline;
     final dot = StratumStatusDot.decorative(color: color, size: size);
@@ -76,6 +98,9 @@ class StratumStatusIndicator extends StratumStatelessWidget {
       trailing: atStart ? null : dot,
       maxLines: maxLines,
       gap: ladder.gap(size),
+      slotsWidth: theme.component.statusDot.side(size),
+      customWidth: fit.width,
+      customHeight: fit.height,
       box: WidgetStyle(
         height: ladder.height(size),
         padding: SpaceDirectional.insetSymmetric(

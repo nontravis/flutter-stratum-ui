@@ -48,6 +48,8 @@ class StratumCounter extends StratumStatelessWidget {
     this.variant = StratumCounterVariant.filled,
     StratumBadgeColor color = StratumBadgeColor.brand,
     super.size,
+    super.customWidth,
+    super.customHeight,
     this.semanticsLabel,
     this.customStyle,
   }) : badgeColor = color,
@@ -82,16 +84,31 @@ class StratumCounter extends StratumStatelessWidget {
   /// The counter's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
+  /// The steps the counter ladders draw, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final size = resolveDefaultSize(context);
     final ladder = theme.component.counter;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder.height,
+      steps: _steps,
+      bounds: customStyle?.box,
+    );
+    final size = fit.step;
     final look = _lookOf(theme.color);
-    final custom = chipStyleOf(context, StratumCounter, customStyle);
+    final custom = chipStyleOf(context, this, StratumCounter, customStyle);
+    final styleBox = custom?.box?.resolvedIn(context);
+    final width = styleBox?.width == null ? fit.width : null;
     final shown = count > max ? '$max+' : '$count';
     final circle = shown.length <= _circleLength;
-    final height = ladder.height(size);
+    final height = fit.height ?? ladder.height(size);
     final customFill = custom?.box?.backgroundColor;
     final shadowFill = variant == StratumCounterVariant.filled
         ? customFill ?? look.fill
@@ -122,7 +139,7 @@ class StratumCounter extends StratumStatelessWidget {
         : height;
     final box = WidgetStyle(
       minWidth: side,
-      minHeight: side,
+      minHeight: styleBox?.height == null ? side : null,
       padding: circle
           ? null
           : SpaceDirectional.insetSymmetric(
@@ -134,7 +151,11 @@ class StratumCounter extends StratumStatelessWidget {
       borderRadius: BorderRadius.circular(theme.radius.full),
     );
     final counter = ContainerLayout(
-      style: box.merge(custom?.box),
+      style: _withCustomSize(
+        box.merge(custom?.box).resolvedIn(context),
+        width: width == null ? null : math.max(width, side),
+        height: fit.height == null || styleBox?.height != null ? null : side,
+      ),
       child: RowLayout(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -146,6 +167,20 @@ class StratumCounter extends StratumStatelessWidget {
     if (label == null) return counter;
     return Semantics(label: label, excludeSemantics: true, child: counter);
   }
+
+  /// [box], the merged style, with [width] and [height] as its least size on
+  /// each axis set, and that axis's min and max dropped: the instance bounds
+  /// already clamp a custom size, so they never replace it.
+  WidgetStyle _withCustomSize(
+    WidgetStyle box, {
+    required double? width,
+    required double? height,
+  }) => box.copyWith(
+    minWidth: width ?? box.minWidth,
+    maxWidth: width == null ? box.maxWidth : null,
+    minHeight: height ?? box.minHeight,
+    maxHeight: height == null ? box.maxHeight : null,
+  );
 
   /// The side of the circle that holds [shown]: the ladder [height], or, once
   /// enlarged text is taller than that, the text's height, widened to keep

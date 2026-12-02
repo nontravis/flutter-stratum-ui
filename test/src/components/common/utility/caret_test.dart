@@ -43,6 +43,21 @@ List<Object> _look(WidgetTester tester) {
   return (path: path, paint: paint);
 }
 
+/// The box of the points the outline of [path] passes through; unlike
+/// `Path.getBounds`, it leaves out the control points of an arc.
+Rect _outlineBounds(Path path) {
+  Rect? bounds;
+  for (final metric in path.computeMetrics()) {
+    for (var at = 0.0; at <= metric.length; at += 0.01) {
+      final point = metric.getTangentForOffset(at)!.position;
+      bounds =
+          bounds?.expandToInclude(Rect.fromPoints(point, point)) ??
+          Rect.fromPoints(point, point);
+    }
+  }
+  return bounds!;
+}
+
 /// The style of the caret's own box, which `customStyle` reaches.
 WidgetStyle _box(WidgetTester tester) => tester
     .widget<ContainerLayout>(
@@ -154,10 +169,30 @@ void main() {
 
       final (:path, :paint) = _drawn();
       expect(paint.style, PaintingStyle.fill);
-      expect(
-        path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-5.5, -3, 5.5, 3)),
+      final bounds = _outlineBounds(path);
+      expect(bounds.width, moreOrLessEquals(11, epsilon: 0.05));
+      expect(bounds.height, moreOrLessEquals(6, epsilon: 0.05));
+    });
+
+    testWidgets('a fill caret rounds its corners as the design draws '
+        'them', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const StratumCaret(style: StratumCaretGlyph.fill)),
       );
+
+      final (:path, paint: _) = _drawn();
+      // The three sharp corners of the triangle are cut off.
+      expect(path.contains(const Offset(-5.4, -2.4)), isFalse);
+      expect(path.contains(const Offset(5.4, -2.4)), isFalse);
+      expect(path.contains(const Offset(0, 3.6)), isFalse);
+      // A point just inside each rounded corner is still filled.
+      expect(path.contains(const Offset(-5.2, -2.2)), isTrue);
+      expect(path.contains(const Offset(5.2, -2.2)), isTrue);
+      expect(path.contains(const Offset(0, 3.2)), isTrue);
+      // The straight top edge and the bottom of the apex hold the box.
+      expect(path.contains(const Offset(0, -2.4)), isTrue);
+      expect(path.contains(const Offset(0, 3.45)), isTrue);
+      expect(path.contains(const Offset(0, 3.55)), isFalse);
     });
 
     for (final style in StratumCaretGlyph.values) {
@@ -272,10 +307,8 @@ void main() {
       );
     });
 
-    testWidgets('customSize of 0 builds', (tester) async {
-      await tester.pumpWidget(themedHost(const StratumCaret(customSize: 0)));
-
-      expect(tester.getSize(find.byType(StratumCaret)), Size.zero);
+    testWidgets('customSize of 0 fails the assertion', (tester) async {
+      expect(() => StratumCaret(customSize: 0), throwsAssertionError);
     });
 
     testWidgets('a regular caret at the large size measures '
@@ -363,8 +396,11 @@ void main() {
       final (:path, :paint) = _drawn();
       expect(paint.style, PaintingStyle.fill);
       expect(
-        path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-6.875, -3.75, 6.875, 3.75)),
+        _outlineBounds(path),
+        rectMoreOrLessEquals(
+          const Rect.fromLTRB(-6.875, -3.125, 6.875, 4.375),
+          epsilon: 0.05,
+        ),
       );
     });
 
@@ -1390,6 +1426,30 @@ void main() {
 
         expect(tester.getSize(find.byType(StratumCaret)), size);
         expect(_look(tester), look);
+      });
+    }
+
+    for (final (name, edge, drawn) in <(String, double, double)>[
+      ('larger than', 30, 30),
+      ('smaller than', 12, 20),
+    ]) {
+      testWidgets('custom style: a width and height $name the customSize side '
+          'draw $drawn, and the glyph keeps its side', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumCaret(
+              customSize: 20,
+              customStyle: StratumCaretStyle(width: edge, height: edge),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(StratumCaret)), Size.square(drawn));
+        final (:path, paint: _) = _drawn();
+        expect(
+          path.getBounds(),
+          rectMoreOrLessEquals(const Rect.fromLTRB(-6.25, -3.125, 6.25, 3.125)),
+        );
       });
     }
   });

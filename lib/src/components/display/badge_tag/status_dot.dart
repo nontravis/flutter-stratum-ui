@@ -9,7 +9,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// [color] picks the hue and takes the theme's icon color of it. The theme
 /// gives the dot one side whatever [size] is, so [size] only matters to a
-/// theme whose dot ladder has more than one step.
+/// theme whose dot ladder has more than one step. [customSize] sets the side
+/// itself.
 ///
 /// ## Use when
 ///
@@ -34,13 +35,15 @@ class StratumStatusDot extends StratumStatelessWidget {
     super.key,
     super.color = ColorEnum.brand,
     super.size,
+    this.customSize,
     required String this.semanticsLabel,
     this.customStyle,
   }) : assert(
          semanticsLabel != '',
          'StratumStatusDot.semanticsLabel must not be empty; use '
          'StratumStatusDot.decorative for a dot with no name.',
-       );
+       ),
+       super(customWidth: customSize, customHeight: customSize);
 
   /// Places a dot that adds nothing a screen reader needs, such as one beside
   /// text that already names its status; screen readers skip it.
@@ -48,8 +51,13 @@ class StratumStatusDot extends StratumStatelessWidget {
     super.key,
     super.color = ColorEnum.brand,
     super.size,
+    this.customSize,
     this.customStyle,
-  }) : semanticsLabel = null;
+  }) : semanticsLabel = null,
+       super(customWidth: customSize, customHeight: customSize);
+
+  /// The side in logical px of both axes; null draws the step.
+  final double? customSize;
 
   /// What a screen reader reads, such as "Online"; null only for a
   /// [StratumStatusDot.decorative] dot, which adds no node.
@@ -58,10 +66,21 @@ class StratumStatusDot extends StratumStatelessWidget {
   /// The dot's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
 
+  /// The one step the dot's theme ladder draws.
+  static const List<WidgetSize> _steps = [WidgetSize.medium];
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final side = theme.component.statusDot.side(resolveDefaultSize(context));
+    final ladder = theme.component.statusDot.side;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder,
+      steps: _steps,
+      bounds: customStyle,
+      square: true,
+    );
+    final side = fit.height ?? ladder(fit.step);
     final fill = theme.color.icon.color[color ?? ColorEnum.brand]!;
     final box = WidgetStyle(
       width: side,

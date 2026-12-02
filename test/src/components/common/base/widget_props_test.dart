@@ -5,9 +5,20 @@ import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/src.dart'
-    show StratumThemeConfig, StratumThemeSource;
+    show
+        StratumCaret,
+        StratumCircleAvatar,
+        StratumIconButton,
+        StratumIcons,
+        StratumSpinner,
+        StratumSpinnerIndeterminate,
+        StratumSquaredAvatar,
+        StratumStatusDot,
+        StratumThemeConfig,
+        StratumThemeSource;
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -22,6 +33,8 @@ import '../fakes/fake_stratum_theme.dart';
 class _StatelessProbe extends StratumStatelessWidget {
   const new({
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.color,
     super.themeMode,
     super.windowSize,
@@ -37,7 +50,7 @@ class _StatelessProbe extends StratumStatelessWidget {
 }
 
 class _StatefulProbe extends StratumStatefulWidget {
-  const new({super.size, super.color});
+  const new({super.size, super.customWidth, super.customHeight, super.color});
 
   @override
   State<_StatefulProbe> createState() => _StatefulProbeState();
@@ -106,9 +119,118 @@ final class _NegativeOnly implements StratumColorEnumTokens {
       color == ColorEnum.red ? negative : null;
 }
 
+/// Props that skip the base constructor assert, so a custom axis the base
+/// refuses can reach [StratumWidgetProps.resolveBoxSize].
+class _RawProps with StratumWidgetProps {
+  new({this.size, this.customWidth, this.customHeight, this.windowSize});
+
+  @override
+  final WidgetSize? size;
+  @override
+  final double? customWidth;
+  @override
+  final double? customHeight;
+  @override
+  ColorEnum? get color => null;
+  @override
+  ThemeMode? get themeMode => null;
+  @override
+  final WindowSize? windowSize;
+  @override
+  FullWidgetState get state => FullWidgetState.normal;
+  @override
+  FeedbackState? get feedbackState => null;
+  @override
+  bool get disabled => false;
+  @override
+  bool get loading => false;
+}
+
+const Map<WidgetSize, double> _ladder = {
+  WidgetSize.small: 24.0,
+  WidgetSize.medium: 32.0,
+  WidgetSize.large: 48.0,
+};
+
+const List<WidgetSize> _ladderSteps = [
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+];
+
+/// One public constructor of a square or round component, built at a side.
+class _SquareCase {
+  new(this.name, this.build, this.customSizeOf);
+
+  final String name;
+  final StratumWidgetProps Function(double side) build;
+
+  /// The component's own `customSize` field.
+  final double? Function(StratumWidgetProps component) customSizeOf;
+}
+
+final _squareCases = [
+  _SquareCase(
+    'StratumCircleAvatar',
+    (side) => StratumCircleAvatar(customSize: side),
+    (component) => (component as StratumCircleAvatar).customSize,
+  ),
+  _SquareCase(
+    'StratumCircleAvatar.decorative',
+    (side) => StratumCircleAvatar.decorative(customSize: side),
+    (component) => (component as StratumCircleAvatar).customSize,
+  ),
+  _SquareCase(
+    'StratumSquaredAvatar',
+    (side) => StratumSquaredAvatar(customSize: side),
+    (component) => (component as StratumSquaredAvatar).customSize,
+  ),
+  _SquareCase(
+    'StratumSquaredAvatar.decorative',
+    (side) => StratumSquaredAvatar.decorative(customSize: side),
+    (component) => (component as StratumSquaredAvatar).customSize,
+  ),
+  _SquareCase(
+    'StratumStatusDot',
+    (side) => StratumStatusDot(semanticsLabel: 'Online', customSize: side),
+    (component) => (component as StratumStatusDot).customSize,
+  ),
+  _SquareCase(
+    'StratumStatusDot.decorative',
+    (side) => StratumStatusDot.decorative(customSize: side),
+    (component) => (component as StratumStatusDot).customSize,
+  ),
+  _SquareCase(
+    'StratumSpinner',
+    (side) => StratumSpinner(customSize: side),
+    (component) => (component as StratumSpinner).customSize,
+  ),
+  _SquareCase(
+    'StratumSpinnerIndeterminate',
+    (side) => StratumSpinnerIndeterminate(customSize: side),
+    (component) => (component as StratumSpinnerIndeterminate).customSize,
+  ),
+  _SquareCase(
+    'StratumCaret',
+    (side) => StratumCaret(customSize: side),
+    (component) => (component as StratumCaret).customSize,
+  ),
+  _SquareCase(
+    'StratumIconButton',
+    (side) => StratumIconButton(
+      icon: StratumIcons.check,
+      semanticLabel: 'Done',
+      customSize: side,
+    ),
+    (component) => (component as StratumIconButton).customSize,
+  ),
+];
+
 /// Every shared prop of [props], in constructor order.
 List<Object?> _props(StratumWidgetProps props) => [
   props.size,
+  props.customWidth,
+  props.customHeight,
   props.color,
   props.themeMode,
   props.windowSize,
@@ -196,9 +318,11 @@ Future<List<WidgetSize>> _pumpSized(
 }
 
 void main() {
-  test('StratumStatelessWidget holds the eight shared props '
+  test('StratumStatelessWidget holds the ten shared props '
       'at their defaults', () {
     expect(_props(const _StatelessProbe()), [
+      null,
+      null,
       null,
       null,
       null,
@@ -326,6 +450,240 @@ void main() {
 
       expect(sizes, [WidgetSize.medium, WidgetSize.large]);
     });
+  });
+
+  group('resolveBoxSize', () {
+    Future<StratumBoxSize> fitOf(
+      WidgetTester tester,
+      _RawProps props, {
+      WidgetStyle? bounds,
+      bool square = false,
+    }) => _readInBuild(
+      tester,
+      (context) => props.resolveBoxSize(
+        context,
+        boxOf: (step) => _ladder[step]!,
+        steps: _ladderSteps,
+        bounds: bounds,
+        square: square,
+      ),
+      wrap: _themed,
+    );
+
+    final cases =
+        <(WidgetSize?, double?, double?, double?, double?, WidgetSize)>[
+          (null, null, 40, null, 40, WidgetSize.medium),
+          (null, 80, 24, 80, 24, WidgetSize.small),
+          (WidgetSize.large, null, 40, null, 40, WidgetSize.medium),
+          (WidgetSize.large, 80, null, 80, null, WidgetSize.large),
+          (null, null, 10, null, 10, WidgetSize.small),
+          // The theme default of the light test theme is small.
+          (null, null, null, null, null, WidgetSize.small),
+        ];
+    for (final (size, customWidth, customHeight, width, height, step)
+        in cases) {
+      testWidgets('size $size, customWidth $customWidth, and customHeight '
+          '$customHeight give $width by $height at step $step', (tester) async {
+        final props = _RawProps(
+          size: size,
+          customWidth: customWidth,
+          customHeight: customHeight,
+        );
+
+        expect(await fitOf(tester, props), (
+          width: width,
+          height: height,
+          step: step,
+        ));
+      });
+    }
+
+    for (final invalid in [double.nan, double.infinity, 0.0, -1.0]) {
+      testWidgets('a customWidth of $invalid reads as unset while '
+          'customHeight stands', (tester) async {
+        final props = _RawProps(customWidth: invalid, customHeight: 40);
+
+        expect(await fitOf(tester, props), (
+          width: null,
+          height: 40,
+          step: WidgetSize.medium,
+        ));
+      });
+
+      testWidgets('a customHeight of $invalid reads as unset while '
+          'customWidth stands', (tester) async {
+        final props = _RawProps(
+          size: WidgetSize.large,
+          customWidth: 80,
+          customHeight: invalid,
+        );
+
+        expect(await fitOf(tester, props), (
+          width: 80,
+          height: null,
+          step: WidgetSize.large,
+        ));
+      });
+    }
+
+    final boundCases =
+        <(double?, double?, WidgetStyle, double?, double?, WidgetSize)>[
+          (
+            80,
+            null,
+            const WidgetStyle(maxWidth: 60),
+            60,
+            null,
+            WidgetSize.medium,
+          ),
+          (
+            20,
+            null,
+            const WidgetStyle(minWidth: 30),
+            30,
+            null,
+            WidgetSize.medium,
+          ),
+          (
+            null,
+            40,
+            const WidgetStyle(minHeight: 50),
+            null,
+            50,
+            WidgetSize.large,
+          ),
+          (
+            null,
+            40,
+            const WidgetStyle(maxHeight: 30),
+            null,
+            30,
+            WidgetSize.small,
+          ),
+        ];
+    for (final (customWidth, customHeight, bounds, width, height, step)
+        in boundCases) {
+      testWidgets("an instance style's bounds clamp the custom size on their "
+          'axis: $customWidth by $customHeight within $bounds', (tester) async {
+        final props = _RawProps(
+          size: WidgetSize.medium,
+          customWidth: customWidth,
+          customHeight: customHeight,
+        );
+
+        expect(await fitOf(tester, props, bounds: bounds), (
+          width: width,
+          height: height,
+          step: step,
+        ));
+      });
+    }
+
+    // When a bound pair crosses, the minimum wins, whatever the value was.
+    final crossedBounds = <(double, double, double)>[
+      (50, 40, 30),
+      (20, 40, 30),
+      (35, 40, 30),
+    ];
+    for (final (custom, min, max) in crossedBounds) {
+      testWidgets('a min of $min above a max of $max wins over a custom size '
+          'of $custom on each axis', (tester) async {
+        final props = _RawProps(
+          size: WidgetSize.medium,
+          customWidth: custom,
+          customHeight: custom,
+        );
+        final bounds = WidgetStyle(
+          minWidth: min,
+          maxWidth: max,
+          minHeight: min,
+          maxHeight: max,
+        );
+
+        expect(await fitOf(tester, props, bounds: bounds), (
+          width: min,
+          height: min,
+          step: WidgetSize.medium,
+        ));
+      });
+    }
+
+    testWidgets("an instance style's bounds clamp a square's side inside "
+        'both axes', (tester) async {
+      final props = _RawProps(
+        size: WidgetSize.medium,
+        customWidth: 40,
+        customHeight: 40,
+      );
+
+      expect(
+        await fitOf(
+          tester,
+          props,
+          bounds: const WidgetStyle(maxWidth: 30),
+          square: true,
+        ),
+        (width: 30, height: 30, step: WidgetSize.small),
+      );
+    });
+
+    testWidgets("an instance style's bounds clamp at the component's window "
+        'size', (tester) async {
+      final props = _RawProps(customHeight: 40, windowSize: WindowSize.desktop);
+      final bounds = const WidgetStyle(maxHeight: 60)
+          .at(desktop: const WidgetStyle(maxHeight: 30));
+
+      expect(await fitOf(tester, props, bounds: bounds), (
+        width: null,
+        height: 30,
+        step: WidgetSize.small,
+      ));
+    });
+
+    for (final square in _squareCases) {
+      test('${square.name} customSize sets customWidth, customHeight, '
+          'and its own customSize', () {
+        final component = square.build(40);
+        expect(
+          [
+            component.customWidth,
+            component.customHeight,
+            square.customSizeOf(component),
+          ],
+          [40, 40, 40],
+        );
+      });
+
+      test('${square.name} with a customSize of NaN fails the assertion', () {
+        expect(() => square.build(double.nan), throwsAssertionError);
+      });
+    }
+
+    // The probes are built in a non-const call: a const call fails the
+    // assertion at compile time instead.
+    for (final invalid in [0.0, -1.0, double.infinity, double.nan]) {
+      test('a free-size customWidth of $invalid fails the assertion', () {
+        expect(
+          () => _StatelessProbe(customWidth: invalid),
+          throwsAssertionError,
+        );
+        expect(
+          () => _StatefulProbe(customWidth: invalid),
+          throwsAssertionError,
+        );
+      });
+
+      test('a free-size customHeight of $invalid fails the assertion', () {
+        expect(
+          () => _StatelessProbe(customHeight: invalid),
+          throwsAssertionError,
+        );
+        expect(
+          () => _StatefulProbe(customHeight: invalid),
+          throwsAssertionError,
+        );
+      });
+    }
   });
 
   group('resolveWindowSize', () {

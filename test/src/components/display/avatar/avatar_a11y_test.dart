@@ -9,6 +9,7 @@ typedef _Avatar = Widget Function({
   String? name,
   StratumAvatarStyle style,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -25,6 +26,7 @@ Widget _circle({
   StratumAvatarStyle style = StratumAvatarStyle.subtle,
   StratumBadgeColor? color,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -40,6 +42,7 @@ Widget _circle({
         style: style,
         color: color,
         size: size,
+        customSize: customSize,
         statusRingColor: statusRingColor,
         statusDotColor: statusDotColor,
         statusLabel: statusLabel,
@@ -53,6 +56,7 @@ Widget _circle({
         style: style,
         color: color,
         size: size,
+        customSize: customSize,
         statusRingColor: statusRingColor,
         statusDotColor: statusDotColor,
         statusLabel: statusLabel,
@@ -67,6 +71,7 @@ Widget _squared({
   String? name = 'Jane Cooper',
   StratumAvatarStyle style = StratumAvatarStyle.subtle,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -81,6 +86,7 @@ Widget _squared({
         name: name,
         style: style,
         size: size,
+        customSize: customSize,
         statusRingColor: statusRingColor,
         statusDotColor: statusDotColor,
         statusLabel: statusLabel,
@@ -93,6 +99,7 @@ Widget _squared({
         name: name,
         style: style,
         size: size,
+        customSize: customSize,
         statusRingColor: statusRingColor,
         statusDotColor: statusDotColor,
         statusLabel: statusLabel,
@@ -531,6 +538,37 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('target size: at a custom size the declared area, a pressable '
+        'avatar meets the 24 px guideline and the iOS and Android checks '
+        'stay declared exceptions', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(
+          themedHost(avatar(customSize: 40, onPressed: _noop)),
+        );
+        final node = tester.getSemantics(find.bySemanticsLabel('Jane Cooper'));
+        expect(node.rect.size, const Size.square(40), reason: shape);
+        await expectLater(
+          tester,
+          meetsGuideline(
+            const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          ),
+          reason: shape,
+        );
+        for (final guideline in [
+          iOSTapTargetGuideline,
+          androidTapTargetGuideline,
+        ]) {
+          expect(
+            (await guideline.evaluate(tester)).passed,
+            isFalse,
+            reason: '$shape ${guideline.description}',
+          );
+        }
+      }
+      handle.dispose();
+    });
+
     testWidgets('screen reader: a decorative disabled avatar '
         'leaves no node and no disabled state', (tester) async {
       final handle = tester.ensureSemantics();
@@ -650,7 +688,8 @@ void main() {
         themedHost(
           const AvatarBody(
             shape: AvatarShape.circle,
-            size: WidgetSize.large,
+            step: WidgetSize.large,
+            side: 48,
             style: StratumAvatarStyle.subtle,
             badgeColor: StratumBadgeColor.brand,
             name: '',

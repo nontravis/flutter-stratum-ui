@@ -27,19 +27,26 @@ Color barFillColor(
   return colored ? colors.color.blue : colors.defaults.normalInverse;
 }
 
+/// The steps the progress bar thickness ladder draws, ascending.
+const List<WidgetSize> barThicknessSteps = [
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+];
+
 /// The share of the track the still look of a bar with no value covers,
 /// centered: the Figma indeterminate bar's 304 px of its 560 px track.
 const double _stillBandShare = 304 / 560;
 
 /// The Figma track and fill every loading bar draws: Material's linear
-/// indicator at the thickness step of [size], on the `progress` track, in
-/// [color], clipped to the track's corner radius; a null [value] draws the
-/// indicator's own indeterminate look, or a still band across the middle of
-/// the track while `context.reducesMotion` is true or [holdStill] is true,
-/// with no ticker. A null [value] with a [cycle] draws the package's own
-/// indeterminate segments instead, moved by [cycle] from 0.0 to 1.0, so the
-/// caller sets the length of one cycle. A [trackColor] replaces the
-/// `progress` track.
+/// indicator at the thickness step of [size], or [thickness] px when set, on
+/// the `progress` track, in [color], clipped to the track's corner radius; a
+/// null [value] draws the indicator's own indeterminate look, or a still band
+/// across the middle of the track while `context.reducesMotion` is true or
+/// [holdStill] is true, with no ticker. A null [value] with a [cycle] draws
+/// the package's own indeterminate segments instead, moved by [cycle] from 0.0
+/// to 1.0, so the caller sets the length of one cycle. A [trackColor] replaces
+/// the `progress` track. The corner radius always follows [size].
 ///
 /// The radius, stop dot, and track gap are passed explicitly, so no Material
 /// `Theme` or `ProgressIndicatorTheme` above it changes the look, and the
@@ -51,6 +58,7 @@ Widget linearBarFill({
   required StratumTheme theme,
   required WidgetSize size,
   required Color color,
+  double? thickness,
   Color? trackColor,
   double? value,
   Widget? overlay,
@@ -58,13 +66,14 @@ Widget linearBarFill({
   bool holdStill = false,
 }) {
   final still = value == null && (context.reducesMotion || holdStill);
-  final thickness = theme.component.progressBar.thickness(size);
+  final trackThickness =
+      thickness ?? theme.component.progressBar.thickness(size);
   final track = trackColor ?? theme.color.background.control.progress;
   final indicator = ExcludeSemantics(
     child: value == null && cycle != null && !still
         ? SizedBox(
             width: double.infinity,
-            height: thickness,
+            height: trackThickness,
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: IndeterminateBarPainter(
@@ -78,7 +87,7 @@ Widget linearBarFill({
           )
         : LinearProgressIndicator(
             value: still ? 0 : value,
-            minHeight: thickness,
+            minHeight: trackThickness,
             color: color,
             backgroundColor: track,
             borderRadius: BorderRadius.zero,
@@ -135,6 +144,7 @@ class BarFrame extends StatefulWidget {
     required this.bar,
     required this.feedbackState,
     required this.showLabel,
+    this.width,
     this.themeMode,
     this.label,
     this.helperText,
@@ -155,6 +165,10 @@ class BarFrame extends StatefulWidget {
   /// [FeedbackState.positive] and [FeedbackState.negative] show their look.
   /// Other states are not supported.
   final FeedbackState? feedbackState;
+
+  /// The width of the label, the bar, and the text rows together, in px; null
+  /// keeps the width the parent gives.
+  final double? width;
 
   /// The theme mode the text and glyph colors read, or null for the app's.
   final ThemeMode? themeMode;
@@ -342,6 +356,7 @@ class _BarFrameState extends State<BarFrame> {
       hint: widget.helperText,
       excludeSemantics: true,
       child: ColumnLayout(
+        style: WidgetStyle(width: widget.width),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         gap: theme.space.xs4,

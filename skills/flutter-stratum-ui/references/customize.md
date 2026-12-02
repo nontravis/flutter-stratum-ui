@@ -24,6 +24,33 @@
   parent-data widget to the call site instead. A sliver root is not caught by this assertion; it fails Flutter's own
   box-child assertion instead.
 
+## Custom size
+
+- **`customWidth` and `customHeight`** — shared props on both bases, right after `size`: the box width and height in
+  logical pixels, each optional and each winning over `size` on its own axis. Each must be finite and above 0; a debug
+  build asserts it, and a release build reads an invalid one as unset. The inner parts (stroke, padding, glyph, text)
+  keep the largest `size` step whose box is no larger than the custom height, else the smallest; with no custom
+  height they keep the `size` step, even when `customWidth` is set. A parent that gives the component a tight width
+  (a `ListView` child, a stretched `Column` child) overrides `customWidth`, as every Flutter constraint does; wrap the
+  component in an `Align` or a `Center` there.
+- **`customSize`** — a square or round component (`StratumCircleAvatar`, `StratumSquaredAvatar`, `StratumStatusDot`,
+  `StratumSpinner`, `StratumSpinnerIndeterminate`, `StratumCaret`, `StratumIconButton`) takes one `customSize` in
+  place of the two, which sets both, so it never draws as an oval; it reads back as the component's own
+  `customSize` field. Every other sized component takes `customWidth` and `customHeight`.
+- **Order** — from the top: an instance `customStyle` size field, then the custom size, then an app-wide component
+  default's size fields, then the `size` step. A custom axis drops the app-wide default's fields of that axis
+  (`width`, `minWidth`, `maxWidth` or `height`, `minHeight`, `maxHeight`) at every window size, and keeps the other
+  axis's. A subclass's default style, registered app-wide under the subclass's own type, ranks as an app-wide default.
+  An instance `customStyle` `minWidth`, `maxWidth`, `minHeight`, or `maxHeight` clamps the custom size on its axis,
+  and the inner step follows the clamped height; a square component clamps its one side inside both axes' bounds. The
+  caret's instance style only grows its box past the side.
+- **On a component of your own** — forward `super.customWidth` and `super.customHeight`, or, for a square one, take
+  `this.customSize` and pass `super(customWidth: customSize, customHeight: customSize)`. Read them with
+  `resolveBoxSize(context, boxOf: ..., steps: ..., bounds: customStyle, square: ...)`: pass the height-axis box of
+  each step you draw and those steps, ascending; the result holds `width` and `height` (each null when unset) and the
+  `step`. Pass its app-wide default style through `withoutCustomSizeFields` before merging it, or call
+  `resolveStyle`, which does.
+
 ## Named colors
 
 - **Named colors** — a component of your own on `StratumStatelessWidget` or `StratumStatefulWidget` maps its `color`

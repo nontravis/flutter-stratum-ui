@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_row.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Shows a keyboard shortcut as large key caps, for moments when learning
@@ -46,6 +47,8 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     required this.keys,
     this.showBackground = true,
     this.darkKeys = false,
+    super.customWidth,
+    super.customHeight,
     this.pressesOnKey = false,
     this.semanticLabel,
     this.customStyle,
@@ -73,10 +76,14 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
   final String? semanticLabel;
 
   /// Laid over the plate, or over the bare row of caps without
-  /// [showBackground]; the caps keep the theme look.
+  /// [showBackground]; the caps keep the theme look. With a custom width its
+  /// width fields size the row and the plate takes the rest.
   final WidgetStyle? customStyle;
 
   // MARK: - Build
+
+  /// The one step the caps' theme ladders draw.
+  static const List<WidgetSize> _steps = [WidgetSize.medium];
 
   @override
   Widget build(BuildContext context) {
@@ -90,37 +97,76 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     // resolved for the window size.
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final labels = builtInLabelsOf(context);
+    final ladders = theme.component.largeShortcut;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: (step) => ladders.height(step) + ladders.depth(step),
+      steps: _steps,
+      bounds: customStyle,
+    );
+    final style = resolveStyle(
+      context,
+      showBackground ? _plate(theme) : const WidgetStyle(),
+      customStyle,
+    );
+    final customWidth = fit.width;
+    // Caps that do not fit the width wrap onto the next line, as text does,
+    // rather than shrink below their drawn size.
+    final caps = WrapLayout(
+      alignment: customWidth == null
+          ? WrapAlignment.start
+          : WrapAlignment.center,
+      gap: theme.space.xs2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final key in keys)
+          ShortcutRowCap(
+            child: LargeShortcutCap(
+              keyboardKey: key,
+              darkKeys: darkKeys,
+              layoutHeight: fit.height,
+              pressesOnKey: pressesOnKey,
+            ),
+          ),
+      ],
+    );
     return Semantics(
       container: true,
       label:
           semanticLabel ?? keys.map((key) => key.spokenName(labels)).join(' '),
       child: ExcludeSemantics(
         child: ShortcutTextScale(
-          child: ContainerLayout(
-            style: resolveStyle(
-              context,
-              showBackground ? _plate(theme) : const WidgetStyle(),
-              customStyle,
-            ),
-            // Caps that do not fit the width wrap onto the next line, as
-            // text does, rather than shrink below their drawn size.
-            child: WrapLayout(
-              gap: theme.space.xs2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final key in keys)
-                  LargeShortcutCap(
-                    keyboardKey: key,
-                    darkKeys: darkKeys,
-                    pressesOnKey: pressesOnKey,
-                  ),
-              ],
-            ),
-          ),
+          child: _row(context, style, customWidth, caps),
         ),
       ),
     );
   }
+
+  /// The row, one tree with or without [customWidth], so setting it keeps
+  /// the caps mounted. At [customWidth] the width fields of [style]
+  /// win over it, the widest cap floors both, and the box takes the rest of
+  /// [style]; the plate hugs [caps], centered in the row, so it never draws
+  /// an empty band.
+  Widget _row(
+    BuildContext context,
+    WidgetStyle style,
+    double? customWidth,
+    Widget caps,
+  ) => ShortcutRowFloor(
+    width: customWidth == null
+        ? null
+        : shortcutRowWidth(
+            style.hasWindowOverrides
+                ? style.resolve(resolveWindowSize(context))
+                : style,
+            customWidth,
+          ),
+    hugsChild: showBackground,
+    child: ContainerLayout(
+      style: customWidth == null ? style : shortcutWithoutWidthFields(style),
+      child: caps,
+    ),
+  );
 
   /// The plate's theme look: a small top inset and a larger one on the other
   /// sides; the caps' depth margin adds to the bottom inset.

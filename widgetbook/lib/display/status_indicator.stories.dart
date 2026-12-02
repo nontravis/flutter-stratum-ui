@@ -101,12 +101,16 @@ StatusIndicatorKnobsArgs _knobs() => StatusIndicatorKnobsArgs(
     null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
+  customHeight: presetKnob('customHeight', statusIndicatorCustomHeightPresets),
+  customWidth: presetKnob('customWidth', statusIndicatorCustomWidthPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 StatusIndicatorKnobsArgs _fixedKnobs() => StatusIndicatorKnobsArgs.fixed(
   label: _labels.first,
+  customHeight: statusIndicatorCustomHeightPresets.first,
+  customWidth: statusIndicatorCustomWidthPresets.first,
   customStyle: _styles.first,
 );
 
@@ -170,6 +174,8 @@ final $Playground = _Story(
     color: args.color,
     dotPosition: args.dotPosition,
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     maxLines: args.maxLines,
     customStyle: args.customStyle.build(context),
   ),

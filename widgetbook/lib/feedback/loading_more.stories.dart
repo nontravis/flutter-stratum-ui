@@ -9,6 +9,7 @@ import '../kit/docs/usage_example.dart';
 import '../kit/docs/usage_stand_ins.dart' show isFetching, items;
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/variants_grid.dart';
@@ -59,10 +60,16 @@ final componentMeta = ComponentMeta(
 );
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-LoadingMoreKnobsArgs _knobs() => LoadingMoreKnobsArgs();
+LoadingMoreKnobsArgs _knobs() => LoadingMoreKnobsArgs(
+  customHeight: presetKnob('customHeight', loadingMoreCustomHeightPresets),
+  customWidth: presetKnob('customWidth', loadingMoreCustomWidthPresets),
+);
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-LoadingMoreKnobsArgs _fixedKnobs() => LoadingMoreKnobsArgs.fixed();
+LoadingMoreKnobsArgs _fixedKnobs() => LoadingMoreKnobsArgs.fixed(
+  customHeight: loadingMoreCustomHeightPresets.first,
+  customWidth: loadingMoreCustomWidthPresets.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -108,12 +115,16 @@ final $Playground = _Story(
   builder: (context, args) => switch (args.size) {
     // An empty size knob omits `size:`, so the row keeps its own default.
     null => StratumLoadingMore(
+      customWidth: args.customWidth.build(context),
+      customHeight: args.customHeight.build(context),
       themeMode: args.themeMode,
       colored: args.colored,
       label: _textOrNull(args.label),
     ),
     final size => StratumLoadingMore(
       size: size,
+      customWidth: args.customWidth.build(context),
+      customHeight: args.customHeight.build(context),
       themeMode: args.themeMode,
       colored: args.colored,
       label: _textOrNull(args.label),

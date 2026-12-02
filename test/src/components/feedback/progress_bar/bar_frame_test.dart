@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,55 +17,107 @@ typedef _BarBuilder = Widget Function(
   String? successMessage,
   String? errorMessage,
   bool showErrorText,
+  bool showLabel,
+  double? customWidth,
+  double? customHeight,
+  String? helperText,
 });
 
 final List<(String, _BarBuilder)> _bars = [
   (
     'progress bar',
-    (outcome, {successMessage, errorMessage, showErrorText = true}) =>
-        StratumProgressBar(
-          value: 0.3,
-          label: _label,
-          feedbackState: outcome,
-          successMessage: successMessage,
-          errorMessage: errorMessage,
-          showErrorText: showErrorText,
-        ),
+    (
+      outcome, {
+      successMessage,
+      errorMessage,
+      showErrorText = true,
+      showLabel = false,
+      customWidth,
+      customHeight,
+      helperText,
+    }) => StratumProgressBar(
+      value: 0.3,
+      label: _label,
+      feedbackState: outcome,
+      successMessage: successMessage,
+      errorMessage: errorMessage,
+      showErrorText: showErrorText,
+      showLabel: showLabel,
+      customWidth: customWidth,
+      customHeight: customHeight,
+      helperText: helperText,
+    ),
   ),
   (
     'indeterminate progress bar',
-    (outcome, {successMessage, errorMessage, showErrorText = true}) =>
-        StratumIndeterminateProgressBar(
-          label: _label,
-          feedbackState: outcome,
-          successMessage: successMessage,
-          errorMessage: errorMessage,
-          showErrorText: showErrorText,
-        ),
+    (
+      outcome, {
+      successMessage,
+      errorMessage,
+      showErrorText = true,
+      showLabel = false,
+      customWidth,
+      customHeight,
+      helperText,
+    }) => StratumIndeterminateProgressBar(
+      label: _label,
+      feedbackState: outcome,
+      successMessage: successMessage,
+      errorMessage: errorMessage,
+      showErrorText: showErrorText,
+      showLabel: showLabel,
+      customWidth: customWidth,
+      customHeight: customHeight,
+      helperText: helperText,
+    ),
   ),
   (
     'segmented bar',
-    (outcome, {successMessage, errorMessage, showErrorText = true}) =>
-        StratumSegmentedBar(
-          completedCount: 2,
-          label: _label,
-          feedbackState: outcome,
-          successMessage: successMessage,
-          errorMessage: errorMessage,
-          showErrorText: showErrorText,
-        ),
+    (
+      outcome, {
+      successMessage,
+      errorMessage,
+      showErrorText = true,
+      showLabel = false,
+      customWidth,
+      customHeight,
+      helperText,
+    }) => StratumSegmentedBar(
+      completedCount: 2,
+      label: _label,
+      feedbackState: outcome,
+      successMessage: successMessage,
+      errorMessage: errorMessage,
+      showErrorText: showErrorText,
+      showLabel: showLabel,
+      customWidth: customWidth,
+      customHeight: customHeight,
+      helperText: helperText,
+    ),
   ),
   (
     'buffering bar',
-    (outcome, {successMessage, errorMessage, showErrorText = true}) =>
-        StratumBufferingBar(
-          value: 0.3,
-          label: _label,
-          feedbackState: outcome,
-          successMessage: successMessage,
-          errorMessage: errorMessage,
-          showErrorText: showErrorText,
-        ),
+    (
+      outcome, {
+      successMessage,
+      errorMessage,
+      showErrorText = true,
+      showLabel = false,
+      customWidth,
+      customHeight,
+      helperText,
+    }) => StratumBufferingBar(
+      value: 0.3,
+      label: _label,
+      feedbackState: outcome,
+      successMessage: successMessage,
+      errorMessage: errorMessage,
+      showErrorText: showErrorText,
+      showLabel: showLabel,
+      customWidth: customWidth,
+      customHeight: customHeight,
+      helperText: helperText,
+    ),
   ),
 ];
 
@@ -80,6 +133,21 @@ Widget _host(Widget bar, {bool offstage = false}) => TickerMode(
     ),
   ),
 );
+
+/// [bar] under the package default theme set, free to take its own width, at
+/// [textScale].
+Widget _openHost(Widget bar, {double textScale = 1.0}) =>
+    StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: ThemeMode.light,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: Align(alignment: AlignmentDirectional.topStart, child: bar),
+        ),
+      ),
+    );
 
 /// A bar of one of the four kinds with every text prop of the frame free.
 typedef _TextBarBuilder = Widget Function({
@@ -382,6 +450,113 @@ void main() {
         await tester.pumpWidget(_host(build(_error), offstage: true));
         await tester.pump(_frame);
         expect(announced, isEmpty);
+      });
+    });
+
+    group('the $name custom thickness', () {
+      // The track, which a segmented bar draws as its first segment.
+      final track = find
+          .descendant(
+            of: find.byType(BarFrame),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is ContainerLayout &&
+                  widget.style?.borderRadius != null,
+            ),
+          )
+          .first;
+
+      final ladders = defaultThemeSet.light.component.progressBar;
+      // A thickness half way between two steps takes the lower step's
+      // radius; one under the smallest step takes the smallest step's.
+      final rows = <(String, double, WidgetSize)>[
+        (
+          'between two steps',
+          (ladders.thickness(WidgetSize.medium) +
+                  ladders.thickness(WidgetSize.large)) /
+              2,
+          WidgetSize.medium,
+        ),
+        (
+          'below the smallest step',
+          ladders.thickness(WidgetSize.small) / 2,
+          WidgetSize.small,
+        ),
+      ];
+      for (final (place, custom, step) in rows) {
+        testWidgets('draws a track as thick as a custom size $place, with '
+            'the corner radius of the ${step.name} step', (tester) async {
+          await tester.pumpWidget(_host(build(_none, customHeight: custom)));
+          expect(tester.getSize(track).height, custom);
+          expect(
+            tester.widget<ContainerLayout>(track).style?.borderRadius,
+            BorderRadius.circular(ladders.radius(step)),
+          );
+        });
+      }
+
+      testWidgets('text scale: at twice the text size with a label and '
+          'helper text shown, keeps the custom thickness and overflows '
+          'nothing', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: _host(
+              build(
+                _none,
+                showLabel: true,
+                customHeight: 16,
+                helperText: 'Almost',
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(track).height, 16);
+        expect(find.text(_label), findsOneWidget);
+        expect(find.text('Almost'), findsOneWidget);
+      });
+    });
+
+    group('the $name custom width', () {
+      final frame = find.byType(BarFrame);
+      Finder track(WidgetTester tester) =>
+          find.byWidget(tester.widget<BarFrame>(frame).bar);
+
+      for (final custom in [120.0, 300.0]) {
+        testWidgets('draws the track and the bar $custom px long when '
+            'customWidth is $custom, with the thickness of the size step', (
+          tester,
+        ) async {
+          await tester.pumpWidget(_openHost(build(_none)));
+          final thickness = tester.getSize(track(tester)).height;
+          await tester.pumpWidget(_openHost(build(_none, customWidth: custom)));
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(frame).width, custom);
+          expect(tester.getSize(track(tester)).width, custom);
+          expect(tester.getSize(track(tester)).height, thickness);
+        });
+      }
+
+      testWidgets('text scale: at twice the text size with a label and '
+          'helper text shown at a narrow customWidth, wraps the text inside '
+          'the width and overflows nothing', (tester) async {
+        await tester.pumpWidget(
+          _openHost(
+            build(
+              _error,
+              showLabel: true,
+              customWidth: 80,
+              helperText: 'Almost there, keep waiting',
+            ),
+            textScale: 2,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(frame).width, 80);
+        final text = find.text('Almost there, keep waiting');
+        expect(tester.getSize(text).width, lessThanOrEqualTo(80));
+        expect(tester.getSize(find.text(_label)).width, lessThanOrEqualTo(80));
       });
     });
   }

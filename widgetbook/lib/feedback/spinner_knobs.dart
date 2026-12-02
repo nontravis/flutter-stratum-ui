@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
+import '../kit/preset.dart';
+
 /// One field per `StratumSpinner` constructor param, the `argsType` of its
 /// stories.
 ///
@@ -8,6 +10,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 class SpinnerKnobs {
   const SpinnerKnobs({
     this.size,
+    required this.customSize,
     this.themeMode,
     this.type = StratumSpinnerType.indeterminate,
     this.value = 0.4,
@@ -20,6 +23,7 @@ class SpinnerKnobs {
   });
 
   final WidgetSize? size;
+  final Preset<double> customSize;
   final ThemeMode? themeMode;
   final StratumSpinnerType type;
   final double? value;

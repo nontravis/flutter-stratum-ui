@@ -75,7 +75,11 @@ start again.
   outcome shows
 - Shows the check or warning glyph beside the outcome color, so the
   outcome never rests on color alone
-- Stops the stripes and jumps to a new value while motion is reduced''',
+- Stops the stripes and jumps to a new value while motion is reduced
+
+A [customWidth] sets the width of the label, the track, and the text rows in
+px, so the track runs that long. A [customHeight] sets the track thickness
+in px; the corner radius takes the largest thickness step that fits it.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -95,16 +99,18 @@ class StratumBufferingBarStory
     super.designLink,
     super.setup,
     super.modes,
-    BufferingBarKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? BufferingBarKnobsArgs());
+  });
 }
 
 class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   BufferingBarKnobsArgs({
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
     Arg<double?>? value,
     Arg<String?>? label,
@@ -123,6 +129,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -175,6 +183,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   BufferingBarKnobsArgs.fixed({
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     ThemeMode? themeMode = null,
     double? value = 0.4,
     String? label = 'Loading the video',
@@ -193,6 +203,16 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -245,6 +265,10 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<double?>? valueArg;
@@ -272,6 +296,10 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   final Arg<int> cycleArg;
 
   WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -302,6 +330,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   @override
   List<Arg?> get list => [
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     themeModeArg,
     valueArg,
     labelArg,

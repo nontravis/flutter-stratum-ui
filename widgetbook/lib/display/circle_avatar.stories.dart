@@ -60,8 +60,8 @@ final _docs = CatalogDocs(
         'as one image, or as one button with `onPressed`.',
     'With `onPressed` the avatar is one Tab stop; Enter and Space press it, '
         'and its focus ring follows the circle.',
-    'The tap area is exactly the box at every size, 16 to 96 px; at the '
-        'small sizes it is under the platform tap-target minimums by design.',
+    'The tap area is exactly the box at every size, a custom size included; '
+        'a small box is under the platform tap-target minimums by design.',
     'The hover and press overlay jumps under reduced motion.',
     'The initials keep their size at 200% text scale; the name reaches the '
         'screen reader in full.',
@@ -96,6 +96,7 @@ AvatarKnobsArgs _knobs() => AvatarKnobsArgs(
     values: StratumBadgeColor.values,
   ),
   size: NullableEnumArg<WidgetSize>(null, values: avatarSizes),
+  customSize: presetKnob('customSize', avatarCustomSizePresets),
   statusRingColor: NullableEnumArg<StratumBadgeColor>(
     null,
     values: StratumBadgeColor.values,
@@ -121,6 +122,7 @@ AvatarKnobsArgs _fixedKnobs() => AvatarKnobsArgs.fixed(
   name: _names.first,
   initials: avatarInitials.first,
   image: avatarImages.first,
+  customSize: avatarCustomSizePresets.first,
   statusLabel: avatarStatusLabels.first,
   badgeLabel: avatarBadgeLabels.first,
   onPressed: avatarOnPresseds.first,
@@ -282,6 +284,7 @@ final $Playground = _Story(
       style: args.style,
       color: args.color,
       size: args.size,
+      customSize: args.customSize.build(context),
       statusRingColor: args.statusRingColor,
       statusDotColor: args.statusDotColor,
       statusLabel: args.statusLabel.build(context),

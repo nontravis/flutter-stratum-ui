@@ -7,6 +7,10 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:material_ui/material_ui.dart';
 
+const String _customAxisMessage =
+    'customWidth and customHeight must each be null or a finite, positive '
+    "number of logical pixels; a square component's customSize sets both.";
+
 /// Base class for a Stratum component without state.
 ///
 /// Holds the props of [StratumWidgetProps]; `build` reads them through the
@@ -19,6 +23,8 @@ abstract class StratumStatelessWidget extends StatelessWidget
   const new({
     super.key,
     this.size,
+    this.customWidth,
+    this.customHeight,
     this.color,
     this.themeMode,
     this.windowSize,
@@ -26,10 +32,26 @@ abstract class StratumStatelessWidget extends StatelessWidget
     this.feedbackState,
     this.disabled = false,
     this.loading = false,
-  });
+  }) : assert(
+         // `isFinite` is not const-evaluable; comparisons are, and a NaN
+         // comparison is false either way (IEEE 754), which rejects it along
+         // with a zero, negative, or infinite value.
+         customWidth == null ||
+             (customWidth > 0 && customWidth < double.infinity),
+         _customAxisMessage,
+       ),
+       assert(
+         customHeight == null ||
+             (customHeight > 0 && customHeight < double.infinity),
+         _customAxisMessage,
+       );
 
   @override
   final WidgetSize? size;
+  @override
+  final double? customWidth;
+  @override
+  final double? customHeight;
   @override
   final ColorEnum? color;
   @override

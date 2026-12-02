@@ -89,7 +89,7 @@ takes no pointer input; the Overlay components own that.
   `StratumCaretGlyph.regular`, the default, a 1.5 px round chevron; `.light`, 1.0 px; `.fill`, a solid triangle),
   `size` (a `WidgetSize`; the side is the theme's `component.caret.side` step, `extraTiny` 8 px to `extraHuge` 32 px and
   `medium` 16 px in the default theme; null takes the theme's default widget size for the current window size) or
-  `customSize` (any side in logical pixels, must be finite and >= 0), and `color` (a `ColorEnum`: the theme's
+  `customSize` (sets both `customWidth` and `customHeight`: any side in logical pixels, must be finite and above 0), and `color` (a `ColorEnum`: the theme's
   `icon.color.<name>` token, with `red`, `green`, and `amber` reading `negative`, `positive`, and `warning`; else
   `icon.default.primary`) or `customColor` (any color, as given). The line width stays
   the same at every size, and the glyph sits centered in its square box and never stretches. Change

@@ -102,6 +102,8 @@ final componentMeta = ComponentMeta(
 /// A fresh set of knobs: one per constructor param, in constructor order.
 LargeShortcutKnobsArgs _knobs() => LargeShortcutKnobsArgs(
   keyboardKey: requiredPresetKnob('keyboardKey', _keys),
+  customHeight: presetKnob('customHeight', largeShortcutCustomHeightPresets),
+  customWidth: presetKnob('customWidth', largeShortcutCustomWidthPresets),
   semanticLabel: presetKnob('semanticLabel', _semanticLabels),
   customStyle: presetKnob('customStyle', widgetStylePresets),
 );
@@ -109,6 +111,8 @@ LargeShortcutKnobsArgs _knobs() => LargeShortcutKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 LargeShortcutKnobsArgs _fixedKnobs() => LargeShortcutKnobsArgs.fixed(
   keyboardKey: _keys.first,
+  customHeight: largeShortcutCustomHeightPresets.first,
+  customWidth: largeShortcutCustomWidthPresets.first,
   semanticLabel: _semanticLabels.first,
   customStyle: widgetStylePresets.first,
 );
@@ -236,6 +240,8 @@ final $Playground = _Story(
   builder: (context, args) => StratumLargeShortcut(
     keyboardKey: args.keyboardKey.valueOf(context),
     darkKeys: args.darkKeys,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     state: args.state,
     disabled: args.disabled,
     pressesOnKey: args.pressesOnKey,

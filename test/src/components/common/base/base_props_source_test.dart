@@ -28,6 +28,31 @@ void main() {
     }
   });
 
+  test('both bases take customWidth then customHeight right after size, '
+      'and the mixin declares both', () {
+    for (final path in const [
+      'lib/src/components/common/base/stateless_widget.dart',
+      'lib/src/components/common/base/stateful_widget.dart',
+    ]) {
+      final source = File(path).readAsStringSync();
+      expect(
+        source,
+        contains(
+          RegExp(
+            r'this\.size,\s+this\.customWidth,\s+this\.customHeight,'
+            r'\s+this\.color,',
+          ),
+        ),
+        reason: path,
+      );
+    }
+    final mixin = File('lib/src/components/common/base/widget_props.dart')
+        .readAsStringSync();
+    expect(mixin, contains('double? get customWidth;'));
+    expect(mixin, contains('double? get customHeight;'));
+    expect(mixin, isNot(contains('double? get customSize;')));
+  });
+
   test('the caret forwards no state, '
       'feedback tone, loading value, or window size', () {
     final source = File('lib/src/components/common/utility/caret.dart')

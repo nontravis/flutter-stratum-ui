@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
+import '../kit/preset.dart';
+
 import 'loading_range_knob.dart';
 
 /// One field per `StratumIndeterminateProgressBar` constructor param, the
@@ -10,6 +12,8 @@ import 'loading_range_knob.dart';
 class IndeterminateProgressBarKnobs {
   const IndeterminateProgressBarKnobs({
     this.size,
+    required this.customHeight,
+    required this.customWidth,
     this.themeMode,
     this.label = 'Scanning files',
     this.showLabel = false,
@@ -24,6 +28,8 @@ class IndeterminateProgressBarKnobs {
   });
 
   final WidgetSize? size;
+  final Preset<double> customHeight;
+  final Preset<double> customWidth;
   final ThemeMode? themeMode;
   final String? label;
   final bool showLabel;

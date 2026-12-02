@@ -5,9 +5,10 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// Shows one person as a photo or initials in a circle.
 ///
 /// The circle means a person; organizations, teams, and bots take
-/// [StratumSquaredAvatar]. The box keeps the side [size] gives whatever its
-/// parent. While [image] loads, and when it fails, the initials of [name]
-/// show on the tint of [color]; with no picture and no name, a person icon.
+/// [StratumSquaredAvatar]. The box keeps the side [customSize] or
+/// [size] gives whatever its parent. While [image] loads, and when it fails,
+/// the initials of [name] show on the tint of [color]; with no picture and no
+/// name, a person icon.
 ///
 /// A filled avatar of a hue draws its `primary-on-color` initials over the
 /// theme's text shadow. That is a look, not a pass: on most hues the filled
@@ -46,6 +47,7 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     this.style = StratumAvatarStyle.image,
     StratumBadgeColor? color,
     super.size,
+    this.customSize,
     this.statusRingColor,
     this.statusDotColor,
     this.statusLabel,
@@ -75,7 +77,8 @@ class StratumCircleAvatar extends StratumStatelessWidget {
          badgeLabel != '',
          'StratumCircleAvatar.badgeLabel must not be empty;'
          ' pass null for the built-in count phrase.',
-       );
+       ),
+       super(customWidth: customSize, customHeight: customSize);
 
   /// Places an avatar that adds nothing a screen reader needs, such as one
   /// beside its name; screen readers skip it, status ring, dot, and count
@@ -89,6 +92,7 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     this.style = StratumAvatarStyle.image,
     StratumBadgeColor? color,
     super.size,
+    this.customSize,
     this.statusRingColor,
     this.statusDotColor,
     this.statusLabel,
@@ -119,7 +123,8 @@ class StratumCircleAvatar extends StratumStatelessWidget {
          badgeLabel != '',
          'StratumCircleAvatar.decorative badgeLabel must not be empty;'
          ' pass null for the built-in count phrase.',
-       );
+       ),
+       super(customWidth: customSize, customHeight: customSize);
 
   /// The person's full name, such as "Jane Cooper"; the initials come from it.
   ///
@@ -137,6 +142,9 @@ class StratumCircleAvatar extends StratumStatelessWidget {
 
   /// The picture, or the initials on a tint or on a solid fill.
   final StratumAvatarStyle style;
+
+  /// The side in logical px of both axes; null draws the step.
+  final double? customSize;
 
   /// The hue, black, or white of the initials' look; the constructor takes it
   /// as `color`, and null gives brand. A shown picture ignores it.
@@ -179,23 +187,44 @@ class StratumCircleAvatar extends StratumStatelessWidget {
   /// icon.
   final StratumChipStyle? customStyle;
 
+  /// The steps the avatar ladders draw, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.tiny,
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.huge,
+    WidgetSize.extraHuge,
+  ];
+
   @override
-  Widget build(BuildContext context) => AvatarBody(
-    shape: AvatarShape.circle,
-    size: resolveDefaultSize(context),
-    name: name,
-    initials: initials,
-    image: image,
-    style: style,
-    badgeColor: badgeColor,
-    statusRingColor: statusRingColor,
-    statusDotColor: statusDotColor,
-    statusLabel: statusLabel,
-    badgeCount: badgeCount,
-    badgeLabel: badgeLabel,
-    isDecorative: _isDecorative,
-    state: state,
-    onPressed: onPressed,
-    customStyle: chipStyleOf(context, StratumCircleAvatar, customStyle),
-  );
+  Widget build(BuildContext context) {
+    final ladder = resolveTheme(context).component.avatar;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder.side,
+      steps: _steps,
+      bounds: customStyle?.box,
+      square: true,
+    );
+    return AvatarBody(
+      shape: AvatarShape.circle,
+      step: fit.step,
+      side: fit.height ?? ladder.side(fit.step),
+      name: name,
+      initials: initials,
+      image: image,
+      style: style,
+      badgeColor: badgeColor,
+      statusRingColor: statusRingColor,
+      statusDotColor: statusDotColor,
+      statusLabel: statusLabel,
+      badgeCount: badgeCount,
+      badgeLabel: badgeLabel,
+      isDecorative: _isDecorative,
+      state: state,
+      onPressed: onPressed,
+      customStyle: chipStyleOf(context, this, StratumCircleAvatar, customStyle),
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
 import '../kit/callback_report.dart';
+import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import 'image_knobs.dart' show samplePicturePath;
@@ -16,6 +17,7 @@ class AvatarKnobs {
     this.style = StratumAvatarStyle.image,
     this.color,
     this.size,
+    required this.customSize,
     this.statusRingColor,
     this.statusDotColor,
     required this.statusLabel,
@@ -34,6 +36,7 @@ class AvatarKnobs {
   final StratumAvatarStyle style;
   final StratumBadgeColor? color;
   final WidgetSize? size;
+  final Preset<double> customSize;
   final StratumBadgeColor? statusRingColor;
   final ColorEnum? statusDotColor;
   final Preset<String> statusLabel;
@@ -122,3 +125,14 @@ final avatarStyles = <Preset<StratumChipStyle>>[
     ),
   ),
 ];
+
+/// The `customSize` presets of the two avatar pages: `None`, then 12, 40, 80, 128 px.
+///
+/// One sits under the smallest step, the rest between steps and above the
+/// largest.
+final avatarCustomSizePresets = customSizePresets(const [
+  12.0,
+  40.0,
+  80.0,
+  128.0,
+]);

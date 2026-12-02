@@ -14,6 +14,10 @@ could be misread, takes the planned Button.
   one on a tie, so `tiny` draws `small` and `huge` draws `large`. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
   required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
+  `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; the button draws that square side, with the
+  glyph and radius of the largest step whose side fits it, else `small`, and that step's padding, which drops to 0
+  below the smallest step's side; the box never draws smaller than its glyph, so a `customSize` under it grows to it;
+  `customStyle.side` wins over it, and it wins over `size`; the tap area still grows to the platform minimum),
   `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `loading`,
   `loadingLabel`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover and press overlay included, over the
   app's, null follows it), `progress`, and `customStyle` are its other parameters.
@@ -30,8 +34,8 @@ could be misread, takes the planned Button.
 
 **Short example:** `StratumIconButton(icon: StratumIcons.trash, semanticLabel: 'Delete comment', onPressed: <delete the comment>)`
 
-**Key props:** `icon`, `semanticLabel`, `style`, `size`, `disabled`, `state`, `loading`, `progress`, `themeMode`,
-`onPressed`, and `customStyle`, each described above.
+**Key props:** `icon`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
+`themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (six) at `size` small, medium, large, and extraHuge; normal, hovered, pressed, disabled, loading, and progress.
 

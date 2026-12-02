@@ -80,6 +80,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     required Arg<RequiredPreset<String>> label,
     Arg<StratumTagVariant>? variant,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<bool>? disabled,
     Arg<SlotPreset>? icon,
     Arg<SlotPreset>? avatar,
@@ -101,6 +103,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.iconArg = $initArg(
          'icon',
@@ -121,6 +125,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     required RequiredPreset<String> label,
     StratumTagVariant variant = StratumTagVariant.shaded,
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     bool disabled = false,
     SlotPreset icon = SlotPreset.none,
     SlotPreset avatar = SlotPreset.none,
@@ -135,6 +141,16 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.avatarArg = $initArg('avatar', Arg.fixed(avatar), null)!,
@@ -161,6 +177,10 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<bool> disabledArg;
 
   final Arg<SlotPreset> iconArg;
@@ -181,6 +201,10 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   bool get disabled => disabledArg.value;
 
   SlotPreset get icon => iconArg.value;
@@ -200,6 +224,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     labelArg,
     variantArg,
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     disabledArg,
     iconArg,
     avatarArg,

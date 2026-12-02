@@ -16,17 +16,20 @@ StratumThemeData get _light => defaultThemeSet.light;
 Widget _dot({
   ColorEnum color = ColorEnum.brand,
   WidgetSize? size,
+  double? customSize,
   String? semanticsLabel,
   WidgetStyle? customStyle,
 }) => semanticsLabel == null
     ? StratumStatusDot.decorative(
         color: color,
         size: size,
+        customSize: customSize,
         customStyle: customStyle,
       )
     : StratumStatusDot(
         color: color,
         size: size,
+        customSize: customSize,
         semanticsLabel: semanticsLabel,
         customStyle: customStyle,
       );
@@ -259,6 +262,30 @@ void main() {
           .topLeft
           .x;
       expect(radius, greaterThanOrEqualTo(ladder.side(WidgetSize.medium) / 2));
+    });
+
+    for (final side in const [12.0, 6.0]) {
+      testWidgets('customSize $side draws the dot as a square of that side', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_pageHost(_dot(customSize: side)));
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_box), Size.square(side));
+      });
+    }
+
+    testWidgets('custom style: a box width and height win over customSize', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _pageHost(
+          _dot(
+            customSize: 12,
+            customStyle: const WidgetStyle(width: 20, height: 18),
+          ),
+        ),
+      );
+      expect(tester.getSize(_box), const Size(20, 18));
     });
 
     testWidgets('the app-wide style of the dot lays under its customStyle', (

@@ -131,6 +131,7 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
     name: 'size',
     values: _iconButtonSizes,
   ),
+  customSize: presetKnob('customSize', iconButtonCustomSizePresets),
   state: EnumArg<FullWidgetState>(
     FullWidgetState.normal,
     name: 'state',
@@ -152,6 +153,7 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 IconButtonKnobsArgs _fixedKnobs() => IconButtonKnobsArgs.fixed(
   icon: _icons.first,
+  customSize: iconButtonCustomSizePresets.first,
   loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
 );
@@ -283,6 +285,7 @@ final $Playground = _Story(
     semanticLabel: args.semanticLabel,
     style: args.style,
     size: args.size,
+    customSize: args.customSize.build(context),
     state: args.state,
     disabled: args.disabled,
     loading: args.loading,

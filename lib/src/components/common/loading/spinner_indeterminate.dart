@@ -44,15 +44,12 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   const new({
     super.key,
     super.size = WidgetSize.medium,
+    this.customSize,
     super.themeMode,
     this.colored = false,
-    this.customSize,
     this.customStyle,
-  }) : assert(
-         customSize == null || (customSize > 0 && customSize < double.infinity),
-         'customSize must be a finite, positive number of logical pixels.',
-       ),
-       _fills = false;
+  }) : _fills = false,
+       super(customWidth: customSize, customHeight: customSize);
 
   /// The arc that fills the shorter side of its parent, square.
   const new fill({
@@ -63,11 +60,11 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   }) : customSize = null,
        _fills = true;
 
+  /// The side in logical px of both axes; null draws the step.
+  final double? customSize;
+
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
-
-  /// The arc's side in logical px; wins over `size` when set.
-  final double? customSize;
 
   /// Its foreground color paints the arc in place of the token color.
   final WidgetStyle? customStyle;
@@ -77,6 +74,16 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   /// The fraction of a full turn the arc shows while motion is reduced: a
   /// quarter turn, a clear partial arc.
   static const double _stillTurn = 0.25;
+
+  /// The steps the spinner side ladder draws, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.extraTiny,
+    WidgetSize.tiny,
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.extraHuge,
+  ];
 
   /// False: the arc is decorative and adds no node to the semantics tree.
   @override
@@ -101,30 +108,28 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     );
   }
 
-  /// The arc of [customSize] when set, else of the widget size's step, at
-  /// that step's side.
+  /// The arc of [customSize] when set, on the stroke and inset of the
+  /// largest ladder step that fits it, else of the widget size's step at that
+  /// step's side.
   Widget _arc(BuildContext context) {
-    final custom = customSize;
-    // A release build skips the assert: a side that is no finite, positive
-    // number falls back to the widget size's step.
-    if (custom != null && custom.isFinite && custom > 0) {
-      return _arcAtSide(context, custom);
-    }
-    final step = resolveDefaultSize(context);
-    return _arcOfSide(
+    final ladders = resolveTheme(context).component.spinner;
+    final fit = resolveBoxSize(
       context,
-      step,
-      resolveTheme(context).component.spinner.side(step),
+      boxOf: ladders.side,
+      steps: _steps,
+      bounds: customStyle,
+      square: true,
     );
+    return _arcOfSide(context, fit.step, fit.height ?? ladders.side(fit.step));
   }
 
   /// The arc at [side], on the stroke and inset of the largest ladder step
   /// that fits it.
   Widget _arcAtSide(BuildContext context, double side) {
     final ladders = resolveTheme(context).component.spinner;
-    final step = WidgetSize.values.lastWhere(
+    final step = _steps.lastWhere(
       (candidate) => ladders.side(candidate) <= side,
-      orElse: () => WidgetSize.values.first,
+      orElse: () => _steps.first,
     );
     return _arcOfSide(context, step, side);
   }

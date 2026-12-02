@@ -47,6 +47,8 @@ class StratumLargeShortcut extends StratumStatelessWidget {
     super.key,
     required this.keyboardKey,
     this.darkKeys = false,
+    super.customWidth,
+    super.customHeight,
     super.state,
     super.disabled,
     this.pressesOnKey = false,
@@ -80,17 +82,33 @@ class StratumLargeShortcut extends StratumStatelessWidget {
   /// owns its pressed shadow, so it still sinks.
   final WidgetStyle? customStyle;
 
+  /// The one step the cap's theme ladders draw.
+  static const List<WidgetSize> _steps = [WidgetSize.medium];
+
   @override
-  Widget build(BuildContext context) => ShortcutTextScale(
-    child: LargeShortcutCap(
-      keyboardKey: keyboardKey,
-      darkKeys: darkKeys,
-      state: state,
-      pressesOnKey: pressesOnKey,
-      onPressed: onPressed,
-      semanticLabel:
-          semanticLabel ?? keyboardKey.spokenName(builtInLabelsOf(context)),
-      customStyle: resolveStyle(context, const WidgetStyle(), customStyle),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ladders = resolveTheme(context).component.largeShortcut;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: (step) => ladders.height(step) + ladders.depth(step),
+      steps: _steps,
+      // The instance style bounds the face, so the layout bounds are those
+      // plus the depth.
+      bounds: shortcutLayoutBounds(customStyle, ladders.depth(_steps.single)),
+    );
+    return ShortcutTextScale(
+      child: LargeShortcutCap(
+        keyboardKey: keyboardKey,
+        darkKeys: darkKeys,
+        layoutWidth: fit.width,
+        layoutHeight: fit.height,
+        state: state,
+        pressesOnKey: pressesOnKey,
+        onPressed: onPressed,
+        semanticLabel:
+            semanticLabel ?? keyboardKey.spokenName(builtInLabelsOf(context)),
+        customStyle: resolveStyle(context, const WidgetStyle(), customStyle),
+      ),
+    );
+  }
 }

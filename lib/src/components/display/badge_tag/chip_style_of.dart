@@ -8,8 +8,14 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
 /// Badge, Counter, Tag, StatusIndicator, and the avatars take a
 /// [StratumChipStyle], so none reads the styles map; one registered under
 /// [component] throws in a debug build.
+///
+/// Each valid `customWidth` and `customHeight` of [owner] sits between the
+/// two: the app-wide box loses that axis's size fields through
+/// `withoutCustomSizeFields`, and [custom]'s own box size still wins over
+/// both.
 StratumChipStyle? chipStyleOf(
   BuildContext context,
+  StratumWidgetProps owner,
   Type component,
   StratumChipStyle? custom,
 ) {
@@ -21,5 +27,8 @@ StratumChipStyle? chipStyleOf(
     context,
     component,
   );
-  return appWide?.merge(custom) ?? custom;
+  final base = appWide?.copyWith(
+    box: owner.withoutCustomSizeFields(appWide.box),
+  );
+  return base?.merge(custom) ?? custom;
 }

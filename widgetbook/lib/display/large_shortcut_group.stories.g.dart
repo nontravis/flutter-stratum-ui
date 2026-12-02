@@ -90,6 +90,8 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     required Arg<RequiredPreset<List<StratumKey>>> keys,
     Arg<bool>? showBackground,
     Arg<bool>? darkKeys,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<bool>? pressesOnKey,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
@@ -100,6 +102,8 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
          BoolArg(true),
        )!,
        this.darkKeysArg = $initArg('darkKeys', darkKeys, BoolArg(false))!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
@@ -112,6 +116,8 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     required RequiredPreset<List<StratumKey>> keys,
     bool showBackground = true,
     bool darkKeys = false,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     bool pressesOnKey = false,
     required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
@@ -122,6 +128,16 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
          null,
        )!,
        this.darkKeysArg = $initArg('darkKeys', Arg.fixed(darkKeys), null)!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          Arg.fixed(pressesOnKey),
@@ -144,6 +160,10 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
 
   final Arg<bool> darkKeysArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<bool> pressesOnKeyArg;
 
   final Arg<Preset<String>> semanticLabelArg;
@@ -156,6 +176,10 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
 
   bool get darkKeys => darkKeysArg.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   bool get pressesOnKey => pressesOnKeyArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
@@ -167,6 +191,8 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     keysArg,
     showBackgroundArg,
     darkKeysArg,
+    customHeightArg,
+    customWidthArg,
     pressesOnKeyArg,
     semanticLabelArg,
     customStyleArg,

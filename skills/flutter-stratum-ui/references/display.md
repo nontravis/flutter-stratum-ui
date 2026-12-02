@@ -278,6 +278,12 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default): a 16, 20, or 24 px cap under the default
   theme, from the theme's `component.shortcut` ladders. A one-character cap stays at least as wide as it is tall, also
   when text scales; more characters hug their text.
+- **`customWidth`** — the cap width in logical px, finite and above 0, with the text centered. A key of several
+  characters wraps its text in it and the cap grows taller; one glyph cannot wrap, so it keeps the cap at least as wide
+  as the glyph. An `onPressed` cap keeps its platform tap target at every width.
+- **`customHeight`** — the whole cap height in logical px, depth included, finite and above 0; wins over `size`. The face
+  takes what the depth leaves, and the glyph, padding, radius, and depth follow the largest step that fits it; a size
+  below the smallest step takes the smallest.
 - **`pressesOnKey`** — true sinks a `button` cap by its depth while its hardware key is down, and drops its shadow; a
   modifier matches either side. False, the default, or a `subtle` cap adds no keyboard handler. The cap never handles
   a key event, so the app's shortcuts and a focused field get every key; leave it off for menu hints beside a text field.
@@ -329,6 +335,12 @@ row, add `style: StratumShortcutStyle.subtle`.
 - **`style`** — `StratumShortcutStyle.button` (default) or `subtle`, for every cap; use `subtle` in dense menu rows.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default), for every cap; the caps sit 2, 3, or 4 px
   apart under the default theme, from the theme's `component.shortcut-group.gap` ladder.
+- **`customWidth`** — the row width in logical px, finite and above 0. The caps keep their own width and sit centered in
+  each line; a row narrower than its caps wraps them onto the next line in key order, as a narrow parent does. A
+  `customStyle` width wins over it.
+- **`customHeight`** — the whole cap height in logical px, depth included, finite and above 0; wins over `size`. The face
+  takes what the depth leaves, and the glyph, padding, radius, depth, and gap follow the largest step that fits it; a
+  size below the smallest step takes the smallest. It goes to every cap.
 - **`onColor`** — true gives every cap the look drawn for a dark or brand surface: a 12 % white fill, an on-color
   border, and an on-color glyph.
 - **`pressesOnKey`** — true sinks each `button` cap while its hardware key is down, so holding Command and S sinks both;
@@ -371,6 +383,12 @@ own `Shortcuts` and `Actions` do that.
 - **`keyboardKey`** — a `StratumKey` (see Shortcut key); named so because `key` is the widget's own key. A modifier cap
   shows its glyph above its word in lower case ("command"), and a key's `label` shows as given in place of the word; a
   character cap shows its character.
+- **`customWidth`** — the cap width in logical px, finite and above 0, in place of the drawn minimum width, with the text
+  centered. A word, or a character key of several characters, wraps in it and the cap grows taller; a glyph
+  cannot wrap, so it keeps the cap at least as wide as the glyph and its side insets. An `onPressed` cap keeps its platform tap target at
+  every width.
+- **`customHeight`** — the whole cap height in logical px, depth included, finite and above 0. The face takes what the
+  4 px depth leaves; the text and depth stay as drawn, and the cap grows past it with its content.
 - **`darkKeys`** — true draws a black cap with white text; false (default) a light cap with dark text, which the default
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
   current mode.
@@ -424,6 +442,11 @@ surface, add `darkKeys: true, showBackground: false`.
   above its word in lower case ("command"), and a key's `label` shows as given in place of the word; a character cap
   shows its character. An empty list builds nothing and asserts in debug builds. The row mirrors under right-to-left
   text, so the first key sits rightmost.
+- **`customWidth`** — the row width in logical px, finite and above 0. The caps keep their own width and sit centered in
+  each line; a row narrower than its caps wraps them onto the next line in key order. The plate keeps hugging the caps,
+  centered in the row, so it draws no empty band. A `customStyle` width wins over it and sizes the row.
+- **`customHeight`** — the whole height of every cap in logical px, depth included, finite and above 0. The plate hugs the
+  caps and keeps its own padding; the text and depth stay as drawn, and a cap grows past it with its content.
 - **`showBackground`** — true (default) draws the plate behind the caps.
 - **`darkKeys`** — true draws black caps with white text; false (default) light caps with dark text, which the default
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
@@ -482,6 +505,13 @@ add `onRemove: () => setState(() => removed = true)`.
   {label}", then calls `onRemove`.
 - **`removeLabel`** — the close button's name; null reads "Remove {label}". Empty asserts in debug builds.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
+- **`customWidth`** — the width in logical px, finite and above 0, with the label centered. A narrower width wraps the
+  label and grows the chip taller; `maxLines` wraps up to its limit and then ends in an ellipsis. The chip never draws
+  narrower than its icon or avatar, padding, gaps, and close button plus the label's widest grapheme. It keeps the
+  `size` step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
+- **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
+  text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
+  area. A `customStyle` box height wins over it.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the app-wide
   default for `StratumBadge`. Set `labelColor` or `iconColor` where the theme's text measures under 4.5:1.
 
@@ -520,6 +550,12 @@ item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `Stra
   black, or white.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). It is a circle at one or two characters
   and a pill for wider text.
+- **`customWidth`** — the least width in logical px, finite and above 0, with the digits centered. The box never draws
+  narrower than its height, so it stays a circle or a pill, and it widens to hold its digits. It keeps the `size` step:
+  only `customHeight` picks the inner step. A `customStyle` box width wins over it.
+- **`customHeight`** — the height in logical px, finite and above 0; wins over `size`. The digits and padding keep the
+  largest step that fits it (the smallest step below it), and the box still widens under enlarged text. A
+  `customStyle` box height wins over it.
 - **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
   app-wide default for `StratumCounter`.
@@ -558,6 +594,13 @@ or a filter bar; not a status or category on a record (use `StratumBadge`), nor 
   {label}", then calls `onRemove`.
 - **`removeLabel`** — the close button's name; null reads "Remove {label}". Empty asserts in debug builds.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
+- **`customWidth`** — the width in logical px, finite and above 0, with the label centered. A narrower width wraps the
+  label and grows the chip taller; `maxLines` wraps up to its limit and then ends in an ellipsis. The chip never draws
+  narrower than its icon or avatar, padding, gaps, and close button plus the label's widest grapheme. It keeps the
+  `size` step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
+- **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
+  text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
+  area. A `customStyle` box height wins over it.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
   app-wide default for `StratumTag`. The close glyph rests at 0.6 opacity, under 3:1; set `iconColor` to a color that
   passes at that opacity.
@@ -590,6 +633,7 @@ an avatar. `semanticsLabel` names the status; beside text that already says it, 
 - **`semanticsLabel`** — required; what a screen reader reads, such as "Online". Empty asserts in debug builds.
   `StratumStatusDot.decorative` takes no label and adds no node.
 - **`size`** — null takes the theme default; the default theme gives the dot one side at every size.
+- **`customSize`** — the side in logical px, finite and above 0; wins over `size`. The dot stays a circle of that side.
 - **`customStyle`** — a `WidgetStyle` laid over the dot's theme look, after the app-wide default for `StratumStatusDot`.
 
 **Variants:** `color` any `ColorEnum` hue.
@@ -622,6 +666,12 @@ settings panel, detail view, or empty screen; not where nearby text already name
 - **`dotPosition`** — `StratumDotPosition.start` (default) or `end`; both mirror under right-to-left text.
 - **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default).
+- **`customWidth`** — the width in logical px, finite and above 0, with the dot and label centered. A narrower width
+  wraps the label and grows the indicator taller; `maxLines` wraps up to its limit and then ends in an ellipsis. The
+  indicator never draws narrower than its dot, padding, and gap plus the label's widest grapheme. It keeps the `size`
+  step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
+- **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The indicator grows past it
+  with its text, and the label, padding, gap, and dot keep the largest step that fits it (the smallest step below it).
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`) laid over the theme look, after the app-wide default for
   `StratumStatusIndicator`; its `iconColor` does not apply, since the dot takes its hue from `color`.
 
@@ -662,6 +712,9 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
   dark or colored surface). A shown picture ignores it. `StratumBadgeColor.fromSeed(id)` gives a stable hue per id.
 - **`size`** — `tiny` 16, `small` 24, `medium` 32, `large` 48, `huge` 64, or `extraHuge` 96 px square (null takes the
   theme default); the box never fills its parent. `tiny` shows one letter.
+- **`customSize`** — the box side in logical px, finite and above 0; wins over `size`. The picture and the skeleton fill
+  the box, and every other part keeps the largest step that fits it (the tiny step below 16); on a circle, the dot
+  and count marks follow its edge, so they move with the box.
 - **`statusRingColor`** — a `StratumBadgeColor` (hues, `black`, `white`) for a ring drawn outside the box in its
   outline; the box keeps its size. **`statusDotColor`** — a `ColorEnum` hue for a dot at the bottom end, in a white
   cut-out. **`statusLabel`** — the status in words, such as `'online'`; required with either, with a non-blank

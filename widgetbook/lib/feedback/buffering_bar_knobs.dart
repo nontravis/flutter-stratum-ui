@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
+import '../kit/preset.dart';
+
 import 'loading_range_knob.dart';
 
 /// One field per `StratumBufferingBar` constructor param, the `argsType` of
@@ -13,6 +15,8 @@ import 'loading_range_knob.dart';
 class BufferingBarKnobs {
   const BufferingBarKnobs({
     this.size,
+    required this.customHeight,
+    required this.customWidth,
     this.themeMode,
     this.value = 0.4,
     this.label = 'Loading the video',
@@ -29,6 +33,8 @@ class BufferingBarKnobs {
   });
 
   final WidgetSize? size;
+  final Preset<double> customHeight;
+  final Preset<double> customWidth;
   final ThemeMode? themeMode;
   final double? value;
   final String? label;

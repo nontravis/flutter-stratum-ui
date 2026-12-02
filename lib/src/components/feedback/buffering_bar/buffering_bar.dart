@@ -60,10 +60,16 @@ const double _stripeOpacity = 0.3;
 /// - Shows the check or warning glyph beside the outcome color, so the
 ///   outcome never rests on color alone
 /// - Stops the stripes and jumps to a new value while motion is reduced
+///
+/// A [customWidth] sets the width of the label, the track, and the text rows in
+/// px, so the track runs that long. A [customHeight] sets the track thickness
+/// in px; the corner radius takes the largest thickness step that fits it.
 class StratumBufferingBar extends StratumStatefulWidget {
   const new({
     super.key,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.themeMode,
     this.value,
     this.label,
@@ -221,45 +227,54 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
   }
 
   /// The fill at [fraction] of the bar, with the stripes over it.
-  Widget _fill(StratumTheme theme, double fraction) => linearBarFill(
-    context: context,
-    theme: theme,
-    size: widget.resolveDefaultSize(context),
-    color: _fillColor(theme),
-    value: fraction,
-    overlay: widget.feedbackState == FeedbackState.positive
-        ? null
-        : RepaintBoundary(
-            child: CustomPaint(
-              painter: StripesPainter(
-                _cycle,
-                fraction,
-                _stripeColor(theme),
-                textDirection: Directionality.of(context),
-                cache: _stripesCache,
+  Widget _fill(StratumTheme theme, StratumBoxSize fit, double fraction) {
+    return linearBarFill(
+      context: context,
+      theme: theme,
+      size: fit.step,
+      thickness: fit.height,
+      color: _fillColor(theme),
+      value: fraction,
+      overlay: widget.feedbackState == FeedbackState.positive
+          ? null
+          : RepaintBoundary(
+              child: CustomPaint(
+                painter: StripesPainter(
+                  _cycle,
+                  fraction,
+                  _stripeColor(theme),
+                  textDirection: Directionality.of(context),
+                  cache: _stripesCache,
+                ),
               ),
             ),
-          ),
-  );
+    );
+  }
 
   /// The bar, its fill moving over the theme's motion, at once while motion
   /// is reduced; a bar with no value fills across.
-  Widget _bar(StratumTheme theme) {
+  Widget _bar(StratumTheme theme, StratumBoxSize fit) {
     // A level built with no duration or curve takes none and easeInOutSine.
     final motion = theme.animation.normal;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: _target),
       duration: loadingFillDuration(context, theme.animation),
       curve: motion.curve ?? Curves.easeInOutSine,
-      builder: (context, shown, _) => _fill(theme, shown),
+      builder: (context, shown, _) => _fill(theme, fit, shown),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: theme.component.progressBar.thickness,
+      steps: barThicknessSteps,
+    );
     return BarFrame(
-      bar: _bar(theme),
+      bar: _bar(theme, fit),
+      width: fit.width,
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,

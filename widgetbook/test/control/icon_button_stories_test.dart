@@ -34,6 +34,7 @@ void main() {
           'semanticLabel',
           'style',
           'size',
+          'customSize',
           'state',
           'disabled',
           'loading',

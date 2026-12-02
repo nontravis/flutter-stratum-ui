@@ -97,12 +97,16 @@ CounterKnobsArgs _knobs() => CounterKnobsArgs(
     null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
+  customHeight: presetKnob('customHeight', counterCustomHeightPresets),
+  customWidth: presetKnob('customWidth', counterCustomWidthPresets),
   semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
   customStyle: presetKnob('customStyle', _styles),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 CounterKnobsArgs _fixedKnobs() => CounterKnobsArgs.fixed(
+  customHeight: counterCustomHeightPresets.first,
+  customWidth: counterCustomWidthPresets.first,
   semanticsLabel: _semanticsLabels.first,
   customStyle: _styles.first,
 );
@@ -190,6 +194,8 @@ final $Playground = _Story(
     variant: args.variant,
     color: args.color,
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
     customStyle: args.customStyle.build(context),
   ),

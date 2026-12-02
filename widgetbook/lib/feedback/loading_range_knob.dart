@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-import '../kit/preset.dart';
+import '../kit/custom_size_presets.dart';
 
 /// The `value` knob of a determinate loading component: a slider from 0.0 to
 /// 1.0 in steps of 0.01, starting at [initial].
@@ -33,11 +33,24 @@ const _spinnerCustomSizes = [8.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0];
 
 /// `None`, which leaves the spinner at its own size, then each of
 /// [_spinnerCustomSizes]; a preset needs no slider position for an unset size.
-final spinnerCustomSizePresets = <Preset<double>>[
-  const Preset.none(),
-  for (final size in _spinnerCustomSizes)
-    Preset('${size.round()}', (context) => size),
-];
+final spinnerCustomSizePresets = customSizePresets(_spinnerCustomSizes);
+
+/// The track thicknesses the `customHeight` knob of the four bars offers, in
+/// px: one under the thinnest step, two between steps, and one above the
+/// thickest.
+const _barCustomHeights = [1.0, 4.0, 12.0, 32.0];
+
+/// `None`, which leaves a bar at its `size` step, then each of
+/// [_barCustomHeights], shared by the four bars as their steps are.
+final barCustomHeights = customSizePresets(_barCustomHeights);
+
+/// The track lengths the `customWidth` knob of the four bars offers, in px:
+/// one narrower than a bar's default length, the rest wider.
+const _barCustomWidths = [80.0, 160.0, 240.0];
+
+/// `None`, which leaves a bar at the width its parent gives, then each of
+/// [_barCustomWidths], shared by the four bars.
+final barCustomWidths = customSizePresets(_barCustomWidths);
 
 /// The shimmer sweep length, in milliseconds, a skeleton story's
 /// `shimmerDuration` knob starts at: the default theme's own.

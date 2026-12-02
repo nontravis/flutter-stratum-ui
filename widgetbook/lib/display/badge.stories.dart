@@ -52,7 +52,8 @@ final _docs = CatalogDocs(
     'The close button reads `Remove {label}` or your `removeLabel`; it is the '
         "badge's one Tab stop, and Enter, Space, Delete, and Backspace remove.",
     'A removal announces `Removed {label}` first, then calls `onRemove`.',
-    'The close button keeps a 24 x 24 px target on a chip under 32 px tall.',
+    'The close button offers a 24 x 24 px target on chips up to 32 px tall '
+        'and at every `customHeight`.',
     'A long label wraps at 200% text scale unless `maxLines` limits it.',
   ],
 );
@@ -124,6 +125,8 @@ BadgeKnobsArgs _knobs() => BadgeKnobsArgs(
       WidgetSize.huge,
     ],
   ),
+  customHeight: presetKnob('customHeight', badgeCustomHeightPresets),
+  customWidth: presetKnob('customWidth', badgeCustomWidthPresets),
   onRemove: presetKnob('onRemove', _onRemoves),
   removeLabel: presetKnob('removeLabel', _removeLabels),
   customStyle: presetKnob('customStyle', _styles),
@@ -132,6 +135,8 @@ BadgeKnobsArgs _knobs() => BadgeKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 BadgeKnobsArgs _fixedKnobs() => BadgeKnobsArgs.fixed(
   label: _labels.first,
+  customHeight: badgeCustomHeightPresets.first,
+  customWidth: badgeCustomWidthPresets.first,
   onRemove: _onRemoves.first,
   removeLabel: _removeLabels.first,
   customStyle: _styles.first,
@@ -255,6 +260,8 @@ final $Playground = _Story(
     variant: args.variant,
     color: args.color,
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     disabled: args.disabled,
     icon: slotFor(context, args.icon, name: 'icon'),
     maxLines: args.maxLines,

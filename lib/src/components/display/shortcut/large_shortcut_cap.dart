@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart'
+    show shortcutCustomSize, shortcutWidestCharacter;
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// One large key cap: a modifier's glyph over its word, or a character.
@@ -13,6 +17,8 @@ class LargeShortcutCap extends StratumStatefulWidget {
     super.key,
     required this.keyboardKey,
     this.darkKeys = false,
+    this.layoutWidth,
+    this.layoutHeight,
     super.state,
     this.pressesOnKey = false,
     this.onPressed,
@@ -31,6 +37,16 @@ class LargeShortcutCap extends StratumStatefulWidget {
 
   /// True: a black cap with white text.
   final bool darkKeys;
+
+  /// The face's width in place of the key's drawn width; null draws the
+  /// drawn width. A word, or a character key of several characters, wraps in
+  /// it so the face grows taller; a character cannot wrap, so the cap stays
+  /// at least as wide as its widest character and the side insets.
+  final double? layoutWidth;
+
+  /// The cap's whole layout height, face and depth; null draws the theme's
+  /// own height.
+  final double? layoutHeight;
 
   /// True: the cap sinks while its hardware key is down. False adds no
   /// keyboard handler.
@@ -63,6 +79,9 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
 
   /// The key without its label, which only changes the cap's text.
   StratumKey get _bareKey => widget.keyboardKey.copyWith(label: null);
+
+  /// Whether the key shows one character, which cannot wrap.
+  bool get _isSingleGlyph => widget.keyboardKey.glyph().characters.length == 1;
 
   // MARK: - Lifecycle
 
@@ -117,7 +136,13 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
       container: label != null && !hasTapSurface,
       label: hasTapSurface ? null : label,
       child: ContainerLayout(
-        style: _style(theme, size, minWidth, isModifier: isModifier),
+        style: _style(
+          theme,
+          size,
+          minWidth,
+          _glyphFloor(context, theme, size, isModifier: isModifier),
+          isModifier: isModifier,
+        ),
         interaction: hasTapSurface
             ? Interaction(
                 onTap: widget.onPressed,
@@ -137,29 +162,32 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   ///
   /// Figma draws both at 500, a weight the theme's fonts do not load; 600
   /// is the weight they draw instead, so the cap asks for it.
-  Widget _modifierFace(BuildContext context, StratumTheme theme) =>
-      ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: _bareKey == LargeShortcutCap._shift
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
-        gap: theme.space.xs2,
-        children: [
-          Text(
-            _bareKey.glyph(),
-            style: _color(StratumTextStyle.body.s12.semiBold.mono)
-                .build(context),
-            maxLines: 1,
-            softWrap: false,
-          ),
-          Text(
-            widget.keyboardKey.word(builtInLabelsOf(context)),
-            style: _color(StratumTextStyle.body.s12.semiBold).build(context),
-            maxLines: 1,
-            softWrap: false,
-          ),
-        ],
-      );
+  Widget _modifierFace(BuildContext context, StratumTheme theme) {
+    final isShift = _bareKey == LargeShortcutCap._shift;
+    final wraps = widget.layoutWidth != null;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: isShift
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      gap: theme.space.xs2,
+      children: [
+        Text(
+          _bareKey.glyph(),
+          style: _modifierGlyphStyle(context),
+          maxLines: 1,
+          softWrap: false,
+        ),
+        Text(
+          widget.keyboardKey.word(builtInLabelsOf(context)),
+          style: _wordStyle(context),
+          textAlign: isShift ? TextAlign.start : TextAlign.end,
+          maxLines: wraps ? null : 1,
+          softWrap: wraps,
+        ),
+      ],
+    );
+  }
 
   /// The character centered in the cap's minimum face while hugging it, as
   /// an alignment in the style would stretch the cap to its parent.
@@ -168,16 +196,16 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
     StratumTheme theme,
     WidgetSize size,
   ) {
-    final characterSize = theme.component.largeShortcut.characterSize(size);
+    final wraps = widget.layoutWidth != null && !_isSingleGlyph;
     return Center(
       widthFactor: 1,
       heightFactor: 1,
       child: Text(
         widget.keyboardKey.glyph(),
-        style: _color(StratumTextStyle.body.size(characterSize).regular.mono)
-            .build(context),
-        maxLines: 1,
-        softWrap: false,
+        style: _characterStyle(context, theme, size),
+        textAlign: TextAlign.center,
+        maxLines: wraps ? null : 1,
+        softWrap: wraps,
       ),
     );
   }
@@ -222,27 +250,85 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   StratumTextStyle _color(StratumTextStyle text) =>
       widget.darkKeys ? text.colorPrimaryOnColor : text.colorPrimary;
 
-  /// The theme look, then [LargeShortcutCap.customStyle], then the depth
-  /// margin on top of any custom margin and the pressed shadow, which the cap
-  /// always owns: below the cap at rest, above it pressed.
+  TextStyle _modifierGlyphStyle(BuildContext context) =>
+      _color(StratumTextStyle.body.s12.semiBold.mono).build(context);
+
+  TextStyle _characterStyle(
+    BuildContext context,
+    StratumTheme theme,
+    WidgetSize size,
+  ) {
+    final characterSize = theme.component.largeShortcut.characterSize(size);
+    return _color(StratumTextStyle.body.size(characterSize).regular.mono)
+        .build(context);
+  }
+
+  TextStyle _wordStyle(BuildContext context) =>
+      _color(StratumTextStyle.body.s12.semiBold).build(context);
+
+  /// The width the widest character of the cap's text needs inside its side
+  /// insets, since a character cannot wrap: the modifier's glyph or word, or
+  /// the character key's text. Null without a layout width.
+  double? _glyphFloor(
+    BuildContext context,
+    StratumTheme theme,
+    WidgetSize size, {
+    required bool isModifier,
+  }) {
+    if (widget.layoutWidth == null) return null;
+    if (isModifier) {
+      return math.max(
+            shortcutWidestCharacter(
+              context,
+              _bareKey.glyph(),
+              _modifierGlyphStyle(context),
+            ),
+            shortcutWidestCharacter(
+              context,
+              widget.keyboardKey.word(builtInLabelsOf(context)),
+              _wordStyle(context),
+            ),
+          ) +
+          2 * theme.space.xs2;
+    }
+    return shortcutWidestCharacter(
+          context,
+          widget.keyboardKey.glyph(),
+          _characterStyle(context, theme, size),
+        ) +
+        2 * theme.space.lg;
+  }
+
+  /// The theme look, then [LargeShortcutCap.customStyle], then the layout
+  /// size, then the depth margin on top of any custom margin and the pressed
+  /// shadow, which the cap always owns: below the cap at rest, above it
+  /// pressed. [glyphFloor] is the least width under a layout width.
   WidgetStyle _style(
     StratumTheme theme,
     WidgetSize size,
-    double? minWidth, {
+    double? minWidth,
+    double? glyphFloor, {
     required bool isModifier,
   }) {
     final darkKeys = widget.darkKeys;
     final colors = theme.color;
     final keycap = colors.keycap;
     final depth = theme.component.largeShortcut.depth(size);
+    final layoutHeight = widget.layoutHeight;
+    final faceHeight = layoutHeight == null
+        ? theme.component.largeShortcut.height(size)
+        : math.max(0.0, layoutHeight - depth);
     final level = theme.animation.veryFast;
+    // A layout width replaces the drawn minimum width; the glyph, which
+    // cannot wrap, floors it.
+    final layoutWidth = widget.layoutWidth;
     final look = WidgetStyle(
       padding: SpaceDirectional.insetSymmetric(
         horizontal: isModifier ? theme.space.xs2 : theme.space.lg,
         vertical: theme.space.xs4,
       ),
-      minWidth: minWidth,
-      minHeight: theme.component.largeShortcut.height(size),
+      minWidth: layoutWidth == null ? minWidth : null,
+      minHeight: layoutHeight == null ? faceHeight : null,
       borderRadius: BorderRadius.circular(theme.radius.md),
       backgroundGradient: LinearGradient(
         begin: Alignment.topCenter,
@@ -268,7 +354,12 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
         curve: level.curve ?? Curves.easeInOutSine,
       ),
     );
-    final styled = look.merge(widget.customStyle);
+    final styled = shortcutCustomSize(
+      look.merge(widget.customStyle),
+      width: layoutWidth,
+      widthFloor: glyphFloor,
+      faceHeight: layoutHeight == null ? null : faceHeight,
+    );
     final sinks = _sinks;
     final margin = styled.margin ?? EdgeInsets.zero;
     return styled.copyWith(

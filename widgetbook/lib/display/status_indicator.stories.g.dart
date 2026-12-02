@@ -29,7 +29,9 @@ Also called: Status Pill. Hugs its content at the theme's default size.
 [color] picks the dot's hue and [dotPosition] its side of the label. A
 [label] that does not fit ends in an ellipsis on one line at the unscaled
 text size and wraps onto more lines once the platform enlarges text; a
-[maxLines] limit and its ellipsis hold at every text scale.
+[maxLines] limit and its ellipsis hold at every text scale. [customHeight]
+sets the least height; the label and dot keep the largest step that fits it.
+[customWidth] sets the width, wrapping the label inside it.
 
 ## Use when
 
@@ -81,6 +83,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     Arg<ColorEnum>? color,
     Arg<StratumDotPosition>? dotPosition,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<int?>? maxLines,
     required Arg<Preset<StratumChipStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
@@ -110,6 +114,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -120,6 +126,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     ColorEnum color = ColorEnum.green,
     StratumDotPosition dotPosition = StratumDotPosition.start,
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     int? maxLines = null,
     required Preset<StratumChipStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
@@ -135,6 +143,16 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.maxLinesArg = $initArg(
          'maxLines',
          maxLines == null ? null : Arg.fixed(maxLines),
@@ -156,6 +174,10 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<int?>? maxLinesArg;
 
   final Arg<Preset<StratumChipStyle>> customStyleArg;
@@ -170,6 +192,10 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   int? get maxLines => maxLinesArg?.value;
 
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
@@ -181,6 +207,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     colorArg,
     dotPositionArg,
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     maxLinesArg,
     customStyleArg,
   ];

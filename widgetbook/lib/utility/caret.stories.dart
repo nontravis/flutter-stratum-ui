@@ -59,8 +59,10 @@ final componentMeta = ComponentMeta(
 );
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-CaretKnobsArgs _knobs() =>
-    CaretKnobsArgs(customStyle: presetKnob('customStyle', _customStyles));
+CaretKnobsArgs _knobs() => CaretKnobsArgs(
+  customSize: presetKnob('customSize', caretCustomSizePresets),
+  customStyle: presetKnob('customStyle', _customStyles),
+);
 
 final _customStyles = <Preset<StratumCaretStyle>>[
   const Preset.none(),
@@ -83,8 +85,10 @@ final _customStyles = <Preset<StratumCaretStyle>>[
 ];
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-CaretKnobsArgs _fixedKnobs() =>
-    CaretKnobsArgs.fixed(customStyle: _customStyles.first);
+CaretKnobsArgs _fixedKnobs() => CaretKnobsArgs.fixed(
+  customSize: caretCustomSizePresets.first,
+  customStyle: _customStyles.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -144,7 +148,7 @@ final $Playground = _Story(
     style: args.style,
     direction: args.direction,
     size: args.size,
-    customSize: args.customSize,
+    customSize: args.customSize.build(context),
     color: args.color,
     customColor: args.customColor,
     themeMode: args.themeMode,

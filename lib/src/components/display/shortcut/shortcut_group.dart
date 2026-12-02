@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_row.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Shows a full keyboard shortcut as a row of key caps read as one combined
@@ -46,6 +47,8 @@ class StratumShortcutGroup extends StratumStatelessWidget {
     required this.keys,
     this.style = StratumShortcutStyle.button,
     super.size,
+    super.customWidth,
+    super.customHeight,
     this.onColor = false,
     this.pressesOnKey = false,
     this.semanticLabel,
@@ -74,34 +77,69 @@ class StratumShortcutGroup extends StratumStatelessWidget {
   /// Laid over the row box; the caps keep the theme look.
   final WidgetStyle? customStyle;
 
+  /// The steps the caps' theme ladders draw.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
   @override
   Widget build(BuildContext context) {
     assert(keys.isNotEmpty, 'StratumShortcutGroup needs at least one key.');
     if (keys.isEmpty) return const ContainerLayout();
     final theme = resolveTheme(context);
-    final size = resolveDefaultSize(context);
+    final ladders = theme.component.shortcut;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: (step) => ladders.side(step) + ladders.depth(step),
+      steps: _steps,
+      bounds: customStyle,
+    );
     final labels = builtInLabelsOf(context);
+    final rowStyle = resolveStyle(context, const WidgetStyle(), customStyle);
+    final customWidth = fit.width;
     return Semantics(
       container: true,
       label:
           semanticLabel ?? keys.map((key) => key.spokenName(labels)).join(' '),
       child: ShortcutTextScale(
-        // Caps that do not fit the width wrap onto the next line, as text
-        // does, rather than shrink below their drawn size.
-        child: WrapLayout(
-          style: resolveStyle(context, const WidgetStyle(), customStyle),
-          gap: theme.component.shortcutGroup.gap(size),
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final key in keys)
-              ShortcutCap(
-                keyboardKey: key,
-                style: style,
-                size: size,
-                onColor: onColor,
-                pressesOnKey: pressesOnKey,
-              ),
-          ],
+        // The instance style's width wins over the custom width, and the
+        // widest cap floors both.
+        child: ShortcutRowFloor(
+          width: customWidth == null
+              ? null
+              : shortcutRowWidth(
+                  rowStyle.hasWindowOverrides
+                      ? rowStyle.resolve(resolveWindowSize(context))
+                      : rowStyle,
+                  customWidth,
+                ),
+          // Caps that do not fit the width wrap onto the next line, as text
+          // does, rather than shrink below their drawn size.
+          child: WrapLayout(
+            style: customWidth == null
+                ? rowStyle
+                : shortcutWithoutWidthFields(rowStyle),
+            alignment: customWidth == null
+                ? WrapAlignment.start
+                : WrapAlignment.center,
+            gap: theme.component.shortcutGroup.gap(fit.step),
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final key in keys)
+                ShortcutRowCap(
+                  child: ShortcutCap(
+                    keyboardKey: key,
+                    style: style,
+                    size: fit.step,
+                    layoutHeight: fit.height,
+                    onColor: onColor,
+                    pressesOnKey: pressesOnKey,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

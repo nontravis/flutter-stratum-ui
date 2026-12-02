@@ -87,6 +87,8 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
     required Arg<RequiredPreset<StratumKey>> keyboardKey,
     Arg<StratumShortcutStyle>? style,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? pressesOnKey,
@@ -107,6 +109,8 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -129,6 +133,8 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
     required RequiredPreset<StratumKey> keyboardKey,
     StratumShortcutStyle style = StratumShortcutStyle.button,
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool pressesOnKey = false,
@@ -146,6 +152,16 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.pressesOnKeyArg = $initArg(
@@ -171,6 +187,10 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
@@ -189,6 +209,10 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   FullWidgetState get state => stateArg.value;
 
   bool get disabled => disabledArg.value;
@@ -206,6 +230,8 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
     keyboardKeyArg,
     styleArg,
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     stateArg,
     disabledArg,
     pressesOnKeyArg,

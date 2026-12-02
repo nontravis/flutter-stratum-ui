@@ -37,7 +37,10 @@ listener: the app decides when to show the row and when to fetch. Adds no
 semantics node of its own; the spinner reads as a loading spinner with the
 [label] or else the built-in loading more label and announces once each
 time the row mounts; a lazy list that unmounts the row off screen and
-builds it again announces again.
+builds it again announces again. A [customWidth] sets the row's width, the
+spinner staying centered in it. A [customHeight] sets the row's minimum
+height; the spinner keeps the side of the largest row step that fits it,
+and the row grows to hold that spinner and its padding.
 
 ## Use when
 
@@ -78,16 +81,18 @@ class StratumLoadingMoreStory
     super.designLink,
     super.setup,
     super.modes,
-    LoadingMoreKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? LoadingMoreKnobsArgs());
+  });
 }
 
 class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
   LoadingMoreKnobsArgs({
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
     Arg<String?>? label,
@@ -96,6 +101,8 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -106,6 +113,8 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   LoadingMoreKnobsArgs.fixed({
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     ThemeMode? themeMode = null,
     bool colored = false,
     String? label = null,
@@ -114,6 +123,16 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -128,6 +147,10 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<bool> coloredArg;
@@ -136,6 +159,10 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   ThemeMode? get themeMode => themeModeArg?.value;
 
   bool get colored => coloredArg.value;
@@ -143,5 +170,12 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
   String? get label => labelArg?.value;
 
   @override
-  List<Arg?> get list => [sizeArg, themeModeArg, coloredArg, labelArg];
+  List<Arg?> get list => [
+    sizeArg,
+    customHeightArg,
+    customWidthArg,
+    themeModeArg,
+    coloredArg,
+    labelArg,
+  ];
 }

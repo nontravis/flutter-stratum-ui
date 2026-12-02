@@ -102,6 +102,8 @@ final componentMeta = ComponentMeta(
 /// A fresh set of knobs: one per constructor param, in constructor order.
 ShortcutKnobsArgs _knobs() => ShortcutKnobsArgs(
   keyboardKey: requiredPresetKnob('keyboardKey', _keys),
+  customHeight: presetKnob('customHeight', shortcutCustomHeightPresets),
+  customWidth: presetKnob('customWidth', shortcutCustomWidthPresets),
   semanticLabel: presetKnob('semanticLabel', _semanticLabels),
   customStyle: presetKnob('customStyle', widgetStylePresets),
 );
@@ -109,6 +111,8 @@ ShortcutKnobsArgs _knobs() => ShortcutKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 ShortcutKnobsArgs _fixedKnobs() => ShortcutKnobsArgs.fixed(
   keyboardKey: _keys.first,
+  customHeight: shortcutCustomHeightPresets.first,
+  customWidth: shortcutCustomWidthPresets.first,
   semanticLabel: _semanticLabels.first,
   customStyle: widgetStylePresets.first,
 );
@@ -239,6 +243,8 @@ final $Playground = _Story(
     keyboardKey: args.keyboardKey.valueOf(context),
     style: args.style,
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     state: args.state,
     disabled: args.disabled,
     pressesOnKey: args.pressesOnKey,

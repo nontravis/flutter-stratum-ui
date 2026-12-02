@@ -52,6 +52,8 @@ Widget _widget({
   List<StratumKey> keys = _commandShiftP,
   StratumShortcutStyle style = StratumShortcutStyle.button,
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   bool onColor = false,
   bool pressesOnKey = false,
   String? semanticLabel,
@@ -60,12 +62,20 @@ Widget _widget({
   keys: keys,
   style: style,
   size: size,
+  customWidth: customWidth,
+  customHeight: customHeight,
   onColor: onColor,
   pressesOnKey: pressesOnKey,
   semanticLabel: semanticLabel,
   customStyle: customStyle,
 );
 Finder get _subject => find.byType(StratumShortcutGroup);
+
+/// A house subclass of the group, whose default style an app registers
+/// under the subclass's own type.
+class _HouseShortcutGroup extends StratumShortcutGroup {
+  const new({super.customWidth}) : super(keys: _commandShiftP);
+}
 
 /// [child] inline in a line of rich text under [textScale].
 Widget _inlineHost(Widget child, {double textScale = 1}) => MediaQuery(
@@ -225,6 +235,47 @@ void main() {
           );
         },
       );
+    }
+
+    for (final (custom, step) in [
+      (19.0, WidgetSize.small),
+      (23.0, WidgetSize.medium),
+      (27.0, WidgetSize.large),
+    ]) {
+      testWidgets('a group at custom size $custom draws every cap at that '
+          'layout height with the ${step.name} step depth, glyph, and gap', (
+        tester,
+      ) async {
+        // A mobile window, where the theme adds no window scale to text.
+        tester.view
+          ..physicalSize = const Size(400, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final ladders = fakeTheme.component.shortcut;
+        final gap = fakeTheme.component.shortcutGroup.gap(step);
+
+        await tester.pumpWidget(themedHost(_widget(customHeight: custom)));
+
+        final glyphs = ['⌘', '⇧', 'P'];
+        for (final glyph in glyphs) {
+          expect(tester.getSize(_cap(glyph)).height, custom, reason: glyph);
+          expect(
+            custom - _faceRect(tester, glyph).height,
+            ladders.depth(step),
+            reason: glyph,
+          );
+          expect(
+            _glyphStyle(tester, glyph).fontSize,
+            ladders.glyph(step),
+            reason: glyph,
+          );
+        }
+        expect(
+          tester.getRect(_cap('⇧')).left - tester.getRect(_cap('⌘')).right,
+          gap,
+        );
+        expect(tester.getSize(_subject).height, custom);
+      });
     }
 
     testWidgets('under right to left the row mirrors, so the first key sits '
@@ -912,5 +963,150 @@ void main() {
       expect(tester.getRect(_cap('⌘')).topLeft, box.topLeft);
       expect(tester.getRect(_cap('P')).right, box.right);
     });
+  });
+
+  group('StratumShortcutGroup custom width', () {
+    for (final style in StratumShortcutStyle.values) {
+      testWidgets('a ${style.name} row at custom height 20 with an instance '
+          'min height 40 draws every cap at 40', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              style: style,
+              customHeight: 20,
+              customStyle: const WidgetStyle(minHeight: 40),
+            ),
+          ),
+        );
+
+        for (final glyph in ['⌘', '⇧', 'P']) {
+          expect(tester.getSize(_cap(glyph)).height, 40, reason: glyph);
+        }
+      });
+    }
+
+    for (final (name, custom, lineCount) in [
+      ('wider than its caps', 200.0, 1),
+      ('narrower than its caps', 50.0, 2),
+    ]) {
+      testWidgets('a row $name draws that width with each line of caps '
+          'centered, every cap at its own width, and the first key first', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_widget()));
+        final own = [
+          for (final glyph in ['⌘', '⇧', 'P']) tester.getSize(_cap(glyph)),
+        ];
+
+        await tester.pumpWidget(themedHost(_widget(customWidth: custom)));
+        await tester.pumpAndSettle();
+        final row = tester.getRect(_subject);
+        final caps = [
+          for (final glyph in ['⌘', '⇧', 'P']) tester.getRect(_cap(glyph)),
+        ];
+        final lines = <List<Rect>>[];
+        for (final cap in caps) {
+          if (lines.isNotEmpty && lines.last.first.top == cap.top) {
+            lines.last.add(cap);
+          } else {
+            lines.add([cap]);
+          }
+        }
+
+        expect(tester.takeException(), isNull);
+        expect(row.width, custom);
+        expect([for (final cap in caps) cap.size], own);
+        expect(lines, hasLength(lineCount));
+        expect(caps[0].left, lessThan(caps[1].left));
+        expect(caps[0].top, lessThanOrEqualTo(caps[2].top));
+        for (final line in lines) {
+          expect(
+            line.first.left - row.left,
+            moreOrLessEquals(row.right - line.last.right),
+          );
+        }
+      });
+    }
+
+    testWidgets("the instance style's width beats customWidth on the row", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customWidth: 200, customStyle: const WidgetStyle(width: 120)),
+        ),
+      );
+
+      expect(tester.getSize(_subject).width, 120);
+    });
+
+    for (final (name, type, group) in [
+      ('the group', StratumShortcutGroup, _widget(customWidth: 200)),
+      (
+        'a subclass of the group',
+        _HouseShortcutGroup,
+        const _HouseShortcutGroup(customWidth: 200),
+      ),
+    ]) {
+      testWidgets('the default style width of $name loses to customWidth', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumComponentDefaults(
+              styles: {type: const WidgetStyle(width: 150)},
+              child: group,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(type)).width, 200);
+      });
+    }
+
+    testWidgets('a group with no customWidth in a parent wider than its caps '
+        'starts its caps at the start edge', (tester) async {
+      await tester.pumpWidget(
+        themedHost(SizedBox(width: 200, child: _widget())),
+      );
+
+      expect(tester.getSize(_subject).width, 200);
+      expect(tester.getRect(_cap('⌘')).left, tester.getRect(_subject).left);
+    });
+
+    for (final (textScale, opening) in [
+      (1.0, 'a row'),
+      (2.0, 'text scale: at twice the text size a row'),
+    ]) {
+      testWidgets('$opening at custom width 12, narrower than one cap, draws '
+          'as wide as its widest cap with no overflow and every cap at its '
+          'own size, one per line', (tester) async {
+        Widget scaled(Widget child) => MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: themedHost(child),
+        );
+        await tester.pumpWidget(scaled(_widget(customHeight: 20)));
+        final own = [
+          for (final glyph in ['⌘', '⇧', 'P']) tester.getSize(_cap(glyph)),
+        ];
+
+        await tester.pumpWidget(
+          scaled(_widget(customWidth: 12, customHeight: 20)),
+        );
+        await tester.pumpAndSettle();
+        final caps = [
+          for (final glyph in ['⌘', '⇧', 'P']) tester.getRect(_cap(glyph)),
+        ];
+
+        expect(tester.takeException(), isNull);
+        expect([for (final cap in caps) cap.size], own);
+        expect(
+          tester.getSize(_subject).width,
+          own.map((size) => size.width).reduce(math.max),
+        );
+        expect(caps[0].top, lessThan(caps[1].top));
+        expect(caps[1].top, lessThan(caps[2].top));
+      });
+    }
   });
 }

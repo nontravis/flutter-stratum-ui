@@ -16,6 +16,7 @@ Finder get _arc => find.byType(CircularProgressIndicator);
 
 Widget _widget({
   WidgetSize? size,
+  double? customSize,
   String? label,
   bool showLabel = true,
   bool colored = false,
@@ -27,6 +28,7 @@ Widget _widget({
   String? errorMessage,
 }) => StratumSpinner(
   size: size,
+  customSize: customSize,
   value: value,
   feedbackState: feedbackState,
   successMessage: successMessage,
@@ -589,6 +591,123 @@ void main() {
         _arcColor(tester),
         isSameColorAs(defaultThemeSet.dark!.color.icon.defaults.tertiary),
       );
+    });
+  });
+
+  group('StratumSpinner customSize', () {
+    // The ladder step a custom box between two sides picks: the largest side
+    // that fits it, with that step's stroke, outline, segment, and gap.
+    for (final (custom, step, stroke, outline, segment, gap) in [
+      (44.0, WidgetSize.medium, 3.0, 2.0, 24.0, 0.0),
+      (60.0, WidgetSize.large, 4.0, 2.0, 32.0, 2.0),
+    ]) {
+      for (final type in StratumSpinnerType.values) {
+        testWidgets('draws a ${type.name} spinner in a $custom px box with '
+            'the ${step.name} step stroke, label, and gap', (tester) async {
+          await tester.pumpWidget(
+            _defaultThemeHost(
+              _widget(
+                type: type,
+                value: 0.5,
+                customSize: custom,
+                size: WidgetSize.tiny,
+                label: _label,
+              ),
+            ),
+          );
+          final isPie = type == StratumSpinnerType.pieFill;
+          final box = isPie ? _pie : _arc;
+          expect(tester.getSize(box), Size.square(custom));
+          if (isPie) {
+            final shapes = _pieShapes(tester);
+            expect(shapes.circles.single.$2, outline);
+            expect(shapes.sectors.single.$1.width, segment);
+          } else {
+            expect(_look(tester)[3], stroke);
+          }
+          final label = tester.widget<Text>(find.text(_label));
+          expect(
+            label.style?.fontSize,
+            StratumTextStyle.body.s14
+                .build(tester.element(find.text(_label)))
+                .fontSize,
+          );
+          expect(
+            tester.getRect(find.text(_label)).top - tester.getRect(box).bottom,
+            gap,
+          );
+        });
+      }
+    }
+
+    testWidgets('draws the pie outline across the custom box less the inset of '
+        'the picked step', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(type: StratumSpinnerType.pieFill, value: 0.5, customSize: 44),
+        ),
+      );
+      expect(_pieShapes(tester).circles, [((44 - 2 * 4 - 2) / 2, 2.0)]);
+    });
+
+    testWidgets('draws the outcome disc across the custom box less the inset '
+        'of the picked step', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            customSize: 44,
+            showLabel: false,
+            feedbackState: FeedbackState.positive,
+          ),
+        ),
+      );
+      final disc = find.descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundColor != null,
+        ),
+      );
+      expect(tester.getSize(_subject), const Size.square(44));
+      expect(tester.getSize(disc), const Size.square(44 - 2 * 4));
+      expect(tester.widget<Icon>(find.byType(Icon)).size, 20);
+    });
+
+    testWidgets('text scale: twice the text size wraps the label and keeps the '
+        'custom box', (tester) async {
+      const long = 'Uploading your photos to the shared album';
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _defaultThemeHost(
+            _widget(customSize: 44, label: long),
+            width: 160,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_arc), const Size.square(44));
+      expect(tester.getSize(_subject).width, lessThanOrEqualTo(160));
+      final style = tester.widget<Text>(find.text(long)).style!;
+      final oneLine = style.fontSize! * 2 * (style.height ?? 1);
+      expect(
+        tester.getSize(find.text(long)).height,
+        greaterThan(oneLine * 1.5),
+      );
+    });
+
+    testWidgets('reduced motion: with a custom box the arc stops above its '
+        'label', (tester) async {
+      await tester.pumpWidget(
+        _reducedHost(_widget(customSize: 44, label: _label), reduced: true),
+      );
+      final still = _look(tester);
+      expect(tester.getSize(_arc), const Size.square(44));
+      await tester.pump(_frame);
+      expect(_look(tester), still);
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpAndSettle();
     });
   });
 

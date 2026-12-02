@@ -54,10 +54,16 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// A bar with no [value], or a NaN one, draws the indeterminate look, a still
 /// band while motion is reduced.
+///
+/// A [customWidth] sets the width of the label, the track, and the text rows in
+/// px, so the track runs that long. A [customHeight] sets the track thickness
+/// in px; the corner radius takes the largest thickness step that fits it.
 class StratumProgressBar extends StratumStatefulWidget {
   const new({
     super.key,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.themeMode,
     this.value,
     this.label,
@@ -144,34 +150,43 @@ class _StratumProgressBarState extends State<StratumProgressBar> {
   String? get _percent => loadingPercent(loadingFraction(widget.value));
 
   /// The fill at [value] in the color of the outcome.
-  Widget _fill(StratumTheme theme, double? value) => linearBarFill(
-    context: context,
-    theme: theme,
-    size: widget.resolveDefaultSize(context),
-    color: barFillColor(theme, widget.feedbackState, colored: widget.colored),
-    value: value,
-  );
+  Widget _fill(StratumTheme theme, StratumBoxSize fit, double? value) {
+    return linearBarFill(
+      context: context,
+      theme: theme,
+      size: fit.step,
+      thickness: fit.height,
+      color: barFillColor(theme, widget.feedbackState, colored: widget.colored),
+      value: value,
+    );
+  }
 
   /// The bar, its fill moving over the theme's motion, at once while motion
   /// is reduced.
-  Widget _bar(StratumTheme theme) {
+  Widget _bar(StratumTheme theme, StratumBoxSize fit) {
     final target = barFraction(widget.feedbackState, widget.value);
-    if (target == null) return _fill(theme, null);
+    if (target == null) return _fill(theme, fit, null);
     // A level built with no duration or curve takes none and easeInOutSine.
     final motion = theme.animation.normal;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: target),
       duration: loadingFillDuration(context, theme.animation),
       curve: motion.curve ?? Curves.easeInOutSine,
-      builder: (context, shown, _) => _fill(theme, shown),
+      builder: (context, shown, _) => _fill(theme, fit, shown),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: theme.component.progressBar.thickness,
+      steps: barThicknessSteps,
+    );
     return BarFrame(
-      bar: _bar(theme),
+      bar: _bar(theme, fit),
+      width: fit.width,
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,

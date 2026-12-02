@@ -7,6 +7,8 @@ import '../kit/preset.dart';
 class SegmentedBarKnobs {
   const SegmentedBarKnobs({
     this.size,
+    required this.customHeight,
+    required this.customWidth,
     this.themeMode,
     this.segmentCount = 6,
     this.completedCount = 2,
@@ -23,6 +25,8 @@ class SegmentedBarKnobs {
   });
 
   final WidgetSize? size;
+  final Preset<double> customHeight;
+  final Preset<double> customWidth;
   final ThemeMode? themeMode;
   final int segmentCount;
   final int? completedCount;

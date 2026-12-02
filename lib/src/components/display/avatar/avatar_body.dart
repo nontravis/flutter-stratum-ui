@@ -31,7 +31,8 @@ class AvatarBody extends StatelessWidget {
   const new({
     super.key,
     required this.shape,
-    required this.size,
+    required this.step,
+    required this.side,
     required this.style,
     required this.badgeColor,
     this.name,
@@ -50,8 +51,12 @@ class AvatarBody extends StatelessWidget {
 
   final AvatarShape shape;
 
-  /// The resolved size; the theme's avatar ladders give its side.
-  final WidgetSize size;
+  /// The size step whose parts the avatar draws: text style, icon, ring, dot,
+  /// count mark, and radius.
+  final WidgetSize step;
+
+  /// The side of the box, the picture, and the skeleton outline.
+  final double side;
 
   final StratumAvatarStyle style;
   final StratumBadgeColor badgeColor;
@@ -88,10 +93,9 @@ class AvatarBody extends StatelessWidget {
     );
     final theme = StratumTheme.of(context);
     final ladder = theme.component.avatar;
-    final side = ladder.side(size);
     final radius = switch (shape) {
       AvatarShape.circle => side / 2,
-      AvatarShape.squared => ladder.radius(size),
+      AvatarShape.squared => ladder.radius(step),
     };
     final label = _label(context);
     final isSkeleton = SkeletonModeScope.isActive(context);
@@ -102,17 +106,12 @@ class AvatarBody extends StatelessWidget {
           )
         : AvatarMarks(
             isCircle: shape == AvatarShape.circle,
-            size: size,
+            step: step,
+            side: side,
             statusRingColor: statusRingColor,
             statusDotColor: statusDotColor,
             badgeCount: badgeCount,
-            child: _box(
-              context,
-              theme,
-              side: side,
-              radius: radius,
-              label: label,
-            ),
+            child: _box(context, theme, radius: radius, label: label),
           );
     // The Align loosens a tight parent, which would otherwise stretch the box
     // off its side, and shrinks to the box when the parent is loose.
@@ -168,7 +167,6 @@ class AvatarBody extends StatelessWidget {
   Widget _box(
     BuildContext context,
     StratumTheme theme, {
-    required double side,
     required double radius,
     required String label,
   }) {
@@ -204,7 +202,7 @@ class AvatarBody extends StatelessWidget {
       child: shown.isEmpty
           ? Icon(
               StratumIcons.person,
-              size: theme.component.avatar.icon(size),
+              size: theme.component.avatar.icon(step),
               color: customStyle?.iconColor ?? look.foreground,
             )
           : Text(
@@ -295,8 +293,8 @@ class AvatarBody extends StatelessWidget {
     final ladder = theme.component.avatar;
     final gap =
         _appFocusGap(context, theme) +
-        ladder.ringGap(size) +
-        ladder.ringWidth(size);
+        ladder.ringGap(step) +
+        ladder.ringWidth(step);
     return StratumInkWellStyle(
       focus: StratumFocusBorderStyle(gap: WidgetStatePropertyAll(gap)),
     );
@@ -351,13 +349,13 @@ class AvatarBody extends StatelessWidget {
     if (initials == '') return '';
     final given = initials?.trim() ?? '';
     if (given.isNotEmpty) return given;
-    return avatarInitials(name ?? '', single: size <= WidgetSize.tiny);
+    return avatarInitials(name ?? '', single: step <= WidgetSize.tiny);
   }
 
   /// Header text from `large` up, body text below, semi-bold, at the
   /// ladder's size; it never scales with the system text size.
   StratumTextStyle _initialsStyle(StratumTheme theme, _AvatarLook look) {
-    final type = switch (size) {
+    final type = switch (step) {
       WidgetSize.large ||
       WidgetSize.huge ||
       WidgetSize.extraHuge => FontType.header,
@@ -367,7 +365,7 @@ class AvatarBody extends StatelessWidget {
       WidgetSize.medium => FontType.body,
     };
     final style = StratumTextStyle.type(type)
-        .size(theme.component.avatar.initialsSize(size))
+        .size(theme.component.avatar.initialsSize(step))
         .semiBold
         .color(customStyle?.labelColor ?? look.foreground)
         .textScaler(TextScaler.noScaling);

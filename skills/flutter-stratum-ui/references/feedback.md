@@ -221,7 +221,9 @@ wait that locks the whole screen takes the planned full loading modal.
   `text.color.primary` (`text.color.positive` or `negative` once an outcome shows) at the `label-gap` of the step (12 px type at
   extra-tiny, 14 px above); the
   arc keeps its size at any text scale, does not mirror in right-to-left text, and stops on a still frame under
-  reduced motion. `size` (null takes the theme's default widget size), `themeMode`, `colored` (the brand arc), `label`,
+  reduced motion. `size` (null takes the theme's default widget size), `customSize` (sets both `customWidth` and `customHeight`: logical px,
+  finite and above 0; wins over `size` when set; the arc, ring, pie outline, and outcome disc fill that square box while
+  the stroke, inset, pie segment, glyph, label, and gap take the largest ladder step that fits), `themeMode`, `colored` (the brand arc), `label`,
   `showLabel`, `type`, `value`, `feedbackState`, `successMessage`, `errorMessage`, and `customStyle` (its
   `foregroundColor` paints the arc, ring, or pie in place of the token color) are its parameters.
 - **`StratumSpinnerType`** — `indeterminate` (the default), `progress`, or `pieFill`. A `progress` or `pieFill` spinner
@@ -249,7 +251,7 @@ wait that locks the whole screen takes the planned full loading modal.
 
 **Short example:** `StratumSpinner(label: 'Saving', showLabel: true, size: WidgetSize.small)`
 
-**Key props:** `label`, `showLabel`, `size`, `colored`, `type`, `value`, and `feedbackState`, each described above.
+**Key props:** `label`, `showLabel`, `size`, `customSize`, `colored`, `type`, `value`, and `feedbackState`, each described above.
 
 **Variants:** `colored` false and true, at each step of the spinner side ladder, with and without a label; `feedbackState`
 none, success, and error.
@@ -272,7 +274,7 @@ it has no outcome to show. A wait on a screen that a screen reader must hear tak
 
 - **`StratumSpinnerIndeterminate`** — put `StratumSpinnerIndeterminate(size: WidgetSize.small)` inside the control that waits. It spins the
   Figma arc at the theme's `component.spinner.side`, `stroke`, and `inset` steps for its widget size, `small` 24 px and `medium` 40 px in the
-  default theme; a size the ladder lacks takes its nearest step, the smaller one on a tie. `size` (a `WidgetSize`, default `medium`), `customSize` (logical px; wins over `size` when set, on the stroke and inset of the
+  default theme; a size the ladder lacks takes its nearest step, the smaller one on a tie. `size` (a `WidgetSize`, default `medium`), `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; wins over `size` when set, on the stroke and inset of the
   largest ladder step that fits), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
   true in `icon.color.brand`) and `customStyle` (its `foregroundColor` paints the arc in place of either) are its
   parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the
@@ -332,7 +334,7 @@ steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `Stra
 
 **Short example:** `StratumProgressBar(value: 0.3, label: 'Uploading', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
 described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -384,7 +386,7 @@ takes `StratumSpinner`.
 
 **Short example:** `StratumIndeterminateProgressBar(label: 'Scanning files', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each described
+**Key props:** `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described
 above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -442,7 +444,7 @@ five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBa
 **Short example:** `StratumSegmentedBar(segmentCount: 5, completedCount: 2, size: WidgetSize.medium)`
 
 **Key props:** `segmentCount`, `completedCount`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`,
-`colored`, `progressCountLabel`, and `size`, each described above.
+`colored`, `progressCountLabel`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
 
@@ -499,7 +501,7 @@ whole countable steps take `StratumSegmentedBar`.
 
 **Short example:** `StratumBufferingBar(value: 0.3, label: 'Loading the video', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, and `size`, each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
 described above.
 
 **Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
@@ -695,7 +697,10 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
   one row as wide as its parent, a spinner side plus twice `space.sm` tall, with an indeterminate `StratumSpinner`
   centered in it and no label on screen. `size` (a `WidgetSize`, default `small`; a smaller size takes small, a larger
   one large) picks the Figma row: `small` a 16 px spinner in a 40 px row, `medium` 24 px in 48 px, `large` 40 px in 64 px
-  under the default theme, the spinner side from the theme's spinner ladder. It takes no callback and
+  under the default theme, the spinner side from the theme's spinner ladder. `customWidth` (logical px, finite and above 0) sets the row's width with the spinner kept centered in it; a tight parent
+  such as a list overrides it, so wrap the row in an `Align` there. `customHeight` (the shared base prop:
+  logical px, finite and above 0; wins over `size` when set) sets the minimum row height, and the spinner keeps the side of
+  the largest row step that fits it. The row never draws narrower or shorter than its spinner plus its padding. It takes no callback and
   listens to no scroll: the app decides when to show the row and when to fetch, and removes the row when the items
   arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`), `label` (what a screen reader reads and hears in
   place of the built-in "Loading more"; null keeps the built-in, an empty string asserts in a debug build; never shown on screen), and `themeMode` are
@@ -703,7 +708,7 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
 
 **Short example:** `ListView(children: [...items, if (<isFetchingMore>) const StratumLoadingMore()])`
 
-**Key props:** `size`, `colored`, `label`, and `themeMode`, each described above.
+**Key props:** `size`, `customWidth`, `customHeight`, `colored`, `label`, and `themeMode`, each described above.
 
 **Variants:** `size` small, medium, and large; `colored` false and true.
 

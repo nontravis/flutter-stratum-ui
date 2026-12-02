@@ -90,12 +90,14 @@ final _styles = <Preset<WidgetStyle>>[
 /// A fresh set of knobs: one per constructor param, in constructor order.
 StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: const [WidgetSize.medium]),
+  customSize: presetKnob('customSize', statusDotCustomSizePresets),
   semanticsLabel: requiredPresetKnob('semanticsLabel', _semanticsLabels),
   customStyle: presetKnob('customStyle', _styles),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 StatusDotKnobsArgs _fixedKnobs() => StatusDotKnobsArgs.fixed(
+  customSize: statusDotCustomSizePresets.first,
   semanticsLabel: _semanticsLabels.first,
   customStyle: _styles.first,
 );
@@ -134,11 +136,13 @@ final $Playground = _Story(
       ? StratumStatusDot.decorative(
           color: args.color,
           size: args.size,
+          customSize: args.customSize.build(context),
           customStyle: args.customStyle.build(context),
         )
       : StratumStatusDot(
           color: args.color,
           size: args.size,
+          customSize: args.customSize.build(context),
           semanticsLabel: args.semanticsLabel.valueOf(context),
           customStyle: args.customStyle.build(context),
         ),

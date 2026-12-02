@@ -83,7 +83,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
     Arg<StratumCaretGlyph>? style,
     Arg<StratumCaretDirection>? direction,
     Arg<WidgetSize?>? size,
-    Arg<double?>? customSize,
+    required Arg<Preset<double>> customSize,
     Arg<ColorEnum?>? color,
     Arg<Color?>? customColor,
     Arg<ThemeMode?>? themeMode,
@@ -110,11 +110,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customSizeArg = $initArg(
-         'customSize',
-         customSize,
-         NullableDoubleArg(null),
-       )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.colorArg = $initArg(
          'color',
          color,
@@ -137,7 +133,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
     StratumCaretGlyph style = StratumCaretGlyph.regular,
     StratumCaretDirection direction = StratumCaretDirection.down,
     WidgetSize? size = null,
-    double? customSize = null,
+    required Preset<double> customSize,
     ColorEnum? color = null,
     Color? customColor = null,
     ThemeMode? themeMode = null,
@@ -152,9 +148,9 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
        ),
        this.customSizeArg = $initArg(
          'customSize',
-         customSize == null ? null : Arg.fixed(customSize),
+         Arg.fixed(customSize),
          null,
-       ),
+       )!,
        this.colorArg = $initArg(
          'color',
          color == null ? null : Arg.fixed(color),
@@ -183,7 +179,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
 
   final Arg<WidgetSize?>? sizeArg;
 
-  final Arg<double?>? customSizeArg;
+  final Arg<Preset<double>> customSizeArg;
 
   final Arg<ColorEnum?>? colorArg;
 
@@ -201,7 +197,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
 
   WidgetSize? get size => sizeArg?.value;
 
-  double? get customSize => customSizeArg?.value;
+  Preset<double> get customSize => customSizeArg.value;
 
   ColorEnum? get color => colorArg?.value;
 

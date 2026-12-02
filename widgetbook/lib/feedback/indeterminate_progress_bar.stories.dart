@@ -9,6 +9,7 @@ import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
@@ -72,13 +73,18 @@ final componentMeta = ComponentMeta(
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 IndeterminateProgressBarKnobsArgs _knobs() => IndeterminateProgressBarKnobsArgs(
+  customHeight: presetKnob('customHeight', barCustomHeights),
+  customWidth: presetKnob('customWidth', barCustomWidths),
   feedbackState: loadingFeedbackKnob(),
   cycle: barCycleKnob(defaultIndeterminateCycleMilliseconds),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 IndeterminateProgressBarKnobsArgs _fixedKnobs() =>
-    IndeterminateProgressBarKnobsArgs.fixed();
+    IndeterminateProgressBarKnobsArgs.fixed(
+      customHeight: barCustomHeights.first,
+      customWidth: barCustomWidths.first,
+    );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -152,6 +158,8 @@ final $Playground = _Story(
   args: _knobs(),
   builder: (context, args) => StratumIndeterminateProgressBar(
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
     label: _textOrNull(args.label),
     showLabel: args.showLabel,

@@ -47,10 +47,16 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// - Shows the check or warning glyph beside the outcome color, so the
 ///   outcome never rests on color alone
 /// - Replaces the moving fill with a still band while motion is reduced
+///
+/// A [customWidth] sets the width of the label, the track, and the text rows in
+/// px, so the track runs that long. A [customHeight] sets the track thickness
+/// in px; the corner radius takes the largest thickness step that fits it.
 class StratumIndeterminateProgressBar extends StratumStatefulWidget {
   const new({
     super.key,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.themeMode,
     this.label,
     this.showLabel = false,
@@ -182,11 +188,18 @@ class _StratumIndeterminateProgressBarState
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: theme.component.progressBar.thickness,
+      steps: barThicknessSteps,
+    );
     return BarFrame(
+      width: fit.width,
       bar: linearBarFill(
         context: context,
         theme: theme,
-        size: widget.resolveDefaultSize(context),
+        size: fit.step,
+        thickness: fit.height,
         color: barFillColor(
           theme,
           widget.feedbackState,

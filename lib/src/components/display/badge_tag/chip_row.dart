@@ -25,6 +25,8 @@ const _probeFontSize = 14.0;
 /// unscaled text size and wraps onto as many lines as it needs once the
 /// platform enlarges text, the box then growing past its `height`; with
 /// [maxLines] set, that limit and its ellipsis hold at every text scale.
+/// A [customWidth] sets the box width with the content centered and wraps the
+/// label inside it the same way, whatever the text scale.
 /// The screen reader always reads the full label.
 class ChipRow extends StatefulWidget {
   const new({
@@ -38,6 +40,9 @@ class ChipRow extends StatefulWidget {
     this.onRemove,
     this.removeLabel,
     this.box = const WidgetStyle(),
+    this.customWidth,
+    this.customHeight,
+    this.slotsWidth = 0,
     this.labelColor,
     this.iconColor,
     this.shadowFill,
@@ -77,6 +82,20 @@ class ChipRow extends StatefulWidget {
   /// The chip's box before [customStyle]: fill, border, radius, padding, and
   /// height.
   final WidgetStyle box;
+
+  /// The width the chip draws, with the content centered and the label
+  /// wrapping inside it; never less than the parts that cannot wrap (the
+  /// padding, [leading], [trailing], the gaps, the close button) plus the
+  /// label's widest grapheme. Null draws the width the content gives.
+  final double? customWidth;
+
+  /// The least height the chip draws, in place of [box]'s height; the chip
+  /// grows past it with its content. Null draws [box]'s height.
+  final double? customHeight;
+
+  /// The width [leading] and [trailing] take together, with their own
+  /// padding; it sets how narrow a [customWidth] can draw.
+  final double slotsWidth;
 
   /// The label's color; null is the theme's primary text color.
   final Color? labelColor;
@@ -182,7 +201,19 @@ class _ChipRowState extends State<ChipRow> {
     final scaler =
         MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     final enlarged = scaler.scale(_probeFontSize) > _probeFontSize;
-    final box = _boxOf(widget.box.merge(custom?.box), enlarged: enlarged);
+    final merged = widget.box.merge(custom?.box).resolvedIn(context);
+    final stepBox = _boxOf(merged, enlarged: enlarged);
+    final styleBox = custom?.box?.resolvedIn(context);
+    final height = styleBox?.height == null ? widget.customHeight : null;
+    final width = styleBox?.width == null ? widget.customWidth : null;
+    final grows = enlarged || width != null;
+    final box = _withCustomSize(
+      _boxOf(merged, enlarged: grows),
+      width: width == null
+          ? null
+          : math.max(width, _fixedPartsWidth(context, theme, merged, scaler)),
+      height: height,
+    );
     final onRemove = widget.onRemove;
     return StratumFocusBorder(
       state: _ringShown ? FullWidgetState.focused : FullWidgetState.normal,
@@ -191,6 +222,9 @@ class _ChipRowState extends State<ChipRow> {
         style: box,
         child: RowLayout(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: width == null
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           gap: widget.gap,
           children: [
@@ -209,7 +243,8 @@ class _ChipRowState extends State<ChipRow> {
                   color: labelColor,
                   fill: fill,
                   customColor: customLabel,
-                  enlarged: enlarged,
+                  wraps: grows,
+                  centered: width != null,
                 ),
               ),
             ),
@@ -231,7 +266,7 @@ class _ChipRowState extends State<ChipRow> {
                         customColor: customIcon,
                       ),
                 onFocusChange: _handleFocusChange,
-                chipHeight: _chipHeight(context, box, scaler),
+                chipHeight: _chipHeight(context, stepBox, scaler),
                 box: widget.closeBox,
                 glyphInset: widget.closeGlyphInset,
               ),
@@ -241,8 +276,9 @@ class _ChipRowState extends State<ChipRow> {
     );
   }
 
-  /// What the chip's height is at least: its box height, or the label's one
-  /// line at the platform's text size when that is taller.
+  /// What the chip's height is at least: its step's box height, or the label's
+  /// one line at the platform's text size when that is taller; a custom
+  /// height does not count, so the close button's area stays the step's.
   double _chipHeight(BuildContext context, WidgetStyle box, TextScaler scaler) {
     final style = widget.labelStyle.build(context);
     final line =
@@ -261,17 +297,93 @@ class _ChipRowState extends State<ChipRow> {
     );
   }
 
+  /// [box], the merged style, with [width] as its width and [height] as its
+  /// least height on each axis set, and that axis's min and max dropped: the
+  /// instance bounds already clamp a custom size, so they never replace it.
+  WidgetStyle _withCustomSize(
+    WidgetStyle box, {
+    required double? width,
+    required double? height,
+  }) {
+    if (width == null && height == null) return box;
+    return box.copyWith(
+      width: width ?? box.width,
+      minWidth: width == null ? box.minWidth : null,
+      maxWidth: width == null ? box.maxWidth : null,
+      height: height == null ? box.height : null,
+      minHeight: height ?? box.minHeight,
+      maxHeight: height == null ? box.maxHeight : null,
+    );
+  }
+
+  /// The least width the chip draws at: what cannot wrap, which is the
+  /// padding of [styled], the slots, the gaps, the close button, and the
+  /// label's widest grapheme as drawn.
+  double _fixedPartsWidth(
+    BuildContext context,
+    StratumThemeData theme,
+    WidgetStyle styled,
+    TextScaler scaler,
+  ) {
+    final widget = this.widget;
+    final direction = Directionality.of(context);
+    final padding =
+        styled.resolvedIn(context).padding?.resolve(direction).horizontal ?? 0;
+    final onRemove = widget.onRemove;
+    final close = onRemove == null
+        ? 0.0
+        : widget.closeBox ?? theme.component.badgeCloseButton.box(widget.size);
+    final parts =
+        1 +
+        (widget.leading == null ? 0 : 1) +
+        (widget.trailing == null ? 0 : 1) +
+        (onRemove == null ? 0 : 1);
+    return padding +
+        widget.slotsWidth +
+        widget.labelPaddingStart +
+        widget.labelPaddingEnd +
+        (parts - 1) * widget.gap +
+        close +
+        _widestGrapheme(context, direction, scaler).ceilToDouble();
+  }
+
+  /// The width of the label's widest grapheme in the style its [Text] draws,
+  /// bold under the platform's Bold Text: a grapheme cannot wrap, so the
+  /// label area never goes below it.
+  double _widestGrapheme(
+    BuildContext context,
+    TextDirection direction,
+    TextScaler scaler,
+  ) {
+    var style = DefaultTextStyle.of(context).style
+        .merge(widget.labelStyle.build(context));
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final painter = TextPainter(textDirection: direction, textScaler: scaler);
+    var widest = 0.0;
+    for (final grapheme in widget.label.characters) {
+      painter
+        ..text = TextSpan(text: grapheme, style: style)
+        ..layout();
+      widest = math.max(widest, painter.width);
+    }
+    painter.dispose();
+    return widest;
+  }
+
   Widget _label(
     BuildContext context,
     StratumThemeData theme, {
     required Color color,
     required Color? fill,
     required bool customColor,
-    required bool enlarged,
+    required bool wraps,
+    required bool centered,
   }) {
     final widget = this.widget;
     final maxLines = widget.maxLines;
-    final limited = maxLines != null || !enlarged;
+    final limited = maxLines != null || !wraps;
     var style = widget.labelStyle.color(color);
     if (fill != null) {
       style = style.shadows(
@@ -286,7 +398,8 @@ class _ChipRowState extends State<ChipRow> {
     return Text(
       widget.label,
       style: style.build(context),
-      maxLines: maxLines ?? (enlarged ? null : 1),
+      textAlign: centered ? TextAlign.center : null,
+      maxLines: maxLines ?? (wraps ? null : 1),
       overflow: limited ? TextOverflow.ellipsis : TextOverflow.clip,
     );
   }

@@ -46,6 +46,8 @@ class StratumShortcut extends StratumStatelessWidget {
     required this.keyboardKey,
     this.style = StratumShortcutStyle.button,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.state,
     super.disabled,
     this.pressesOnKey = false,
@@ -77,18 +79,50 @@ class StratumShortcut extends StratumStatelessWidget {
   /// margin and owns its pressed shadow, so it still sinks.
   final WidgetStyle? customStyle;
 
+  /// The steps the cap's theme ladders draw.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
   @override
-  Widget build(BuildContext context) => ShortcutTextScale(
-    child: ShortcutCap(
-      keyboardKey: keyboardKey,
-      style: style,
-      size: size,
-      state: state,
-      pressesOnKey: pressesOnKey,
-      onPressed: onPressed,
-      semanticLabel:
-          semanticLabel ?? keyboardKey.spokenName(builtInLabelsOf(context)),
-      customStyle: resolveStyle(context, const WidgetStyle(), customStyle),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ladders = resolveTheme(context).component.shortcut;
+    // The instance style bounds the face, so a raised cap's layout bounds
+    // are those plus the depth of the step they pick: the largest step whose
+    // own depth, added to the bounds, picks that same step.
+    StratumBoxSize pick(double depth) => resolveBoxSize(
+      context,
+      boxOf: (step) => ladders.side(step) + ladders.depth(step),
+      steps: _steps,
+      bounds: shortcutLayoutBounds(customStyle, depth),
+    );
+    StratumBoxSize settle() {
+      for (final step in _steps.reversed) {
+        final candidate = pick(ladders.depth(step));
+        if (candidate.step == step) return candidate;
+      }
+      return pick(0);
+    }
+
+    final fit = style == StratumShortcutStyle.button && customStyle != null
+        ? settle()
+        : pick(0);
+    return ShortcutTextScale(
+      child: ShortcutCap(
+        keyboardKey: keyboardKey,
+        style: style,
+        size: fit.step,
+        layoutWidth: fit.width,
+        layoutHeight: fit.height,
+        state: state,
+        pressesOnKey: pressesOnKey,
+        onPressed: onPressed,
+        semanticLabel:
+            semanticLabel ?? keyboardKey.spokenName(builtInLabelsOf(context)),
+        customStyle: resolveStyle(context, const WidgetStyle(), customStyle),
+      ),
+    );
+  }
 }

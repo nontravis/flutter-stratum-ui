@@ -91,6 +91,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     Arg<String>? semanticLabel,
     Arg<StratumIconButtonStyle>? style,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
@@ -117,6 +118,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -145,6 +147,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     String semanticLabel = 'Delete comment',
     StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
     WidgetSize? size = null,
+    required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
@@ -164,6 +167,11 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
+         null,
+       )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
@@ -196,6 +204,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customSizeArg;
+
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
@@ -218,6 +228,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customSize => customSizeArg.value;
+
   FullWidgetState get state => stateArg.value;
 
   bool get disabled => disabledArg.value;
@@ -238,6 +250,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     semanticLabelArg,
     styleArg,
     sizeArg,
+    customSizeArg,
     stateArg,
     disabledArg,
     loadingArg,

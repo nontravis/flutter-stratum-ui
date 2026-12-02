@@ -91,6 +91,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   LargeShortcutKnobsArgs({
     required Arg<RequiredPreset<StratumKey>> keyboardKey,
     Arg<bool>? darkKeys,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? pressesOnKey,
@@ -99,6 +101,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.keyboardKeyArg = $initArg('keyboardKey', keyboardKey, null)!,
        this.darkKeysArg = $initArg('darkKeys', darkKeys, BoolArg(false))!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -120,6 +124,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   LargeShortcutKnobsArgs.fixed({
     required RequiredPreset<StratumKey> keyboardKey,
     bool darkKeys = false,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool pressesOnKey = false,
@@ -132,6 +138,16 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
          null,
        )!,
        this.darkKeysArg = $initArg('darkKeys', Arg.fixed(darkKeys), null)!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.pressesOnKeyArg = $initArg(
@@ -155,6 +171,10 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   final Arg<bool> darkKeysArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
@@ -170,6 +190,10 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   RequiredPreset<StratumKey> get keyboardKey => keyboardKeyArg.value;
 
   bool get darkKeys => darkKeysArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
 
   FullWidgetState get state => stateArg.value;
 
@@ -187,6 +211,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   List<Arg?> get list => [
     keyboardKeyArg,
     darkKeysArg,
+    customHeightArg,
+    customWidthArg,
     stateArg,
     disabledArg,
     pressesOnKeyArg,

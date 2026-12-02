@@ -7,6 +7,7 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/catalog_pages.dart';
 import '../support/matrix/accessibility_matrix.dart';
+import '../support/matrix/custom_size_matrix.dart';
 import '../support/matrix/example_matrix.dart';
 import '../support/matrix/playground_frame_matrix.dart';
 import '../support/matrix/preset_guard.dart';
@@ -81,6 +82,20 @@ void main() {
         playgroundFrameCases(components).map((c) => c.description),
       ),
     );
+  });
+
+  test('the custom size shards hold every sized Playground of the catalog', () {
+    final cases = customSizeCases(components).map((c) => c.description);
+    expect(cases, isNotEmpty);
+    expect([
+      for (final pages in [
+        controlPages,
+        displayPages,
+        feedbackPages,
+        utilityPages,
+      ])
+        ...customSizeCases(pages).map((c) => c.description),
+    ], unorderedEquals(cases));
   });
 
   test('the Example shards hold every Example case of the catalog', () {

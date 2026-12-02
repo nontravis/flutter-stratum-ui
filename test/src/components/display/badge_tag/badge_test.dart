@@ -47,6 +47,8 @@ Widget _badge({
   StratumBadgeVariant variant = StratumBadgeVariant.filled,
   StratumBadgeColor color = StratumBadgeColor.brand,
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   bool disabled = false,
   Widget? icon,
   int? maxLines,
@@ -58,6 +60,8 @@ Widget _badge({
   variant: variant,
   color: color,
   size: size,
+  customWidth: customWidth,
+  customHeight: customHeight,
   disabled: disabled,
   icon: icon,
   maxLines: maxLines,
@@ -117,6 +121,15 @@ TextStyle _labelStyle(WidgetTester tester, [String label = _label]) =>
 
 RenderParagraph _paragraph(WidgetTester tester, [String label = _label]) =>
     tester.renderObject<RenderParagraph>(find.text(label));
+
+/// How many lines [label] draws in: the distinct tops of its glyph boxes.
+int _lineCount(WidgetTester tester, String label) => _paragraph(tester, label)
+    .getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: label.length),
+    )
+    .map((box) => box.top.round())
+    .toSet()
+    .length;
 
 Widget _scaled(Widget child, {double scale = 2}) => MediaQuery(
   data: MediaQueryData(textScaler: TextScaler.linear(scale)),
@@ -1399,6 +1412,154 @@ void main() {
           );
         }
       });
+    });
+
+    testWidgets("custom size sets the chip height and takes the lower step's "
+        'parts', (tester) async {
+      final smallest = _light.component.badge.height(WidgetSize.small);
+      for (final (custom, step) in [
+        (22.0, WidgetSize.medium),
+        (26.0, WidgetSize.large),
+        (12.0, WidgetSize.small),
+      ]) {
+        await tester.pumpWidget(themedHost(_badge(size: step), theme: _light));
+        final stepStyle = _labelStyle(tester);
+        final stepBox = tester.widget<ChipRow>(_row).box;
+        await tester.pumpWidget(
+          themedHost(
+            _badge(size: WidgetSize.huge, customHeight: custom),
+            theme: _light,
+          ),
+        );
+        final height = tester.getSize(_subject).height;
+        expect(height, greaterThanOrEqualTo(custom), reason: '$custom');
+        if (custom > smallest) expect(height, custom, reason: '$custom');
+        final style = _labelStyle(tester);
+        expect(style.fontSize, stepStyle.fontSize, reason: '$custom');
+        expect(style.fontWeight, stepStyle.fontWeight, reason: '$custom');
+        final box = tester.widget<ChipRow>(_row).box;
+        expect(box.padding, stepBox.padding, reason: '$custom');
+        expect(box.borderRadius, stepBox.borderRadius, reason: '$custom');
+      }
+    });
+
+    testWidgets('a customStyle box height wins over customHeight', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _badge(
+            customHeight: 30,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 50)),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 50);
+    });
+
+    testWidgets('a shorter customStyle box height wins over customHeight', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _badge(
+            customHeight: 30,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 20)),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 20);
+    });
+
+    testWidgets('custom width sets the chip width and centers its label', (
+      tester,
+    ) async {
+      final stepHeight = _light.component.badge.height(WidgetSize.large);
+      await tester.pumpWidget(
+        themedHost(_badge(size: WidgetSize.large), theme: _light),
+      );
+      final stepStyle = _labelStyle(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _badge(size: WidgetSize.large, customWidth: 300),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'wider than the label');
+      expect(tester.getSize(_subject).width, 300);
+      expect(
+        tester.getCenter(find.text(_label)).dx,
+        closeTo(tester.getCenter(_subject).dx, 0.5),
+      );
+      final style = _labelStyle(tester);
+      expect(style.fontSize, stepStyle.fontSize);
+      expect(style.fontWeight, stepStyle.fontWeight);
+
+      await tester.pumpWidget(
+        themedHost(
+          _badge(size: WidgetSize.large, label: _longLabel, customWidth: 60),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'narrower than the label');
+      expect(tester.getSize(_subject).width, 60);
+      expect(_lineCount(tester, _longLabel), greaterThanOrEqualTo(2));
+      expect(tester.getSize(_subject).height, greaterThan(stepHeight));
+
+      await tester.pumpWidget(
+        themedHost(
+          _badge(
+            size: WidgetSize.large,
+            label: _longLabel,
+            customWidth: 80,
+            maxLines: 2,
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'a line limit');
+      final paragraph = _paragraph(tester, _longLabel);
+      expect(_lineCount(tester, _longLabel), 2);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(
+        tester.widget<Text>(find.text(_longLabel)).overflow,
+        TextOverflow.ellipsis,
+      );
+    });
+
+    testWidgets("custom width never clips the chip's fixed parts", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _badge(
+            customWidth: 20,
+            icon: const SizedBox(key: Key('icon')),
+            onRemove: _noop,
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_subject);
+      expect(box.width, greaterThan(20));
+      expect(
+        tester.getRect(find.byKey(const Key('icon'))).left,
+        greaterThanOrEqualTo(box.left),
+      );
+      expect(tester.getRect(_close).right, lessThanOrEqualTo(box.right));
+      expect(
+        tester.getRect(find.byKey(const Key('icon'))).right,
+        lessThanOrEqualTo(tester.getRect(find.text(_label)).left),
+      );
+      expect(tester.getRect(find.text(_label)).width, greaterThan(0));
+      expect(
+        tester.getRect(find.text(_label)).right,
+        lessThanOrEqualTo(tester.getRect(_close).left),
+      );
     });
   });
 }

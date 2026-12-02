@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
@@ -48,6 +50,7 @@ class StratumIconButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.style = StratumIconButtonStyle.filledBrand,
     super.size,
+    this.customSize,
     super.state,
     super.disabled,
     super.loading,
@@ -64,7 +67,11 @@ class StratumIconButton extends StratumStatefulWidget {
          loadingLabel != '',
          'StratumIconButton.loadingLabel must not be empty; pass null for '
          'the built-in loading label.',
-       );
+       ),
+       super(customWidth: customSize, customHeight: customSize);
+
+  /// The side in logical px of both axes; null draws the step.
+  final double? customSize;
 
   /// The glyph, a `StratumIcons` member.
   final IconData icon;
@@ -99,6 +106,14 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   late final WidgetStatesController _states = WidgetStatesController(
     _forcedStates,
   );
+
+  /// The steps the theme's `icon-button` ladders hold, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.extraHuge,
+  ];
 
   bool _hovered = false;
   bool _pressed = false;
@@ -155,20 +170,31 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.resolveTheme(context);
-    final step = widget.resolveDefaultSize(context);
     final ladders = theme.component.iconButton;
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: ladders.side,
+      steps: _steps,
+    );
+    final step = fit.step;
     final custom = widget.customStyle;
     final look = _look(theme.color);
     final borderColor = custom?.borderColor ?? look.border;
     final glyphSide = custom?.glyphSide ?? ladders.glyphSide(step);
-    final side = custom?.side ?? ladders.side(step);
+    final box = fit.height;
+    final side =
+        custom?.side ??
+        (box == null ? ladders.side(step) : math.max(box, glyphSide));
+    final stepPadding = (box ?? double.infinity) < ladders.side(step)
+        ? EdgeInsets.zero
+        : EdgeInsets.all(ladders.padding(step));
     final ownFill = _drawsOwnFill;
     final loading = widget.loading;
     return ContainerLayout(
       style: WidgetStyle(
         width: side,
         height: side,
-        padding: custom?.padding ?? EdgeInsets.all(ladders.padding(step)),
+        padding: custom?.padding ?? stepPadding,
         alignment: Alignment.center,
         borderRadius:
             custom?.borderRadius ?? BorderRadius.circular(ladders.radius(step)),

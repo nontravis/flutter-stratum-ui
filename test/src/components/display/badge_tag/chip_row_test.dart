@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
@@ -38,10 +40,12 @@ Widget _row({
   Color? labelColor,
   Color? shadowFill,
   double? height = _rowHeight,
+  double? customWidth,
+  StratumTextStyle? labelStyle,
 }) => ChipRow(
   size: size,
   label: label,
-  labelStyle: StratumTextStyle.body.s12.medium,
+  labelStyle: labelStyle ?? StratumTextStyle.body.s12.medium,
   labelColor: labelColor,
   shadowFill: shadowFill,
   leading: leading,
@@ -55,8 +59,55 @@ Widget _row({
     padding: SpaceDirectional.insetSymmetric(horizontal: 4),
     borderRadius: const BorderRadius.all(Radius.circular(4)),
   ),
+  customWidth: customWidth,
   customStyle: customStyle,
 );
+
+/// A family the SDK's Roboto Regular and Black register under: unlike the
+/// test font, its glyphs differ in width and its bold is wider.
+const _realFamily = 'ChipRowUnevenGlyphs';
+
+/// Loads [_realFamily] from the Roboto files every Flutter SDK caches.
+Future<void> _loadRealFont() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null) fail('FLUTTER_ROOT is unset; run under flutter test.');
+  final loader = FontLoader(_realFamily);
+  for (final face in ['Regular', 'Black']) {
+    final file = File(
+      '$root/bin/cache/artifacts/material_fonts/Roboto-$face.ttf',
+    );
+    loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
+/// The fake theme with every type drawn in [_realFamily] at weight 400.
+StratumThemeData _realFontTheme() {
+  const type = '{ weight: 400, sizes: { s12: { spaceHeight: 4 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    uneven: { family: $_realFamily }
+  families:
+    default:
+      header: uneven
+      paragraph: uneven
+      body: uneven
+      table: uneven
+      number: uneven
+      code: uneven
+      mono: uneven
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
+}
 
 /// A 12 px square standing in for a slot widget.
 Widget _slot(Key key) => SizedBox(key: key, width: 12, height: 12);
@@ -795,6 +846,249 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_ringLook(tester).color.a, 0);
+    });
+
+    testWidgets('text scale: a badge and a tag at a custom height between two '
+        'steps grow past it at twice the text size with no overflow', (
+      tester,
+    ) async {
+      for (final (widget, custom) in [
+        (const StratumBadge(label: _longLabel, customHeight: 22), 22.0),
+        (const StratumTag(label: _longLabel, customHeight: 28), 28.0),
+      ]) {
+        await tester.pumpWidget(_scaled(SizedBox(width: 160, child: widget)));
+        expect(tester.takeException(), isNull, reason: '$custom');
+        expect(
+          tester.getSize(find.byType(ChipRow)).height,
+          greaterThan(custom),
+          reason: '$custom',
+        );
+      }
+    });
+
+    testWidgets('text scale: a badge and a tag at a custom width and height '
+        'keep the width and grow taller at twice the text size with no '
+        'overflow', (tester) async {
+      for (final (widget, custom) in [
+        (
+          const StratumBadge(
+            label: _longLabel,
+            customWidth: 160,
+            customHeight: 22,
+          ),
+          22.0,
+        ),
+        (
+          const StratumTag(
+            label: _longLabel,
+            customWidth: 160,
+            customHeight: 28,
+          ),
+          28.0,
+        ),
+      ]) {
+        await tester.pumpWidget(_scaled(widget));
+        expect(tester.takeException(), isNull, reason: '$custom');
+        final size = tester.getSize(find.byType(ChipRow));
+        expect(size.width, 160, reason: '$custom');
+        expect(size.height, greaterThan(custom), reason: '$custom');
+      }
+    });
+
+    testWidgets("each custom axis yields only to the instance style's own "
+        'axis', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumTag(
+            label: _label,
+            customWidth: 120,
+            customHeight: 28,
+            customStyle: StratumChipStyle(box: WidgetStyle(height: 40)),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(StratumTag)), const Size(120, 40));
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumTag(
+            label: _label,
+            customWidth: 120,
+            customHeight: 28,
+            customStyle: StratumChipStyle(box: WidgetStyle(width: 90)),
+          ),
+        ),
+      );
+      final size = tester.getSize(find.byType(StratumTag));
+      expect(size.width, 90);
+      expect(size.height, greaterThanOrEqualTo(28));
+    });
+
+    testWidgets('a custom width with an empty label draws no label width and '
+        'throws nothing', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_row(label: '', customWidth: 60, onRemove: null)),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject).width, 60);
+    });
+
+    testWidgets('a custom width centers each line of a wrapped label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(const StratumBadge(label: 'AAAA BB', customWidth: 80)),
+      );
+      expect(tester.takeException(), isNull);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('AAAA BB'),
+      );
+      final lines = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 7),
+          )
+          .map((box) => box.top.round())
+          .toSet();
+      expect(lines.length, 2);
+      final second = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 5, extentOffset: 7),
+          )
+          .single;
+      final origin = tester.getTopLeft(find.text('AAAA BB'));
+      expect(
+        origin.dx + (second.left + second.right) / 2,
+        closeTo(tester.getCenter(find.byType(StratumBadge)).dx, 0.5),
+      );
+    });
+
+    testWidgets("an instance style's width bounds clamp customWidth", (
+      tester,
+    ) async {
+      for (final (style, expected) in [
+        (const WidgetStyle(maxWidth: 100), 100.0),
+        (const WidgetStyle(minWidth: 150), 150.0),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            StratumTag(
+              label: _label,
+              customWidth: 120,
+              customStyle: StratumChipStyle(box: style),
+            ),
+          ),
+        );
+        expect(tester.getSize(find.byType(StratumTag)).width, expected);
+      }
+    });
+
+    testWidgets('a custom width alone keeps a style height below the step as '
+        "the chip's height", (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _row(
+            height: 40,
+            customWidth: 120,
+            onRemove: null,
+            customStyle: const StratumChipStyle(
+              box: WidgetStyle(height: 24),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(_subject), const Size(120, 24));
+    });
+
+    testWidgets("an instance style's min size below a custom size only bounds "
+        'it', (tester) async {
+      const style = StratumChipStyle(
+        box: WidgetStyle(minWidth: 10, minHeight: 10),
+      );
+      for (final widget in const [
+        StratumTag(
+          label: 'Hi',
+          customWidth: 120,
+          customHeight: 40,
+          customStyle: style,
+        ),
+        StratumBadge(
+          label: 'Hi',
+          customWidth: 120,
+          customHeight: 40,
+          customStyle: style,
+        ),
+        StratumStatusIndicator(
+          label: 'Hi',
+          customWidth: 120,
+          customHeight: 40,
+          customStyle: style,
+        ),
+      ]) {
+        await tester.pumpWidget(themedHost(widget));
+        expect(
+          tester.getSize(_subject),
+          const Size(120, 40),
+          reason: '${widget.runtimeType}',
+        );
+      }
+    });
+
+    testWidgets("an instance style's max width below the parts that cannot "
+        'wrap never clips them', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _row(
+            customWidth: 4,
+            customStyle: const StratumChipStyle(box: WidgetStyle(maxWidth: 4)),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(_close).right,
+        lessThanOrEqualTo(tester.getRect(_subject).right),
+      );
+    });
+  });
+
+  group('ChipRow custom width floor in a font of uneven glyphs', () {
+    setUpAll(_loadRealFont);
+
+    testWidgets('a custom width holds the widest grapheme of the label as '
+        'drawn, in bold under Bold Text', (tester) async {
+      for (final (label, bold) in [('iW', false), ('i', true)]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(boldText: bold),
+            child: themedHost(
+              _row(
+                label: label,
+                customWidth: 1,
+                onRemove: null,
+                labelStyle: StratumTextStyle.body.s12.regular,
+              ),
+              theme: _realFontTheme(),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: label);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        for (var index = 0; index < label.length; index++) {
+          final glyph = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: index, extentOffset: index + 1),
+              )
+              .single;
+          expect(glyph.left, greaterThanOrEqualTo(0), reason: '$label $index');
+          expect(
+            glyph.right,
+            lessThanOrEqualTo(paragraph.size.width),
+            reason: '$label $index',
+          );
+        }
+      }
     });
   });
 }

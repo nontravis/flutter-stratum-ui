@@ -14,6 +14,7 @@ typedef _Avatar = Widget Function({
   StratumAvatarStyle style,
   StratumBadgeColor? color,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -30,6 +31,7 @@ Widget _circle({
   StratumAvatarStyle style = StratumAvatarStyle.subtle,
   StratumBadgeColor? color,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -44,6 +46,7 @@ Widget _circle({
   style: style,
   color: color,
   size: size,
+  customSize: customSize,
   statusRingColor: statusRingColor,
   statusDotColor: statusDotColor,
   statusLabel: statusLabel,
@@ -60,6 +63,7 @@ Widget _squared({
   StratumAvatarStyle style = StratumAvatarStyle.subtle,
   StratumBadgeColor? color,
   WidgetSize? size,
+  double? customSize,
   StratumBadgeColor? statusRingColor,
   ColorEnum? statusDotColor,
   String? statusLabel,
@@ -74,6 +78,7 @@ Widget _squared({
   style: style,
   color: color,
   size: size,
+  customSize: customSize,
   statusRingColor: statusRingColor,
   statusDotColor: statusDotColor,
   statusLabel: statusLabel,
@@ -1598,5 +1603,273 @@ void main() {
       }
       handle.dispose();
     });
+  });
+
+  group('custom size', () {
+    Future<TextStyle> initialsOf(
+      WidgetTester tester,
+      Widget avatar,
+      String shown,
+    ) async {
+      await tester.pumpWidget(_host(avatar));
+      return _textStyle(tester, shown);
+    }
+
+    for (final (shape, avatar) in _shapes) {
+      for (final style in [
+        StratumAvatarStyle.subtle,
+        StratumAvatarStyle.filled,
+      ]) {
+        testWidgets(
+          "custom size draws the box and takes the lower step's parts: "
+          '$shape ${style.name}',
+          (tester) async {
+            final medium = await initialsOf(
+              tester,
+              avatar(style: style, size: WidgetSize.medium),
+              'JC',
+            );
+            final tiny = await initialsOf(
+              tester,
+              avatar(style: style, size: WidgetSize.tiny),
+              'J',
+            );
+
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 40)),
+            );
+            expect(tester.getSize(_box), const Size.square(40));
+            expect(_textStyle(tester, 'JC'), medium);
+
+            final ladder = _light.component.avatar;
+            const step = WidgetSize.medium;
+            await tester.pumpWidget(
+              _host(avatar(style: style, name: null, customSize: 40)),
+            );
+            expect(tester.widget<Icon>(_personIcon).size, ladder.icon(step));
+
+            await tester.pumpWidget(
+              _host(
+                avatar(
+                  style: style,
+                  customSize: 40,
+                  statusRingColor: StratumBadgeColor.green,
+                  statusDotColor: ColorEnum.green,
+                  statusLabel: 'online',
+                ),
+              ),
+            );
+            final ringWidth = ladder.ringWidth(step);
+            final band = const Rect.fromLTWH(
+              0,
+              0,
+              40,
+              40,
+            ).inflate(ladder.ringGap(step) + ringWidth / 2);
+            expect(
+              tester.renderObject(_ring),
+              paints..rrect(
+                rrect: RRect.fromRectAndRadius(
+                  band,
+                  Radius.circular(
+                    shape == 'circle'
+                        ? band.width / 2
+                        : ladder.ringRadius(step) + ringWidth / 2,
+                  ),
+                ),
+                color: _tokens.border.color.positive,
+                strokeWidth: ringWidth,
+                style: PaintingStyle.stroke,
+              ),
+            );
+            final dot = _dotOf(ColorEnum.green);
+            final dotSide = ladder.statusDot(step);
+            expect(tester.getSize(dot), Size.square(dotSide));
+            expect(
+              tester.getSize(find.byWidget(_cutOutOf(tester, dot))),
+              Size.square(dotSide + 2 * ladder.cutOut(step)),
+            );
+
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 40)),
+            );
+            if (shape == 'squared') {
+              expect(
+                _boxStyle(tester).borderRadius,
+                BorderRadius.circular(ladder.radius(step)),
+              );
+            }
+
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 20)),
+            );
+            expect(tester.getSize(_box), const Size.square(20));
+            expect(find.text('JC'), findsNothing);
+            expect(_textStyle(tester, 'J'), tiny);
+
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 10)),
+            );
+            expect(tester.getSize(_box), const Size.square(10));
+            expect(_textStyle(tester, 'J'), tiny);
+
+            final extraHuge = await initialsOf(
+              tester,
+              avatar(style: style, size: WidgetSize.extraHuge),
+              'JC',
+            );
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 140)),
+            );
+            expect(tester.getSize(_box), const Size.square(140));
+            expect(_textStyle(tester, 'JC'), extraHuge);
+
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 56, badgeCount: 6)),
+            );
+            expect(_counter, findsOneWidget);
+            await tester.pumpWidget(
+              _host(avatar(style: style, customSize: 40, badgeCount: 6)),
+            );
+            expect(_counter, findsNothing);
+            expect(_dotOf(ColorEnum.red), findsOneWidget);
+          },
+        );
+      }
+
+      testWidgets(
+        'custom size keeps the box when the picture arrives after the first '
+        'frame: $shape',
+        (tester) async {
+          final picture = PendingPicture();
+          await tester.pumpWidget(
+            _host(
+              avatar(
+                image: picture,
+                style: StratumAvatarStyle.image,
+                customSize: 40,
+              ),
+            ),
+          );
+          expect(tester.getSize(_box), const Size.square(40));
+          picture.arrive(await pictureOf(tester));
+          await tester.pumpAndSettle();
+          expect(find.text('JC'), findsNothing);
+          expect(tester.getSize(_box), const Size.square(40));
+          expect(tester.getSize(find.byType(RawImage)), const Size.square(40));
+        },
+      );
+
+      testWidgets('custom size draws the skeleton shape at the custom box: '
+          '$shape', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            SkeletonModeScope(
+              child: Skeletonizer(child: avatar(customSize: 40)),
+            ),
+          ),
+        );
+        expect(
+          tester.getSize(find.byType(SkeletonShape)),
+          const Size.square(40),
+        );
+        expect(tester.getSize(_subject), const Size.square(40));
+      });
+
+      if (shape == 'circle') {
+        testWidgets("custom size rests a circle's dot and count mark on the "
+            'circle of the custom box', (tester) async {
+          for (final custom in [40.0, 56.0, 70.0]) {
+            await tester.pumpWidget(
+              _host(
+                avatar(
+                  customSize: custom,
+                  statusDotColor: ColorEnum.green,
+                  statusLabel: 'online',
+                  badgeCount: 6,
+                ),
+              ),
+            );
+            final box = tester.getRect(_box);
+            final badge = custom >= 48 ? _counter : _dotOf(ColorEnum.red);
+            for (final mark in [_dotOf(ColorEnum.green), badge]) {
+              _expectOnCircle(tester.getRect(mark), box, reason: '$custom');
+            }
+          }
+        });
+      }
+
+      for (final side in [56.0, 24.0]) {
+        testWidgets("custom style: an instance style's box side wins over "
+            'customSize, larger or smaller: $shape ${side.toInt()}', (
+          tester,
+        ) async {
+          final style = StratumChipStyle(
+            box: WidgetStyle(width: side, height: side),
+          );
+          await tester.pumpWidget(
+            _host(
+              shape == 'circle'
+                  ? StratumCircleAvatar(
+                      name: 'Jane Cooper',
+                      customSize: 40,
+                      customStyle: style,
+                    )
+                  : StratumSquaredAvatar(
+                      name: 'Jane Cooper',
+                      customSize: 40,
+                      customStyle: style,
+                    ),
+            ),
+          );
+
+          expect(tester.getSize(_box), Size.square(side));
+        });
+      }
+
+      testWidgets('text scale: at twice the text size the initials of a '
+          "custom box keep their step's size and the box stays fixed: $shape", (
+        tester,
+      ) async {
+        final view = MediaQueryData.fromView(tester.view);
+        Widget scaled(double scale) => MediaQuery(
+          data: view.copyWith(textScaler: TextScaler.linear(scale)),
+          child: _host(avatar(customSize: 40)),
+        );
+        await tester.pumpWidget(scaled(1));
+        final unscaled = tester.getSize(find.text('JC'));
+        await tester.pumpWidget(scaled(2));
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.text('JC')), unscaled);
+        expect(tester.getSize(_box), const Size.square(40));
+      });
+
+      for (final custom in [20.0, 40.0]) {
+        testWidgets(
+          "a custom-size avatar's hit area is its custom box: $shape "
+          '${custom.toInt()}',
+          variant: const TargetPlatformVariant({
+            TargetPlatform.android,
+            TargetPlatform.iOS,
+          }),
+          (tester) async {
+            var presses = 0;
+            await tester.pumpWidget(
+              _host(avatar(customSize: custom, onPressed: () => presses++)),
+            );
+            final box = tester.getRect(_box);
+            expect(box.size, Size.square(custom));
+
+            await tester.tapAt(box.centerRight + const Offset(4, 0));
+            await tester.pump();
+            expect(presses, 0);
+
+            await tester.tapAt(box.center);
+            await tester.pump();
+            expect(presses, 1);
+          },
+        );
+      }
+    }
   });
 }

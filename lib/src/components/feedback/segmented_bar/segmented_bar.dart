@@ -58,10 +58,16 @@ const int _figmaSegmentCount = 6;
 ///
 /// A [completedCount] of null or below 0 fills no segment; one above
 /// [segmentCount] fills every segment.
+///
+/// A [customWidth] sets the width of the label, the track, and the text rows in
+/// px, so the track runs that long. A [customHeight] sets the track thickness
+/// in px; the corner radius takes the largest thickness step that fits it.
 class StratumSegmentedBar extends StratumStatefulWidget {
   const new({
     super.key,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.themeMode,
     this.segmentCount = _figmaSegmentCount,
     this.completedCount,
@@ -193,8 +199,7 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
             .progressCountLabel(_completed, widget.segmentCount);
   }
 
-  Widget _bar(StratumTheme theme) {
-    final size = widget.resolveDefaultSize(context);
+  Widget _bar(StratumTheme theme, StratumBoxSize fit) {
     final ladders = theme.component.progressBar;
     final fill = barFillColor(
       theme,
@@ -203,8 +208,8 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
     );
     final track = theme.color.background.control.progress;
     final style = WidgetStyle(
-      height: ladders.thickness(size),
-      borderRadius: BorderRadius.circular(ladders.radius(size)),
+      height: fit.height ?? ladders.thickness(fit.step),
+      borderRadius: BorderRadius.circular(ladders.radius(fit.step)),
       animationStyle: _motion(theme),
     );
     return RowLayout(
@@ -225,8 +230,14 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: theme.component.progressBar.thickness,
+      steps: barThicknessSteps,
+    );
     return BarFrame(
-      bar: _bar(theme),
+      bar: _bar(theme, fit),
+      width: fit.width,
       feedbackState: widget.feedbackState,
       themeMode: widget.themeMode,
       label: widget.label,

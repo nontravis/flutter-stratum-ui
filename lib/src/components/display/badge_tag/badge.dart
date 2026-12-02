@@ -52,6 +52,8 @@ class StratumBadge extends StratumStatelessWidget {
     this.variant = StratumBadgeVariant.filled,
     StratumBadgeColor color = StratumBadgeColor.brand,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.disabled,
     this.icon,
     this.maxLines,
@@ -96,15 +98,29 @@ class StratumBadge extends StratumStatelessWidget {
   /// The badge's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
+  /// The steps the badge ladders draw, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.huge,
+  ];
+
   @override
   Widget wrapOutside(Widget child) => CloseHitRedirect(child: child);
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final size = resolveDefaultSize(context);
-    final custom = chipStyleOf(context, StratumBadge, customStyle);
     final ladder = theme.component.badge;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder.height,
+      steps: _steps,
+      bounds: customStyle?.box,
+    );
+    final size = fit.step;
+    final custom = chipStyleOf(context, this, StratumBadge, customStyle);
     final look = _lookOf(theme.color);
     final ghost = variant == StratumBadgeVariant.ghost;
     final customFill = custom?.box?.backgroundColor;
@@ -135,6 +151,9 @@ class StratumBadge extends StratumStatelessWidget {
           ? (icon == null ? 0 : ladder.ghostIconSpace(size))
           : ladder.labelPadding(size),
       labelPaddingEnd: ghost ? 0 : ladder.labelPadding(size),
+      slotsWidth: icon == null ? 0 : ladder.icon(size),
+      customWidth: fit.width,
+      customHeight: fit.height,
       box: WidgetStyle(
         height: ladder.height(size),
         padding: ghost

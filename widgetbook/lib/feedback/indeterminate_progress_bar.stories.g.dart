@@ -73,7 +73,11 @@ Going back to null announces the loading start again.
 - Reads the outcome message, not the busy role, once an outcome shows
 - Shows the check or warning glyph beside the outcome color, so the
   outcome never rests on color alone
-- Replaces the moving fill with a still band while motion is reduced''',
+- Replaces the moving fill with a still band while motion is reduced
+
+A [customWidth] sets the width of the label, the track, and the text rows in
+px, so the track runs that long. A [customHeight] sets the track thickness
+in px; the corner radius takes the largest thickness step that fits it.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -103,17 +107,19 @@ class StratumIndeterminateProgressBarStory
     super.designLink,
     super.setup,
     super.modes,
-    IndeterminateProgressBarKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? IndeterminateProgressBarKnobsArgs());
+  });
 }
 
 class IndeterminateProgressBarKnobsArgs
     extends StoryArgs<StratumIndeterminateProgressBar> {
   IndeterminateProgressBarKnobsArgs({
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -130,6 +136,8 @@ class IndeterminateProgressBarKnobsArgs
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -180,6 +188,8 @@ class IndeterminateProgressBarKnobsArgs
 
   IndeterminateProgressBarKnobsArgs.fixed({
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     ThemeMode? themeMode = null,
     String? label = 'Scanning files',
     bool showLabel = false,
@@ -196,6 +206,16 @@ class IndeterminateProgressBarKnobsArgs
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -242,6 +262,10 @@ class IndeterminateProgressBarKnobsArgs
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<String?>? labelArg;
@@ -265,6 +289,10 @@ class IndeterminateProgressBarKnobsArgs
   final Arg<int> cycleArg;
 
   WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -291,6 +319,8 @@ class IndeterminateProgressBarKnobsArgs
   @override
   List<Arg?> get list => [
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     themeModeArg,
     labelArg,
     showLabelArg,

@@ -23,6 +23,8 @@ Widget _indicator({
   ColorEnum color = ColorEnum.green,
   StratumDotPosition dotPosition = StratumDotPosition.start,
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   int? maxLines,
   StratumChipStyle? customStyle,
 }) => StratumStatusIndicator(
@@ -31,6 +33,8 @@ Widget _indicator({
   color: color,
   dotPosition: dotPosition,
   size: size,
+  customWidth: customWidth,
+  customHeight: customHeight,
   maxLines: maxLines,
   customStyle: customStyle,
 );
@@ -78,6 +82,15 @@ TextStyle _labelStyle(WidgetTester tester, [String label = _label]) =>
 
 RenderParagraph _paragraph(WidgetTester tester, [String label = _label]) =>
     tester.renderObject<RenderParagraph>(find.text(label));
+
+/// How many lines [label] draws in: the distinct tops of its glyph boxes.
+int _lineCount(WidgetTester tester, String label) => _paragraph(tester, label)
+    .getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: label.length),
+    )
+    .map((box) => box.top.round())
+    .toSet()
+    .length;
 
 /// Matches a list of painted colors that holds [color].
 Matcher _has(Color color) => anyElement(isSameColorAs(color));
@@ -308,6 +321,70 @@ void main() {
       }
     });
 
+    for (final fraction in const [0.25, 0.75]) {
+      testWidgets('customHeight between two steps ($fraction) sets the height '
+          'and keeps the lower step label style and dot side', (tester) async {
+        final ladder = _light.component.statusIndicator;
+        final lower = ladder.height(WidgetSize.medium);
+        final upper = ladder.height(WidgetSize.large);
+        final height = lower + (upper - lower) * fraction;
+        await tester.pumpWidget(
+          themedHost(_indicator(customHeight: height), theme: _light),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject).height, height);
+        final style = tester.widget<ChipRow>(_row).labelStyle;
+        expect(style.customSize, ladder.labelSize(WidgetSize.medium));
+        final row = tester.widget<ChipRow>(_row);
+        expect(row.gap, ladder.gap(WidgetSize.medium));
+        expect(
+          row.box.padding,
+          SpaceDirectional.insetSymmetric(
+            horizontal: ladder.paddingX(WidgetSize.medium),
+            vertical: ladder.paddingY(WidgetSize.medium),
+          ),
+        );
+        expect(
+          tester.getSize(_dot),
+          Size.square(_light.component.statusDot.side(WidgetSize.medium)),
+        );
+      });
+    }
+
+    testWidgets('text scale: at twice the text size a custom height grows '
+        'past itself with no overflow', (tester) async {
+      final ladder = _light.component.statusIndicator;
+      final lower = ladder.height(WidgetSize.medium);
+      final height = lower + (ladder.height(WidgetSize.large) - lower) / 2;
+      await tester.pumpWidget(
+        _scaled(
+          SizedBox(
+            width: 160,
+            child: _indicator(label: _longLabel, customHeight: height),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject).height, greaterThan(height));
+    });
+
+    testWidgets('custom style: a box height wins over customHeight', (
+      tester,
+    ) async {
+      final ladder = _light.component.statusIndicator;
+      final custom = ladder.height(WidgetSize.large) + 10;
+      await tester.pumpWidget(
+        themedHost(
+          _indicator(
+            customHeight: ladder.height(WidgetSize.large),
+            customStyle: StratumChipStyle(box: WidgetStyle(height: custom)),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, custom);
+    });
+
     testWidgets('each size reads its gap and padding from the theme '
         'ladder', (tester) async {
       final ladder = _light.component.statusIndicator;
@@ -403,6 +480,93 @@ void main() {
         () => StratumStatusIndicator(label: ''),
         throwsAssertionNaming('StratumStatusIndicator.label'),
       );
+    });
+
+    testWidgets('custom width sets the chip width and centers its label', (
+      tester,
+    ) async {
+      final stepHeight = _light.component.statusIndicator.height(
+        WidgetSize.large,
+      );
+      await tester.pumpWidget(
+        themedHost(_indicator(size: WidgetSize.large), theme: _light),
+      );
+      final stepStyle = _labelStyle(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _indicator(size: WidgetSize.large, customWidth: 300),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'wider than the label');
+      expect(tester.getSize(_subject).width, 300);
+      final content = Rect.fromPoints(
+        tester.getTopLeft(_dot),
+        tester.getBottomRight(find.text(_label)),
+      );
+      expect(content.center.dx, closeTo(tester.getCenter(_subject).dx, 0.5));
+      final style = _labelStyle(tester);
+      expect(style.fontSize, stepStyle.fontSize);
+      expect(style.fontWeight, stepStyle.fontWeight);
+
+      await tester.pumpWidget(
+        themedHost(
+          _indicator(
+            size: WidgetSize.large,
+            label: _longLabel,
+            customWidth: 60,
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'narrower than the label');
+      expect(tester.getSize(_subject).width, 60);
+      expect(_lineCount(tester, _longLabel), greaterThanOrEqualTo(2));
+      expect(tester.getSize(_subject).height, greaterThan(stepHeight));
+
+      await tester.pumpWidget(
+        themedHost(
+          _indicator(
+            size: WidgetSize.large,
+            label: _longLabel,
+            customWidth: 80,
+            maxLines: 2,
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'a line limit');
+      final paragraph = _paragraph(tester, _longLabel);
+      expect(_lineCount(tester, _longLabel), 2);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(
+        tester.widget<Text>(find.text(_longLabel)).overflow,
+        TextOverflow.ellipsis,
+      );
+    });
+
+    testWidgets('custom width never clips the dot at either end', (
+      tester,
+    ) async {
+      for (final position in StratumDotPosition.values) {
+        await tester.pumpWidget(
+          themedHost(
+            _indicator(customWidth: 10, dotPosition: position),
+            theme: _light,
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: position.name);
+        final box = tester.getRect(_subject);
+        final dot = tester.getRect(_dot);
+        final label = tester.getRect(find.text(_label));
+        expect(box.width, greaterThan(10), reason: position.name);
+        expect(dot.left, greaterThanOrEqualTo(box.left));
+        expect(dot.right, lessThanOrEqualTo(box.right));
+        expect(label.width, greaterThan(0));
+        expect(label.left, greaterThanOrEqualTo(box.left));
+        expect(label.right, lessThanOrEqualTo(box.right));
+      }
     });
   });
 }

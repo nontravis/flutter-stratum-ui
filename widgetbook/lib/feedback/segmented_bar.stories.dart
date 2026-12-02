@@ -85,6 +85,8 @@ final _countLabels = <Preset<String Function(int completed, int total)>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 SegmentedBarKnobsArgs _knobs() => SegmentedBarKnobsArgs(
+  customHeight: presetKnob('customHeight', barCustomHeights),
+  customWidth: presetKnob('customWidth', barCustomWidths),
   segmentCount: segmentCountKnob(),
   completedCount: completedCountKnob(),
   feedbackState: loadingFeedbackKnob(),
@@ -92,8 +94,11 @@ SegmentedBarKnobsArgs _knobs() => SegmentedBarKnobsArgs(
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-SegmentedBarKnobsArgs _fixedKnobs() =>
-    SegmentedBarKnobsArgs.fixed(progressCountLabel: _countLabels.first);
+SegmentedBarKnobsArgs _fixedKnobs() => SegmentedBarKnobsArgs.fixed(
+  customHeight: barCustomHeights.first,
+  customWidth: barCustomWidths.first,
+  progressCountLabel: _countLabels.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -187,6 +192,8 @@ final $Playground = _Story(
   setup: playgroundSetup,
   builder: (context, args) => StratumSegmentedBar(
     size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
     segmentCount: args.segmentCount,
     completedCount: args.completedCount,

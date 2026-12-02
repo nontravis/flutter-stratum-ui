@@ -86,14 +86,10 @@ class StratumCaret extends StratumStatefulWidget {
     super.themeMode,
     super.disabled,
     this.customStyle,
-  }) : assert(
-         // `customSize.isFinite` is not const-evaluable; comparisons are,
-         // and a NaN comparison is false either way (IEEE 754), which
-         // rejects it along with a negative or infinite value.
-         customSize == null ||
-             (customSize >= 0 && customSize < double.infinity),
-         'StratumCaret.customSize must be null or a finite number >= 0',
-       );
+  }) : super(customWidth: customSize, customHeight: customSize);
+
+  /// The side in logical px of both axes; null draws the step.
+  final double? customSize;
 
   /// A [StratumCaretGlyph.light] or [StratumCaretGlyph.regular] chevron
   /// line, or a [StratumCaretGlyph.fill] triangle.
@@ -101,10 +97,6 @@ class StratumCaret extends StratumStatefulWidget {
 
   /// Which way the caret points; a change turns it the short way.
   final StratumCaretDirection direction;
-
-  /// The side of the square box in logical pixels, null or finite and
-  /// `>= 0`; wins over `size`.
-  final double? customSize;
 
   /// The glyph color, used as given; wins over `color`.
   final Color? customColor;
@@ -188,9 +180,14 @@ class _StratumCaretState extends State<StratumCaret> {
     _wasReduced = reduce;
     final theme = widget.resolveTheme(context);
     final motion = theme.animation.fast;
-    final side =
-        widget.customSize ??
-        theme.component.caret.side(widget.resolveDefaultSize(context));
+    // No bounds: the caret's instance style holds no min or max field, and
+    // its width and height only grow the box past `side` below.
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: theme.component.caret.side,
+      steps: WidgetSize.values,
+    );
+    final side = fit.height ?? theme.component.caret.side(fit.step);
     final color = _color(context);
     // The caret reads no entry of the componentDefaults styles map; one
     // registered under StratumCaret is a mistake.
@@ -205,7 +202,7 @@ class _StratumCaretState extends State<StratumCaret> {
       StratumCaret,
     );
     final style = WidgetStyle(width: side, height: side)
-        .merge(appWide?.toWidgetStyle())
+        .merge(widget.withoutCustomSizeFields(appWide?.toWidgetStyle()))
         .merge(widget.customStyle?.toWidgetStyle());
     // A width or height grows the box past `side`, never below it; the
     // glyph keeps `side` and sits centered.
@@ -339,7 +336,8 @@ class CaretPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = margin.deflateRect(Offset.zero & size);
     // The Figma glyph in its 16 px frame, centered on the origin and
-    // pointing down: a 10 x 5 chevron centerline or an 11 x 6 triangle.
+    // pointing down: a 10 x 5 chevron centerline or an 11 x 6 triangle with
+    // rounded corners.
     // The points scale with the laid-out canvas, which a tighter ancestor
     // can shrink below the requested side; the line width never scales.
     final unit = math.min(side, rect.shortestSide) / 16;
@@ -347,10 +345,25 @@ class CaretPainter extends CustomPainter {
     final path = Path();
     switch (style) {
       case StratumCaretGlyph.fill:
+        // Each corner is a 0.5 px arc between its two tangent points.
+        const edge = 5.0;
+        const topY = -2.5;
+        const diagonalX = 5.354;
+        const diagonalY = -1.646;
+        const apexX = 0.354;
+        const apexY = 3.354;
+        final corner = Radius.circular(0.5 * unit);
         path
-          ..moveTo(-5.5 * unit, -3 * unit)
-          ..lineTo(5.5 * unit, -3 * unit)
-          ..lineTo(0, 3 * unit)
+          ..moveTo(-edge * unit, topY * unit)
+          ..lineTo(edge * unit, topY * unit)
+          ..arcToPoint(
+            Offset(diagonalX * unit, diagonalY * unit),
+            radius: corner,
+          )
+          ..lineTo(apexX * unit, apexY * unit)
+          ..arcToPoint(Offset(-apexX * unit, apexY * unit), radius: corner)
+          ..lineTo(-diagonalX * unit, diagonalY * unit)
+          ..arcToPoint(Offset(-edge * unit, topY * unit), radius: corner)
           ..close();
       case StratumCaretGlyph.light || StratumCaretGlyph.regular:
         path

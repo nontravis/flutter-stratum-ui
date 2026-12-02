@@ -25,9 +25,10 @@ final StratumCircleAvatarComponent =
       docComment: r'''Shows one person as a photo or initials in a circle.
 
 The circle means a person; organizations, teams, and bots take
-[StratumSquaredAvatar]. The box keeps the side [size] gives whatever its
-parent. While [image] loads, and when it fails, the initials of [name]
-show on the tint of [color]; with no picture and no name, a person icon.
+[StratumSquaredAvatar]. The box keeps the side [customSize] or
+[size] gives whatever its parent. While [image] loads, and when it fails,
+the initials of [name] show on the tint of [color]; with no picture and no
+name, a person icon.
 
 A filled avatar of a hue draws its `primary-on-color` initials over the
 theme's text shadow. That is a look, not a pass: on most hues the filled
@@ -91,6 +92,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     Arg<StratumAvatarStyle>? style,
     Arg<StratumBadgeColor?>? color,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
     Arg<StratumBadgeColor?>? statusRingColor,
     Arg<ColorEnum?>? statusDotColor,
     required Arg<Preset<String>> statusLabel,
@@ -125,6 +127,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.statusRingColorArg = $initArg(
          'statusRingColor',
          statusRingColor,
@@ -165,6 +168,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     StratumAvatarStyle style = StratumAvatarStyle.image,
     StratumBadgeColor? color = null,
     WidgetSize? size = null,
+    required Preset<double> customSize,
     StratumBadgeColor? statusRingColor = null,
     ColorEnum? statusDotColor = null,
     required Preset<String> statusLabel,
@@ -189,6 +193,11 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
+         null,
+       )!,
        this.statusRingColorArg = $initArg(
          'statusRingColor',
          statusRingColor == null ? null : Arg.fixed(statusRingColor),
@@ -240,6 +249,8 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customSizeArg;
+
   final Arg<StratumBadgeColor?>? statusRingColorArg;
 
   final Arg<ColorEnum?>? statusDotColorArg;
@@ -272,6 +283,8 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customSize => customSizeArg.value;
+
   StratumBadgeColor? get statusRingColor => statusRingColorArg?.value;
 
   ColorEnum? get statusDotColor => statusDotColorArg?.value;
@@ -300,6 +313,7 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     styleArg,
     colorArg,
     sizeArg,
+    customSizeArg,
     statusRingColorArg,
     statusDotColorArg,
     statusLabelArg,

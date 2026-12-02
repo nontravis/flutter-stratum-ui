@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
+import '../kit/preset.dart';
+
 /// One field per `StratumProgressBar` constructor param, the `argsType` of
 /// its stories.
 ///
@@ -8,6 +10,8 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 class ProgressBarKnobs {
   const ProgressBarKnobs({
     this.size,
+    required this.customHeight,
+    required this.customWidth,
     this.themeMode,
     this.value = 0.4,
     this.label = 'Uploading',
@@ -22,6 +26,8 @@ class ProgressBarKnobs {
   });
 
   final WidgetSize? size;
+  final Preset<double> customHeight;
+  final Preset<double> customWidth;
   final ThemeMode? themeMode;
   final double? value;
   final String? label;

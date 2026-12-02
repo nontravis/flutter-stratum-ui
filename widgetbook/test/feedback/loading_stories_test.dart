@@ -364,7 +364,10 @@ void main() {
                   return const SizedBox.shrink();
                 },
               ),
-              BufferingBarKnobsArgs.fixed(),
+              BufferingBarKnobsArgs.fixed(
+                customHeight: barCustomHeights.first,
+                customWidth: barCustomWidths.first,
+              ),
               durationKey: 'buffering-bar.cycle',
               milliseconds: 900,
             ),

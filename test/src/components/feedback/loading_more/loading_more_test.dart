@@ -15,13 +15,23 @@ Finder get _arc => find.byType(CircularProgressIndicator);
 
 Widget _widget({
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   bool colored = false,
   ThemeMode? themeMode,
   String? label,
 }) => size == null
-    ? StratumLoadingMore(colored: colored, themeMode: themeMode, label: label)
+    ? StratumLoadingMore(
+        customWidth: customWidth,
+        customHeight: customHeight,
+        colored: colored,
+        themeMode: themeMode,
+        label: label,
+      )
     : StratumLoadingMore(
         size: size,
+        customWidth: customWidth,
+        customHeight: customHeight,
         colored: colored,
         themeMode: themeMode,
         label: label,
@@ -113,6 +123,65 @@ void main() {
       expect(tester.getRect(find.byType(StratumSpinner)).center, row.center);
     });
 
+    // The list hands its children the full width, so a narrower row sits in
+    // an Align that loosens it.
+    for (final (customWidth, customHeight, spinnerSide) in [
+      (120.0, null, 16.0),
+      (120.0, 56.0, 24.0),
+      (260.0, 64.0, 40.0),
+    ]) {
+      testWidgets('draws a $customWidth px row with the spinner centered and '
+          'a $spinnerSide px spinner when customHeight is $customHeight', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _listHost(
+            Align(
+              child: _widget(
+                customWidth: customWidth,
+                customHeight: customHeight,
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final row = tester.getRect(_subject);
+        expect(row.width, customWidth);
+        expect(tester.getSize(_arc), Size.square(spinnerSide));
+        expect(tester.getRect(find.byType(StratumSpinner)).center, row.center);
+      });
+    }
+
+    // A width below the spinner plus its padding grows to hold them, so the
+    // spinner keeps its round side.
+    for (final (customWidth, customHeight, width, spinnerSide) in [
+      (20.0, null, 40.0, 16.0),
+      (32.0, null, 40.0, 16.0),
+      (24.0, 56.0, 48.0, 24.0),
+      (50.0, 64.0, 64.0, 40.0),
+    ]) {
+      testWidgets('draws a row of at least its content with customWidth '
+          '$customWidth and customHeight $customHeight', (tester) async {
+        await tester.pumpWidget(
+          _listHost(
+            Align(
+              child: _widget(
+                customWidth: customWidth,
+                customHeight: customHeight,
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject).width, width);
+        expect(tester.getSize(_arc), Size.square(spinnerSide));
+        expect(
+          tester.getRect(find.byType(StratumSpinner)).center,
+          tester.getRect(_subject).center,
+        );
+      });
+    }
+
     testWidgets('sits at the end of the list below the last item', (
       tester,
     ) async {
@@ -122,6 +191,38 @@ void main() {
         tester.getBottomLeft(find.text('Item 3')).dy,
       );
     });
+
+    // A row height between two row steps: the row takes it and the spinner
+    // keeps the side of the largest row step that fits it.
+    for (final (custom, spinnerSide) in [(45.0, 16.0), (56.0, 24.0)]) {
+      testWidgets('draws a $custom px row with a $spinnerSide px spinner when '
+          'customHeight sits between two row steps', (tester) async {
+        await tester.pumpWidget(_listHost(_widget(customHeight: custom)));
+        expect(tester.getSize(_subject).height, custom);
+        expect(tester.getSize(_arc), Size.square(spinnerSide));
+        expect(
+          tester.getRect(find.byType(StratumSpinner)).center,
+          tester.getRect(_subject).center,
+        );
+      });
+    }
+
+    // A height below the smallest row step grows to fit the spinner and its
+    // padding; one at or above the large step keeps the larger of the two.
+    for (final (custom, height, spinnerSide) in [
+      (30.0, 40.0, 16.0),
+      (20.0, 40.0, 16.0),
+      (64.0, 64.0, 40.0),
+      (80.0, 80.0, 40.0),
+    ]) {
+      testWidgets('draws a row of at least its content with customHeight '
+          '$custom and no overflow', (tester) async {
+        await tester.pumpWidget(_listHost(_widget(customHeight: custom)));
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject).height, height);
+        expect(tester.getSize(_arc), Size.square(spinnerSide));
+      });
+    }
 
     testWidgets('keeps the row 40 tall with a 16 spinner by default', (
       tester,

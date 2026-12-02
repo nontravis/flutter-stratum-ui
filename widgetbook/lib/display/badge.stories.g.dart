@@ -89,6 +89,8 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
     Arg<StratumBadgeVariant>? variant,
     Arg<StratumBadgeColor>? color,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<bool>? disabled,
     Arg<SlotPreset>? icon,
     Arg<int?>? maxLines,
@@ -117,6 +119,8 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.iconArg = $initArg(
          'icon',
@@ -133,6 +137,8 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
     StratumBadgeVariant variant = StratumBadgeVariant.filled,
     StratumBadgeColor color = StratumBadgeColor.brand,
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     bool disabled = false,
     SlotPreset icon = SlotPreset.none,
     int? maxLines = null,
@@ -147,6 +153,16 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.maxLinesArg = $initArg(
@@ -174,6 +190,10 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<bool> disabledArg;
 
   final Arg<SlotPreset> iconArg;
@@ -194,6 +214,10 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
   bool get disabled => disabledArg.value;
 
   SlotPreset get icon => iconArg.value;
@@ -212,6 +236,8 @@ class BadgeKnobsArgs extends StoryArgs<StratumBadge> {
     variantArg,
     colorArg,
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     disabledArg,
     iconArg,
     maxLinesArg,

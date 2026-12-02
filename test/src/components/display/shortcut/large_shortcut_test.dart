@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
@@ -22,7 +24,11 @@ Widget _widget({
   VoidCallback? onPressed,
   String? semanticLabel,
   WidgetStyle? customStyle,
+  double? customWidth,
+  double? customHeight,
 }) => StratumLargeShortcut(
+  customWidth: customWidth,
+  customHeight: customHeight,
   keyboardKey: keyboardKey,
   darkKeys: darkKeys,
   state: state,
@@ -918,6 +924,81 @@ void main() {
       expect(_presses, 2);
     });
 
+    for (final custom in [60.0, 50.0]) {
+      testWidgets('a cap at custom size $custom draws that layout height '
+          'with the drawn depth and character size', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              keyboardKey: const StratumKey.character('P'),
+              customHeight: custom,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_subject).height, custom);
+        expect(custom - capFaceRect(tester, 'P').height, capDepth);
+        expect(
+          capTextStyle(tester, 'P').fontSize,
+          fakeTheme.component.largeShortcut.characterSize(WidgetSize.medium),
+        );
+      });
+    }
+
+    testWidgets('a modifier cap at a custom size below its content grows to '
+        'fit it with no overflow', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(themedHost(_widget(customHeight: 40)));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject).height, greaterThan(40));
+      expect(tester.getSize(_subject).height, capHeight + capDepth);
+    });
+
+    for (final height in [70.0, 40.0]) {
+      testWidgets('a customStyle height $height on a cap at custom size 60 '
+          'wins', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              keyboardKey: const StratumKey.character('P'),
+              customHeight: 60,
+              customStyle: WidgetStyle(height: height),
+            ),
+          ),
+        );
+
+        expect(capFaceRect(tester, 'P').height, height);
+      });
+    }
+
+    testWidgets('target size: a cap with an action at custom size 16 meets '
+        'the platform size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(onPressed: _press, customHeight: 16)),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('target size: a cap with an action at custom width 12 meets '
+        'the platform size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(onPressed: _press, customWidth: 12)),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
     testWidgets('target size: every target meets the platform size', (
       tester,
     ) async {
@@ -1082,4 +1163,320 @@ void main() {
       expect(tester.getSize(_subject).height, plain.height + 6);
     });
   });
+
+  group('StratumLargeShortcut custom width', () {
+    for (final (name, text, custom, widens, wraps) in [
+      ('wider than its character', 'K', 120.0, false, false),
+      ('narrower than its word', 'Enter', 80.0, false, true),
+      ('narrower than its character', 'K', 4.0, true, false),
+    ]) {
+      testWidgets('a cap $name draws ${widens ? 'its glyph' : 'that'} width '
+          'with its text centered${wraps ? ', wrapped, and taller' : ''}', (
+        tester,
+      ) async {
+        useMobileWindow(tester);
+        final key = StratumKey.character(text);
+        await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
+        final restFace = capFaceRect(tester, text);
+        final restText = tester.getSize(find.text(text));
+        final restStyle = capTextStyle(tester, text);
+
+        await tester.pumpWidget(
+          themedHost(_widget(keyboardKey: key, customWidth: custom)),
+        );
+        await tester.pumpAndSettle();
+        final face = capFaceRect(tester, text);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          face.width,
+          widens ? restText.width + 2 * characterInset : custom,
+        );
+        expect(
+          tester.getRect(find.text(text)).center.dx,
+          moreOrLessEquals(face.center.dx),
+        );
+        expect(capTextStyle(tester, text), restStyle);
+        if (wraps) {
+          expect(
+            tester.getSize(find.text(text)).height,
+            greaterThan(restText.height),
+          );
+          expect(face.height, greaterThan(restFace.height));
+        } else {
+          expect(face.height, restFace.height);
+        }
+      });
+    }
+
+    testWidgets('a modifier cap at a custom width keeps that width and wraps '
+        'its word with no overflow', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(themedHost(_widget(customWidth: 40)));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(capFaceRect(tester, 'command').width, 40);
+    });
+
+    testWidgets('an instance style with max face height 50 bounds the layout '
+        'height at the face plus the depth', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: const StratumKey.character('P'),
+            customHeight: 80,
+            customStyle: const WidgetStyle(maxHeight: 50),
+          ),
+        ),
+      );
+
+      expect(capFaceRect(tester, 'P').height, 50);
+      expect(tester.getSize(_subject).height, 50 + capDepth);
+    });
+
+    testWidgets('a key of several characters at custom width 4 keeps every '
+        'line inside the face and its insets', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: const StratumKey.character('Enter'),
+            customWidth: 4,
+          ),
+        ),
+      );
+      final face = capFaceRect(tester, 'Enter');
+      final lines = tester.getRect(find.text('Enter'));
+
+      expect(tester.takeException(), isNull);
+      expect(face.width, greaterThan(2 * characterInset));
+      expect(lines.width, greaterThan(0));
+      expect(lines.left, greaterThanOrEqualTo(face.left + characterInset));
+      expect(lines.right, lessThanOrEqualTo(face.right - characterInset));
+    });
+
+    testWidgets('a modifier cap at custom width 10 widens to hold the widest '
+        'character of its word, wider than its glyph', (tester) async {
+      useMobileWindow(tester);
+      // One grapheme two emoji wide, which cannot wrap.
+      const word = '\u{1F468}‍\u{1F469}';
+      const key = StratumKey.command(label: word);
+
+      await tester.pumpWidget(
+        themedHost(_widget(keyboardKey: key, customWidth: 300)),
+      );
+      await tester.pumpAndSettle();
+      final character = tester.getRect(find.text(word)).width;
+      final glyph = tester.getRect(find.text('⌘')).width;
+      expect(character, greaterThan(glyph));
+
+      await tester.pumpWidget(
+        themedHost(_widget(keyboardKey: key, customWidth: 10)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        capFaceRect(tester, word).width,
+        moreOrLessEquals(character + 2 * modifierInset),
+      );
+    });
+
+    testWidgets('a modifier cap at custom width 10 widens to keep its glyph '
+        'inside its inset', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(themedHost(_widget(customWidth: 10)));
+      await tester.pumpAndSettle();
+      final face = capFaceRect(tester, 'command');
+      final glyph = tester.getRect(find.text('⌘'));
+
+      expect(tester.takeException(), isNull);
+      expect(face.width, glyph.width + 2 * modifierInset);
+      expect(glyph.left, greaterThanOrEqualTo(face.left + modifierInset));
+      expect(glyph.right, lessThanOrEqualTo(face.right - modifierInset));
+    });
+
+    testWidgets('an instance min face height below a custom height keeps '
+        'that layout height', (tester) async {
+      useMobileWindow(tester);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: const StratumKey.character('P'),
+            customHeight: 60,
+            customStyle: const WidgetStyle(minHeight: 10),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_subject).height, 60);
+      expect(capFaceRect(tester, 'P').height, 60 - capDepth);
+    });
+
+    testWidgets('an instance min width below a custom width narrower than '
+        'the character keeps the character and its insets', (tester) async {
+      useMobileWindow(tester);
+      const key = StratumKey.character('K');
+      await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
+      final character = tester.getSize(find.text('K')).width;
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: key,
+            customWidth: 4,
+            customStyle: const WidgetStyle(minWidth: 2),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(capFaceRect(tester, 'K').width, character + 2 * characterInset);
+    });
+
+    for (final (name, style, width) in [
+      ('width 150', const WidgetStyle(width: 150), 150.0),
+      ('min width 140', const WidgetStyle(minWidth: 140), 140.0),
+      ('max width 90', const WidgetStyle(maxWidth: 90), 90.0),
+    ]) {
+      testWidgets('custom style: an instance $name with custom width 120 '
+          'draws a face $width wide', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              keyboardKey: const StratumKey.character('K'),
+              customWidth: 120,
+              customStyle: style,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(capFaceRect(tester, 'K').width, width);
+      });
+    }
+
+    for (final (key, texts) in [
+      (const StratumKey.character('K'), ['K']),
+      (const StratumKey.command(), ['⌘', 'command']),
+    ]) {
+      testWidgets('text scale: at twice the text size the ${texts.last} cap at '
+          'custom width 12 and custom height 20 shows no overflow and keeps '
+          'its text inside the face', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              _widget(keyboardKey: key, customWidth: 12, customHeight: 20),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final face = capFaceRect(tester, texts.first);
+
+        expect(tester.takeException(), isNull);
+        for (final text in texts) {
+          final lines = tester.getRect(find.text(text));
+          expect(lines.left, greaterThanOrEqualTo(face.left), reason: text);
+          expect(lines.right, lessThanOrEqualTo(face.right), reason: text);
+          expect(lines.top, greaterThanOrEqualTo(face.top), reason: text);
+          expect(lines.bottom, lessThanOrEqualTo(face.bottom), reason: text);
+        }
+      });
+    }
+  });
+
+  group(
+    'StratumLargeShortcut custom width floor in a font of uneven glyphs',
+    () {
+      setUpAll(_loadRealFont);
+
+      // In this font '&' draws wider in bold than at its regular weight.
+      testWidgets('a cap at custom width 1 holds its character as drawn, in '
+          'bold under Bold Text', (tester) async {
+        useMobileWindow(tester);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(boldText: true),
+            child: themedHost(
+              _widget(
+                keyboardKey: const StratumKey.character('&'),
+                customWidth: 1,
+              ),
+              theme: _realFontTheme(),
+            ),
+          ),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(find.text('&'));
+        final glyph = paragraph
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 1),
+            )
+            .single;
+
+        expect(tester.takeException(), isNull);
+        expect(glyph.left, greaterThanOrEqualTo(0));
+        expect(glyph.right, lessThanOrEqualTo(paragraph.size.width));
+      });
+    },
+  );
+}
+
+/// A family the SDK's Roboto Regular and Black register under: unlike the
+/// test font, its glyphs differ in width and its bold is wider.
+const _realFamily = 'LargeShortcutUnevenGlyphs';
+
+/// Loads [_realFamily] from the Roboto files every Flutter SDK caches.
+Future<void> _loadRealFont() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null) fail('FLUTTER_ROOT is unset; run under flutter test.');
+  final loader = FontLoader(_realFamily);
+  for (final face in ['Regular', 'Black']) {
+    final file = File(
+      '$root/bin/cache/artifacts/material_fonts/Roboto-$face.ttf',
+    );
+    loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
+/// The fake theme with every type drawn in [_realFamily] at weight 400.
+StratumThemeData _realFontTheme() {
+  const type = '{ weight: 400, sizes: { s12: { spaceHeight: 4 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    uneven: { family: $_realFamily }
+  families:
+    default:
+      header: uneven
+      paragraph: uneven
+      body: uneven
+      table: uneven
+      number: uneven
+      code: uneven
+      mono: uneven
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
 }

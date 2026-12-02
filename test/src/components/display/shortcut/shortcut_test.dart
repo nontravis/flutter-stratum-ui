@@ -38,6 +38,8 @@ Widget _widget({
   StratumKey keyboardKey = const StratumKey.command(),
   StratumShortcutStyle style = StratumShortcutStyle.button,
   WidgetSize? size,
+  double? customWidth,
+  double? customHeight,
   FullWidgetState state = FullWidgetState.normal,
   bool pressesOnKey = false,
   VoidCallback? onPressed,
@@ -48,6 +50,8 @@ Widget _widget({
   keyboardKey: keyboardKey,
   style: style,
   size: size,
+  customWidth: customWidth,
+  customHeight: customHeight,
   state: state,
   pressesOnKey: pressesOnKey,
   onPressed: onPressed,
@@ -924,6 +928,90 @@ void main() {
       expect(tester.getRect(_subject).size, inlineCap * 2);
     });
 
+    for (final (custom, step) in [
+      (19.0, WidgetSize.small),
+      (23.0, WidgetSize.medium),
+      (27.0, WidgetSize.large),
+    ]) {
+      for (final style in StratumShortcutStyle.values) {
+        testWidgets('a ${style.name} cap at custom size $custom draws that '
+            'layout height with the ${step.name} step depth and glyph', (
+          tester,
+        ) async {
+          // A mobile window, where the theme adds no window scale to text.
+          tester.view
+            ..physicalSize = const Size(400, 800)
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final ladders = fakeTheme.component.shortcut;
+          final depth = style == StratumShortcutStyle.button
+              ? ladders.depth(step)
+              : 0.0;
+
+          await tester.pumpWidget(
+            themedHost(_widget(style: style, customHeight: custom)),
+          );
+
+          expect(tester.getSize(_subject).height, custom);
+          expect(
+            tester.getSize(_subject).height - _faceRect(tester).height,
+            depth,
+          );
+          expect(_glyphStyle(tester).fontSize, ladders.glyph(step));
+          expect(
+            _fill(tester).borderRadius,
+            BorderRadius.circular(ladders.radius(step)),
+          );
+        });
+      }
+    }
+
+    testWidgets('text scale: at twice the text size a cap at a custom size '
+        'keeps its depth at the picked step', (tester) async {
+      const custom = 23.0;
+      final depth = fakeTheme.component.shortcut.depth(WidgetSize.medium);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: themedHost(_widget(customHeight: custom, pressesOnKey: true)),
+        ),
+      );
+      final face = _faceRect(tester);
+      final layout = tester.getSize(_subject);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+      final sunk = _faceRect(tester).top - face.top;
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+
+      expect(tester.takeException(), isNull);
+      expect(face.height, greaterThan(custom - depth));
+      expect(layout.height - face.height, depth);
+      expect(sunk, depth);
+    });
+
+    testWidgets('target size: a cap with an action at custom size 16 meets '
+        'the platform size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(onPressed: _press, customHeight: 16)),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('target size: a cap with an action at custom width 12 meets '
+        'the platform size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(onPressed: _press, customWidth: 12)),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
     testWidgets('target size: every target meets the platform size', (
       tester,
     ) async {
@@ -1076,6 +1164,268 @@ void main() {
 
       expect(_fill(tester).color, fill);
       expect(_fill(tester).borderRadius, BorderRadius.circular(6));
+    });
+  });
+
+  group('StratumShortcut custom width', () {
+    final text = find.descendant(of: _subject, matching: find.byType(Text));
+
+    for (final (name, key, custom, widens, wraps) in [
+      ('wider than its glyph', const StratumKey.command(), 60.0, false, false),
+      (
+        'narrower than its word',
+        const StratumKey.character('Enter'),
+        30.0,
+        false,
+        true,
+      ),
+      ('narrower than its glyph', const StratumKey.command(), 4.0, true, false),
+    ]) {
+      testWidgets('a cap $name draws ${widens ? 'its glyph' : 'that'} width '
+          'with its text centered${wraps ? ', wrapped, and taller' : ''}', (
+        tester,
+      ) async {
+        // A mobile window, where the theme adds no window scale to text.
+        tester.view
+          ..physicalSize = const Size(400, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
+        final rest = _faceRect(tester);
+        final restText = tester.getSize(text);
+        final restStyle = _glyphStyle(tester);
+
+        await tester.pumpWidget(
+          themedHost(_widget(keyboardKey: key, customWidth: custom)),
+        );
+        await tester.pumpAndSettle();
+        final face = _faceRect(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(face.width, widens ? restText.width : custom);
+        expect(
+          tester.getRect(text).center.dx,
+          moreOrLessEquals(face.center.dx),
+        );
+        expect(_glyphStyle(tester), restStyle);
+        if (wraps) {
+          expect(tester.getSize(text).height, greaterThan(restText.height));
+          expect(face.height, greaterThan(rest.height));
+        } else {
+          expect(face.height, rest.height);
+        }
+      });
+    }
+
+    testWidgets('a one-glyph cap at a width between its glyph and a square '
+        'draws that width', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(themedHost(_widget()));
+      final glyph = tester.getSize(text).width;
+      final square = _faceRect(tester).width;
+      expect(glyph, lessThan(square - 2));
+      final custom = (glyph + square) / 2;
+
+      await tester.pumpWidget(themedHost(_widget(customWidth: custom)));
+      await tester.pumpAndSettle();
+
+      expect(_faceRect(tester).width, custom);
+    });
+
+    for (final (name, custom, style, face, step) in [
+      (
+        'min face height 26',
+        18.0,
+        const WidgetStyle(minHeight: 26),
+        26.0,
+        WidgetSize.large,
+      ),
+      (
+        'max face height 20',
+        40.0,
+        const WidgetStyle(maxHeight: 20),
+        20.0,
+        WidgetSize.medium,
+      ),
+    ]) {
+      testWidgets('an instance style with $name bounds the layout height '
+          'at the face plus the depth, and picks the step', (tester) async {
+        // A mobile window, where the theme adds no window scale to text.
+        tester.view
+          ..physicalSize = const Size(400, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final ladders = fakeTheme.component.shortcut;
+
+        await tester.pumpWidget(
+          themedHost(_widget(customHeight: custom, customStyle: style)),
+        );
+
+        expect(_faceRect(tester).height, face);
+        expect(tester.getSize(_subject).height, face + ladders.depth(step));
+        expect(_glyphStyle(tester).fontSize, ladders.glyph(step));
+      });
+    }
+
+    testWidgets('an instance style face bound adds the depth of the step it '
+        'picks when the steps differ in depth', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final theme = fakeTheme.copyWith(
+        ladders: {
+          ...fakeTheme.ladders,
+          'shortcut.depth': {
+            WidgetSize.small: 2,
+            WidgetSize.medium: 2,
+            WidgetSize.large: 6,
+          },
+        },
+      );
+      final ladders = theme.component.shortcut;
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            customHeight: 40,
+            customStyle: const WidgetStyle(maxHeight: 26),
+          ),
+          theme: theme,
+        ),
+      );
+
+      expect(_faceRect(tester).height, 26);
+      expect(
+        tester.getSize(_subject).height,
+        26 + ladders.depth(WidgetSize.large),
+      );
+      expect(_glyphStyle(tester).fontSize, ladders.glyph(WidgetSize.large));
+    });
+
+    testWidgets('a key of several characters at custom width 4 keeps every '
+        'line inside the face and its insets', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final inset = fakeTheme.component.shortcut.inset(WidgetSize.medium);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: const StratumKey.character('Enter'),
+            customWidth: 4,
+          ),
+        ),
+      );
+      final face = _faceRect(tester);
+      final lines = tester.getRect(text);
+
+      expect(tester.takeException(), isNull);
+      expect(face.width, greaterThan(2 * inset));
+      expect(lines.width, greaterThan(0));
+      expect(lines.left, greaterThanOrEqualTo(face.left + inset));
+      expect(lines.right, lessThanOrEqualTo(face.right - inset));
+    });
+
+    testWidgets('an instance min face height below a custom height keeps '
+        'that layout height', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            customHeight: 40,
+            customStyle: const WidgetStyle(minHeight: 10),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_subject).height, 40);
+    });
+
+    testWidgets('a customStyle face height 20 on a cap at custom size 40 '
+        'wins', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customHeight: 40, customStyle: const WidgetStyle(height: 20)),
+        ),
+      );
+
+      expect(_faceRect(tester).height, 20);
+    });
+
+    testWidgets('an instance min width below a custom width narrower than '
+        'the glyph keeps the glyph width', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(themedHost(_widget(customWidth: 300)));
+      final glyph = tester.getSize(text).width;
+
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customWidth: 4, customStyle: const WidgetStyle(minWidth: 2)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(_faceRect(tester).width, glyph);
+    });
+
+    for (final (name, style, width) in [
+      ('width 80', const WidgetStyle(width: 80), 80.0),
+      ('min width 70', const WidgetStyle(minWidth: 70), 70.0),
+      ('max width 40', const WidgetStyle(maxWidth: 40), 40.0),
+    ]) {
+      testWidgets('custom style: an instance $name with custom width 60 draws '
+          'a face $width wide', (tester) async {
+        await tester.pumpWidget(
+          themedHost(_widget(customWidth: 60, customStyle: style)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_faceRect(tester).width, width);
+      });
+    }
+
+    testWidgets('text scale: at twice the text size a cap at custom width 12 '
+        'and custom height 20 shows no overflow and keeps its glyph whole '
+        'inside the face', (tester) async {
+      Widget scaled(Widget child) => MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: themedHost(child),
+      );
+      await tester.pumpWidget(scaled(_widget()));
+      final glyph = tester.getSize(text).width;
+
+      await tester.pumpWidget(
+        scaled(_widget(customWidth: 12, customHeight: 20)),
+      );
+      await tester.pumpAndSettle();
+      final face = _faceRect(tester);
+      final lines = tester.getRect(text);
+
+      expect(tester.takeException(), isNull);
+      expect(lines.width, glyph);
+      expect(lines.left, greaterThanOrEqualTo(face.left));
+      expect(lines.right, lessThanOrEqualTo(face.right));
+      expect(lines.top, greaterThanOrEqualTo(face.top));
+      expect(lines.bottom, lessThanOrEqualTo(face.bottom));
     });
   });
 }

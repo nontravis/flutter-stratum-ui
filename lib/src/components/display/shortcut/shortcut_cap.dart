@@ -17,6 +17,8 @@ class ShortcutCap extends StratumStatefulWidget {
     required this.keyboardKey,
     this.style = StratumShortcutStyle.button,
     super.size,
+    this.layoutWidth,
+    this.layoutHeight,
     super.state,
     this.onColor = false,
     this.pressesOnKey = false,
@@ -29,6 +31,16 @@ class ShortcutCap extends StratumStatefulWidget {
   final StratumKey keyboardKey;
 
   final StratumShortcutStyle style;
+
+  /// The face's width, its text centered; null hugs the text. A key of
+  /// several characters wraps its text in it, so the face grows taller; a
+  /// character cannot wrap, so the cap stays at least as wide as its widest
+  /// character and the side insets.
+  final double? layoutWidth;
+
+  /// The cap's whole layout height, face and depth; null draws the step's
+  /// own height. The face takes what the depth of [size] leaves.
+  final double? layoutHeight;
 
   /// True: the cap takes the look drawn for a dark or brand surface.
   final bool onColor;
@@ -51,6 +63,12 @@ class ShortcutCap extends StratumStatefulWidget {
   /// Whether the cap follows its hardware key: only a raised cap sinks, so
   /// a subtle one adds no keyboard handler.
   bool get _followsKey => pressesOnKey && style == StratumShortcutStyle.button;
+
+  /// Whether the key shows one glyph, which cannot wrap.
+  bool get _isSingleGlyph => keyboardKey.glyph().characters.length == 1;
+
+  /// Whether the text wraps in [layoutWidth]: a key of several characters.
+  bool get _wraps => layoutWidth != null && !_isSingleGlyph;
 
   @override
   State<ShortcutCap> createState() => _ShortcutCapState();
@@ -124,11 +142,19 @@ class _ShortcutCapState extends State<ShortcutCap> {
         MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     final glyphLine =
         textScaler.scale(glyphStyle.fontSize ?? glyphSize) * _glyphLineHeight;
+    final widthFloor = widget.layoutWidth == null
+        ? null
+        : shortcutWidestCharacter(
+                context,
+                widget.keyboardKey.glyph(),
+                glyphStyle,
+              ) +
+              (widget._isSingleGlyph ? 0 : 2 * ladders.inset(size));
     return Semantics(
       container: label != null && !hasTapSurface,
       label: hasTapSurface ? null : label,
       child: ContainerLayout(
-        style: _style(theme, size, glyphLine),
+        style: _style(theme, size, glyphLine, widthFloor),
         interaction: hasTapSurface
             ? Interaction(
                 onTap: onPressed,
@@ -147,8 +173,9 @@ class _ShortcutCapState extends State<ShortcutCap> {
             child: Text(
               widget.keyboardKey.glyph(),
               style: glyphStyle,
-              maxLines: 1,
-              softWrap: false,
+              textAlign: TextAlign.center,
+              maxLines: widget._wraps ? null : 1,
+              softWrap: widget._wraps,
             ),
           ),
         ),
@@ -187,35 +214,48 @@ class _ShortcutCapState extends State<ShortcutCap> {
     return widget.onColor ? text.colorPrimaryOnColor : text.colorSecondary;
   }
 
-  /// The theme look, then [ShortcutCap.customStyle], then the depth margin
-  /// on top of any custom margin and the pressed shadow, which the cap
-  /// always owns. [glyphLine] is the glyph's laid-out line height.
+  /// The theme look, then [ShortcutCap.customStyle], then the layout size,
+  /// then the depth margin on top of any custom margin and the pressed
+  /// shadow, which the cap always owns. [glyphLine] is the glyph's laid-out
+  /// line height, and [widthFloor] the width its widest character and insets
+  /// need, given only under a layout width: it floors the width in place of
+  /// the square.
   WidgetStyle _style(
     StratumThemeData theme,
     WidgetSize size,
     double glyphLine,
+    double? widthFloor,
   ) {
     final ladders = theme.component.shortcut;
     final raised = widget.style == StratumShortcutStyle.button;
     final depth = ladders.depth(size);
-    final faceHeight = raised ? ladders.side(size) : ladders.side(size) + depth;
+    final layoutHeight = widget.layoutHeight;
+    final faceHeight = layoutHeight == null
+        ? (raised ? ladders.side(size) : ladders.side(size) + depth)
+        : math.max(0.0, raised ? layoutHeight - depth : layoutHeight);
     // One glyph sits centered in a square as wide as the cap's whole box, as
     // Figma draws it, also when the text scale grows the box; more glyphs
     // hug their text inside the side insets.
-    final isSingle = widget.keyboardKey.glyph().characters.length == 1;
+    final isSingle = widget._isSingleGlyph;
     final boxHeight = math.max(faceHeight, glyphLine) + (raised ? depth : 0);
+    final layoutWidth = widget.layoutWidth;
     final look = _look(theme, raised, depth).merge(
       WidgetStyle(
         padding: isSingle
             ? null
             : SpaceDirectional.insetSymmetric(horizontal: ladders.inset(size)),
-        minHeight: faceHeight,
-        minWidth: isSingle ? boxHeight : null,
+        minHeight: layoutHeight == null ? faceHeight : null,
+        minWidth: layoutWidth == null && isSingle ? boxHeight : null,
         borderRadius: BorderRadius.circular(ladders.radius(size)),
         animationStyle: _motion(theme.animation.veryFast),
       ),
     );
-    final styled = look.merge(widget.customStyle);
+    final styled = shortcutCustomSize(
+      look.merge(widget.customStyle),
+      width: layoutWidth,
+      widthFloor: widthFloor,
+      faceHeight: layoutHeight == null ? null : faceHeight,
+    );
     final sinks = _sinks;
     final margin = styled.margin ?? EdgeInsets.zero;
     return styled.copyWith(
@@ -276,6 +316,96 @@ class _ShortcutCapState extends State<ShortcutCap> {
   static AnimationStyle _motion(AnimationStyle level) => AnimationStyle(
     duration: level.duration ?? Duration.zero,
     curve: level.curve ?? Curves.easeInOutSine,
+  );
+}
+
+/// The width of the widest character of [text] in [style] under [context]'s
+/// text scale and default text style: the least width a [Text] holds it in,
+/// since a character cannot wrap.
+///
+/// Not exported: the cap widgets floor a custom width by it.
+double shortcutWidestCharacter(
+  BuildContext context,
+  String text,
+  TextStyle style,
+) {
+  // Bold Text draws the glyph bold, as a Text does, so the floor holds it.
+  final merged = DefaultTextStyle.of(context).style
+      .merge(style)
+      .merge(
+        MediaQuery.boldTextOf(context)
+            ? const TextStyle(fontWeight: FontWeight.bold)
+            : null,
+      );
+  final direction = Directionality.of(context);
+  final scaler = MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
+  var widest = 0.0;
+  for (final character in text.characters) {
+    final painter = TextPainter(
+      text: TextSpan(text: character, style: merged),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout();
+    widest = math.max(widest, painter.width);
+    painter.dispose();
+  }
+  return widest;
+}
+
+/// [style] with a cap's layout size laid over it, in the base and in every
+/// window override: [width] unless [style] sets its own width, its min width
+/// raised to [widthFloor], and its min height raised to [faceHeight] unless
+/// [style] sets its own height. A null value lays nothing on its field.
+///
+/// Not exported: the cap widgets lay their layout size over the instance
+/// style with it, so an instance min or max bounds the custom size without
+/// dropping it, and nothing narrows the cap below what its glyph needs.
+WidgetStyle shortcutCustomSize(
+  WidgetStyle style, {
+  double? width,
+  double? widthFloor,
+  double? faceHeight,
+}) {
+  final minWidth = style.minWidth;
+  final minHeight = style.minHeight;
+  return style.copyWith(
+    width: style.width ?? width,
+    minWidth: widthFloor == null
+        ? minWidth
+        : math.max(minWidth ?? 0, widthFloor),
+    minHeight: faceHeight == null || style.height != null
+        ? minHeight
+        : math.max(minHeight ?? 0, faceHeight),
+    windowOverrides: style.windowOverrides?.map(
+      (size, override) => MapEntry(
+        size,
+        shortcutCustomSize(
+          override,
+          width: width,
+          widthFloor: widthFloor,
+          faceHeight: faceHeight,
+        ),
+      ),
+    ),
+  );
+}
+
+/// [face] with its min and max height raised by [depth], in the base and in
+/// every window override: the bounds of a cap's layout height, when the
+/// instance style bounds only its face.
+///
+/// Not exported: the single cap widgets bound their custom height with it.
+WidgetStyle? shortcutLayoutBounds(WidgetStyle? face, double depth) {
+  if (face == null || depth == 0) return face;
+  final minHeight = face.minHeight;
+  final maxHeight = face.maxHeight;
+  return face.copyWith(
+    minHeight: minHeight == null ? null : minHeight + depth,
+    maxHeight: maxHeight == null ? null : maxHeight + depth,
+    windowOverrides: face.windowOverrides?.map(
+      (size, override) =>
+          MapEntry(size, shortcutLayoutBounds(override, depth)!),
+    ),
   );
 }
 

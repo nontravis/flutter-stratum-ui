@@ -43,6 +43,8 @@ class StratumTag extends StratumStatelessWidget {
     required this.label,
     this.variant = StratumTagVariant.shaded,
     super.size,
+    super.customWidth,
+    super.customHeight,
     super.disabled,
     this.icon,
     this.avatar,
@@ -79,15 +81,28 @@ class StratumTag extends StratumStatelessWidget {
   /// The tag's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
+  /// The steps the tag ladders draw, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
   @override
   Widget wrapOutside(Widget child) => CloseHitRedirect(child: child);
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final size = resolveDefaultSize(context);
-    final custom = chipStyleOf(context, StratumTag, customStyle);
     final ladder = theme.component.tag;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: ladder.height,
+      steps: _steps,
+      bounds: customStyle?.box,
+    );
+    final size = fit.step;
+    final custom = chipStyleOf(context, this, StratumTag, customStyle);
     final colors = theme.color;
     final foreground = colors.text.defaults.primary;
     final border = _borderOf(colors);
@@ -111,6 +126,9 @@ class StratumTag extends StratumStatelessWidget {
         start: ladder.closePaddingStart(size),
         end: ladder.closePaddingEnd(size),
       ),
+      slotsWidth: _slotsWidthOf(ladder, size),
+      customWidth: fit.width,
+      customHeight: fit.height,
       box: WidgetStyle(
         height: ladder.height(size),
         padding: SpaceDirectional.insetOnly(
@@ -158,6 +176,14 @@ class StratumTag extends StratumStatelessWidget {
     final end = ladder.labelPaddingEnd(size);
     if (onRemove == null) return end;
     return math.max(0, end + ladder.innerGap(size));
+  }
+
+  /// The width of the avatar, else of the icon with its inset, as the leading
+  /// slot takes it.
+  double _slotsWidthOf(StratumTagLadders ladder, WidgetSize size) {
+    if (avatar != null) return ladder.avatar(size);
+    if (icon != null) return ladder.icon(size) + ladder.iconPaddingStart(size);
+    return 0;
   }
 
   /// The avatar when there is one, else the icon, each in its ladder side.

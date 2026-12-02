@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -16,7 +18,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// semantics node of its own; the spinner reads as a loading spinner with the
 /// [label] or else the built-in loading more label and announces once each
 /// time the row mounts; a lazy list that unmounts the row off screen and
-/// builds it again announces again.
+/// builds it again announces again. A [customWidth] sets the row's width, the
+/// spinner staying centered in it; a parent that gives the row a tight width,
+/// such as a list, overrides it, so wrap the row in an `Align` there. A
+/// [customHeight] sets the row's minimum height; the spinner keeps the side of
+/// the largest row step that fits it. The row never draws narrower or shorter
+/// than its spinner plus its padding.
 ///
 /// ## Use when
 ///
@@ -42,6 +49,8 @@ class StratumLoadingMore extends StratumStatelessWidget {
   const new({
     super.key,
     super.size = WidgetSize.small,
+    super.customWidth,
+    super.customHeight,
     super.themeMode,
     this.colored = false,
     this.label,
@@ -74,10 +83,20 @@ class StratumLoadingMore extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final padding = theme.space.sm;
-    final spinnerSize = _spinnerStepOf(resolveDefaultSize(context));
+    double rowOf(WidgetSize step) =>
+        theme.component.spinner.side(_spinnerStepOf(step)) + 2 * padding;
+    final fit = resolveBoxSize(
+      context,
+      boxOf: rowOf,
+      steps: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
+    );
+    final spinnerSize = _spinnerStepOf(fit.step);
+    final content = rowOf(fit.step);
+    final fitWidth = fit.width;
     return ContainerLayout(
       style: WidgetStyle(
-        height: theme.component.spinner.side(spinnerSize) + 2 * padding,
+        width: fitWidth == null ? null : math.max(fitWidth, content),
+        height: math.max(fit.height ?? 0, content),
         padding: SpaceDirectional.insetAll(padding),
         alignment: AlignmentDirectional.center,
       ),

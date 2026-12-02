@@ -14,6 +14,7 @@ Finder get _glyph => find.byIcon(StratumIcons.trash);
 Widget _widget({
   StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
   WidgetSize? size,
+  double? customSize,
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   bool loading = false,
@@ -28,6 +29,7 @@ Widget _widget({
   semanticLabel: semanticLabel,
   style: style,
   size: size,
+  customSize: customSize,
   state: state,
   disabled: disabled,
   loading: loading,
@@ -1382,6 +1384,108 @@ void main() {
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
         SystemMouseCursors.basic,
       );
+    });
+  });
+
+  group('StratumIconButton custom size', () {
+    testWidgets('a custom size draws that square side with the glyph of the '
+        'largest step that fits', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 44)));
+        expect(tester.getSize(_subject), const Size.square(44));
+        expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets('a custom size above the largest step takes the largest '
+        'step glyph', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 80)));
+        expect(tester.getSize(_subject), const Size.square(80));
+        expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
+
+    for (final box in [20.0, 28.0]) {
+      testWidgets('a custom size of $box below the smallest step keeps the '
+          'step glyph and busy spinner', (tester) async {
+        final small = fakeTheme.component.iconButton.glyphSide(
+          WidgetSize.small,
+        );
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(themedHost(_widget(customSize: box)));
+          expect(_boxStyle(tester).width, box);
+          expect(tester.getSize(_glyph), Size.square(small));
+          await tester.pumpWidget(
+            themedHost(_widget(customSize: box, loading: true)),
+          );
+          expect(_boxStyle(tester).width, box);
+          expect(tester.getSize(_spinner), Size.square(small));
+        });
+      });
+    }
+
+    testWidgets('a custom size below the step glyph grows the box to the '
+        'glyph so the glyph and busy spinner are never clipped', (
+      tester,
+    ) async {
+      final small = fakeTheme.component.iconButton.glyphSide(WidgetSize.small);
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 10)));
+        expect(_boxStyle(tester).width, small);
+        expect(tester.getSize(_glyph), Size.square(small));
+        await tester.pumpWidget(
+          themedHost(_widget(customSize: 10, loading: true)),
+        );
+        expect(_boxStyle(tester).width, small);
+        expect(tester.getSize(_spinner), Size.square(small));
+      });
+    });
+
+    testWidgets('the instance style side wins over a custom size', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              customSize: 44,
+              customStyle: const StratumIconButtonCustomStyle(side: 60),
+            ),
+          ),
+        );
+        expect(tester.getSize(_subject), const Size.square(60));
+      });
+    });
+
+    testWidgets('a custom size wins over the size step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.large, customSize: 44)),
+        );
+        expect(tester.getSize(_subject), const Size.square(44));
+        expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets('target size: a custom size of 20 keeps the platform tap '
+        'target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(customSize: 20)));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('a loading button at a custom size keeps its box and draws '
+        'the spinner at the step glyph side', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(customSize: 44, loading: true)),
+        );
+        expect(tester.getSize(_subject), const Size.square(44));
+        expect(tester.getSize(_spinner), const Size.square(20));
+      });
     });
   });
 }

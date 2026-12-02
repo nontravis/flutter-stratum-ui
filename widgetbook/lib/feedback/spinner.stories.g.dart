@@ -76,7 +76,11 @@ start again.
 - Honors reduced motion by stopping the arc above its label
 
 A progress or pie fill spinner with no [value] draws the indeterminate
-look; the indeterminate type ignores [value].''',
+look; the indeterminate type ignores [value].
+
+A [customSize] sets the square box of the arc, ring, pie outline, and
+outcome disc; stroke, inset, pie segment, glyph, label, and gap take the
+largest ladder step whose side fits it.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -93,16 +97,17 @@ class StratumSpinnerStory extends Story<StratumSpinner, SpinnerKnobsArgs> {
     super.designLink,
     super.setup,
     super.modes,
-    SpinnerKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? SpinnerKnobsArgs());
+  });
 }
 
 class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   SpinnerKnobsArgs({
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
     Arg<ThemeMode?>? themeMode,
     Arg<StratumSpinnerType>? type,
     Arg<double?>? value,
@@ -117,6 +122,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -152,6 +158,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
 
   SpinnerKnobsArgs.fixed({
     WidgetSize? size = null,
+    required Preset<double> customSize,
     ThemeMode? themeMode = null,
     StratumSpinnerType type = StratumSpinnerType.indeterminate,
     double? value = 0.4,
@@ -166,6 +173,11 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -202,6 +214,8 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customSizeArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<StratumSpinnerType> typeArg;
@@ -221,6 +235,8 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   final Arg<String?>? errorMessageArg;
 
   WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customSize => customSizeArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -243,6 +259,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   @override
   List<Arg?> get list => [
     sizeArg,
+    customSizeArg,
     themeModeArg,
     typeArg,
     valueArg,

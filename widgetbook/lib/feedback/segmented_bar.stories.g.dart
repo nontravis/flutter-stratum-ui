@@ -72,7 +72,11 @@ start again.
 - Changes a segment at once while motion is reduced
 
 A [completedCount] of null or below 0 fills no segment; one above
-[segmentCount] fills every segment.''',
+[segmentCount] fills every segment.
+
+A [customWidth] sets the width of the label, the track, and the text rows in
+px, so the track runs that long. A [customHeight] sets the track thickness
+in px; the corner radius takes the largest thickness step that fits it.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -102,6 +106,8 @@ class StratumSegmentedBarStory
 class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
   SegmentedBarKnobsArgs({
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
     Arg<int>? segmentCount,
     Arg<int?>? completedCount,
@@ -120,6 +126,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -180,6 +188,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   SegmentedBarKnobsArgs.fixed({
     WidgetSize? size = null,
+    required Preset<double> customHeight,
+    required Preset<double> customWidth,
     ThemeMode? themeMode = null,
     int segmentCount = 6,
     int? completedCount = 2,
@@ -198,6 +208,16 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -258,6 +278,10 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<int> segmentCountArg;
@@ -285,6 +309,10 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
   final Arg<FeedbackState?>? feedbackStateArg;
 
   WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -316,6 +344,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
   @override
   List<Arg?> get list => [
     sizeArg,
+    customHeightArg,
+    customWidthArg,
     themeModeArg,
     segmentCountArg,
     completedCountArg,
