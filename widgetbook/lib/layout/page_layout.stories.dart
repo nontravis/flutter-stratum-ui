@@ -275,6 +275,7 @@ final $Playground = _Story(
     loading: args.loading,
     loadingBuilder: args.loadingBuilder.build(context),
     loadingLabel: args.loadingLabel.build(context),
+    showLoadingLabel: args.showLoadingLabel,
     loadingInverse: args.loadingInverse,
     controller: args.controller.build(context),
     leftSide: args.leftSide.valueOf(context),

@@ -519,8 +519,10 @@ beside `style`, which draws the box.
   `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
   `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a plain spinner,
   over the wash; pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
-  theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` draws that text under
-  the default content and announces it in place of "Loading"; under a `loadingBuilder:` it is only announced.
+  theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` is the text under
+  the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or
+  the built-in "Loading" when `loadingLabel` is null, and `false` draws no text while a screen reader still reads it;
+  under a `loadingBuilder:` the label is only announced.
 - **Style** — `customStyle: PageLayoutStyle(outer:, header:, mainTop:, top:, tab:, left:, body:, right:, bottom:,
   footer:, snack:, loading:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.

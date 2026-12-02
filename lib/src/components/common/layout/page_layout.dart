@@ -159,7 +159,8 @@ class PageLayoutController extends ChangeNotifier {
 /// [loadingInverse]) that it declares to the system bars, and shows
 /// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
 /// when the theme sets one, else a medium [StratumSpinnerIndeterminate],
-/// with [loadingLabel] drawn under that default content; focus returns
+/// with [loadingLabel], else the built-in loading label, drawn under that
+/// default content while [showLoadingLabel] holds; focus returns
 /// to where it sat once [loading] turns false. The layer fades in and out
 /// over the theme's `fast` level with no other movement.
 ///
@@ -195,6 +196,7 @@ class PageLayout extends StatefulWidget {
     this.loading = false,
     this.loadingBuilder,
     this.loadingLabel,
+    this.showLoadingLabel = true,
     this.loadingInverse = false,
     this.controller,
     this.leftSide = const PageSide(),
@@ -265,9 +267,14 @@ class PageLayout extends StatefulWidget {
   /// The text the loading layer draws under its default content, centered
   /// and wrapping, and announces in place of the built-in loading label; a
   /// [loadingBuilder] draws none of it but the announcement still reads it.
-  /// Null draws no text and announces the built-in label; an empty string is
+  /// Null stands for the built-in loading label; an empty string is
   /// rejected.
   final String? loadingLabel;
+
+  /// Whether the loading layer draws [loadingLabel], or else the built-in
+  /// loading label, under its default content; a screen reader reads the
+  /// label either way.
+  final bool showLoadingLabel;
 
   /// Whether the loading wash is the light `normal` background with a
   /// secondary-colored label, in place of the dark `normal-inverse` wash with
@@ -835,6 +842,7 @@ class _PageLayoutState extends State<PageLayout>
               loading: widget.loading,
               builder: widget.loadingBuilder,
               label: widget.loadingLabel,
+              showLabel: widget.showLoadingLabel,
               inverse: widget.loadingInverse,
               wash: style.loading!,
             ),
@@ -1817,12 +1825,13 @@ class _SlotMedia extends StatelessWidget {
 /// schedules no frame once hidden. It paints [wash] under its content and
 /// declares the wash's color at this frame to the system bars, and announces
 /// [label] in place of the built-in loading label; its default content draws
-/// [label] under itself.
+/// [label], else the built-in loading label, under itself when [showLabel].
 class _LoadingLayer extends StatefulWidget {
   const new({
     required this.loading,
     required this.builder,
     required this.label,
+    required this.showLabel,
     required this.inverse,
     required this.wash,
   });
@@ -1830,6 +1839,7 @@ class _LoadingLayer extends StatefulWidget {
   final bool loading;
   final WidgetBuilder? builder;
   final String? label;
+  final bool showLabel;
 
   /// Whether the wash is the light one, which reads a secondary label.
   final bool inverse;
@@ -1908,12 +1918,16 @@ class _LoadingLayerState extends State<_LoadingLayer>
     return widget.inverse ? label.colorSecondary : label.colorPrimaryInverse;
   }
 
-  /// [_themeContent] with the label under it, when there is one. The text
-  /// stays out of the semantics tree, since the layer's own node reads it.
+  String _spokenLabel(BuildContext context) =>
+      widget.label ?? builtInLabelsOf(context).loadingLabel;
+
+  /// [_themeContent] with the label under it, when [_LoadingLayer.showLabel].
+  /// The text stays out of the semantics tree, since the layer's own node
+  /// reads it.
   Widget _defaultContent(StratumTheme theme) {
-    final label = widget.label;
     final content = _themeContent(theme);
-    if (label == null) return content;
+    if (!widget.showLabel) return content;
+    final label = _spokenLabel(context);
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1957,7 +1971,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
               child: Semantics(
                 container: true,
                 liveRegion: true,
-                label: widget.label ?? builtInLabelsOf(context).loadingLabel,
+                label: _spokenLabel(context),
                 child: StackLayout(
                   fit: StackFit.expand,
                   children: [

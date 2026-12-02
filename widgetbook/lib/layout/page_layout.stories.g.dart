@@ -58,22 +58,21 @@ scale, and label, and [onDrawerChanged] hears each open and close. An
 open drawer keeps focus inside it, reads as its own named screen, and
 hides the page behind from screen readers.
 
-Where [inlinePanes] resolves yes both sides sit inline beside the
-center column, as two nested [SplitLayout]s, with a divider the EndUser
-drags or moves by the arrow, Home, and End keys, within the side's
-width bounds. A divider paints [StratumSideDivider] with its side's
-handle, or what [leftDividerBuilder] or [rightDividerBuilder] paints in
-its place, and always takes the drag, the keys, and focus, and reads as a
-slider named by its side's divider label. Each seam takes no layout width:
-the pane sits flush on the center column, and the divider overlays their
-edge, centered, [StratumSideDivider.thickness] wide, with a 24 logical pixel
-hit area. Each pane opens at the
-controller's chosen width, else at the theme's `layouts.left-pane-width`
-or `layouts.right-pane-width` for the window size, and the controller
-hears each settled resize as the new width. With
-[rightAsOverlay], [right] opens there instead as a front drawer over a
-scrim, with a close button. A drawer open as the
-window crosses into inline panes closes.
+Where [inlinePanes] resolves yes both sides sit inline beside the center
+column, as two nested [SplitLayout]s, with a divider the EndUser drags or
+moves by the arrow, Home, and End keys, within the side's width bounds. A
+divider paints [StratumSideDivider] with its side's handle, or what
+[leftDividerBuilder] or [rightDividerBuilder] paints in its place, and
+always takes the drag, the keys, and focus, and reads as a slider named by
+its side's divider label. Each seam takes no layout width: the pane sits
+flush on the center column, and the divider overlays their edge, centered,
+[StratumSideDivider.thickness] wide, with a hit area of the platform's
+minimum target size. Each pane opens at the controller's chosen width, else
+at the theme's `layouts.left-pane-width` or `layouts.right-pane-width` for
+the window size, and the controller hears each settled resize as the new
+width. With [rightAsOverlay], [right] opens there instead as a front drawer
+over a scrim, with a close button. A drawer open as the window crosses into
+inline panes closes.
 
 While [loading] holds, a layer over the whole page refuses every tap and
 keyboard focus, reads as a live region with [loadingLabel] or else the
@@ -81,8 +80,9 @@ built-in loading label, dims and blurs the page with a wash (the `loading`
 part of [PageLayoutStyle], dark by default and light with
 [loadingInverse]) that it declares to the system bars, and shows
 [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
-when the theme sets one, else a plain spinner, with [loadingLabel] drawn
-under that default content; focus returns
+when the theme sets one, else a medium [StratumSpinnerIndeterminate],
+with [loadingLabel], else the built-in loading label, drawn under that
+default content while [showLoadingLabel] holds; focus returns
 to where it sat once [loading] turns false. The layer fades in and out
 over the theme's `fast` level with no other movement.
 
@@ -144,6 +144,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     Arg<bool>? loading,
     required Arg<Preset<Widget Function(BuildContext)>> loadingBuilder,
     required Arg<Preset<String>> loadingLabel,
+    Arg<bool>? showLoadingLabel,
     Arg<bool>? loadingInverse,
     required Arg<Preset<PageLayoutController>> controller,
     required Arg<RequiredPreset<PageSide>> leftSide,
@@ -223,6 +224,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          null,
        )!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.showLoadingLabelArg = $initArg(
+         'showLoadingLabel',
+         showLoadingLabel,
+         BoolArg(true),
+       )!,
        this.loadingInverseArg = $initArg(
          'loadingInverse',
          loadingInverse,
@@ -282,6 +288,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     bool loading = false,
     required Preset<Widget Function(BuildContext)> loadingBuilder,
     required Preset<String> loadingLabel,
+    bool showLoadingLabel = true,
     bool loadingInverse = false,
     required Preset<PageLayoutController> controller,
     required RequiredPreset<PageSide> leftSide,
@@ -323,6 +330,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.showLoadingLabelArg = $initArg(
+         'showLoadingLabel',
+         Arg.fixed(showLoadingLabel),
          null,
        )!,
        this.loadingInverseArg = $initArg(
@@ -410,6 +422,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<Preset<String>> loadingLabelArg;
 
+  final Arg<bool> showLoadingLabelArg;
+
   final Arg<bool> loadingInverseArg;
 
   final Arg<Preset<PageLayoutController>> controllerArg;
@@ -471,6 +485,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
+  bool get showLoadingLabel => showLoadingLabelArg.value;
+
   bool get loadingInverse => loadingInverseArg.value;
 
   Preset<PageLayoutController> get controller => controllerArg.value;
@@ -518,6 +534,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     loadingArg,
     loadingBuilderArg,
     loadingLabelArg,
+    showLoadingLabelArg,
     loadingInverseArg,
     controllerArg,
     leftSideArg,

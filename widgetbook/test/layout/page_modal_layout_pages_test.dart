@@ -120,6 +120,7 @@ final _pages = <_Page>[
       'loading',
       'loadingBuilder',
       'loadingLabel',
+      'showLoadingLabel',
       'loadingInverse',
       'controller',
       'leftSide',
@@ -404,6 +405,22 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Saving your changes'), findsOneWidget);
+    });
+
+    testWidgets('the showLoadingLabel knob off hides the loading label text',
+        (tester) async {
+      await pageLayout.open(
+        tester,
+        pageLayout.playground,
+        knobs: {
+          'loading': 'true',
+          'loadingLabel': 'Saving',
+          'showLoadingLabel': 'false',
+        },
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Saving your changes'), findsNothing);
     });
 
     testWidgets('the loadingInverse knob washes the loading layer in the '

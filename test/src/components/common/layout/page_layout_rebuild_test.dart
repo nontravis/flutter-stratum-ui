@@ -303,7 +303,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(FadeTransition),
-          matching: find.byType(ContainerLayout),
+          matching: find.byType(SystemBarFill),
         ),
         findsOneWidget,
       );

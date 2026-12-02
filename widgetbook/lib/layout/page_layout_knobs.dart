@@ -22,6 +22,7 @@ class PageLayoutKnobs {
     this.loading = false,
     required this.loadingBuilder,
     required this.loadingLabel,
+    this.showLoadingLabel = true,
     this.loadingInverse = false,
     required this.controller,
     required this.leftSide,
@@ -53,6 +54,7 @@ class PageLayoutKnobs {
   final bool loading;
   final Preset<WidgetBuilder> loadingBuilder;
   final Preset<String> loadingLabel;
+  final bool showLoadingLabel;
   final bool loadingInverse;
   final Preset<PageLayoutController> controller;
   final RequiredPreset<PageSide> leftSide;
