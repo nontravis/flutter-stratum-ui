@@ -31,7 +31,7 @@ by default so neighbors stay flush, and paints nothing unless
 [dividerBuilder] paints it. Whether or
 not one paints, the divider's hit area spans the platform's minimum target
 size ([TapTargetSize.minimumFor]: 24 logical pixels on macOS, Windows, and
-Linux, 44 on iOS, 48 on Android), or the painted width
+Linux, 44 on iOS, 48 on Android, and 24 on the web), or the painted width
 ([dividerThickness] or [dividerPaintedThickness]) when that is wider,
 centered on the seam, shows a
 resize cursor on hover, and takes a drag along the axis, while a tap, a

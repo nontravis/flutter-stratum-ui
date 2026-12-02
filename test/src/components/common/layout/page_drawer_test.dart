@@ -1708,23 +1708,25 @@ void main() {
       expect(tester.getCenter(ring).dx, 240);
     });
 
-    testWidgets('a drag starting 12 px from the edge of the pane resizes it, '
-        'one starting 13 px away does not', (tester) async {
+    testWidgets('a drag starting half the platform hit area less 0.5 px from '
+        'the edge of the pane resizes it, one starting half the hit area plus '
+        '1 px away does not', (tester) async {
+      final half = TapTargetSize.minimumFor(defaultTargetPlatform).width / 2;
       final controller = _widths(left: 240);
       await _pump(
         tester,
         _sides(right: false, controller: controller),
         size: _desktop,
       );
-      await tester.dragFrom(const Offset(251.5, 400), const Offset(40, 0));
+      await tester.dragFrom(Offset(240 + half - 0.5, 400), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(tester.getRect(_box('left pane')).width, closeTo(280, 1));
 
       final edge = tester.getRect(_box('left pane')).right;
-      await tester.dragFrom(Offset(edge + 13, 400), const Offset(40, 0));
+      await tester.dragFrom(Offset(edge + half + 1, 400), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(tester.getRect(_box('left pane')).right, closeTo(edge, 0.01));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }, variant: TargetPlatformVariant.all());
 
     testWidgets('a SplitLayout the app builds keeps its panes flush', (
       tester,

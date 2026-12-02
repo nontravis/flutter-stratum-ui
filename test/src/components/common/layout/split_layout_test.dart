@@ -864,21 +864,21 @@ void main() {
       expect(tester.getCenter(ring).dx, 300);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('a drag starting 12 px from the edge of a 0 px seam with a '
-        'painted thickness resizes, one starting 13 px away does not', (
-      tester,
-    ) async {
+    testWidgets('a drag starting half the platform hit area less 0.5 px from '
+        'a 0 px seam with a painted thickness resizes, one starting half the '
+        'hit area plus 1 px away does not', (tester) async {
+      final half = TapTargetSize.minimumFor(defaultTargetPlatform).width / 2;
       _view(tester);
       await tester.pumpWidget(_split(dividerPaintedThickness: 5));
-      await tester.dragFrom(const Offset(311.5, 200), const Offset(40, 0));
+      await tester.dragFrom(Offset(300 + half - 0.5, 200), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(340, 1));
 
       final edge = _listWidth(tester);
-      await tester.dragFrom(Offset(edge + 13, 200), const Offset(40, 0));
+      await tester.dragFrom(Offset(edge + half + 1, 200), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(edge, 0.01));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }, variant: TargetPlatformVariant.all());
 
     testWidgets('a painted thickness above 24 px widens the hit area and the '
         'ring to the whole painted divider', (tester) async {

@@ -475,7 +475,7 @@ beside `style`, which draws the box.
   layout width each divider takes between its panes), so the panes stay flush; `dividerPaintedThickness:` (default
   null, which takes `dividerThickness`) sets the width of the divider the builder paints, centered on the seam with no
   layout space of its own. Its hit area is the platform's minimum target size (24 px on macOS, Windows, and Linux, 44 on iOS, 48 on
-  Android), or the divider's width when that is wider, centered on the seam, with a resize cursor on hover, and a
+  Android, and 24 on the web), or the divider's width when that is wider, centered on the seam, with a resize cursor on hover, and a
   keyboard focus ring that hugs the divider's width;
   a tap, a scroll, or a
   drag across the axis that starts there still reaches the pane content under it. Paint one with
@@ -517,7 +517,7 @@ beside `style`, which draws the box.
   returns to where it sat once `loading` turns false. The layer dims and blurs the page from the theme (the
   `normal-inverse` background at `opacity.scrim` under blur level 1, with a `paragraph` 18 regular label in
   `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
-  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a plain spinner,
+  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a medium indeterminate spinner,
   over the wash; pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
   theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` is the text under
   the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or

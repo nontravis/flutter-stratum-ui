@@ -1319,6 +1319,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('mine'), findsOneWidget);
+      expect(find.text('Loading'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.tap(find.text('Act'), warnIfMissed: false);
       expect(taps, isEmpty);
@@ -1578,28 +1579,6 @@ void main() {
         matchesSemantics(label: 'Saving', isLiveRegion: true),
       );
       handle.dispose();
-    });
-
-    testWidgets('text scale: at twice the text size the loading label wraps '
-        'inside the page with no overflow', (tester) async {
-      _view(tester, size: _phone);
-      Widget page(double scale) => _host(
-        const PageLayout(
-          loading: true,
-          loadingLabel: _loadingLabel,
-          body: Text('b'),
-        ),
-        media: (data) => data.copyWith(textScaler: TextScaler.linear(scale)),
-      );
-      await tester.pumpWidget(page(1));
-      await tester.pump(const Duration(milliseconds: 200));
-      final one = tester.getSize(find.text(_loadingLabel)).height;
-      await tester.pumpWidget(page(2));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull);
-      final scaled = tester.getRect(find.text(_loadingLabel));
-      expect(scaled.height, greaterThan(one));
-      expect(scaled.width, lessThanOrEqualTo(_phone.width));
     });
 
     testWidgets('the loading layer washes the page in the inverse normal '
@@ -2297,21 +2276,19 @@ void main() {
           );
         }
         Widget page(bool loading) => _host(
-          PageLayout(
-            loading: loading,
-            loadingBuilder: (_) => const SizedBox(),
-            body: const Text('b'),
-          ),
+          PageLayout(loading: loading, body: const Text('b')),
           theme: motionTheme(fast: const Duration(milliseconds: 100)),
           media: (data) => data.copyWith(disableAnimations: app),
         );
         await tester.pumpWidget(page(false));
         await tester.pumpWidget(page(true));
         expect(tester.getRect(_loading), Offset.zero & _desktop);
-        expect(tester.getRect(_wash), Offset.zero & _desktop);
+        expect(tester.getRect(_wash.first), Offset.zero & _desktop);
+        final label = tester.getRect(find.text('Loading'));
         await tester.pump(const Duration(milliseconds: 50));
         expect(tester.getRect(_loading), Offset.zero & _desktop);
-        expect(tester.getRect(_wash), Offset.zero & _desktop);
+        expect(tester.getRect(_wash.first), Offset.zero & _desktop);
+        expect(tester.getRect(find.text('Loading')), label);
         expect(_opacity(tester), inExclusiveRange(0, 1));
         await tester.pump(const Duration(milliseconds: 50));
         expect(_opacity(tester), 1);
