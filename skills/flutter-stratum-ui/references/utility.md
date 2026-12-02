@@ -4,7 +4,9 @@
 
 **When to use and not:** Mark the place in a layout under construction where a widget will go: `StratumSlot` draws a
 dashed purple outline with "❖" and its name centered. It takes no child; put the real widget in its place once that
-widget exists. A release build keeps the slot's size but paints and reads nothing.
+widget exists. A release build keeps the slot's size but paints and reads nothing, unless the app sets the static
+`StratumSlot.alwaysVisible` (default `false`) to `true`: then a release build draws, reads, and selects every slot as a
+debug build does. Set it in the app's code before `runApp`.
 
 **Short example:** `StratumSlot(name: 'Avatar', width: 120, height: 48)` shows "❖ Avatar" centered in a 120 by 48 area
 inside the outline.

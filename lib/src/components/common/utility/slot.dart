@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Marks where content goes: a dashed, labelled placeholder that stands in
 /// for a widget not built yet; a release build keeps its size and paints,
-/// reads, and selects nothing.
+/// reads, and selects nothing unless the app turns [alwaysVisible] on.
 class StratumSlot extends StatelessWidget {
   const new({
     super.key,
@@ -15,26 +15,32 @@ class StratumSlot extends StatelessWidget {
   static const _strokeWidth = 1.0;
   static const _outerCornerRadius = 6.0;
 
-  /// Whether the slot acts as in a release build: it keeps its size and
-  /// paints, reads, and selects nothing; a test sets it to prove that path.
+  /// Stands in for the build mode in tests: a test sets it to prove the
+  /// release path; [alwaysVisible] wins over it.
   @visibleForTesting
   static bool isReleaseBuild = kReleaseMode;
+
+  /// Whether a release build draws every slot as a debug build does; an app
+  /// sets it before `runApp`.
+  static bool alwaysVisible = false;
 
   final double? height;
   final double? width;
   final EdgeInsets? padding;
 
   /// The marker text drawn after the glyph; an empty string asserts in debug
-  /// builds, and a release build paints nothing.
+  /// builds, and a release build paints nothing unless [alwaysVisible] is on.
   final String name;
+
+  bool get _paintsNothing => isReleaseBuild && !alwaysVisible;
 
   @override
   Widget build(BuildContext context) => Visibility(
-    visible: !isReleaseBuild,
+    visible: !_paintsNothing,
     maintainSize: true,
     maintainAnimation: true,
     maintainState: true,
-    child: isReleaseBuild
+    child: _paintsNothing
         ? SelectionContainer.disabled(child: _buildSlot())
         : _buildSlot(),
   );

@@ -745,6 +745,7 @@ void main() {
         'widgetbook/test/matrix/sections_test.dart',
         'widgetbook/test/matrix/catalog_conformance_test.dart',
         'widgetbook/test/kit/docs/usage_previews_test.dart',
+        'widgetbook/test/catalog_main_test.dart',
       };
       expect(
         picked,

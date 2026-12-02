@@ -9,7 +9,7 @@ web_dir="$(cd "$(dirname "$0")/.." && pwd)/build/web"
 readonly web_dir
 
 if [[ ! -f "$web_dir/index.html" ]]; then
-  echo "serve.sh: $web_dir/index.html is missing; run 'flutter build web --profile' in widgetbook/ first" >&2
+  echo "serve.sh: $web_dir/index.html is missing; run 'flutter build web' in widgetbook/ first" >&2
   exit 1
 fi
 

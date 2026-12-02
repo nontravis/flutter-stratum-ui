@@ -19,12 +19,25 @@ int _semanticsNodeCount(WidgetTester tester) {
   return count;
 }
 
+void _actAsReleaseBuild({required bool alwaysVisible}) {
+  StratumSlot.isReleaseBuild = true;
+  StratumSlot.alwaysVisible = alwaysVisible;
+  addTearDown(() {
+    StratumSlot.isReleaseBuild = false;
+    StratumSlot.alwaysVisible = false;
+  });
+}
+
 void main() {
   group('StratumSlot', () {
     testWidgets('with no name the label reads ❖ Slot', (tester) async {
       await tester.pumpWidget(themedHost(const StratumSlot()));
 
       expect(find.text('❖ Slot'), findsOneWidget);
+    });
+
+    test('the always-visible switch is off until the app turns it on', () {
+      expect(StratumSlot.alwaysVisible, isFalse);
     });
 
     test('an empty name asserts in debug builds', () {
@@ -122,8 +135,7 @@ void main() {
             // The slot instances are const, so an identical widget would skip
             // `build`; unmount it before mounting it again under the flag.
             await tester.pumpWidget(const SizedBox());
-            StratumSlot.isReleaseBuild = true;
-            addTearDown(() => StratumSlot.isReleaseBuild = false);
+            _actAsReleaseBuild(alwaysVisible: false);
             await tester.pumpWidget(themedHost(Center(child: slot)));
 
             expect(tester.getSize(find.byType(StratumSlot)), debugSize);
@@ -145,12 +157,42 @@ void main() {
       );
     }
 
+    for (final slot in const [
+      StratumSlot(name: 'Avatar', width: 120, height: 48),
+      StratumSlot(name: 'Avatar'),
+    ]) {
+      testWidgets(
+        'with the always-visible switch on, a release build draws it as a '
+        'debug build does (${slot.width == null ? 'unsized' : 'sized'})',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          try {
+            await tester.pumpWidget(themedHost(Center(child: slot)));
+            final debugSize = tester.getSize(find.byType(StratumSlot));
+
+            await tester.pumpWidget(const SizedBox());
+            _actAsReleaseBuild(alwaysVisible: true);
+            await tester.pumpWidget(themedHost(Center(child: slot)));
+
+            expect(tester.getSize(find.byType(StratumSlot)), debugSize);
+            expect(find.text('❖ Avatar'), findsOneWidget);
+            expect(
+              tester.renderObject(find.byType(StratumSlot)),
+              isNot(paintsNothing),
+            );
+            expect(find.bySemanticsLabel(RegExp('Avatar')), findsOneWidget);
+          } finally {
+            handle.dispose();
+          }
+        },
+      );
+    }
+
     testWidgets('in a release build its label does not leak into a parent '
         'that merges semantics', (tester) async {
       final handle = tester.ensureSemantics();
       try {
-        StratumSlot.isReleaseBuild = true;
-        addTearDown(() => StratumSlot.isReleaseBuild = false);
+        _actAsReleaseBuild(alwaysVisible: false);
         await tester.pumpWidget(
           themedHost(
             const MergeSemantics(
@@ -171,53 +213,63 @@ void main() {
       }
     });
 
-    testWidgets('in a release build its label is not selectable under a '
-        'SelectionArea', (tester) async {
-      String? selected;
-      StratumSlot.isReleaseBuild = true;
-      addTearDown(() => StratumSlot.isReleaseBuild = false);
-      await tester.pumpWidget(
-        themedHost(
-          Localizations(
-            locale: const Locale('en'),
-            delegates: const [
-              DefaultWidgetsLocalizations.delegate,
-              DefaultMaterialLocalizations.delegate,
-            ],
-            child: Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => SelectionArea(
-                    onSelectionChanged: (content) =>
-                        selected = content?.plainText,
-                    child: const Column(
-                      children: [
-                        Text('Profile'),
-                        StratumSlot(name: 'Avatar'),
-                      ],
+    for (final alwaysVisible in const [false, true]) {
+      testWidgets(
+        alwaysVisible
+            ? 'with the always-visible switch on, a release build lets its '
+                  'label be selected under a SelectionArea'
+            : 'in a release build its label is not selectable under a '
+                  'SelectionArea',
+        (tester) async {
+          String? selected;
+          _actAsReleaseBuild(alwaysVisible: alwaysVisible);
+          await tester.pumpWidget(
+            themedHost(
+              Localizations(
+                locale: const Locale('en'),
+                delegates: const [
+                  DefaultWidgetsLocalizations.delegate,
+                  DefaultMaterialLocalizations.delegate,
+                ],
+                child: Overlay(
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (_) => SelectionArea(
+                        onSelectionChanged: (content) =>
+                            selected = content?.plainText,
+                        child: const Column(
+                          children: [
+                            Text('Profile'),
+                            StratumSlot(name: 'Avatar'),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+
+          tester
+              .state<SelectableRegionState>(find.byType(SelectableRegion))
+              .selectAll();
+          await tester.pump();
+
+          expect(selected, contains('Profile'));
+          if (alwaysVisible) {
+            expect(selected, contains('Avatar'));
+          } else {
+            expect(selected, isNot(contains('Avatar')));
+          }
+        },
       );
-
-      tester
-          .state<SelectableRegionState>(find.byType(SelectableRegion))
-          .selectAll();
-      await tester.pump();
-
-      expect(selected, contains('Profile'));
-      expect(selected, isNot(contains('Avatar')));
-    });
+    }
 
     testWidgets('in a release build a tap on its area reaches the widget '
         'beneath it', (tester) async {
       var taps = 0;
-      StratumSlot.isReleaseBuild = true;
-      addTearDown(() => StratumSlot.isReleaseBuild = false);
+      _actAsReleaseBuild(alwaysVisible: false);
       await tester.pumpWidget(
         themedHost(
           Stack(
@@ -237,6 +289,48 @@ void main() {
       await tester.tapAt(tester.getCenter(find.byType(StratumSlot)));
 
       expect(taps, 1);
+    });
+
+    testWidgets('with the always-visible switch on, a release build takes '
+        'taps on its area as a debug build does', (tester) async {
+      var taps = 0;
+      Widget host() => themedHost(
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+              child: const SizedBox.expand(),
+            ),
+            const StratumSlot(name: 'Avatar', width: 120, height: 48),
+          ],
+        ),
+      );
+
+      Future<(int, int)> tapCenterAndCorner() async {
+        final center = tester.getCenter(find.byType(StratumSlot));
+        final corner =
+            tester.getTopLeft(find.byType(StratumSlot)) + const Offset(2, 2);
+        await tester.tapAt(center);
+        final afterCenter = taps;
+        await tester.tapAt(corner);
+        return (afterCenter, taps);
+      }
+
+      await tester.pumpWidget(host());
+      final (debugTapsAfterCenter, debugTapsAfterCorner) =
+          await tapCenterAndCorner();
+
+      await tester.pumpWidget(const SizedBox());
+      _actAsReleaseBuild(alwaysVisible: true);
+      await tester.pumpWidget(host());
+      taps = 0;
+      final (releaseTapsAfterCenter, releaseTapsAfterCorner) =
+          await tapCenterAndCorner();
+
+      expect(releaseTapsAfterCenter, debugTapsAfterCenter);
+      expect(releaseTapsAfterCorner, debugTapsAfterCorner);
     });
   });
 }

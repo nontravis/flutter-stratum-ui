@@ -37,14 +37,18 @@ final _docs = CatalogDocs(
     'Use it as a loading or empty state.',
   ],
   accessibility: [
-    'The slot is a dev-only placeholder, never meant for a release build, so '
-        'screen reader, keyboard and focus, pointer, reduced motion, text '
-        'scale, target size, contrast, color-only meaning, and customization '
-        'do not apply to it.',
+    'The slot is a dev-only placeholder: an app that never turns '
+        'StratumSlot.alwaysVisible on never shows it to its end users, and a '
+        'Developer tool that turns it on, such as this catalog, shows it as a '
+        'debug build does. So screen reader, keyboard and focus, pointer, '
+        'reduced motion, text scale, target size, contrast, color-only '
+        'meaning, and customization do not apply to it.',
     'Loading, empty, error, and disabled states and the UX best-practice '
         'checks do not apply for the same reason.',
-    'A release build keeps the size the slot takes in a debug build, paints '
-        'no outline or label, and adds nothing to the semantics tree.',
+    'While StratumSlot.alwaysVisible is off, a release build keeps the size '
+        'the slot takes in a debug build, paints no outline or label, and adds '
+        'nothing to the semantics tree. Turning it on makes a release build '
+        'draw, read, and select the slot as a debug build does.',
   ],
 );
 

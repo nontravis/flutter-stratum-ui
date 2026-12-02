@@ -8,6 +8,8 @@ import 'shell/catalog_themes.dart';
 /// Runs the component catalog under the shared toolbar; pages arrive as
 /// `*.stories.dart` files in later tasks.
 Future<void> main() async {
+  // The catalog is a Developer tool, so a release build of it shows every slot.
+  StratumSlot.alwaysVisible = true;
   WidgetsFlutterBinding.ensureInitialized();
   final themes = await loadCatalogThemes();
   runWidgetbook(catalogConfig(components: components, themes: themes));
