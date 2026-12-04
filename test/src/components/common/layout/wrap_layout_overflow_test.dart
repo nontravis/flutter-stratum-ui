@@ -1497,7 +1497,7 @@ void main() {
         tester.state<_ExpandableState>(find.byType(_Expandable));
 
     testWidgets('tapping "+4" grows the wrap to its '
-        "full size over 125 ms in the package's default theme", (tester) async {
+        "full size over 100 ms in the package's default theme", (tester) async {
       await tester.pumpWidget(themedHost(const _Expandable()));
       expect(_height(tester), 46);
 
@@ -1506,10 +1506,10 @@ void main() {
       expect(_height(tester), 46);
       expect(_shownTags(), [for (var i = 0; i < 12; i++) i]);
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), moreOrLessEquals(46 + 26 * _mid));
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), 72);
     });
 
@@ -1543,9 +1543,9 @@ void main() {
       expect(_height(tester), 72);
       expect(_shownTags(), [0, 1, 2, 3, 4, 5, 6, 7]);
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), moreOrLessEquals(72 - 26 * _mid));
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), 46);
     });
 
@@ -1554,7 +1554,7 @@ void main() {
       await tester.pumpWidget(themedHost(const _Expandable()));
       await tester.tap(find.text('+4'));
       await tester.pump();
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
 
       final wrap = tester.renderObject(find.byType(WrapOverflowFrame));
       expect(
@@ -1664,7 +1664,7 @@ void main() {
 
       await tester.pumpWidget(build(null));
       expect(_height(tester), 46);
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), moreOrLessEquals(46 + 26 * _mid));
       await tester.pumpAndSettle();
       expect(_height(tester), 72);
@@ -1707,7 +1707,7 @@ void main() {
         );
         await tester.tap(find.text('+4'));
         await tester.pump();
-        await tester.pump(const Duration(microseconds: 62500));
+        await tester.pump(const Duration(microseconds: 50000));
 
         expect(
           _height(tester),
@@ -1724,14 +1724,14 @@ void main() {
         await tester.pumpWidget(themedHost(const _Expandable()));
         await tester.tap(find.text('+4'));
         await tester.pump();
-        await tester.pump(const Duration(microseconds: 62500));
+        await tester.pump(const Duration(microseconds: 50000));
         final shown = _height(tester);
 
         expandable(tester).set(expanded: false);
         await tester.pump();
         expect(_height(tester), moreOrLessEquals(shown));
 
-        await tester.pump(const Duration(milliseconds: 125));
+        await tester.pump(StratumAnimation.packageDefault.fast.duration);
         expect(_height(tester), 46);
       },
     );
@@ -1763,7 +1763,7 @@ void main() {
       );
       expect(wrap.getDryLayout(wrap.constraints), wrap.size, reason: 'start');
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(wrap.size.height, moreOrLessEquals(46 + 26 * _mid));
       expect(wrap.getDryLayout(wrap.constraints), wrap.size, reason: 'mid');
     });
@@ -1780,7 +1780,7 @@ void main() {
         await tester.pumpWidget(host(reduce: false));
         await tester.tap(find.text('+4'));
         await tester.pump();
-        await tester.pump(const Duration(microseconds: 62500));
+        await tester.pump(const Duration(microseconds: 50000));
         expect(_height(tester), moreOrLessEquals(46 + 26 * _mid));
 
         await tester.pumpWidget(host(reduce: true));
@@ -1804,7 +1804,7 @@ void main() {
       await tester.pumpWidget(host(padded: false));
       await tester.tap(find.text('+4'));
       await tester.pump();
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), moreOrLessEquals(46 + 26 * _mid));
       final wrap = tester.renderObject(find.byType(WrapOverflowFrame));
 
@@ -2039,7 +2039,7 @@ void main() {
       await tester.pumpWidget(build(null));
       expect(_rectIn(tester, 'tag 0'), before, reason: 'first frame');
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       expect(_height(tester), moreOrLessEquals(46 + 26 * _mid));
       expect(
         _rectIn(tester, 'tag 0').bottom,
@@ -2067,7 +2067,7 @@ void main() {
       await tester.pumpWidget(build(null));
       expect(_rectIn(tester, 'tag 0'), before, reason: 'first frame');
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       final width = tester.getSize(find.byType(WrapOverflowFrame)).width;
       expect(width, moreOrLessEquals(230 - 40 * _mid));
       expect(
@@ -2110,7 +2110,7 @@ void main() {
           await tester.pumpWidget(build(null));
           expect(_rectIn(tester, 'tag 0'), before, reason: 'first frame');
 
-          await tester.pump(const Duration(microseconds: 62500));
+          await tester.pump(const Duration(microseconds: 50000));
           final width = tester.getSize(find.byType(WrapOverflowFrame)).width;
           expect(width, moreOrLessEquals(230 - 40 * _mid));
           expect(
@@ -2237,7 +2237,7 @@ void main() {
       await tester.pumpWidget(build(null));
       expect(_rectIn(tester, 'tag 3'), before, reason: 'first frame');
 
-      await tester.pump(const Duration(microseconds: 62500));
+      await tester.pump(const Duration(microseconds: 50000));
       final width = tester.getSize(find.byType(WrapOverflowFrame)).width;
       expect(width, moreOrLessEquals(230 - 40 * _mid));
       expect(

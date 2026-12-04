@@ -156,35 +156,35 @@ int _semanticsNodeCount(WidgetTester tester) {
 void main() {
   group('Show sizes and fades', () {
     testWidgets('hidden content grows '
-        'and fades in over 125 ms by default', (tester) async {
+        'and fades in over 100 ms by default', (tester) async {
       await _toggle(
         tester,
         _row(_show(visible: false)),
         _row(_show(visible: true)),
       );
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(_size(tester).width, inExclusiveRange(0, 100));
       expect(_size(tester).height, inExclusiveRange(0, 40));
       expect(_opacity(tester), inExclusiveRange(0, 1));
 
-      await tester.pump(const Duration(milliseconds: 65));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(_size(tester), const Size(100, 40));
       expect(_opacity(tester), 1.0);
     });
 
-    testWidgets('shown content shrinks and fades out over 80 ms, '
+    testWidgets('shown content shrinks and fades out over 64 ms, '
         'then takes no space and is unmounted', (tester) async {
       await _toggle(
         tester,
         _row(_show(visible: true)),
         _row(_show(visible: false)),
       );
-      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(milliseconds: 32));
       expect(_size(tester).width, inExclusiveRange(0, 100));
       expect(_opacity(tester), inExclusiveRange(0, 1));
 
-      await tester.pump(const Duration(milliseconds: 40));
-      // One more tick past the 80 ms hide: AnimationController reports
+      await tester.pump(const Duration(milliseconds: 32));
+      // One more tick past the 64 ms hide: AnimationController reports
       // dismissed a tick after its value reaches 0 (isDone is strict `>`).
       await tester.pump(const Duration(milliseconds: 1));
       expect(_size(tester), Size.zero);
@@ -213,7 +213,7 @@ void main() {
       expect(_size(tester).width, 100);
 
       await tester.pumpWidget(_row(_show(visible: false, duration: slow)));
-      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 64));
       // One more tick past the hide: see the comment in the shrink test
       // above.
       await tester.pump(const Duration(milliseconds: 1));
@@ -227,7 +227,7 @@ void main() {
         _row(_show(visible: false, reverseDuration: slowHide)),
         _row(_show(visible: true, reverseDuration: slowHide)),
       );
-      await tester.pump(const Duration(milliseconds: 125));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(_size(tester), const Size(100, 40));
 
       await tester.pumpWidget(
@@ -283,6 +283,7 @@ void main() {
           normal: level,
           slow: level,
           verySlow: level,
+          macro: level,
         );
         final theme = fakeTheme.copyWith(
           animation: StratumAnimation(
@@ -292,6 +293,7 @@ void main() {
             normal: level,
             slow: level,
             verySlow: level,
+            macro: level,
             appear: levels,
             defaultLevel: StratumMotionLevel.fast,
           ),
@@ -325,19 +327,19 @@ void main() {
         _row(show(visible: false)),
         _row(show(visible: true)),
       );
-      await tester.pump(const Duration(milliseconds: 62));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(
         _size(tester).width,
-        closeTo(100 * Curves.easeIn.transform(62 / 125), 2),
+        closeTo(100 * Curves.easeIn.transform(50 / 100), 2),
       );
 
       await tester.pumpAndSettle();
       await tester.pumpWidget(_row(show(visible: false)));
-      await tester.pump(const Duration(milliseconds: 20));
-      // 20 ms into an 80 ms hide, the controller reads 0.75.
+      await tester.pump(const Duration(milliseconds: 16));
+      // 16 ms into a 64 ms hide, the controller reads 0.75.
       expect(
         _size(tester).width,
-        closeTo(100 * Curves.easeIn.transform(1 - 20 / 80), 2),
+        closeTo(100 * Curves.easeIn.transform(1 - 16 / 64), 2),
       );
     });
 
@@ -650,7 +652,7 @@ void main() {
       expect(_size(tester), const Size(100, 40));
 
       await tester.pump(const Duration(milliseconds: 40));
-      // One more tick past the 80 ms hide: AnimationController reports
+      // One more tick past the 64 ms hide: AnimationController reports
       // dismissed a tick after its value reaches 0 (isDone is strict `>`).
       await tester.pump(const Duration(milliseconds: 1));
       expect(_size(tester), Size.zero);
@@ -755,8 +757,8 @@ void main() {
 
     // The show's duration (fast level) and the hide's (its 64% reverse
     // ratio), on the package default `easeInOutSine` curve.
-    const showMs = 125;
-    const hideMs = 80;
+    const showMs = 100;
+    const hideMs = 64;
 
     /// The curved motion value [elapsed] into a show, or a hide, [visible].
     double curvedAt(bool visible, int elapsed) {
@@ -800,13 +802,13 @@ void main() {
         testWidgets('${from.name} to ${to.name} '
             'mid-$motion continues from where it is to the end of '
             '${to.name}', (tester) async {
-          final atChange = visible ? 60 : 40;
+          final atChange = visible ? 48 : 32;
           await _toggle(
             tester,
             _row(_show(visible: !visible, transition: from)),
             _row(_show(visible: visible, transition: from)),
           );
-          // Midway: 60 ms of the 125 ms show, 40 ms of the 80 ms hide.
+          // Midway: 48 ms of the 100 ms show, 32 ms of the 64 ms hide.
           await tester.pump(Duration(milliseconds: atChange));
           final before = look(tester);
 
@@ -832,7 +834,7 @@ void main() {
           );
 
           // To the motion's last value, a tick before it settles.
-          await tester.pump(Duration(milliseconds: visible ? 49 : 24));
+          await tester.pump(Duration(milliseconds: visible ? 36 : 16));
           expectLook(look(tester), endOf(to, shown: visible));
         });
       }
@@ -869,12 +871,12 @@ void main() {
         _row(_show(visible: false, transition: ShowTransition.slide)),
         _row(_show(visible: true, transition: ShowTransition.slide)),
       );
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 48));
       await tester.pumpWidget(
         _row(_show(visible: true, transition: ShowTransition.size)),
       );
-      // 75 ms of the 125 ms show: the controller reads 0.6.
-      await tester.pump(const Duration(milliseconds: 15));
+      // 60 ms of the 100 ms show: the controller reads 0.6.
+      await tester.pump(const Duration(milliseconds: 12));
       final before = look(tester);
 
       await tester.pumpWidget(
@@ -882,8 +884,8 @@ void main() {
       );
       expectLook(look(tester), before);
 
-      // 0.6 of the 80 ms hide.
-      await tester.pump(const Duration(milliseconds: 48));
+      // 0.6 of the 64 ms hide.
+      await tester.pump(const Duration(microseconds: 38400));
       expectLook(look(tester), endOf(ShowTransition.size, shown: false));
     });
 
@@ -1256,7 +1258,7 @@ void main() {
       expect(_opacity(tester), inExclusiveRange(0, 1));
 
       await tester.pump(const Duration(milliseconds: 40));
-      // One more tick past the 80 ms hide: AnimationController reports
+      // One more tick past the 64 ms hide: AnimationController reports
       // dismissed a tick after its value reaches 0 (isDone is strict `>`).
       await tester.pump(const Duration(milliseconds: 1));
       expect(_size(tester), Size.zero);
@@ -1372,7 +1374,7 @@ void main() {
       await tester.pumpWidget(
         _row(show(visible: false, transition: ShowTransition.size)),
       );
-      // 60 ms into the 80 ms hide: the curve has read 0 since 40 ms.
+      // 60 ms into the 64 ms hide: the curve has read 0 since 40 ms.
       // `size` keeps the opacity at 1 regardless of t.
       await tester.pump(const Duration(milliseconds: 60));
       expect(_opacity(tester), 1.0);
@@ -1459,7 +1461,7 @@ void main() {
       expect(inset(tester), offsetMoreOrLessEquals(insetAt(scale)));
 
       await tester.pump(const Duration(milliseconds: 40));
-      // One more tick past the 80 ms hide: AnimationController reports
+      // One more tick past the 64 ms hide: AnimationController reports
       // dismissed a tick after its value reaches 0 (isDone is strict `>`).
       await tester.pump(const Duration(milliseconds: 1));
       expect(_size(tester), Size.zero);
@@ -1646,7 +1648,7 @@ void main() {
                 _row(_show(visible: !visible, transition: from)),
                 _row(_show(visible: visible, transition: from)),
               );
-              await tester.pump(Duration(milliseconds: visible ? 60 : 40));
+              await tester.pump(Duration(milliseconds: visible ? 48 : 32));
               final before = look(tester);
 
               await tester.pumpWidget(
@@ -1692,7 +1694,7 @@ void main() {
             _row(_show(visible: !visible, transition: ShowTransition.scale)),
             _row(_show(visible: visible, transition: ShowTransition.scale)),
           );
-          await tester.pump(Duration(milliseconds: visible ? 60 : 40));
+          await tester.pump(Duration(milliseconds: visible ? 48 : 32));
           final before = look(tester);
 
           await tester.pumpWidget(

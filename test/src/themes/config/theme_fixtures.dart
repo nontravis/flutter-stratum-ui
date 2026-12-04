@@ -14,6 +14,12 @@ const schemaLineV21 = r'$schema: stratum-theme/v2.1.0';
 /// A layer file like [layer], with the `v2.1` `$schema` line.
 String layerV21(String body) => '$schemaLineV21\n$body';
 
+/// The `$schema` line of a file that takes the `v2.4` keys.
+const schemaLineV24 = r'$schema: stratum-theme/v2.4.0';
+
+/// A layer file like [layer], with the `v2.4` `$schema` line.
+String layerV24(String body) => '$schemaLineV24\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
@@ -90,10 +96,12 @@ animation:
     default: fast
     micro: 30
     veryFast: 75
-    fast: 125
+    fast: 100
     normal: 200
     slow: 300
     verySlow: 400
+    macro: 600
+    transition: verySlow
   reverseDuration: 64%
   transition:
     watch: platform

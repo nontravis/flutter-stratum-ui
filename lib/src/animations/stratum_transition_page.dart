@@ -43,22 +43,22 @@ class _StratumTransitionPageRoute<T> extends PageRoute<T> {
   @override
   String? get barrierLabel => null;
 
-  /// The Flutter builder's for `platform` and `cupertino`, else the `slow`
-  /// level of the theme above the navigator.
+  /// The Flutter builder's for `platform` and `cupertino`, else the
+  /// transition level of the theme above the navigator.
   @override
   Duration get transitionDuration => transitionDurationOf(
     _page.type,
     platformOf(navigator?.context),
-    slowOf(navigator?.context),
+    transitionStyleOf(navigator?.context),
   );
 
-  /// The Flutter builder's for `platform` and `cupertino`, else the `slow`
-  /// level's reverse duration.
+  /// The Flutter builder's for `platform` and `cupertino`, else the
+  /// transition level's reverse duration.
   @override
   Duration get reverseTransitionDuration => reverseTransitionDurationOf(
     _page.type,
     platformOf(navigator?.context),
-    slowOf(navigator?.context),
+    transitionStyleOf(navigator?.context),
   );
 
   /// [StratumTransitionPage.child] in a route scope, as a [MaterialPage]'s
@@ -90,7 +90,7 @@ class _StratumTransitionPageRoute<T> extends PageRoute<T> {
     animation: animation,
     secondaryAnimation: secondaryAnimation,
     child: child,
-    standard: curveOf(slowOf(context)),
+    standard: curveOf(transitionStyleOf(context)),
     alignment: Alignment.center,
     joinOnSecondary: true,
   );

@@ -58,7 +58,7 @@ class Swap extends StatefulWidget {
   final bool reverse;
 
   /// The swap's duration; null takes the forward duration of the theme's
-  /// default level, 125 ms in the package default.
+  /// default level.
   final Duration? duration;
 
   /// The swap's curve; null takes the theme's `standard` curve.

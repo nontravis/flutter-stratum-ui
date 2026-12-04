@@ -110,11 +110,11 @@ class PageTransition<T> extends PageRouteBuilder<T> {
   final Alignment alignment;
 
   /// The push duration; null takes zero for `none`, else the
-  /// theme's `slow` level, 300 ms in the package default.
+  /// level the theme names for page transitions.
   final Duration? duration;
 
-  /// The pop duration; null takes zero for `none`, else the
-  /// theme's `slow` level reverse, 192 ms in the package default.
+  /// The pop duration; null takes zero for `none`, else the reverse of
+  /// the level the theme names for page transitions.
   final Duration? reverseDuration;
 
   /// Context for inherit theme
@@ -151,7 +151,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
     secondaryAnimation: secondaryAnimation,
     child: child,
     curve: curve,
-    standard: curveOf(slowOf(context)),
+    standard: curveOf(transitionStyleOf(context)),
     alignment: alignment,
     childCurrent: childCurrent,
   );
@@ -184,7 +184,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
       leavesUnder(this) && super.canTransitionFrom(previousRoute);
 
   /// [duration], else zero for `none`, else the Flutter
-  /// builder's for `platform` and `cupertino`, else the `slow` level of
+  /// builder's for `platform` and `cupertino`, else the transition level of
   /// the theme above the navigator, else the package default's.
   @override
   Duration get transitionDuration =>
@@ -192,11 +192,11 @@ class PageTransition<T> extends PageRouteBuilder<T> {
       transitionDurationOf(
         type,
         platformOf(navigator?.context),
-        slowOf(navigator?.context),
+        transitionStyleOf(navigator?.context),
       );
 
   /// [reverseDuration], else zero for `none`, else the
-  /// Flutter builder's for `platform` and `cupertino`, else the `slow`
+  /// Flutter builder's for `platform` and `cupertino`, else the transition
   /// level's reverse duration.
   @override
   Duration get reverseTransitionDuration =>
@@ -204,6 +204,6 @@ class PageTransition<T> extends PageRouteBuilder<T> {
       reverseTransitionDurationOf(
         type,
         platformOf(navigator?.context),
-        slowOf(navigator?.context),
+        transitionStyleOf(navigator?.context),
       );
 }

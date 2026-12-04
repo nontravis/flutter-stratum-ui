@@ -158,9 +158,26 @@ bool _apply(WidgetTester tester, _Reduce signal) {
 }
 
 void main() {
-  testWidgets("a null duration takes the theme's slow level, "
-      'the pop at 64%', (tester) async {
-    final route = await _push(tester, theme: motionTheme());
+  for (final MapEntry(key: source, value: theme) in {
+    'a theme that names none of its own': motionTheme(),
+    'no theme': null,
+  }.entries) {
+    testWidgets('a null duration takes the theme transition level, '
+        'the package default under $source', (tester) async {
+      final route = await _push(tester, theme: theme);
+      final level = StratumAnimation.packageDefault.transitionStyle;
+
+      expect(route.transitionDuration, level.duration);
+      expect(route.reverseTransitionDuration, level.reverseDuration);
+    });
+  }
+
+  testWidgets('a theme that names slow as its transition level pushes on '
+      'slow, the pop at 64%', (tester) async {
+    final route = await _push(
+      tester,
+      theme: motionTheme(transitionLevel: 'slow'),
+    );
 
     expect(route.transitionDuration, const Duration(milliseconds: 333));
     expect(
@@ -169,22 +186,17 @@ void main() {
     );
   });
 
-  testWidgets("with no theme it takes the package default's "
-      'slow level: 300 ms push, 192 ms pop', (tester) async {
-    final route = await _push(tester);
-
-    expect(route.transitionDuration, const Duration(milliseconds: 300));
-    expect(route.reverseTransitionDuration, const Duration(milliseconds: 192));
-  });
-
-  testWidgets('a duration the caller passes wins', (tester) async {
+  testWidgets('a caller duration still wins over the transition '
+      'level', (tester) async {
     final route = await _push(
       tester,
-      theme: motionTheme(),
+      theme: motionTheme(transitionLevel: 'slow'),
       duration: const Duration(milliseconds: 500),
+      reverseDuration: const Duration(milliseconds: 250),
     );
 
     expect(route.transitionDuration, const Duration(milliseconds: 500));
+    expect(route.reverseTransitionDuration, const Duration(milliseconds: 250));
   });
 
   testWidgets("a null curve takes the theme's standard curve", (tester) async {
@@ -193,6 +205,7 @@ void main() {
       tester,
       theme: motionTheme(
         slow: const Duration(milliseconds: 400),
+        transitionLevel: 'slow',
         standard: const StratumNamedCurve('linear'),
       ),
       type: ScreenTransitionType.rightToLeft,
@@ -211,18 +224,21 @@ void main() {
     expect(slide.position.value.dx, closeTo(0.75, 1e-9));
   });
 
-  testWidgets("under reduced motion the route keeps the theme's "
-      'duration', (tester) async {
+  testWidgets('under reduced motion the route keeps the theme '
+      'transition level', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
-    final route = await _push(tester, theme: motionTheme());
+    final route = await _push(
+      tester,
+      theme: motionTheme(transitionLevel: 'slow'),
+    );
 
     expect(route.transitionDuration, const Duration(milliseconds: 333));
   });
 
-  testWidgets('a slow level with no fields pushes and pops at zero '
+  testWidgets('a transition level with no fields pushes and pops at zero '
       'duration', (tester) async {
     final theme = fakeTheme.copyWith(
       animation: StratumAnimation(
@@ -232,8 +248,10 @@ void main() {
         normal: StratumAnimation.packageDefault.normal,
         slow: const AnimationStyle(),
         verySlow: StratumAnimation.packageDefault.verySlow,
+        macro: StratumAnimation.packageDefault.macro,
         appear: StratumAnimation.packageDefault.appear,
         defaultLevel: StratumMotionLevel.fast,
+        transitionLevel: StratumMotionLevel.slow,
       ),
     );
 
@@ -243,7 +261,7 @@ void main() {
     expect(route.reverseTransitionDuration, Duration.zero);
   });
 
-  testWidgets('a slow level with a duration and no reverse duration '
+  testWidgets('a transition level with a duration and no reverse duration '
       'or curve keeps that duration for the pop and falls back to '
       'easeInOutSine', (tester) async {
     final theme = fakeTheme.copyWith(
@@ -254,8 +272,10 @@ void main() {
         normal: StratumAnimation.packageDefault.normal,
         slow: const AnimationStyle(duration: Duration(milliseconds: 400)),
         verySlow: StratumAnimation.packageDefault.verySlow,
+        macro: StratumAnimation.packageDefault.macro,
         appear: StratumAnimation.packageDefault.appear,
         defaultLevel: StratumMotionLevel.fast,
+        transitionLevel: StratumMotionLevel.slow,
       ),
     );
     const page = SizedBox(key: ValueKey('page'));
@@ -287,13 +307,13 @@ void main() {
   testWidgets('a fade plays over the full duration under reduced '
       'motion', (tester) async {
     const page = SizedBox(key: ValueKey('page'));
-    await _push(
+    final route = await _push(
       tester,
       type: ScreenTransitionType.fade,
       child: page,
       reducedMotion: true,
     );
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(route.transitionDuration ~/ 2);
 
     final fade = tester.widget<FadeTransition>(
       find
@@ -317,8 +337,13 @@ void main() {
       tester,
     ) async {
       const page = SizedBox(key: ValueKey('page'));
-      await _push(tester, type: type, child: page, reducedMotion: true);
-      await tester.pump(const Duration(milliseconds: 150));
+      final route = await _push(
+        tester,
+        type: type,
+        child: page,
+        reducedMotion: true,
+      );
+      await tester.pump(route.transitionDuration ~/ 2);
 
       expect(
         find.ancestor(
@@ -568,6 +593,7 @@ void main() {
       tester,
       theme: motionTheme(
         slow: const Duration(milliseconds: 400),
+        transitionLevel: 'slow',
         standard: const StratumNamedCurve('linear'),
       ),
       type: ScreenTransitionType.rightToLeftJoined,
@@ -598,6 +624,7 @@ void main() {
       tester,
       theme: motionTheme(
         slow: const Duration(milliseconds: 400),
+        transitionLevel: 'slow',
         standard: const StratumNamedCurve('linear'),
       ),
       type: ScreenTransitionType.leftToRightJoined,
@@ -623,7 +650,7 @@ void main() {
   });
 
   testWidgets('a right-to-left push slides in from the right edge '
-      'over 300 ms', (tester) async {
+      'over the theme transition level', (tester) async {
     final route = await _push(
       tester,
       type: ScreenTransitionType.rightToLeft,
@@ -639,10 +666,15 @@ void main() {
         .value
         .dx;
 
-    expect(route.transitionDuration, const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 150));
+    final half = route.transitionDuration ~/ 2;
+
+    expect(
+      route.transitionDuration,
+      StratumAnimation.packageDefault.transitionStyle.duration,
+    );
+    await tester.pump(half);
     expect(dx(), closeTo(1 - Curves.easeInOutSine.transform(0.5), 1e-9));
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(half);
     expect(dx(), 0);
   });
 
@@ -668,6 +700,7 @@ void main() {
       tester,
       theme: motionTheme(
         slow: const Duration(milliseconds: 400),
+        transitionLevel: 'slow',
         standard: const StratumNamedCurve('linear'),
       ),
       type: ScreenTransitionType.rightToLeft,
@@ -864,8 +897,9 @@ void main() {
       expect(route.reverseTransitionDuration, Duration.zero);
 
       // Let the push fully settle (zero duration, but this also holds
-      // against the earlier slow level) so the pop below has real distance
-      // to cover, not a no-op reverse from an already-dismissed controller.
+      // against the theme's transition level) so the pop below has real
+      // distance to cover, not a no-op reverse from an already-dismissed
+      // controller.
       await tester.pump(route.transitionDuration + const Duration(seconds: 1));
       route.navigator!.pop();
       await tester.pump();
@@ -921,6 +955,7 @@ void main() {
         tester,
         theme: motionTheme(
           slow: const Duration(milliseconds: 400),
+          transitionLevel: 'slow',
           standard: const StratumNamedCurve('easeIn'),
         ),
         type: ScreenTransitionType.fadeThrough,
@@ -1364,6 +1399,7 @@ void main() {
   group("the legacy types run on the theme's standard curve", () {
     final theme = motionTheme(
       slow: const Duration(milliseconds: 400),
+      transitionLevel: 'slow',
       standard: const StratumNamedCurve('easeIn'),
     );
     final quarter = Curves.easeIn.transform(0.25);

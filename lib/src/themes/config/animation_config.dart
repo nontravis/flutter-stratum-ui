@@ -8,11 +8,15 @@ part 'generated/animation_config.freezed.dart';
 abstract class StratumAnimationConfig with _$StratumAnimationConfig {
   const factory({
     /// Level name to forward duration: the levels of `animation.duration`
-    /// other than `default`.
+    /// other than `default` and `transition`.
     required Map<String, Duration> durations,
 
     /// `animation.duration.default`, a key of [durations].
     required String defaultLevel,
+
+    /// `animation.duration.transition`, a key of [durations]: the level a
+    /// page transition takes when its caller sets no duration.
+    @Default('verySlow') String transitionLevel,
 
     /// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
     required double reverseRatio,

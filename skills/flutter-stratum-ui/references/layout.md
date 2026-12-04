@@ -69,7 +69,7 @@ Each entry: usage, key parameters, keyboard behavior.
   node a `State` inside the "+N" child creates for itself is safe.
   Inside an app's own scrollable along `direction` (a horizontal wrap in a horizontal `SingleChildScrollView`), the
   main axis is unbounded, so runs never break and `maxRuns` never cuts; use `maxChildren` there.
-  Expand or collapse by changing the limits: the size moves over the theme's default level (`fast`, 125 ms in the
+  Expand or collapse by changing the limits: the size moves over the theme's default level (`fast` in the
   package default) on the `standard` curve, clipped, and changes at once under reduced motion.
   Keyboard: `focusGroup` roving group, same as `FlexLayout`; Tab and the group's arrows skip hidden children,
   and End lands on the last item in reading order, the "+N" child in a horizontal, downward wrap. When a collapse hides
@@ -99,7 +99,7 @@ beside `style`, which draws the box.
 
 - **`ListViewLayout`**, **`GridViewLayout`**, **`CustomScrollViewLayout`** — lazy list, grid, and sliver view inside
   a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content.
-  Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level (125 ms in the package default) on its
+  Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level on its
   `standard` curve, or a jump when `MediaQuery` or the platform asks for reduced motion.
 - **`PageViewLayout`** (children or `.builder`) — one page per viewport, with `scrollDirection`, `controller`,
   `pageSnapping`, `onPageChanged`; `style.padding` insets the viewport rather than scrolling. Null `implicitScrolling`
@@ -383,7 +383,7 @@ beside `style`, which draws the box.
 - **`Show`** — `Show(visible: v, child: c)` shows `c` while `v` is true and hides it while false, by
   `transition`: `ShowTransition.fade`, `.size`, `.sizeAndFade`, `.slide`, or `.scale`; with no `transition` it takes
   the theme's `animation.presence`, `sizeAndFade` in the package default, and a `transition` you name replaces that
-  pick alone. It runs over the theme's default motion level (125 ms to show and 80 ms to hide in the package default)
+  pick alone. It runs over the theme's default motion level (`fast` in the package default)
   on its `standard` curve; `duration`, `reverseDuration`, and `curve` each replace one of them. A slide moves the
   content by its own size from `slideDirection`: `ShowSlideDirection.end` (the default), `.start`, `.top`, or
   `.bottom`, with start and end mirrored under right-to-left text, and fades as it moves. A scale grows from 0.8 to
@@ -401,7 +401,7 @@ beside `style`, which draws the box.
   changes key or type; a rebuild that keeps both moves nothing, so key a changing count or text by its value to swap
   it. `transition` is `SwapTransition.crossFade`, `.fadeThrough`, `.sharedAxisHorizontal`, `.sharedAxisVertical`,
   `.sharedAxisScaled`, or `.scale`; with none it takes the theme's `animation.swap`, `crossFade` in the package
-  default, and a `transition` you name replaces that pick alone. It runs over the theme's default motion level (125 ms
+  default, and a `transition` you name replaces that pick alone. It runs over the theme's default motion level (`fast`
   in the package default) on its `standard` curve; `duration` and `curve` each replace one of them.
   `sharedAxisHorizontal` slides the new child in from the end edge, mirrored under right-to-left text;
   `sharedAxisVertical` slides it up from below; `sharedAxisScaled` scales it in. `reverse: true` runs those three

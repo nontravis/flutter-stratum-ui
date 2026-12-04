@@ -73,15 +73,14 @@ void main() {
     expect(_above(FadeTransition), findsNothing);
   });
 
-  testWidgets("the route takes the theme's slow level", (tester) async {
-    await _open(tester, fadeTheme, ScreenTransitionType.rightToLeft);
+  testWidgets("the route takes the theme's transition level", (tester) async {
+    final theme = motionTheme(transitionLevel: 'macro');
+    await _open(tester, theme, ScreenTransitionType.rightToLeft);
     final route = ModalRoute.of(tester.element(_page))!;
+    final level = theme.animation.macro;
 
-    expect(route.transitionDuration, const Duration(milliseconds: 333));
-    expect(
-      route.reverseTransitionDuration,
-      const Duration(microseconds: 213120),
-    );
+    expect(route.transitionDuration, level.duration);
+    expect(route.reverseTransitionDuration, level.reverseDuration);
   });
 
   testWidgets('none shows the page at once, in push and '

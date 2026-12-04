@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
+import '../../themes/config/theme_fixtures.dart' show layerV24;
 import '../../themes/theme_runtime_fakes.dart';
 import 'fakes/assertion_matchers.dart';
 import 'widget_settings/support/counting_setting_store.dart';
@@ -68,19 +69,29 @@ const Key _app = ValueKey('app');
 /// A splash whose builder draws a full-size frame until done, then a
 /// full-size app, exiting by [type] (else the default), [duration], and
 /// [curve]; [work] ends its postload. Under app reduced motion when
-/// [reduced].
+/// [reduced]. With [transitionLevel], it starts on an app theme that names
+/// that level for page transitions.
 Widget _exit(
   Completer<String> work, {
   ScreenTransitionType? type,
   Duration? duration,
   Curve? curve,
   bool reduced = false,
+  String? transitionLevel,
 }) => Builder(
   builder: (context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
     child: DefaultAssetBundle(
-      bundle: FakeThemeBundle(),
+      bundle: FakeThemeBundle(
+        themes: {
+          if (transitionLevel != null)
+            'brand': layerV24(
+              'animation:\n  duration:\n    transition: $transitionLevel',
+            ),
+        },
+      ),
       child: StratumSplashScreen<String>(
+        initialThemeId: transitionLevel == null ? null : 'brand',
         exitTransition: type ?? ScreenTransitionType.fadeThrough,
         exitDuration: duration,
         exitCurve: curve,
@@ -857,6 +868,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byKey(_frame), findsNothing);
       expect(find.byType(Navigator), findsNothing);
+    });
+
+    testWidgets('the exit keeps the slow level when the theme names another '
+        'transition level', (tester) async {
+      final work = Completer<String>();
+      await tester.pumpWidget(_exit(work, transitionLevel: 'fast'));
+      await tester.pumpAndSettle();
+
+      work.complete('ready');
+      await tester.pump(Duration.zero);
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(find.byKey(_frame), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_seen(tester, _app), _screen);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byKey(_frame), findsNothing);
     });
 
     testWidgets('a right-to-left exit slides the app in '

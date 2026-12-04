@@ -170,6 +170,8 @@ final class _LayerCheck {
     'animation.swap': 1,
     'illustrations': 2,
     'shadow.text': 3,
+    'animation.duration.macro': 4,
+    'animation.duration.transition': 4,
   };
 
   /// The first `$schema` minor that no longer takes the per-hue `on-color`

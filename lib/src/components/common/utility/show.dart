@@ -54,11 +54,11 @@ class Show extends StatefulWidget {
   final ShowSlideDirection slideDirection;
 
   /// The show duration; null takes the forward duration of the theme's
-  /// default level, 125 ms in the package default.
+  /// default level.
   final Duration? duration;
 
   /// The hide duration; null takes the reverse duration of the theme's
-  /// default level, 80 ms in the package default.
+  /// default level.
   final Duration? reverseDuration;
 
   /// Runs both ways, played backward on the hide; null takes the theme's

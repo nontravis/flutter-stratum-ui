@@ -16,9 +16,11 @@ T _$identity<T>(T value) => value;
 mixin _$StratumAnimationConfig {
 
 /// Level name to forward duration: the levels of `animation.duration`
-/// other than `default`.
+/// other than `default` and `transition`.
  Map<String, Duration> get durations;/// `animation.duration.default`, a key of [durations].
- String get defaultLevel;/// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
+ String get defaultLevel;/// `animation.duration.transition`, a key of [durations]: the level a
+/// page transition takes when its caller sets no duration.
+ String get transitionLevel;/// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
  double get reverseRatio;/// `animation.curve`: `standard`, `enter`, `exit`.
  Map<String, StratumCurve> get curves;/// `animation.transition`: window size name to page transition type
 /// name, one for each of `watch`, `mobile`, `tablet`, `desktop`, and
@@ -38,20 +40,20 @@ $StratumAnimationConfigCopyWith<StratumAnimationConfig> get copyWith => _$Stratu
 @override
 bool operator ==(Object other) {
   final _this = this as StratumAnimationConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumAnimationConfig&&const DeepCollectionEquality().equals(other.durations, _this.durations)&&(identical(other.defaultLevel, _this.defaultLevel) || other.defaultLevel == _this.defaultLevel)&&(identical(other.reverseRatio, _this.reverseRatio) || other.reverseRatio == _this.reverseRatio)&&const DeepCollectionEquality().equals(other.curves, _this.curves)&&const DeepCollectionEquality().equals(other.transitions, _this.transitions)&&(identical(other.presence, _this.presence) || other.presence == _this.presence)&&(identical(other.swap, _this.swap) || other.swap == _this.swap));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumAnimationConfig&&const DeepCollectionEquality().equals(other.durations, _this.durations)&&(identical(other.defaultLevel, _this.defaultLevel) || other.defaultLevel == _this.defaultLevel)&&(identical(other.transitionLevel, _this.transitionLevel) || other.transitionLevel == _this.transitionLevel)&&(identical(other.reverseRatio, _this.reverseRatio) || other.reverseRatio == _this.reverseRatio)&&const DeepCollectionEquality().equals(other.curves, _this.curves)&&const DeepCollectionEquality().equals(other.transitions, _this.transitions)&&(identical(other.presence, _this.presence) || other.presence == _this.presence)&&(identical(other.swap, _this.swap) || other.swap == _this.swap));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumAnimationConfig;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.durations),_this.defaultLevel,_this.reverseRatio,const DeepCollectionEquality().hash(_this.curves),const DeepCollectionEquality().hash(_this.transitions),_this.presence,_this.swap);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.durations),_this.defaultLevel,_this.transitionLevel,_this.reverseRatio,const DeepCollectionEquality().hash(_this.curves),const DeepCollectionEquality().hash(_this.transitions),_this.presence,_this.swap);
 }
 
 @override
 String toString() {
   final _this = this as StratumAnimationConfig;
-  return 'StratumAnimationConfig(durations: ${_this.durations}, defaultLevel: ${_this.defaultLevel}, reverseRatio: ${_this.reverseRatio}, curves: ${_this.curves}, transitions: ${_this.transitions}, presence: ${_this.presence}, swap: ${_this.swap})';
+  return 'StratumAnimationConfig(durations: ${_this.durations}, defaultLevel: ${_this.defaultLevel}, transitionLevel: ${_this.transitionLevel}, reverseRatio: ${_this.reverseRatio}, curves: ${_this.curves}, transitions: ${_this.transitions}, presence: ${_this.presence}, swap: ${_this.swap})';
 }
 
 
@@ -62,7 +64,7 @@ abstract mixin class $StratumAnimationConfigCopyWith<$Res>  {
   factory $StratumAnimationConfigCopyWith(StratumAnimationConfig value, $Res Function(StratumAnimationConfig) _then) = _$StratumAnimationConfigCopyWithImpl;
 @useResult
 $Res call({
- Map<String, Duration> durations, String defaultLevel, double reverseRatio, Map<String, StratumCurve> curves, Map<String, String> transitions, String presence, String swap
+ Map<String, Duration> durations, String defaultLevel, String transitionLevel, double reverseRatio, Map<String, StratumCurve> curves, Map<String, String> transitions, String presence, String swap
 });
 
 
@@ -79,10 +81,11 @@ class _$StratumAnimationConfigCopyWithImpl<$Res>
 
 /// Create a copy of StratumAnimationConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? durations = null,Object? defaultLevel = null,Object? reverseRatio = null,Object? curves = null,Object? transitions = null,Object? presence = null,Object? swap = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? durations = null,Object? defaultLevel = null,Object? transitionLevel = null,Object? reverseRatio = null,Object? curves = null,Object? transitions = null,Object? presence = null,Object? swap = null,}) {
   return _then(StratumAnimationConfig(
 durations: null == durations ? _self.durations : durations // ignore: cast_nullable_to_non_nullable
 as Map<String, Duration>,defaultLevel: null == defaultLevel ? _self.defaultLevel : defaultLevel // ignore: cast_nullable_to_non_nullable
+as String,transitionLevel: null == transitionLevel ? _self.transitionLevel : transitionLevel // ignore: cast_nullable_to_non_nullable
 as String,reverseRatio: null == reverseRatio ? _self.reverseRatio : reverseRatio // ignore: cast_nullable_to_non_nullable
 as double,curves: null == curves ? _self.curves : curves // ignore: cast_nullable_to_non_nullable
 as Map<String, StratumCurve>,transitions: null == transitions ? _self.transitions : transitions // ignore: cast_nullable_to_non_nullable
@@ -100,14 +103,14 @@ as String,
 
 
 class _StratumAnimationConfig implements StratumAnimationConfig {
-  const _StratumAnimationConfig({required  Map<String, Duration> durations, required this.defaultLevel, required this.reverseRatio, required  Map<String, StratumCurve> curves,  Map<String, String> transitions = const <String, String>{'watch' : 'platform', 'mobile' : 'platform', 'tablet' : 'platform', 'desktop' : 'platform', 'big-desktop' : 'platform'}, this.presence = 'sizeAndFade', this.swap = 'crossFade'}): _durations = durations,_curves = curves,_transitions = transitions;
+  const _StratumAnimationConfig({required  Map<String, Duration> durations, required this.defaultLevel, this.transitionLevel = 'verySlow', required this.reverseRatio, required  Map<String, StratumCurve> curves,  Map<String, String> transitions = const <String, String>{'watch' : 'platform', 'mobile' : 'platform', 'tablet' : 'platform', 'desktop' : 'platform', 'big-desktop' : 'platform'}, this.presence = 'sizeAndFade', this.swap = 'crossFade'}): _durations = durations,_curves = curves,_transitions = transitions;
   
 
 /// Level name to forward duration: the levels of `animation.duration`
-/// other than `default`.
+/// other than `default` and `transition`.
  final  Map<String, Duration> _durations;
 /// Level name to forward duration: the levels of `animation.duration`
-/// other than `default`.
+/// other than `default` and `transition`.
 @override Map<String, Duration> get durations {
   if (_durations is EqualUnmodifiableMapView) return _durations;
   // ignore: implicit_dynamic_type
@@ -116,6 +119,9 @@ class _StratumAnimationConfig implements StratumAnimationConfig {
 
 /// `animation.duration.default`, a key of [durations].
 @override final  String defaultLevel;
+/// `animation.duration.transition`, a key of [durations]: the level a
+/// page transition takes when its caller sets no duration.
+@override@JsonKey() final  String transitionLevel;
 /// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
 @override final  double reverseRatio;
 /// `animation.curve`: `standard`, `enter`, `exit`.
@@ -157,18 +163,18 @@ _$StratumAnimationConfigCopyWith<_StratumAnimationConfig> get copyWith => __$Str
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumAnimationConfig&&const DeepCollectionEquality().equals(other.durations, _durations)&&(identical(other.defaultLevel, defaultLevel) || other.defaultLevel == defaultLevel)&&(identical(other.reverseRatio, reverseRatio) || other.reverseRatio == reverseRatio)&&const DeepCollectionEquality().equals(other.curves, _curves)&&const DeepCollectionEquality().equals(other.transitions, _transitions)&&(identical(other.presence, presence) || other.presence == presence)&&(identical(other.swap, swap) || other.swap == swap));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumAnimationConfig&&const DeepCollectionEquality().equals(other.durations, _durations)&&(identical(other.defaultLevel, defaultLevel) || other.defaultLevel == defaultLevel)&&(identical(other.transitionLevel, transitionLevel) || other.transitionLevel == transitionLevel)&&(identical(other.reverseRatio, reverseRatio) || other.reverseRatio == reverseRatio)&&const DeepCollectionEquality().equals(other.curves, _curves)&&const DeepCollectionEquality().equals(other.transitions, _transitions)&&(identical(other.presence, presence) || other.presence == presence)&&(identical(other.swap, swap) || other.swap == swap));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_durations),defaultLevel,reverseRatio,const DeepCollectionEquality().hash(_curves),const DeepCollectionEquality().hash(_transitions),presence,swap);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_durations),defaultLevel,transitionLevel,reverseRatio,const DeepCollectionEquality().hash(_curves),const DeepCollectionEquality().hash(_transitions),presence,swap);
 }
 
 @override
 String toString() {
-    return 'StratumAnimationConfig(durations: $durations, defaultLevel: $defaultLevel, reverseRatio: $reverseRatio, curves: $curves, transitions: $transitions, presence: $presence, swap: $swap)';
+    return 'StratumAnimationConfig(durations: $durations, defaultLevel: $defaultLevel, transitionLevel: $transitionLevel, reverseRatio: $reverseRatio, curves: $curves, transitions: $transitions, presence: $presence, swap: $swap)';
 }
 
 
@@ -179,7 +185,7 @@ abstract mixin class _$StratumAnimationConfigCopyWith<$Res> implements $StratumA
   factory _$StratumAnimationConfigCopyWith(_StratumAnimationConfig value, $Res Function(_StratumAnimationConfig) _then) = __$StratumAnimationConfigCopyWithImpl;
 @override @useResult
 $Res call({
- Map<String, Duration> durations, String defaultLevel, double reverseRatio, Map<String, StratumCurve> curves, Map<String, String> transitions, String presence, String swap
+ Map<String, Duration> durations, String defaultLevel, String transitionLevel, double reverseRatio, Map<String, StratumCurve> curves, Map<String, String> transitions, String presence, String swap
 });
 
 
@@ -196,10 +202,11 @@ class __$StratumAnimationConfigCopyWithImpl<$Res>
 
 /// Create a copy of StratumAnimationConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? durations = null,Object? defaultLevel = null,Object? reverseRatio = null,Object? curves = null,Object? transitions = null,Object? presence = null,Object? swap = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? durations = null,Object? defaultLevel = null,Object? transitionLevel = null,Object? reverseRatio = null,Object? curves = null,Object? transitions = null,Object? presence = null,Object? swap = null,}) {
   return _then(_StratumAnimationConfig(
 durations: null == durations ? _self._durations : durations // ignore: cast_nullable_to_non_nullable
 as Map<String, Duration>,defaultLevel: null == defaultLevel ? _self.defaultLevel : defaultLevel // ignore: cast_nullable_to_non_nullable
+as String,transitionLevel: null == transitionLevel ? _self.transitionLevel : transitionLevel // ignore: cast_nullable_to_non_nullable
 as String,reverseRatio: null == reverseRatio ? _self.reverseRatio : reverseRatio // ignore: cast_nullable_to_non_nullable
 as double,curves: null == curves ? _self._curves : curves // ignore: cast_nullable_to_non_nullable
 as Map<String, StratumCurve>,transitions: null == transitions ? _self._transitions : transitions // ignore: cast_nullable_to_non_nullable

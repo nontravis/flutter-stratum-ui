@@ -712,6 +712,9 @@ final class _Read {
 
   static final _percent = RegExp(r'^(\d+(?:\.\d+)?)%$');
 
+  /// The level a merged tree without `animation.duration.transition` reads.
+  static const _defaultTransitionLevel = 'verySlow';
+
   /// The `animation` group. Its levels are the
   /// package default's, read from the schema; its values are never
   /// alias-resolved.
@@ -730,11 +733,12 @@ final class _Read {
       for (final key
           in _schema.keysAt(const ['animation', 'duration'])?.keys ??
               const <String>[])
-        if (key != 'default') key,
+        if (key != 'default' && key != 'transition') key,
     ];
     return StratumAnimationConfig(
       durations: frozenMap(_durations(duration, levels)),
       defaultLevel: _defaultLevel(duration, levels),
+      transitionLevel: _transitionLevel(duration, levels),
       reverseRatio: node == null ? 0 : _reverseRatio(node['reverseDuration']),
       curves: frozenMap(_curves(curve)),
       transitions: frozenMap(_transitions(transition)),
@@ -804,6 +808,22 @@ final class _Read {
       );
     }
     return levels.isEmpty ? '' : levels.first;
+  }
+
+  /// `duration.transition` when it names a level; a key that is written but
+  /// names none is reported, and a merged tree without the key reads
+  /// `verySlow`.
+  String _transitionLevel(Map<String, Object?>? node, List<String> levels) {
+    final value = node?['transition'];
+    if (value is String && levels.contains(value)) return value;
+    if (node != null && node.containsKey('transition')) {
+      _reader.report(
+        StratumThemeErrorCode.expectedDuration,
+        'animation.duration.transition',
+        'expected one of ${levels.join(', ')}, got ${ThemeReader.show(value)}',
+      );
+    }
+    return _defaultTransitionLevel;
   }
 
   double _reverseRatio(Object? value) {

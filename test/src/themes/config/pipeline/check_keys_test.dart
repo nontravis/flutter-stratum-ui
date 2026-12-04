@@ -54,6 +54,9 @@ final String _shadowTextBase = baseYaml.replaceFirst(
 /// A layer file with the `v2.3` `$schema` line.
 String _layerV23(String body) => '\$schema: stratum-theme/v2.3.0\n$body';
 
+/// A layer file with the `v2.4` `$schema` line.
+String _layerV24(String body) => '\$schema: stratum-theme/v2.4.0\n$body';
+
 /// A `shadow.text` level of one layer.
 const _shadowText =
     'shadow:\n  "text":\n    - {x: 0, y: 2, blur: 3, spread: 0, '
@@ -267,6 +270,39 @@ void main() {
       expect(problems(errors), isEmpty);
       expect(checked.files.last.tree['shadow'], isNot(contains('text')));
       expect(checked.files.first.tree['shadow'], contains('text'));
+    });
+  });
+
+  group('checkThemeKeys the v2.4 duration keys', () {
+    const keys = {
+      'macro': 'animation:\n  duration:\n    macro: 700',
+      'transition': 'animation:\n  duration:\n    transition: slow',
+    };
+
+    for (final MapEntry(key: name, value: body) in keys.entries) {
+      test('a v2.3 bundled or remote file setting animation.duration.$name '
+          'is unknown_key at its path', () {
+        final (checked, errors) = _check([_layerV23(body)]);
+
+        expect(problems(errors), [
+          'layer1 animation.duration.$name: unknown key "$name" [unknown_key]',
+        ]);
+        expect(
+          (checked.files.last.tree['animation']! as Map)['duration'] as Map,
+          isNot(contains(name)),
+        );
+      });
+    }
+
+    test('a v2.4 file takes both keys', () {
+      final (checked, errors) = _check([
+        _layerV24(
+          'animation:\n  duration:\n    macro: 700\n    transition: slow',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['animation'], contains('duration'));
     });
   });
 

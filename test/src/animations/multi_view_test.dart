@@ -110,11 +110,9 @@ void main() {
 
     expect(_above('secondPage', CupertinoPageTransition), findsOneWidget);
     final route = _routeOf(tester, 'secondPage');
-    expect(route.transitionDuration, const Duration(milliseconds: 333));
-    expect(
-      route.reverseTransitionDuration,
-      const Duration(microseconds: 213120),
-    );
+    final level = _theme.animation.transitionStyle;
+    expect(route.transitionDuration, level.duration);
+    expect(route.reverseTransitionDuration, level.reverseDuration);
   });
 
   testWidgets('a desktop main window times a mobile second '

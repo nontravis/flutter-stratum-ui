@@ -11,8 +11,8 @@ const ValueKey<String> _a = ValueKey('a');
 const ValueKey<String> _b = ValueKey('b');
 const ValueKey<String> _c = ValueKey('c');
 
-/// Half of the 125 ms default swap, where the default curve reads 0.5.
-const _half = Duration(microseconds: 62500);
+/// Half of the 100 ms default swap, where the default curve reads 0.5.
+const _half = Duration(microseconds: 50000);
 
 /// A box of [width] by [height] that paints nothing.
 Widget _box(Key key, {double width = 100, double height = 40}) =>
@@ -89,9 +89,9 @@ Future<List<List<double>>> _frames(
   );
   final frames = <List<double>>[];
   for (final step in const [
-    Duration(milliseconds: 25),
-    Duration(milliseconds: 37, microseconds: 500),
-    Duration(milliseconds: 50),
+    Duration(milliseconds: 20),
+    Duration(milliseconds: 30),
+    Duration(milliseconds: 40),
   ]) {
     await tester.pump(step);
     frames.add(_frame(tester));
@@ -515,14 +515,14 @@ void main() {
       var lastC = _at(tester, _c).dx;
       var lastOpacityB = _opacity(tester, _b);
       var lastOpacityC = _opacity(tester, _c);
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         final nowB = _at(tester, _b).dx;
         final nowC = _at(tester, _c).dx;
-        // The slide is 30 px over 125 ms, so a frame of 16 ms moves it
-        // under 14 px.
-        expect((nowB - lastB).abs(), lessThan(14));
-        expect((nowC - lastC).abs(), lessThan(14));
+        // The slide is 30 px over 100 ms, so a frame of 16 ms moves it
+        // under 18 px.
+        expect((nowB - lastB).abs(), lessThan(18));
+        expect((nowC - lastC).abs(), lessThan(18));
         // The fade-in of the package eases steeply; no frame may jump
         // further than the undisturbed entry's own steepest frame.
         final nowOpacityB = _opacity(tester, _b);
@@ -594,7 +594,7 @@ void main() {
           Swap(duration: const Duration(milliseconds: 500), child: _box(_b)),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 125));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(_a), findsOneWidget);
       // The theme's sine curve at a quarter of the swap.
       await tester.pumpAndSettle();
@@ -615,9 +615,9 @@ void main() {
         _host(Swap(child: _box(_a))),
         _host(Swap(curve: Curves.linear, child: _box(_b))),
       );
-      await tester.pump(const Duration(microseconds: 31250));
+      await tester.pump(const Duration(microseconds: 25000));
       expect(_opacity(tester, _b), closeTo(0.25, 0.02));
-      await tester.pump(const Duration(microseconds: 93750));
+      await tester.pump(const Duration(microseconds: 75000));
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.byKey(_a), findsNothing);
     });

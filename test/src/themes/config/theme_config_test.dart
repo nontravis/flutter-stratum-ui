@@ -75,7 +75,7 @@ void main() {
 
     test('one stage-1 error and nothing else: the parse stops there, so the '
         'bad color is not reported', () {
-      final newer = _ocean.replaceFirst('v2.0.0', 'v2.4.0');
+      final newer = _ocean.replaceFirst('v2.0.0', 'v2.5.0');
 
       expect(
         () => StratumThemeConfig.parse(
@@ -87,8 +87,8 @@ void main() {
             (exception) => '$exception',
             'toString',
             'StratumThemeFormatException: 1 problem(s) in theme.yaml\n'
-                r'  ocean:1:10 $schema: theme needs stratum-theme v2.4; '
-                'this app reads up to v2.3 [unsupported_schema]',
+                r'  ocean:1:10 $schema: theme needs stratum-theme v2.5; '
+                'this app reads up to v2.4 [unsupported_schema]',
           ),
         ),
       );
@@ -150,7 +150,7 @@ animation:
           'allowed only in layouts [expected_dimension]';
       const level =
           '  ocean:7:14 animation.duration.default: expected one of micro, '
-          'veryFast, fast, normal, slow, verySlow, got "medium" '
+          'veryFast, fast, normal, slow, verySlow, macro, got "medium" '
           '[expected_duration]';
       const fast =
           '  ocean:8:11 animation.duration.fast: expected a number of '

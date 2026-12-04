@@ -8,15 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 import '../components/common/fakes/fake_stratum_theme.dart';
 
 /// The package default's motion, with [transitions] as its
-/// `animation.transition` config, and [curves] replacing its
-/// `animation.curve` roles when given.
+/// `animation.transition` config, [curves] replacing its `animation.curve`
+/// roles when given, and [transitionLevel] as its transition level when
+/// given.
 StratumAnimation _motion(
   Map<String, String> transitions, {
   Map<String, StratumCurve>? curves,
+  String? transitionLevel,
 }) => StratumAnimation.fromConfig(
   defaultThemeConfig.animation.copyWith(
     transitions: transitions,
     curves: curves ?? defaultThemeConfig.animation.curves,
+    transitionLevel:
+        transitionLevel ?? defaultThemeConfig.animation.transitionLevel,
   ),
 );
 
@@ -149,11 +153,26 @@ void main() {
     );
 
     tester.view.physicalSize = const Size(400, 800);
-    expect(builder.transitionDuration, const Duration(milliseconds: 300));
+    expect(builder.transitionDuration, motion.transitionStyle.duration);
     expect(
       builder.reverseTransitionDuration,
-      const Duration(milliseconds: 192),
+      motion.transitionStyle.reverseDuration,
     );
+  });
+
+  test('the durations follow a theme that names another transition '
+      'level', () {
+    final motion = _motion(
+      transitionsOf(ScreenTransitionType.fade),
+      transitionLevel: 'macro',
+    );
+    final builder = StratumPageTransitionsBuilder(
+      motion: motion,
+      platform: TargetPlatform.android,
+    );
+
+    expect(builder.transitionDuration, motion.macro.duration);
+    expect(builder.reverseTransitionDuration, motion.macro.reverseDuration);
   });
 
   testWidgets('platform durations follow the platform the '
@@ -276,6 +295,7 @@ void main() {
               ...defaultThemeConfig.animation.curves,
               'standard': const StratumNamedCurve('easeIn'),
             },
+            transitionLevel: 'slow',
           ),
           builder: reduce,
         ),

@@ -106,9 +106,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.3.0, an empty illustrations.files, and '
+  test('the default theme declares v2.4.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.3.0';
+    const declared = 'stratum-theme/v2.4.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -497,12 +497,14 @@ void main() {
         durations: {
           'micro': Duration(milliseconds: 30),
           'veryFast': Duration(milliseconds: 75),
-          'fast': Duration(milliseconds: 125),
+          'fast': Duration(milliseconds: 100),
           'normal': Duration(milliseconds: 200),
           'slow': Duration(milliseconds: 300),
           'verySlow': Duration(milliseconds: 400),
+          'macro': Duration(milliseconds: 600),
         },
         defaultLevel: 'fast',
+        transitionLevel: 'verySlow',
         reverseRatio: 0.64,
         curves: {
           'standard': StratumNamedCurve('easeInOutSine'),

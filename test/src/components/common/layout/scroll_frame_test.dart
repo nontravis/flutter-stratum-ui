@@ -1423,9 +1423,9 @@ void main() {
         'fast level', (tester) async {
       await arrowDown(tester, (before) => list(before, themed: false));
 
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 80));
       expect(_pixels(tester), lessThan(50));
-      await tester.pump(const Duration(milliseconds: 26));
+      await tester.pump(const Duration(milliseconds: 21));
       expect(_pixels(tester), 50);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
   });
@@ -1594,6 +1594,7 @@ void main() {
           normal: StratumAnimation.packageDefault.normal,
           slow: const AnimationStyle(),
           verySlow: StratumAnimation.packageDefault.verySlow,
+          macro: StratumAnimation.packageDefault.macro,
           appear: StratumAnimation.packageDefault.appear,
           defaultLevel: StratumMotionLevel.fast,
         ),

@@ -182,7 +182,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.3.0`; this package reads `v2.0` to `v2.3`
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.4.0`; this package reads `v2.0` to `v2.4`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Border, shadow, and blur tokens** — `border`, `shadow`, and `blur` in `theme.yaml` (format
   `stratum-theme/v2.0.0`) set every border width, drop shadow, and background blur, and the package default carries
@@ -273,7 +273,12 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `theme.component.skeleton.shimmerBand` (0.8) and `StratumThemeConfig.componentFractions`, and a value that is not a percent from 10%
   to 100% is `expected_percent`. A layer's value replaces a scalar, and a negative or non-number duration, or one above 60000, is
   `expected_duration`; 0 stops the motion (the skeleton shows its plain base color), and a non-zero value below 300 is refused too. An
-  `animation.duration` level is likewise 0 or at most 60000. A
+  `animation.duration` level is likewise 0 or at most 60000. A theme sets `animation.duration.macro` and
+  `animation.duration.transition` only under `$schema: stratum-theme/v2.4.0` or later, and an earlier file that sets
+  either is `unknown_key`. `animation.duration.transition` names the level a page
+  transition takes when its caller sets no duration (`verySlow` in the default theme); a name that is no level is
+  `expected_duration`. Read it as `StratumAnimationConfig.transitionLevel`, `StratumAnimation.transitionLevel`, and
+  `StratumAnimation.transitionStyle`. A
   layer's `default-size` map replaces the base's whole; a ladder merges step by step. A name that is no widget size is
   `expected_widget_size`, a step that is no fixed px within the length bound is `expected_dimension`, and a window size
   in a ladder, a widget size in `default-size`, or an unknown component or property is `unknown_key`. Read the parsed

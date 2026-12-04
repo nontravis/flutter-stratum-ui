@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.3.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.4.0
 name: stratum-default
 
 assets:
@@ -1145,11 +1145,13 @@ animation:
     default: fast            # the level animation.defaultStyle takes
     micro: 30                # milliseconds
     veryFast: 75
-    fast: 125
+    fast: 100
     normal: 200
     slow: 300
     verySlow: 400
-  reverseDuration: 64%       # reverse = forward x 64%: fast 125 ms gives 80 ms
+    macro: 600               # the longest level, for long motion no tap starts, such as an onboarding scene
+    transition: verySlow     # the level a page transition takes by default
+  reverseDuration: 64%       # reverse = each level's forward duration x 64%
   transition:                # a page transition type for each window size
     watch: platform          # platform: Flutter's own page motion for the platform
     mobile: platform

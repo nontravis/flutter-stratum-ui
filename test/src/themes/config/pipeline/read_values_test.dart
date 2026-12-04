@@ -1061,12 +1061,14 @@ typography:
       expect(config.animation.durations, {
         'micro': const Duration(milliseconds: 30),
         'veryFast': const Duration(milliseconds: 75),
-        'fast': const Duration(milliseconds: 125),
+        'fast': const Duration(milliseconds: 100),
         'normal': const Duration(milliseconds: 200),
         'slow': const Duration(milliseconds: 300),
         'verySlow': const Duration(milliseconds: 400),
+        'macro': const Duration(milliseconds: 600),
       });
       expect(config.animation.defaultLevel, 'fast');
+      expect(config.animation.transitionLevel, 'verySlow');
       expect(config.animation.reverseRatio, 0.64);
       expect(config.animation.curves, {
         'standard': const StratumNamedCurve('easeInOutSine'),
@@ -1115,6 +1117,16 @@ typography:
 
       expect(problems(errors), isEmpty);
       expect(config.animation.defaultLevel, 'micro');
+    });
+
+    test('a layer that names another level moves the transition level', () {
+      final (config, errors) = _read([
+        layerV24('animation:\n  duration:\n    transition: macro'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.animation.transitionLevel, 'macro');
+      expect(config.animation.durations, hasLength(7));
     });
 
     test('a layer may set its own micro value', () {
@@ -1254,7 +1266,7 @@ typography:
         'a default that names no level',
         'animation:\n  duration:\n    default: medium',
         'layer1 animation.duration.default: expected one of micro, '
-            'veryFast, fast, normal, slow, verySlow, got "medium" '
+            'veryFast, fast, normal, slow, verySlow, macro, got "medium" '
             '[expected_duration]',
       ),
       (
@@ -1304,6 +1316,27 @@ typography:
     for (final (name, body, expected) in cases) {
       test('reports $name', () {
         expect(_problems(body), [expected]);
+      });
+    }
+
+    for (final (value, shown) in [
+      ('7', '7'),
+      ('quick', '"quick"'),
+      ('default', '"default"'),
+      ('', 'null'),
+    ]) {
+      test('animation.duration.transition that names no level records '
+          'expected_duration at its path: $value', () {
+        const levels = 'micro, veryFast, fast, normal, slow, verySlow, macro';
+        final expected =
+            'layer1 animation.duration.transition: expected one of $levels, '
+            'got $shown [expected_duration]';
+
+        final (_, errors) = _read([
+          layerV24('animation:\n  duration:\n    transition: $value'),
+        ]);
+
+        expect(problems(errors), [expected]);
       });
     }
 

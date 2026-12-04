@@ -4,8 +4,20 @@ import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 
 part 'generated/animation.freezed.dart';
 
-/// The six duration levels of `animation.duration`.
-enum StratumMotionLevel { micro, veryFast, fast, normal, slow, verySlow }
+/// The seven duration levels of `animation.duration`.
+enum StratumMotionLevel {
+  micro,
+  veryFast,
+  fast,
+  normal,
+  slow,
+
+  /// Sets the package default level for a page transition's push and pop.
+  verySlow,
+
+  /// Times the longest motion no tap starts, such as an onboarding scene.
+  macro,
+}
 
 /// One animation style per [StratumMotionLevel].
 @valueModel
@@ -16,6 +28,7 @@ class const StratumMotionLevels({
   required final AnimationStyle normal,
   required final AnimationStyle slow,
   required final AnimationStyle verySlow,
+  required final AnimationStyle macro,
 }) with _$StratumMotionLevels {
   AnimationStyle operator [](StratumMotionLevel level) => switch (level) {
     StratumMotionLevel.micro => micro,
@@ -24,6 +37,7 @@ class const StratumMotionLevels({
     StratumMotionLevel.normal => normal,
     StratumMotionLevel.slow => slow,
     StratumMotionLevel.verySlow => verySlow,
+    StratumMotionLevel.macro => macro,
   };
 }
 
@@ -38,12 +52,18 @@ class const StratumAnimation({
   required super.normal,
   required super.slow,
   required super.verySlow,
+  required super.macro,
 
   /// For things that appear and leave, such as dialogs and popups.
   required final StratumMotionLevels appear,
 
   /// The level `duration.default` names.
   required final StratumMotionLevel defaultLevel,
+
+  /// The level `duration.transition` names: the push and pop of a page
+  /// transition that gets no duration from its caller. `verySlow` in the
+  /// package default.
+  final StratumMotionLevel transitionLevel = StratumMotionLevel.verySlow,
 
   /// The page transition type the theme names for each window size,
   /// `animation.transition`: `platform` for every
@@ -61,7 +81,7 @@ class const StratumAnimation({
   /// curve. [appear]: the same durations, forward on `enter`, reverse on
   /// `exit`. Throws an [ArgumentError] when [config] lacks a level, a
   /// curve role, or a window size's transition, or names an unknown default
-  /// level, transition type, or content transition.
+  /// or transition level, transition type, or content transition.
   factory fromConfig(StratumAnimationConfig config) {
     Curve curve(String role) =>
         (config.curves[role] ??
@@ -120,6 +140,7 @@ class const StratumAnimation({
           normal: style(StratumMotionLevel.normal, forward, back),
           slow: style(StratumMotionLevel.slow, forward, back),
           verySlow: style(StratumMotionLevel.verySlow, forward, back),
+          macro: style(StratumMotionLevel.macro, forward, back),
         );
     final main = levels(standard, standard);
     return StratumAnimation(
@@ -129,12 +150,20 @@ class const StratumAnimation({
       normal: main.normal,
       slow: main.slow,
       verySlow: main.verySlow,
+      macro: main.macro,
       appear: levels(enter, exit),
       defaultLevel:
           StratumMotionLevel.values.asNameMap()[config.defaultLevel] ??
           (throw ArgumentError.value(
             config.defaultLevel,
             'defaultLevel',
+            'not a motion level',
+          )),
+      transitionLevel:
+          StratumMotionLevel.values.asNameMap()[config.transitionLevel] ??
+          (throw ArgumentError.value(
+            config.transitionLevel,
+            'transitionLevel',
             'not a motion level',
           )),
       transition: StratumThemeTransitions(
@@ -170,8 +199,8 @@ class const StratumAnimation({
       reverseCurve: Curves.easeInOutSine,
     ),
     fast: AnimationStyle(
-      duration: Duration(milliseconds: 125),
-      reverseDuration: Duration(milliseconds: 80),
+      duration: Duration(milliseconds: 100),
+      reverseDuration: Duration(milliseconds: 64),
       curve: Curves.easeInOutSine,
       reverseCurve: Curves.easeInOutSine,
     ),
@@ -193,6 +222,12 @@ class const StratumAnimation({
       curve: Curves.easeInOutSine,
       reverseCurve: Curves.easeInOutSine,
     ),
+    macro: AnimationStyle(
+      duration: Duration(milliseconds: 600),
+      reverseDuration: Duration(milliseconds: 384),
+      curve: Curves.easeInOutSine,
+      reverseCurve: Curves.easeInOutSine,
+    ),
     appear: StratumMotionLevels(
       micro: AnimationStyle(
         duration: Duration(milliseconds: 30),
@@ -207,8 +242,8 @@ class const StratumAnimation({
         reverseCurve: Curves.easeIn,
       ),
       fast: AnimationStyle(
-        duration: Duration(milliseconds: 125),
-        reverseDuration: Duration(milliseconds: 80),
+        duration: Duration(milliseconds: 100),
+        reverseDuration: Duration(milliseconds: 64),
         curve: Curves.easeOut,
         reverseCurve: Curves.easeIn,
       ),
@@ -230,8 +265,15 @@ class const StratumAnimation({
         curve: Curves.easeOut,
         reverseCurve: Curves.easeIn,
       ),
+      macro: AnimationStyle(
+        duration: Duration(milliseconds: 600),
+        reverseDuration: Duration(milliseconds: 384),
+        curve: Curves.easeOut,
+        reverseCurve: Curves.easeIn,
+      ),
     ),
     defaultLevel: StratumMotionLevel.fast,
+    transitionLevel: StratumMotionLevel.verySlow,
     transition: StratumThemeTransitions.platform,
     presence: ShowTransition.sizeAndFade,
     swap: SwapTransition.crossFade,
@@ -245,4 +287,7 @@ class const StratumAnimation({
 
   /// The `default` level: `fast` in the package default.
   AnimationStyle get defaultStyle => this[defaultLevel];
+
+  /// The `transition` level: `verySlow` in the package default.
+  AnimationStyle get transitionStyle => this[transitionLevel];
 }

@@ -586,7 +586,7 @@ void main() {
       final standard = tester.widget<TweenAnimationBuilder<Color?>>(
         find.byType(TweenAnimationBuilder<Color?>),
       );
-      expect(standard.duration, const Duration(milliseconds: 125));
+      expect(standard.duration, const Duration(milliseconds: 100));
       expect(standard.curve, Curves.easeInOutSine);
 
       await tester.pumpWidget(
@@ -678,6 +678,7 @@ void main() {
           normal: StratumAnimation.packageDefault.normal,
           slow: StratumAnimation.packageDefault.slow,
           verySlow: StratumAnimation.packageDefault.verySlow,
+          macro: StratumAnimation.packageDefault.macro,
           appear: StratumAnimation.packageDefault.appear,
           defaultLevel: StratumMotionLevel.fast,
         ),

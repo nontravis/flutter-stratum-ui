@@ -16,25 +16,28 @@ StratumThemeConfig _defaultConfig() => StratumThemeConfig.parse(
   ),
 );
 
-/// The package default's six forward durations.
+/// The package default's seven forward durations.
 const _durations = {
   'micro': Duration(milliseconds: 30),
   'veryFast': Duration(milliseconds: 75),
-  'fast': Duration(milliseconds: 125),
+  'fast': Duration(milliseconds: 100),
   'normal': Duration(milliseconds: 200),
   'slow': Duration(milliseconds: 300),
   'verySlow': Duration(milliseconds: 400),
+  'macro': Duration(milliseconds: 600),
 };
 
 /// An animation config with the package default's values, [defaultLevel],
 /// and [standard] as the standard curve.
 StratumAnimationConfig _config({
   String defaultLevel = 'fast',
+  String transitionLevel = 'verySlow',
   StratumCurve standard = const StratumNamedCurve('easeInOutSine'),
   Map<String, Duration>? durations,
 }) => StratumAnimationConfig(
   durations: durations ?? _durations,
   defaultLevel: defaultLevel,
+  transitionLevel: transitionLevel,
   reverseRatio: 0.64,
   curves: {
     'standard': standard,
@@ -45,7 +48,7 @@ StratumAnimationConfig _config({
 
 void main() {
   group('StratumAnimation.fromConfig', () {
-    test('gives the six levels, each reversing at 64% on '
+    test('gives the seven levels, each reversing at 64% on '
         'standard', () {
       final animation = StratumAnimation.fromConfig(_config());
 
@@ -67,8 +70,8 @@ void main() {
             const Duration(milliseconds: 48),
           ),
           StratumMotionLevel.fast: (
-            const Duration(milliseconds: 125),
-            const Duration(milliseconds: 80),
+            const Duration(milliseconds: 100),
+            const Duration(milliseconds: 64),
           ),
           StratumMotionLevel.normal: (
             const Duration(milliseconds: 200),
@@ -81,6 +84,10 @@ void main() {
           StratumMotionLevel.verySlow: (
             const Duration(milliseconds: 400),
             const Duration(milliseconds: 256),
+          ),
+          StratumMotionLevel.macro: (
+            const Duration(milliseconds: 600),
+            const Duration(milliseconds: 384),
           ),
         },
       );
@@ -110,6 +117,23 @@ void main() {
       expect(normal.defaultStyle, normal.normal);
     });
 
+    test('fromConfig maps the transition level and transitionStyle reads '
+        'it', () {
+      final byDefault = StratumAnimation.fromConfig(_config());
+      final macro = StratumAnimation.fromConfig(
+        _config(transitionLevel: 'macro'),
+      );
+
+      expect(byDefault.transitionLevel, StratumMotionLevel.verySlow);
+      expect(byDefault.transitionStyle, byDefault.verySlow);
+      expect(macro.transitionLevel, StratumMotionLevel.macro);
+      expect(macro.transitionStyle, macro.macro);
+      expect(
+        () => StratumAnimation.fromConfig(_config(transitionLevel: 'quick')),
+        throwsArgumentError,
+      );
+    });
+
     test('defaultStyle follows a micro default', () {
       final micro = StratumAnimation.fromConfig(_config(defaultLevel: 'micro'));
 
@@ -128,6 +152,7 @@ void main() {
         normal: base.normal,
         slow: base.slow,
         verySlow: base.verySlow,
+        macro: base.macro,
         appear: base.appear,
         defaultLevel: base.defaultLevel,
         transition: base.transition,
@@ -308,29 +333,67 @@ void main() {
       expect(
         [
           for (final key in duration.keys)
-            if (key != 'default') '$key',
+            if (key != 'default' && key != 'transition') '$key',
         ],
         [for (final level in StratumMotionLevel.values) level.name],
       );
     });
 
-    test('a change that animates forward runs 125 ms on '
-        'easeInOutSine', () {
+    test('packageDefault names the verySlow level for page transitions', () {
+      expect(
+        StratumAnimation.packageDefault.transitionLevel,
+        StratumMotionLevel.verySlow,
+      );
+      expect(_defaultConfig().animation.transitionLevel, 'verySlow');
+    });
+
+    test('a change that animates forward runs on the default level, fast, '
+        'on the sine curve', () {
       const fast = StratumAnimation.packageDefault;
 
-      expect(fast.defaultStyle.duration, const Duration(milliseconds: 125));
+      expect(fast.defaultLevel, StratumMotionLevel.fast);
+      expect(fast.defaultStyle.duration, const Duration(milliseconds: 100));
       expect(fast.defaultStyle.curve, Curves.easeInOutSine);
     });
 
-    test('a change that animates back runs 80 ms on '
-        'easeInOutSine', () {
+    test('carries the seven levels shortest first, macro the longest', () {
+      const motion = StratumAnimation.packageDefault;
+
+      expect(
+        [for (final level in StratumMotionLevel.values) motion[level].duration],
+        const [
+          Duration(milliseconds: 30),
+          Duration(milliseconds: 75),
+          Duration(milliseconds: 100),
+          Duration(milliseconds: 200),
+          Duration(milliseconds: 300),
+          Duration(milliseconds: 400),
+          Duration(milliseconds: 600),
+        ],
+      );
+      expect(StratumMotionLevel.values.last, StratumMotionLevel.macro);
+      expect(motion.appear.macro.duration, const Duration(milliseconds: 600));
+    });
+
+    test('a change that animates back runs the default level reverse on '
+        'the sine curve', () {
       const fast = StratumAnimation.packageDefault;
 
       expect(
         fast.defaultStyle.reverseDuration,
-        const Duration(milliseconds: 80),
+        const Duration(milliseconds: 64),
       );
       expect(fast.defaultStyle.reverseCurve, Curves.easeInOutSine);
+    });
+
+    test('macro reverses at 64% in the main and appear levels', () {
+      const motion = StratumAnimation.packageDefault;
+
+      expect(motion.macro.reverseDuration, const Duration(milliseconds: 384));
+      expect(
+        motion.appear.macro.reverseDuration,
+        const Duration(milliseconds: 384),
+      );
     });
 
     test('carries micro at 30 and 19.2 ms and veryFast at 75 '
@@ -531,6 +594,7 @@ void main() {
       normal: style(ms),
       slow: style(ms),
       verySlow: style(ms),
+      macro: style(ms),
     );
     StratumAnimation animation(int ms) => StratumAnimation(
       micro: style(ms),
@@ -539,11 +603,12 @@ void main() {
       normal: style(ms),
       slow: style(ms),
       verySlow: style(ms),
+      macro: style(ms),
       appear: levels(ms),
       defaultLevel: StratumMotionLevel.fast,
     );
 
-    test('== and hashCode cover the six levels StratumAnimation '
+    test('== and hashCode cover the seven levels StratumAnimation '
         'inherits', () {
       final base = animation(100);
 
@@ -555,6 +620,7 @@ void main() {
       expect(base.copyWith(normal: style(1)), isNot(base));
       expect(base.copyWith(slow: style(1)), isNot(base));
       expect(base.copyWith(verySlow: style(1)), isNot(base));
+      expect(base.copyWith(macro: style(1)), isNot(base));
     });
 
     test('copyWith replaces one level and keeps every other field', () {

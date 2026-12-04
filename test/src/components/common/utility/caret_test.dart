@@ -87,7 +87,7 @@ Widget _defaultThemeHost(Widget caret, {ThemeMode mode = ThemeMode.light}) =>
 const _custom = Color(0xFF123456);
 
 /// A caret pointing [direction] under [textDirection] on [theme], else on
-/// [fakeTheme], whose fast level is the package default 125 ms on
+/// [fakeTheme], whose fast level is the package default 100 ms on
 /// easeInOutSine.
 Widget _turning(
   StratumCaretDirection direction, {
@@ -113,6 +113,7 @@ StratumThemeData _fastLevel(AnimationStyle fast) {
       normal: motion.normal,
       slow: motion.slow,
       verySlow: motion.verySlow,
+      macro: motion.macro,
       appear: motion.appear,
       defaultLevel: motion.defaultLevel,
       transition: motion.transition,
@@ -905,23 +906,23 @@ void main() {
 
   group('StratumCaret turn', () {
     testWidgets('the first half turn, down to up, '
-        'turns clockwise over the 125 ms fast level', (tester) async {
+        'turns clockwise over the 100 ms fast level', (tester) async {
       await tester.pumpWidget(_turning(StratumCaretDirection.down));
       await tester.pumpWidget(_turning(StratumCaretDirection.up));
       expect(_angle(tester), 0);
 
-      await tester.pump(const Duration(milliseconds: 62));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(_angle(tester), allOf(greaterThan(0), lessThan(math.pi)));
 
-      await tester.pump(const Duration(milliseconds: 62));
+      await tester.pump(const Duration(milliseconds: 49));
       expect(_angle(tester), lessThan(math.pi));
 
-      // Exactly the 125 ms fast level: t == 1.0 evaluates to the end
+      // Exactly the 100 ms fast level: t == 1.0 evaluates to the end
       // value exactly.
       await tester.pump(const Duration(milliseconds: 1));
       expect(_angle(tester), math.pi);
 
-      // 1 ms past the 125 ms fast level: AnimationController's isDone is
+      // 1 ms past the 100 ms fast level: AnimationController's isDone is
       // strictly past its duration, so the ticker unregisters one tick
       // after the value already read its end.
       await tester.pump(const Duration(milliseconds: 1));
@@ -936,7 +937,7 @@ void main() {
       expect(_angle(tester), math.pi);
 
       await tester.pumpWidget(_turning(StratumCaretDirection.down));
-      await tester.pump(const Duration(milliseconds: 62));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(_angle(tester), allOf(greaterThan(0), lessThan(math.pi)));
       await tester.pumpAndSettle();
       expect(_angle(tester), 0);

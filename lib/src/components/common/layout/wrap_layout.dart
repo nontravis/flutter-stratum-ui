@@ -122,7 +122,7 @@ class WrapLayout extends BoxLayout {
   ///
   /// Expand or collapse by changing [maxRuns] or [maxChildren]: the size
   /// moves from the old to the new size over the theme's default level
-  /// (`fast`, 125 ms in the package default) on the theme's `standard`
+  /// (`fast` in the package default) on the theme's `standard`
   /// curve, with the content clipped to it, and changes at once under
   /// reduced motion. Children an expand shows appear at once; a change of
   /// constraints, children, or [gap] lays out at once.

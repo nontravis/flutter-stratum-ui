@@ -165,8 +165,8 @@ class StratumSplashScreen<T> extends StatefulWidget {
   /// type, as every page route does.
   final ScreenTransitionType exitTransition;
 
-  /// The exit's duration; null takes the push duration a page route of
-  /// [exitTransition] takes, the theme's `slow` level.
+  /// The exit's duration; null takes zero for `none`, else the theme's
+  /// `slow` level, whatever level the theme names for page transitions.
   final Duration? exitDuration;
 
   /// The exit's curve; null takes the theme's `standard` curve.

@@ -3,7 +3,8 @@
 ## Values
 
 Values: every Stratum value model compares by value, field by field, and derives a variant with `copyWith`:
-`StratumThemeData`, `StratumThemeSet`, `StratumAppPalette`, `StratumMotionLevels`, `StratumAnimation`,
+`StratumThemeData`, `StratumThemeSet`, `StratumAppPalette`, `StratumMotionLevels` (seven levels, `micro` to `macro`, the
+longest), `StratumAnimation`,
 `StratumRemoteTheme`, `StratumFontData`, `StratumThemeTransitions`, `StratumTextStyle`, `WidgetStyle`, `Interaction`,
 `InteractionState`, `Scroll`, `ImplicitScrolling`, `FocusGroup`, `StratumFocusTokens`, `StratumFocusBorderStyle`, `StratumInkWellStyle`,
 `ScrollFocusStyle`, `StratumCaretStyle`, the page, split, modal, and toast values, and the web view values. A
@@ -67,9 +68,10 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
   transition, such as `showCupertinoSheet`: `PageTransition` is translucent by default, so pass `opaque: true`
   for the page below to slide, fade, or parallax; a translucent page leaves it as it was.
 - **Timing** — `none` always shows at once, zero push and pop durations in every route, whatever the theme names,
-  unless a `PageTransition` caller passes its own; every other type but `platform` and `cupertino` runs over the theme's
-  `slow` level (300 ms push, 192 ms pop in the package default) on its `standard` curve, unless the caller passes its
-  own; `platform` and `cupertino` keep the Flutter motion's durations and, when they show it, its curve.
+  unless a `PageTransition` caller passes its own; every other type but `platform` and `cupertino` pushes over the level
+  the theme's `animation.duration.transition` names and pops over its reverse, on its `standard` curve, unless the
+  caller passes its own; `platform` and `cupertino` keep the Flutter motion's durations and, when they show it, its
+  curve.
 - **Reduced motion** — when `MediaQuery` or the platform asks for reduced motion, every slide, scale, rotation, and
   size change drops: a type with a fade, `fadeThrough`, the shared-axis types, and `platform` on Android, Windows,
   and Linux included, still fades over its full duration on the caller's curve, else the theme's `standard` curve, and

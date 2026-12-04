@@ -99,6 +99,18 @@ void main() {
       expect(_at(merged.tree, 'space.gutter'), {'mobile': 12});
     });
 
+    test('a layer that omits macro and the transition level reads them from '
+        'the package default with no error', () {
+      final (merged, errors) = _merge([
+        layer('animation:\n  duration:\n    fast: 90'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'animation.duration.fast'), 90);
+      expect(_at(merged.tree, 'animation.duration.macro'), 600);
+      expect(_at(merged.tree, 'animation.duration.transition'), 'verySlow');
+    });
+
     test(r'$schema does not merge', () {
       final (merged, _) = _merge([layer('name: x')]);
 

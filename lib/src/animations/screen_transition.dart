@@ -9,11 +9,19 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The `slow` level of the theme above [context], else the package
 /// default's.
-AnimationStyle slowOf(BuildContext? context) {
+AnimationStyle slowOf(BuildContext? context) => _motionOf(context).slow;
+
+/// The level the theme above [context] names for page transitions, else
+/// the package default's.
+AnimationStyle transitionStyleOf(BuildContext? context) =>
+    _motionOf(context).transitionStyle;
+
+/// The motion of the theme above [context], else the package default's.
+StratumAnimation _motionOf(BuildContext? context) {
   final theme = context == null
       ? null
       : StratumThemeApplication.maybeOf(context);
-  return (theme?.animation ?? StratumAnimation.packageDefault).slow;
+  return theme?.animation ?? StratumAnimation.packageDefault;
 }
 
 /// The platform of the Material theme above [context], else
@@ -60,29 +68,29 @@ PageTransitionsBuilder? flutterTransitionsBuilder(
 };
 
 /// The push duration of [type] on [platform]: zero for `none`, else the
-/// Flutter builder's for `platform` and `cupertino`, else [slow]'s.
+/// Flutter builder's for `platform` and `cupertino`, else [level]'s.
 Duration transitionDurationOf(
   ScreenTransitionType type,
   TargetPlatform platform,
-  AnimationStyle slow,
+  AnimationStyle level,
 ) => switch (type) {
   ScreenTransitionType.none => Duration.zero,
   _ =>
     flutterTransitionsBuilder(type, platform)?.transitionDuration ??
-        durationOf(slow),
+        durationOf(level),
 };
 
 /// The pop duration of [type] on [platform]: zero for `none`, else the
-/// Flutter builder's for `platform` and `cupertino`, else [slow]'s reverse.
+/// Flutter builder's for `platform` and `cupertino`, else [level]'s reverse.
 Duration reverseTransitionDurationOf(
   ScreenTransitionType type,
   TargetPlatform platform,
-  AnimationStyle slow,
+  AnimationStyle level,
 ) => switch (type) {
   ScreenTransitionType.none => Duration.zero,
   _ =>
     flutterTransitionsBuilder(type, platform)?.reverseTransitionDuration ??
-        reverseDurationOf(slow),
+        reverseDurationOf(level),
 };
 
 /// [type]'s transition of [route]'s page [child], for every screen route.
@@ -456,7 +464,7 @@ DelegatedTransitionBuilder _outgoingHalf(
     animation: kAlwaysCompleteAnimation,
     secondaryAnimation: secondaryAnimation,
     child: child,
-    standard: curveOf(slowOf(context)),
+    standard: curveOf(transitionStyleOf(context)),
     curve: curve,
     joinOnSecondary: true,
   );

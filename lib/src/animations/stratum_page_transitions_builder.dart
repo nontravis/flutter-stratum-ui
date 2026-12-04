@@ -12,8 +12,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumPageTransitionsBuilder extends PageTransitionsBuilder {
   const new({required this.motion, required this.platform});
 
-  /// The theme's motion: its `transition` types, its `slow` level, and its
-  /// `standard` curve.
+  /// The theme's motion: its `transition` types, its transition level, and
+  /// its `standard` curve.
   final StratumAnimation motion;
 
   /// The platform `toThemeData` installs this builder for, whose Flutter
@@ -29,11 +29,14 @@ class StratumPageTransitionsBuilder extends PageTransitionsBuilder {
 
   @override
   Duration get transitionDuration =>
-      transitionDurationOf(_durationType, platform, motion.slow);
+      transitionDurationOf(_durationType, platform, motion.transitionStyle);
 
   @override
-  Duration get reverseTransitionDuration =>
-      reverseTransitionDurationOf(_durationType, platform, motion.slow);
+  Duration get reverseTransitionDuration => reverseTransitionDurationOf(
+    _durationType,
+    platform,
+    motion.transitionStyle,
+  );
 
   /// The theme's type for the window size of the scope above [context],
   /// else of the window's size, which never throws. Shared by
@@ -61,7 +64,7 @@ class StratumPageTransitionsBuilder extends PageTransitionsBuilder {
     animation: animation,
     secondaryAnimation: secondaryAnimation,
     child: child,
-    standard: curveOf(motion.slow),
+    standard: curveOf(motion.transitionStyle),
     alignment: Alignment.center,
     joinOnSecondary: true,
   );

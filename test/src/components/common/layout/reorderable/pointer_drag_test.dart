@@ -97,7 +97,7 @@ void main() {
         expect(lifted.style!.backgroundColor, red);
         expect(
           lifted.style!.animationStyle?.duration,
-          const Duration(milliseconds: 125),
+          const Duration(milliseconds: 100),
         );
         await tester.pump(const Duration(milliseconds: 50));
         final fill = tester.widget<DecoratedBox>(
@@ -235,7 +235,7 @@ void main() {
         lifted.style!.animationStyle?.duration,
         const Duration(milliseconds: 300),
       );
-      // Past the fast level's 125 ms default, the 300 ms lift is still
+      // Past the fast level's 100 ms default, the 300 ms lift is still
       // under way.
       await tester.pump(const Duration(milliseconds: 150));
       final fill = tester.widget<DecoratedBox>(

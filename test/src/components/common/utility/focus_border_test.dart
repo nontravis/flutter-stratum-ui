@@ -1213,7 +1213,7 @@ void main() {
       );
       await tester.pumpWidget(host(FullWidgetState.normal));
       await tester.pumpWidget(host(FullWidgetState.focused));
-      // The theme's fast level, 125 ms, would have settled by now.
+      // The theme's fast level would have settled by now.
       await tester.pump(const Duration(milliseconds: 200));
       expect(_painted(tester).color.a, inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
