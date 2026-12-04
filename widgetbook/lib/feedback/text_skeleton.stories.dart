@@ -8,6 +8,7 @@ import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
@@ -75,12 +76,14 @@ final componentMeta = ComponentMeta(
 TextSkeletonKnobsArgs _knobs() => TextSkeletonKnobsArgs(
   lines: textSkeletonLinesKnob(),
   seed: textSkeletonSeedKnob(),
+  metrics: presetKnob('metrics', textSkeletonMetricsPresets),
   shimmerDuration: shimmerDurationKnob(),
   shimmerBand: shimmerBandKnob(),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-TextSkeletonKnobsArgs _fixedKnobs() => TextSkeletonKnobsArgs.fixed();
+TextSkeletonKnobsArgs _fixedKnobs() =>
+    TextSkeletonKnobsArgs.fixed(metrics: textSkeletonMetricsPresets.first);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -170,16 +173,12 @@ final $Playground = _Story(
     align: args.align,
     lines: args.lines,
     seed: args.seed,
+    metrics: args.metrics.build(context),
+    shimmerDuration: Duration(milliseconds: args.shimmerDuration),
+    shimmerBand: args.shimmerBand,
   ),
-  setup: (context, child, args) => PlaygroundFrame(
-    child: skeletonStorySetup(
-      context,
-      child,
-      args,
-      milliseconds: args.shimmerDuration,
-      band: args.shimmerBand,
-    ),
-  ),
+  setup: (context, child, args) =>
+      PlaygroundFrame(child: Story.defaultSetup(context, child, args)),
 );
 
 final $Variants = _Story(

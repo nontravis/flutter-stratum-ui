@@ -21,22 +21,31 @@ class AvatarMarks extends StatelessWidget {
     required this.isCircle,
     required this.step,
     required this.side,
+    required this.metrics,
+    required this.style,
     required this.child,
     this.statusRingColor,
     this.statusDotColor,
     this.badgeCount,
+    this.counterMetrics,
   });
 
   /// Whether the box is round; else the ring and the marks follow the squared
   /// corners.
   final bool isCircle;
 
-  /// The size step whose ladders give each mark's numbers.
+  /// The size step whose theme radius token rounds a squared box's ring.
   final WidgetSize step;
 
   /// The side of the box; a circle's marks move in by the share of what it
-  /// adds to the step's own side, so they rest on the circle.
+  /// adds to the side of [metrics], so they rest on the circle.
   final double side;
+
+  /// The lengths of the ring, the dot, and the count's cut-out and insets.
+  final StratumAvatarMetrics metrics;
+
+  /// The look whose theme radius token rounds a squared box's ring.
+  final StratumAvatarStyle style;
 
   /// The avatar box the marks surround.
   final Widget child;
@@ -47,13 +56,16 @@ class AvatarMarks extends StatelessWidget {
   /// Shows a badge only above zero.
   final int? badgeCount;
 
+  /// The lengths of the corner counter drawn from `large` up; null draws the
+  /// counter's own step.
+  final StratumCounterMetrics? counterMetrics;
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final ring = statusRingColor;
     final dot = statusDotColor;
     final count = badgeCount ?? 0;
-    final ladder = theme.component.avatar;
     // A stack even with no mark, so a mark coming or going keeps the box's
     // element, and with it the box's focus and its loaded picture.
     return StackLayout(
@@ -66,43 +78,53 @@ class AvatarMarks extends StatelessWidget {
           _corner(
             theme,
             bottom: true,
-            inset: _circleInset(ladder, ladder.circleDotInset(step)),
+            inset: _circleInset(metrics.circleDotInset),
             mark: _dot(theme, dot),
           ),
         if (count > 0)
           _corner(
             theme,
             bottom: false,
-            inset: _circleInset(ladder, ladder.circleBadgeInset(step)),
+            inset: _circleInset(metrics.circleBadgeInset),
             mark: _badge(theme, count),
           ),
       ],
     );
   }
 
-  /// The step's tabulated [inset] on a circle, moved by what [side] adds to the
-  /// step's own side; 0 on a squared box, whose marks sit on the corner.
-  double _circleInset(StratumAvatarLadders ladder, double inset) =>
-      isCircle ? inset + (side - ladder.side(step)) * _circleCornerShare : 0;
+  /// The tabulated [inset] on a circle, moved by what [side] adds to the side
+  /// of [metrics]; 0 on a squared box, whose marks sit on the corner.
+  double _circleInset(double inset) =>
+      isCircle ? inset + (side - metrics.side) * _circleCornerShare : 0;
 
   Widget _ring(StratumTheme theme, StratumBadgeColor color) {
-    final ladder = theme.component.avatar;
     return Positioned.fill(
       child: IgnorePointer(
         child: CustomPaint(
           painter: AvatarRingPainter(
             color: _ringColor(theme.color.border.color, color),
-            width: ladder.ringWidth(step),
-            gap: ladder.ringGap(step),
-            innerRadius: isCircle ? null : ladder.ringRadius(step),
+            width: metrics.ringWidth,
+            gap: metrics.ringGap,
+            innerRadius: isCircle ? null : _ringRadiusOf(theme.radius),
           ),
         ),
       ),
     );
   }
 
+  /// The inner corner radius of a squared ring: the theme's `radius.sm` at the
+  /// tiny step; at small `radius.md`; and from medium up `radius.lg`, except
+  /// that the image and subtle looks keep `radius.md` at medium.
+  double _ringRadiusOf(StratumRadiusTokens radius) => switch (step) {
+    WidgetSize.extraTiny || WidgetSize.tiny => radius.sm,
+    WidgetSize.small => radius.md,
+    WidgetSize.medium =>
+      style == StratumAvatarStyle.filled ? radius.lg : radius.md,
+    WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => radius.lg,
+  };
+
   Widget _dot(StratumTheme theme, ColorEnum color) {
-    final side = theme.component.avatar.statusDot(step);
+    final side = metrics.statusDot;
     return StratumStatusDot.decorative(
       color: color,
       customStyle: WidgetStyle(width: side, height: side),
@@ -117,6 +139,7 @@ class AvatarMarks extends StatelessWidget {
       count: count,
       color: StratumBadgeColor.red,
       size: WidgetSize.small,
+      metrics: counterMetrics,
     ),
     WidgetSize.extraTiny ||
     WidgetSize.tiny ||
@@ -132,7 +155,7 @@ class AvatarMarks extends StatelessWidget {
     required double inset,
     required Widget mark,
   }) {
-    final cutOut = theme.component.avatar.cutOut(step);
+    final cutOut = metrics.cutOut;
     final ringed = IgnorePointer(
       child: ExcludeSemantics(
         child: ContainerLayout(

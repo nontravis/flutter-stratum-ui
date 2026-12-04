@@ -54,6 +54,7 @@ class StratumShortcut extends StratumStatelessWidget {
     this.onPressed,
     this.semanticLabel,
     this.customStyle,
+    this.metrics,
   }) : assert(
          semanticLabel == null || semanticLabel.length > 0,
          'semanticLabel must not be empty; wrap the widget in '
@@ -79,7 +80,12 @@ class StratumShortcut extends StratumStatelessWidget {
   /// margin and owns its pressed shadow, so it still sinks.
   final WidgetStyle? customStyle;
 
-  /// The steps the cap's theme ladders draw.
+  /// The lengths the cap draws in place of its step's; null draws the step's
+  /// own. A custom width or height sets the cap's box, and [customStyle] wins
+  /// over both.
+  final StratumShortcutMetrics? metrics;
+
+  /// The steps the cap draws.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -88,19 +94,23 @@ class StratumShortcut extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ladders = resolveTheme(context).component.shortcut;
     // The instance style bounds the face, so a raised cap's layout bounds
     // are those plus the depth of the step they pick: the largest step whose
     // own depth, added to the bounds, picks that same step.
     StratumBoxSize pick(double depth) => resolveBoxSize(
       context,
-      boxOf: (step) => ladders.side(step) + ladders.depth(step),
+      boxOf: (step) {
+        final own = StratumShortcutMetrics.of(step);
+        return own.side + own.depth;
+      },
       steps: _steps,
       bounds: shortcutLayoutBounds(customStyle, depth),
     );
     StratumBoxSize settle() {
       for (final step in _steps.reversed) {
-        final candidate = pick(ladders.depth(step));
+        final candidate = pick(
+          metrics?.depth ?? StratumShortcutMetrics.of(step).depth,
+        );
         if (candidate.step == step) return candidate;
       }
       return pick(0);
@@ -112,6 +122,7 @@ class StratumShortcut extends StratumStatelessWidget {
     return ShortcutTextScale(
       child: ShortcutCap(
         keyboardKey: keyboardKey,
+        metrics: metrics ?? StratumShortcutMetrics.of(fit.step),
         style: style,
         size: fit.step,
         layoutWidth: fit.width,

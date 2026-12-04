@@ -82,7 +82,8 @@ part of [PageLayoutStyle], dark by default and light with
 [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
 when the theme sets one, else a medium [StratumSpinnerIndeterminate],
 with [loadingLabel], else the built-in loading label, drawn under that
-default content while [showLoadingLabel] holds; focus returns
+default content while [showLoadingLabel] holds; [spinnerMetrics] replaces
+the default spinner's values; focus returns
 to where it sat once [loading] turns false. The layer fades in and out
 over the theme's `fast` level with no other movement.
 
@@ -146,6 +147,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     required Arg<Preset<String>> loadingLabel,
     Arg<bool>? showLoadingLabel,
     Arg<bool>? loadingInverse,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
     required Arg<Preset<PageLayoutController>> controller,
     required Arg<RequiredPreset<PageSide>> leftSide,
     required Arg<RequiredPreset<PageSide>> rightSide,
@@ -234,6 +236,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          loadingInverse,
          BoolArg(false),
        )!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!,
        this.controllerArg = $initArg('controller', controller, null)!,
        this.leftSideArg = $initArg('leftSide', leftSide, null)!,
        this.rightSideArg = $initArg('rightSide', rightSide, null)!,
@@ -290,6 +297,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     required Preset<String> loadingLabel,
     bool showLoadingLabel = true,
     bool loadingInverse = false,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
     required Preset<PageLayoutController> controller,
     required RequiredPreset<PageSide> leftSide,
     required RequiredPreset<PageSide> rightSide,
@@ -340,6 +348,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
        this.loadingInverseArg = $initArg(
          'loadingInverse',
          Arg.fixed(loadingInverse),
+         null,
+       )!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
          null,
        )!,
        this.controllerArg = $initArg(
@@ -426,6 +439,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<bool> loadingInverseArg;
 
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
+
   final Arg<Preset<PageLayoutController>> controllerArg;
 
   final Arg<RequiredPreset<PageSide>> leftSideArg;
@@ -489,6 +504,8 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   bool get loadingInverse => loadingInverseArg.value;
 
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
+
   Preset<PageLayoutController> get controller => controllerArg.value;
 
   RequiredPreset<PageSide> get leftSide => leftSideArg.value;
@@ -536,6 +553,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     loadingLabelArg,
     showLoadingLabelArg,
     loadingInverseArg,
+    spinnerMetricsArg,
     controllerArg,
     leftSideArg,
     rightSideArg,

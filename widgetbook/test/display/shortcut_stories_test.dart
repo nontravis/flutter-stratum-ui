@@ -79,4 +79,20 @@ void main() {
 
     expect(find.text('onPressed called'), findsOneWidget);
   });
+
+  testWidgets('the Playground passes its metrics knob to the cap', (
+    tester,
+  ) async {
+    await openStory<StratumShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Larger glyph'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumShortcut>(find.byType(StratumShortcut)).metrics,
+      StratumShortcutMetrics.of(WidgetSize.medium).copyWith(glyph: 20),
+    );
+  });
 }

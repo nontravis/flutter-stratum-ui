@@ -29,17 +29,17 @@ import 'package:path/path.dart' as p;
 ///     (order rule);
 /// (b) a `switch` expression or statement over a `WindowSize` value with a
 ///     `default` or `_` case (order rule);
-/// (c) a size-to-number table over `WindowSize` or `WidgetSize` (size table
-///     rule): a `switch` expression over one, or a conditional expression whose
-///     condition tests one by `==` or `!=`, whose static type is `num`,
-///     `int`, or `double`; a `switch` statement over one, or an if chain
-///     whose conditions test one by `==` or `!=`, with a branch that returns
-///     or assigns a number; a map literal keyed by one with number values.
-///     An if chain is one hit, at its head.
+/// (c) a size-to-number table over `WindowSize` (size table rule): a `switch`
+///     expression over one, or a conditional expression whose condition tests
+///     one by `==` or `!=`, whose static type is `num`, `int`, or `double`; a
+///     `switch` statement over one, or an if chain whose conditions test one
+///     by `==` or `!=`, with a branch that returns or assigns a number; a map
+///     literal keyed by one with number values. An if chain is one hit, at
+///     its head.
 ///
-/// `WidgetSize` order comparisons stay allowed; `WindowSize`'s operators stay
-/// public for app code, so the rule reads the resolved operator's declaring
-/// element instead of the source text.
+/// A `WidgetSize` number table stays allowed, as do its order comparisons;
+/// `WindowSize`'s operators stay public for app code, so the rule reads the
+/// resolved operator's declaring element instead of the source text.
 ///
 /// One [AnalysisContextCollection] serves every call in the process, so the
 /// warm context is paid for once; overlays swap between calls without a
@@ -337,7 +337,7 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
           _Hit(node.offset, 'catch-all switch ${node.toSource()} (order rule)'),
         );
       }
-      if (_isNumeric(node.staticType)) {
+      if (isWindow && _isNumeric(node.staticType)) {
         hits.add(
           _Hit(
             node.offset,
@@ -369,7 +369,7 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
         }
       }
     }
-    if (_isSize(subject) && node.members.any(_yieldsNumber)) {
+    if (_isWindowSize(subject) && node.members.any(_yieldsNumber)) {
       hits.add(
         _Hit(
           node.offset,
@@ -424,7 +424,7 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
     if (node.isMap &&
         type is InterfaceType &&
         type.isDartCoreMap &&
-        _isSize(type.typeArguments.first) &&
+        _isWindowSize(type.typeArguments.first) &&
         _isNumeric(type.typeArguments.last)) {
       hits.add(
         _Hit(
@@ -436,8 +436,8 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
     super.visitSetOrMapLiteral(node);
   }
 
-  /// Whether [condition] tests a `WindowSize` or `WidgetSize` by `==` or
-  /// `!=`, alone or inside an `&&` or `||`.
+  /// Whether [condition] tests a `WindowSize` by `==` or `!=`, alone or
+  /// inside an `&&` or `||`.
   bool _testsSize(Expression condition) {
     final test = condition.unParenthesized;
     if (test is! BinaryExpression) return false;
@@ -447,8 +447,8 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
       return _testsSize(test.leftOperand) || _testsSize(test.rightOperand);
     }
     return (operator == TokenType.EQ_EQ || operator == TokenType.BANG_EQ) &&
-        (_isSize(test.leftOperand.staticType) ||
-            _isSize(test.rightOperand.staticType));
+        (_isWindowSize(test.leftOperand.staticType) ||
+            _isWindowSize(test.rightOperand.staticType));
   }
 
   /// Whether [operand] reads `.index` off a `WindowSize` value.
@@ -476,8 +476,7 @@ class _PolicyVisitor extends RecursiveAstVisitor<void> {
     return finder.found;
   }
 
-  bool _isSize(DartType? type) =>
-      _is(type, windowSize) || _is(type, widgetSize);
+  bool _isWindowSize(DartType? type) => _is(type, windowSize);
 
   /// A `_` wildcard, or a constant `_` identifier used as a pattern.
   bool _isCatchAllPattern(DartPattern pattern) {

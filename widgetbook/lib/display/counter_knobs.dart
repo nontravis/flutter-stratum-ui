@@ -15,6 +15,7 @@ class CounterKnobs {
     required this.customHeight,
     required this.customWidth,
     required this.semanticsLabel,
+    required this.metrics,
     required this.customStyle,
   });
 
@@ -26,6 +27,7 @@ class CounterKnobs {
   final Preset<double> customHeight;
   final Preset<double> customWidth;
   final Preset<String> semanticsLabel;
+  final Preset<StratumCounterMetrics> metrics;
   final Preset<StratumChipStyle> customStyle;
 }
 
@@ -44,3 +46,15 @@ final counterCustomHeightPresets = customSizePresets(const [
 ///
 /// One is narrower than the default content, the rest wider.
 final counterCustomWidthPresets = customSizePresets(const [12.0, 32.0, 48.0]);
+
+/// `None`, which leaves a counter on the Figma step of its size, then the
+/// small step's height, and the large step with a taller box.
+final counterMetricsPresets = <Preset<StratumCounterMetrics>>[
+  const Preset.none(),
+  Preset('Small step', (context) => StratumCounterMetrics.of(WidgetSize.small)),
+  Preset(
+    'Tall box',
+    (context) =>
+        StratumCounterMetrics.of(WidgetSize.large).copyWith(height: 32),
+  ),
+];

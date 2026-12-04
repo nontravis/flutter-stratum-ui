@@ -103,4 +103,24 @@ void main() {
       lessThan(stageWidth),
     );
   });
+
+  testWidgets('the Playground passes its largeShortcutMetrics knob to the '
+      'group', (tester) async {
+    await openStory<StratumLargeShortcutGroup>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'largeShortcutMetrics': 'Larger character'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester
+          .widget<StratumLargeShortcutGroup>(
+            find.byType(StratumLargeShortcutGroup),
+          )
+          .largeShortcutMetrics,
+      StratumLargeShortcutMetrics.of(WidgetSize.medium)
+          .copyWith(characterSize: 32),
+    );
+  });
 }

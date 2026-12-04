@@ -46,8 +46,7 @@ final _docs = CatalogDocs(
     'Color never carries the meaning alone: nearby text or `semanticsLabel` '
         'says it.',
     'The dot keeps its side at 200% text scale.',
-    'The default theme\'s status-dot ladder has one size, so `size` changes '
-        'nothing there.',
+    'Figma draws the dot at one side, so `size` changes nothing.',
   ],
 );
 
@@ -92,6 +91,7 @@ StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: const [WidgetSize.medium]),
   customSize: presetKnob('customSize', statusDotCustomSizePresets),
   semanticsLabel: requiredPresetKnob('semanticsLabel', _semanticsLabels),
+  metrics: presetKnob('metrics', statusDotMetricsPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -99,6 +99,7 @@ StatusDotKnobsArgs _knobs() => StatusDotKnobsArgs(
 StatusDotKnobsArgs _fixedKnobs() => StatusDotKnobsArgs.fixed(
   customSize: statusDotCustomSizePresets.first,
   semanticsLabel: _semanticsLabels.first,
+  metrics: statusDotMetricsPresets.first,
   customStyle: _styles.first,
 );
 
@@ -137,6 +138,7 @@ final $Playground = _Story(
           color: args.color,
           size: args.size,
           customSize: args.customSize.build(context),
+          metrics: args.metrics.build(context),
           customStyle: args.customStyle.build(context),
         )
       : StratumStatusDot(
@@ -144,6 +146,7 @@ final $Playground = _Story(
           size: args.size,
           customSize: args.customSize.build(context),
           semanticsLabel: args.semanticsLabel.valueOf(context),
+          metrics: args.metrics.build(context),
           customStyle: args.customStyle.build(context),
         ),
 );

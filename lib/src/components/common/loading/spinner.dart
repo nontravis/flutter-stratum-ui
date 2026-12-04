@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/pie_fill_painter.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_inset.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Shows that one piece of work runs beside the element it belongs to: a
@@ -8,13 +9,13 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Activity Indicator, Loader.
 ///
-/// Spins the Figma arc at the theme's spinner side, stroke, and inset for its
-/// widget size, with [label] centered below it when [showLabel] is true, and
-/// stops the arc on a still frame while `context.reducesMotion` is true. A
-/// [StratumSpinnerType.progress] or [StratumSpinnerType.pieFill] spinner with
-/// a [value] fills a ring or a pie to it instead, moving over the theme's
-/// motion and jumping while motion is reduced. Sends a screen reader one
-/// announcement when it shows, the [label] or else the built-in loading
+/// Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
+/// for its widget size, with [label] centered below it when [showLabel] is
+/// true, and stops the arc on a still frame while `context.reducesMotion` is
+/// true. A [StratumSpinnerType.progress] or [StratumSpinnerType.pieFill]
+/// spinner with a [value] fills a ring or a pie to it instead, moving over the
+/// theme's motion and jumping while motion is reduced. Sends a screen reader
+/// one announcement when it shows, the [label] or else the built-in loading
 /// label, and none for a later change of label, size, type, or value.
 ///
 /// A [feedbackState] of positive or negative replaces the arc or fill, at once,
@@ -62,12 +63,14 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// A [customSize] sets the square box of the arc, ring, pie outline, and
 /// outcome disc; stroke, inset, pie segment, glyph, label, and gap take the
-/// largest ladder step whose side fits it.
+/// largest step whose side fits it. [metrics] replaces the lengths of the step
+/// for this spinner; a [customSize] still sets the box and picks the step.
 class StratumSpinner extends StratumStatefulWidget {
   const new({
     super.key,
     super.size,
     this.customSize,
+    this.metrics,
     super.themeMode,
     this.type = StratumSpinnerType.indeterminate,
     this.value,
@@ -102,6 +105,10 @@ class StratumSpinner extends StratumStatefulWidget {
 
   /// The side in logical px of both axes; null draws the step.
   final double? customSize;
+
+  /// The lengths this spinner draws in place of its step's; null draws the
+  /// step.
+  final StratumSpinnerMetrics? metrics;
 
   /// Which look the spinner draws.
   final StratumSpinnerType type;
@@ -142,7 +149,7 @@ class StratumSpinner extends StratumStatefulWidget {
 }
 
 class _StratumSpinnerState extends State<StratumSpinner> {
-  /// The steps the spinner side ladder draws, ascending.
+  /// The steps the spinner's own sizes draw, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.extraTiny,
     WidgetSize.tiny,
@@ -213,14 +220,27 @@ class _StratumSpinnerState extends State<StratumSpinner> {
 
   /// The ring or pie of a determinate spinner, filled to [fraction] over the
   /// theme's motion, at once while motion is reduced; every px comes from
-  /// the theme's spinner ladders, except the side, which a custom box
-  /// replaces.
-  Widget _fill(BuildContext context, double fraction, StratumBoxSize fit) {
+  /// [lengths], except the side, which a custom box replaces.
+  Widget _fill(
+    BuildContext context,
+    double fraction,
+    StratumBoxSize fit,
+    StratumSpinnerMetrics lengths,
+  ) {
     final theme = widget.resolveTheme(context);
-    final ladders = theme.component.spinner;
-    final size = fit.step;
-    final side = fit.height ?? ladders.side(size);
-    final inset = ladders.inset(size);
+    final side = fit.height ?? lengths.side;
+    final isRing = widget.type == StratumSpinnerType.progress;
+    final stroke = fittedSpinnerLine(
+      isRing ? lengths.stroke : lengths.pieOutline,
+      side,
+    );
+    final inset = fittedSpinnerInset(
+      theme: StratumTheme.of(context, themeMode: widget.themeMode),
+      step: fit.step,
+      inset: lengths.inset,
+      side: side,
+      line: stroke,
+    );
     final icon = theme.color.icon;
     final color =
         widget.customStyle?.resolvedIn(context).foregroundColor ??
@@ -232,8 +252,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
         tween: Tween<double>(end: fraction),
         duration: loadingFillDuration(context, theme.animation),
         curve: motion.curve ?? Curves.easeInOutSine,
-        builder: (context, shown, _) =>
-            widget.type == StratumSpinnerType.progress
+        builder: (context, shown, _) => isRing
             ? CircularProgressIndicator(
                 value: shown,
                 // ignore: deprecated_member_use, the 2024 look has no other switch until the flag's default flips
@@ -244,7 +263,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
                   height: side - 2 * inset,
                 ),
                 padding: EdgeInsets.all(inset),
-                strokeWidth: ladders.stroke(size),
+                strokeWidth: stroke,
                 strokeCap: StrokeCap.round,
                 strokeAlign: CircularProgressIndicator.strokeAlignInside,
                 trackGap: 0,
@@ -257,8 +276,8 @@ class _StratumSpinnerState extends State<StratumSpinner> {
                   shown,
                   color,
                   outerDiameter: side - 2 * inset,
-                  outlineWidth: ladders.pieOutline(size),
-                  segmentDiameter: ladders.pieSegment(size),
+                  outlineWidth: stroke,
+                  segmentDiameter: lengths.pieSegment,
                 ),
               ),
       ),
@@ -266,20 +285,31 @@ class _StratumSpinnerState extends State<StratumSpinner> {
   }
 
   /// The success or error look: a disc with its glyph from the medium step
-  /// up, the glyph alone in its icon color below it; every px comes from the
-  /// theme's spinner ladders, except the side, which a custom box replaces.
-  Widget _feedbackLook(BuildContext context, StratumBoxSize fit) {
+  /// up, the glyph alone in its icon color below it; every px comes from
+  /// [lengths], except the side, which a custom box replaces.
+  Widget _feedbackLook(
+    BuildContext context,
+    StratumBoxSize fit,
+    StratumSpinnerMetrics lengths,
+  ) {
     final theme = widget.resolveTheme(context);
-    final ladders = theme.component.spinner;
     final size = fit.step;
-    final side = fit.height ?? ladders.side(size);
+    final side = fit.height ?? lengths.side;
     final success = widget.feedbackState == FeedbackState.positive;
     final colors = theme.color;
     final hasDisc = size >= WidgetSize.medium;
-    final disc = side - 2 * ladders.inset(size);
+    final disc =
+        side -
+        2 *
+            fittedSpinnerInset(
+              theme: StratumTheme.of(context, themeMode: widget.themeMode),
+              step: size,
+              inset: lengths.inset,
+              side: side,
+            );
     final glyph = Icon(
       _glyphOf(success: success, size: size),
-      size: ladders.glyph(size),
+      size: lengths.glyph,
       color: hasDisc
           ? colors.icon.defaults.primaryOnColor
           : success
@@ -322,15 +352,20 @@ class _StratumSpinnerState extends State<StratumSpinner> {
   }
 
   /// The arc of an indeterminate spinner, else the ring or pie of [fraction].
-  Widget _wait(double? fraction, StratumBoxSize fit) => fraction == null
+  Widget _wait(
+    double? fraction,
+    StratumBoxSize fit,
+    StratumSpinnerMetrics lengths,
+  ) => fraction == null
       ? StratumSpinnerIndeterminate(
           size: fit.step,
           customSize: fit.height,
+          metrics: widget.metrics,
           themeMode: widget.themeMode,
           colored: widget.colored,
           customStyle: widget.customStyle,
         )
-      : _fill(context, fraction, fit);
+      : _fill(context, fraction, fit, lengths);
 
   /// The label style of the spinner's widget size: 12 px at the extra-tiny
   /// step, 14 px above it, in the primary text color while the work runs and
@@ -377,12 +412,13 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     final percent = loadingPercent(fraction);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: widget.resolveTheme(context).component.spinner.side,
+      boxOf: (step) => StratumSpinnerMetrics.of(step).side,
       steps: _steps,
       bounds: widget.customStyle,
       square: true,
     );
     final size = fit.step;
+    final lengths = widget.metrics ?? StratumSpinnerMetrics.of(size);
     // The arc keeps child 0 of the column whatever the label does, so a label
     // that comes and goes never remounts it. The node sits over the text
     // when one shows, else over the arc, so a contrast check reads the text
@@ -390,13 +426,13 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
-      gap: widget.resolveTheme(context).component.spinner.labelGap(size),
+      gap: lengths.labelGap,
       children: [
         _node(
           context,
           widget.feedbackState == null
-              ? _wait(fraction, fit)
-              : _feedbackLook(context, fit),
+              ? _wait(fraction, fit, lengths)
+              : _feedbackLook(context, fit, lengths),
           speaks: shown == null,
           percent: percent,
         ),

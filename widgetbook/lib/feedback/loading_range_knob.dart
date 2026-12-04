@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/custom_size_presets.dart';
+import '../kit/preset.dart';
 
 /// The `value` knob of a determinate loading component: a slider from 0.0 to
 /// 1.0 in steps of 0.01, starting at [initial].
@@ -34,6 +35,36 @@ const _spinnerCustomSizes = [8.0, 16.0, 24.0, 32.0, 48.0, 64.0, 96.0, 128.0];
 /// `None`, which leaves the spinner at its own size, then each of
 /// [_spinnerCustomSizes]; a preset needs no slider position for an unset size.
 final spinnerCustomSizePresets = customSizePresets(_spinnerCustomSizes);
+
+/// `None`, which leaves a spinner on the step its size picks, then two models
+/// built by `copyWith`: the small step, and the medium step with a 6 px
+/// stroke. Shared by the spinners and the loading more row; a model's own side
+/// sizes the box unless a custom size is set.
+final spinnerMetricsPresets = <Preset<StratumSpinnerMetrics>>[
+  const Preset.none(),
+  Preset('Small step', (context) => StratumSpinnerMetrics.of(WidgetSize.small)),
+  Preset(
+    'Thick arc',
+    (context) =>
+        StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(stroke: 6),
+  ),
+];
+
+/// `None`, which leaves a bar on the step its size picks, then two models built
+/// by `copyWith`: the thin step, and the medium step at 16 px. Shared by the
+/// four bars; a custom height still wins.
+final barMetricsPresets = <Preset<StratumProgressBarMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Thin track',
+    (context) => StratumProgressBarMetrics.of(WidgetSize.small),
+  ),
+  Preset(
+    'Thick track',
+    (context) =>
+        StratumProgressBarMetrics.of(WidgetSize.medium).copyWith(thickness: 16),
+  ),
+];
 
 /// The track thicknesses the `customHeight` knob of the four bars offers, in
 /// px: one under the thinnest step, two between steps, and one above the
@@ -111,8 +142,8 @@ DoubleArg shimmerBandKnob() => DoubleArg(
   style: const SliderDoubleArgStyle(min: 0.1, max: 1, divisions: 18),
 );
 
-/// The story setup of a skeleton story: [child] under the nearest theme with
-/// `component.skeleton.shimmer-duration` set to [milliseconds] and
+/// The story setup of the skeleton mode page: [child] under the nearest theme
+/// with `component.skeleton.shimmer-duration` set to [milliseconds] and
 /// `component.skeleton.shimmer-band` set to [band], so the story shows
 /// another shimmer speed and band, then Widgetbook's own setup that rebuilds
 /// the story when an arg changes.
@@ -142,34 +173,11 @@ const defaultIndeterminateCycleMilliseconds = 1800;
 const defaultBufferingCycleMilliseconds = 400;
 
 /// The `cycle` knob of a bar story: a slider from 300 to 3000 ms in steps of
-/// 100, starting at [initial], one cycle of the bar's loop.
+/// 100, starting at [initial], the `cycle` the story passes to its bar.
 IntArg barCycleKnob(int initial) => IntArg(
   initial,
   name: 'cycle',
   style: const SliderIntArgStyle(min: 300, max: 3000, divisions: 27),
-);
-
-/// The story setup of a bar story: [child] under the nearest theme with
-/// `component.<durationKey>` set to [milliseconds], so the story shows
-/// another cycle length, and with the app's reduced-motion flag set when
-/// [animated] is false, then Widgetbook's own setup that rebuilds the story
-/// when an arg changes.
-Widget barStorySetup(
-  BuildContext context,
-  Widget child,
-  StoryArgs args, {
-  required String durationKey,
-  required int milliseconds,
-  bool animated = true,
-}) => loopingStorySetup(
-  context,
-  _withComponentScalars(
-    context,
-    child,
-    milliseconds: {durationKey: milliseconds},
-  ),
-  args,
-  animated: animated,
 );
 
 /// The story setup of a looping story: [child] with the app's
@@ -218,3 +226,16 @@ IntArg textSkeletonSeedKnob() => IntArg(
   name: 'seed',
   style: const SliderIntArgStyle(min: 0, max: 99, divisions: 99),
 );
+
+/// `None`, which leaves a text skeleton on the Figma row of its font size,
+/// then the 16 px row, and a 40 px row built by `copyWith` at the
+/// 16 px font size.
+final textSkeletonMetricsPresets = <Preset<StratumTextSkeletonMetrics>>[
+  const Preset.none(),
+  Preset('Tight row', (context) => StratumTextSkeletonMetrics.of(FontSize.s10)),
+  Preset(
+    'Tall row',
+    (context) =>
+        StratumTextSkeletonMetrics.of(FontSize.s16).copyWith(rowHeight: 40),
+  ),
+];

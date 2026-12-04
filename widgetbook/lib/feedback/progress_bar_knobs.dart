@@ -13,6 +13,7 @@ class ProgressBarKnobs {
     required this.customHeight,
     required this.customWidth,
     this.themeMode,
+    required this.metrics,
     this.value = 0.4,
     this.label = 'Uploading',
     this.showLabel = false,
@@ -29,6 +30,7 @@ class ProgressBarKnobs {
   final Preset<double> customHeight;
   final Preset<double> customWidth;
   final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
   final double? value;
   final String? label;
   final bool showLabel;

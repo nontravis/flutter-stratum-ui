@@ -118,6 +118,11 @@ TagKnobsArgs _knobs() => TagKnobsArgs(
   customWidth: presetKnob('customWidth', tagCustomWidthPresets),
   onRemove: presetKnob('onRemove', _onRemoves),
   removeLabel: presetKnob('removeLabel', _removeLabels),
+  metrics: presetKnob('metrics', tagMetricsPresets),
+  closeButtonMetrics: presetKnob(
+    'closeButtonMetrics',
+    tagCloseButtonMetricsPresets,
+  ),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -128,6 +133,8 @@ TagKnobsArgs _fixedKnobs() => TagKnobsArgs.fixed(
   customWidth: tagCustomWidthPresets.first,
   onRemove: _onRemoves.first,
   removeLabel: _removeLabels.first,
+  metrics: tagMetricsPresets.first,
+  closeButtonMetrics: tagCloseButtonMetricsPresets.first,
   customStyle: _styles.first,
 );
 
@@ -245,6 +252,8 @@ final $Playground = _Story(
     maxLines: args.maxLines,
     onRemove: args.onRemove.build(context),
     removeLabel: args.removeLabel.build(context),
+    metrics: args.metrics.build(context),
+    closeButtonMetrics: args.closeButtonMetrics.build(context),
     customStyle: args.customStyle.build(context),
   ),
 );

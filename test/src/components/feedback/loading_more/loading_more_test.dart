@@ -20,8 +20,10 @@ Widget _widget({
   bool colored = false,
   ThemeMode? themeMode,
   String? label,
+  StratumSpinnerMetrics? spinnerMetrics,
 }) => size == null
     ? StratumLoadingMore(
+        spinnerMetrics: spinnerMetrics,
         customWidth: customWidth,
         customHeight: customHeight,
         colored: colored,
@@ -30,6 +32,7 @@ Widget _widget({
       )
     : StratumLoadingMore(
         size: size,
+        spinnerMetrics: spinnerMetrics,
         customWidth: customWidth,
         customHeight: customHeight,
         colored: colored,
@@ -45,8 +48,7 @@ Widget _localized(Widget child, Locale locale) => Localizations(
 );
 
 /// A list of three items with [row] at its end, under the package default
-/// theme set, which holds the spinner side ladder, on the page background of
-/// [mode].
+/// theme set, on the page background of [mode].
 Widget _listHost(
   Widget row, {
   ThemeMode mode = ThemeMode.light,
@@ -98,6 +100,22 @@ Widget _listHost(
     }),
   );
   return look;
+}
+
+/// The stroke width of the arc the spinner draws now.
+double _strokeWidth(WidgetTester tester) {
+  late double width;
+  expect(
+    _arc,
+    paints..something((method, arguments) {
+      if (method != #drawArc) return false;
+      final paint = arguments[4] as Paint;
+      if (paint.color.a == 0) return false;
+      width = paint.strokeWidth;
+      return true;
+    }),
+  );
+  return width;
 }
 
 /// A sweep that reads as an arc: neither a dot nor a closed ring.
@@ -224,6 +242,21 @@ void main() {
       });
     }
 
+    testWidgets('spinnerMetrics draws the spinner at its side and stroke in '
+        'a row of that side plus twice the space step, while a row with none '
+        'keeps its spinner and row', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.small)
+          .copyWith(side: 20, stroke: 3);
+      await tester.pumpWidget(_listHost(_widget(spinnerMetrics: metrics)));
+      expect(tester.getSize(_arc), const Size(20, 20));
+      // The row pads its spinner by 12 px on each side under the default theme.
+      expect(tester.getSize(_subject).height, 20 + 2 * 12);
+      expect(_strokeWidth(tester), 3);
+      await tester.pumpWidget(_listHost(_widget()));
+      expect(tester.getSize(_arc), const Size(16, 16));
+      expect(tester.getSize(_subject).height, 40);
+    });
+
     testWidgets('keeps the row 40 tall with a 16 spinner by default', (
       tester,
     ) async {
@@ -238,7 +271,7 @@ void main() {
       (WidgetSize.large, 64.0, 40.0),
     ]) {
       testWidgets('size ${size.name}: the row is $row tall with a $spinner '
-          'spinner from the theme ladder', (tester) async {
+          'spinner from its step', (tester) async {
         await tester.pumpWidget(_listHost(_widget(size: size)));
         expect(tester.getSize(_subject).height, row);
         expect(tester.getSize(_arc), Size.square(spinner));

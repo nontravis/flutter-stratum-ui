@@ -85,6 +85,8 @@ VideoKnobsArgs _knobs() => VideoKnobsArgs(
   kindLabel: presetKnob('kindLabel', kindLabelPresets),
   removeLabel: presetKnob('removeLabel', removeLabelPresets),
   child: presetKnob('child', playerPresets),
+  metrics: presetKnob('metrics', mediaMetricsPresets),
+  spinnerMetrics: presetKnob('spinnerMetrics', mediaSpinnerMetricsPresets),
   customStyle: presetKnob('customStyle', imageStylePresets),
 );
 
@@ -96,6 +98,8 @@ VideoKnobsArgs _fixedKnobs() => VideoKnobsArgs.fixed(
   kindLabel: kindLabelPresets.first,
   removeLabel: removeLabelPresets.first,
   child: playerPresets.first,
+  metrics: mediaMetricsPresets.first,
+  spinnerMetrics: mediaSpinnerMetricsPresets.first,
   customStyle: imageStylePresets.first,
 );
 
@@ -188,6 +192,8 @@ final $Playground = _Story(
     loading: args.loading,
     onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
+    metrics: args.metrics.build(context),
+    spinnerMetrics: args.spinnerMetrics.build(context),
     customStyle: args.customStyle.build(context),
     child: args.child.build(context),
   ),

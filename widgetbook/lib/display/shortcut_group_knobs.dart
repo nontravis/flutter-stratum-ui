@@ -16,6 +16,8 @@ class ShortcutGroupKnobs {
     this.pressesOnKey = false,
     required this.semanticLabel,
     required this.customStyle,
+    required this.metrics,
+    required this.shortcutMetrics,
   });
 
   final RequiredPreset<List<StratumKey>> keys;
@@ -27,6 +29,8 @@ class ShortcutGroupKnobs {
   final bool pressesOnKey;
   final Preset<String> semanticLabel;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumShortcutGroupMetrics> metrics;
+  final Preset<StratumShortcutMetrics> shortcutMetrics;
 }
 
 /// The `customHeight` presets of the shortcut group: `None`, then 14, 18, 22, 32 px.
@@ -48,3 +52,27 @@ final shortcutGroupCustomWidthPresets = customSizePresets(const [
   32.0,
   64.0,
 ]);
+
+/// `None`, which leaves the group on the gap its size picks, then one model
+/// built by `copyWith` on the medium step: a wide gap.
+final shortcutGroupMetricsPresets = <Preset<StratumShortcutGroupMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Wide gap',
+    (context) =>
+        StratumShortcutGroupMetrics.of(WidgetSize.medium).copyWith(gap: 12),
+  ),
+];
+
+/// `None`, which leaves every cap on the step its size picks, then one model
+/// built by `copyWith` on the medium step: a larger glyph on every cap.
+///
+/// The model carries the medium face height, so each cap takes it at any size.
+final shortcutGroupShortcutMetricsPresets = <Preset<StratumShortcutMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Larger glyph',
+    (context) =>
+        StratumShortcutMetrics.of(WidgetSize.medium).copyWith(glyph: 20),
+  ),
+];

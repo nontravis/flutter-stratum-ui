@@ -90,6 +90,7 @@ PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
   safeArea: requiredPresetKnob('safeArea', _safeAreas),
   loadingBuilder: presetKnob('loadingBuilder', _loadingBuilders),
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
+  spinnerMetrics: presetKnob('spinnerMetrics', _spinnerMetrics),
   controller: presetKnob('controller', _controllers),
   leftSide: requiredPresetKnob('leftSide', _sides),
   rightSide: requiredPresetKnob('rightSide', _sides),
@@ -121,6 +122,16 @@ final _loadingBuilders = <Preset<WidgetBuilder>>[
 final _loadingLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Saving', (context) => _savingLabel.of(context)),
+];
+
+final _spinnerMetrics = <Preset<StratumSpinnerMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Wide ring',
+    (context) =>
+        StratumSpinnerMetrics.of(WidgetSize.medium)
+            .copyWith(side: 40, stroke: 4),
+  ),
 ];
 
 final _controllers = <Preset<PageLayoutController>>[
@@ -208,6 +219,7 @@ PageLayoutKnobsArgs _fixedKnobs() => PageLayoutKnobsArgs.fixed(
   safeArea: _safeAreas.first,
   loadingBuilder: _loadingBuilders.first,
   loadingLabel: _loadingLabels.first,
+  spinnerMetrics: _spinnerMetrics.first,
   controller: _controllers.first,
   leftSide: _sides.first,
   rightSide: _sides.first,
@@ -277,6 +289,7 @@ final $Playground = _Story(
     loadingLabel: args.loadingLabel.build(context),
     showLoadingLabel: args.showLoadingLabel,
     loadingInverse: args.loadingInverse,
+    spinnerMetrics: args.spinnerMetrics.build(context),
     controller: args.controller.build(context),
     leftSide: args.leftSide.valueOf(context),
     rightSide: args.rightSide.valueOf(context),

@@ -32,8 +32,14 @@ Widget _widget({
   bool colored = false,
   ThemeMode? themeMode,
   FeedbackState? feedbackState,
+  StratumProgressBarMetrics? metrics,
+  double? customHeight,
+  Duration? cycle,
 }) => StratumIndeterminateProgressBar(
   size: size,
+  metrics: metrics,
+  customHeight: customHeight,
+  cycle: cycle,
   label: label,
   showLabel: showLabel,
   helperText: helperText,
@@ -215,9 +221,8 @@ double _contrast(Color a, Color b) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/// The widget size, thickness, and corner radius token of each size the
-/// default theme's thickness ladder holds, plus `huge`, which takes its
-/// nearest step.
+/// The widget size, thickness, and corner radius token of each size the bars
+/// draw, plus `huge`, which takes its nearest step.
 final List<(WidgetSize, double, double)> _steps = [
   (WidgetSize.small, 2.0, 0.0),
   (WidgetSize.medium, 8.0, 6.0),
@@ -275,6 +280,137 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       expect(fills(), [for (final fill in start) _closeToRect(fill)]);
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    group('cycle', () {
+      Widget themed(Widget bar, Duration themeCycle) => StratumThemeApplication(
+        themes: StratumThemeSet(
+          light: light.copyWith(
+            componentDurations: {
+              ...light.componentDurations,
+              'indeterminate-progress-bar.cycle': themeCycle,
+            },
+          ),
+        ),
+        themeMode: ThemeMode.light,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(width: _barWidth, child: bar),
+          ),
+        ),
+      );
+
+      List<Rect> fills(WidgetTester tester) =>
+          _fills(tester).map((band) => band.$1).toList();
+
+      testWidgets('an instance cycle wins over the theme: the segments '
+          'return to the start after it', (tester) async {
+        await tester.pumpWidget(
+          themed(
+            _widget(cycle: const Duration(milliseconds: 900)),
+            const Duration(milliseconds: 3000),
+          ),
+        );
+        await tester.pump();
+        final start = fills(tester);
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(fills(tester), isNot(start));
+        await tester.pump(const Duration(milliseconds: 450));
+        expect(fills(tester), [for (final fill in start) _closeToRect(fill)]);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets("a bar with no cycle keeps the theme's", (tester) async {
+        await tester.pumpWidget(
+          themed(_widget(), const Duration(milliseconds: 900)),
+        );
+        await tester.pump();
+        final start = fills(tester);
+        await tester.pump(const Duration(milliseconds: 900));
+        expect(fills(tester), [for (final fill in start) _closeToRect(fill)]);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets("a cycle of 100 ms, under the theme's lower bound, runs "
+          'one cycle in 100 ms', (tester) async {
+        await tester.pumpWidget(
+          themed(
+            _widget(cycle: const Duration(milliseconds: 100)),
+            const Duration(milliseconds: 1800),
+          ),
+        );
+        await tester.pump();
+        final start = fills(tester);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(fills(tester), isNot(start));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(fills(tester), [for (final fill in start) _closeToRect(fill)]);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('a cycle changed on rebuild retimes the running loop', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themed(
+            _widget(cycle: const Duration(milliseconds: 900)),
+            const Duration(milliseconds: 1800),
+          ),
+        );
+        await tester.pump();
+        await tester.pumpWidget(
+          themed(
+            _widget(cycle: const Duration(milliseconds: 400)),
+            const Duration(milliseconds: 1800),
+          ),
+        );
+        await tester.pump();
+        final start = fills(tester);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(fills(tester), isNot(start));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(fills(tester), [for (final fill in start) _closeToRect(fill)]);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('a zero cycle holds a still band and runs no ticker', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themed(
+            _widget(cycle: Duration.zero),
+            const Duration(milliseconds: 1800),
+          ),
+        );
+        await tester.pump(_frame);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(_fills(tester), isEmpty);
+        final still = tester.getSize(find.byType(ColoredBox).last);
+        expect(still.width, closeTo(_barWidth * 304 / 560, 0.01));
+      });
+
+      testWidgets('reduced motion keeps the still band with a cycle set', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _reducedHost(
+            _widget(cycle: const Duration(milliseconds: 900)),
+            reduced: true,
+          ),
+        );
+        await tester.pump(_frame);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(_fills(tester), isEmpty);
+      });
+
+      testWidgets('a negative cycle stops a debug build', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(_widget(cycle: const Duration(milliseconds: -1))),
+        );
+        expect(tester.takeException(), isA<AssertionError>());
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     });
 
     testWidgets('moves its segments as the Material indicator does at fixed '
@@ -474,7 +610,7 @@ void main() {
       }
       expect(
         tester.getSize(_indicator).height,
-        light.component.progressBar.thickness(WidgetSize.small),
+        StratumProgressBarMetrics.of(WidgetSize.small).thickness,
       );
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -497,6 +633,42 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    group('metrics', () {
+      final medium = StratumProgressBarMetrics.of(WidgetSize.medium);
+
+      testWidgets('a bar given metrics draws that thickness while one with '
+          'none keeps its step', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              size: WidgetSize.medium,
+              metrics: medium.copyWith(thickness: 12),
+            ),
+          ),
+        );
+        expect(tester.getSize(_indicator).height, 12);
+        await tester.pumpWidget(
+          _defaultThemeHost(_widget(size: WidgetSize.medium)),
+        );
+        expect(tester.getSize(_indicator).height, medium.thickness);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('a custom height wins over metrics', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              size: WidgetSize.medium,
+              metrics: medium.copyWith(thickness: 12),
+              customHeight: 5,
+            ),
+          ),
+        );
+        expect(tester.getSize(_indicator).height, 5);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    });
+
     testWidgets('takes the theme default size when no size is passed', (
       tester,
     ) async {
@@ -506,7 +678,7 @@ void main() {
       );
       expect(
         tester.getSize(_indicator).height,
-        light.component.progressBar.thickness(size),
+        StratumProgressBarMetrics.of(size).thickness,
       );
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -643,7 +815,7 @@ void main() {
     });
 
     testWidgets('text scale: twice the text size wraps the label and helper '
-        'text and keeps the ladder step', (tester) async {
+        'text and keeps the thickness step', (tester) async {
       const long = 'Scanning your photos in the shared album';
       const helper = 'This takes about a minute on a slow connection';
       Widget host(double scale) => MediaQuery(

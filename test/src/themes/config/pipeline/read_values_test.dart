@@ -80,41 +80,14 @@ final String _baseWithSplash = baseYaml.replaceFirst(
 List<String> _componentProblems(String body) =>
     problems(_read([layer(body)], base: componentBaseYaml).$2);
 
+List<String> _problemsOn(String base, String body) =>
+    problems(_read([layer(body)], base: base).$2);
+
 const _widgetSizes =
     'expected one of extra-tiny, tiny, small, medium, large, huge, '
     'extra-huge, got';
 
-/// [componentBaseYaml] with the spinner and progress-bar ladders of the
-/// default theme beside the caret's.
-final String _threeLaddersBase = componentBaseYaml.replaceFirst(
-  'extensions: {}',
-  '  spinner:\n'
-      '    side: { extra-tiny: 8, tiny: 16, small: 24, medium: 40, large: 48, '
-      'extra-huge: 96 }\n'
-      '  progress-bar:\n'
-      '    thickness: { small: 2, medium: 8, large: 24 }\n'
-      'extensions: {}',
-);
-
-/// [componentBaseYaml] with the badge's four-step height ladder beside the
-/// caret's.
-final String _badgeLadderBase = componentBaseYaml.replaceFirst(
-  'extensions: {}',
-  '  badge:\n'
-      '    height: { small: 16, medium: 20, large: 24, extra-huge: 28 }\n'
-      'extensions: {}',
-);
-
-/// [componentBaseYaml] with a ladder keyed by font size steps beside the
-/// caret's.
-final String _fontLadderBase = componentBaseYaml.replaceFirst(
-  'extensions: {}',
-  '  text-skeleton:\n'
-      '    row-height: { s12: 16, s24: 48, s56: 72 }\n'
-      'extensions: {}',
-);
-
-/// [componentBaseYaml] with a scalar duration beside the caret's ladder.
+/// [componentBaseYaml] with a scalar duration beside the default size.
 final String _durationBase = componentBaseYaml.replaceFirst(
   'extensions: {}',
   '  skeleton:\n'
@@ -122,7 +95,7 @@ final String _durationBase = componentBaseYaml.replaceFirst(
       'extensions: {}',
 );
 
-/// [componentBaseYaml] with a scalar percent beside the caret's ladder.
+/// [componentBaseYaml] with a scalar percent beside the default size.
 final String _percentBase = componentBaseYaml.replaceFirst(
   'extensions: {}',
   '  skeleton:\n'
@@ -2367,142 +2340,8 @@ shadow:
       });
     }
 
-    test('a step reads as its fixed px', () {
-      final (config, errors) = _read([
-        layer('component:\n  caret:\n    side: { large: 20 }'),
-      ], base: componentBaseYaml);
-
-      expect(problems(errors), isEmpty);
-      expect(config.ladders['caret.side']![WidgetSize.large], 20);
-    });
-
-    final stepCases = <(String, String, String)>[
-      (
-        'a percent step',
-        'tiny: "50%"',
-        'layer1 component.caret.side.tiny: expected a number, got "50%"; '
-            'a percent is allowed only in layouts [expected_dimension]',
-      ),
-      (
-        'a text step',
-        'small: "a"',
-        'layer1 component.caret.side.small: expected a number or "N%", got '
-            '"a" [expected_dimension]',
-      ),
-      (
-        'a step past the length bound',
-        'extra-huge: 10001',
-        'layer1 component.caret.side.extra-huge: expected a number from -10000 '
-            'to 10000, got 10001 [expected_dimension]',
-      ),
-      (
-        'a window size as a step',
-        'desktop: 20',
-        'layer1 component.caret.side.desktop: unknown key "desktop" '
-            '[unknown_key]',
-      ),
-      (
-        'a name that is no widget size as a step',
-        'giant: 20',
-        'layer1 component.caret.side.giant: unknown key "giant" '
-            '[unknown_key]',
-      ),
-    ];
-    for (final (name, step, problem) in stepCases) {
-      test(name, () {
-        expect(
-          _componentProblems('component:\n  caret:\n    side: { $step }'),
-          [problem],
-        );
-      });
-    }
-
-    test('a base ladder holding some steps is valid, and reads only those', () {
-      final base = componentBaseYaml.replaceFirst(
-        ', huge: 24, extra-huge: 32',
-        '',
-      );
-      final (config, errors) = _read([], base: base);
-
-      expect(problems(errors), isEmpty);
-      expect(config.ladders['caret.side']!.keys, [
-        WidgetSize.extraTiny,
-        WidgetSize.tiny,
-        WidgetSize.small,
-        WidgetSize.medium,
-        WidgetSize.large,
-      ]);
-    });
-
-    test('a merged ladder lacking a step the base ladder holds is required at '
-        'the missing step', () {
-      final (_, errors) = _read([
-        layer('component:\n  caret:\n    side: { medium: null }'),
-      ], base: componentBaseYaml);
-
-      expect(problems(errors), [
-        'layer1 component.caret.side.medium: required [required]',
-      ]);
-    });
-
-    test('a layer step outside a partial base ladder is an unknown key', () {
-      final (_, errors) = _read([
-        layer('component:\n  spinner:\n    side: { huge: 60 }'),
-      ], base: _threeLaddersBase);
-
-      expect(problems(errors), [
-        'layer1 component.spinner.side.huge: unknown key "huge" [unknown_key]',
-      ]);
-    });
-
-    test('an app theme setting one step of the badge height keeps the other '
-        'three steps of the default', () {
-      final (config, errors) = _read([
-        layer('component:\n  badge:\n    height: { large: 30 }'),
-      ], base: _badgeLadderBase);
-
-      expect(problems(errors), isEmpty);
-      expect(config.ladders['badge.height'], {
-        WidgetSize.small: 16,
-        WidgetSize.medium: 20,
-        WidgetSize.large: 30,
-        WidgetSize.extraHuge: 28,
-      });
-    });
-
-    test('a ladder keyed by font size steps reads apart from the widget size '
-        'ladders and merges step by step', () {
-      final (config, errors) = _read([
-        layer('component:\n  text-skeleton:\n    row-height: { s24: 50 }'),
-      ], base: _fontLadderBase);
-
-      expect(problems(errors), isEmpty);
-      expect(config.fontLadders['text-skeleton.row-height'], {
-        FontSize.s12: 16,
-        FontSize.s24: 50,
-        FontSize.s56: 72,
-      });
-      expect(config.ladders.keys, ['caret.side']);
-    });
-
-    test('a font size ladder refuses a widget size and a font size step the '
-        'base ladder lacks', () {
-      final (_, errors) = _read([
-        layer(
-          'component:\n  text-skeleton:\n    row-height: '
-          '{ medium: 20, s18: 30 }',
-        ),
-      ], base: _fontLadderBase);
-
-      const row = 'layer1 component.text-skeleton.row-height';
-      expect(problems(errors), [
-        '$row.medium: unknown key "medium" [unknown_key]',
-        '$row.s18: unknown key "s18" [unknown_key]',
-      ]);
-    });
-
     test('a scalar component duration reads in milliseconds apart from the '
-        'ladders and a layer replaces it', () {
+        'percents and a layer replaces it', () {
       final (base, baseErrors) = _read(const [], base: _durationBase);
       final (config, errors) = _read([
         layer('component:\n  skeleton:\n    shimmer-duration: 900'),
@@ -2516,7 +2355,6 @@ shadow:
       expect(config.componentDurations, {
         'skeleton.shimmer-duration': const Duration(milliseconds: 900),
       });
-      expect(config.ladders.keys, ['caret.side']);
     });
 
     test('a scalar component duration refuses a negative number and a '
@@ -2532,6 +2370,28 @@ shadow:
           '$row: $expected, got $value [expected_duration]',
         ], reason: value);
       }
+    });
+
+    test('a scalar component duration and percent refuse a map', () {
+      const duration = 'layer1 component.skeleton.shimmer-duration';
+      const percent = 'layer1 component.skeleton.shimmer-band';
+      const durationRule = 'expected a number of milliseconds of 0 or more';
+      const percentRule = 'expected "N%" from 10% to 100%';
+
+      expect(
+        _problemsOn(
+          _durationBase,
+          'component:\n  skeleton:\n    shimmer-duration: { a: 1 }',
+        ),
+        ['$duration: $durationRule, got {a: 1} [expected_duration]'],
+      );
+      expect(
+        _problemsOn(
+          _percentBase,
+          'component:\n  skeleton:\n    shimmer-band: { a: 1 }',
+        ),
+        ['$percent: $percentRule, got {a: 1} [expected_percent]'],
+      );
     });
 
     test('a scalar component percent reads as a fraction apart from the '
@@ -2664,81 +2524,80 @@ shadow:
       });
     });
 
-    test('a layer step merges over the base ladder steps', () {
+    test('a size group in a v2.5 file is an unknown key', () {
+      final (_, errors) = _read([
+        layerV25('component:\n  badge:\n    height: { small: 1 }'),
+      ], base: componentBaseYaml);
+
+      expect(problems(errors), [
+        'layer1 component.badge: unknown key "badge" [unknown_key]',
+      ]);
+    });
+
+    test('a size group in a v2.4 file loads and reads nothing', () {
       final (config, errors) = _read([
-        layer('component:\n  caret:\n    side: { medium: 18 }'),
+        layerV24('component:\n  badge:\n    height: { small: 1 }'),
       ], base: componentBaseYaml);
 
       expect(problems(errors), isEmpty);
-      expect(config.ladders['caret.side'], {
-        WidgetSize.extraTiny: 8,
-        WidgetSize.tiny: 10,
-        WidgetSize.small: 14,
-        WidgetSize.medium: 18,
-        WidgetSize.large: 20,
-        WidgetSize.huge: 24,
-        WidgetSize.extraHuge: 32,
-      });
+      expect(config.componentDurations, isEmpty);
+      expect(config.componentFractions, isEmpty);
     });
 
-    test('an unknown component or property is an unknown '
-        'key', () {
-      expect(
-        _componentProblems(
-          'component:\n  badge:\n    side: { tiny: 1 }\n  caret:\n'
-          '    width: { tiny: 1 }',
+    test('a v2.4 file keeps its default size and four timing values', () {
+      final (config, errors) = _read([
+        layerV24(
+          'component:\n'
+          '  default-size: large\n'
+          '  skeleton:\n    shimmer-duration: 900\n    shimmer-band: 80%\n'
+          '  indeterminate-progress-bar:\n    cycle: 1900\n'
+          '  buffering-bar:\n    cycle: 450\n'
+          '  caret:\n    side: { large: 20 }',
         ),
-        [
-          'layer1 component.badge: unknown key "badge" [unknown_key]',
-          'layer1 component.caret.width: unknown key "width" [unknown_key]',
-        ],
-      );
-    });
-
-    test('the three default ladders hold the steps their '
-        'Figma sets draw', () {
-      final (config, errors) = _read([], base: _threeLaddersBase);
+      ], base: componentTimingBaseYaml);
 
       expect(problems(errors), isEmpty);
-      expect(config.ladders['caret.side'], {
-        WidgetSize.extraTiny: 8,
-        WidgetSize.tiny: 10,
-        WidgetSize.small: 14,
-        WidgetSize.medium: 16,
-        WidgetSize.large: 20,
-        WidgetSize.huge: 24,
-        WidgetSize.extraHuge: 32,
+      expect(
+        config.defaultWidgetSize.valueFor(WindowSize.mobile),
+        WidgetSize.large,
+      );
+      expect(config.componentDurations, {
+        'skeleton.shimmer-duration': const Duration(milliseconds: 900),
+        'indeterminate-progress-bar.cycle': const Duration(milliseconds: 1900),
+        'buffering-bar.cycle': const Duration(milliseconds: 450),
       });
-      expect(config.ladders['spinner.side'], {
-        WidgetSize.extraTiny: 8,
-        WidgetSize.tiny: 16,
-        WidgetSize.small: 24,
-        WidgetSize.medium: 40,
-        WidgetSize.large: 48,
-        WidgetSize.extraHuge: 96,
-      });
-      expect(config.ladders['progress-bar.thickness'], {
-        WidgetSize.small: 2,
-        WidgetSize.medium: 8,
-        WidgetSize.large: 24,
-      });
+      expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
     });
 
-    test('the ladders are unmodifiable', () {
-      final (config, _) = _read([], base: componentBaseYaml);
+    test('a v2.5 file reads its default size and four timing values', () {
+      final (config, errors) = _read([
+        layerV25(
+          'component:\n'
+          '  default-size: small\n'
+          '  skeleton:\n    shimmer-duration: 900\n    shimmer-band: 80%\n'
+          '  indeterminate-progress-bar:\n    cycle: 1900\n'
+          '  buffering-bar:\n    cycle: 450',
+        ),
+      ], base: componentTimingBaseYaml);
 
-      expect(() => config.ladders.clear(), throwsUnsupportedError);
+      expect(problems(errors), isEmpty);
       expect(
-        () => config.ladders['caret.side']!.clear(),
-        throwsUnsupportedError,
+        config.defaultWidgetSize.valueFor(WindowSize.mobile),
+        WidgetSize.small,
       );
+      expect(config.componentDurations, {
+        'skeleton.shimmer-duration': const Duration(milliseconds: 900),
+        'indeterminate-progress-bar.cycle': const Duration(milliseconds: 1900),
+        'buffering-bar.cycle': const Duration(milliseconds: 450),
+      });
+      expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
     });
 
     test('a theme without a component group still loads', () {
       final (config, errors) = _read([]);
 
       expect(problems(errors), isEmpty);
-      expect(config.ladders, isEmpty);
+      expect(config.componentDurations, isEmpty);
     });
 
     test(

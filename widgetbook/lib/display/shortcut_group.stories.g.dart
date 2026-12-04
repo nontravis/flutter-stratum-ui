@@ -97,6 +97,8 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
     Arg<bool>? pressesOnKey,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
+    required Arg<Preset<StratumShortcutGroupMetrics>> metrics,
+    required Arg<Preset<StratumShortcutMetrics>> shortcutMetrics,
   }) : this.keysArg = $initArg('keys', keys, null)!,
        this.styleArg = $initArg(
          'style',
@@ -120,7 +122,13 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
          BoolArg(false),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.shortcutMetricsArg = $initArg(
+         'shortcutMetrics',
+         shortcutMetrics,
+         null,
+       )!;
 
   ShortcutGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumKey>> keys,
@@ -132,6 +140,8 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
     bool pressesOnKey = false,
     required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
+    required Preset<StratumShortcutGroupMetrics> metrics,
+    required Preset<StratumShortcutMetrics> shortcutMetrics,
   }) : this.keysArg = $initArg('keys', Arg.fixed(keys), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
@@ -164,6 +174,12 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.shortcutMetricsArg = $initArg(
+         'shortcutMetrics',
+         Arg.fixed(shortcutMetrics),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<StratumKey>>> keysArg;
@@ -184,6 +200,10 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<Preset<StratumShortcutGroupMetrics>> metricsArg;
+
+  final Arg<Preset<StratumShortcutMetrics>> shortcutMetricsArg;
+
   RequiredPreset<List<StratumKey>> get keys => keysArg.value;
 
   StratumShortcutStyle get style => styleArg.value;
@@ -202,6 +222,11 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumShortcutGroupMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumShortcutMetrics> get shortcutMetrics =>
+      shortcutMetricsArg.value;
+
   @override
   List<Arg?> get list => [
     keysArg,
@@ -213,5 +238,7 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
     pressesOnKeyArg,
     semanticLabelArg,
     customStyleArg,
+    metricsArg,
+    shortcutMetricsArg,
   ];
 }

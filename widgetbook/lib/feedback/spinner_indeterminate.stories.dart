@@ -63,12 +63,14 @@ final componentMeta = ComponentMeta(
 /// A fresh set of knobs: one per constructor param, in constructor order.
 SpinnerIndeterminateKnobsArgs _knobs() => SpinnerIndeterminateKnobsArgs(
   customSize: presetKnob('customSize', spinnerCustomSizePresets),
+  metrics: presetKnob('metrics', spinnerMetricsPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 SpinnerIndeterminateKnobsArgs _fixedKnobs() =>
     SpinnerIndeterminateKnobsArgs.fixed(
       customSize: spinnerCustomSizePresets.first,
+      metrics: spinnerMetricsPresets.first,
     );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -82,7 +84,7 @@ StratumSpinnerIndeterminate _frameChild(
 Widget _arc(BuildContext context) =>
     const StratumSpinnerIndeterminate(size: WidgetSize.medium);
 
-/// The six sizes the Figma spinner pages draw; the ladder has no `huge` step.
+/// The six sizes the Figma spinner pages draw; they have no `huge` step.
 const _spinnerSizes = [
   WidgetSize.extraTiny,
   WidgetSize.tiny,
@@ -114,6 +116,7 @@ final $Playground = _Story(
   setup: playgroundSetup,
   builder: (context, args) => args.fill
       ? StratumSpinnerIndeterminate.fill(
+          metrics: args.metrics.build(context),
           themeMode: args.themeMode,
           colored: args.colored,
         )
@@ -121,12 +124,14 @@ final $Playground = _Story(
           // An empty size knob omits `size:`, so the arc keeps its own default.
           null => StratumSpinnerIndeterminate(
             customSize: args.customSize.build(context),
+            metrics: args.metrics.build(context),
             themeMode: args.themeMode,
             colored: args.colored,
           ),
           final size => StratumSpinnerIndeterminate(
             size: size,
             customSize: args.customSize.build(context),
+            metrics: args.metrics.build(context),
             themeMode: args.themeMode,
             colored: args.colored,
           ),

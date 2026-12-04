@@ -59,6 +59,8 @@ class StratumBadge extends StratumStatelessWidget {
     this.maxLines,
     this.onRemove,
     this.removeLabel,
+    this.metrics,
+    this.closeButtonMetrics,
     this.customStyle,
   }) : badgeColor = color,
        assert(label != '', 'A StratumBadge needs a label.'),
@@ -95,10 +97,19 @@ class StratumBadge extends StratumStatelessWidget {
   /// The close button's name; null reads the built-in "Remove {label}".
   final String? removeLabel;
 
+  /// The lengths this badge draws in place of its step's, such as label
+  /// padding or icon side; null draws the step. A custom width or height sets
+  /// the box and `metrics` the rest, and [customStyle] wins over both.
+  final StratumBadgeMetrics? metrics;
+
+  /// The close button's glyph and box in place of its step's; null draws the
+  /// step. The tap area stays 24 px square, or the drawn box when larger.
+  final StratumBadgeCloseButtonMetrics? closeButtonMetrics;
+
   /// The badge's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
-  /// The steps the badge ladders draw, ascending.
+  /// The steps Figma draws for the badge, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -112,14 +123,14 @@ class StratumBadge extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.badge;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder.height,
+      boxOf: (step) => StratumBadgeMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle?.box,
     );
     final size = fit.step;
+    final step = metrics ?? StratumBadgeMetrics.of(size);
     final custom = chipStyleOf(context, this, StratumBadge, customStyle);
     final look = _lookOf(theme.color);
     final ghost = variant == StratumBadgeVariant.ghost;
@@ -132,12 +143,12 @@ class StratumBadge extends StratumStatelessWidget {
     return ChipRow(
       size: size,
       label: label,
-      labelStyle: _labelStyleOf(ladder.labelSize(size), size),
+      labelStyle: _labelStyleOf(size),
       labelColor: look.foreground,
       iconColor: look.icon,
       leading: _iconSlot(
         theme,
-        side: ladder.icon(size),
+        side: step.icon,
         color: iconColor,
         fill: shadowFill,
         customColor: customFill != null || custom?.iconColor != null,
@@ -145,32 +156,78 @@ class StratumBadge extends StratumStatelessWidget {
       maxLines: maxLines,
       onRemove: onRemove == null ? null : () => _remove(context),
       removeLabel: removeLabel,
+      closeButtonMetrics: closeButtonMetrics,
       shadowFill: shadowFill,
-      gap: ghost ? 0 : ladder.gap(size),
+      gap: ghost ? 0 : _gapOf(theme, size),
       labelPaddingStart: ghost
-          ? (icon == null ? 0 : ladder.ghostIconSpace(size))
-          : ladder.labelPadding(size),
-      labelPaddingEnd: ghost ? 0 : ladder.labelPadding(size),
-      slotsWidth: icon == null ? 0 : ladder.icon(size),
+          ? (icon == null ? 0 : step.ghostIconSpace)
+          : step.labelPadding,
+      labelPaddingEnd: ghost ? 0 : step.labelPadding,
+      slotsWidth: icon == null ? 0 : step.icon,
       customWidth: fit.width,
       customHeight: fit.height,
       box: WidgetStyle(
-        height: ladder.height(size),
-        padding: ghost
-            ? null
-            : SpaceDirectional.insetSymmetric(
-                horizontal: ladder.paddingX(size),
-                vertical: ladder.paddingY(size),
-              ),
+        height: step.height,
+        padding: SpaceDirectional.insetSymmetric(
+          horizontal: ghost ? 0 : _paddingXOf(theme, size),
+          vertical: _paddingYOf(theme, size),
+        ),
         backgroundColor: look.fill,
         border: border == null
             ? null
             : Border.all(color: border, width: theme.border.sm),
-        borderRadius: BorderRadius.circular(ladder.radius(size)),
+        borderRadius: BorderRadius.circular(_radiusOf(theme, size)),
       ),
       customStyle: custom,
     );
   }
+
+  /// The side padding of [size]: the theme's `space.5xs` at the small and
+  /// medium steps, `space.4xs` at large, and `space.3xs` at huge.
+  double _paddingXOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small ||
+    WidgetSize.medium => theme.space.xs5,
+    WidgetSize.large => theme.space.xs4,
+    WidgetSize.huge || WidgetSize.extraHuge => theme.space.xs3,
+  };
+
+  /// The top and bottom padding of [size]: the theme's `space.5xs` at the
+  /// medium and huge steps, and `space.zero` at large except on the filled
+  /// look, which binds none; none at small.
+  double _paddingYOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 0,
+    WidgetSize.medium ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.xs5,
+    WidgetSize.large =>
+      variant == StratumBadgeVariant.filled ? 0 : theme.space.zero,
+  };
+
+  /// The space between the parts of [size]: the theme's `space.5xs` at the
+  /// small step, none at the others.
+  double _gapOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => theme.space.xs5,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => 0,
+  };
+
+  /// The corner radius of [size]: the theme's `radius.xs` at the small and
+  /// medium steps, its `radius.sm` at the large and huge steps.
+  double _radiusOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small ||
+    WidgetSize.medium => theme.radius.xs,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.radius.sm,
+  };
 
   /// Tells the screen reader the item is gone, then lets the app remove it:
   /// the app may take the badge out in the same frame, so the message goes
@@ -186,10 +243,18 @@ class StratumBadge extends StratumStatelessWidget {
     onRemove?.call();
   }
 
-  /// The text style Figma binds: medium, and semi-bold on the small filled
-  /// badge.
-  StratumTextStyle _labelStyleOf(double fontSize, WidgetSize size) {
-    final style = StratumTextStyle.body.size(fontSize);
+  /// The text style Figma binds: the 12 px body at the small and medium
+  /// steps, 14 px at large, 16 px at huge, medium, and semi-bold on the small
+  /// filled badge.
+  StratumTextStyle _labelStyleOf(WidgetSize size) {
+    final style = switch (size) {
+      WidgetSize.extraTiny ||
+      WidgetSize.tiny ||
+      WidgetSize.small ||
+      WidgetSize.medium => StratumTextStyle.body.s12,
+      WidgetSize.large => StratumTextStyle.body.s14,
+      WidgetSize.huge || WidgetSize.extraHuge => StratumTextStyle.body.s16,
+    };
     final semiBold =
         variant == StratumBadgeVariant.filled && size == WidgetSize.small;
     return semiBold ? style.semiBold : style.medium;

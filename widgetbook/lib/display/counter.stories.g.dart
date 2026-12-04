@@ -87,6 +87,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<StratumCounterMetrics>> metrics,
     required Arg<Preset<StratumChipStyle>> customStyle,
   }) : this.countArg = $initArg('count', count, IntArg(3))!,
        this.maxArg = $initArg('max', max, IntArg(99))!,
@@ -118,6 +119,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          semanticsLabel,
          null,
        )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   CounterKnobsArgs.fixed({
@@ -129,6 +131,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     required Preset<String> semanticsLabel,
+    required Preset<StratumCounterMetrics> metrics,
     required Preset<StratumChipStyle> customStyle,
   }) : this.countArg = $initArg('count', Arg.fixed(count), null)!,
        this.maxArg = $initArg('max', Arg.fixed(max), null)!,
@@ -154,6 +157,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          Arg.fixed(semanticsLabel),
          null,
        )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -176,6 +180,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   final Arg<Preset<String>> semanticsLabelArg;
 
+  final Arg<Preset<StratumCounterMetrics>> metricsArg;
+
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
   int get count => countArg.value;
@@ -194,6 +200,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
+  Preset<StratumCounterMetrics> get metrics => metricsArg.value;
+
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -206,6 +214,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     customHeightArg,
     customWidthArg,
     semanticsLabelArg,
+    metricsArg,
     customStyleArg,
   ];
 }

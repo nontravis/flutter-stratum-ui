@@ -58,6 +58,8 @@ Widget _widget({
   bool pressesOnKey = false,
   String? semanticLabel,
   WidgetStyle? customStyle,
+  StratumShortcutGroupMetrics? metrics,
+  StratumShortcutMetrics? shortcutMetrics,
 }) => StratumShortcutGroup(
   keys: keys,
   style: style,
@@ -68,6 +70,8 @@ Widget _widget({
   pressesOnKey: pressesOnKey,
   semanticLabel: semanticLabel,
   customStyle: customStyle,
+  metrics: metrics,
+  shortcutMetrics: shortcutMetrics,
 );
 Finder get _subject => find.byType(StratumShortcutGroup);
 
@@ -251,8 +255,8 @@ void main() {
           ..physicalSize = const Size(400, 800)
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final ladders = fakeTheme.component.shortcut;
-        final gap = fakeTheme.component.shortcutGroup.gap(step);
+        final metrics = StratumShortcutMetrics.of(step);
+        final gap = StratumShortcutGroupMetrics.of(step).gap;
 
         await tester.pumpWidget(themedHost(_widget(customHeight: custom)));
 
@@ -261,12 +265,12 @@ void main() {
           expect(tester.getSize(_cap(glyph)).height, custom, reason: glyph);
           expect(
             custom - _faceRect(tester, glyph).height,
-            ladders.depth(step),
+            metrics.depth,
             reason: glyph,
           );
           expect(
             _glyphStyle(tester, glyph).fontSize,
-            ladders.glyph(step),
+            metrics.glyph,
             reason: glyph,
           );
         }
@@ -1108,5 +1112,127 @@ void main() {
         expect(caps[1].top, lessThan(caps[2].top));
       });
     }
+  });
+
+  group('StratumShortcutGroup metrics', () {
+    testWidgets('metrics with another gap draws it between the caps while a '
+        'sibling group keeps the step gap', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              StratumShortcutGroup(
+                key: const ValueKey('custom'),
+                keys: _commandShiftP,
+                metrics: StratumShortcutGroupMetrics.of(WidgetSize.medium)
+                    .copyWith(gap: 11),
+              ),
+              const StratumShortcutGroup(
+                key: ValueKey('plain'),
+                keys: _commandShiftP,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      double gapOf(String key, String first, String second) {
+        Rect rect(String glyph) => tester.getRect(
+          find.descendant(of: find.byKey(ValueKey(key)), matching: _cap(glyph)),
+        );
+        return rect(second).left - rect(first).right;
+      }
+
+      expect(gapOf('custom', '⌘', '⇧'), 11);
+      expect(gapOf('plain', '⌘', '⇧'), _mediumGap);
+    });
+
+    testWidgets('shortcutMetrics with another glyph draws every one of the '
+        'three caps with it, while a sibling group keeps the step glyph', (
+      tester,
+    ) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = StratumShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              StratumShortcutGroup(
+                key: const ValueKey('custom'),
+                keys: _commandShiftP,
+                shortcutMetrics: base.copyWith(glyph: 20),
+              ),
+              const StratumShortcutGroup(
+                key: ValueKey('plain'),
+                keys: _commandShiftP,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      List<double?> glyphSizes(String key) => [
+        for (final text in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Text),
+          ),
+        ))
+          text.style!.fontSize,
+      ];
+      expect(glyphSizes('custom'), [20, 20, 20]);
+      expect(glyphSizes('plain'), [base.glyph, base.glyph, base.glyph]);
+    });
+
+    testWidgets('a custom height still sets every cap height over metrics', (
+      tester,
+    ) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            customHeight: 40,
+            shortcutMetrics: StratumShortcutMetrics.of(WidgetSize.medium)
+                .copyWith(side: 30),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_cap('⌘')).height, 40);
+    });
+
+    testWidgets('shortcutMetrics with another side draws that face height on '
+        'every cap', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            shortcutMetrics: StratumShortcutMetrics.of(WidgetSize.medium)
+                .copyWith(side: 30),
+          ),
+        ),
+      );
+
+      for (final glyph in ['⌘', '⇧', 'P']) {
+        expect(_faceRect(tester, glyph).height, 30, reason: glyph);
+      }
+    });
   });
 }

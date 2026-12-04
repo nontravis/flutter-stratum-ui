@@ -62,7 +62,16 @@ final componentMeta = ComponentMeta(
 CaretKnobsArgs _knobs() => CaretKnobsArgs(
   customSize: presetKnob('customSize', caretCustomSizePresets),
   customStyle: presetKnob('customStyle', _customStyles),
+  metrics: presetKnob('metrics', _metricsPresets),
 );
+
+final _metricsPresets = <Preset<StratumCaretMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Narrow side',
+    (context) => StratumCaretMetrics.of(WidgetSize.large).copyWith(side: 12),
+  ),
+];
 
 final _customStyles = <Preset<StratumCaretStyle>>[
   const Preset.none(),
@@ -88,6 +97,7 @@ final _customStyles = <Preset<StratumCaretStyle>>[
 CaretKnobsArgs _fixedKnobs() => CaretKnobsArgs.fixed(
   customSize: caretCustomSizePresets.first,
   customStyle: _customStyles.first,
+  metrics: _metricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -154,6 +164,7 @@ final $Playground = _Story(
     themeMode: args.themeMode,
     disabled: args.disabled,
     customStyle: args.customStyle.build(context),
+    metrics: args.metrics.build(context),
   ),
 );
 

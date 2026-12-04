@@ -178,4 +178,21 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground passes its metrics knob to the counter', (
+    tester,
+  ) async {
+    await openStory<StratumCounter>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Tall box'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumCounter>(find.byType(StratumCounter)).metrics,
+      StratumCounterMetrics.of(WidgetSize.large).copyWith(height: 32),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

@@ -158,4 +158,29 @@ void main() {
     handle.dispose();
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground passes its metrics and closeButtonMetrics knobs '
+      'to the tag', (tester) async {
+    await openStory<StratumTag>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {
+        'metrics': 'Wide padding',
+        'closeButtonMetrics': 'Large glyph',
+        'onRemove': 'Report',
+      },
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumTag>(find.byType(StratumTag)).metrics,
+      StratumTagMetrics.of(WidgetSize.medium)
+          .copyWith(labelPaddingStart: 10, labelPaddingEnd: 10),
+    );
+    expect(
+      tester.widget<StratumTag>(find.byType(StratumTag)).closeButtonMetrics,
+      StratumBadgeCloseButtonMetrics.of(WidgetSize.medium).copyWith(glyph: 10),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

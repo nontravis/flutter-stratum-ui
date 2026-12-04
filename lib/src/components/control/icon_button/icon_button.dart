@@ -9,9 +9,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// text label would crowd the layout.
 ///
 /// Draws the Figma IconButton: one of six [StratumIconButtonStyle]s at the
-/// four sizes the theme's `icon-button` ladders hold, the glyph centered. A
-/// widget size the ladders lack takes the nearest step, the smaller on a
-/// tie. A tap, Enter, or Space runs [onPressed] through the tap surface of
+/// four sizes [StratumIconButtonMetrics] holds, the glyph centered. A widget
+/// size the four lack takes the nearest step, the smaller on a tie. A tap,
+/// Enter, or Space runs [onPressed] through the tap surface of
 /// [StratumInkWell], which brings the focus ring, the hover and press
 /// overlay, and a target grown to the platform minimum around the drawn
 /// size.
@@ -59,6 +59,9 @@ class StratumIconButton extends StratumStatefulWidget {
     this.progress,
     this.onPressed,
     this.customStyle,
+    this.metrics,
+    this.spinnerMetrics,
+    this.progressBarMetrics,
   }) : assert(
          semanticLabel != '',
          'StratumIconButton.semanticLabel must not be empty.',
@@ -95,6 +98,19 @@ class StratumIconButton extends StratumStatefulWidget {
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
+  /// This button's own side, glyph side, and padding, over the step's; null
+  /// draws the step. A [customSize] sets the box over it, and a
+  /// [customStyle] value wins over both.
+  final StratumIconButtonMetrics? metrics;
+
+  /// The stroke and inset of the busy spinner, whose box stays the glyph
+  /// side; null draws the spinner's step of that side.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// The thickness of the busy bar, whose width stays the glyph box; null
+  /// draws the small progress bar step.
+  final StratumProgressBarMetrics? progressBarMetrics;
+
   /// This button's own size, radius, padding, and colors, over the theme's.
   final StratumIconButtonCustomStyle? customStyle;
 
@@ -107,7 +123,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     _forcedStates,
   );
 
-  /// The steps the theme's `icon-button` ladders hold, ascending.
+  /// The steps [StratumIconButtonMetrics] draws, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -170,24 +186,25 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.resolveTheme(context);
-    final ladders = theme.component.iconButton;
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: ladders.side,
+      boxOf: (step) => StratumIconButtonMetrics.of(step).side,
       steps: _steps,
     );
     final step = fit.step;
+    final metrics = widget.metrics ?? StratumIconButtonMetrics.of(step);
+    final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
     final custom = widget.customStyle;
     final look = _look(theme.color);
     final borderColor = custom?.borderColor ?? look.border;
-    final glyphSide = custom?.glyphSide ?? ladders.glyphSide(step);
+    final glyphSide = custom?.glyphSide ?? metrics.glyphSide;
     final box = fit.height;
     final side =
-        custom?.side ??
-        (box == null ? ladders.side(step) : math.max(box, glyphSide));
-    final stepPadding = (box ?? double.infinity) < ladders.side(step)
+        custom?.side ?? (box == null ? metrics.side : math.max(box, glyphSide));
+    final stepPadding =
+        (box ?? double.infinity) < StratumIconButtonMetrics.of(step).side
         ? EdgeInsets.zero
-        : EdgeInsets.all(ladders.padding(step));
+        : EdgeInsets.all(metrics.padding ?? _spaceOf(tokens, step));
     final ownFill = _drawsOwnFill;
     final loading = widget.loading;
     return ContainerLayout(
@@ -197,7 +214,8 @@ class _StratumIconButtonState extends State<StratumIconButton> {
         padding: custom?.padding ?? stepPadding,
         alignment: Alignment.center,
         borderRadius:
-            custom?.borderRadius ?? BorderRadius.circular(ladders.radius(step)),
+            custom?.borderRadius ??
+            BorderRadius.circular(_radiusOf(tokens, step)),
         backgroundColor: custom?.background ?? look.fill,
         border: borderColor == null
             ? null
@@ -232,6 +250,30 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     );
   }
 
+  /// The padding of [step] when the metrics name none: the theme's `space`
+  /// token the design binds, 14 px at the extra huge step, which binds none.
+  double _spaceOf(StratumTheme theme, WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny => theme.space.xs2,
+    WidgetSize.tiny => theme.space.xs2,
+    WidgetSize.small => theme.space.xs2,
+    WidgetSize.medium => theme.space.xs,
+    WidgetSize.large => theme.space.sm,
+    WidgetSize.huge => theme.space.sm,
+    WidgetSize.extraHuge => 14,
+  };
+
+  /// The corner radius of [step]: the theme's `radius.sm` at the small step,
+  /// its `radius.md` at every larger one.
+  double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny => theme.radius.sm,
+    WidgetSize.tiny => theme.radius.sm,
+    WidgetSize.small => theme.radius.sm,
+    WidgetSize.medium => theme.radius.md,
+    WidgetSize.large => theme.radius.md,
+    WidgetSize.huge => theme.radius.md,
+    WidgetSize.extraHuge => theme.radius.md,
+  };
+
   /// The busy mark, `glyphSide` square: the bar at [_drawnProgress], else
   /// the spinner, under one busy node that reads the percent, or
   /// [StratumIconButton.loadingLabel] else the built-in loading label.
@@ -260,12 +302,15 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   Widget _spinner(double glyphSide) => glyphSide > 0
       ? StratumSpinnerIndeterminate(
           customSize: glyphSide,
+          metrics: widget.spinnerMetrics,
           themeMode: widget.themeMode,
         )
       : const SizedBox.shrink();
 
-  /// The bar at [fraction], two px high at every step, on the default border
-  /// track; the destructive style fills it half-opaque in its on-color red.
+  /// The bar at [fraction], the small bar step high unless
+  /// [StratumIconButton.progressBarMetrics] names another, on the default
+  /// border track; the destructive style fills it half-opaque in its
+  /// on-color red.
   Widget _bar(BuildContext context, double fraction) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final destructive = widget.style == StratumIconButtonStyle.destructive;
@@ -273,6 +318,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       context: context,
       theme: theme,
       size: WidgetSize.small,
+      metrics: widget.progressBarMetrics,
       color: destructive
           ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
           : barFillColor(theme, null, colored: false),

@@ -55,6 +55,7 @@ class StratumLargeShortcut extends StratumStatelessWidget {
     this.onPressed,
     this.semanticLabel,
     this.customStyle,
+    this.metrics,
   }) : assert(
          semanticLabel == null || semanticLabel.length > 0,
          'semanticLabel must not be empty; wrap the widget in '
@@ -82,23 +83,32 @@ class StratumLargeShortcut extends StratumStatelessWidget {
   /// owns its pressed shadow, so it still sinks.
   final WidgetStyle? customStyle;
 
-  /// The one step the cap's theme ladders draw.
+  /// The lengths the cap draws in place of the one step's; null draws the
+  /// step's own. A custom width or height sets the cap's box, and
+  /// [customStyle] wins over both.
+  final StratumLargeShortcutMetrics? metrics;
+
+  /// The one step the cap draws.
   static const List<WidgetSize> _steps = [WidgetSize.medium];
 
   @override
   Widget build(BuildContext context) {
-    final ladders = resolveTheme(context).component.largeShortcut;
+    final own = metrics ?? StratumLargeShortcutMetrics.of(_steps.single);
     final fit = resolveBoxSize(
       context,
-      boxOf: (step) => ladders.height(step) + ladders.depth(step),
+      boxOf: (step) {
+        final drawn = StratumLargeShortcutMetrics.of(step);
+        return drawn.height + drawn.depth;
+      },
       steps: _steps,
       // The instance style bounds the face, so the layout bounds are those
       // plus the depth.
-      bounds: shortcutLayoutBounds(customStyle, ladders.depth(_steps.single)),
+      bounds: shortcutLayoutBounds(customStyle, own.depth),
     );
     return ShortcutTextScale(
       child: LargeShortcutCap(
         keyboardKey: keyboardKey,
+        metrics: own,
         darkKeys: darkKeys,
         layoutWidth: fit.width,
         layoutHeight: fit.height,

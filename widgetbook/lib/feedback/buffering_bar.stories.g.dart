@@ -28,11 +28,11 @@ optional label, helper text, and an error or success outcome.
 
 Also called: Buffer Bar, Loaded Range.
 
-Fills the Figma bar at the theme's progress bar thickness for its widget
-size, to [value] over the theme's motion on `Curves.easeInOutSine`,
+Fills the Figma bar at the [StratumProgressBarMetrics] thickness for its
+widget size, to [value] over the theme's motion on `Curves.easeInOutSine`,
 jumping while `context.reducesMotion` is true. The fill and its stripes
 grow from the right in right-to-left text. The stripes move along the
-fill at constant speed, one cycle taking the theme's
+fill at constant speed, one cycle taking [cycle], else the theme's
 `component.buffering-bar.cycle`, and stop, still drawn, while motion is
 reduced or that cycle is zero. A bar with no [value]
 fills across and runs its stripes across the whole bar. Sends a screen
@@ -79,7 +79,8 @@ start again.
 
 A [customWidth] sets the width of the label, the track, and the text rows in
 px, so the track runs that long. A [customHeight] sets the track thickness
-in px; the corner radius takes the largest thickness step that fits it.''',
+in px; the corner radius takes the largest thickness step that fits it.
+[metrics] replaces the thickness of the step for this bar.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -112,6 +113,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
+    Arg<int>? cycle,
     Arg<double?>? value,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -123,7 +126,6 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     Arg<bool>? colored,
     Arg<FeedbackState?>? feedbackState,
     Arg<bool>? animated,
-    Arg<int>? cycle,
   }) : this.sizeArg = $initArg(
          'size',
          size,
@@ -135,6 +137,12 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.cycleArg = $initArg(
+         'cycle',
+         cycle,
+         IntArg(defaultBufferingCycleMilliseconds),
        )!,
        this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
        this.labelArg = $initArg(
@@ -174,18 +182,15 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          feedbackState,
          NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
        )!,
-       this.animatedArg = $initArg('animated', animated, BoolArg(true))!,
-       this.cycleArg = $initArg(
-         'cycle',
-         cycle,
-         IntArg(defaultBufferingCycleMilliseconds),
-       )!;
+       this.animatedArg = $initArg('animated', animated, BoolArg(true))!;
 
   BufferingBarKnobsArgs.fixed({
     WidgetSize? size = null,
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
+    int cycle = defaultBufferingCycleMilliseconds,
     double? value = 0.4,
     String? label = 'Loading the video',
     bool showLabel = false,
@@ -197,7 +202,6 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     bool colored = false,
     FeedbackState? feedbackState = null,
     bool animated = true,
-    int cycle = defaultBufferingCycleMilliseconds,
   }) : this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -218,6 +222,8 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
        this.valueArg = $initArg(
          'value',
          value == null ? null : Arg.fixed(value),
@@ -260,8 +266,7 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          feedbackState == null ? null : Arg.fixed(feedbackState),
          null,
        ),
-       this.animatedArg = $initArg('animated', Arg.fixed(animated), null)!,
-       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!;
+       this.animatedArg = $initArg('animated', Arg.fixed(animated), null)!;
 
   final Arg<WidgetSize?>? sizeArg;
 
@@ -270,6 +275,10 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+
+  final Arg<int> cycleArg;
 
   final Arg<double?>? valueArg;
 
@@ -293,8 +302,6 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   final Arg<bool> animatedArg;
 
-  final Arg<int> cycleArg;
-
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customHeight => customHeightArg.value;
@@ -302,6 +309,10 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   Preset<double> get customWidth => customWidthArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
+  int get cycle => cycleArg.value;
 
   double? get value => valueArg?.value;
 
@@ -325,14 +336,14 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   bool get animated => animatedArg.value;
 
-  int get cycle => cycleArg.value;
-
   @override
   List<Arg?> get list => [
     sizeArg,
     customHeightArg,
     customWidthArg,
     themeModeArg,
+    metricsArg,
+    cycleArg,
     valueArg,
     labelArg,
     showLabelArg,
@@ -344,6 +355,5 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     coloredArg,
     feedbackStateArg,
     animatedArg,
-    cycleArg,
   ];
 }

@@ -67,6 +67,8 @@ void main() {
         'loading',
         'removable',
         'removeLabel',
+        'metrics',
+        'spinnerMetrics',
         'customStyle',
       ],
     );
@@ -110,6 +112,28 @@ void main() {
     expect(
       tester.widget<StratumImage>(find.byType(StratumImage)).image,
       isNull,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground passes its metrics and spinnerMetrics knobs to '
+      'the image', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Large icon', 'spinnerMetrics': 'Small spinner'},
+      catalog: _catalog,
+    );
+
+    final image = tester.widget<StratumImage>(find.byType(StratumImage));
+    expect(
+      image.metrics,
+      StratumMediaMetrics.of(WidgetSize.medium)
+          .copyWith(iconSize: 48, gap: 12, closeInset: 16),
+    );
+    expect(
+      image.spinnerMetrics,
+      StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 24, stroke: 2),
     );
     await tester.pumpWidget(const SizedBox());
   });

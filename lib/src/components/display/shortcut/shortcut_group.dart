@@ -53,6 +53,8 @@ class StratumShortcutGroup extends StratumStatelessWidget {
     this.pressesOnKey = false,
     this.semanticLabel,
     this.customStyle,
+    this.metrics,
+    this.shortcutMetrics,
   }) : assert(
          semanticLabel == null || semanticLabel.length > 0,
          'semanticLabel must not be empty; wrap the widget in '
@@ -77,7 +79,15 @@ class StratumShortcutGroup extends StratumStatelessWidget {
   /// Laid over the row box; the caps keep the theme look.
   final WidgetStyle? customStyle;
 
-  /// The steps the caps' theme ladders draw.
+  /// The group's own lengths, the gap between the caps, in place of its
+  /// step's; null draws the step's own.
+  final StratumShortcutGroupMetrics? metrics;
+
+  /// The lengths every cap draws in place of its step's; null draws the
+  /// step's own.
+  final StratumShortcutMetrics? shortcutMetrics;
+
+  /// The steps the caps draw.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -88,11 +98,12 @@ class StratumShortcutGroup extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     assert(keys.isNotEmpty, 'StratumShortcutGroup needs at least one key.');
     if (keys.isEmpty) return const ContainerLayout();
-    final theme = resolveTheme(context);
-    final ladders = theme.component.shortcut;
     final fit = resolveBoxSize(
       context,
-      boxOf: (step) => ladders.side(step) + ladders.depth(step),
+      boxOf: (step) {
+        final own = StratumShortcutMetrics.of(step);
+        return own.side + own.depth;
+      },
       steps: _steps,
       bounds: customStyle,
     );
@@ -124,13 +135,15 @@ class StratumShortcutGroup extends StratumStatelessWidget {
             alignment: customWidth == null
                 ? WrapAlignment.start
                 : WrapAlignment.center,
-            gap: theme.component.shortcutGroup.gap(fit.step),
+            gap: (metrics ?? StratumShortcutGroupMetrics.of(fit.step)).gap,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final key in keys)
                 ShortcutRowCap(
                   child: ShortcutCap(
                     keyboardKey: key,
+                    metrics:
+                        shortcutMetrics ?? StratumShortcutMetrics.of(fit.step),
                     style: style,
                     size: fit.step,
                     layoutHeight: fit.height,

@@ -160,7 +160,8 @@ class PageLayoutController extends ChangeNotifier {
 /// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
 /// when the theme sets one, else a medium [StratumSpinnerIndeterminate],
 /// with [loadingLabel], else the built-in loading label, drawn under that
-/// default content while [showLoadingLabel] holds; focus returns
+/// default content while [showLoadingLabel] holds; [spinnerMetrics] replaces
+/// the default spinner's values; focus returns
 /// to where it sat once [loading] turns false. The layer fades in and out
 /// over the theme's `fast` level with no other movement.
 ///
@@ -198,6 +199,7 @@ class PageLayout extends StatefulWidget {
     this.loadingLabel,
     this.showLoadingLabel = true,
     this.loadingInverse = false,
+    this.spinnerMetrics,
     this.controller,
     this.leftSide = const PageSide(),
     this.rightSide = const PageSide(),
@@ -259,7 +261,7 @@ class PageLayout extends StatefulWidget {
   /// Builds what the loading layer shows; null shows the theme's `loading`
   /// asset when the theme sets one, centered and scaled to fit a box the
   /// spinner's extra-huge side, else a medium [StratumSpinnerIndeterminate]
-  /// from theme tokens. The
+  /// with its own sizes and a theme icon color. The
   /// widget sits over the layer's wash, which, with the blocking, the
   /// announcement, and the fade, stays whatever it builds.
   final WidgetBuilder? loadingBuilder;
@@ -280,6 +282,11 @@ class PageLayout extends StatefulWidget {
   /// secondary-colored label, in place of the dark `normal-inverse` wash with
   /// a primary-inverse label.
   final bool loadingInverse;
+
+  /// The values of the default loading spinner, passed to it as its `metrics:`;
+  /// null draws the spinner's own values at its size. A [loadingBuilder]
+  /// draws no spinner, so it ignores this field.
+  final StratumSpinnerMetrics? spinnerMetrics;
 
   /// Opens and closes the drawers and holds the chosen side pane widths;
   /// null makes one of the page's own.
@@ -844,6 +851,7 @@ class _PageLayoutState extends State<PageLayout>
               label: widget.loadingLabel,
               showLabel: widget.showLoadingLabel,
               inverse: widget.loadingInverse,
+              spinnerMetrics: widget.spinnerMetrics,
               wash: style.loading!,
             ),
           ],
@@ -1859,6 +1867,7 @@ class _LoadingLayer extends StatefulWidget {
     required this.label,
     required this.showLabel,
     required this.inverse,
+    required this.spinnerMetrics,
     required this.wash,
   });
 
@@ -1869,6 +1878,10 @@ class _LoadingLayer extends StatefulWidget {
 
   /// Whether the wash is the light one, which reads a secondary label.
   final bool inverse;
+
+  /// The values of the default spinner, null for its own.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
   final WidgetStyle wash;
 
   @override
@@ -1918,20 +1931,22 @@ class _LoadingLayerState extends State<_LoadingLayer>
   /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
   /// side, else a medium [StratumSpinnerIndeterminate]; the spinner also
   /// stands in for an asset that fails to load, at its own size in the middle
-  /// of the box. The spinner is
-  /// the medium [StratumSpinnerIndeterminate], its ring in the inverse icon
-  /// color, or the tertiary one over the light wash; it adds no node and no
-  /// announcement, since the layer's own live region reads the label.
+  /// of the box. The box keeps that side whatever `spinnerMetrics`
+  /// names, so a larger forwarded spinner is scaled down inside it. The
+  /// spinner's ring is in the inverse icon color, or the tertiary one over the
+  /// light wash; it adds no node and no announcement, since the layer's own
+  /// live region reads the label.
   Widget _themeContent(StratumTheme theme) {
     final icon = theme.color.icon.defaults;
     final spinner = StratumSpinnerIndeterminate(
+      metrics: widget.spinnerMetrics,
       customStyle: WidgetStyle(
         foregroundColor: widget.inverse ? icon.tertiary : icon.primaryInverse,
       ),
     );
     if (theme.assets.loading == null) return spinner;
     return SizedBox.square(
-      dimension: theme.component.spinner.side(WidgetSize.extraHuge),
+      dimension: StratumSpinnerMetrics.of(WidgetSize.extraHuge).side,
       child: StratumThemeAssetView.loading(
         fit: BoxFit.contain,
         placeholder: Center(child: spinner),

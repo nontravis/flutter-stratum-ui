@@ -17,6 +17,7 @@ class LargeShortcutKnobs {
     this.onPressed = false,
     required this.semanticLabel,
     required this.customStyle,
+    required this.metrics,
   });
 
   final RequiredPreset<StratumKey> keyboardKey;
@@ -31,6 +32,7 @@ class LargeShortcutKnobs {
   final bool onPressed;
   final Preset<String> semanticLabel;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumLargeShortcutMetrics> metrics;
 }
 
 /// The `customHeight` presets of the large shortcut: `None`, then 40, 60, 72 px.
@@ -51,3 +53,15 @@ final largeShortcutCustomWidthPresets = customSizePresets(const [
   96.0,
   160.0,
 ]);
+
+/// `None`, which leaves the cap on its one step, then one model built by
+/// `copyWith` on it: a larger character.
+final largeShortcutMetricsPresets = <Preset<StratumLargeShortcutMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Larger character',
+    (context) =>
+        StratumLargeShortcutMetrics.of(WidgetSize.medium)
+            .copyWith(characterSize: 32),
+  ),
+];

@@ -217,13 +217,17 @@ save, with an optional label; a wait inside a small control with no outcome take
 wait that locks the whole screen takes the planned full loading modal.
 
 - **`StratumSpinner`** — put `StratumSpinner(label: 'Saving', showLabel: true)` beside the work. It spins the Figma arc at the theme's
-  `component.spinner.side`, `stroke`, and `inset` steps for its widget size, with the label (when `showLabel` is true) centered below it in
-  `text.color.primary` (`text.color.positive` or `negative` once an outcome shows) at the `label-gap` of the step (12 px type at
+  `StratumSpinnerMetrics` step of its widget size (side, stroke, inset, pie outline, pie segment, glyph, and label gap, the
+  component's own: a theme no longer sets them), with the label (when `showLabel` is true) centered below it in
+  `text.color.primary` (`text.color.positive` or `negative` once an outcome shows) at the label gap of the step (12 px type at
   extra-tiny, 14 px above); the
   arc keeps its size at any text scale, does not mirror in right-to-left text, and stops on a still frame under
   reduced motion. `size` (null takes the theme's default widget size), `customSize` (sets both `customWidth` and `customHeight`: logical px,
   finite and above 0; wins over `size` when set; the arc, ring, pie outline, and outcome disc fill that square box while
-  the stroke, inset, pie segment, glyph, label, and gap take the largest ladder step that fits), `themeMode`, `colored` (the brand arc), `label`,
+  the stroke, inset, pie segment, glyph, label, and gap take the largest step that fits), `metrics` (a `StratumSpinnerMetrics`, such as
+  `StratumSpinnerMetrics.of(WidgetSize.large).copyWith(labelGap: 10)`: retunes this spinner's lengths in place of its step's; a `customSize`
+  still sets the box and picks the step, and `customStyle` still wins; a null `inset` takes the design's inset of the step, the theme's `space.4xs` at `large`
+  and `huge`, and an inset or stroke too big for the drawn side is cut to what it holds), `themeMode`, `colored` (the brand arc), `label`,
   `showLabel`, `type`, `value`, `feedbackState`, `successMessage`, `errorMessage`, and `customStyle` (its
   `foregroundColor` paints the arc, ring, or pie in place of the token color) are its parameters.
 - **`StratumSpinnerType`** — `indeterminate` (the default), `progress`, or `pieFill`. A `progress` or `pieFill` spinner
@@ -251,9 +255,9 @@ wait that locks the whole screen takes the planned full loading modal.
 
 **Short example:** `StratumSpinner(label: 'Saving', showLabel: true, size: WidgetSize.small)`
 
-**Key props:** `label`, `showLabel`, `size`, `customSize`, `colored`, `type`, `value`, and `feedbackState`, each described above.
+**Key props:** `label`, `showLabel`, `size`, `customSize`, `metrics`, `colored`, `type`, `value`, and `feedbackState`, each described above.
 
-**Variants:** `colored` false and true, at each step of the spinner side ladder, with and without a label; `feedbackState`
+**Variants:** `colored` false and true, at each drawn step, with and without a label; `feedbackState`
 none, success, and error.
 
 **Slots:** —
@@ -273,21 +277,23 @@ rounded percent as its value; the arc and the on-screen text add no node of thei
 it has no outcome to show. A wait on a screen that a screen reader must hear takes `StratumSpinner`, above.
 
 - **`StratumSpinnerIndeterminate`** — put `StratumSpinnerIndeterminate(size: WidgetSize.small)` inside the control that waits. It spins the
-  Figma arc at the theme's `component.spinner.side`, `stroke`, and `inset` steps for its widget size, `small` 24 px and `medium` 40 px in the
-  default theme; a size the ladder lacks takes its nearest step, the smaller one on a tie. `size` (a `WidgetSize`, default `medium`), `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; wins over `size` when set, on the stroke and inset of the
-  largest ladder step that fits), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
+  Figma arc at the `StratumSpinnerMetrics` side, stroke, and inset steps for its widget size, `small` 24 px and `medium` 40 px;
+  the undrawn `huge` takes the `large` step. `size` (a `WidgetSize`, default `medium`), `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; wins over `size` when set, on the stroke and inset of the
+  largest step that fits), `metrics` (a `StratumSpinnerMetrics`: retunes this arc's side, stroke, and inset in place of its step's; a `customSize` still sets the box
+  and picks the step; a null `inset` takes the design's inset of the step, the theme's `space.4xs` at `large` and `huge`, and an inset or stroke too big for the drawn
+  side is cut to what it holds), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
   true in `icon.color.brand`) and `customStyle` (its `foregroundColor` paints the arc in place of either) are its
   parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the
-  stroke and inset of the largest ladder step that fits, or the theme's default widget size when no axis is bounded; a null `size` no
+  stroke and inset of the largest step that fits (or of its `metrics`), or the theme's default widget size when no axis is bounded; a null `size` no
   longer fills. No Material `Theme` or `ProgressIndicatorTheme` above it changes its colors, stroke cap, or stroke alignment (a
   themed `controller` would still drive the spin), and it does not mirror in right-to-left text. Under reduced motion it shows a still quarter arc, and spins on again when motion returns.
   It adds nothing to the semantics tree: report the busy state on the control that holds it.
 
 **Short example:** `StratumSpinnerIndeterminate(size: WidgetSize.small)`
 
-**Key props:** `size`, `customSize`, `themeMode`, and `colored`, each described above; `.fill()` takes `themeMode` and `colored`.
+**Key props:** `size`, `customSize`, `metrics`, `themeMode`, and `colored`, each described above; `.fill()` takes `metrics`, `themeMode`, and `colored`.
 
-**Variants:** `colored` false and true, at each step of the spinner side ladder.
+**Variants:** `colored` false and true, at each drawn step.
 
 **Slots:** —
 
@@ -307,13 +313,14 @@ export that reports a percent; work with no known end takes `StratumIndeterminat
 steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `StratumBufferingBar`.
 
 - **`StratumProgressBar`** — put `StratumProgressBar(value: 0.3, label: 'Uploading', showLabel: true)` where the bar has room, such as in
-  a form, drawer, or card. It fills the Figma bar at the theme's `component.progress-bar.thickness` step for its widget
-  size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme; a size the ladder lacks takes its nearest
-  step, the smaller one on a tie. The fill grows from the start side, so from the right in right-to-left text, moves to a
+  a form, drawer, or card. It fills the Figma bar at the thickness of `StratumProgressBarMetrics.of(size)`, `small` 2 px,
+  `medium` 8 px, and `large` 24 px; a size the bars do not draw takes its nearest step, the smaller one on a tie, and the track's
+  corner radius is 0 at `small`, the theme's `radius.xs` at `medium`, and its `radius.sm` at `large`. `metrics` (a
+  `StratumProgressBarMetrics`, such as `StratumProgressBarMetrics.of(WidgetSize.medium).copyWith(thickness: 12)`) draws that thickness
+  in place of the step's for this bar; a `customHeight` still wins and picks the step the radius follows. The fill grows from the start side, so from the right in right-to-left text, moves to a
   new `value` over the theme's motion on `Curves.easeInOutSine`, and jumps while motion is reduced; `value` clamps to
   0.0 to 1.0, and null or NaN draws Material's indeterminate look, a still band across the middle of the track while
-  motion is reduced. The track's corner radius comes from `component.progress-bar.radius`, `small` 0, `medium` 6, and
-  `large` 8 px in the default theme. The fill takes `background.default.normal-inverse`, or
+  motion is reduced. The fill takes `background.default.normal-inverse`, or
   `background.color.blue` when `colored`, on a `background.control.progress` track; no Material `Theme` or
   `ProgressIndicatorTheme` above it changes that look. `size` (null takes the theme's default widget size),
   `themeMode`, `value`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
@@ -334,10 +341,10 @@ steps take `StratumSegmentedBar`, and media loaded ahead of playback takes `Stra
 
 **Short example:** `StratumProgressBar(value: 0.3, label: 'Uploading', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `metrics`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
 described above.
 
-**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+**Variants:** `colored` false and true, at each thickness step; `feedbackState` null, positive, and negative.
 
 **Slots:** —
 
@@ -362,13 +369,15 @@ takes `StratumSpinner`.
 
 - **`StratumIndeterminateProgressBar`** — put `StratumIndeterminateProgressBar(label: 'Scanning files', showLabel: true)` where the bar
   has room, such as in a form, drawer, or card. It takes no value. It draws the same Figma bar as `StratumProgressBar`:
-  the theme's `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large`
-  24 px in the default theme, a size the ladder lacks taking its nearest step, the track's corner radius from
-  `component.progress-bar.radius`, and the fill in `background.default.normal-inverse`, or `background.color.blue`
+  the `StratumProgressBarMetrics.of(size)` thickness for its widget size, `small` 2 px, `medium` 8 px, and `large`
+  24 px, a size the bars do not draw taking its nearest step, the track's corner radius from the theme's `radius.xs` (`medium`)
+  and `radius.sm` (`large`), none at `small`, and the fill in `background.default.normal-inverse`, or `background.color.blue`
   when `colored`, on a `background.control.progress` track; no Material `Theme` or `ProgressIndicatorTheme` above it
   changes that look. The fill moves along the track as two segments on Material's indeterminate motion at constant speed, one
-  cycle per the theme's `component.indeterminate-progress-bar.cycle` (1800 ms in the default theme), and while motion is reduced
-  or that cycle is 0 it holds a still band across the middle of the track and moves on again when motion returns. `size` (null takes the
+  cycle per `cycle`, else the theme's `component.indeterminate-progress-bar.cycle` (1800 ms in the default theme; the theme still
+  times the loop), and while motion is reduced or that cycle is 0 it holds a still band across the middle of the track and moves on
+  again when motion returns; a negative `cycle` asserts in debug builds, and a `cycle` changed on rebuild retimes the running loop. `metrics`
+  (a `StratumProgressBarMetrics`) draws its thickness in place of the step's. `size` (null takes the
   theme's default widget size), `themeMode`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`,
   `showErrorText`, `showSuccessText`, `colored`, and `feedbackState` are its parameters.
 - **Label and helper text** — `label` shows above the bar in `text.color.primary` only when `showLabel` is true (false by
@@ -386,10 +395,10 @@ takes `StratumSpinner`.
 
 **Short example:** `StratumIndeterminateProgressBar(label: 'Scanning files', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described
+**Key props:** `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `metrics`, `cycle`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described
 above.
 
-**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+**Variants:** `colored` false and true, at each thickness step; `feedbackState` null, positive, and negative.
 
 **Slots:** —
 
@@ -416,9 +425,9 @@ five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBa
   least 1), `completedCount` of them filled from the start side, so from the right in right-to-left text, in
   `background.default.normal-inverse`, or `background.color.blue` when `colored`, and the rest in the
   `background.control.progress` track. A null or negative `completedCount` fills no segment and one above
-  `segmentCount` fills every segment. Each segment is as thick as the theme's `component.progress-bar.thickness` step
-  for the widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the default theme, with the corner radius of
-  `component.progress-bar.radius`, `small` 0, `medium` 6, and `large` 8 px, and 2 px (`space.5xs`) between segments.
+  `segmentCount` fills every segment. Each segment is as thick as the `StratumProgressBarMetrics.of(size)` step
+  for the widget size, `small` 2 px, `medium` 8 px, and `large` 24 px, or the thickness of `metrics` when given, with the corner
+  radius of the theme's `radius.xs` at `medium` and `radius.sm` at `large`, none at `small`, and 2 px (`space.5xs`) between segments.
   A segment changes color over the theme's motion on `Curves.easeInOutSine` and at once while motion is reduced.
   `size` (null takes the theme's default widget size), `themeMode`, `segmentCount`, `completedCount`, `label`, `showLabel`,
   `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`, `colored`, `progressCountLabel`,
@@ -444,9 +453,9 @@ five-stage pipeline or a setup wizard; a smooth percent takes `StratumProgressBa
 **Short example:** `StratumSegmentedBar(segmentCount: 5, completedCount: 2, size: WidgetSize.medium)`
 
 **Key props:** `segmentCount`, `completedCount`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`,
-`colored`, `progressCountLabel`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described above.
+`colored`, `progressCountLabel`, `size`, `metrics`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each described above.
 
-**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+**Variants:** `colored` false and true, at each thickness step; `feedbackState` null, positive, and negative.
 
 **Slots:** —
 
@@ -471,15 +480,17 @@ fills to the buffered amount, beside a player's seek bar; the progress of an upl
 whole countable steps take `StratumSegmentedBar`.
 
 - **`StratumBufferingBar`** — put `StratumBufferingBar(value: 0.3, label: 'Loading the video', showLabel: true)` where the bar has room,
-  such as under a player. It draws the same Figma bar as `StratumProgressBar`: the theme's
-  `component.progress-bar.thickness` step for its widget size, `small` 2 px, `medium` 8 px, and `large` 24 px in the
-  default theme, a size the ladder lacks taking its nearest step, the corner radius from `component.progress-bar.radius`,
-  on a `background.control.progress` track; no Material `Theme` or `ProgressIndicatorTheme` above it changes that look.
+  such as under a player. It draws the same Figma bar as `StratumProgressBar`: the
+  `StratumProgressBarMetrics.of(size)` thickness for its widget size, `small` 2 px, `medium` 8 px, and `large` 24 px (or the
+  thickness of `metrics`), a size the bars do not draw taking its nearest step, the corner radius from the theme's `radius.xs`
+  and `radius.sm`, on a `background.control.progress` track; no Material `Theme` or `ProgressIndicatorTheme` above it changes that look.
   The fill grows from the start side, so from the right in right-to-left text, to `value` over the theme's motion on
   `Curves.easeInOutSine`, and jumps while motion is reduced; `value` clamps to 0.0 to 1.0, and null or NaN fills the
-  whole bar. Diagonal stripes at 45 degrees move along the filled length, one cycle per the theme's
-  `component.buffering-bar.cycle` (400 ms in the default theme) at constant speed, and stop, still drawn, while motion is reduced,
-  that cycle is 0, and while an outcome shows. The plain
+  whole bar. Diagonal stripes at 45 degrees move along the filled length, one cycle per `cycle`, else the theme's
+  `component.buffering-bar.cycle` (400 ms in the default theme; the theme still times the loop), at constant speed, and stop,
+  still drawn, while motion is reduced, that cycle is 0, and while an outcome shows; a negative `cycle` asserts in debug builds,
+  and a `cycle` changed on rebuild retimes the running loop. `metrics` (a `StratumProgressBarMetrics`) draws its thickness in place
+  of the step's. The plain
   bar takes `background.control.progress` for fill and stripes, as the Figma set draws it; `colored` takes
   `background.color.blue` under white stripes at 30% opacity. `size` (null takes the theme's default widget size),
   `themeMode`, `value`, `label`, `showLabel`, `helperText`, `errorMessage`, `successMessage`, `showErrorText`, `showSuccessText`,
@@ -501,10 +512,10 @@ whole countable steps take `StratumSegmentedBar`.
 
 **Short example:** `StratumBufferingBar(value: 0.3, label: 'Loading the video', showLabel: true, size: WidgetSize.medium)`
 
-**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
+**Key props:** `value`, `label`, `showLabel`, `helperText`, `feedbackState`, `errorMessage`, `successMessage`, `colored`, `size`, `metrics`, `cycle`, `customWidth` (the width of the whole bar in logical px, finite and above 0: the track runs that long and the label and helper text wrap inside it; null keeps the parent's width, so under a tight parent such as a list, wrap the bar in an `Align`), and `customHeight` (the track thickness in logical px, finite and above 0; wins over `size`; the corner radius takes the largest step that fits, and the label and helper text stay outside the track), each
 described above.
 
-**Variants:** `colored` false and true, at each step of the thickness ladder; `feedbackState` null, positive, and negative.
+**Variants:** `colored` false and true, at each thickness step; `feedbackState` null, positive, and negative.
 
 **Slots:** —
 
@@ -529,18 +540,18 @@ list of rows takes `StratumListSkeleton`. Group several shapes on one screen und
 
 - **`StratumTextSkeleton`** — put `StratumTextSkeleton(fontSize: FontSize.s16, length:
   StratumTextSkeletonLength.threeFifths, align: StratumTextSkeletonAlign.end)` where a line of text will arrive. The bar
-  is as tall as the font size at the text scale, inside a row of the theme's `text-skeleton.row-height` for that font size (16, 16, 24, 24, 28, 34, 48, 48, 72 px at
-  10, 12, 14, 16, 18, 20, 24, 36, 56) at the same scale, so the layout does not jump when the copy arrives; `length` (`oneFifth`, `twoFifths`, `half`, `threeFifths`, `fourFifths`,
+  is as tall as the font size at the text scale, inside a row of the Figma height for that font size (16, 16, 24, 24, 28, 34, 48, 48, 72, 72 px at
+  10, 12, 14, 16, 18, 20, 24, 36, 48, 56) at the same scale, so the layout does not jump when the copy arrives; `metrics: StratumTextSkeletonMetrics.of(FontSize.s16).copyWith(rowHeight: 30)` sets one skeleton's row height; `length` (`oneFifth`, `twoFifths`, `half`, `threeFifths`, `fourFifths`,
   `full`, default `oneFifth`; or `random`, which has no share) is its share of the width the parent gives, and `align` (`start`, `center`, `end`,
   default `start`) is its side, which mirrors in right-to-left text. The bar takes the theme's `radius.xs`. The width
   must be bounded by the parent; a `Row` child needs an `Expanded`. `lines` (default 1, at least 1) stacks that many
   rows: every line but the last is `full` and the last takes `length`; with `length: random` each line takes a step picked
   from `seed` (an `int`, default 0), a paragraph-like walk that gives the same widths for the same seed on every
   platform. Each line is one row tall, so the widget is `lines` rows high. `fontSize` (a `FontSize`, default
-  `FontSize.s10`), `themeMode`, `length`, `align`, `lines`, and `seed` are its parameters.
+  `FontSize.s10`), `themeMode`, `length`, `align`, `lines`, `seed`, `metrics`, `shimmerDuration`, and `shimmerBand` are its parameters.
 - **Shimmer** — a bar shimmers at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` and back on one `skeletonizer`
   zone for all its lines when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is reduced and while its
-  tickers are muted, as under a hidden route.
+  tickers are muted, as under a hidden route. `shimmerDuration:` and `shimmerBand:` override the theme's two values on a skeleton outside a skeleton mode (a duration is not negative, a band lies from 0 to 1); inside a mode the mode's shimmer wins.
 
 **Short example:** `StratumTextSkeleton(fontSize: FontSize.s16, length: StratumTextSkeletonLength.full)`; a paragraph:
 `StratumTextSkeleton(fontSize: FontSize.s16, lines: 3, length: StratumTextSkeletonLength.random)`
@@ -573,7 +584,7 @@ known; a round item takes `StratumOvalSkeleton`, lines of text take `StratumText
   rounded square of `dimension` logical px in the theme's `radius.sm`; a null `dimension`, the Figma `Free`, fills the
   space its parent gives, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through
   `loading-2` runs on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain `loading-1`
-  color while motion is reduced. `dimension` and `themeMode` are its parameters.
+  color while motion is reduced. `shimmerDuration:` and `shimmerBand:` override the theme's values outside a skeleton mode. `dimension`, `themeMode`, `shimmerDuration`, and `shimmerBand` are its parameters.
 
 **Short example:** `StratumSquareSkeleton(dimension: 48)`
 
@@ -603,7 +614,7 @@ rows takes `StratumListSkeleton`. Group several shapes on one screen under one `
   `dimension` logical px in the theme's `radius.full`; a null `dimension`, the Figma `Free`, fills the space its parent
   gives as an oval, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1` through `loading-2` runs
   on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain `loading-1` color while motion is
-  reduced. `dimension` and `themeMode` are its parameters.
+  reduced. `shimmerDuration:` and `shimmerBand:` override the theme's values outside a skeleton mode. `dimension`, `themeMode`, `shimmerDuration`, and `shimmerBand` are its parameters.
 
 **Short example:** `StratumOvalSkeleton(dimension: 48)`
 
@@ -633,7 +644,7 @@ layout; stack several for a list. One block of text takes `StratumTextSkeleton`,
   as wide as its parent and `dimension` logical px tall, in the theme's `radius.sm`; a null `dimension`, the Figma
   `Free`, fills the space its parent gives, so the parent must bound it, and inside a `Column` or `ListView`, which leave a height unbounded, give a `dimension`. A shimmer at constant speed, one sweep per `component.skeleton.shimmer-duration` of the theme (1250 ms in the default theme), its dark band covering the theme's `component.skeleton.shimmer-band` share of the sweep (80% in the default theme), from `background.control.loading-1`
   through `loading-2` runs on its own `skeletonizer` zone when no skeleton mode surrounds it, and holds the plain
-  `loading-1` color while motion is reduced. `dimension` and `themeMode` are its parameters.
+  `loading-1` color while motion is reduced. `shimmerDuration:` and `shimmerBand:` override the theme's values outside a skeleton mode. `dimension`, `themeMode`, `shimmerDuration`, and `shimmerBand` are its parameters.
 
 **Short example:** `StratumListSkeleton(dimension: 56)`
 
@@ -697,18 +708,19 @@ planned SimplePagination, and a load that reports a percent takes a progress bar
   one row as wide as its parent, a spinner side plus twice `space.sm` tall, with an indeterminate `StratumSpinner`
   centered in it and no label on screen. `size` (a `WidgetSize`, default `small`; a smaller size takes small, a larger
   one large) picks the Figma row: `small` a 16 px spinner in a 40 px row, `medium` 24 px in 48 px, `large` 40 px in 64 px
-  under the default theme, the spinner side from the theme's spinner ladder. `customWidth` (logical px, finite and above 0) sets the row's width with the spinner kept centered in it; a tight parent
+  the spinner side from the `StratumSpinnerMetrics` step one below the row's. `customWidth` (logical px, finite and above 0) sets the row's width with the spinner kept centered in it; a tight parent
   such as a list overrides it, so wrap the row in an `Align` there. `customHeight` (the shared base prop:
   logical px, finite and above 0; wins over `size` when set) sets the minimum row height, and the spinner keeps the side of
   the largest row step that fits it. The row never draws narrower or shorter than its spinner plus its padding. It takes no callback and
   listens to no scroll: the app decides when to show the row and when to fetch, and removes the row when the items
-  arrive. `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`), `label` (what a screen reader reads and hears in
+  arrive. `spinnerMetrics` (a `StratumSpinnerMetrics`, forwarded to the spinner as its `metrics`; the row grows to hold its side plus twice `space.sm`),
+  `colored` (false draws the arc in `icon.default.tertiary`, true in `icon.color.brand`), `label` (what a screen reader reads and hears in
   place of the built-in "Loading more"; null keeps the built-in, an empty string asserts in a debug build; never shown on screen), and `themeMode` are
   its other parameters.
 
 **Short example:** `ListView(children: [...items, if (<isFetchingMore>) const StratumLoadingMore()])`
 
-**Key props:** `size`, `customWidth`, `customHeight`, `colored`, `label`, and `themeMode`, each described above.
+**Key props:** `size`, `customWidth`, `customHeight`, `spinnerMetrics`, `colored`, `label`, and `themeMode`, each described above.
 
 **Variants:** `size` small, medium, and large; `colored` false and true.
 

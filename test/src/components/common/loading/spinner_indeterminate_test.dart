@@ -15,25 +15,27 @@ Widget _widget({
   double? customSize,
   bool colored = false,
   ThemeMode? themeMode,
+  StratumSpinnerMetrics? metrics,
 }) => StratumSpinnerIndeterminate(
   size: size,
+  metrics: metrics,
   customSize: customSize,
   colored: colored,
   themeMode: themeMode,
 );
 
-Widget _fill({bool colored = false}) =>
-    StratumSpinnerIndeterminate.fill(colored: colored);
+Widget _fill({bool colored = false, StratumSpinnerMetrics? metrics}) =>
+    StratumSpinnerIndeterminate.fill(colored: colored, metrics: metrics);
 
-/// [spinner] under the package default theme set, which holds the spinner
-/// side ladder, in [mode].
+/// [spinner] under the package default theme set, in [mode].
 Widget _defaultThemeHost(
   Widget spinner, {
   ThemeMode mode = ThemeMode.light,
   TextDirection textDirection = TextDirection.ltr,
   bool highContrast = false,
+  StratumThemeSet? themes,
 }) => StratumThemeApplication(
-  themes: defaultThemeSet,
+  themes: themes ?? defaultThemeSet,
   themeMode: mode,
   highContrast: highContrast
       ? StratumHighContrastMode.on
@@ -41,6 +43,16 @@ Widget _defaultThemeHost(
   child: Directionality(
     textDirection: textDirection,
     child: Center(child: spinner),
+  ),
+);
+
+/// The package default theme set with its `space.4xs` token set to [value].
+StratumThemeSet _space4xs(double value) => StratumThemeSet(
+  light: defaultThemeSet.light.copyWith(
+    space: {
+      ...defaultThemeSet.light.space,
+      '4xs': StratumByWindowSize.all(StratumDimension.fixed(value)),
+    },
   ),
 );
 
@@ -121,7 +133,7 @@ void main() {
       (WidgetSize.extraHuge, 96.0, 4.0, 5.0),
     ]) {
       testWidgets('geometry: the ${size.name} arc takes its stroke and inset '
-          'from the theme', (tester) async {
+          'from its step', (tester) async {
         await tester.pumpWidget(_defaultThemeHost(_widget(size: size)));
         expect(tester.getSize(_arc), Size.square(side));
         final look = _look(tester);
@@ -132,6 +144,103 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
+
+    testWidgets('metrics with a 5 px stroke draws the arc with a 5 px stroke', (
+      tester,
+    ) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(stroke: 5);
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.large, metrics: metrics)),
+      );
+      expect(_look(tester)[3], 5.0);
+    });
+
+    testWidgets("the large arc takes its inset from the theme's space.4xs "
+        'token and the other steps keep theirs', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.large),
+          themes: _space4xs(6),
+        ),
+      );
+      final large = _look(tester);
+      expect((large[5] as Rect).width + 4, 48 - 2 * 6);
+
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.medium),
+          themes: _space4xs(6),
+        ),
+      );
+      final medium = _look(tester);
+      expect((medium[5] as Rect).width + 3, 40 - 2 * 4);
+    });
+
+    testWidgets('a metrics inset replaces the design inset of its step', (
+      tester,
+    ) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 10);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.large, metrics: metrics),
+          themes: _space4xs(6),
+        ),
+      );
+      expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 10);
+    });
+
+    testWidgets('a 16 px custom size with a metrics inset of 12 draws without '
+        'an error', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 12);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.large, customSize: 16, metrics: metrics),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_arc), const Size(16, 16));
+    });
+
+    testWidgets('a filling arc with a metrics inset of 30 in a 20 px parent '
+        'draws without an error', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 30);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          SizedBox.square(dimension: 20, child: _fill(metrics: metrics)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_arc), const Size(20, 20));
+    });
+
+    testWidgets('metrics with another side and a custom size draws the '
+        'custom size box', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(side: 70);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.large, customSize: 44, metrics: metrics),
+        ),
+      );
+      expect(tester.getSize(_arc), const Size(44, 44));
+    });
+
+    testWidgets('metrics with a 2 px stroke draws a filling arc with a 2 px '
+        'stroke on its parent side', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.extraHuge)
+          .copyWith(stroke: 2);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          SizedBox.square(dimension: 100, child: _fill(metrics: metrics)),
+        ),
+      );
+      expect(tester.getSize(_arc), const Size(100, 100));
+      expect(_look(tester)[3], 2.0);
+    });
 
     testWidgets('fills the shorter side of its parent, square, from fill()', (
       tester,
@@ -317,7 +426,7 @@ void main() {
     });
 
     testWidgets(
-      'takes the nearest smaller step when the ladder lacks the size',
+      'takes the nearest smaller step when the Figma steps lack the size',
       (tester) async {
         await tester.pumpWidget(
           _defaultThemeHost(_widget(size: WidgetSize.huge)),
@@ -326,7 +435,7 @@ void main() {
       },
     );
 
-    testWidgets('text scale: twice the text size keeps the ladder step', (
+    testWidgets('text scale: twice the text size keeps the size step', (
       tester,
     ) async {
       await tester.pumpWidget(

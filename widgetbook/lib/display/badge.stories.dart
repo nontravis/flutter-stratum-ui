@@ -129,6 +129,11 @@ BadgeKnobsArgs _knobs() => BadgeKnobsArgs(
   customWidth: presetKnob('customWidth', badgeCustomWidthPresets),
   onRemove: presetKnob('onRemove', _onRemoves),
   removeLabel: presetKnob('removeLabel', _removeLabels),
+  metrics: presetKnob('metrics', badgeMetricsPresets),
+  closeButtonMetrics: presetKnob(
+    'closeButtonMetrics',
+    badgeCloseButtonMetricsPresets,
+  ),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -139,6 +144,8 @@ BadgeKnobsArgs _fixedKnobs() => BadgeKnobsArgs.fixed(
   customWidth: badgeCustomWidthPresets.first,
   onRemove: _onRemoves.first,
   removeLabel: _removeLabels.first,
+  metrics: badgeMetricsPresets.first,
+  closeButtonMetrics: badgeCloseButtonMetricsPresets.first,
   customStyle: _styles.first,
 );
 
@@ -267,6 +274,8 @@ final $Playground = _Story(
     maxLines: args.maxLines,
     onRemove: args.onRemove.build(context),
     removeLabel: args.removeLabel.build(context),
+    metrics: args.metrics.build(context),
+    closeButtonMetrics: args.closeButtonMetrics.build(context),
     customStyle: args.customStyle.build(context),
   ),
 );

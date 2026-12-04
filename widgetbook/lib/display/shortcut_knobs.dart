@@ -18,6 +18,7 @@ class ShortcutKnobs {
     this.onPressed = false,
     required this.semanticLabel,
     required this.customStyle,
+    required this.metrics,
   });
 
   final RequiredPreset<StratumKey> keyboardKey;
@@ -33,6 +34,7 @@ class ShortcutKnobs {
   final bool onPressed;
   final Preset<String> semanticLabel;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumShortcutMetrics> metrics;
 }
 
 /// The `customHeight` presets of the shortcut: `None`, then 14, 18, 22, 32 px.
@@ -50,3 +52,16 @@ final shortcutCustomHeightPresets = customSizePresets(const [
 ///
 /// One is narrower than the default content, the rest wider.
 final shortcutCustomWidthPresets = customSizePresets(const [12.0, 32.0, 64.0]);
+
+/// `None`, which leaves a cap on the step its size picks, then one model built
+/// by `copyWith` on the medium step: a larger glyph.
+///
+/// The model carries the medium face height, so the cap takes it at any size.
+final shortcutMetricsPresets = <Preset<StratumShortcutMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Larger glyph',
+    (context) =>
+        StratumShortcutMetrics.of(WidgetSize.medium).copyWith(glyph: 20),
+  ),
+];

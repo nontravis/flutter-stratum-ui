@@ -9,9 +9,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Shimmer, Content Loader.
 ///
-/// Draws a bar as tall as [fontSize] at the text scale, inside a row of the
-/// theme's `text-skeleton.row-height` for that size at the same scale, so the
-/// layout does not jump when the copy arrives. The bar is [length] of the
+/// Draws a bar as tall as [fontSize] at the text scale, inside a row of
+/// [metrics], else the Figma row of that size, at the same scale, so the layout
+/// does not jump when the copy arrives. The bar is [length] of the
 /// width, on the [align] side, which mirrors in right-to-left text. With
 /// [lines] above one, every line but the last is full and the last takes
 /// [length]; `random` picks each line's step from [seed], the same on every
@@ -49,6 +49,9 @@ class StratumTextSkeleton extends StratumStatelessWidget {
     this.align = StratumTextSkeletonAlign.start,
     this.lines = 1,
     this.seed = 0,
+    this.metrics,
+    this.shimmerDuration,
+    this.shimmerBand,
   }) : assert(lines >= 1, 'lines must be at least 1');
 
   /// The size of the text the bar stands for; the bar is this tall, scaled
@@ -67,6 +70,17 @@ class StratumTextSkeleton extends StratumStatelessWidget {
   /// Picks the steps of `random`; the same seed draws the same widths.
   final int seed;
 
+  /// The row height of one line, or null for the Figma row of [fontSize].
+  final StratumTextSkeletonMetrics? metrics;
+
+  /// The sweep length of the skeleton's own shimmer outside a skeleton mode,
+  /// or null for the theme's.
+  final Duration? shimmerDuration;
+
+  /// The share of the sweep the dark band takes outside a skeleton mode, from
+  /// 0 to 1, or null for the theme's.
+  final double? shimmerBand;
+
   /// False: the shape is decoration and adds no node to the semantics tree.
   @override
   bool get contributesSemantics => false;
@@ -76,7 +90,7 @@ class StratumTextSkeleton extends StratumStatelessWidget {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final bar = MediaQuery.textScalerOf(context).scale(fontSize.value);
     final row =
-        theme.component.textSkeleton.rowHeight(fontSize) *
+        (metrics ?? StratumTextSkeletonMetrics.of(fontSize)).rowHeight *
         (bar / fontSize.value);
     final rows = [
       for (final step in textSkeletonLineLengths(
@@ -106,6 +120,8 @@ class StratumTextSkeleton extends StratumStatelessWidget {
     ];
     return SkeletonZone(
       themeMode: themeMode,
+      shimmerDuration: shimmerDuration,
+      shimmerBand: shimmerBand,
       child: ColumnLayout(mainAxisSize: MainAxisSize.min, children: rows),
     );
   }

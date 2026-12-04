@@ -125,8 +125,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('the Playground offers a size knob with the steps the theme ladder '
-      'holds, opening empty', () {
+  test('the Playground offers a size knob with the one step the dot '
+      'draws, opening empty', () {
     final knob =
         _page.stories
                 .singleWhere((story) => story.name == StoryNames.playground)
@@ -147,6 +147,23 @@ void main() {
     );
 
     expect(find.byType(StratumStatusDot), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground passes its metrics knob to the status dot', (
+    tester,
+  ) async {
+    await openStory<StratumStatusDot>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Side 12'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumStatusDot>(find.byType(StratumStatusDot)).metrics,
+      StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 12),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -123,17 +123,14 @@ Widget _variantsGrid() => VariantsGrid(
 
 final $Playground = _Story(
   args: _knobs(),
-  builder: (context, args) =>
-      StratumListSkeleton(themeMode: args.themeMode, dimension: args.dimension),
-  setup: (context, child, args) => PlaygroundFrame(
-    child: skeletonStorySetup(
-      context,
-      child,
-      args,
-      milliseconds: args.shimmerDuration,
-      band: args.shimmerBand,
-    ),
+  builder: (context, args) => StratumListSkeleton(
+    themeMode: args.themeMode,
+    dimension: args.dimension,
+    shimmerDuration: Duration(milliseconds: args.shimmerDuration),
+    shimmerBand: args.shimmerBand,
   ),
+  setup: (context, child, args) =>
+      PlaygroundFrame(child: Story.defaultSetup(context, child, args)),
 );
 
 final $Variants = _Story(

@@ -49,8 +49,9 @@ class StratumTheme {
   StratumLayoutTokens get layouts =>
       StratumLayoutTokens((name) => _resolve(data.layouts, 'layouts', name));
 
-  /// `data.component`: the widget-size ladders, read as
-  /// `theme.component.caret.side(size)`; a window size never changes them.
+  /// `data.component`: the skeleton shimmer and the two progress bar cycles,
+  /// read as `theme.component.skeleton.shimmerDuration`; a window size never
+  /// changes them.
   StratumComponentTokens get component => data.component;
 
   /// `data.animation`, unchanged under reduced motion too.

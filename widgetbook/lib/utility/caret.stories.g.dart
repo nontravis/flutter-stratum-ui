@@ -59,6 +59,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
     Arg<ThemeMode?>? themeMode,
     Arg<bool>? disabled,
     required Arg<Preset<StratumCaretStyle>> customStyle,
+    required Arg<Preset<StratumCaretMetrics>> metrics,
   }) : this.styleArg = $initArg(
          'style',
          style,
@@ -97,7 +98,8 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   CaretKnobsArgs.fixed({
     StratumCaretGlyph style = StratumCaretGlyph.regular,
@@ -109,6 +111,7 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
     ThemeMode? themeMode = null,
     bool disabled = false,
     required Preset<StratumCaretStyle> customStyle,
+    required Preset<StratumCaretMetrics> metrics,
   }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.directionArg = $initArg('direction', Arg.fixed(direction), null)!,
        this.sizeArg = $initArg(
@@ -141,7 +144,8 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<StratumCaretGlyph> styleArg;
 
@@ -161,6 +165,8 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
 
   final Arg<Preset<StratumCaretStyle>> customStyleArg;
 
+  final Arg<Preset<StratumCaretMetrics>> metricsArg;
+
   StratumCaretGlyph get style => styleArg.value;
 
   StratumCaretDirection get direction => directionArg.value;
@@ -179,6 +185,8 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
 
   Preset<StratumCaretStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumCaretMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
     styleArg,
@@ -190,5 +198,6 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
     themeModeArg,
     disabledArg,
     customStyleArg,
+    metricsArg,
   ];
 }

@@ -5,9 +5,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/stratum_media_style.freezed.dart';
 
-/// One Image or Video's own look, laid over the theme's media frame; each
-/// field left null keeps the themed value, and a null field never hides the
-/// others.
+/// One Image or Video's own look, laid over the frame's own; each field left
+/// null keeps the theme's color and radius or the frame's `metrics` length, and
+/// a null field never hides the others.
 @valueModel
 abstract class StratumMediaStyle with _$StratumMediaStyle {
   const factory({

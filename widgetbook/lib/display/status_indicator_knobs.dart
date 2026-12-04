@@ -15,6 +15,8 @@ class StatusIndicatorKnobs {
     required this.customHeight,
     required this.customWidth,
     this.maxLines,
+    required this.metrics,
+    required this.statusDotMetrics,
     required this.customStyle,
   });
 
@@ -26,6 +28,8 @@ class StatusIndicatorKnobs {
   final Preset<double> customHeight;
   final Preset<double> customWidth;
   final int? maxLines;
+  final Preset<StratumStatusIndicatorMetrics> metrics;
+  final Preset<StratumStatusDotMetrics> statusDotMetrics;
   final Preset<StratumChipStyle> customStyle;
 }
 
@@ -48,3 +52,34 @@ final statusIndicatorCustomWidthPresets = customSizePresets(const [
   72.0,
   120.0,
 ]);
+
+/// `None`, which leaves an indicator on the Figma step of its size, then the
+/// small step's height, and the large step with a taller box.
+final statusIndicatorMetricsPresets = <Preset<StratumStatusIndicatorMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Small step',
+    (context) => StratumStatusIndicatorMetrics.of(WidgetSize.small),
+  ),
+  Preset(
+    'Tall box',
+    (context) =>
+        StratumStatusIndicatorMetrics.of(WidgetSize.large).copyWith(height: 44),
+  ),
+];
+
+/// `None`, which leaves the dot on the Figma step, then a 12 px and a 16 px
+/// side that the dot and its slot share.
+final statusIndicatorDotMetricsPresets = <Preset<StratumStatusDotMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Side 12',
+    (context) =>
+        StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 12),
+  ),
+  Preset(
+    'Side 16',
+    (context) =>
+        StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 16),
+  ),
+];

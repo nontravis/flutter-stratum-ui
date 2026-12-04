@@ -34,11 +34,12 @@ error or success outcome.
 
 Also called: Indeterminate Progress, Busy Bar.
 
-Draws the Figma bar at the theme's progress bar thickness for its widget
-size, its two segments moving at constant speed, one cycle taking the
-theme's `component.indeterminate-progress-bar.cycle`, and holds a still
-band across the middle of the track while `context.reducesMotion` is
-true or that cycle is zero, which moves on again when motion returns.
+Draws the Figma bar at the [StratumProgressBarMetrics] thickness for its
+widget size, its two segments moving at constant speed, one cycle taking
+[cycle], else the theme's `component.indeterminate-progress-bar.cycle`, and
+holds a still band across the middle of the track while
+`context.reducesMotion` is true or that cycle is zero, which moves on again
+when motion returns.
 Sends a screen reader one announcement when it shows, the [label] or else
 the built-in loading label. The label shows on screen only when
 [showLabel] is true.
@@ -77,7 +78,8 @@ Going back to null announces the loading start again.
 
 A [customWidth] sets the width of the label, the track, and the text rows in
 px, so the track runs that long. A [customHeight] sets the track thickness
-in px; the corner radius takes the largest thickness step that fits it.''',
+in px; the corner radius takes the largest thickness step that fits it.
+[metrics] replaces the thickness of the step for this bar.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -121,6 +123,8 @@ class IndeterminateProgressBarKnobsArgs
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
+    Arg<int>? cycle,
     Arg<String?>? label,
     Arg<bool>? showLabel,
     Arg<String?>? helperText,
@@ -130,7 +134,6 @@ class IndeterminateProgressBarKnobsArgs
     Arg<bool>? showSuccessText,
     Arg<bool>? colored,
     Arg<FeedbackState?>? feedbackState,
-    Arg<int>? cycle,
   }) : this.sizeArg = $initArg(
          'size',
          size,
@@ -142,6 +145,12 @@ class IndeterminateProgressBarKnobsArgs
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.cycleArg = $initArg(
+         'cycle',
+         cycle,
+         IntArg(defaultIndeterminateCycleMilliseconds),
        )!,
        this.labelArg = $initArg(
          'label',
@@ -179,11 +188,6 @@ class IndeterminateProgressBarKnobsArgs
          'feedbackState',
          feedbackState,
          NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
-       )!,
-       this.cycleArg = $initArg(
-         'cycle',
-         cycle,
-         IntArg(defaultIndeterminateCycleMilliseconds),
        )!;
 
   IndeterminateProgressBarKnobsArgs.fixed({
@@ -191,6 +195,8 @@ class IndeterminateProgressBarKnobsArgs
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
+    int cycle = defaultIndeterminateCycleMilliseconds,
     String? label = 'Scanning files',
     bool showLabel = false,
     String? helperText = null,
@@ -200,7 +206,6 @@ class IndeterminateProgressBarKnobsArgs
     bool showSuccessText = true,
     bool colored = false,
     FeedbackState? feedbackState = null,
-    int cycle = defaultIndeterminateCycleMilliseconds,
   }) : this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -221,6 +226,8 @@ class IndeterminateProgressBarKnobsArgs
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
        this.labelArg = $initArg(
          'label',
          label == null ? null : Arg.fixed(label),
@@ -257,8 +264,7 @@ class IndeterminateProgressBarKnobsArgs
          'feedbackState',
          feedbackState == null ? null : Arg.fixed(feedbackState),
          null,
-       ),
-       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!;
+       );
 
   final Arg<WidgetSize?>? sizeArg;
 
@@ -267,6 +273,10 @@ class IndeterminateProgressBarKnobsArgs
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+
+  final Arg<int> cycleArg;
 
   final Arg<String?>? labelArg;
 
@@ -286,8 +296,6 @@ class IndeterminateProgressBarKnobsArgs
 
   final Arg<FeedbackState?>? feedbackStateArg;
 
-  final Arg<int> cycleArg;
-
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customHeight => customHeightArg.value;
@@ -295,6 +303,10 @@ class IndeterminateProgressBarKnobsArgs
   Preset<double> get customWidth => customWidthArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
+  int get cycle => cycleArg.value;
 
   String? get label => labelArg?.value;
 
@@ -314,14 +326,14 @@ class IndeterminateProgressBarKnobsArgs
 
   FeedbackState? get feedbackState => feedbackStateArg?.value;
 
-  int get cycle => cycleArg.value;
-
   @override
   List<Arg?> get list => [
     sizeArg,
     customHeightArg,
     customWidthArg,
     themeModeArg,
+    metricsArg,
+    cycleArg,
     labelArg,
     showLabelArg,
     helperTextArg,
@@ -331,6 +343,5 @@ class IndeterminateProgressBarKnobsArgs
     showSuccessTextArg,
     coloredArg,
     feedbackStateArg,
-    cycleArg,
   ];
 }

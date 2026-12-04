@@ -26,6 +26,7 @@ Widget _widget({
   WidgetStyle? customStyle,
   double? customWidth,
   double? customHeight,
+  StratumLargeShortcutMetrics? largeShortcutMetrics,
 }) => StratumLargeShortcutGroup(
   customWidth: customWidth,
   customHeight: customHeight,
@@ -35,6 +36,7 @@ Widget _widget({
   pressesOnKey: pressesOnKey,
   semanticLabel: semanticLabel,
   customStyle: customStyle,
+  largeShortcutMetrics: largeShortcutMetrics,
 );
 Finder get _subject => find.byType(StratumLargeShortcutGroup);
 
@@ -1150,5 +1152,101 @@ void main() {
         });
       }
     }
+  });
+
+  group('StratumLargeShortcutGroup metrics', () {
+    const characters = [
+      StratumKey.character('A'),
+      StratumKey.character('B'),
+      StratumKey.character('C'),
+    ];
+
+    testWidgets('largeShortcutMetrics with another characterSize draws every '
+        'one of the three character caps with it, while a sibling group '
+        'keeps the constant', (tester) async {
+      useMobileWindow(tester);
+      final base = StratumLargeShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              StratumLargeShortcutGroup(
+                key: const ValueKey('custom'),
+                keys: characters,
+                largeShortcutMetrics: base.copyWith(characterSize: 30),
+              ),
+              const StratumLargeShortcutGroup(
+                key: ValueKey('plain'),
+                keys: characters,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      List<double?> sizes(String key) => [
+        for (final text in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Text),
+          ),
+        ))
+          text.style!.fontSize,
+      ];
+      expect(sizes('custom'), [30, 30, 30]);
+      expect(sizes('plain'), [
+        base.characterSize,
+        base.characterSize,
+        base.characterSize,
+      ]);
+    });
+
+    testWidgets('largeShortcutMetrics with another shiftMinWidth draws the '
+        'shift cap at it', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keys: const [StratumKey.shift()],
+            largeShortcutMetrics: StratumLargeShortcutMetrics.of(
+              WidgetSize.medium,
+            ).copyWith(shiftMinWidth: 150),
+          ),
+        ),
+      );
+
+      expect(capFaceRect(tester, 'shift').width, 150);
+    });
+
+    testWidgets('largeShortcutMetrics with another height and depth draws '
+        'that cap height on every key', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            largeShortcutMetrics: StratumLargeShortcutMetrics.of(
+              WidgetSize.medium,
+            ).copyWith(height: 60, depth: 6),
+          ),
+        ),
+      );
+
+      for (final text in ['command', 'shift', 'P']) {
+        final face = capFaceRect(tester, text);
+        expect(face.height, 60, reason: text);
+        expect(
+          tester
+              .getSize(
+                find.ancestor(
+                  of: find.text(text),
+                  matching: find.byType(LargeShortcutCap),
+                ),
+              )
+              .height,
+          66,
+          reason: text,
+        );
+      }
+    });
   });
 }

@@ -26,6 +26,8 @@ class VideoKnobs {
     this.removable = false,
     required this.removeLabel,
     required this.child,
+    required this.metrics,
+    required this.spinnerMetrics,
     required this.customStyle,
   });
 
@@ -43,6 +45,8 @@ class VideoKnobs {
   final bool removable;
   final Preset<String> removeLabel;
   final Preset<Widget> child;
+  final Preset<StratumMediaMetrics> metrics;
+  final Preset<StratumSpinnerMetrics> spinnerMetrics;
   final Preset<StratumMediaStyle> customStyle;
 }
 

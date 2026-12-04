@@ -100,6 +100,7 @@ CounterKnobsArgs _knobs() => CounterKnobsArgs(
   customHeight: presetKnob('customHeight', counterCustomHeightPresets),
   customWidth: presetKnob('customWidth', counterCustomWidthPresets),
   semanticsLabel: presetKnob('semanticsLabel', _semanticsLabels),
+  metrics: presetKnob('metrics', counterMetricsPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -108,6 +109,7 @@ CounterKnobsArgs _fixedKnobs() => CounterKnobsArgs.fixed(
   customHeight: counterCustomHeightPresets.first,
   customWidth: counterCustomWidthPresets.first,
   semanticsLabel: _semanticsLabels.first,
+  metrics: counterMetricsPresets.first,
   customStyle: _styles.first,
 );
 
@@ -197,6 +199,7 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
+    metrics: args.metrics.build(context),
     customStyle: args.customStyle.build(context),
   ),
 );

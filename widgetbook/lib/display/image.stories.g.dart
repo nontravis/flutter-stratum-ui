@@ -96,6 +96,8 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     Arg<bool>? loading,
     Arg<bool>? removable,
     required Arg<Preset<String>> removeLabel,
+    required Arg<Preset<StratumMediaMetrics>> metrics,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
     required Arg<Preset<StratumMediaStyle>> customStyle,
   }) : this.imageArg = $initArg('image', image, null)!,
        this.loadArg = $initArg(
@@ -138,6 +140,12 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.removableArg = $initArg('removable', removable, BoolArg(false))!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   ImageKnobsArgs.fixed({
@@ -156,6 +164,8 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     bool loading = false,
     bool removable = false,
     required Preset<String> removeLabel,
+    required Preset<StratumMediaMetrics> metrics,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
     required Preset<StratumMediaStyle> customStyle,
   }) : this.imageArg = $initArg('image', Arg.fixed(image), null)!,
        this.loadArg = $initArg('load', Arg.fixed(load), null)!,
@@ -190,6 +200,12 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
        this.removeLabelArg = $initArg(
          'removeLabel',
          Arg.fixed(removeLabel),
+         null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
          null,
        )!,
        this.customStyleArg = $initArg(
@@ -228,6 +244,10 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   final Arg<Preset<String>> removeLabelArg;
 
+  final Arg<Preset<StratumMediaMetrics>> metricsArg;
+
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
+
   final Arg<Preset<StratumMediaStyle>> customStyleArg;
 
   Preset<ImageProvider<Object>> get image => imageArg.value;
@@ -260,6 +280,10 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   Preset<String> get removeLabel => removeLabelArg.value;
 
+  Preset<StratumMediaMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
+
   Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -279,6 +303,8 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     loadingArg,
     removableArg,
     removeLabelArg,
+    metricsArg,
+    spinnerMetricsArg,
     customStyleArg,
   ];
 }

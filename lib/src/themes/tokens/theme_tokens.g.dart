@@ -6,8 +6,6 @@ import 'package:flutter/painting.dart' show BoxShadow;
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 /// A `<group>.color` group that gives its token for a [ColorEnum] name.
 abstract interface class StratumColorEnumTokens {
@@ -2441,147 +2439,23 @@ final class StratumLayoutTokens {
   double get rightPaneWidth => _read('right-pane-width');
 }
 
-/// The `component` ladders: one getter per component.
+/// The `component` group's looping timing values: one getter per
+/// component.
 final class StratumComponentTokens {
-  StratumComponentTokens(this._read, this._readFont, this._readDuration, this._readFraction);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  final double Function(String path, FontSize size) _readFont;
+  StratumComponentTokens(this._readDuration, this._readFraction);
 
   final Duration Function(String path) _readDuration;
 
   final double Function(String path) _readFraction;
 
-  /// `component.caret`
-  StratumCaretLadders get caret => StratumCaretLadders(_read);
-
-  /// `component.spinner`
-  StratumSpinnerLadders get spinner => StratumSpinnerLadders(_read);
-
-  /// `component.icon-button`
-  StratumIconButtonLadders get iconButton => StratumIconButtonLadders(_read);
-
-  /// `component.media`
-  StratumMediaLadders get media => StratumMediaLadders(_read);
-
   /// `component.skeleton`
   StratumSkeletonScalars get skeleton => StratumSkeletonScalars(_readDuration, _readFraction);
-
-  /// `component.text-skeleton`
-  StratumTextSkeletonLadders get textSkeleton => StratumTextSkeletonLadders(_readFont);
-
-  /// `component.progress-bar`
-  StratumProgressBarLadders get progressBar => StratumProgressBarLadders(_read);
 
   /// `component.indeterminate-progress-bar`
   StratumIndeterminateProgressBarScalars get indeterminateProgressBar => StratumIndeterminateProgressBarScalars(_readDuration, _readFraction);
 
   /// `component.buffering-bar`
   StratumBufferingBarScalars get bufferingBar => StratumBufferingBarScalars(_readDuration, _readFraction);
-
-  /// `component.badge`
-  StratumBadgeLadders get badge => StratumBadgeLadders(_read);
-
-  /// `component.counter`
-  StratumCounterLadders get counter => StratumCounterLadders(_read);
-
-  /// `component.tag`
-  StratumTagLadders get tag => StratumTagLadders(_read);
-
-  /// `component.status-dot`
-  StratumStatusDotLadders get statusDot => StratumStatusDotLadders(_read);
-
-  /// `component.status-indicator`
-  StratumStatusIndicatorLadders get statusIndicator => StratumStatusIndicatorLadders(_read);
-
-  /// `component.badge-close-button`
-  StratumBadgeCloseButtonLadders get badgeCloseButton => StratumBadgeCloseButtonLadders(_read);
-
-  /// `component.shortcut`
-  StratumShortcutLadders get shortcut => StratumShortcutLadders(_read);
-
-  /// `component.shortcut-group`
-  StratumShortcutGroupLadders get shortcutGroup => StratumShortcutGroupLadders(_read);
-
-  /// `component.large-shortcut`
-  StratumLargeShortcutLadders get largeShortcut => StratumLargeShortcutLadders(_read);
-
-  /// `component.avatar`
-  StratumAvatarLadders get avatar => StratumAvatarLadders(_read);
-}
-
-/// The widget-size ladders of `component.caret`.
-final class StratumCaretLadders {
-  const StratumCaretLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.caret.side`
-  double side(WidgetSize size) => _read('caret.side', size);
-}
-
-/// The widget-size ladders of `component.spinner`.
-final class StratumSpinnerLadders {
-  const StratumSpinnerLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.spinner.side`
-  double side(WidgetSize size) => _read('spinner.side', size);
-
-  /// `component.spinner.stroke`
-  double stroke(WidgetSize size) => _read('spinner.stroke', size);
-
-  /// `component.spinner.inset`
-  double inset(WidgetSize size) => _read('spinner.inset', size);
-
-  /// `component.spinner.pie-outline`
-  double pieOutline(WidgetSize size) => _read('spinner.pie-outline', size);
-
-  /// `component.spinner.pie-segment`
-  double pieSegment(WidgetSize size) => _read('spinner.pie-segment', size);
-
-  /// `component.spinner.glyph`
-  double glyph(WidgetSize size) => _read('spinner.glyph', size);
-
-  /// `component.spinner.label-gap`
-  double labelGap(WidgetSize size) => _read('spinner.label-gap', size);
-}
-
-/// The widget-size ladders of `component.icon-button`.
-final class StratumIconButtonLadders {
-  const StratumIconButtonLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.icon-button.side`
-  double side(WidgetSize size) => _read('icon-button.side', size);
-
-  /// `component.icon-button.glyph-side`
-  double glyphSide(WidgetSize size) => _read('icon-button.glyph-side', size);
-
-  /// `component.icon-button.padding`
-  double padding(WidgetSize size) => _read('icon-button.padding', size);
-
-  /// `component.icon-button.radius`
-  double radius(WidgetSize size) => _read('icon-button.radius', size);
-}
-
-/// The widget-size ladders of `component.media`.
-final class StratumMediaLadders {
-  const StratumMediaLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.media.icon-size`
-  double iconSize(WidgetSize size) => _read('media.icon-size', size);
-
-  /// `component.media.gap`
-  double gap(WidgetSize size) => _read('media.gap', size);
-
-  /// `component.media.close-inset`
-  double closeInset(WidgetSize size) => _read('media.close-inset', size);
 }
 
 /// The scalars of `component.skeleton`.
@@ -2600,29 +2474,6 @@ final class StratumSkeletonScalars {
 
   /// `component.skeleton.shimmer-band`
   double get shimmerBand => _readFraction('skeleton.shimmer-band');
-}
-
-/// The font-size ladders of `component.text-skeleton`.
-final class StratumTextSkeletonLadders {
-  const StratumTextSkeletonLadders(this._read);
-
-  final double Function(String path, FontSize size) _read;
-
-  /// `component.text-skeleton.row-height`
-  double rowHeight(FontSize size) => _read('text-skeleton.row-height', size);
-}
-
-/// The widget-size ladders of `component.progress-bar`.
-final class StratumProgressBarLadders {
-  const StratumProgressBarLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.progress-bar.thickness`
-  double thickness(WidgetSize size) => _read('progress-bar.thickness', size);
-
-  /// `component.progress-bar.radius`
-  double radius(WidgetSize size) => _read('progress-bar.radius', size);
 }
 
 /// The scalars of `component.indeterminate-progress-bar`.
@@ -2653,259 +2504,6 @@ final class StratumBufferingBarScalars {
 
   /// `component.buffering-bar.cycle`
   Duration get cycle => _readDuration('buffering-bar.cycle');
-}
-
-/// The widget-size ladders of `component.badge`.
-final class StratumBadgeLadders {
-  const StratumBadgeLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.badge.height`
-  double height(WidgetSize size) => _read('badge.height', size);
-
-  /// `component.badge.padding-x`
-  double paddingX(WidgetSize size) => _read('badge.padding-x', size);
-
-  /// `component.badge.padding-y`
-  double paddingY(WidgetSize size) => _read('badge.padding-y', size);
-
-  /// `component.badge.label-padding`
-  double labelPadding(WidgetSize size) => _read('badge.label-padding', size);
-
-  /// `component.badge.gap`
-  double gap(WidgetSize size) => _read('badge.gap', size);
-
-  /// `component.badge.ghost-icon-space`
-  double ghostIconSpace(WidgetSize size) => _read('badge.ghost-icon-space', size);
-
-  /// `component.badge.icon`
-  double icon(WidgetSize size) => _read('badge.icon', size);
-
-  /// `component.badge.label-size`
-  double labelSize(WidgetSize size) => _read('badge.label-size', size);
-
-  /// `component.badge.radius`
-  double radius(WidgetSize size) => _read('badge.radius', size);
-}
-
-/// The widget-size ladders of `component.counter`.
-final class StratumCounterLadders {
-  const StratumCounterLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.counter.height`
-  double height(WidgetSize size) => _read('counter.height', size);
-
-  /// `component.counter.padding-x`
-  double paddingX(WidgetSize size) => _read('counter.padding-x', size);
-
-  /// `component.counter.padding-y`
-  double paddingY(WidgetSize size) => _read('counter.padding-y', size);
-
-  /// `component.counter.label-size`
-  double labelSize(WidgetSize size) => _read('counter.label-size', size);
-}
-
-/// The widget-size ladders of `component.tag`.
-final class StratumTagLadders {
-  const StratumTagLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.tag.height`
-  double height(WidgetSize size) => _read('tag.height', size);
-
-  /// `component.tag.padding-start`
-  double paddingStart(WidgetSize size) => _read('tag.padding-start', size);
-
-  /// `component.tag.padding-end`
-  double paddingEnd(WidgetSize size) => _read('tag.padding-end', size);
-
-  /// `component.tag.padding-y`
-  double paddingY(WidgetSize size) => _read('tag.padding-y', size);
-
-  /// `component.tag.gap`
-  double gap(WidgetSize size) => _read('tag.gap', size);
-
-  /// `component.tag.inner-gap`
-  double innerGap(WidgetSize size) => _read('tag.inner-gap', size);
-
-  /// `component.tag.label-padding-start`
-  double labelPaddingStart(WidgetSize size) => _read('tag.label-padding-start', size);
-
-  /// `component.tag.label-padding-end`
-  double labelPaddingEnd(WidgetSize size) => _read('tag.label-padding-end', size);
-
-  /// `component.tag.icon-padding-start`
-  double iconPaddingStart(WidgetSize size) => _read('tag.icon-padding-start', size);
-
-  /// `component.tag.icon`
-  double icon(WidgetSize size) => _read('tag.icon', size);
-
-  /// `component.tag.avatar`
-  double avatar(WidgetSize size) => _read('tag.avatar', size);
-
-  /// `component.tag.label-size`
-  double labelSize(WidgetSize size) => _read('tag.label-size', size);
-
-  /// `component.tag.close-box`
-  double closeBox(WidgetSize size) => _read('tag.close-box', size);
-
-  /// `component.tag.close-padding-start`
-  double closePaddingStart(WidgetSize size) => _read('tag.close-padding-start', size);
-
-  /// `component.tag.close-padding-end`
-  double closePaddingEnd(WidgetSize size) => _read('tag.close-padding-end', size);
-}
-
-/// The widget-size ladders of `component.status-dot`.
-final class StratumStatusDotLadders {
-  const StratumStatusDotLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.status-dot.side`
-  double side(WidgetSize size) => _read('status-dot.side', size);
-}
-
-/// The widget-size ladders of `component.status-indicator`.
-final class StratumStatusIndicatorLadders {
-  const StratumStatusIndicatorLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.status-indicator.height`
-  double height(WidgetSize size) => _read('status-indicator.height', size);
-
-  /// `component.status-indicator.padding-x`
-  double paddingX(WidgetSize size) => _read('status-indicator.padding-x', size);
-
-  /// `component.status-indicator.padding-y`
-  double paddingY(WidgetSize size) => _read('status-indicator.padding-y', size);
-
-  /// `component.status-indicator.gap`
-  double gap(WidgetSize size) => _read('status-indicator.gap', size);
-
-  /// `component.status-indicator.label-size`
-  double labelSize(WidgetSize size) => _read('status-indicator.label-size', size);
-}
-
-/// The widget-size ladders of `component.badge-close-button`.
-final class StratumBadgeCloseButtonLadders {
-  const StratumBadgeCloseButtonLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.badge-close-button.glyph`
-  double glyph(WidgetSize size) => _read('badge-close-button.glyph', size);
-
-  /// `component.badge-close-button.box`
-  double box(WidgetSize size) => _read('badge-close-button.box', size);
-
-  /// `component.badge-close-button.target`
-  double target(WidgetSize size) => _read('badge-close-button.target', size);
-}
-
-/// The widget-size ladders of `component.shortcut`.
-final class StratumShortcutLadders {
-  const StratumShortcutLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.shortcut.side`
-  double side(WidgetSize size) => _read('shortcut.side', size);
-
-  /// `component.shortcut.glyph`
-  double glyph(WidgetSize size) => _read('shortcut.glyph', size);
-
-  /// `component.shortcut.depth`
-  double depth(WidgetSize size) => _read('shortcut.depth', size);
-
-  /// `component.shortcut.radius`
-  double radius(WidgetSize size) => _read('shortcut.radius', size);
-
-  /// `component.shortcut.inset`
-  double inset(WidgetSize size) => _read('shortcut.inset', size);
-}
-
-/// The widget-size ladders of `component.shortcut-group`.
-final class StratumShortcutGroupLadders {
-  const StratumShortcutGroupLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.shortcut-group.gap`
-  double gap(WidgetSize size) => _read('shortcut-group.gap', size);
-}
-
-/// The widget-size ladders of `component.large-shortcut`.
-final class StratumLargeShortcutLadders {
-  const StratumLargeShortcutLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.large-shortcut.depth`
-  double depth(WidgetSize size) => _read('large-shortcut.depth', size);
-
-  /// `component.large-shortcut.height`
-  double height(WidgetSize size) => _read('large-shortcut.height', size);
-
-  /// `component.large-shortcut.character-size`
-  double characterSize(WidgetSize size) => _read('large-shortcut.character-size', size);
-
-  /// `component.large-shortcut.shift-min-width`
-  double shiftMinWidth(WidgetSize size) => _read('large-shortcut.shift-min-width', size);
-
-  /// `component.large-shortcut.control-min-width`
-  double controlMinWidth(WidgetSize size) => _read('large-shortcut.control-min-width', size);
-
-  /// `component.large-shortcut.option-min-width`
-  double optionMinWidth(WidgetSize size) => _read('large-shortcut.option-min-width', size);
-
-  /// `component.large-shortcut.command-min-width`
-  double commandMinWidth(WidgetSize size) => _read('large-shortcut.command-min-width', size);
-}
-
-/// The widget-size ladders of `component.avatar`.
-final class StratumAvatarLadders {
-  const StratumAvatarLadders(this._read);
-
-  final double Function(String path, WidgetSize size) _read;
-
-  /// `component.avatar.side`
-  double side(WidgetSize size) => _read('avatar.side', size);
-
-  /// `component.avatar.radius`
-  double radius(WidgetSize size) => _read('avatar.radius', size);
-
-  /// `component.avatar.initials-size`
-  double initialsSize(WidgetSize size) => _read('avatar.initials-size', size);
-
-  /// `component.avatar.icon`
-  double icon(WidgetSize size) => _read('avatar.icon', size);
-
-  /// `component.avatar.status-dot`
-  double statusDot(WidgetSize size) => _read('avatar.status-dot', size);
-
-  /// `component.avatar.cut-out`
-  double cutOut(WidgetSize size) => _read('avatar.cut-out', size);
-
-  /// `component.avatar.ring-gap`
-  double ringGap(WidgetSize size) => _read('avatar.ring-gap', size);
-
-  /// `component.avatar.ring-width`
-  double ringWidth(WidgetSize size) => _read('avatar.ring-width', size);
-
-  /// `component.avatar.ring-radius`
-  double ringRadius(WidgetSize size) => _read('avatar.ring-radius', size);
-
-  /// `component.avatar.circle-dot-inset`
-  double circleDotInset(WidgetSize size) => _read('avatar.circle-dot-inset', size);
-
-  /// `component.avatar.circle-badge-inset`
-  double circleBadgeInset(WidgetSize size) => _read('avatar.circle-badge-inset', size);
 }
 
 /// The asset slots of `assets`.

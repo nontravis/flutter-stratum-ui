@@ -24,6 +24,7 @@ class PageLayoutKnobs {
     required this.loadingLabel,
     this.showLoadingLabel = true,
     this.loadingInverse = false,
+    required this.spinnerMetrics,
     required this.controller,
     required this.leftSide,
     required this.rightSide,
@@ -56,6 +57,7 @@ class PageLayoutKnobs {
   final Preset<String> loadingLabel;
   final bool showLoadingLabel;
   final bool loadingInverse;
+  final Preset<StratumSpinnerMetrics> spinnerMetrics;
   final Preset<PageLayoutController> controller;
   final RequiredPreset<PageSide> leftSide;
   final RequiredPreset<PageSide> rightSide;

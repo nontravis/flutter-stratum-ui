@@ -20,7 +20,7 @@ List<String> _problems(String body) => problems(_check([layer(body)]).$2);
 
 /// Runs stages 1 and 2 on the component base and [layers].
 (CheckedThemes, ThemeErrors) _checkComponent(List<String> layers) {
-  final all = sources(layers, base: componentBaseYaml);
+  final all = sources(layers, base: componentTimingBaseYaml);
   final errors = errorsFor(all);
   final roots = loadThemes(all, errors);
   expect(problems(errors), isEmpty, reason: 'stage 1');
@@ -622,34 +622,65 @@ shadow:
       expect(component['default-size'], {'laptop': 'large'});
     });
 
-    final cases = <(String, String, String)>[
-      (
-        'a component the default lacks',
-        'component:\n  badge:\n    side: { tiny: 1 }',
+    const sizeGroup = 'component:\n  badge:\n    height: { small: 1 }';
+    const timing =
+        'component:\n'
+        '  skeleton:\n    shimmer-duration: 900\n    shimmer-band: 80%\n'
+        '  indeterminate-progress-bar:\n    cycle: 1900\n'
+        '  buffering-bar:\n    cycle: 450';
+
+    test('a size group in a v2.5 file is unknown_key at the group', () {
+      expect(problems(_checkComponent([layerV25(sizeGroup)]).$2), [
         'layer1 component.badge: unknown key "badge" [unknown_key]',
-      ),
-      (
-        'a property the default lacks',
-        'component:\n  caret:\n    width: { tiny: 1 }',
-        'layer1 component.caret.width: unknown key "width" [unknown_key]',
-      ),
-      (
-        'a window size as a ladder step',
-        'component:\n  caret:\n    side: { desktop: 1 }',
-        'layer1 component.caret.side.desktop: unknown key "desktop" '
-            '[unknown_key]',
-      ),
-      (
-        'a name that is no widget size as a ladder step',
-        'component:\n  caret:\n    side: { giant: 1 }',
-        'layer1 component.caret.side.giant: unknown key "giant" '
-            '[unknown_key]',
-      ),
-    ];
-    for (final (name, body, problem) in cases) {
-      test(name, () {
-        expect(problems(_checkComponent([layer(body)]).$2), [problem]);
-      });
-    }
+      ]);
+    });
+
+    test('a group no v2.4 file had in an older file is unknown_key', () {
+      final (_, errors) = _checkComponent([
+        layerV24('component:\n  skelton:\n    shimmer-duration: 900'),
+      ]);
+
+      expect(problems(errors), [
+        'layer1 component.skelton: unknown key "skelton" [unknown_key]',
+      ]);
+    });
+
+    test('a size group in a v2.4 file loads with no error and no value', () {
+      final (checked, errors) = _checkComponent([layerV24(sizeGroup)]);
+
+      expect(problems(errors), isEmpty);
+      final component =
+          checked.files.last.tree['component'] as Map<String, Object?>?;
+      expect(component?.containsKey('badge') ?? false, isFalse);
+    });
+
+    test('a v2.4 file keeps its default size and four timing keys', () {
+      final (checked, errors) = _checkComponent([
+        layerV24('$timing\n  default-size: large\n  caret:\n    side: 1'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      final component =
+          checked.files.last.tree['component']! as Map<String, Object?>;
+      expect(component.keys, [
+        'skeleton',
+        'indeterminate-progress-bar',
+        'buffering-bar',
+        'default-size',
+      ]);
+    });
+
+    test('a v2.5 file takes the four timing keys', () {
+      final (checked, errors) = _checkComponent([layerV25(timing)]);
+
+      expect(problems(errors), isEmpty);
+      final component =
+          checked.files.last.tree['component']! as Map<String, Object?>;
+      expect(component.keys, [
+        'skeleton',
+        'indeterminate-progress-bar',
+        'buffering-bar',
+      ]);
+    });
   });
 }

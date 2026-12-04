@@ -8,8 +8,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Progress Indicator, Linear Progress.
 ///
-/// Fills the Figma bar at the theme's progress bar thickness for its widget
-/// size, to [value] over the theme's motion on `Curves.easeInOutSine`,
+/// Fills the Figma bar at the [StratumProgressBarMetrics] thickness for its
+/// widget size, to [value] over the theme's motion on `Curves.easeInOutSine`,
 /// jumping while `context.reducesMotion` is true. The fill grows from the
 /// right in right-to-left text. Sends a screen reader one announcement when
 /// it shows, the [label] or else the built-in loading label, and none for a
@@ -58,6 +58,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// A [customWidth] sets the width of the label, the track, and the text rows in
 /// px, so the track runs that long. A [customHeight] sets the track thickness
 /// in px; the corner radius takes the largest thickness step that fits it.
+/// [metrics] replaces the thickness of the step for this bar.
 class StratumProgressBar extends StratumStatefulWidget {
   const new({
     super.key,
@@ -65,6 +66,7 @@ class StratumProgressBar extends StratumStatefulWidget {
     super.customWidth,
     super.customHeight,
     super.themeMode,
+    this.metrics,
     this.value,
     this.label,
     this.showLabel = false,
@@ -100,6 +102,11 @@ class StratumProgressBar extends StratumStatefulWidget {
          'StratumProgressBar.successMessage must not be empty; pass null for '
          'the built-in done label.',
        );
+
+  /// The thickness this bar draws in place of its step's; null draws the
+  /// step. A custom height still wins, and picks the step the corner radius
+  /// follows.
+  final StratumProgressBarMetrics? metrics;
 
   /// The filled fraction from 0.0 to 1.0, clamped to that range; null or NaN
   /// draws the indeterminate look.
@@ -155,6 +162,7 @@ class _StratumProgressBarState extends State<StratumProgressBar> {
       context: context,
       theme: theme,
       size: fit.step,
+      metrics: widget.metrics,
       thickness: fit.height,
       color: barFillColor(theme, widget.feedbackState, colored: widget.colored),
       value: value,
@@ -181,7 +189,7 @@ class _StratumProgressBarState extends State<StratumProgressBar> {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: theme.component.progressBar.thickness,
+      boxOf: (step) => StratumProgressBarMetrics.of(step).thickness,
       steps: barThicknessSteps,
     );
     return BarFrame(

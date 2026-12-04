@@ -70,7 +70,7 @@ final componentMeta = ComponentMeta(
   ),
 );
 
-/// The sizes the Figma IconButton set draws; the ladder has no other step.
+/// The sizes the Figma IconButton set draws; the button has no other step.
 const _iconButtonSizes = [
   WidgetSize.small,
   WidgetSize.medium,
@@ -148,6 +148,12 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
     style: const SliderDoubleArgStyle(min: 0, max: 1, divisions: 100),
   ),
   customStyle: presetKnob('customStyle', _customStyles),
+  metrics: presetKnob('metrics', iconButtonMetricsPresets),
+  spinnerMetrics: presetKnob('spinnerMetrics', iconButtonSpinnerMetricsPresets),
+  progressBarMetrics: presetKnob(
+    'progressBarMetrics',
+    iconButtonBarMetricsPresets,
+  ),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -156,6 +162,9 @@ IconButtonKnobsArgs _fixedKnobs() => IconButtonKnobsArgs.fixed(
   customSize: iconButtonCustomSizePresets.first,
   loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
+  metrics: iconButtonMetricsPresets.first,
+  spinnerMetrics: iconButtonSpinnerMetricsPresets.first,
+  progressBarMetrics: iconButtonBarMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -294,6 +303,9 @@ final $Playground = _Story(
     progress: args.progress,
     onPressed: reportCallback(context, 'onPressed'),
     customStyle: args.customStyle.build(context),
+    metrics: args.metrics.build(context),
+    spinnerMetrics: args.spinnerMetrics.build(context),
+    progressBarMetrics: args.progressBarMetrics.build(context),
   ),
 );
 

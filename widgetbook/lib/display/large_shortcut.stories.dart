@@ -106,6 +106,7 @@ LargeShortcutKnobsArgs _knobs() => LargeShortcutKnobsArgs(
   customWidth: presetKnob('customWidth', largeShortcutCustomWidthPresets),
   semanticLabel: presetKnob('semanticLabel', _semanticLabels),
   customStyle: presetKnob('customStyle', widgetStylePresets),
+  metrics: presetKnob('metrics', largeShortcutMetricsPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -115,6 +116,7 @@ LargeShortcutKnobsArgs _fixedKnobs() => LargeShortcutKnobsArgs.fixed(
   customWidth: largeShortcutCustomWidthPresets.first,
   semanticLabel: _semanticLabels.first,
   customStyle: widgetStylePresets.first,
+  metrics: largeShortcutMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -248,6 +250,7 @@ final $Playground = _Story(
     onPressed: args.onPressed ? reportCallback(context, 'onPressed') : null,
     semanticLabel: args.semanticLabel.build(context),
     customStyle: args.customStyle.build(context),
+    metrics: args.metrics.build(context),
   ),
 );
 

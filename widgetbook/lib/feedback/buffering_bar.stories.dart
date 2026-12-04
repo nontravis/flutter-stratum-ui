@@ -77,15 +77,17 @@ final componentMeta = ComponentMeta(
 BufferingBarKnobsArgs _knobs() => BufferingBarKnobsArgs(
   customHeight: presetKnob('customHeight', barCustomHeights),
   customWidth: presetKnob('customWidth', barCustomWidths),
+  metrics: presetKnob('metrics', barMetricsPresets),
+  cycle: barCycleKnob(defaultBufferingCycleMilliseconds),
   value: loadingValueKnob(),
   feedbackState: loadingFeedbackKnob(),
-  cycle: barCycleKnob(defaultBufferingCycleMilliseconds),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 BufferingBarKnobsArgs _fixedKnobs() => BufferingBarKnobsArgs.fixed(
   customHeight: barCustomHeights.first,
   customWidth: barCustomWidths.first,
+  metrics: barMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -155,7 +157,7 @@ final _valueTrigger = MotionTrigger(
   ),
 );
 
-/// Every step of the thickness ladder, plain then colored, then the error
+/// Every thickness step, plain then colored, then the error
 /// and success outcomes.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: barVariantSections(
@@ -182,6 +184,8 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
+    metrics: args.metrics.build(context),
+    cycle: Duration(milliseconds: args.cycle),
     value: args.value,
     label: _textOrNull(args.label),
     showLabel: args.showLabel,
@@ -194,14 +198,7 @@ final $Playground = _Story(
     feedbackState: args.feedbackState,
   ),
   setup: (context, child, args) => PlaygroundFrame(
-    child: barStorySetup(
-      context,
-      child,
-      args,
-      durationKey: 'buffering-bar.cycle',
-      milliseconds: args.cycle,
-      animated: args.animated,
-    ),
+    child: loopingStorySetup(context, child, args, animated: args.animated),
   ),
 );
 

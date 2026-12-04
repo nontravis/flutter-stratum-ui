@@ -27,20 +27,32 @@ Color barFillColor(
   return colored ? colors.color.blue : colors.defaults.normalInverse;
 }
 
-/// The steps the progress bar thickness ladder draws, ascending.
+/// The steps the bars draw, ascending.
 const List<WidgetSize> barThicknessSteps = [
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
 ];
 
+/// The corner radius of a bar track at [size]: none at the small step, the
+/// theme's `radius.xs` at the medium step, its `radius.sm` from the large
+/// step up.
+double barRadius(StratumTheme theme, WidgetSize size) => switch (size) {
+  WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 0,
+  WidgetSize.medium => theme.radius.xs,
+  WidgetSize.large ||
+  WidgetSize.huge ||
+  WidgetSize.extraHuge => theme.radius.sm,
+};
+
 /// The share of the track the still look of a bar with no value covers,
 /// centered: the Figma indeterminate bar's 304 px of its 560 px track.
 const double _stillBandShare = 304 / 560;
 
 /// The Figma track and fill every loading bar draws: Material's linear
-/// indicator at the thickness step of [size], or [thickness] px when set, on
-/// the `progress` track, in [color], clipped to the track's corner radius; a
+/// indicator at the thickness of [metrics], else of the step of [size], or
+/// [thickness] px when set, which wins over both, on the `progress` track, in
+/// [color], clipped to the track's corner radius; a
 /// null [value] draws the indicator's own indeterminate look, or a still band
 /// across the middle of the track while `context.reducesMotion` is true or
 /// [holdStill] is true, with no ticker. A null [value] with a [cycle] draws
@@ -58,6 +70,7 @@ Widget linearBarFill({
   required StratumTheme theme,
   required WidgetSize size,
   required Color color,
+  StratumProgressBarMetrics? metrics,
   double? thickness,
   Color? trackColor,
   double? value,
@@ -67,7 +80,7 @@ Widget linearBarFill({
 }) {
   final still = value == null && (context.reducesMotion || holdStill);
   final trackThickness =
-      thickness ?? theme.component.progressBar.thickness(size);
+      thickness ?? (metrics ?? StratumProgressBarMetrics.of(size)).thickness;
   final track = trackColor ?? theme.color.background.control.progress;
   final indicator = ExcludeSemantics(
     child: value == null && cycle != null && !still
@@ -99,9 +112,7 @@ Widget linearBarFill({
   );
   return ContainerLayout(
     style: WidgetStyle(
-      borderRadius: BorderRadius.circular(
-        theme.component.progressBar.radius(size),
-      ),
+      borderRadius: BorderRadius.circular(barRadius(theme, size)),
       clipBehavior: Clip.antiAlias,
     ),
     child: still || overlay != null

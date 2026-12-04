@@ -23,6 +23,8 @@ Widget _widget({
   ThemeMode? themeMode,
   int lines = 1,
   int seed = 0,
+  Duration? shimmerDuration,
+  double? shimmerBand,
 }) => StratumTextSkeleton(
   fontSize: fontSize,
   length: length,
@@ -30,6 +32,8 @@ Widget _widget({
   themeMode: themeMode,
   lines: lines,
   seed: seed,
+  shimmerDuration: shimmerDuration,
+  shimmerBand: shimmerBand,
 );
 
 /// [child] in a [_parentWidth] wide box under the package default theme set
@@ -302,19 +306,20 @@ void main() {
       });
     }
 
-    for (final (size, row) in [
-      (FontSize.s10, 16.0),
-      (FontSize.s12, 16.0),
-      (FontSize.s14, 24.0),
-      (FontSize.s16, 24.0),
-      (FontSize.s18, 28.0),
-      (FontSize.s20, 34.0),
-      (FontSize.s24, 48.0),
-      (FontSize.s36, 48.0),
-      (FontSize.s56, 72.0),
-    ]) {
+    for (final MapEntry(key: size, value: row) in {
+      FontSize.s10: 16.0,
+      FontSize.s12: 16.0,
+      FontSize.s14: 24.0,
+      FontSize.s16: 24.0,
+      FontSize.s18: 28.0,
+      FontSize.s20: 34.0,
+      FontSize.s24: 48.0,
+      FontSize.s36: 48.0,
+      FontSize.s48: 72.0,
+      FontSize.s56: 72.0,
+    }.entries) {
       testWidgets('${size.name}: the bar is ${size.value} tall in a row of '
-          '$row px from the theme', (tester) async {
+          '$row px', (tester) async {
         _useMobileWindow(tester);
         await tester.pumpWidget(_host(_widget(fontSize: size)));
         expect(tester.getSize(_bone).height, size.value);
@@ -322,42 +327,39 @@ void main() {
       });
     }
 
-    testWidgets('takes the row height from the theme, so a theme that sets '
-        'text-skeleton.row-height.s16 to 40 draws a 40 px row', (tester) async {
+    testWidgets('metrics: a skeleton given a 30 px row draws 30 px rows while '
+        'a sibling with none keeps the constant', (tester) async {
       _useMobileWindow(tester);
-      final light = defaultThemeSet.light.copyWith(
-        fontLadders: {
-          'text-skeleton.row-height': {
-            ...defaultThemeSet.light.fontLadders['text-skeleton.row-height']!,
-            FontSize.s16: 40,
-          },
-        },
-      );
       await tester.pumpWidget(
         _host(
-          _widget(fontSize: FontSize.s16),
-          themes: StratumThemeSet(light: light),
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StratumTextSkeleton(
+                fontSize: FontSize.s16,
+                metrics: StratumTextSkeletonMetrics.of(FontSize.s16)
+                    .copyWith(rowHeight: 30),
+              ),
+              const StratumTextSkeleton(fontSize: FontSize.s16),
+            ],
+          ),
         ),
       );
-      expect(tester.getSize(_subject).height, 40);
-      expect(tester.getSize(_bone).height, 16);
+      expect(tester.getSize(_subject.first).height, 30);
+      expect(tester.getSize(_subject.last).height, 24);
+      expect(tester.getSize(_bone.first).height, 16);
     });
 
-    testWidgets('a theme row height below the font size keeps the bar and '
+    testWidgets('a metrics row height below the font size keeps the bar and '
         'draws no negative padding', (tester) async {
       _useMobileWindow(tester);
-      final light = defaultThemeSet.light.copyWith(
-        fontLadders: {
-          'text-skeleton.row-height': {
-            ...defaultThemeSet.light.fontLadders['text-skeleton.row-height']!,
-            FontSize.s24: 10,
-          },
-        },
-      );
       await tester.pumpWidget(
         _host(
-          _widget(fontSize: FontSize.s24),
-          themes: StratumThemeSet(light: light),
+          StratumTextSkeleton(
+            fontSize: FontSize.s24,
+            metrics: StratumTextSkeletonMetrics.of(FontSize.s24)
+                .copyWith(rowHeight: 10),
+          ),
         ),
       );
       expect(tester.takeException(), isNull);
@@ -712,6 +714,92 @@ void main() {
 
     test('fewer than one line fails an assertion', () {
       expect(() => StratumTextSkeleton(lines: 0), throwsAssertionError);
+    });
+
+    group('shimmer params', () {
+      const ownDuration = Duration(milliseconds: 700);
+      final themed = defaultThemeSet.light.copyWith(
+        componentDurations: const {
+          'skeleton.shimmer-duration': Duration(milliseconds: 900),
+        },
+        componentFractions: const {'skeleton.shimmer-band': 0.5},
+      );
+
+      testWidgets('sweeps in its own duration and band while the theme sets '
+          'others, and a sibling with neither keeps the theme values', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _widget(shimmerDuration: ownDuration, shimmerBand: 0.4),
+                _widget(),
+              ],
+            ),
+            themes: StratumThemeSet(light: themed),
+          ),
+        );
+        final own =
+            Skeletonizer.of(tester.element(_bone.first)).config.effect
+                as skeletonizer.ShimmerEffect;
+        expect(own.duration, ownDuration);
+        expect(own.stops, [0, 0.4 * 2 / 3, 0.4]);
+        expect(own.lowerBound, -0.4);
+        final sibling =
+            Skeletonizer.of(tester.element(_bone.last)).config.effect
+                as skeletonizer.ShimmerEffect;
+        expect(sibling.duration, const Duration(milliseconds: 900));
+        expect(sibling.stops, [0, 0.5 * 2 / 3, 0.5]);
+      });
+
+      testWidgets('a band of 0.05 and a duration of 200 ms sweep as given, '
+          'below the theme lower bound', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              shimmerDuration: const Duration(milliseconds: 200),
+              shimmerBand: 0.05,
+            ),
+          ),
+        );
+        final effect = _shimmer(tester);
+        expect(effect.duration, const Duration(milliseconds: 200));
+        expect(effect.stops, [0, 0.05 * 2 / 3, 0.05]);
+      });
+
+      testWidgets('inside an enabled skeleton mode its own values give way to '
+          'the mode shimmer', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumSkeleton(
+              child: _widget(shimmerDuration: ownDuration, shimmerBand: 0.4),
+            ),
+          ),
+        );
+        final effect = _shimmer(tester);
+        expect(
+          effect.duration,
+          defaultThemeSet.light.component.skeleton.shimmerDuration,
+        );
+        expect(
+          effect.stops!.last,
+          defaultThemeSet.light.component.skeleton.shimmerBand,
+        );
+      });
+
+      testWidgets('a band above 1 stops a debug build', (tester) async {
+        await tester.pumpWidget(_host(_widget(shimmerBand: 1.5)));
+        expect(tester.takeException(), isA<AssertionError>());
+      });
+
+      testWidgets('a negative duration stops a debug build', (tester) async {
+        await tester.pumpWidget(
+          _host(_widget(shimmerDuration: const Duration(milliseconds: -1))),
+        );
+        expect(tester.takeException(), isA<AssertionError>());
+      });
     });
   });
 }

@@ -51,6 +51,7 @@ class StratumCounter extends StratumStatelessWidget {
     super.customWidth,
     super.customHeight,
     this.semanticsLabel,
+    this.metrics,
     this.customStyle,
   }) : badgeColor = color,
        assert(max > 0, 'A StratumCounter needs a max above zero.'),
@@ -84,7 +85,12 @@ class StratumCounter extends StratumStatelessWidget {
   /// The counter's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
-  /// The steps the counter ladders draw, ascending.
+  /// The lengths this counter draws in place of its step's; null draws the
+  /// step. A custom width or height sets the box and `metrics` the rest, and
+  /// [customStyle] wins over both.
+  final StratumCounterMetrics? metrics;
+
+  /// The steps Figma draws for the counter, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -94,30 +100,27 @@ class StratumCounter extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.counter;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder.height,
+      boxOf: (step) => StratumCounterMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle?.box,
     );
     final size = fit.step;
+    final step = metrics ?? StratumCounterMetrics.of(size);
     final look = _lookOf(theme.color);
     final custom = chipStyleOf(context, this, StratumCounter, customStyle);
     final styleBox = custom?.box?.resolvedIn(context);
     final width = styleBox?.width == null ? fit.width : null;
     final shown = count > max ? '$max+' : '$count';
     final circle = shown.length <= _circleLength;
-    final height = fit.height ?? ladder.height(size);
+    final height = fit.height ?? step.height;
     final customFill = custom?.box?.backgroundColor;
     final shadowFill = variant == StratumCounterVariant.filled
         ? customFill ?? look.fill
         : null;
     final labelColor = custom?.labelColor ?? look.foreground;
-    var textStyle = _labelStyleOf(
-      ladder.labelSize(size),
-      size,
-    ).color(labelColor);
+    var textStyle = _labelStyleOf(size).color(labelColor);
     if (shadowFill != null) {
       textStyle = textStyle.shadows(
         textShadowOn(
@@ -134,7 +137,7 @@ class StratumCounter extends StratumStatelessWidget {
             textStyle.build(context),
             shown,
             height: height,
-            inset: ladder.paddingX(size),
+            inset: _paddingXOf(theme, size),
           )
         : height;
     final box = WidgetStyle(
@@ -143,8 +146,8 @@ class StratumCounter extends StratumStatelessWidget {
       padding: circle
           ? null
           : SpaceDirectional.insetSymmetric(
-              horizontal: ladder.paddingX(size),
-              vertical: ladder.paddingY(size),
+              horizontal: _paddingXOf(theme, size),
+              vertical: _paddingYOf(theme, size),
             ),
       backgroundColor: look.fill,
       border: Border.all(color: look.border, width: theme.border.sm),
@@ -182,7 +185,7 @@ class StratumCounter extends StratumStatelessWidget {
     maxHeight: height == null ? box.maxHeight : null,
   );
 
-  /// The side of the circle that holds [shown]: the ladder [height], or, once
+  /// The side of the circle that holds [shown]: the step [height], or, once
   /// enlarged text is taller than that, the text's height, widened to keep
   /// [inset] each side of the text so the box stays a circle.
   double _circleSide(
@@ -206,10 +209,40 @@ class StratumCounter extends StratumStatelessWidget {
         : math.max(textHeight, textWidth + 2 * inset);
   }
 
-  /// The text style Figma binds: medium, and semi-bold on the small filled
-  /// counter.
-  StratumTextStyle _labelStyleOf(double fontSize, WidgetSize size) {
-    final style = StratumTextStyle.body.size(fontSize);
+  /// The side padding of [size]: the theme's `space.4xs` at the small step,
+  /// `space.3xs` at medium, and `space.2xs` at large.
+  double _paddingXOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => theme.space.xs4,
+    WidgetSize.medium => theme.space.xs3,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.xs2,
+  };
+
+  /// The top and bottom padding of [size]: the theme's `space.5xs` at the
+  /// medium step, `space.zero` at large, and none at small.
+  double _paddingYOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 0,
+    WidgetSize.medium => theme.space.xs5,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.zero,
+  };
+
+  /// The text style Figma binds: the 12 px body at the small and medium steps
+  /// and 14 px at large, medium, and semi-bold on the small filled counter.
+  StratumTextStyle _labelStyleOf(WidgetSize size) {
+    final style = switch (size) {
+      WidgetSize.extraTiny ||
+      WidgetSize.tiny ||
+      WidgetSize.small ||
+      WidgetSize.medium => StratumTextStyle.body.s12,
+      WidgetSize.large ||
+      WidgetSize.huge ||
+      WidgetSize.extraHuge => StratumTextStyle.body.s14,
+    };
     final semiBold =
         variant == StratumCounterVariant.filled && size == WidgetSize.small;
     return semiBold ? style.semiBold : style.medium;

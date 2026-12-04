@@ -142,4 +142,23 @@ void main() {
       expect(matches(cap), isTrue);
     });
   }
+
+  testWidgets('the Playground passes its metrics knob to the cap', (
+    tester,
+  ) async {
+    await openStory<StratumLargeShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Larger character'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester
+          .widget<StratumLargeShortcut>(find.byType(StratumLargeShortcut))
+          .metrics,
+      StratumLargeShortcutMetrics.of(WidgetSize.medium)
+          .copyWith(characterSize: 32),
+    );
+  });
 }

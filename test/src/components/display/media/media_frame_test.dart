@@ -30,6 +30,8 @@ Widget _frameOf({
   Widget? closeButton,
   double? closeButtonSide,
   StratumMediaStyle? customStyle,
+  StratumMediaMetrics? metrics,
+  StratumSpinnerMetrics? spinnerMetrics,
 }) => MediaFrame(
   ratio: ratio,
   portrait: portrait,
@@ -43,6 +45,8 @@ Widget _frameOf({
   closeButton: closeButton,
   closeButtonSide: closeButtonSide,
   customStyle: customStyle,
+  metrics: metrics,
+  spinnerMetrics: spinnerMetrics,
   child: child,
 );
 
@@ -58,6 +62,37 @@ Widget _inWidth(double width, Widget child) => themedHost(
 );
 
 const _marker = SizedBox(key: Key('marker'), width: 4, height: 4);
+
+class _CloseInsetCase {
+  const new(this.platform, this.description, this.drawnInset, [this.metrics]);
+
+  final TargetPlatform platform;
+  final String description;
+  final double drawnInset;
+  final StratumMediaMetrics? metrics;
+}
+
+final List<_CloseInsetCase> _closeInsetCases = [
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.fuchsia,
+  ])
+    _CloseInsetCase(platform, 'the default metrics', 12),
+  for (final platform in [
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  ])
+    _CloseInsetCase(platform, 'the default metrics', 8),
+  for (final platform in [TargetPlatform.android, TargetPlatform.macOS])
+    _CloseInsetCase(
+      platform,
+      'a metrics inset of 16',
+      16,
+      StratumMediaMetrics.of(WidgetSize.medium).copyWith(closeInset: 16),
+    ),
+];
 
 /// The drawn side of the close button the frame is told about.
 const double _drawn = 24;
@@ -825,38 +860,19 @@ void main() {
       expect(find.byKey(const Key('marker')), findsOneWidget);
     });
 
-    /// The theme at [themeInset] for `media.close-inset`, else the default.
-    StratumThemeData themeOf(double? themeInset) => themeInset == null
-        ? fakeTheme
-        : fakeTheme.copyWith(
-            ladders: {
-              ...fakeTheme.ladders,
-              'media.close-inset': {WidgetSize.medium: themeInset},
-            },
-          );
-
-    for (final (platform, themeInset, drawnInset) in [
-      (TargetPlatform.android, null, 12.0),
-      (TargetPlatform.iOS, null, 12.0),
-      (TargetPlatform.fuchsia, null, 12.0),
-      (TargetPlatform.macOS, null, 8.0),
-      (TargetPlatform.windows, null, 8.0),
-      (TargetPlatform.linux, null, 8.0),
-      (TargetPlatform.android, 16.0, 16.0),
-      (TargetPlatform.macOS, 16.0, 16.0),
-    ]) {
+    for (final c in _closeInsetCases) {
       testWidgets(
-        'on ${platform.name} with a theme inset of ${themeInset ?? 'the '
-                'default'} the drawn close button sits $drawnInset px from the '
-        'top-end corner, mirrored in right-to-left',
+        'on ${c.platform.name} with ${c.description} the drawn close button '
+        'sits ${c.drawnInset} px from the top-end corner, mirrored in '
+        'right-to-left',
         (tester) async {
-          debugDefaultTargetPlatformOverride = platform;
+          debugDefaultTargetPlatformOverride = c.platform;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
           // The frame moves the button toward the corner by the growth of
           // its target to the platform minimum, so the drawn part keeps the
           // inset; a marker that does not grow shows that offset.
           final growth =
-              (TapTargetSize.minimumFor(platform, web: false).shortestSide -
+              (TapTargetSize.minimumFor(c.platform, web: false).shortestSide -
                       _drawn)
                   .clamp(0, double.infinity) /
               2;
@@ -868,9 +884,9 @@ void main() {
                   child: _frameOf(
                     closeButton: _marker,
                     closeButtonSide: _drawn,
+                    metrics: c.metrics,
                   ),
                 ),
-                theme: themeOf(themeInset),
                 textDirection: direction,
               ),
             );
@@ -881,7 +897,7 @@ void main() {
                 : Offset(mark.left - frame.left, mark.top - frame.top);
           }
 
-          final expected = Offset(drawnInset - growth, drawnInset - growth);
+          final expected = Offset(c.drawnInset - growth, c.drawnInset - growth);
           expect(await cornerOffset(TextDirection.ltr), expected);
           expect(await cornerOffset(TextDirection.rtl), expected);
         },
@@ -920,6 +936,113 @@ void main() {
       final mark = tester.getRect(find.byKey(const Key('marker')));
       expect(frame.right - mark.right, 3 - growth);
     });
+  });
+
+  group('metrics', () {
+    final tuned = StratumMediaMetrics.of(WidgetSize.medium)
+        .copyWith(iconSize: 20, gap: 10, closeInset: 16);
+
+    testWidgets('a custom style inset wins over the metrics inset', (
+      tester,
+    ) async {
+      Future<double> insetOf(StratumMediaStyle? style) async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 100,
+              child: _frameOf(
+                closeButton: _marker,
+                customStyle: style,
+                metrics: tuned,
+              ),
+            ),
+          ),
+        );
+        return tester.getRect(_frame).right -
+            tester.getRect(find.byKey(const Key('marker'))).right;
+      }
+
+      expect(await insetOf(null), 16);
+      expect(await insetOf(const StratumMediaStyle(closeInset: 3)), 3);
+    });
+
+    testWidgets('a placeholder look draws the metrics icon size and gap, '
+        'while a sibling with none draws the step', (tester) async {
+      Widget frame(StratumMediaMetrics? metrics) => themedHost(
+        SizedBox(
+          width: 200,
+          child: _frameOf(
+            emptyLook: MediaPlaceholder(
+              icon: StratumIcons.imageFill,
+              showIcon: true,
+              label: 'Add',
+              metrics: metrics,
+            ),
+          ),
+        ),
+      );
+      final icon = find.byIcon(StratumIcons.imageFill);
+
+      await tester.pumpWidget(frame(tuned));
+      expect(tester.getSize(icon), const Size(20, 20));
+      expect(
+        tester.getTopLeft(find.text('Add')).dy - tester.getBottomLeft(icon).dy,
+        10,
+      );
+
+      await tester.pumpWidget(frame(null));
+      expect(tester.getSize(icon), const Size(32, 32));
+      expect(
+        tester.getTopLeft(find.text('Add')).dy - tester.getBottomLeft(icon).dy,
+        4,
+      );
+    });
+  });
+
+  group('spinner metrics', () {
+    final tall = StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 24);
+    final arc = find.byType(CircularProgressIndicator);
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    final sites = <String, Widget Function(StratumSpinnerMetrics?)>{
+      'waiting on the picture with the spinner look': (metrics) =>
+          _frameOf(picture: PendingPicture(), spinnerMetrics: metrics),
+      'waiting on the picture under a child': (metrics) => _frameOf(
+        picture: PendingPicture(),
+        child: const SizedBox(),
+        spinnerMetrics: metrics,
+      ),
+      'loading with no picture': (metrics) =>
+          _frameOf(loading: true, spinnerMetrics: metrics),
+      'loading over a failed picture': (metrics) => _frameOf(
+        picture: const BrokenPicture(),
+        loading: true,
+        spinnerMetrics: metrics,
+      ),
+      'loading over a failed picture under a child': (metrics) => _frameOf(
+        picture: const BrokenPicture(),
+        loading: true,
+        child: const SizedBox(),
+        spinnerMetrics: metrics,
+      ),
+    };
+
+    for (final MapEntry(key: phase, value: build) in sites.entries) {
+      testWidgets('$phase draws the spinner at the metrics side, while a '
+          'sibling with none keeps the step', (tester) async {
+        await tester.pumpWidget(_inWidth(100, build(tall)));
+        await settle(tester);
+        expect(tester.getSize(arc), const Size(24, 24));
+
+        await tester.pumpWidget(_inWidth(100, build(null)));
+        await settle(tester);
+        expect(tester.getSize(arc), const Size(40, 40));
+      });
+    }
   });
 
   group('loading look', () {

@@ -466,20 +466,25 @@ void main() {
           )
           .first;
 
-      final ladders = defaultThemeSet.light.component.progressBar;
+      final light = defaultThemeSet.light;
+      double thickness(WidgetSize step) =>
+          StratumProgressBarMetrics.of(step).thickness;
+      double radius(WidgetSize step) => switch (step) {
+        WidgetSize.small => 0,
+        WidgetSize.medium => 6,
+        _ => 8,
+      };
       // A thickness half way between two steps takes the lower step's
       // radius; one under the smallest step takes the smallest step's.
       final rows = <(String, double, WidgetSize)>[
         (
           'between two steps',
-          (ladders.thickness(WidgetSize.medium) +
-                  ladders.thickness(WidgetSize.large)) /
-              2,
+          (thickness(WidgetSize.medium) + thickness(WidgetSize.large)) / 2,
           WidgetSize.medium,
         ),
         (
           'below the smallest step',
-          ladders.thickness(WidgetSize.small) / 2,
+          thickness(WidgetSize.small) / 2,
           WidgetSize.small,
         ),
       ];
@@ -490,7 +495,43 @@ void main() {
           expect(tester.getSize(track).height, custom);
           expect(
             tester.widget<ContainerLayout>(track).style?.borderRadius,
-            BorderRadius.circular(ladders.radius(step)),
+            BorderRadius.circular(radius(step)),
+          );
+        });
+      }
+
+      for (final MapEntry(key: step, value: token) in {
+        WidgetSize.medium: 'xs',
+        WidgetSize.large: 'sm',
+      }.entries) {
+        testWidgets("the ${step.name} track takes the theme's radius.$token "
+            'token', (tester) async {
+          final themed = StratumThemeSet(
+            light: light.copyWith(
+              radius: {
+                ...light.radius,
+                token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+              },
+            ),
+          );
+          await tester.pumpWidget(
+            StratumThemeApplication(
+              themes: themed,
+              themeMode: ThemeMode.light,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(
+                  child: SizedBox(
+                    width: 200,
+                    child: build(_none, customHeight: thickness(step)),
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(
+            tester.widget<ContainerLayout>(track).style?.borderRadius,
+            BorderRadius.circular(3),
           );
         });
       }

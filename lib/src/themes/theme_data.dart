@@ -71,17 +71,6 @@ abstract class StratumThemeData with _$StratumThemeData {
     /// color from this data's own color set.
     required StratumFocusTokens focus,
 
-    /// `component`: the widget-size ladders by `<component>.<property>`,
-    /// such as `caret.side`, each holding the [WidgetSize] steps its Figma
-    /// set draws; read them through [component].
-    required Map<String, Map<WidgetSize, double>> ladders,
-
-    /// `component`: the ladders keyed by font size step, by
-    /// `<component>.<property>`, such as `text-skeleton.row-height`; read
-    /// them through [component].
-    @Default(<String, Map<FontSize, double>>{})
-    Map<String, Map<FontSize, double>> fontLadders,
-
     /// `component`: the scalar durations by `<component>.<property>`, such as
     /// `skeleton.shimmer-duration`; read them through [component].
     @Default(<String, Duration>{}) Map<String, Duration> componentDurations,
@@ -115,16 +104,11 @@ abstract class StratumThemeData with _$StratumThemeData {
 
   const new _();
 
-  /// The widget-size ladders of every component, read as
-  /// `component.caret.side(size)`. A widget size the ladder lacks takes the
-  /// nearest step it holds, the smaller on a tie. A ladder this data lacks
-  /// makes the read throw an [ArgumentError] naming `component.<path>`.
-  StratumComponentTokens get component => StratumComponentTokens(
-    _ladderStep,
-    _fontLadderStep,
-    _componentDuration,
-    _componentFraction,
-  );
+  /// The skeleton shimmer and the two progress bar cycles, read as
+  /// `component.skeleton.shimmerDuration`. A value this data lacks makes the
+  /// read throw an [ArgumentError] naming `component.<path>`.
+  StratumComponentTokens get component =>
+      StratumComponentTokens(_componentDuration, _componentFraction);
 
   Duration _componentDuration(String path) =>
       componentDurations[path] ??
@@ -141,62 +125,6 @@ abstract class StratumThemeData with _$StratumThemeData {
         'path',
         'no percent at this path in the theme data',
       ));
-
-  double _ladderStep(String path, WidgetSize size) {
-    final ladder = ladders[path];
-    if (ladder == null || ladder.isEmpty) {
-      throw ArgumentError.value(
-        'component.$path',
-        'path',
-        'no ladder at this path in the theme data',
-      );
-    }
-    return ladder[size] ?? ladder[_nearestStep(ladder, size)]!;
-  }
-
-  /// The font-size ladder read like [_ladderStep]: a font size the ladder
-  /// lacks takes the step nearest in px, the smaller on a tie.
-  double _fontLadderStep(String path, FontSize size) {
-    final ladder = fontLadders[path];
-    if (ladder == null || ladder.isEmpty) {
-      throw ArgumentError.value(
-        'component.$path',
-        'path',
-        'no ladder at this path in the theme data',
-      );
-    }
-    return ladder[size] ?? ladder[_nearestFontStep(ladder, size)]!;
-  }
-
-  static FontSize _nearestFontStep(
-    Map<FontSize, double> ladder,
-    FontSize size,
-  ) {
-    var nearest = ladder.keys.first;
-    for (final step in ladder.keys) {
-      final gap = (step.value - size.value).abs();
-      final best = (nearest.value - size.value).abs();
-      if (gap < best || (gap == best && step.value < nearest.value)) {
-        nearest = step;
-      }
-    }
-    return nearest;
-  }
-
-  static WidgetSize _nearestStep(
-    Map<WidgetSize, double> ladder,
-    WidgetSize size,
-  ) {
-    var nearest = ladder.keys.first;
-    for (final step in ladder.keys) {
-      final gap = (step.index - size.index).abs();
-      final best = (nearest.index - size.index).abs();
-      if (gap < best || (gap == best && step.index < nearest.index)) {
-        nearest = step;
-      }
-    }
-    return nearest;
-  }
 
   /// The app color [name]. Throws an [ArgumentError] that lists the names
   /// in [appColors].

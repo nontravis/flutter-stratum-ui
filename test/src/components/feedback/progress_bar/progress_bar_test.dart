@@ -28,8 +28,12 @@ Widget _widget({
   bool colored = false,
   ThemeMode? themeMode,
   FeedbackState? feedbackState,
+  StratumProgressBarMetrics? metrics,
+  double? customHeight,
 }) => StratumProgressBar(
   size: size,
+  metrics: metrics,
+  customHeight: customHeight,
   value: value,
   label: label,
   showLabel: showLabel,
@@ -188,9 +192,8 @@ double _contrast(Color a, Color b) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/// The widget size, thickness, and corner radius token of each size the
-/// default theme's thickness ladder holds, plus `huge`, which takes its
-/// nearest step.
+/// The widget size, thickness, and corner radius token of each size the bars
+/// draw, plus `huge`, which takes its nearest step.
 final List<(WidgetSize, double, double)> _steps = [
   (WidgetSize.small, 2.0, 0.0),
   (WidgetSize.medium, 8.0, 6.0),
@@ -340,7 +343,7 @@ void main() {
       );
       expect(
         tester.getSize(_indicator).height,
-        light.component.progressBar.thickness(WidgetSize.small),
+        StratumProgressBarMetrics.of(WidgetSize.small).thickness,
       );
     });
 
@@ -364,6 +367,42 @@ void main() {
       }
     });
 
+    group('metrics', () {
+      final medium = StratumProgressBarMetrics.of(WidgetSize.medium);
+
+      testWidgets('a bar given metrics draws that thickness while one with '
+          'none keeps its step', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              size: WidgetSize.medium,
+              value: 0.3,
+              metrics: medium.copyWith(thickness: 12),
+            ),
+          ),
+        );
+        expect(tester.getSize(_indicator).height, 12);
+        await tester.pumpWidget(
+          _defaultThemeHost(_widget(size: WidgetSize.medium, value: 0.3)),
+        );
+        expect(tester.getSize(_indicator).height, medium.thickness);
+      });
+
+      testWidgets('a custom height wins over metrics', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              size: WidgetSize.medium,
+              value: 0.3,
+              metrics: medium.copyWith(thickness: 12),
+              customHeight: 5,
+            ),
+          ),
+        );
+        expect(tester.getSize(_indicator).height, 5);
+      });
+    });
+
     testWidgets('takes the theme default size when no size is passed', (
       tester,
     ) async {
@@ -373,7 +412,7 @@ void main() {
       );
       expect(
         tester.getSize(_indicator).height,
-        light.component.progressBar.thickness(size),
+        StratumProgressBarMetrics.of(size).thickness,
       );
     });
 
@@ -504,7 +543,7 @@ void main() {
     });
 
     testWidgets('text scale: twice the text size wraps the label and helper '
-        'text and keeps the ladder step', (tester) async {
+        'text and keeps the thickness step', (tester) async {
       const long = 'Uploading your photos to the shared album';
       const helper = 'This takes about a minute on a slow connection';
       Widget host(double scale) => MediaQuery(

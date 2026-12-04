@@ -20,6 +20,7 @@ class MediaPlaceholder extends StatelessWidget {
     required this.showIcon,
     this.label,
     this.showLabel = true,
+    this.metrics,
     this.customStyle,
     this.themeMode,
   });
@@ -38,7 +39,11 @@ class MediaPlaceholder extends StatelessWidget {
   /// keeps the text the box does not show.
   final bool showLabel;
 
-  /// The box's own icon color, size, label style, and gap, over the theme's.
+  /// The icon size and gap to draw; null draws the medium step.
+  final StratumMediaMetrics? metrics;
+
+  /// The box's own icon color, size, label style, and gap, over [metrics] and
+  /// the theme's.
   final StratumMediaStyle? customStyle;
 
   /// The theme mode of the colors and the label; null follows the app's.
@@ -48,13 +53,13 @@ class MediaPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final custom = customStyle;
-    final iconSize =
-        custom?.iconSize ?? theme.component.media.iconSize(WidgetSize.medium);
+    final step = metrics ?? StratumMediaMetrics.of(WidgetSize.medium);
+    final iconSize = custom?.iconSize ?? step.iconSize;
     final text = label;
     final layout = CustomMultiChildLayout(
       delegate: _PlaceholderDelegate(
         iconSize: iconSize,
-        gap: custom?.gap ?? theme.component.media.gap(WidgetSize.medium),
+        gap: custom?.gap ?? step.gap,
       ),
       children: [
         if (showIcon)

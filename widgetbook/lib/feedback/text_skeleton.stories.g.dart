@@ -27,9 +27,9 @@ paragraph, while the real copy loads.
 
 Also called: Shimmer, Content Loader.
 
-Draws a bar as tall as [fontSize] at the text scale, inside a row of the
-theme's `text-skeleton.row-height` for that size at the same scale, so the
-layout does not jump when the copy arrives. The bar is [length] of the
+Draws a bar as tall as [fontSize] at the text scale, inside a row of
+[metrics], else the Figma row of that size, at the same scale, so the layout
+does not jump when the copy arrives. The bar is [length] of the
 width, on the [align] side, which mirrors in right-to-left text. With
 [lines] above one, every line but the last is full and the last takes
 [length]; `random` picks each line's step from [seed], the same on every
@@ -77,11 +77,11 @@ class StratumTextSkeletonStory
     super.designLink,
     super.setup,
     super.modes,
-    TextSkeletonKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? TextSkeletonKnobsArgs());
+  });
 }
 
 class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
@@ -92,6 +92,7 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     Arg<StratumTextSkeletonAlign>? align,
     Arg<int>? lines,
     Arg<int>? seed,
+    required Arg<Preset<StratumTextSkeletonMetrics>> metrics,
     Arg<int>? shimmerDuration,
     Arg<double>? shimmerBand,
   }) : this.themeModeArg = $initArg(
@@ -122,6 +123,7 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
        )!,
        this.linesArg = $initArg('lines', lines, IntArg(1))!,
        this.seedArg = $initArg('seed', seed, IntArg(0))!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          shimmerDuration,
@@ -140,6 +142,7 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     StratumTextSkeletonAlign align = StratumTextSkeletonAlign.start,
     int lines = 1,
     int seed = 0,
+    required Preset<StratumTextSkeletonMetrics> metrics,
     int shimmerDuration = defaultShimmerMilliseconds,
     double shimmerBand = defaultShimmerBand,
   }) : this.themeModeArg = $initArg(
@@ -152,6 +155,7 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
        this.alignArg = $initArg('align', Arg.fixed(align), null)!,
        this.linesArg = $initArg('lines', Arg.fixed(lines), null)!,
        this.seedArg = $initArg('seed', Arg.fixed(seed), null)!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          Arg.fixed(shimmerDuration),
@@ -175,6 +179,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   final Arg<int> seedArg;
 
+  final Arg<Preset<StratumTextSkeletonMetrics>> metricsArg;
+
   final Arg<int> shimmerDurationArg;
 
   final Arg<double> shimmerBandArg;
@@ -191,6 +197,8 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   int get seed => seedArg.value;
 
+  Preset<StratumTextSkeletonMetrics> get metrics => metricsArg.value;
+
   int get shimmerDuration => shimmerDurationArg.value;
 
   double get shimmerBand => shimmerBandArg.value;
@@ -203,6 +211,7 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
     alignArg,
     linesArg,
     seedArg,
+    metricsArg,
     shimmerDurationArg,
     shimmerBandArg,
   ];

@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -1251,6 +1252,68 @@ void main() {
     expect(frame.themeMode, ThemeMode.dark);
     expect(frame.emptyLook, isNotNull);
     expect(frame.failedLook, isNotNull);
+  });
+
+  group('metrics', () {
+    final tuned = StratumMediaMetrics.of(WidgetSize.medium)
+        .copyWith(iconSize: 20, closeInset: 16);
+    final tall = StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 24);
+
+    StratumVideo video({
+      ImageProvider? poster,
+      VoidCallback? onRemove,
+      StratumMediaMetrics? metrics,
+      StratumSpinnerMetrics? spinnerMetrics,
+      StratumMediaStyle? customStyle,
+    }) => StratumVideo(
+      semanticLabel: _clip,
+      poster: poster,
+      onRemove: onRemove,
+      metrics: metrics,
+      spinnerMetrics: spinnerMetrics,
+      customStyle: customStyle,
+    );
+
+    testWidgets('the metrics close inset is drawn, while a sibling with none '
+        'keeps the constant, and a custom style inset wins', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      Future<double> insetOf(
+        StratumMediaMetrics? metrics, [
+        StratumMediaStyle? style,
+      ]) async {
+        await tester.pumpWidget(
+          _host(video(onRemove: () {}, metrics: metrics, customStyle: style)),
+        );
+        return tester.getRect(_subject).right -
+            tester.getRect(find.byType(MediaCloseButton)).right;
+      }
+
+      expect(await insetOf(tuned), 16);
+      expect(await insetOf(null), 8);
+      expect(await insetOf(tuned, const StratumMediaStyle(closeInset: 3)), 3);
+    });
+
+    testWidgets('the metrics icon size is drawn in the placeholder look, '
+        'while a sibling with none keeps the constant', (tester) async {
+      await tester.pumpWidget(_host(video(metrics: tuned)));
+      expect(tester.getSize(_icon), const Size(20, 20));
+
+      await tester.pumpWidget(_host(video()));
+      expect(tester.getSize(_icon), const Size(32, 32));
+    });
+
+    testWidgets('spinnerMetrics reaches the loading spinner, while a sibling '
+        'with none keeps the step', (tester) async {
+      final arc = find.byType(CircularProgressIndicator);
+      await tester.pumpWidget(
+        _host(video(poster: PendingPicture(), spinnerMetrics: tall)),
+      );
+      expect(tester.getSize(arc), const Size(24, 24));
+
+      await tester.pumpWidget(_host(video(poster: PendingPicture())));
+      expect(tester.getSize(arc), const Size(40, 40));
+    });
   });
 }
 

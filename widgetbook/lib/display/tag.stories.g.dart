@@ -88,6 +88,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     Arg<int?>? maxLines,
     required Arg<Preset<void Function()>> onRemove,
     required Arg<Preset<String>> removeLabel,
+    required Arg<Preset<StratumTagMetrics>> metrics,
+    required Arg<Preset<StratumBadgeCloseButtonMetrics>> closeButtonMetrics,
     required Arg<Preset<StratumChipStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
        this.variantArg = $initArg(
@@ -119,6 +121,12 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
        this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
        this.onRemoveArg = $initArg('onRemove', onRemove, null)!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.closeButtonMetricsArg = $initArg(
+         'closeButtonMetrics',
+         closeButtonMetrics,
+         null,
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   TagKnobsArgs.fixed({
@@ -133,6 +141,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     int? maxLines = null,
     required Preset<void Function()> onRemove,
     required Preset<String> removeLabel,
+    required Preset<StratumTagMetrics> metrics,
+    required Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics,
     required Preset<StratumChipStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
@@ -165,6 +175,12 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
          Arg.fixed(removeLabel),
          null,
        )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.closeButtonMetricsArg = $initArg(
+         'closeButtonMetrics',
+         Arg.fixed(closeButtonMetrics),
+         null,
+       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -193,6 +209,10 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   final Arg<Preset<String>> removeLabelArg;
 
+  final Arg<Preset<StratumTagMetrics>> metricsArg;
+
+  final Arg<Preset<StratumBadgeCloseButtonMetrics>> closeButtonMetricsArg;
+
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
   RequiredPreset<String> get label => labelArg.value;
@@ -217,6 +237,11 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   Preset<String> get removeLabel => removeLabelArg.value;
 
+  Preset<StratumTagMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumBadgeCloseButtonMetrics> get closeButtonMetrics =>
+      closeButtonMetricsArg.value;
+
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -232,6 +257,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     maxLinesArg,
     onRemoveArg,
     removeLabelArg,
+    metricsArg,
+    closeButtonMetricsArg,
     customStyleArg,
   ];
 }

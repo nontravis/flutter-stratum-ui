@@ -26,53 +26,6 @@ void _collectLeaves(Object? node, List<Object?> leaves) {
   }
 }
 
-const WidgetSize _small = WidgetSize.small;
-const WidgetSize _medium = WidgetSize.medium;
-const WidgetSize _large = WidgetSize.large;
-const WidgetSize _huge = WidgetSize.huge;
-
-/// The ladders of the badge, counter, tag, status dot, status indicator, and
-/// badge close button, each holding only the steps its Figma set draws.
-const _chipLadders = <String, Map<WidgetSize, double>>{
-  'badge.height': {_small: 16, _medium: 20, _large: 24, _huge: 28},
-  'badge.padding-x': {_small: 2, _medium: 2, _large: 4, _huge: 6},
-  'badge.padding-y': {_small: 0, _medium: 2, _large: 0, _huge: 2},
-  'badge.label-padding': {_small: 2, _medium: 4, _large: 4, _huge: 4},
-  'badge.gap': {_small: 2, _medium: 0, _large: 0, _huge: 0},
-  'badge.ghost-icon-space': {_small: 2, _medium: 4, _large: 4, _huge: 4},
-  'badge.icon': {_small: 16, _medium: 16, _large: 20, _huge: 20},
-  'badge.label-size': {_small: 12, _medium: 12, _large: 14, _huge: 16},
-  'badge.radius': {_small: 6, _medium: 6, _large: 8, _huge: 8},
-  'counter.height': {_small: 16, _medium: 20, _large: 24},
-  'counter.padding-x': {_small: 4, _medium: 6, _large: 8},
-  'counter.padding-y': {_small: 0, _medium: 2, _large: 0},
-  'counter.label-size': {_small: 12, _medium: 12, _large: 14},
-  'tag.height': {_small: 16, _medium: 24, _large: 32},
-  'tag.padding-start': {_small: 0, _medium: 4, _large: 4},
-  'tag.padding-end': {_small: 4, _medium: 4, _large: 8},
-  'tag.padding-y': {_small: 0, _medium: 0, _large: 4},
-  'tag.gap': {_small: 0, _medium: 4, _large: 0},
-  'tag.inner-gap': {_small: 0, _medium: 0, _large: -4},
-  'tag.label-padding-start': {_small: 4, _medium: 4, _large: 8},
-  'tag.label-padding-end': {_small: 0, _medium: 4, _large: 4},
-  'tag.icon-padding-start': {_small: 4, _medium: 0, _large: 4},
-  'tag.icon': {_small: 16, _medium: 16, _large: 24},
-  'tag.avatar': {_small: 16, _medium: 16, _large: 24},
-  'tag.label-size': {_small: 12, _medium: 14, _large: 14},
-  'tag.close-box': {_small: 16, _medium: 20, _large: 24},
-  'tag.close-padding-start': {_small: 0, _medium: 0, _large: 4},
-  'tag.close-padding-end': {_small: 0, _medium: 4, _large: 4},
-  'status-dot.side': {_medium: 8},
-  'status-indicator.height': {_small: 16, _medium: 24, _large: 32},
-  'status-indicator.padding-x': {_small: 4, _medium: 8, _large: 12},
-  'status-indicator.padding-y': {_small: 0, _medium: 0, _large: 4},
-  'status-indicator.gap': {_small: 4, _medium: 6, _large: 8},
-  'status-indicator.label-size': {_small: 12, _medium: 14, _large: 14},
-  'badge-close-button.glyph': {_small: 7, _medium: 7, _large: 7, _huge: 7},
-  'badge-close-button.box': {_small: 16, _medium: 16, _large: 16, _huge: 16},
-  'badge-close-button.target': {_small: 24, _medium: 24, _large: 24, _huge: 24},
-};
-
 /// An alias `{...}` or a quoted hex color, `#RRGGBB` or `#RRGGBBAA`.
 final _aliasOrHex = RegExp(r'^(\{[^{}]+\}|#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?)$');
 
@@ -106,9 +59,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.4.0, an empty illustrations.files, and '
+  test('the default theme declares v2.5.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.4.0';
+    const declared = 'stratum-theme/v2.5.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -629,273 +582,30 @@ void main() {
     }
   });
 
-  test('the default theme holds the caret, spinner, progress-bar, chip, '
-      'shortcut, shortcut group, large shortcut, and avatar ladders with the '
-      'steps '
-      'their Figma sets draw', () {
-    expect(config.ladders.keys, [
-      'caret.side',
-      'spinner.side',
-      'spinner.stroke',
-      'spinner.inset',
-      'spinner.pie-outline',
-      'spinner.pie-segment',
-      'spinner.glyph',
-      'spinner.label-gap',
-      'icon-button.side',
-      'icon-button.glyph-side',
-      'icon-button.padding',
-      'icon-button.radius',
-      'media.icon-size',
-      'media.gap',
-      'media.close-inset',
-      'progress-bar.thickness',
-      'progress-bar.radius',
-      ..._chipLadders.keys,
-      'shortcut.side',
-      'shortcut.glyph',
-      'shortcut.depth',
-      'shortcut.radius',
-      'shortcut.inset',
-      'shortcut-group.gap',
-      'large-shortcut.depth',
-      'large-shortcut.height',
-      'large-shortcut.character-size',
-      'large-shortcut.shift-min-width',
-      'large-shortcut.control-min-width',
-      'large-shortcut.option-min-width',
-      'large-shortcut.command-min-width',
-      'avatar.side',
-      'avatar.radius',
-      'avatar.initials-size',
-      'avatar.icon',
-      'avatar.status-dot',
-      'avatar.cut-out',
-      'avatar.ring-gap',
-      'avatar.ring-width',
-      'avatar.ring-radius',
-      'avatar.circle-dot-inset',
-      'avatar.circle-badge-inset',
+  test('the default theme component group holds the default size and the '
+      'four timing values alone', () {
+    final component = (loadYaml(text) as YamlMap)['component'] as YamlMap;
+
+    expect(component.keys, [
+      'default-size',
+      'skeleton',
+      'indeterminate-progress-bar',
+      'buffering-bar',
     ]);
-    expect(config.ladders['media.icon-size'], {WidgetSize.medium: 32});
-    expect(config.ladders['media.gap'], {WidgetSize.medium: 4});
-    expect(config.ladders['media.close-inset'], {WidgetSize.medium: 8});
-    expect(config.ladders['caret.side'], {
-      WidgetSize.extraTiny: 8,
-      WidgetSize.tiny: 10,
-      WidgetSize.small: 14,
-      WidgetSize.medium: 16,
-      WidgetSize.large: 20,
-      WidgetSize.huge: 24,
-      WidgetSize.extraHuge: 32,
-    });
-    expect(config.ladders['spinner.side'], {
-      WidgetSize.extraTiny: 8,
-      WidgetSize.tiny: 16,
-      WidgetSize.small: 24,
-      WidgetSize.medium: 40,
-      WidgetSize.large: 48,
-      WidgetSize.extraHuge: 96,
-    });
-    const spinnerSteps = [
-      WidgetSize.extraTiny,
-      WidgetSize.tiny,
-      WidgetSize.small,
-      WidgetSize.medium,
-      WidgetSize.large,
-      WidgetSize.extraHuge,
-    ];
-    const spinnerLadders = {
-      'spinner.stroke': [1.0, 2.0, 2.0, 3.0, 4.0, 5.0],
-      'spinner.inset': [0.0, 2.0, 4.0, 4.0, 4.0, 4.0],
-      'spinner.pie-outline': [1.0, 1.0, 1.0, 2.0, 2.0, 3.0],
-      'spinner.pie-segment': [6.0, 8.0, 12.0, 24.0, 32.0, 76.0],
-      'spinner.glyph': [8.0, 16.0, 24.0, 20.0, 24.0, 24.0],
-      'spinner.label-gap': [4.0, 0.0, 0.0, 0.0, 2.0, 4.0],
-    };
-    for (final MapEntry(:key, :value) in spinnerLadders.entries) {
-      expect(config.ladders[key], {
-        for (final (index, step) in spinnerSteps.indexed) step: value[index],
-      }, reason: key);
-    }
-    const iconButtonSteps = [
-      WidgetSize.small,
-      WidgetSize.medium,
-      WidgetSize.large,
-      WidgetSize.extraHuge,
-    ];
-    const iconButtonLadders = {
-      'icon-button.side': [32.0, 40.0, 48.0, 56.0],
-      'icon-button.glyph-side': [16.0, 20.0, 24.0, 28.0],
-      'icon-button.padding': [8.0, 10.0, 12.0, 14.0],
-      'icon-button.radius': [8.0, 10.0, 10.0, 10.0],
-    };
-    for (final MapEntry(:key, :value) in iconButtonLadders.entries) {
-      expect(config.ladders[key], {
-        for (final (index, step) in iconButtonSteps.indexed) step: value[index],
-      }, reason: key);
-    }
-    expect(config.fontLadders.keys, ['text-skeleton.row-height']);
+    expect((component['skeleton'] as YamlMap).keys, [
+      'shimmer-duration',
+      'shimmer-band',
+    ]);
+    expect((component['indeterminate-progress-bar'] as YamlMap).keys, [
+      'cycle',
+    ]);
+    expect((component['buffering-bar'] as YamlMap).keys, ['cycle']);
     expect(config.componentDurations, {
       'skeleton.shimmer-duration': const Duration(milliseconds: 1250),
       'indeterminate-progress-bar.cycle': const Duration(milliseconds: 1800),
       'buffering-bar.cycle': const Duration(milliseconds: 400),
     });
     expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
-    expect(config.fontLadders['text-skeleton.row-height'], {
-      FontSize.s10: 16,
-      FontSize.s12: 16,
-      FontSize.s14: 24,
-      FontSize.s16: 24,
-      FontSize.s18: 28,
-      FontSize.s20: 34,
-      FontSize.s24: 48,
-      FontSize.s36: 48,
-      FontSize.s56: 72,
-    });
-    expect(config.ladders['progress-bar.thickness'], {
-      WidgetSize.small: 2,
-      WidgetSize.medium: 8,
-      WidgetSize.large: 24,
-    });
-    expect(config.ladders['progress-bar.radius'], {
-      WidgetSize.small: 0,
-      WidgetSize.medium: 6,
-      WidgetSize.large: 8,
-    });
-    const shortcutLadders = {
-      'shortcut.side': [14.0, 18.0, 22.0],
-      'shortcut.glyph': [12.0, 14.0, 16.0],
-      'shortcut.depth': [2.0, 2.0, 2.0],
-      'shortcut.radius': [6.0, 6.0, 8.0],
-      'shortcut.inset': [2.0, 3.0, 4.0],
-      'shortcut-group.gap': [2.0, 3.0, 4.0],
-    };
-    for (final MapEntry(:key, :value) in shortcutLadders.entries) {
-      expect(config.ladders[key], {
-        WidgetSize.small: value[0],
-        WidgetSize.medium: value[1],
-        WidgetSize.large: value[2],
-      }, reason: key);
-    }
-    const largeShortcutLadders = {
-      'large-shortcut.depth': 4.0,
-      'large-shortcut.height': 48.0,
-      'large-shortcut.character-size': 24.0,
-      'large-shortcut.shift-min-width': 104.0,
-      'large-shortcut.control-min-width': 58.0,
-      'large-shortcut.option-min-width': 58.0,
-      'large-shortcut.command-min-width': 80.0,
-    };
-    for (final MapEntry(:key, :value) in largeShortcutLadders.entries) {
-      expect(config.ladders[key], {WidgetSize.medium: value}, reason: key);
-    }
-  });
-
-  test('the default theme holds the badge, counter, tag, status, and close '
-      'button ladders with only the steps their Figma sets draw', () {
-    for (final MapEntry(:key, :value) in _chipLadders.entries) {
-      expect(config.ladders[key], value, reason: key);
-    }
-  });
-
-  test('the default theme holds the avatar ladders for the six sizes the '
-      'Figma sets draw', () {
-    const tiny = WidgetSize.tiny;
-    const extraHuge = WidgetSize.extraHuge;
-    const avatarLadders = <String, Map<WidgetSize, double>>{
-      'avatar.side': {
-        tiny: 16,
-        _small: 24,
-        _medium: 32,
-        _large: 48,
-        _huge: 64,
-        extraHuge: 96,
-      },
-      'avatar.radius': {
-        tiny: 6,
-        _small: 8,
-        _medium: 10,
-        _large: 10,
-        _huge: 10,
-        extraHuge: 10,
-      },
-      'avatar.initials-size': {
-        tiny: 10,
-        _small: 10,
-        _medium: 14,
-        _large: 18,
-        _huge: 24,
-        extraHuge: 36,
-      },
-      'avatar.icon': {
-        tiny: 10,
-        _small: 12,
-        _medium: 16,
-        _large: 24,
-        _huge: 32,
-        extraHuge: 48,
-      },
-      'avatar.status-dot': {
-        tiny: 4,
-        _small: 6,
-        _medium: 8,
-        _large: 12,
-        _huge: 12,
-        extraHuge: 12,
-      },
-      'avatar.cut-out': {
-        tiny: 2,
-        _small: 2,
-        _medium: 2,
-        _large: 2,
-        _huge: 2,
-        extraHuge: 2,
-      },
-      'avatar.ring-gap': {
-        tiny: 1,
-        _small: 1,
-        _medium: 2,
-        _large: 2,
-        _huge: 2,
-        extraHuge: 2,
-      },
-      'avatar.ring-width': {
-        tiny: 1,
-        _small: 1,
-        _medium: 1,
-        _large: 2,
-        _huge: 2,
-        extraHuge: 2,
-      },
-      'avatar.ring-radius': {
-        tiny: 8,
-        _small: 10,
-        _medium: 12,
-        _large: 12,
-        _huge: 12,
-        extraHuge: 12,
-      },
-      'avatar.circle-dot-inset': {
-        tiny: 0,
-        _small: 1,
-        _medium: 1,
-        _large: 1,
-        _huge: 3,
-        extraHuge: 8,
-      },
-      'avatar.circle-badge-inset': {
-        tiny: 0,
-        _small: 1,
-        _medium: 1,
-        _large: -1,
-        _huge: 1,
-        extraHuge: 6,
-      },
-    };
-    for (final MapEntry(:key, :value) in avatarLadders.entries) {
-      expect(config.ladders[key], value, reason: key);
-    }
   });
 
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];

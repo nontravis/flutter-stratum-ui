@@ -1,12 +1,22 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart';
+import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart'
+    as buffering_stories;
+import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart'
+    as indeterminate_stories;
+import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart'
+    as list_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/loading_range_knob.dart';
+import 'package:stratum_ui_widgetbook/feedback/oval_skeleton.stories.dart'
+    as oval_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/spinner.stories.dart'
     as spinner_stories;
 import 'package:stratum_ui_widgetbook/feedback/spinner_indeterminate.stories.dart'
     as spinner_indeterminate_stories;
-import 'package:stratum_ui_widgetbook/feedback/square_skeleton.stories.dart';
+import 'package:stratum_ui_widgetbook/feedback/square_skeleton.stories.dart'
+    as square_skeleton_stories;
+import 'package:stratum_ui_widgetbook/feedback/text_skeleton.stories.dart'
+    as text_skeleton_stories;
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -303,7 +313,7 @@ void main() {
       });
     }
 
-    testWidgets('the sweep length of the story is the knob value', (
+    testWidgets('the sweep length of the Skeleton story is the knob value', (
       tester,
     ) async {
       final set = await loadDefaultThemeSet();
@@ -322,7 +332,7 @@ void main() {
                   return const SizedBox.shrink();
                 },
               ),
-              SquareSkeletonKnobsArgs.fixed(),
+              square_skeleton_stories.SquareSkeletonKnobsArgs.fixed(),
               milliseconds: 900,
               band: 0.8,
             ),
@@ -332,6 +342,87 @@ void main() {
 
       expect(shown.$1, const Duration(milliseconds: 900));
       expect(shown.$2, 0.8);
+    });
+
+    testWidgets('a shape story passes the knob values to its shape', (
+      tester,
+    ) async {
+      final set = await loadDefaultThemeSet();
+      Future<void> pumpShape(WidgetBuilder shape) => tester.pumpWidget(
+        StratumThemeApplication(
+          themes: set,
+          themeMode: ThemeMode.light,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(builder: shape),
+          ),
+        ),
+      );
+      const duration = Duration(milliseconds: 900);
+
+      await pumpShape(
+        (context) => text_skeleton_stories.$Playground.builder(
+          context,
+          text_skeleton_stories.TextSkeletonKnobsArgs.fixed(
+            metrics: textSkeletonMetricsPresets.first,
+            shimmerDuration: 900,
+            shimmerBand: 0.4,
+          ),
+        ),
+      );
+      final text = tester.widget<StratumTextSkeleton>(
+        find.byType(StratumTextSkeleton),
+      );
+      expect(text.shimmerDuration, duration);
+      expect(text.shimmerBand, 0.4);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await pumpShape(
+        (context) => square_skeleton_stories.$Playground.builder(
+          context,
+          square_skeleton_stories.SquareSkeletonKnobsArgs.fixed(
+            shimmerDuration: 900,
+            shimmerBand: 0.4,
+          ),
+        ),
+      );
+      final square = tester.widget<StratumSquareSkeleton>(
+        find.byType(StratumSquareSkeleton),
+      );
+      expect(square.shimmerDuration, duration);
+      expect(square.shimmerBand, 0.4);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await pumpShape(
+        (context) => oval_skeleton_stories.$Playground.builder(
+          context,
+          oval_skeleton_stories.OvalSkeletonKnobsArgs.fixed(
+            shimmerDuration: 900,
+            shimmerBand: 0.4,
+          ),
+        ),
+      );
+      final oval = tester.widget<StratumOvalSkeleton>(
+        find.byType(StratumOvalSkeleton),
+      );
+      expect(oval.shimmerDuration, duration);
+      expect(oval.shimmerBand, 0.4);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await pumpShape(
+        (context) => list_skeleton_stories.$Playground.builder(
+          context,
+          list_skeleton_stories.ListSkeletonKnobsArgs.fixed(
+            shimmerDuration: 900,
+            shimmerBand: 0.4,
+          ),
+        ),
+      );
+      final list = tester.widget<StratumListSkeleton>(
+        find.byType(StratumListSkeleton),
+      );
+      expect(list.shimmerDuration, duration);
+      expect(list.shimmerBand, 0.4);
     });
   });
 
@@ -350,39 +441,56 @@ void main() {
 
     testWidgets('the cycle of the story is the knob value', (tester) async {
       final set = await loadDefaultThemeSet();
-      late StratumTheme shown;
-      await tester.pumpWidget(
+      Future<void> pumpBar(WidgetBuilder bar) => tester.pumpWidget(
         StratumThemeApplication(
           themes: set,
           themeMode: ThemeMode.light,
-          child: Builder(
-            builder: (context) => barStorySetup(
-              context,
-              Builder(
-                builder: (inner) {
-                  shown = StratumTheme.of(inner);
-                  return const SizedBox.shrink();
-                },
-              ),
-              BufferingBarKnobsArgs.fixed(
-                customHeight: barCustomHeights.first,
-                customWidth: barCustomWidths.first,
-              ),
-              durationKey: 'buffering-bar.cycle',
-              milliseconds: 900,
-            ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(builder: bar),
           ),
         ),
       );
 
+      await pumpBar(
+        (context) => buffering_stories.$Playground.builder(
+          context,
+          buffering_stories.BufferingBarKnobsArgs.fixed(
+            customHeight: barCustomHeights.first,
+            customWidth: barCustomWidths.first,
+            metrics: barMetricsPresets.first,
+            cycle: 900,
+          ),
+        ),
+      );
       expect(
-        shown.component.bufferingBar.cycle,
+        tester
+            .widget<StratumBufferingBar>(find.byType(StratumBufferingBar))
+            .cycle,
         const Duration(milliseconds: 900),
       );
-      expect(
-        shown.component.indeterminateProgressBar.cycle,
-        const Duration(milliseconds: 1800),
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await pumpBar(
+        (context) => indeterminate_stories.$Playground.builder(
+          context,
+          indeterminate_stories.IndeterminateProgressBarKnobsArgs.fixed(
+            customHeight: barCustomHeights.first,
+            customWidth: barCustomWidths.first,
+            metrics: barMetricsPresets.first,
+            cycle: 1200,
+          ),
+        ),
       );
+      expect(
+        tester
+            .widget<StratumIndeterminateProgressBar>(
+              find.byType(StratumIndeterminateProgressBar),
+            )
+            .cycle,
+        const Duration(milliseconds: 1200),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 
@@ -475,7 +583,7 @@ void main() {
                 return const SizedBox.shrink();
               },
             ),
-            SquareSkeletonKnobsArgs.fixed(),
+            square_skeleton_stories.SquareSkeletonKnobsArgs.fixed(),
             animated: false,
           ),
         ),

@@ -121,16 +121,11 @@ final $Playground = _Story(
   builder: (context, args) => StratumSquareSkeleton(
     themeMode: args.themeMode,
     dimension: args.dimension,
+    shimmerDuration: Duration(milliseconds: args.shimmerDuration),
+    shimmerBand: args.shimmerBand,
   ),
-  setup: (context, child, args) => PlaygroundFrame(
-    child: skeletonStorySetup(
-      context,
-      child,
-      args,
-      milliseconds: args.shimmerDuration,
-      band: args.shimmerBand,
-    ),
-  ),
+  setup: (context, child, args) =>
+      PlaygroundFrame(child: Story.defaultSetup(context, child, args)),
 );
 
 final $Variants = _Story(

@@ -1105,10 +1105,59 @@ void main() {
       );
       expect(spinner.size, WidgetSize.medium);
       expect(spinner.colored, isFalse);
+      expect(spinner.metrics, isNull);
       expect(find.byType(StratumSpinner), findsNothing);
       // The layer's live region speaks the label; the spinner adds no
       // announcement beside it.
       expect(announced, isEmpty);
+    });
+
+    testWidgets('spinnerMetrics reaches the loading spinner, alone and as a '
+        "failed asset's stand-in", (tester) async {
+      final forwarded = StratumSpinnerMetrics.of(WidgetSize.medium)
+          .copyWith(side: 40, stroke: 3);
+      final themes = <String, StratumThemeData>{
+        'no asset': fakeTheme,
+        'failed asset': _withLoadingAsset,
+      };
+      for (final entry in themes.entries) {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              spinnerMetrics: forwarded,
+              body: const Text('b'),
+            ),
+            theme: entry.value,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        if (entry.key == 'failed asset') await tester.pump();
+
+        final spinners = tester.widgetList<StratumSpinnerIndeterminate>(
+          find.byType(StratumSpinnerIndeterminate),
+        );
+        expect(spinners, isNotEmpty, reason: entry.key);
+        for (final spinner in spinners) {
+          expect(spinner.metrics, forwarded, reason: entry.key);
+        }
+        expect(
+          tester.getSize(find.byType(StratumSpinnerIndeterminate)),
+          const Size.square(40),
+          reason: entry.key,
+        );
+        if (entry.key == 'failed asset') {
+          final box = find.ancestor(
+            of: find.byType(StratumThemeAssetView),
+            matching: find.byType(SizedBox),
+          );
+          expect(
+            tester.getSize(box.first),
+            Size.square(StratumSpinnerMetrics.of(WidgetSize.extraHuge).side),
+          );
+        }
+      }
     });
 
     testWidgets('in Thai the layer reads the Thai built-in '
@@ -1803,9 +1852,8 @@ void main() {
         of: find.byType(StratumThemeAssetView),
         matching: find.byType(SizedBox),
       );
-      final side = _withLoadingAsset.component.spinner.side(
-        WidgetSize.extraHuge,
-      );
+      final side = StratumSpinnerMetrics.of(WidgetSize.extraHuge).side;
+      expect(side, 96);
       expect(find.byType(StratumThemeAssetView), findsOneWidget);
       expect(
         tester

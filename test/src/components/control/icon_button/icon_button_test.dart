@@ -24,6 +24,9 @@ Widget _widget({
   VoidCallback? onPressed,
   StratumIconButtonCustomStyle? customStyle,
   ThemeMode? themeMode,
+  StratumIconButtonMetrics? metrics,
+  StratumSpinnerMetrics? spinnerMetrics,
+  StratumProgressBarMetrics? progressBarMetrics,
 }) => StratumIconButton(
   icon: StratumIcons.trash,
   semanticLabel: semanticLabel,
@@ -38,6 +41,9 @@ Widget _widget({
   onPressed: onPressed ?? () {},
   customStyle: customStyle,
   themeMode: themeMode,
+  metrics: metrics,
+  spinnerMetrics: spinnerMetrics,
+  progressBarMetrics: progressBarMetrics,
 );
 
 /// The package default theme data of [mode].
@@ -136,6 +142,25 @@ Finder get _bar => find.descendant(
   of: _subject,
   matching: find.byType(LinearProgressIndicator),
 );
+
+/// The stroke width of the arc the busy spinner draws now.
+double _arcStroke(WidgetTester tester) {
+  late double width;
+  expect(
+    find.descendant(
+      of: _subject,
+      matching: find.byType(CircularProgressIndicator),
+    ),
+    paints..something((method, arguments) {
+      if (method != #drawArc) return false;
+      final paint = arguments[4] as Paint;
+      if (paint.color.a == 0) return false;
+      width = paint.strokeWidth;
+      return true;
+    }),
+  );
+  return width;
+}
 
 String _loadingLabel(WidgetTester tester) =>
     builtInLabelsOf(tester.element(_subject)).loadingLabel;
@@ -1385,6 +1410,197 @@ void main() {
         SystemMouseCursors.basic,
       );
     });
+
+    testWidgets('spinnerMetrics draws the arc in a box of the glyph side at '
+        'its stroke, while a sibling with none keeps the step arc', (
+      tester,
+    ) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.medium)
+          .copyWith(side: 40, stroke: 4);
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, spinnerMetrics: metrics)),
+      );
+      expect(tester.getSize(_spinner), const Size.square(20));
+      expect(_arcStroke(tester), 4);
+      await tester.pumpWidget(themedHost(_widget(loading: true)));
+      expect(tester.getSize(_spinner), const Size.square(20));
+      expect(_arcStroke(tester), 2);
+    });
+
+    testWidgets('progressBarMetrics draws the bar at its thickness across '
+        'the glyph box, while a sibling with none keeps the small step', (
+      tester,
+    ) async {
+      final metrics = StratumProgressBarMetrics.of(WidgetSize.small)
+          .copyWith(thickness: 6);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(loading: true, progress: 0.4, progressBarMetrics: metrics),
+        ),
+      );
+      expect(tester.widget<LinearProgressIndicator>(_bar).minHeight, 6);
+      expect(tester.getSize(_bar).width, 20);
+      await tester.pumpWidget(
+        themedHost(_widget(loading: true, progress: 0.4)),
+      );
+      expect(tester.widget<LinearProgressIndicator>(_bar).minHeight, 2);
+      expect(tester.getSize(_bar).width, 20);
+    });
+  });
+
+  group('StratumIconButton metrics', () {
+    testWidgets('metrics with another glyph side draws it, while a sibling '
+        'with none keeps the step glyph', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.medium)
+            .copyWith(glyphSide: 16);
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.medium, metrics: metrics)),
+        );
+        expect(tester.getSize(_glyph), const Size.square(16));
+        expect(tester.getSize(_subject), const Size.square(40));
+        await tester.pumpWidget(themedHost(_widget(size: WidgetSize.medium)));
+        expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets('metrics with another side draws it, while a custom size '
+        'still wins over it', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.medium)
+            .copyWith(side: 52);
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.medium, metrics: metrics)),
+        );
+        expect(tester.getSize(_subject), const Size.square(52));
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: WidgetSize.medium, metrics: metrics, customSize: 44),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(_subject), const Size.square(44));
+      });
+    });
+
+    testWidgets('a custom style side and glyph side win over metrics', (
+      tester,
+    ) async {
+      final metrics = StratumIconButtonMetrics.of(WidgetSize.medium)
+          .copyWith(side: 52, glyphSide: 24);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            size: WidgetSize.medium,
+            metrics: metrics,
+            customStyle: const StratumIconButtonCustomStyle(
+              side: 60,
+              glyphSide: 30,
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(_subject), const Size.square(60));
+      expect(tester.getSize(_glyph), const Size.square(30));
+    });
+
+    testWidgets('metrics padding sets the padding of every step', (
+      tester,
+    ) async {
+      final metrics = StratumIconButtonMetrics.of(WidgetSize.small)
+          .copyWith(padding: 5);
+      await tester.pumpWidget(
+        themedHost(_widget(size: WidgetSize.small, metrics: metrics)),
+      );
+      expect(_boxStyle(tester).padding, const EdgeInsets.all(5));
+    });
+
+    for (final MapEntry(key: size, value: padding) in {
+      WidgetSize.small: 8.0,
+      WidgetSize.medium: 10.0,
+      WidgetSize.large: 12.0,
+      WidgetSize.extraHuge: 14.0,
+    }.entries) {
+      testWidgets('the ${size.name} step draws its Figma padding', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        expect(_boxStyle(tester).padding, EdgeInsets.all(padding));
+      });
+    }
+
+    for (final MapEntry(key: size, value: token) in {
+      WidgetSize.small: '2xs',
+      WidgetSize.medium: 'xs',
+      WidgetSize.large: 'sm',
+    }.entries) {
+      testWidgets("the ${size.name} padding takes the theme's space.$token "
+          'token', (tester) async {
+        final themed = fakeTheme.copyWith(
+          space: {
+            ...fakeTheme.space,
+            token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+          },
+        );
+        await tester.pumpWidget(themedHost(_widget(size: size), theme: themed));
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(3));
+      });
+    }
+
+    testWidgets('the extra huge step draws 14 px of padding, and a metrics '
+        'padding of 0 draws none', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.extraHuge)),
+        );
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.extraHuge)
+            .copyWith(padding: 0);
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.extraHuge, metrics: metrics)),
+        );
+        expect(_boxStyle(tester).padding, EdgeInsets.zero);
+        expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
+
+    testWidgets('a custom size keeps the padding of its step whatever side '
+        'the metrics name', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.medium, customSize: 44)),
+        );
+        final plain = _boxStyle(tester).padding;
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.medium)
+            .copyWith(side: 52);
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: WidgetSize.medium, customSize: 44, metrics: metrics),
+          ),
+        );
+        expect(_boxStyle(tester).padding, plain);
+        expect(plain, const EdgeInsets.all(10));
+      });
+    });
+
+    for (final MapEntry(key: size, value: token) in {
+      WidgetSize.small: 'sm',
+      WidgetSize.medium: 'md',
+      WidgetSize.large: 'md',
+      WidgetSize.extraHuge: 'md',
+    }.entries) {
+      testWidgets("the ${size.name} corner radius takes the theme's "
+          'radius.$token token', (tester) async {
+        final themed = fakeTheme.copyWith(
+          radius: {
+            ...fakeTheme.radius,
+            token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+          },
+        );
+        await tester.pumpWidget(themedHost(_widget(size: size), theme: themed));
+        expect(_boxStyle(tester).borderRadius, BorderRadius.circular(3));
+      });
+    }
   });
 
   group('StratumIconButton custom size', () {
@@ -1409,9 +1625,7 @@ void main() {
     for (final box in [20.0, 28.0]) {
       testWidgets('a custom size of $box below the smallest step keeps the '
           'step glyph and busy spinner', (tester) async {
-        final small = fakeTheme.component.iconButton.glyphSide(
-          WidgetSize.small,
-        );
+        final small = StratumIconButtonMetrics.of(WidgetSize.small).glyphSide;
         await _withTargetPlatform(TargetPlatform.macOS, () async {
           await tester.pumpWidget(themedHost(_widget(customSize: box)));
           expect(_boxStyle(tester).width, box);
@@ -1429,7 +1643,7 @@ void main() {
         'glyph so the glyph and busy spinner are never clipped', (
       tester,
     ) async {
-      final small = fakeTheme.component.iconButton.glyphSide(WidgetSize.small);
+      final small = StratumIconButtonMetrics.of(WidgetSize.small).glyphSide;
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(themedHost(_widget(customSize: 10)));
         expect(_boxStyle(tester).width, small);

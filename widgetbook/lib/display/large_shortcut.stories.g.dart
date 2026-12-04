@@ -99,6 +99,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     Arg<bool>? onPressed,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
+    required Arg<Preset<StratumLargeShortcutMetrics>> metrics,
   }) : this.keyboardKeyArg = $initArg('keyboardKey', keyboardKey, null)!,
        this.darkKeysArg = $initArg('darkKeys', darkKeys, BoolArg(false))!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
@@ -119,7 +120,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
        )!,
        this.onPressedArg = $initArg('onPressed', onPressed, BoolArg(false))!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   LargeShortcutKnobsArgs.fixed({
     required RequiredPreset<StratumKey> keyboardKey,
@@ -132,6 +134,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     bool onPressed = false,
     required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
+    required Preset<StratumLargeShortcutMetrics> metrics,
   }) : this.keyboardKeyArg = $initArg(
          'keyboardKey',
          Arg.fixed(keyboardKey),
@@ -165,7 +168,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<RequiredPreset<StratumKey>> keyboardKeyArg;
 
@@ -187,6 +191,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<Preset<StratumLargeShortcutMetrics>> metricsArg;
+
   RequiredPreset<StratumKey> get keyboardKey => keyboardKeyArg.value;
 
   bool get darkKeys => darkKeysArg.value;
@@ -207,6 +213,8 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumLargeShortcutMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
     keyboardKeyArg,
@@ -219,5 +227,6 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
     onPressedArg,
     semanticLabelArg,
     customStyleArg,
+    metricsArg,
   ];
 }

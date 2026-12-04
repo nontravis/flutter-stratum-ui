@@ -19,12 +19,14 @@ Widget _dot({
   double? customSize,
   String? semanticsLabel,
   WidgetStyle? customStyle,
+  StratumStatusDotMetrics? metrics,
 }) => semanticsLabel == null
     ? StratumStatusDot.decorative(
         color: color,
         size: size,
         customSize: customSize,
         customStyle: customStyle,
+        metrics: metrics,
       )
     : StratumStatusDot(
         color: color,
@@ -32,6 +34,7 @@ Widget _dot({
         customSize: customSize,
         semanticsLabel: semanticsLabel,
         customStyle: customStyle,
+        metrics: metrics,
       );
 
 /// [child] on the page background of [theme], else the light theme.
@@ -142,7 +145,7 @@ void main() {
 
     testWidgets('text scale: at twice the text size the dot keeps its side '
         'with no overflow', (tester) async {
-      final side = _light.component.statusDot.side(WidgetSize.medium);
+      final side = StratumStatusDotMetrics.of(WidgetSize.medium).side;
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -156,7 +159,7 @@ void main() {
     testWidgets('text scale: a long Thai label keeps the side at twice the '
         'text size', (tester) async {
       final handle = tester.ensureSemantics();
-      final side = _light.component.statusDot.side(WidgetSize.medium);
+      final side = StratumStatusDotMetrics.of(WidgetSize.medium).side;
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -210,9 +213,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final side = defaultThemeSet.highContrastLight!.component.statusDot.side(
-        WidgetSize.medium,
-      );
+      final side = StratumStatusDotMetrics.of(WidgetSize.medium).side;
       expect(tester.getSize(_box), Size.square(side));
       expect(_fills(tester), hasLength(1));
       expect(find.bySemanticsLabel('Online'), findsOneWidget);
@@ -230,7 +231,7 @@ void main() {
     testWidgets('custom style: a box fill shows and the side keeps the theme '
         'default', (tester) async {
       const magenta = Color(0xFFFF00FF);
-      final side = _light.component.statusDot.side(WidgetSize.medium);
+      final side = StratumStatusDotMetrics.of(WidgetSize.medium).side;
       await tester.pumpWidget(
         _pageHost(
           _dot(customStyle: const WidgetStyle(backgroundColor: magenta)),
@@ -245,14 +246,10 @@ void main() {
     testWidgets('the dot is a circle of the theme side at every size', (
       tester,
     ) async {
-      final ladder = _light.component.statusDot;
+      final side = StratumStatusDotMetrics.of(WidgetSize.medium).side;
       for (final size in [null, ...WidgetSize.values]) {
         await tester.pumpWidget(_pageHost(_dot(size: size)));
-        expect(
-          tester.getSize(_box),
-          Size.square(ladder.side(size ?? WidgetSize.medium)),
-          reason: '$size',
-        );
+        expect(tester.getSize(_box), Size.square(side), reason: '$size');
       }
       final radius = tester
           .widget<ContainerLayout>(_box)
@@ -261,7 +258,7 @@ void main() {
           .resolve(TextDirection.ltr)
           .topLeft
           .x;
-      expect(radius, greaterThanOrEqualTo(ladder.side(WidgetSize.medium) / 2));
+      expect(radius, greaterThanOrEqualTo(side / 2));
     });
 
     for (final side in const [12.0, 6.0]) {
@@ -317,6 +314,53 @@ void main() {
         () => _dot(semanticsLabel: ''),
         throwsAssertionNaming('StratumStatusDot.semanticsLabel'),
       );
+    });
+
+    testWidgets('metrics set the side of this dot only, labeled or '
+        'decorative', (tester) async {
+      final custom = StratumStatusDotMetrics.of(WidgetSize.medium)
+          .copyWith(side: 12);
+      await tester.pumpWidget(
+        _pageHost(
+          Column(
+            children: [
+              _dot(metrics: custom, semanticsLabel: 'Online'),
+              _dot(metrics: custom),
+              _dot(),
+            ],
+          ),
+        ),
+      );
+      final sides = tester
+          .widgetList<ContainerLayout>(_box)
+          .map((box) => tester.getSize(find.byWidget(box)))
+          .toList();
+      expect(sides, [
+        const Size.square(12),
+        const Size.square(12),
+        Size.square(StratumStatusDotMetrics.of(WidgetSize.medium).side),
+      ]);
+    });
+
+    testWidgets('a custom size still wins over metrics', (tester) async {
+      final custom = StratumStatusDotMetrics.of(WidgetSize.medium)
+          .copyWith(side: 12);
+      await tester.pumpWidget(_pageHost(_dot(metrics: custom, customSize: 20)));
+      expect(tester.getSize(_box), const Size.square(20));
+    });
+
+    testWidgets('a custom style wins over metrics', (tester) async {
+      final custom = StratumStatusDotMetrics.of(WidgetSize.medium)
+          .copyWith(side: 12);
+      await tester.pumpWidget(
+        _pageHost(
+          _dot(
+            metrics: custom,
+            customStyle: const WidgetStyle(width: 30, height: 30),
+          ),
+        ),
+      );
+      expect(tester.getSize(_box), const Size.square(30));
     });
   });
 }

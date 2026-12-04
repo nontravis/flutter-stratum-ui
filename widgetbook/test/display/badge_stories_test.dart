@@ -177,4 +177,29 @@ void main() {
     handle.dispose();
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground passes its metrics and closeButtonMetrics knobs '
+      'to the badge', (tester) async {
+    await openStory<StratumBadge>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {
+        'metrics': 'Wide padding',
+        'closeButtonMetrics': 'Large glyph',
+        'onRemove': 'Report',
+      },
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumBadge>(find.byType(StratumBadge)).metrics,
+      StratumBadgeMetrics.of(WidgetSize.medium)
+          .copyWith(labelPadding: 8, ghostIconSpace: 8),
+    );
+    expect(
+      tester.widget<StratumBadge>(find.byType(StratumBadge)).closeButtonMetrics,
+      StratumBadgeCloseButtonMetrics.of(WidgetSize.medium).copyWith(glyph: 10),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

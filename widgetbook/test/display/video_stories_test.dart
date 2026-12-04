@@ -67,9 +67,33 @@ void main() {
         'removable',
         'removeLabel',
         'child',
+        'metrics',
+        'spinnerMetrics',
         'customStyle',
       ],
     );
+  });
+
+  testWidgets('the Playground passes its metrics and spinnerMetrics knobs to '
+      'the video', (tester) async {
+    await openStory<StratumVideo>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Large icon', 'spinnerMetrics': 'Small spinner'},
+      catalog: _catalog,
+    );
+
+    final video = tester.widget<StratumVideo>(find.byType(StratumVideo));
+    expect(
+      video.metrics,
+      StratumMediaMetrics.of(WidgetSize.medium)
+          .copyWith(iconSize: 48, gap: 12, closeInset: 16),
+    );
+    expect(
+      video.spinnerMetrics,
+      StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 24, stroke: 2),
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the removable and remove label knobs add the close button of '

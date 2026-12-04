@@ -5,8 +5,8 @@ import 'variants_grid.dart';
 /// The width of one bar of a Variants story, in px.
 const _barWidth = 280.0;
 
-/// The sizes of the thickness ladder a bar's Variants story draws; the ladder
-/// has no `tiny`, `huge`, or `extraHuge` step, so those sizes show their
+/// The sizes of the thickness steps a bar's Variants story draws; the Figma
+/// steps have no `tiny`, `huge`, or `extraHuge`, so those sizes show their
 /// nearest step.
 const _barSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
@@ -28,8 +28,8 @@ const _barLooks = [
   _BarLook('Colored success', colored: true, outcome: FeedbackState.positive),
 ];
 
-/// The Variants sections of a bar page: every step of the thickness ladder,
-/// plain then colored, then the error and success outcomes.
+/// The Variants sections of a bar page: every thickness step, plain then
+/// colored, then the error and success outcomes.
 ///
 /// [bar] builds the page's bar at [size], with [colored] and [outcome] set.
 List<VariantSection> barVariantSections({

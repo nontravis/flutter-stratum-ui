@@ -46,6 +46,7 @@ Widget _widget({
   String? semanticLabel,
   WidgetStyle? customStyle,
   bool disabled = false,
+  StratumShortcutMetrics? metrics,
 }) => StratumShortcut(
   keyboardKey: keyboardKey,
   style: style,
@@ -58,7 +59,13 @@ Widget _widget({
   semanticLabel: semanticLabel,
   customStyle: customStyle,
   disabled: disabled,
+  metrics: metrics,
 );
+
+/// The default theme's cap radius of [step]: `radius.sm` at large, `radius.xs`
+/// below.
+double _radiusOf(WidgetSize step) => step == WidgetSize.large ? 8 : 6;
+
 Finder get _subject => find.byType(StratumShortcut);
 
 /// [child] inline in a line of rich text under [textScale].
@@ -943,9 +950,9 @@ void main() {
             ..physicalSize = const Size(400, 800)
             ..devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          final ladders = fakeTheme.component.shortcut;
+          final metrics = StratumShortcutMetrics.of(step);
           final depth = style == StratumShortcutStyle.button
-              ? ladders.depth(step)
+              ? metrics.depth
               : 0.0;
 
           await tester.pumpWidget(
@@ -957,10 +964,10 @@ void main() {
             tester.getSize(_subject).height - _faceRect(tester).height,
             depth,
           );
-          expect(_glyphStyle(tester).fontSize, ladders.glyph(step));
+          expect(_glyphStyle(tester).fontSize, metrics.glyph);
           expect(
             _fill(tester).borderRadius,
-            BorderRadius.circular(ladders.radius(step)),
+            BorderRadius.circular(_radiusOf(step)),
           );
         });
       }
@@ -969,7 +976,7 @@ void main() {
     testWidgets('text scale: at twice the text size a cap at a custom size '
         'keeps its depth at the picked step', (tester) async {
       const custom = 23.0;
-      final depth = fakeTheme.component.shortcut.depth(WidgetSize.medium);
+      final depth = StratumShortcutMetrics.of(WidgetSize.medium).depth;
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -1259,53 +1266,41 @@ void main() {
           ..physicalSize = const Size(400, 800)
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final ladders = fakeTheme.component.shortcut;
+        final metrics = StratumShortcutMetrics.of(step);
 
         await tester.pumpWidget(
           themedHost(_widget(customHeight: custom, customStyle: style)),
         );
 
         expect(_faceRect(tester).height, face);
-        expect(tester.getSize(_subject).height, face + ladders.depth(step));
-        expect(_glyphStyle(tester).fontSize, ladders.glyph(step));
+        expect(tester.getSize(_subject).height, face + metrics.depth);
+        expect(_glyphStyle(tester).fontSize, metrics.glyph);
       });
     }
 
-    testWidgets('an instance style face bound adds the depth of the step it '
-        'picks when the steps differ in depth', (tester) async {
+    testWidgets('a custom face height plus metrics with another depth adds '
+        'that depth to the layout height', (tester) async {
       // A mobile window, where the theme adds no window scale to text.
       tester.view
         ..physicalSize = const Size(400, 800)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final theme = fakeTheme.copyWith(
-        ladders: {
-          ...fakeTheme.ladders,
-          'shortcut.depth': {
-            WidgetSize.small: 2,
-            WidgetSize.medium: 2,
-            WidgetSize.large: 6,
-          },
-        },
-      );
-      final ladders = theme.component.shortcut;
+      const depth = 6.0;
 
       await tester.pumpWidget(
         themedHost(
-          _widget(
+          StratumShortcut(
+            keyboardKey: const StratumKey.command(),
             customHeight: 40,
             customStyle: const WidgetStyle(maxHeight: 26),
+            metrics: StratumShortcutMetrics.of(WidgetSize.large)
+                .copyWith(depth: depth),
           ),
-          theme: theme,
         ),
       );
 
       expect(_faceRect(tester).height, 26);
-      expect(
-        tester.getSize(_subject).height,
-        26 + ladders.depth(WidgetSize.large),
-      );
-      expect(_glyphStyle(tester).fontSize, ladders.glyph(WidgetSize.large));
+      expect(tester.getSize(_subject).height, 26 + depth);
     });
 
     testWidgets('a key of several characters at custom width 4 keeps every '
@@ -1315,7 +1310,7 @@ void main() {
         ..physicalSize = const Size(400, 800)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final inset = fakeTheme.component.shortcut.inset(WidgetSize.medium);
+      final inset = StratumShortcutMetrics.of(WidgetSize.medium).inset;
 
       await tester.pumpWidget(
         themedHost(
@@ -1427,5 +1422,105 @@ void main() {
       expect(lines.top, greaterThanOrEqualTo(face.top));
       expect(lines.bottom, lessThanOrEqualTo(face.bottom));
     });
+  });
+
+  group('StratumShortcut metrics', () {
+    testWidgets('metrics with another glyph draws it while a sibling keeps '
+        'the step glyph', (tester) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = StratumShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              StratumShortcut(
+                key: const ValueKey('custom'),
+                keyboardKey: const StratumKey.command(),
+                metrics: base.copyWith(glyph: 20),
+              ),
+              const StratumShortcut(
+                key: ValueKey('plain'),
+                keyboardKey: StratumKey.command(),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      TextStyle glyphOf(String key) => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Text),
+            ),
+          )
+          .style!;
+      expect(glyphOf('custom').fontSize, 20);
+      expect(glyphOf('plain').fontSize, base.glyph);
+    });
+
+    testWidgets('metrics with another side draws that face height', (
+      tester,
+    ) async {
+      final base = StratumShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(_widget(metrics: base.copyWith(side: 30))),
+      );
+
+      expect(_faceRect(tester).height, 30);
+    });
+
+    testWidgets('a custom height still sets the layout height over metrics', (
+      tester,
+    ) async {
+      // A mobile window, where the theme adds no window scale to text.
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = StratumShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(_widget(customHeight: 40, metrics: base.copyWith(side: 30))),
+      );
+
+      expect(tester.getSize(_subject).height, 40);
+    });
+
+    testWidgets('a custom style height wins over metrics', (tester) async {
+      final base = StratumShortcutMetrics.of(WidgetSize.medium);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            metrics: base.copyWith(side: 30),
+            customStyle: const WidgetStyle(height: 50),
+          ),
+        ),
+      );
+
+      expect(_faceRect(tester).height, 50);
+    });
+
+    for (final MapEntry(key: size, value: token) in {
+      WidgetSize.small: 'xs',
+      WidgetSize.medium: 'xs',
+      WidgetSize.large: 'sm',
+    }.entries) {
+      testWidgets("a ${size.name} cap's radius takes the theme's radius.$token "
+          'token', (tester) async {
+        final themed = fakeTheme.copyWith(
+          radius: {
+            ...fakeTheme.radius,
+            token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+          },
+        );
+        await tester.pumpWidget(themedHost(_widget(size: size), theme: themed));
+
+        expect(_fill(tester).borderRadius, BorderRadius.circular(3));
+      });
+    }
   });
 }

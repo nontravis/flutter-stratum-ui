@@ -15,6 +15,7 @@ class ShortcutCap extends StratumStatefulWidget {
   const new({
     super.key,
     required this.keyboardKey,
+    required this.metrics,
     this.style = StratumShortcutStyle.button,
     super.size,
     this.layoutWidth,
@@ -31,6 +32,10 @@ class ShortcutCap extends StratumStatefulWidget {
   final StratumKey keyboardKey;
 
   final StratumShortcutStyle style;
+
+  /// The lengths the cap draws; the widget that builds it picks the step of
+  /// [size] unless the caller passes its own.
+  final StratumShortcutMetrics metrics;
 
   /// The face's width, its text centered; null hugs the text. A key of
   /// several characters wraps its text in it, so the face grows taller; a
@@ -125,13 +130,16 @@ class _ShortcutCapState extends State<ShortcutCap> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = widget.resolveTheme(context);
+    // The tokens and the theme data come from one lookup, with the radius
+    // resolved for the window size.
+    final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
+    final theme = tokens.data;
     final size = widget.resolveDefaultSize(context);
-    final ladders = theme.component.shortcut;
+    final metrics = widget.metrics;
     final onPressed = widget.onPressed;
     final label = widget.semanticLabel;
     final hasTapSurface = onPressed != null;
-    final glyphSize = ladders.glyph(size);
+    final glyphSize = metrics.glyph;
     final glyphStyle = _glyphStyle(glyphSize)
         .build(context)
         .copyWith(
@@ -149,12 +157,12 @@ class _ShortcutCapState extends State<ShortcutCap> {
                 widget.keyboardKey.glyph(),
                 glyphStyle,
               ) +
-              (widget._isSingleGlyph ? 0 : 2 * ladders.inset(size));
+              (widget._isSingleGlyph ? 0 : 2 * metrics.inset);
     return Semantics(
       container: label != null && !hasTapSurface,
       label: hasTapSurface ? null : label,
       child: ContainerLayout(
-        style: _style(theme, size, glyphLine, widthFloor),
+        style: _style(theme, tokens.radius, size, glyphLine, widthFloor),
         interaction: hasTapSurface
             ? Interaction(
                 onTap: onPressed,
@@ -222,16 +230,17 @@ class _ShortcutCapState extends State<ShortcutCap> {
   /// the square.
   WidgetStyle _style(
     StratumThemeData theme,
+    StratumRadiusTokens radius,
     WidgetSize size,
     double glyphLine,
     double? widthFloor,
   ) {
-    final ladders = theme.component.shortcut;
+    final metrics = widget.metrics;
     final raised = widget.style == StratumShortcutStyle.button;
-    final depth = ladders.depth(size);
+    final depth = metrics.depth;
     final layoutHeight = widget.layoutHeight;
     final faceHeight = layoutHeight == null
-        ? (raised ? ladders.side(size) : ladders.side(size) + depth)
+        ? (raised ? metrics.side : metrics.side + depth)
         : math.max(0.0, raised ? layoutHeight - depth : layoutHeight);
     // One glyph sits centered in a square as wide as the cap's whole box, as
     // Figma draws it, also when the text scale grows the box; more glyphs
@@ -243,10 +252,10 @@ class _ShortcutCapState extends State<ShortcutCap> {
       WidgetStyle(
         padding: isSingle
             ? null
-            : SpaceDirectional.insetSymmetric(horizontal: ladders.inset(size)),
+            : SpaceDirectional.insetSymmetric(horizontal: metrics.inset),
         minHeight: layoutHeight == null ? faceHeight : null,
         minWidth: layoutWidth == null && isSingle ? boxHeight : null,
-        borderRadius: BorderRadius.circular(ladders.radius(size)),
+        borderRadius: BorderRadius.circular(_radiusOf(radius, size)),
         animationStyle: _motion(theme.animation.veryFast),
       ),
     );
@@ -269,6 +278,18 @@ class _ShortcutCapState extends State<ShortcutCap> {
       dropShadow: sinks ? const [] : styled.dropShadow,
     );
   }
+
+  /// The theme's `radius.xs` up to the medium step, `radius.sm` from large up.
+  static double _radiusOf(StratumRadiusTokens radius, WidgetSize size) =>
+      switch (size) {
+        WidgetSize.extraTiny => radius.xs,
+        WidgetSize.tiny => radius.xs,
+        WidgetSize.small => radius.xs,
+        WidgetSize.medium => radius.xs,
+        WidgetSize.large => radius.sm,
+        WidgetSize.huge => radius.sm,
+        WidgetSize.extraHuge => radius.sm,
+      };
 
   /// The fill, border, and shadow of the cap's style and surface.
   WidgetStyle _look(StratumThemeData theme, bool raised, double depth) {

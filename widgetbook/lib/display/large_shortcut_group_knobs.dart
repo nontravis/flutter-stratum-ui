@@ -15,6 +15,7 @@ class LargeShortcutGroupKnobs {
     this.pressesOnKey = false,
     required this.semanticLabel,
     required this.customStyle,
+    required this.largeShortcutMetrics,
   });
 
   final RequiredPreset<List<StratumKey>> keys;
@@ -25,6 +26,7 @@ class LargeShortcutGroupKnobs {
   final bool pressesOnKey;
   final Preset<String> semanticLabel;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumLargeShortcutMetrics> largeShortcutMetrics;
 }
 
 /// The `customHeight` presets of the large shortcut group: `None`, then 40, 60, 72 px.
@@ -45,3 +47,16 @@ final largeShortcutGroupCustomWidthPresets = customSizePresets(const [
   96.0,
   160.0,
 ]);
+
+/// `None`, which leaves every cap on the one step, then one model built by
+/// `copyWith` on it: a larger character on every cap.
+final largeShortcutGroupLargeShortcutMetricsPresets =
+    <Preset<StratumLargeShortcutMetrics>>[
+      const Preset.none(),
+      Preset(
+        'Larger character',
+        (context) =>
+            StratumLargeShortcutMetrics.of(WidgetSize.medium)
+                .copyWith(characterSize: 32),
+      ),
+    ];

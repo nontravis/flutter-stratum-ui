@@ -686,10 +686,11 @@ void main() {
       // AvatarBody skips the constructors' asserts, as a release build does.
       await tester.pumpWidget(
         themedHost(
-          const AvatarBody(
+          AvatarBody(
             shape: AvatarShape.circle,
             step: WidgetSize.large,
             side: 48,
+            metrics: StratumAvatarMetrics.of(WidgetSize.large),
             style: StratumAvatarStyle.subtle,
             badgeColor: StratumBadgeColor.brand,
             name: '',
@@ -945,9 +946,8 @@ void main() {
         expect(
           style.borderRadius,
           BorderRadius.circular(
-            shape == 'circle'
-                ? 24
-                : _light.component.avatar.radius(WidgetSize.large),
+            // The default theme's radius.full and radius.md.
+            shape == 'circle' ? 999 : 10,
           ),
           reason: shape,
         );

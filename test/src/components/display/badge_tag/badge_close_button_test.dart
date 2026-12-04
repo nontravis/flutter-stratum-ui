@@ -22,8 +22,12 @@ Widget _button({
   VoidCallback? onPressed,
   WidgetSize size = WidgetSize.small,
   Color? glyphColor = _ink,
+  StratumBadgeCloseButtonMetrics? metrics,
+  double? box,
 }) => StratumBadgeCloseButton(
   size: size,
+  metrics: metrics,
+  box: box,
   state: state,
   onPressed: onPressed,
   semanticsLabel: _label,
@@ -133,21 +137,82 @@ void main() {
       await touch.up();
     });
 
-    testWidgets('the glyph keeps the ladder size and the hit area is the '
-        'ladder target, centered on the glyph', (tester) async {
-      final theme = fakeTheme.component.badgeCloseButton;
+    testWidgets('the glyph keeps the Figma size and the hit area is a 24 px '
+        'square centered on the glyph', (tester) async {
+      final step = StratumBadgeCloseButtonMetrics.of(WidgetSize.small);
       await tester.pumpWidget(themedHost(_button(onPressed: () {})));
       final handle = tester.ensureSemantics();
 
       final glyph = tester.getSize(_glyph);
-      expect(glyph.width, greaterThanOrEqualTo(theme.glyph(WidgetSize.small)));
+      expect(glyph.width, greaterThanOrEqualTo(step.glyph));
       final node = tester.getSemantics(find.bySemanticsLabel(_label));
-      expect(node.rect.size, Size.square(theme.target(WidgetSize.small)));
+      expect(node.rect.size, const Size.square(24));
       expect(
         tester.getRect(_subject).center,
         tester.getCenter(find.bySemanticsLabel(_label)),
       );
       handle.dispose();
+    });
+
+    testWidgets('metrics replace the glyph of the step for this button only', (
+      tester,
+    ) async {
+      final custom = StratumBadgeCloseButtonMetrics.of(WidgetSize.small)
+          .copyWith(glyph: 9);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              _button(onPressed: () {}, metrics: custom),
+              _button(onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      final glyphs = _glyph.evaluate().map((e) => e.size).toList();
+      expect(glyphs, [const Size.square(9), const Size.square(7)]);
+    });
+
+    testWidgets('a drawn box under 24 px keeps a 24 px square hit area', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final narrow = StratumBadgeCloseButtonMetrics.of(WidgetSize.small)
+          .copyWith(box: 12);
+      await tester.pumpWidget(
+        themedHost(_button(onPressed: () {}, metrics: narrow)),
+      );
+      expect(tester.getSize(_subject), const Size.square(12));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)).rect.size,
+        const Size.square(24),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a drawn box over 24 px takes its own size as the hit area', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final wide = StratumBadgeCloseButtonMetrics.of(WidgetSize.small)
+          .copyWith(box: 30);
+      await tester.pumpWidget(
+        themedHost(_button(onPressed: () {}, metrics: wide)),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)).rect.size,
+        const Size.square(30),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a box prop wins over the metrics box', (tester) async {
+      final wide = StratumBadgeCloseButtonMetrics.of(WidgetSize.small)
+          .copyWith(box: 30);
+      await tester.pumpWidget(
+        themedHost(_button(onPressed: () {}, metrics: wide, box: 20)),
+      );
+      expect(tester.getSize(_subject), const Size.square(20));
     });
 
     testWidgets(

@@ -35,6 +35,15 @@ Color get _ink => _tokens.text.defaults.primary;
 Color _dimmed(Color color, double opacity) =>
     color.withValues(alpha: color.a * opacity);
 
+/// The light theme with the space tokens in [tokens] set to one value each.
+StratumThemeData _spaced(Map<String, double> tokens) => _light.copyWith(
+  space: {
+    ..._light.space,
+    for (final MapEntry(:key, :value) in tokens.entries)
+      key: StratumByWindowSize.all(StratumDimension.fixed(value)),
+  },
+);
+
 /// What a tag icon sees from the icon theme above it.
 class _IconProbe extends StatelessWidget {
   const new();
@@ -82,6 +91,8 @@ Widget _tag({
   VoidCallback? onRemove,
   String? removeLabel,
   StratumChipStyle? customStyle,
+  StratumTagMetrics? metrics,
+  StratumBadgeCloseButtonMetrics? closeButtonMetrics,
 }) => StratumTag(
   label: label,
   variant: variant,
@@ -95,6 +106,8 @@ Widget _tag({
   onRemove: onRemove,
   removeLabel: removeLabel,
   customStyle: customStyle,
+  metrics: metrics,
+  closeButtonMetrics: closeButtonMetrics,
 );
 
 /// [child] under the app's default Tab and activation keys, in a focused
@@ -508,9 +521,8 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip up to 32 px tall keeps a 24 px target
+      // The declared exception: the close button keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
-      expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [
         iOSTapTargetGuideline,
         androidTapTargetGuideline,
@@ -556,7 +568,7 @@ void main() {
           theme: _light,
         ),
       );
-      final center = tester.getCenter(_close);
+      final center = tester.getCenter(_glyph);
       await tester.tapAt(center + const Offset(-11, 0));
       await tester.pump();
       expect(calls, 1);
@@ -821,9 +833,8 @@ void main() {
       expect(_labelStyle(tester).shadows ?? const [], isEmpty);
     });
 
-    testWidgets('each size reads its height, label size, and weight from the '
-        'theme ladder', (tester) async {
-      final ladder = _light.component.tag;
+    testWidgets('each size reads its height, label size, and weight from its '
+        'Figma step', (tester) async {
       for (final size in const [
         WidgetSize.small,
         WidgetSize.medium,
@@ -832,11 +843,16 @@ void main() {
         await tester.pumpWidget(themedHost(_tag(size: size), theme: _light));
         expect(
           tester.getSize(_subject).height,
-          ladder.height(size),
+          StratumTagMetrics.of(size).height,
           reason: size.name,
         );
         final style = tester.widget<ChipRow>(_row).labelStyle;
-        expect(style.customSize, ladder.labelSize(size), reason: size.name);
+        expect(
+          style.fontSize,
+          size == WidgetSize.small ? FontSize.s12 : FontSize.s14,
+          reason: size.name,
+        );
+        expect(style.customSize, isNull, reason: size.name);
         expect(style.fontWeight, FontWeight.w500, reason: size.name);
       }
     });
@@ -1008,9 +1024,172 @@ void main() {
       );
     });
 
-    testWidgets('an avatar shows at the start, sized by the avatar ladder, '
+    testWidgets('metrics replace the label padding of the step for this tag '
+        'only', (tester) async {
+      final custom = StratumTagMetrics.of(WidgetSize.large)
+          .copyWith(labelPaddingStart: 13);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              _tag(size: WidgetSize.large, metrics: custom),
+              _tag(size: WidgetSize.large),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+      final rows = tester.widgetList<ChipRow>(_row).toList();
+      expect(rows.first.labelPaddingStart, 13);
+      expect(rows.last.labelPaddingStart, 8);
+    });
+
+    testWidgets("each size's padding takes the theme's space tokens", (
+      tester,
+    ) async {
+      final expected = {
+        WidgetSize.small: SpaceDirectional.insetOnly(end: 3),
+        WidgetSize.medium: SpaceDirectional.insetOnly(start: 3, end: 3),
+        WidgetSize.large: SpaceDirectional.insetOnly(
+          start: 3,
+          end: 5,
+          top: 3,
+          bottom: 3,
+        ),
+      };
+      for (final MapEntry(key: size, value: padding) in expected.entries) {
+        await tester.pumpWidget(
+          themedHost(_tag(size: size), theme: _spaced({'4xs': 3, '2xs': 5})),
+        );
+        expect(
+          tester.widget<ChipRow>(_row).box.padding,
+          padding,
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets("the medium avatar gap takes the theme's space.4xs token and "
+        'the other steps draw none', (tester) async {
+      Future<double> labelStart(WidgetSize size) async {
+        await tester.pumpWidget(
+          themedHost(
+            _tag(size: size, avatar: const SizedBox()),
+            theme: _spaced({'4xs': 3}),
+          ),
+        );
+        return tester.widget<ChipRow>(_row).labelPaddingStart;
+      }
+
+      expect(await labelStart(WidgetSize.medium), 4 + 3);
+      expect(await labelStart(WidgetSize.small), 4);
+      expect(await labelStart(WidgetSize.large), 8);
+    });
+
+    testWidgets('a custom height still wins over metrics', (tester) async {
+      final custom = StratumTagMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        themedHost(
+          _tag(size: WidgetSize.large, metrics: custom, customHeight: 34),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 34);
+    });
+
+    testWidgets('a custom style wins over metrics', (tester) async {
+      final custom = StratumTagMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        themedHost(
+          _tag(
+            size: WidgetSize.large,
+            metrics: custom,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 50)),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 50);
+    });
+
+    testWidgets('closeButtonMetrics replace the close glyph of this tag '
+        'only', (tester) async {
+      final custom = StratumBadgeCloseButtonMetrics.of(WidgetSize.medium)
+          .copyWith(glyph: 9);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              _tag(onRemove: _noop, closeButtonMetrics: custom),
+              _tag(onRemove: _noop),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+      expect(_glyph.evaluate().map((e) => e.size).toList(), [
+        const Size.square(9),
+        const Size.square(7),
+      ]);
+    });
+
+    testWidgets('the tag close box wins over a forwarded box', (tester) async {
+      final forwarded = StratumBadgeCloseButtonMetrics.of(WidgetSize.medium)
+          .copyWith(box: 12);
+      final own = StratumTagMetrics.of(WidgetSize.medium)
+          .copyWith(closeBox: 22);
+      await tester.pumpWidget(
+        themedHost(
+          _tag(onRemove: _noop, metrics: own, closeButtonMetrics: forwarded),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_close), const Size.square(22));
+    });
+
+    testWidgets(
+      'target size: a tag at a custom height of 40 or at text scale 3 keeps a '
+      '24 px square hit area on iOS, Android, and macOS',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        for (final platform in const [
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+        ]) {
+          debugDefaultTargetPlatformOverride = platform;
+          try {
+            for (final scale in const [1.0, 3.0]) {
+              await tester.pumpWidget(
+                themedHost(
+                  MediaQuery(
+                    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                    child: _tag(onRemove: _noop, customHeight: 40),
+                  ),
+                  theme: _light,
+                ),
+              );
+              expect(
+                tester
+                    .getSemantics(find.bySemanticsLabel('Remove $_label'))
+                    .rect
+                    .size,
+                const Size.square(24),
+                reason: '${platform.name} at $scale times',
+              );
+            }
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+          }
+        }
+        handle.dispose();
+      },
+    );
+
+    testWidgets('an avatar shows at the start, sized by the avatar step, '
         'and wins over an icon', (tester) async {
-      final ladder = _light.component.tag;
       await tester.pumpWidget(
         themedHost(
           _tag(
@@ -1025,7 +1204,7 @@ void main() {
       final avatar = find.byKey(const Key('avatar'));
       expect(
         tester.getSize(avatar),
-        Size.square(ladder.avatar(WidgetSize.large)),
+        Size.square(StratumTagMetrics.of(WidgetSize.large).avatar),
       );
       expect(
         tester.getCenter(avatar).dx,
@@ -1034,15 +1213,17 @@ void main() {
     });
 
     testWidgets('an icon shows at the start with no avatar, sized by the icon '
-        'ladder and colored like the label', (tester) async {
-      final ladder = _light.component.tag;
+        'step and colored like the label', (tester) async {
       await tester.pumpWidget(
         themedHost(
           _tag(size: WidgetSize.large, icon: const _IconProbe()),
           theme: _light,
         ),
       );
-      expect(_IconProbe.seen!.size, ladder.icon(WidgetSize.large));
+      expect(
+        _IconProbe.seen!.size,
+        StratumTagMetrics.of(WidgetSize.large).icon,
+      );
       expect(
         _IconProbe.seen!.color,
         isSameColorAs(_tokens.text.defaults.primary),
@@ -1241,6 +1422,24 @@ void main() {
       expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
     });
 
+    for (final direction in TextDirection.values) {
+      testWidgets('target size: a tag with unequal close paddings centers the '
+          'close hit area on the glyph, ${direction.name}', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _tag(size: WidgetSize.medium, onRemove: _noop),
+            theme: _light,
+            textDirection: direction,
+          ),
+        );
+        final glyph = tester.getCenter(_glyph);
+        final hit = _hitRects(tester).single;
+        expect(hit.size, const Size.square(24));
+        expect(hit.center, glyph);
+        expect(tester.getCenter(_close), isNot(glyph));
+      });
+    }
+
     testWidgets('a wrap of small tags with 8 px between rows has no '
         'overlapping close targets', (tester) async {
       await tester.pumpWidget(
@@ -1278,7 +1477,7 @@ void main() {
 
     testWidgets("custom size sets the chip height and takes the lower step's "
         'parts', (tester) async {
-      final smallest = _light.component.tag.height(WidgetSize.small);
+      final smallest = StratumTagMetrics.of(WidgetSize.small).height;
       for (final (custom, step) in [
         (20.0, WidgetSize.small),
         (28.0, WidgetSize.medium),
@@ -1338,7 +1537,7 @@ void main() {
     testWidgets('custom width sets the chip width and centers its label', (
       tester,
     ) async {
-      final stepHeight = _light.component.tag.height(WidgetSize.large);
+      final stepHeight = StratumTagMetrics.of(WidgetSize.large).height;
       await tester.pumpWidget(
         themedHost(_tag(size: WidgetSize.large), theme: _light),
       );

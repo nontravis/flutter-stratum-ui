@@ -90,6 +90,8 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     Arg<bool>? removable,
     required Arg<Preset<String>> removeLabel,
     required Arg<Preset<Widget>> child,
+    required Arg<Preset<StratumMediaMetrics>> metrics,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
     required Arg<Preset<StratumMediaStyle>> customStyle,
   }) : this.posterArg = $initArg('poster', poster, null)!,
        this.loadArg = $initArg(
@@ -127,6 +129,12 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
        this.removableArg = $initArg('removable', removable, BoolArg(false))!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
        this.childArg = $initArg('child', child, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   VideoKnobsArgs.fixed({
@@ -144,6 +152,8 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     bool removable = false,
     required Preset<String> removeLabel,
     required Preset<Widget> child,
+    required Preset<StratumMediaMetrics> metrics,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
     required Preset<StratumMediaStyle> customStyle,
   }) : this.posterArg = $initArg('poster', Arg.fixed(poster), null)!,
        this.loadArg = $initArg('load', Arg.fixed(load), null)!,
@@ -171,6 +181,12 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
          null,
        )!,
        this.childArg = $initArg('child', Arg.fixed(child), null)!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
+         null,
+       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -205,6 +221,10 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
 
   final Arg<Preset<Widget>> childArg;
 
+  final Arg<Preset<StratumMediaMetrics>> metricsArg;
+
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
+
   final Arg<Preset<StratumMediaStyle>> customStyleArg;
 
   Preset<ImageProvider<Object>> get poster => posterArg.value;
@@ -235,6 +255,10 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
 
   Preset<Widget> get child => childArg.value;
 
+  Preset<StratumMediaMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
+
   Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -253,6 +277,8 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     removableArg,
     removeLabelArg,
     childArg,
+    metricsArg,
+    spinnerMetricsArg,
     customStyleArg,
   ];
 }

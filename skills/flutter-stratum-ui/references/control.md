@@ -8,9 +8,9 @@ could be misread, takes the planned Button.
 
 - **`StratumIconButton`** — add `StratumIconButton(icon: StratumIcons.trash, semanticLabel: 'Delete comment',
   onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumIconButtonStyle` (`filledBrand`, `outline`,
-  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`) at one of four steps from the theme's
-  `component.iconButton` ladders: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
-  24 px, `extraHuge` 56 px with 28 px (the Figma HUGE). A size the ladder lacks takes its nearest step, the smaller
+  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`) at one of four steps held in code by
+  `StratumIconButtonMetrics`: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
+  24 px, `extraHuge` 56 px with 28 px (the Figma HUGE). A size the four lack takes its nearest step, the smaller
   one on a tie, so `tiny` draws `small` and `huge` draws `large`. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
   required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
@@ -20,14 +20,20 @@ could be misread, takes the planned Button.
   `customStyle.side` wins over it, and it wins over `size`; the tap area still grows to the platform minimum),
   `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `loading`,
   `loadingLabel`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover and press overlay included, over the
-  app's, null follows it), `progress`, and `customStyle` are its other parameters.
+  app's, null follows it), `progress`, `customStyle`, `metrics`, `spinnerMetrics`, and `progressBarMetrics` are its
+  other parameters. The corner radius of every step and the padding of the `small`, `medium`, and `large` steps follow the
+  theme's `radius` and `space` tokens, while the `extraHuge` step's padding is 14 px; a null `padding` takes that design padding and 0 draws none; `metrics` (a `StratumIconButtonMetrics`, from `StratumIconButtonMetrics.of(size)` and
+  `copyWith`) sets this button's own `side`, `glyphSide`, and `padding` over its step's, `customSize` sets the box over
+  it, and `customStyle` wins over both.
   `loading: true` draws the busy look: the glyph gives way to a centered spinner on a subtle gray fill (subtle negative
   on `destructive`, none on `ghost`, and the `outline` keeps its own input fill), the box keeps its size, and a tap,
   Enter, or Space runs nothing while the button stays in the Tab order and keeps focus. `progress` (a fraction from 0
   to 1) draws a bar filled to it in place of the spinner, only while `loading` is true; a value outside 0 to 1 draws
   clamped, and `double.nan` draws the spinner. While busy with no progress, a screen reader reads the name, then
   `loadingLabel`, or the built-in loading label when it is null; it never shows on screen, and an empty `loadingLabel`
-  asserts in debug builds.
+  asserts in debug builds. `spinnerMetrics` (a `StratumSpinnerMetrics`) gives the loading arc's stroke and inset, its box
+  staying the glyph side; `progressBarMetrics` (a `StratumProgressBarMetrics`) gives the progress bar's thickness, its
+  width staying the glyph box; with none, the arc and the bar draw as before, the bar at the small bar step.
 - **`StratumIconButtonCustomStyle`** — `StratumIconButtonCustomStyle(side: 64, glyphSide: 32)` sets this button's own
   `side`, `glyphSide`, `padding`, `borderRadius`, `background`, `foreground`, and `borderColor`; each field left null
   keeps the themed value.

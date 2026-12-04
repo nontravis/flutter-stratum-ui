@@ -7,10 +7,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// [StratumStatusDot.decorative] drops the name for a dot whose nearby words
 /// already say what it means, such as the dot inside the status indicator.
 ///
-/// [color] picks the hue and takes the theme's icon color of it. The theme
-/// gives the dot one side whatever [size] is, so [size] only matters to a
-/// theme whose dot ladder has more than one step. [customSize] sets the side
-/// itself.
+/// [color] picks the hue and takes the theme's icon color of it. Figma draws
+/// the dot at one side whatever [size] is. [customSize] sets the side itself.
 ///
 /// ## Use when
 ///
@@ -37,6 +35,7 @@ class StratumStatusDot extends StratumStatelessWidget {
     super.size,
     this.customSize,
     required String this.semanticsLabel,
+    this.metrics,
     this.customStyle,
   }) : assert(
          semanticsLabel != '',
@@ -52,6 +51,7 @@ class StratumStatusDot extends StratumStatelessWidget {
     super.color = ColorEnum.brand,
     super.size,
     this.customSize,
+    this.metrics,
     this.customStyle,
   }) : semanticsLabel = null,
        super(customWidth: customSize, customHeight: customSize);
@@ -66,21 +66,25 @@ class StratumStatusDot extends StratumStatelessWidget {
   /// The dot's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
 
-  /// The one step the dot's theme ladder draws.
+  /// The side this dot draws in place of the step's; null draws the step. A
+  /// custom size sets the box, and [customStyle] wins over both.
+  final StratumStatusDotMetrics? metrics;
+
+  /// The one step Figma draws for the dot.
   static const List<WidgetSize> _steps = [WidgetSize.medium];
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.statusDot.side;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder,
+      boxOf: (step) => StratumStatusDotMetrics.of(step).side,
       steps: _steps,
       bounds: customStyle,
       square: true,
     );
-    final side = fit.height ?? ladder(fit.step);
+    final side =
+        fit.height ?? (metrics ?? StratumStatusDotMetrics.of(fit.step)).side;
     final fill = theme.color.icon.color[color ?? ColorEnum.brand]!;
     final box = WidgetStyle(
       width: side,

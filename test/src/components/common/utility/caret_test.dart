@@ -314,12 +314,10 @@ void main() {
       WidgetSize.extraHuge: 32.0,
     };
     for (final MapEntry(key: size, value: side) in sides.entries) {
-      testWidgets('${size.name} gives the theme ladder step, $side px', (
-        tester,
-      ) async {
+      testWidgets('${size.name} draws its own side, $side px', (tester) async {
         await tester.pumpWidget(themedHost(StratumCaret(size: size)));
 
-        expect(fakeTheme.component.caret.side(size), side);
+        expect(StratumCaretMetrics.of(size).side, side);
         expect(tester.getSize(find.byType(StratumCaret)), Size.square(side));
         final (:path, paint: _) = _drawn();
         final unit = side / 16;
@@ -332,27 +330,44 @@ void main() {
       });
     }
 
-    for (final large in [22.0, 20.0]) {
-      testWidgets('a theme that sets component.caret.side.large to '
-          '${large.toInt()} draws a ${large.toInt()} px side at large, with '
-          'no code change', (tester) async {
-        final theme = fakeTheme.copyWith(
-          ladders: {
-            ...fakeTheme.ladders,
-            'caret.side': {
-              ...fakeTheme.ladders['caret.side']!,
-              WidgetSize.large: large,
-            },
-          },
-        );
+    testWidgets('metrics replaces the side for that caret alone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StratumCaret(
+                size: WidgetSize.large,
+                metrics: StratumCaretMetrics.of(WidgetSize.large)
+                    .copyWith(side: 12),
+              ),
+              const StratumCaret(size: WidgetSize.large),
+            ],
+          ),
+        ),
+      );
 
-        await tester.pumpWidget(
-          themedHost(const StratumCaret(size: WidgetSize.large), theme: theme),
-        );
+      final carets = find.byType(StratumCaret);
+      expect(tester.getSize(carets.at(0)), const Size.square(12));
+      expect(tester.getSize(carets.at(1)), const Size.square(20));
+    });
 
-        expect(tester.getSize(find.byType(StratumCaret)), Size.square(large));
-      });
-    }
+    testWidgets('a custom size still wins over metrics', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumCaret(
+            size: WidgetSize.small,
+            customSize: 40,
+            metrics: StratumCaretMetrics.of(WidgetSize.small)
+                .copyWith(side: 12),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(StratumCaret)), const Size.square(40));
+    });
 
     testWidgets("no size takes the theme's default widget "
         'size', (tester) async {

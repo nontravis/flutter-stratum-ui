@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -1341,6 +1342,111 @@ void main() {
         const Color(0xFF0000FF),
       );
     });
+  });
+
+  group('metrics', () {
+    final tuned = StratumMediaMetrics.of(WidgetSize.medium)
+        .copyWith(iconSize: 20, closeInset: 16);
+    final tall = StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 24);
+
+    /// Both constructors over the same arguments, by name.
+    final builders =
+        <
+          String,
+          StratumImage Function({
+            ImageProvider? image,
+            bool loading,
+            VoidCallback? onRemove,
+            StratumMediaMetrics? metrics,
+            StratumSpinnerMetrics? spinnerMetrics,
+            StratumMediaStyle? customStyle,
+          })
+        >{
+          'the default constructor':
+              ({
+                image,
+                loading = false,
+                onRemove,
+                metrics,
+                spinnerMetrics,
+                customStyle,
+              }) => StratumImage(
+                image: image,
+                semanticLabel: _alt,
+                label: 'Add',
+                loading: loading,
+                onRemove: onRemove,
+                metrics: metrics,
+                spinnerMetrics: spinnerMetrics,
+                customStyle: customStyle,
+              ),
+          'the decorative constructor':
+              ({
+                image,
+                loading = false,
+                onRemove,
+                metrics,
+                spinnerMetrics,
+                customStyle,
+              }) => StratumImage.decorative(
+                image: image,
+                label: 'Add',
+                loading: loading,
+                onRemove: onRemove,
+                metrics: metrics,
+                spinnerMetrics: spinnerMetrics,
+                customStyle: customStyle,
+              ),
+        };
+
+    for (final MapEntry(key: name, value: build) in builders.entries) {
+      testWidgets('$name draws the metrics close inset, while a sibling with '
+          'none keeps the constant, and a custom style inset wins', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        Future<double> insetOf(
+          StratumMediaMetrics? metrics, [
+          StratumMediaStyle? style,
+        ]) async {
+          await tester.pumpWidget(
+            _imageIn(
+              200,
+              build(onRemove: () {}, metrics: metrics, customStyle: style),
+            ),
+          );
+          return tester.getRect(_subject).right -
+              tester.getRect(find.byType(MediaCloseButton)).right;
+        }
+
+        expect(await insetOf(tuned), 16);
+        expect(await insetOf(null), 8);
+        expect(await insetOf(tuned, const StratumMediaStyle(closeInset: 3)), 3);
+      });
+
+      testWidgets('$name draws the metrics icon size in its placeholder '
+          'look, while a sibling with none keeps the constant', (tester) async {
+        final icon = find.byIcon(StratumIcons.imageFill);
+        await tester.pumpWidget(_imageIn(200, build(metrics: tuned)));
+        expect(tester.getSize(icon), const Size(20, 20));
+
+        await tester.pumpWidget(_imageIn(200, build()));
+        expect(tester.getSize(icon), const Size(32, 32));
+      });
+
+      testWidgets('$name passes spinnerMetrics to its loading spinner, while '
+          'a sibling with none keeps the step', (tester) async {
+        final arc = find.byType(CircularProgressIndicator);
+        await tester.pumpWidget(
+          _imageIn(200, build(image: PendingPicture(), spinnerMetrics: tall)),
+        );
+        expect(tester.getSize(arc), const Size(24, 24));
+
+        await tester.pumpWidget(_imageIn(200, build(image: PendingPicture())));
+        expect(tester.getSize(arc), const Size(40, 40));
+      });
+    }
   });
 }
 

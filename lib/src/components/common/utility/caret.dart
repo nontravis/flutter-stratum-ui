@@ -56,6 +56,7 @@ class StratumCaret extends StratumStatefulWidget {
     super.themeMode,
     super.disabled,
     this.customStyle,
+    this.metrics,
   }) : super(customWidth: customSize, customHeight: customSize);
 
   /// The side in logical px of both axes; null draws the step.
@@ -74,6 +75,10 @@ class StratumCaret extends StratumStatefulWidget {
   /// The caret's own box style, which styles its square box, never the
   /// glyph; a type of its own, since the box shows only the fields it holds.
   final StratumCaretStyle? customStyle;
+
+  /// Replaces the caret's own values for this instance; a custom size still
+  /// wins over it.
+  final StratumCaretMetrics? metrics;
 
   /// False: the caret is decorative and stays out of the semantics tree,
   /// so a disabled caret gets no disabled node.
@@ -154,10 +159,11 @@ class _StratumCaretState extends State<StratumCaret> {
     // its width and height only grow the box past `side` below.
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: theme.component.caret.side,
+      boxOf: (step) => StratumCaretMetrics.of(step).side,
       steps: WidgetSize.values,
     );
-    final side = fit.height ?? theme.component.caret.side(fit.step);
+    final side =
+        fit.height ?? (widget.metrics ?? StratumCaretMetrics.of(fit.step)).side;
     final color = _color(context);
     // The caret reads no entry of the componentDefaults styles map; one
     // registered under StratumCaret is a mistake.

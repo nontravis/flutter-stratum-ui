@@ -12,11 +12,11 @@ const double _stripeOpacity = 0.3;
 ///
 /// Also called: Buffer Bar, Loaded Range.
 ///
-/// Fills the Figma bar at the theme's progress bar thickness for its widget
-/// size, to [value] over the theme's motion on `Curves.easeInOutSine`,
+/// Fills the Figma bar at the [StratumProgressBarMetrics] thickness for its
+/// widget size, to [value] over the theme's motion on `Curves.easeInOutSine`,
 /// jumping while `context.reducesMotion` is true. The fill and its stripes
 /// grow from the right in right-to-left text. The stripes move along the
-/// fill at constant speed, one cycle taking the theme's
+/// fill at constant speed, one cycle taking [cycle], else the theme's
 /// `component.buffering-bar.cycle`, and stop, still drawn, while motion is
 /// reduced or that cycle is zero. A bar with no [value]
 /// fills across and runs its stripes across the whole bar. Sends a screen
@@ -64,6 +64,7 @@ const double _stripeOpacity = 0.3;
 /// A [customWidth] sets the width of the label, the track, and the text rows in
 /// px, so the track runs that long. A [customHeight] sets the track thickness
 /// in px; the corner radius takes the largest thickness step that fits it.
+/// [metrics] replaces the thickness of the step for this bar.
 class StratumBufferingBar extends StratumStatefulWidget {
   const new({
     super.key,
@@ -71,6 +72,8 @@ class StratumBufferingBar extends StratumStatefulWidget {
     super.customWidth,
     super.customHeight,
     super.themeMode,
+    this.metrics,
+    this.cycle,
     this.value,
     this.label,
     this.showLabel = false,
@@ -106,6 +109,16 @@ class StratumBufferingBar extends StratumStatefulWidget {
          'StratumBufferingBar.successMessage must not be empty; pass null for '
          'the built-in done label.',
        );
+
+  /// The thickness this bar draws in place of its step's; null draws the
+  /// step. A custom height still wins, and picks the step the corner radius
+  /// follows.
+  final StratumProgressBarMetrics? metrics;
+
+  /// The length of one cycle of the stripes; null takes the theme's
+  /// `component.buffering-bar.cycle`. Zero holds the stripes still. Must not
+  /// be negative: a debug build asserts.
+  final Duration? cycle;
 
   /// The buffered fraction from 0.0 to 1.0, clamped to that range; null or
   /// NaN runs the stripes across the whole bar.
@@ -179,6 +192,10 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
     super.dispose();
   }
 
+  /// The length of one cycle: the bar's own, else the theme's.
+  Duration _length(StratumTheme theme) =>
+      widget.cycle ?? theme.component.bufferingBar.cycle;
+
   /// The fill's target length: the whole bar for no value.
   double get _target => barFraction(widget.feedbackState, widget.value) ?? 1.0;
 
@@ -187,7 +204,7 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
   /// stays intact.
   void _syncStripes() {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final length = theme.component.bufferingBar.cycle;
+    final length = _length(theme);
     final runs =
         widget.feedbackState == null &&
         _target > 0 &&
@@ -232,6 +249,7 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
       context: context,
       theme: theme,
       size: fit.step,
+      metrics: widget.metrics,
       thickness: fit.height,
       color: _fillColor(theme),
       value: fraction,
@@ -266,10 +284,14 @@ class _StratumBufferingBarState extends State<StratumBufferingBar>
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      widget.cycle == null || widget.cycle! >= Duration.zero,
+      'StratumBufferingBar.cycle must not be negative.',
+    );
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: theme.component.progressBar.thickness,
+      boxOf: (step) => StratumProgressBarMetrics.of(step).thickness,
       steps: barThicknessSteps,
     );
     return BarFrame(

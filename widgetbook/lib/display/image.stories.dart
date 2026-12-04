@@ -83,6 +83,8 @@ ImageKnobsArgs _knobs() => ImageKnobsArgs(
     values: SlotPreset.values,
   ),
   removeLabel: presetKnob('removeLabel', removeLabelPresets),
+  metrics: presetKnob('metrics', mediaMetricsPresets),
+  spinnerMetrics: presetKnob('spinnerMetrics', mediaSpinnerMetricsPresets),
   customStyle: presetKnob('customStyle', imageStylePresets),
 );
 
@@ -93,6 +95,8 @@ ImageKnobsArgs _fixedKnobs() => ImageKnobsArgs.fixed(
   label: labelPresets.first,
   placeholder: SlotPreset.none,
   removeLabel: removeLabelPresets.first,
+  metrics: mediaMetricsPresets.first,
+  spinnerMetrics: mediaSpinnerMetricsPresets.first,
   customStyle: imageStylePresets.first,
 );
 
@@ -175,6 +179,8 @@ final $Playground = _Story(
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
           removeLabel: args.removeLabel.build(context),
+          metrics: args.metrics.build(context),
+          spinnerMetrics: args.spinnerMetrics.build(context),
           customStyle: args.customStyle.build(context),
         )
       : StratumImage(
@@ -191,6 +197,8 @@ final $Playground = _Story(
           loading: args.loading,
           onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
           removeLabel: args.removeLabel.build(context),
+          metrics: args.metrics.build(context),
+          spinnerMetrics: args.spinnerMetrics.build(context),
           customStyle: args.customStyle.build(context),
         ),
 );

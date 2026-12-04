@@ -178,15 +178,50 @@ final class _LayerCheck {
   /// group of `color.<set>.text` and `color.<set>.icon`.
   static const _retiredInMinor = 3;
 
-  /// Whether [path] is a per-hue `on-color` group that a layer older than
-  /// [_retiredInMinor] may still carry; the check drops it without an error.
+  /// The first `$schema` minor that no longer takes a size group in the
+  /// `component` group.
+  static const _componentRetiredInMinor = 5;
+
+  /// The size groups of the `component` group that a layer older than
+  /// [_componentRetiredInMinor] may still carry.
+  static const _componentRetired = {
+    'caret',
+    'spinner',
+    'icon-button',
+    'media',
+    'text-skeleton',
+    'progress-bar',
+    'badge',
+    'counter',
+    'tag',
+    'status-dot',
+    'status-indicator',
+    'badge-close-button',
+    'shortcut',
+    'shortcut-group',
+    'large-shortcut',
+    'avatar',
+  };
+
+  /// Whether [path] is a group that an older layer may still carry: a per-hue
+  /// `on-color` group before [_retiredInMinor], or a `component` size group
+  /// before [_componentRetiredInMinor]; the check drops it without an error.
   bool _isRetiredKey(List<String> path) =>
+      _isRetiredOnColor(path) || _isRetiredComponentGroup(path);
+
+  bool _isRetiredOnColor(List<String> path) =>
       minor < _retiredInMinor &&
       path.length == 4 &&
       path[0] == 'color' &&
       ThemeSchema.colorSets.containsKey(path[1]) &&
       (path[2] == 'text' || path[2] == 'icon') &&
       path[3] == 'on-color';
+
+  bool _isRetiredComponentGroup(List<String> path) =>
+      minor < _componentRetiredInMinor &&
+      path.length == 2 &&
+      path[0] == 'component' &&
+      _componentRetired.contains(path[1]);
 
   /// The keys of an `illustrations.files.<name>` pair.
   static const _pairKeys = {'light', 'dark'};

@@ -87,6 +87,7 @@ final _countLabels = <Preset<String Function(int completed, int total)>>[
 SegmentedBarKnobsArgs _knobs() => SegmentedBarKnobsArgs(
   customHeight: presetKnob('customHeight', barCustomHeights),
   customWidth: presetKnob('customWidth', barCustomWidths),
+  metrics: presetKnob('metrics', barMetricsPresets),
   segmentCount: segmentCountKnob(),
   completedCount: completedCountKnob(),
   feedbackState: loadingFeedbackKnob(),
@@ -97,6 +98,7 @@ SegmentedBarKnobsArgs _knobs() => SegmentedBarKnobsArgs(
 SegmentedBarKnobsArgs _fixedKnobs() => SegmentedBarKnobsArgs.fixed(
   customHeight: barCustomHeights.first,
   customWidth: barCustomWidths.first,
+  metrics: barMetricsPresets.first,
   progressCountLabel: _countLabels.first,
 );
 
@@ -167,7 +169,7 @@ final _valueTrigger = MotionTrigger(
   ),
 );
 
-/// Every step of the thickness ladder, plain then colored, then the error
+/// Every thickness step, plain then colored, then the error
 /// and success outcomes.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: barVariantSections(
@@ -195,6 +197,7 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
+    metrics: args.metrics.build(context),
     segmentCount: args.segmentCount,
     completedCount: args.completedCount,
     label: _textOrNull(args.label),

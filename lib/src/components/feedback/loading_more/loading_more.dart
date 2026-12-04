@@ -12,18 +12,19 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// theme's `space.sm` tall, with an indeterminate [StratumSpinner] centered
 /// in it. The Figma sizes small, medium, and large (`small` by default; a
 /// smaller size takes small, a larger one large) draw a 16, 24, or 40 px
-/// spinner from the theme's spinner side ladder, in a 40, 48, or 64 px row
-/// under the default theme. Starts no fetch and takes no callback or scroll
-/// listener: the app decides when to show the row and when to fetch. Adds no
-/// semantics node of its own; the spinner reads as a loading spinner with the
-/// [label] or else the built-in loading more label and announces once each
-/// time the row mounts; a lazy list that unmounts the row off screen and
-/// builds it again announces again. A [customWidth] sets the row's width, the
-/// spinner staying centered in it; a parent that gives the row a tight width,
-/// such as a list, overrides it, so wrap the row in an `Align` there. A
-/// [customHeight] sets the row's minimum height; the spinner keeps the side of
-/// the largest row step that fits it. The row never draws narrower or shorter
-/// than its spinner plus its padding.
+/// spinner from the [StratumSpinnerMetrics] side, in a 40, 48, or 64 px row
+/// under the default theme; [spinnerMetrics] replaces the spinner's lengths,
+/// and the row grows to hold its side. Starts no fetch and takes no callback
+/// or scroll listener: the app decides when to show the row and when to
+/// fetch. Adds no semantics node of its own; the spinner reads as a loading
+/// spinner with the [label] or else the built-in loading more label and
+/// announces once each time the row mounts; a lazy list that unmounts the row
+/// off screen and builds it again announces again. A [customWidth] sets the
+/// row's width, the spinner staying centered in it; a parent that gives the
+/// row a tight width, such as a list, overrides it, so wrap the row in an
+/// `Align` there. A [customHeight] sets the row's minimum height; the spinner
+/// keeps the side of the largest row step that fits it. The row never draws
+/// narrower or shorter than its spinner plus its padding.
 ///
 /// ## Use when
 ///
@@ -54,6 +55,7 @@ class StratumLoadingMore extends StratumStatelessWidget {
     super.themeMode,
     this.colored = false,
     this.label,
+    this.spinnerMetrics,
   }) : assert(
          label != '',
          'StratumLoadingMore.label must not be empty; pass null for the '
@@ -68,7 +70,11 @@ class StratumLoadingMore extends StratumStatelessWidget {
   /// empty: a debug build asserts.
   final String? label;
 
-  /// The spinner step the Figma row of [rowSize] draws: one ladder step below
+  /// The lengths the spinner draws in place of its step's, passed on as its
+  /// `metrics`; null draws the step.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// The spinner step the Figma row of [rowSize] draws: one size step below
   /// the row's own.
   static WidgetSize _spinnerStepOf(WidgetSize rowSize) {
     if (rowSize >= WidgetSize.large) return WidgetSize.medium;
@@ -84,14 +90,15 @@ class StratumLoadingMore extends StratumStatelessWidget {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final padding = theme.space.sm;
     double rowOf(WidgetSize step) =>
-        theme.component.spinner.side(_spinnerStepOf(step)) + 2 * padding;
+        StratumSpinnerMetrics.of(_spinnerStepOf(step)).side + 2 * padding;
     final fit = resolveBoxSize(
       context,
       boxOf: rowOf,
       steps: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
     );
     final spinnerSize = _spinnerStepOf(fit.step);
-    final content = rowOf(fit.step);
+    final spinner = spinnerMetrics ?? StratumSpinnerMetrics.of(spinnerSize);
+    final content = spinner.side + 2 * padding;
     final fitWidth = fit.width;
     return ContainerLayout(
       style: WidgetStyle(
@@ -102,6 +109,7 @@ class StratumLoadingMore extends StratumStatelessWidget {
       ),
       child: StratumSpinner(
         size: spinnerSize,
+        metrics: spinnerMetrics,
         themeMode: themeMode,
         label: _spokenLabel(context),
         showLabel: false,

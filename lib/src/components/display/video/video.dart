@@ -51,6 +51,8 @@ class StratumVideo extends StratumStatelessWidget {
     this.onRemove,
     this.removeLabel,
     this.child,
+    this.metrics,
+    this.spinnerMetrics,
     this.customStyle,
     super.themeMode,
   }) : assert(
@@ -124,7 +126,16 @@ class StratumVideo extends StratumStatelessWidget {
   /// child's controls, whatever order an ancestor gives.
   final Widget? child;
 
-  /// This video's own surface, radius, and spacing, over the theme's.
+  /// The placeholder icon size and gap and the close button inset this video
+  /// draws; null draws the medium step.
+  final StratumMediaMetrics? metrics;
+
+  /// The lengths of the loading spinner; null draws the spinner's medium
+  /// step.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// This video's own surface, radius, and spacing, over [metrics] and the
+  /// theme's.
   final StratumMediaStyle? customStyle;
 
   @override
@@ -148,6 +159,8 @@ class StratumVideo extends StratumStatelessWidget {
         closeButton: _closeButton(context),
         closeButtonSide:
             customStyle?.closeButton?.side ?? MediaCloseButton.side,
+        metrics: metrics,
+        spinnerMetrics: spinnerMetrics,
         customStyle: customStyle,
         themeMode: themeMode,
         child: child,
@@ -172,6 +185,7 @@ class StratumVideo extends StratumStatelessWidget {
     icon: StratumIcons.filmStripFill,
     showIcon: showIcon,
     label: text,
+    metrics: metrics,
     customStyle: customStyle,
     themeMode: themeMode,
   );

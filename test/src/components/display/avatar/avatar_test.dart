@@ -22,6 +22,10 @@ typedef _Avatar = Widget Function({
   FullWidgetState state,
   bool disabled,
   VoidCallback? onPressed,
+  StratumAvatarMetrics? metrics,
+  StratumCounterMetrics? counterMetrics,
+  StratumMediaMetrics? imageMetrics,
+  StratumChipStyle? customStyle,
 });
 
 Widget _circle({
@@ -39,6 +43,10 @@ Widget _circle({
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   VoidCallback? onPressed,
+  StratumAvatarMetrics? metrics,
+  StratumCounterMetrics? counterMetrics,
+  StratumMediaMetrics? imageMetrics,
+  StratumChipStyle? customStyle,
 }) => StratumCircleAvatar(
   name: name,
   initials: initials,
@@ -54,6 +62,10 @@ Widget _circle({
   state: state,
   disabled: disabled,
   onPressed: onPressed,
+  metrics: metrics,
+  counterMetrics: counterMetrics,
+  imageMetrics: imageMetrics,
+  customStyle: customStyle,
 );
 
 Widget _squared({
@@ -71,6 +83,10 @@ Widget _squared({
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   VoidCallback? onPressed,
+  StratumAvatarMetrics? metrics,
+  StratumCounterMetrics? counterMetrics,
+  StratumMediaMetrics? imageMetrics,
+  StratumChipStyle? customStyle,
 }) => StratumSquaredAvatar(
   name: name,
   initials: initials,
@@ -86,6 +102,10 @@ Widget _squared({
   state: state,
   disabled: disabled,
   onPressed: onPressed,
+  metrics: metrics,
+  counterMetrics: counterMetrics,
+  imageMetrics: imageMetrics,
+  customStyle: customStyle,
 );
 
 const _shapes = <(String, _Avatar)>[('circle', _circle), ('squared', _squared)];
@@ -145,11 +165,13 @@ double _pictureOpacity(WidgetTester tester) => tester
 
 /// The ring's stroke, its gap outside the box, and the squared ring's inner
 /// radius, per size, as the Figma ring frames draw them.
+///
+/// The inner radius is the subtle look's, which the default avatar draws.
 const Map<WidgetSize, (double, double, double)> _rings = {
   WidgetSize.extraHuge: (2, 2, 12),
   WidgetSize.huge: (2, 2, 12),
   WidgetSize.large: (2, 2, 12),
-  WidgetSize.medium: (1, 2, 12),
+  WidgetSize.medium: (1, 2, 10),
   WidgetSize.small: (1, 1, 10),
   WidgetSize.tiny: (1, 1, 8),
 };
@@ -165,6 +187,49 @@ const Map<WidgetSize, double> _dots = {
 };
 
 const double _cutOut = 2;
+
+/// The default theme's `radius.full`, which rounds a circle.
+const double _radiusFull = 999;
+
+/// The default theme's radius of a squared box per size: `radius.xs`, `sm`,
+/// and `md`.
+const Map<WidgetSize, double> _squaredRadii = {
+  WidgetSize.extraHuge: 10,
+  WidgetSize.huge: 10,
+  WidgetSize.large: 10,
+  WidgetSize.medium: 10,
+  WidgetSize.small: 8,
+  WidgetSize.tiny: 6,
+};
+
+/// The default theme's inner radius of a squared ring per look and size:
+/// `radius.sm`, `md`, and `lg`.
+const Map<StratumAvatarStyle, Map<WidgetSize, double>> _ringRadii = {
+  StratumAvatarStyle.image: {
+    WidgetSize.extraHuge: 12,
+    WidgetSize.huge: 12,
+    WidgetSize.large: 12,
+    WidgetSize.medium: 10,
+    WidgetSize.small: 10,
+    WidgetSize.tiny: 8,
+  },
+  StratumAvatarStyle.subtle: {
+    WidgetSize.extraHuge: 12,
+    WidgetSize.huge: 12,
+    WidgetSize.large: 12,
+    WidgetSize.medium: 10,
+    WidgetSize.small: 10,
+    WidgetSize.tiny: 8,
+  },
+  StratumAvatarStyle.filled: {
+    WidgetSize.extraHuge: 12,
+    WidgetSize.huge: 12,
+    WidgetSize.large: 12,
+    WidgetSize.medium: 12,
+    WidgetSize.small: 10,
+    WidgetSize.tiny: 8,
+  },
+};
 
 /// How far a circle's status dot sits in from the box's bottom end corner per
 /// size, so it rests on the circle at 45 degrees; a squared dot sits on the
@@ -486,10 +551,11 @@ void main() {
           _textStyle(tester, size == WidgetSize.tiny ? 'J' : 'JC'),
           circleText,
         );
-        expect(circle.borderRadius, BorderRadius.circular(_sides[size]! / 2));
+        expect(circle.borderRadius, BorderRadius.circular(_radiusFull));
         expect(
           squared.borderRadius,
-          BorderRadius.circular(_light.component.avatar.radius(size)),
+          BorderRadius.circular(_squaredRadii[size]!),
+          reason: '$size',
         );
       }
     });
@@ -1148,9 +1214,7 @@ void main() {
               expect(tester.getSize(shapes), Size.square(side), reason: reason);
               expect(
                 tester.widget<SkeletonShape>(shapes).radius,
-                shape == 'circle'
-                    ? side / 2
-                    : _light.component.avatar.radius(size),
+                shape == 'circle' ? _radiusFull : _squaredRadii[size],
                 reason: reason,
               );
               expect(find.byType(Text), findsNothing, reason: reason);
@@ -1641,12 +1705,12 @@ void main() {
             expect(tester.getSize(_box), const Size.square(40));
             expect(_textStyle(tester, 'JC'), medium);
 
-            final ladder = _light.component.avatar;
             const step = WidgetSize.medium;
+            final metrics = StratumAvatarMetrics.of(step);
             await tester.pumpWidget(
               _host(avatar(style: style, name: null, customSize: 40)),
             );
-            expect(tester.widget<Icon>(_personIcon).size, ladder.icon(step));
+            expect(tester.widget<Icon>(_personIcon).size, metrics.icon);
 
             await tester.pumpWidget(
               _host(
@@ -1659,13 +1723,13 @@ void main() {
                 ),
               ),
             );
-            final ringWidth = ladder.ringWidth(step);
+            final ringWidth = metrics.ringWidth;
             final band = const Rect.fromLTWH(
               0,
               0,
               40,
               40,
-            ).inflate(ladder.ringGap(step) + ringWidth / 2);
+            ).inflate(metrics.ringGap + ringWidth / 2);
             expect(
               tester.renderObject(_ring),
               paints..rrect(
@@ -1674,7 +1738,7 @@ void main() {
                   Radius.circular(
                     shape == 'circle'
                         ? band.width / 2
-                        : ladder.ringRadius(step) + ringWidth / 2,
+                        : _ringRadii[style]![step]! + ringWidth / 2,
                   ),
                 ),
                 color: _tokens.border.color.positive,
@@ -1683,11 +1747,11 @@ void main() {
               ),
             );
             final dot = _dotOf(ColorEnum.green);
-            final dotSide = ladder.statusDot(step);
+            final dotSide = metrics.statusDot;
             expect(tester.getSize(dot), Size.square(dotSide));
             expect(
               tester.getSize(find.byWidget(_cutOutOf(tester, dot))),
-              Size.square(dotSide + 2 * ladder.cutOut(step)),
+              Size.square(dotSide + 2 * metrics.cutOut),
             );
 
             await tester.pumpWidget(
@@ -1696,7 +1760,7 @@ void main() {
             if (shape == 'squared') {
               expect(
                 _boxStyle(tester).borderRadius,
-                BorderRadius.circular(ladder.radius(step)),
+                BorderRadius.circular(_squaredRadii[step]!),
               );
             }
 
@@ -1869,6 +1933,279 @@ void main() {
             expect(presses, 1);
           },
         );
+      }
+    }
+  });
+  group('metrics', () {
+    final shapes = <String, _Avatar>{'circle': _circle, 'squared': _squared};
+    final medium = StratumAvatarMetrics.of(WidgetSize.medium);
+
+    AvatarRingPainter painter(WidgetTester tester) =>
+        tester.widget<CustomPaint>(_ring).painter! as AvatarRingPainter;
+
+    for (final MapEntry(key: shape, value: avatar) in shapes.entries) {
+      testWidgets('$shape metrics draw their ring width, gap, icon, and dot '
+          'while a sibling with none keeps the step', (tester) async {
+        final custom = medium.copyWith(
+          ringWidth: 4,
+          ringGap: 5,
+          icon: 20,
+          statusDot: 10,
+        );
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                avatar(
+                  name: null,
+                  statusRingColor: StratumBadgeColor.green,
+                  statusDotColor: ColorEnum.green,
+                  statusLabel: 'online',
+                  metrics: custom,
+                ),
+                avatar(
+                  name: null,
+                  statusRingColor: StratumBadgeColor.green,
+                  statusDotColor: ColorEnum.green,
+                  statusLabel: 'online',
+                ),
+              ],
+            ),
+          ),
+        );
+        final painters = tester
+            .widgetList<CustomPaint>(_ring)
+            .map((paint) => paint.painter! as AvatarRingPainter)
+            .toList();
+        expect(painters.first.width, 4);
+        expect(painters.first.gap, 5);
+        expect(painters.last.width, medium.ringWidth);
+        expect(painters.last.gap, medium.ringGap);
+        final icons = tester.widgetList<Icon>(_personIcon).toList();
+        expect(icons.first.size, 20);
+        expect(icons.last.size, medium.icon);
+        expect(tester.getSize(_statusDots.first), const Size.square(10));
+        expect(tester.getSize(_statusDots.last), Size.square(medium.statusDot));
+      });
+
+      testWidgets('$shape metrics set the box side, and a custom size and a '
+          'custom style win over it', (tester) async {
+        final custom = medium.copyWith(side: 40);
+        await tester.pumpWidget(_host(avatar(metrics: custom)));
+        expect(tester.getSize(_box), const Size.square(40));
+
+        await tester.pumpWidget(_host(avatar(metrics: custom, customSize: 50)));
+        expect(tester.getSize(_box), const Size.square(50));
+
+        await tester.pumpWidget(
+          _host(
+            avatar(
+              metrics: custom,
+              customStyle: const StratumChipStyle(
+                box: WidgetStyle(width: 60, height: 60),
+              ),
+            ),
+          ),
+        );
+        expect(tester.getSize(_box), const Size.square(60));
+      });
+
+      testWidgets('$shape metrics move the dot and the count with the box '
+          'inset', (tester) async {
+        final custom = StratumAvatarMetrics.of(WidgetSize.large)
+            .copyWith(circleDotInset: 6, circleBadgeInset: 7);
+        await tester.pumpWidget(
+          _host(
+            avatar(
+              size: WidgetSize.large,
+              statusDotColor: ColorEnum.green,
+              statusLabel: 'online',
+              badgeCount: 4,
+              metrics: custom,
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final dot = tester.getRect(_dotOf(ColorEnum.green));
+        expect(
+          box.right - dot.right,
+          shape == 'circle' ? 6.0 : 0.0,
+          reason: shape,
+        );
+        final count = tester.getRect(_counter);
+        expect(
+          box.right - count.right,
+          shape == 'circle' ? 7.0 : 0.0,
+          reason: shape,
+        );
+        expect(
+          count.top - box.top,
+          shape == 'circle' ? 7.0 : 0.0,
+          reason: shape,
+        );
+      });
+
+      testWidgets('$shape draws a corner counter from large up with the '
+          'forwarded counter metrics, and a sibling with none keeps its '
+          'step', (tester) async {
+        final custom = StratumCounterMetrics.of(WidgetSize.small)
+            .copyWith(height: 24);
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                avatar(
+                  size: WidgetSize.large,
+                  badgeCount: 6,
+                  counterMetrics: custom,
+                ),
+                avatar(size: WidgetSize.large, badgeCount: 6),
+              ],
+            ),
+          ),
+        );
+        expect(tester.getSize(_counter.first).height, 24);
+        expect(
+          tester.getSize(_counter.last).height,
+          StratumCounterMetrics.of(WidgetSize.small).height,
+        );
+      });
+
+      testWidgets('$shape below large draws a dot for the count, so the '
+          'counter metrics draw nothing', (tester) async {
+        final custom = StratumCounterMetrics.of(WidgetSize.small)
+            .copyWith(height: 24);
+        await tester.pumpWidget(
+          _host(
+            avatar(
+              size: WidgetSize.medium,
+              badgeCount: 6,
+              counterMetrics: custom,
+            ),
+          ),
+        );
+        expect(_counter, findsNothing);
+        expect(
+          tester.getSize(find.byType(StratumStatusDot)),
+          Size.square(medium.statusDot),
+        );
+      });
+
+      testWidgets('$shape passes the image metrics to the inner image, and '
+          'a sibling with none passes null', (tester) async {
+        final picture = ReadyPicture(await pictureOf(tester));
+        final custom = StratumMediaMetrics.of(WidgetSize.medium)
+            .copyWith(iconSize: 30);
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                avatar(
+                  image: picture,
+                  style: StratumAvatarStyle.image,
+                  imageMetrics: custom,
+                ),
+                avatar(image: picture, style: StratumAvatarStyle.image),
+              ],
+            ),
+          ),
+        );
+        final images = tester
+            .widgetList<StratumImage>(
+              find.descendant(
+                of: _subject,
+                matching: find.byType(StratumImage),
+              ),
+            )
+            .toList();
+        expect(images.first.metrics, custom);
+        expect(images.last.metrics, isNull);
+      });
+    }
+
+    testWidgets("a circle's radius takes the theme's radius.full token", (
+      tester,
+    ) async {
+      final themed = _light.copyWith(
+        radius: {
+          ..._light.radius,
+          'full': const StratumByWindowSize.all(StratumDimension.fixed(3)),
+        },
+      );
+      await tester.pumpWidget(_host(_circle(), theme: themed));
+      expect(_boxStyle(tester).borderRadius, BorderRadius.circular(3));
+    });
+
+    for (final MapEntry(key: size, value: token) in {
+      WidgetSize.tiny: 'xs',
+      WidgetSize.small: 'sm',
+      WidgetSize.medium: 'md',
+      WidgetSize.large: 'md',
+      WidgetSize.huge: 'md',
+      WidgetSize.extraHuge: 'md',
+    }.entries) {
+      testWidgets("a squared ${size.name} radius takes the theme's "
+          'radius.$token token', (tester) async {
+        final themed = _light.copyWith(
+          radius: {
+            ..._light.radius,
+            token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+          },
+        );
+        await tester.pumpWidget(_host(_squared(size: size), theme: themed));
+        expect(_boxStyle(tester).borderRadius, BorderRadius.circular(3));
+      });
+    }
+
+    final ringTokens = <StratumAvatarStyle, Map<WidgetSize, String>>{
+      StratumAvatarStyle.image: {
+        WidgetSize.tiny: 'sm',
+        WidgetSize.small: 'md',
+        WidgetSize.medium: 'md',
+        WidgetSize.large: 'lg',
+        WidgetSize.huge: 'lg',
+        WidgetSize.extraHuge: 'lg',
+      },
+      StratumAvatarStyle.subtle: {
+        WidgetSize.tiny: 'sm',
+        WidgetSize.small: 'md',
+        WidgetSize.medium: 'md',
+        WidgetSize.large: 'lg',
+        WidgetSize.huge: 'lg',
+        WidgetSize.extraHuge: 'lg',
+      },
+      StratumAvatarStyle.filled: {
+        WidgetSize.tiny: 'sm',
+        WidgetSize.small: 'md',
+        WidgetSize.medium: 'lg',
+        WidgetSize.large: 'lg',
+        WidgetSize.huge: 'lg',
+        WidgetSize.extraHuge: 'lg',
+      },
+    };
+    for (final MapEntry(key: style, value: tokens) in ringTokens.entries) {
+      for (final MapEntry(key: size, value: token) in tokens.entries) {
+        testWidgets("a squared ${style.name} ${size.name} ring's inner radius "
+            'takes the theme radius.$token token', (tester) async {
+          final themed = _light.copyWith(
+            radius: {
+              ..._light.radius,
+              token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+            },
+          );
+          await tester.pumpWidget(
+            _host(
+              _squared(
+                size: size,
+                style: style,
+                statusRingColor: StratumBadgeColor.green,
+                statusLabel: 'online',
+              ),
+              theme: themed,
+            ),
+          );
+          expect(painter(tester).innerRadius, 3);
+        });
       }
     }
   });

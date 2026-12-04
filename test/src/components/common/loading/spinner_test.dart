@@ -26,8 +26,10 @@ Widget _widget({
   FeedbackState? feedbackState,
   String? successMessage,
   String? errorMessage,
+  StratumSpinnerMetrics? metrics,
 }) => StratumSpinner(
   size: size,
+  metrics: metrics,
   customSize: customSize,
   value: value,
   feedbackState: feedbackState,
@@ -40,8 +42,8 @@ Widget _widget({
   themeMode: themeMode,
 );
 
-/// [spinner] under the package default theme set, which holds the spinner
-/// side ladder, on the page background of [mode].
+/// [spinner] under the package default theme set, on the page background of
+/// [mode].
 Widget _defaultThemeHost(
   Widget spinner, {
   ThemeMode mode = ThemeMode.light,
@@ -78,6 +80,16 @@ Widget _defaultThemeHost(
     ),
   );
 }
+
+/// The package default theme set with its `space.4xs` token set to [value].
+StratumThemeSet _space4xs(double value) => StratumThemeSet(
+  light: defaultThemeSet.light.copyWith(
+    space: {
+      ...defaultThemeSet.light.space,
+      '4xs': StratumByWindowSize.all(StratumDimension.fixed(value)),
+    },
+  ),
+);
 
 /// The start angle, sweep angle, color, stroke width, stroke cap, and bounds
 /// of every arc the spinner draws now, in paint order.
@@ -183,7 +195,7 @@ double _pieFraction(WidgetTester tester) {
 }
 
 /// The widget size, spinner side, inset, stroke, pie outline, and pie
-/// segment of each step of the default theme's spinner ladders, in px.
+/// segment of each step of the spinner metrics, in px.
 const List<(WidgetSize, double, double, double, double, double)> _steps = [
   (WidgetSize.extraTiny, 8.0, 0.0, 1.0, 1.0, 6.0),
   (WidgetSize.tiny, 16.0, 2.0, 2.0, 1.0, 8.0),
@@ -192,6 +204,23 @@ const List<(WidgetSize, double, double, double, double, double)> _steps = [
   (WidgetSize.large, 48.0, 4.0, 4.0, 2.0, 32.0),
   (WidgetSize.extraHuge, 96.0, 4.0, 5.0, 3.0, 76.0),
 ];
+
+/// The radius of every circle the pie paints now.
+List<double> _pieCircleRadii(WidgetTester tester) {
+  final radii = <double>[];
+  try {
+    expect(
+      _pie,
+      paints..something((method, arguments) {
+        if (method == #drawCircle) radii.add(arguments[1] as double);
+        return false;
+      }),
+    );
+  } on TestFailure {
+    // The matcher never accepts: it only collects.
+  }
+  return radii;
+}
 
 /// The radius and stroke width of every circle, and the bounds and sweep of
 /// every sector, the pie paints now.
@@ -326,7 +355,7 @@ void main() {
       (WidgetSize.extraHuge, 4.0),
     ]) {
       testWidgets('centers the label below the arc at the ${size.name} step '
-          'with the theme gap of $gap px', (tester) async {
+          'with the step gap of $gap px', (tester) async {
         await tester.pumpWidget(
           _defaultThemeHost(_widget(size: size, label: _label)),
         );
@@ -337,25 +366,104 @@ void main() {
       });
     }
 
-    testWidgets('takes the label gap from the theme, so a theme that sets '
-        'spinner.label-gap.large to 10 draws a 10 px gap', (tester) async {
-      final light = defaultThemeSet.light.copyWith(
-        ladders: {
-          ...defaultThemeSet.light.ladders,
-          'spinner.label-gap': {
-            ...defaultThemeSet.light.ladders['spinner.label-gap']!,
-            WidgetSize.large: 10,
-          },
-        },
+    testWidgets('metrics with a 10 px label gap draws a 10 px gap at the '
+        'large step, while a spinner with no metrics keeps its step gap', (
+      tester,
+    ) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(labelGap: 10);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(size: WidgetSize.large, label: _label, metrics: metrics),
+        ),
+      );
+      expect(
+        tester.getRect(find.text(_label)).top - tester.getRect(_arc).bottom,
+        10,
+      );
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.large, label: _label)),
+      );
+      expect(
+        tester.getRect(find.text(_label)).top - tester.getRect(_arc).bottom,
+        2,
+      );
+    });
+
+    testWidgets('metrics with another side and a custom size draws the '
+        'custom size box', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(side: 70);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            size: WidgetSize.large,
+            customSize: 44,
+            label: _label,
+            metrics: metrics,
+          ),
+        ),
+      );
+      expect(tester.getSize(_arc), const Size(44, 44));
+    });
+
+    testWidgets('metrics with another side draws that side with no custom '
+        'size', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(side: 70);
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.large, metrics: metrics)),
+      );
+      expect(tester.getSize(_arc), const Size(70, 70));
+    });
+
+    testWidgets('a success spinner with a custom size and metrics shows the '
+        'bare glyph of the step the custom size picks, and the disc of a '
+        'step from medium up', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.extraHuge);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            size: WidgetSize.large,
+            customSize: 20,
+            feedbackState: FeedbackState.positive,
+            metrics: metrics,
+          ),
+        ),
+      );
+      expect(find.byType(Icon), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _subject,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is ContainerLayout &&
+                widget.style?.backgroundColor != null,
+          ),
+        ),
+        findsNothing,
       );
       await tester.pumpWidget(
         _defaultThemeHost(
-          _widget(size: WidgetSize.large, label: _label),
-          themes: StratumThemeSet(light: light),
+          _widget(
+            size: WidgetSize.tiny,
+            customSize: 44,
+            feedbackState: FeedbackState.positive,
+            metrics: StratumSpinnerMetrics.of(WidgetSize.tiny),
+          ),
         ),
       );
-      final arc = tester.getRect(_arc);
-      expect(tester.getRect(find.text(_label)).top - arc.bottom, 10);
+      expect(_discColor(tester), isNotNull);
+    });
+
+    testWidgets('a spinner with no value and metrics with a 5 px stroke draws '
+        'its arc with a 5 px stroke', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(stroke: 5);
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.large, metrics: metrics)),
+      );
+      expect(_look(tester)[3], 5);
     });
 
     testWidgets('draws the label in the 12 px body style at the extra-tiny '
@@ -595,7 +703,7 @@ void main() {
   });
 
   group('StratumSpinner customSize', () {
-    // The ladder step a custom box between two sides picks: the largest side
+    // The size step a custom box between two sides picks: the largest side
     // that fits it, with that step's stroke, outline, segment, and gap.
     for (final (custom, step, stroke, outline, segment, gap) in [
       (44.0, WidgetSize.medium, 3.0, 2.0, 24.0, 0.0),
@@ -674,6 +782,117 @@ void main() {
       expect(tester.widget<Icon>(find.byType(Icon)).size, 20);
     });
 
+    testWidgets("the large ring and disc take their inset from the theme's "
+        'space.4xs token', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            type: StratumSpinnerType.progress,
+            value: 0.4,
+            size: WidgetSize.large,
+          ),
+          themes: _space4xs(6),
+        ),
+      );
+      expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 6);
+
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            type: StratumSpinnerType.pieFill,
+            value: 0.5,
+            size: WidgetSize.large,
+          ),
+          themes: _space4xs(6),
+        ),
+      );
+      expect(_pieCircleRadii(tester), [(48 - 2 * 6 - 2) / 2]);
+
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            size: WidgetSize.large,
+            showLabel: false,
+            feedbackState: FeedbackState.positive,
+          ),
+          themes: _space4xs(6),
+        ),
+      );
+      final disc = find.descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundColor != null,
+        ),
+      );
+      expect(tester.getSize(disc), const Size.square(48 - 2 * 6));
+    });
+
+    for (final type in [
+      StratumSpinnerType.progress,
+      StratumSpinnerType.pieFill,
+    ]) {
+      testWidgets('a 16 px ${type.name} with a metrics inset of 12 draws '
+          'without an error', (tester) async {
+        final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+            .copyWith(inset: 12);
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              type: type,
+              value: 0.5,
+              size: WidgetSize.large,
+              customSize: 16,
+              showLabel: false,
+              metrics: metrics,
+            ),
+          ),
+        );
+        await tester.pump(_frame);
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject), const Size.square(16));
+      });
+    }
+
+    testWidgets('a 16 px pie with a metrics inset of 12 keeps its '
+        'outline ring radius at or above 0', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 12);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            type: StratumSpinnerType.pieFill,
+            value: 0.5,
+            size: WidgetSize.large,
+            customSize: 16,
+            showLabel: false,
+            metrics: metrics,
+          ),
+        ),
+      );
+      expect(_pieCircleRadii(tester), [greaterThanOrEqualTo(0)]);
+    });
+
+    testWidgets('a 40 px outcome disc with a metrics inset of 30 draws without '
+        'an error', (tester) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 30);
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          _widget(
+            size: WidgetSize.large,
+            customSize: 40,
+            showLabel: false,
+            feedbackState: FeedbackState.negative,
+            metrics: metrics,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject), const Size.square(40));
+    });
+
     testWidgets('text scale: twice the text size wraps the label and keeps the '
         'custom box', (tester) async {
       const long = 'Uploading your photos to the shared album';
@@ -724,7 +943,7 @@ void main() {
     });
 
     testWidgets('text scale: twice the text size wraps the label and keeps '
-        'the ladder step', (tester) async {
+        'the size step', (tester) async {
       const long = 'Uploading your photos to the shared album';
       Widget host(double scale) => MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(scale)),
@@ -1309,7 +1528,7 @@ void main() {
 
     for (final (size, side, inset, stroke, outline, segment) in _steps) {
       testWidgets('ring geometry: a ${size.name} ring takes its side, inset, '
-          'and stroke from the theme', (tester) async {
+          'and stroke from its step', (tester) async {
         await tester.pumpWidget(
           _defaultThemeHost(
             _widget(type: StratumSpinnerType.progress, value: 0.4, size: size),
@@ -1324,7 +1543,7 @@ void main() {
       });
 
       testWidgets('pie geometry: a ${size.name} pie takes its outline and '
-          'segment from the theme', (tester) async {
+          'segment from its step', (tester) async {
         await tester.pumpWidget(
           _defaultThemeHost(
             _widget(type: StratumSpinnerType.pieFill, value: 0.5, size: size),
@@ -1623,7 +1842,7 @@ void main() {
     });
 
     testWidgets('draws the glyph alone, in the outcome icon color, at its '
-        'ladder step and weight, from the small step down', (tester) async {
+        'size step and weight, from the small step down', (tester) async {
       for (final (size, check, warning, px) in [
         (
           WidgetSize.small,
@@ -1649,9 +1868,7 @@ void main() {
       }
     });
 
-    testWidgets('sizes the glyph on the disc by the ladder step', (
-      tester,
-    ) async {
+    testWidgets('sizes the glyph on the disc by the size step', (tester) async {
       for (final (size, px) in [
         (WidgetSize.medium, 20),
         (WidgetSize.large, 24),

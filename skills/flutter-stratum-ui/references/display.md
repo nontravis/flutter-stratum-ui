@@ -161,6 +161,12 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   `StratumIconButtonCustomStyle`, lays its fields over the close button's shaded look. The shaded look's translucent
   fill can leave its glyph under 3:1 over some pictures; give `closeButton` an opaque `background` and a matching
   `foreground` to pass.
+- **`metrics`** — a `StratumMediaMetrics` (`iconSize`, `gap`, `closeInset`) this picture draws in place of the one step
+  it has; null draws that step, copy it with `StratumMediaMetrics.of(WidgetSize.medium).copyWith(...)`. A
+  `customStyle`'s own `iconSize`, `gap`, or `closeInset` wins field by field. On a touch platform the close
+  button still sits at least 12 px in, so its tap target stays inside the box.
+- **`spinnerMetrics`** — a `StratumSpinnerMetrics` the loading spinner draws in place of its medium step; null draws
+  the step.
 - **`label`** — the text under the placeholder icon. With no picture it shows the icon above `label`, or the icon alone
   when `label` is null. When the picture fails, the icon shows above `label`, else above the built-in "Image
   unavailable" (English or Thai). `label` wins over the built-in string, and an empty `label` stops a debug build: pass
@@ -231,6 +237,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   own focus, so a `FocusTraversalOrder` above it does not reorder those two.
 - **`removeLabel`** — the close button's name; null reads the built-in "Remove video" (English or Thai), and an empty
   text stops a debug build.
+- **`metrics`** and **`spinnerMetrics`** — as on `StratumImage`: a `StratumMediaMetrics` for the placeholder icon size,
+  its gap, and the close inset, and a `StratumSpinnerMetrics` for the loading spinner; null draws each step.
 
 ## Shortcut key
 
@@ -276,7 +284,7 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`style`** — `StratumShortcutStyle.button` (default) stands raised on a 2 px depth with a drop shadow;
   `subtle` is flat and never sinks.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default): a 16, 20, or 24 px cap under the default
-  theme, from the theme's `component.shortcut` ladders. A one-character cap stays at least as wide as it is tall, also
+  theme. A one-character cap stays at least as wide as it is tall, also
   when text scales; more characters hug their text.
 - **`customWidth`** — the cap width in logical px, finite and above 0, with the text centered. A key of several
   characters wraps its text in it and the cap grows taller; one glyph cannot wrap, so it keeps the cap at least as wide
@@ -296,6 +304,10 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for `StratumShortcut`;
   a raised cap adds its depth to any margin you set and owns its pressed shadow, so it still sinks. It sets no glyph
   color: the glyph takes the theme's text tokens.
+- **`metrics`** — a `StratumShortcutMetrics` (`side`, `glyph`, `depth`, `inset`) this cap draws in place of its step's;
+  null draws the step, and `StratumShortcutMetrics.of(WidgetSize.medium).copyWith(glyph: 20)` retunes one value. A custom
+  width or height sets the box and `metrics` the rest; a `customStyle` wins over both. The corner radius is not in it:
+  it follows the theme's `radius.xs` (small, medium) and `radius.sm` (large).
 
 **Variants:** `style` button and subtle; `size` small, medium, and large; pressed while its key is held, while
 pressed by pointer or key with `onPressed`, or by `state`.
@@ -334,7 +346,7 @@ row, add `style: StratumShortcutStyle.subtle`.
   the next line in key order, with the same gap; a cap never shrinks or clips.
 - **`style`** — `StratumShortcutStyle.button` (default) or `subtle`, for every cap; use `subtle` in dense menu rows.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default), for every cap; the caps sit 2, 3, or 4 px
-  apart under the default theme, from the theme's `component.shortcut-group.gap` ladder.
+  apart.
 - **`customWidth`** — the row width in logical px, finite and above 0. The caps keep their own width and sit centered in
   each line; a row narrower than its caps wraps them onto the next line in key order, as a narrow parent does. A
   `customStyle` width wins over it.
@@ -349,6 +361,10 @@ row, add `style: StratumShortcutStyle.subtle`.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the row box (for example a fill or padding behind the caps), after the
   app-wide default for `StratumShortcutGroup`; the caps keep the theme look.
+- **`metrics`** — a `StratumShortcutGroupMetrics` (`gap`) this group draws in place of its step's; null draws the step,
+  and `StratumShortcutGroupMetrics.of(WidgetSize.medium).copyWith(gap: 12)` retunes the gap.
+- **`shortcutMetrics`** — a `StratumShortcutMetrics` (see Shortcut) every cap of the group draws in place of its step's;
+  null draws the step.
 
 **Variants:** `style` button and subtle; `size` small, medium, and large; `onColor` off and on.
 
@@ -402,9 +418,14 @@ own `Shortcuts` and `Actions` do that.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the cap's theme look, after the app-wide default for
   `StratumLargeShortcut`; the cap adds its depth to any margin you set and owns its pressed shadow, so it still sinks.
+- **`metrics`** — a `StratumLargeShortcutMetrics` (`depth`, `height`, `characterSize`, `shiftMinWidth`,
+  `controlMinWidth`, `optionMinWidth`, `commandMinWidth`) this cap draws in place of the one step; null draws the step,
+  and `StratumLargeShortcutMetrics.of(WidgetSize.medium).copyWith(characterSize: 32)` retunes one value. A custom width
+  or height sets the box and `metrics` the rest; a `customStyle` wins over both. The corner radius follows the theme's
+  `radius.md`.
 
 The widget takes no `size`: the cap height, depth, character size, and the modifier cap's minimum width come from the
-theme's `component.large-shortcut` ladders at the default size. Under the default theme the cap stands 52 px tall: a
+one large step of `StratumLargeShortcutMetrics`. Under the default theme the cap stands 52 px tall: a
 48 px face and 4 px of depth. A larger text scale widens the cap past its minimum width instead of clipping its word.
 
 **Variants:** `darkKeys` off and on; pressed while its key is held, while pressed by pointer or key with `onPressed`, or
@@ -457,9 +478,11 @@ surface, add `darkKeys: true, showBackground: false`.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the plate (or over the bare row without `showBackground`), after the
   app-wide default for `StratumLargeShortcutGroup`; the caps keep the theme look.
+- **`largeShortcutMetrics`** — a `StratumLargeShortcutMetrics` (see LargeShortcut) every cap of the group draws in place
+  of the one step; null draws the step.
 
 The widget takes no `size`: the cap height, depth, character size, and the modifier caps' minimum widths come from the
-theme's `component.large-shortcut` ladders at the default size. A larger text scale widens a cap past its minimum width
+one large step of `StratumLargeShortcutMetrics`. A larger text scale widens a cap past its minimum width
 instead of clipping its word.
 Caps that do not fit the width wrap onto the next line in key order, with the same gap, inside the one plate; a cap
 never shrinks below its drawn size or clips. Under the default theme the group stands 64 px tall with its plate.
@@ -512,6 +535,13 @@ add `onRemove: () => setState(() => removed = true)`.
 - **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
   text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
   area. A `customStyle` box height wins over it.
+- **`metrics`** — a `StratumBadgeMetrics` (`height`, `labelPadding`, `ghostIconSpace`, `icon`) this badge draws in
+  place of its step's; null draws the step, and `StratumBadgeMetrics.of(WidgetSize.large).copyWith(icon: 24)` retunes
+  one value. A custom width or height sets the box and `metrics` the rest; a `customStyle` wins over both. What the
+  Figma set binds to a theme token is not in it: the corner radius follows the theme's `radius.xs` (small, medium) and
+  `radius.sm` (large, huge), the padding and gap its `space` tokens, and the label size its body type scale.
+- **`closeButtonMetrics`** — a `StratumBadgeCloseButtonMetrics` (`glyph`, `box`) for the close button; null draws the
+  step. The tap area is a 24 px square, or the drawn `box` when larger, at every chip height.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the app-wide
   default for `StratumBadge`. Set `labelColor` or `iconColor` where the theme's text measures under 4.5:1.
 
@@ -557,6 +587,10 @@ item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `Stra
   largest step that fits it (the smallest step below it), and the box still widens under enlarged text. A
   `customStyle` box height wins over it.
 - **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.
+- **`metrics`** — a `StratumCounterMetrics` (`height`) this counter draws in place of its step's; null draws the step,
+  and `StratumCounterMetrics.of(WidgetSize.large).copyWith(height: 32)` retunes it. A custom width or height sets the
+  box and `metrics` the rest; a `customStyle` wins over both. The padding follows the theme's `space` tokens and the
+  label size its body type scale, so they are not in it.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
   app-wide default for `StratumCounter`.
 
@@ -601,6 +635,13 @@ or a filter bar; not a status or category on a record (use `StratumBadge`), nor 
 - **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
   text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
   area. A `customStyle` box height wins over it.
+- **`metrics`** — a `StratumTagMetrics` (`height`, `innerGap`, `labelPaddingStart`, `labelPaddingEnd`,
+  `iconPaddingStart`, `icon`, `avatar`, `closeBox`, `closePaddingStart`, `closePaddingEnd`) this tag draws in place of
+  its step's; null draws the step. A custom width or height sets the box and `metrics` the rest; a `customStyle` wins
+  over both. The padding and the avatar gap follow the theme's `space` tokens and the label size its body type scale.
+- **`closeButtonMetrics`** — a `StratumBadgeCloseButtonMetrics` for the close glyph; null draws the step. Its `box` has no
+  effect on a tag, which draws the `closeBox` of `metrics`. The tap area is a 24 px square, or the drawn box when larger,
+  centered on the glyph, which sits off the box center where the tag's close paddings differ, at every chip height.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`, `iconColor`) laid over the theme look, after the
   app-wide default for `StratumTag`. The close glyph rests at 0.6 opacity, under 3:1; set `iconColor` to a color that
   passes at that opacity.
@@ -632,8 +673,11 @@ an avatar. `semanticsLabel` names the status; beside text that already says it, 
 - **`color`** — a `ColorEnum` hue (default `brand`); the dot takes the theme's icon color of it.
 - **`semanticsLabel`** — required; what a screen reader reads, such as "Online". Empty asserts in debug builds.
   `StratumStatusDot.decorative` takes no label and adds no node.
-- **`size`** — null takes the theme default; the default theme gives the dot one side at every size.
+- **`size`** — changes nothing: the dot draws its one Figma side at every size, and a null `size` draws that side too.
 - **`customSize`** — the side in logical px, finite and above 0; wins over `size`. The dot stays a circle of that side.
+- **`metrics`** — a `StratumStatusDotMetrics` (`side`) this dot draws in place of the step's; null draws the step, and
+  `StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 12)` retunes it. A `customSize` sets the box, and a
+  `customStyle` wins over both.
 - **`customStyle`** — a `WidgetStyle` laid over the dot's theme look, after the app-wide default for `StratumStatusDot`.
 
 **Variants:** `color` any `ColorEnum` hue.
@@ -672,6 +716,11 @@ settings panel, detail view, or empty screen; not where nearby text already name
   step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
 - **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The indicator grows past it
   with its text, and the label, padding, gap, and dot keep the largest step that fits it (the smallest step below it).
+- **`metrics`** — a `StratumStatusIndicatorMetrics` (`height`) this indicator draws in place of its step's; null draws
+  the step. A custom width or height sets the box and `metrics` the rest; a `customStyle` wins over both. The padding
+  and gap follow the theme's `space` tokens and the label size its body type scale, so they are not in it.
+- **`statusDotMetrics`** — a `StratumStatusDotMetrics` for the dot; the dot and the space the indicator holds for it
+  both take its `side`, so a larger dot never overlaps the label. Null draws the step.
 - **`customStyle`** — a `StratumChipStyle` (`box`, `labelColor`) laid over the theme look, after the app-wide default for
   `StratumStatusIndicator`; its `iconColor` does not apply, since the dot takes its hue from `color`.
 
@@ -735,6 +784,16 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 - **`state`** — `FullWidgetState.hovered` or `pressed` draws that overlay on a pressable avatar, as Figma's variants do.
 - **`customStyle`** — a `StratumChipStyle` laid over the theme look, after the app-wide default for the widget:
   `box` for the box, `labelColor` for the initials, `iconColor` for the person icon.
+- **`metrics`** — a `StratumAvatarMetrics` (from `StratumAvatarMetrics.of(size)` and `copyWith`) that sets this
+  avatar's own `side`, person `icon`, `statusDot`, `cutOut`, `ringGap`, `ringWidth`, and `circleDotInset` and
+  `circleBadgeInset` over its step's; null draws the step. `customSize` sets the box over it, and `customStyle` wins
+  over both. The corner radius, the squared ring's radius, and the initials' text style are not in it: they follow
+  the theme's `radius` and typography tokens.
+- **`counterMetrics`** — a `StratumCounterMetrics` for the red corner counter drawn from `large` up with a
+  `badgeCount`; null draws the counter's own small step. Below `large` the count is a dot and the param draws nothing.
+- **`imageMetrics`** — a `StratumMediaMetrics` passed to the avatar's picture. The picture always draws the avatar's
+  own initials or icon while it loads or fails, never a spinner or a close button, so it changes nothing visible today;
+  null draws the picture's own step.
 
 **Variants:** `style` image, subtle, and filled; `color` the 19 hues, black, and white; `size` the six sizes above.
 `StratumSquaredAvatar`'s corner radius follows `size`; `StratumCircleAvatar` is round. The ring, dot, and badge sit

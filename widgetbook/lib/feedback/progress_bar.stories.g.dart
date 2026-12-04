@@ -28,8 +28,8 @@ outcome.
 
 Also called: Progress Indicator, Linear Progress.
 
-Fills the Figma bar at the theme's progress bar thickness for its widget
-size, to [value] over the theme's motion on `Curves.easeInOutSine`,
+Fills the Figma bar at the [StratumProgressBarMetrics] thickness for its
+widget size, to [value] over the theme's motion on `Curves.easeInOutSine`,
 jumping while `context.reducesMotion` is true. The fill grows from the
 right in right-to-left text. Sends a screen reader one announcement when
 it shows, the [label] or else the built-in loading label, and none for a
@@ -77,7 +77,8 @@ band while motion is reduced.
 
 A [customWidth] sets the width of the label, the track, and the text rows in
 px, so the track runs that long. A [customHeight] sets the track thickness
-in px; the corner radius takes the largest thickness step that fits it.''',
+in px; the corner radius takes the largest thickness step that fits it.
+[metrics] replaces the thickness of the step for this bar.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -110,6 +111,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<double?>? value,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -132,6 +134,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
        this.labelArg = $initArg(
          'label',
@@ -176,6 +179,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
     double? value = 0.4,
     String? label = 'Uploading',
     bool showLabel = false,
@@ -206,6 +210,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.valueArg = $initArg(
          'value',
          value == null ? null : Arg.fixed(value),
@@ -257,6 +262,8 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   final Arg<ThemeMode?>? themeModeArg;
 
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+
   final Arg<double?>? valueArg;
 
   final Arg<String?>? labelArg;
@@ -285,6 +292,8 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
   double? get value => valueArg?.value;
 
   String? get label => labelArg?.value;
@@ -311,6 +320,7 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     customHeightArg,
     customWidthArg,
     themeModeArg,
+    metricsArg,
     valueArg,
     labelArg,
     showLabelArg,

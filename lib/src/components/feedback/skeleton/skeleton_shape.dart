@@ -35,19 +35,24 @@ const double _bandPeak = 2 / 3;
 
 /// The painting effect of every skeleton shape: a shimmer from
 /// `background.control.loading-1` through `background.control.loading-2`,
-/// swept at constant speed over the theme's
-/// `component.skeleton.shimmer-duration`, its dark band as wide as the
-/// theme's `component.skeleton.shimmer-band` share of the sweep, or the plain
-/// `loading-1` while `context.reducesMotion` is true or that duration is
-/// zero.
-PaintingEffect skeletonEffect(BuildContext context, {ThemeMode? themeMode}) {
+/// swept at constant speed over [shimmerDuration], else the theme's
+/// `component.skeleton.shimmer-duration`, its dark band as wide as
+/// [shimmerBand], else the theme's `component.skeleton.shimmer-band`, share of
+/// the sweep, or the plain `loading-1` while `context.reducesMotion` is true or
+/// that duration is zero.
+PaintingEffect skeletonEffect(
+  BuildContext context, {
+  ThemeMode? themeMode,
+  Duration? shimmerDuration,
+  double? shimmerBand,
+}) {
   final theme = StratumTheme.of(context, themeMode: themeMode);
   final control = theme.color.background.control;
-  final cycle = theme.component.skeleton.shimmerDuration;
+  final cycle = shimmerDuration ?? theme.component.skeleton.shimmerDuration;
   if (context.reducesMotion || cycle == Duration.zero) {
     return SolidColorEffect(color: control.skeletonLoading1);
   }
-  final band = theme.component.skeleton.shimmerBand;
+  final band = shimmerBand ?? theme.component.skeleton.shimmerBand;
   // The gradient runs level, so the band starts at the gradient's start and
   // sits fully off the shape at both ends of the sweep: the sweep runs from
   // one band back to one shape width on.
@@ -76,19 +81,46 @@ PaintingEffect skeletonEffect(BuildContext context, {ThemeMode? themeMode}) {
 /// Private to the skeleton shapes, imported by path, never through the
 /// barrel.
 class SkeletonZone extends StatelessWidget {
-  const new({super.key, this.themeMode, required this.child});
+  const new({
+    super.key,
+    this.themeMode,
+    this.shimmerDuration,
+    this.shimmerBand,
+    required this.child,
+  });
 
   /// The theme mode the shimmer colors read, or null for the app's.
   final ThemeMode? themeMode;
+
+  /// The sweep length of the zone's own shimmer, at least zero, or null for
+  /// the theme's.
+  final Duration? shimmerDuration;
+
+  /// The share of the sweep the dark band takes, from 0 to 1, or null for the
+  /// theme's.
+  final double? shimmerBand;
 
   /// The shapes the zone paints.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      shimmerDuration?.isNegative != true,
+      'A skeleton shimmer duration cannot be negative.',
+    );
+    assert(
+      (shimmerBand ?? 0) >= 0 && (shimmerBand ?? 0) <= 1,
+      'A skeleton shimmer band must lie from 0 to 1.',
+    );
     if (SkeletonModeScope.isActive(context)) return child;
     return Skeletonizer.zone(
-      effect: skeletonEffect(context, themeMode: themeMode),
+      effect: skeletonEffect(
+        context,
+        themeMode: themeMode,
+        shimmerDuration: shimmerDuration,
+        shimmerBand: shimmerBand,
+      ),
       child: SkeletonModeScope(child: child),
     );
   }
@@ -109,6 +141,8 @@ class SkeletonShape extends StatelessWidget {
     this.width,
     this.height,
     this.themeMode,
+    this.shimmerDuration,
+    this.shimmerBand,
   });
 
   /// The corner radius in logical px.
@@ -123,12 +157,20 @@ class SkeletonShape extends StatelessWidget {
   /// The theme mode the shimmer colors read, or null for the app's.
   final ThemeMode? themeMode;
 
+  /// The sweep length of the shape's own shimmer, or null for the theme's.
+  final Duration? shimmerDuration;
+
+  /// The share of the sweep the dark band takes, or null for the theme's.
+  final double? shimmerBand;
+
   @override
   Widget build(BuildContext context) {
     // The Align loosens a tight parent, which would otherwise override the
     // size, and shrinks to the shape when the parent is loose.
     return SkeletonZone(
       themeMode: themeMode,
+      shimmerDuration: shimmerDuration,
+      shimmerBand: shimmerBand,
       child: ExcludeSemantics(
         child: Align(
           widthFactor: 1,

@@ -115,6 +115,9 @@ AvatarKnobsArgs _knobs() => AvatarKnobsArgs(
   ),
   onPressed: presetKnob('onPressed', avatarOnPresseds),
   customStyle: presetKnob('customStyle', avatarStyles),
+  metrics: presetKnob('metrics', avatarMetricsPresets),
+  counterMetrics: presetKnob('counterMetrics', avatarCounterMetricsPresets),
+  imageMetrics: presetKnob('imageMetrics', avatarImageMetricsPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -127,6 +130,9 @@ AvatarKnobsArgs _fixedKnobs() => AvatarKnobsArgs.fixed(
   badgeLabel: avatarBadgeLabels.first,
   onPressed: avatarOnPresseds.first,
   customStyle: avatarStyles.first,
+  metrics: avatarMetricsPresets.first,
+  counterMetrics: avatarCounterMetricsPresets.first,
+  imageMetrics: avatarImageMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -275,6 +281,9 @@ final $Playground = _Story(
         state: args.state,
         disabled: args.disabled,
         customStyle: args.customStyle.build(context),
+        metrics: args.metrics.build(context),
+        counterMetrics: args.counterMetrics.build(context),
+        imageMetrics: args.imageMetrics.build(context),
       );
     }
     return StratumCircleAvatar(
@@ -294,6 +303,9 @@ final $Playground = _Story(
       disabled: args.disabled,
       onPressed: onPressed,
       customStyle: args.customStyle.build(context),
+      metrics: args.metrics.build(context),
+      counterMetrics: args.counterMetrics.build(context),
+      imageMetrics: args.imageMetrics.build(context),
     );
   },
 );

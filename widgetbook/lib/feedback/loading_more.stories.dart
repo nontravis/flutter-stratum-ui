@@ -15,6 +15,7 @@ import '../kit/story_set.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_more_knobs.dart';
+import 'loading_range_knob.dart';
 
 part 'loading_more.stories.g.dart';
 part 'loading_more.stories.usage.g.dart';
@@ -63,12 +64,14 @@ final componentMeta = ComponentMeta(
 LoadingMoreKnobsArgs _knobs() => LoadingMoreKnobsArgs(
   customHeight: presetKnob('customHeight', loadingMoreCustomHeightPresets),
   customWidth: presetKnob('customWidth', loadingMoreCustomWidthPresets),
+  spinnerMetrics: presetKnob('spinnerMetrics', spinnerMetricsPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 LoadingMoreKnobsArgs _fixedKnobs() => LoadingMoreKnobsArgs.fixed(
   customHeight: loadingMoreCustomHeightPresets.first,
   customWidth: loadingMoreCustomWidthPresets.first,
+  spinnerMetrics: spinnerMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -120,6 +123,7 @@ final $Playground = _Story(
       themeMode: args.themeMode,
       colored: args.colored,
       label: _textOrNull(args.label),
+      spinnerMetrics: args.spinnerMetrics.build(context),
     ),
     final size => StratumLoadingMore(
       size: size,
@@ -128,6 +132,7 @@ final $Playground = _Story(
       themeMode: args.themeMode,
       colored: args.colored,
       label: _textOrNull(args.label),
+      spinnerMetrics: args.spinnerMetrics.build(context),
     ),
   },
 );

@@ -7,11 +7,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Indeterminate Progress, Busy Bar.
 ///
-/// Draws the Figma bar at the theme's progress bar thickness for its widget
-/// size, its two segments moving at constant speed, one cycle taking the
-/// theme's `component.indeterminate-progress-bar.cycle`, and holds a still
-/// band across the middle of the track while `context.reducesMotion` is
-/// true or that cycle is zero, which moves on again when motion returns.
+/// Draws the Figma bar at the [StratumProgressBarMetrics] thickness for its
+/// widget size, its two segments moving at constant speed, one cycle taking
+/// [cycle], else the theme's `component.indeterminate-progress-bar.cycle`, and
+/// holds a still band across the middle of the track while
+/// `context.reducesMotion` is true or that cycle is zero, which moves on again
+/// when motion returns.
 /// Sends a screen reader one announcement when it shows, the [label] or else
 /// the built-in loading label. The label shows on screen only when
 /// [showLabel] is true.
@@ -51,6 +52,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// A [customWidth] sets the width of the label, the track, and the text rows in
 /// px, so the track runs that long. A [customHeight] sets the track thickness
 /// in px; the corner radius takes the largest thickness step that fits it.
+/// [metrics] replaces the thickness of the step for this bar.
 class StratumIndeterminateProgressBar extends StratumStatefulWidget {
   const new({
     super.key,
@@ -58,6 +60,8 @@ class StratumIndeterminateProgressBar extends StratumStatefulWidget {
     super.customWidth,
     super.customHeight,
     super.themeMode,
+    this.metrics,
+    this.cycle,
     this.label,
     this.showLabel = false,
     this.helperText,
@@ -92,6 +96,16 @@ class StratumIndeterminateProgressBar extends StratumStatefulWidget {
          'StratumIndeterminateProgressBar.successMessage must not be empty; '
          'pass null for the built-in done label.',
        );
+
+  /// The thickness this bar draws in place of its step's; null draws the
+  /// step. A custom height still wins, and picks the step the corner radius
+  /// follows.
+  final StratumProgressBarMetrics? metrics;
+
+  /// The length of one cycle of the segments; null takes the theme's
+  /// `component.indeterminate-progress-bar.cycle`. Zero holds the still band.
+  /// Must not be negative: a debug build asserts.
+  final Duration? cycle;
 
   /// The text above the bar when [showLabel] is true, and what a screen reader
   /// reads and hears when the bar shows; null stands for the built-in loading
@@ -141,9 +155,9 @@ class _StratumIndeterminateProgressBarState
   /// that never stops runs on `Curves.linear`.
   late final AnimationController _cycle = AnimationController(vsync: this);
 
-  /// The length of one cycle, from the theme.
+  /// The length of one cycle: the bar's own, else the theme's.
   Duration _length(StratumTheme theme) =>
-      theme.component.indeterminateProgressBar.cycle;
+      widget.cycle ?? theme.component.indeterminateProgressBar.cycle;
 
   @override
   void didChangeDependencies() {
@@ -164,7 +178,7 @@ class _StratumIndeterminateProgressBarState
   }
 
   /// Runs the segments while the work runs, motion is not reduced, and the
-  /// theme's cycle is longer than zero, else stops them.
+  /// cycle is longer than zero, else stops them.
   void _syncCycle() {
     final length = _length(
       StratumTheme.of(context, themeMode: widget.themeMode),
@@ -187,10 +201,14 @@ class _StratumIndeterminateProgressBarState
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      widget.cycle == null || widget.cycle! >= Duration.zero,
+      'StratumIndeterminateProgressBar.cycle must not be negative.',
+    );
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: theme.component.progressBar.thickness,
+      boxOf: (step) => StratumProgressBarMetrics.of(step).thickness,
       steps: barThicknessSteps,
     );
     return BarFrame(
@@ -199,6 +217,7 @@ class _StratumIndeterminateProgressBarState
         context: context,
         theme: theme,
         size: fit.step,
+        metrics: widget.metrics,
         thickness: fit.height,
         color: barFillColor(
           theme,

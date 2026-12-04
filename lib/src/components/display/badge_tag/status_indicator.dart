@@ -41,6 +41,8 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     super.customWidth,
     super.customHeight,
     this.maxLines,
+    this.metrics,
+    this.statusDotMetrics,
     this.customStyle,
   }) : assert(label != '', 'StratumStatusIndicator.label must not be empty.');
 
@@ -61,7 +63,16 @@ class StratumStatusIndicator extends StratumStatelessWidget {
   /// Its `iconColor` does not apply: the dot takes its hue from [color].
   final StratumChipStyle? customStyle;
 
-  /// The steps the indicator ladder draws, ascending.
+  /// The lengths this indicator draws in place of its step's; null draws the
+  /// step. A custom width or height sets the box and `metrics` the rest, and
+  /// [customStyle] wins over both.
+  final StratumStatusIndicatorMetrics? metrics;
+
+  /// The side of this indicator's dot and of its dot slot in place of the
+  /// step's; null draws the step.
+  final StratumStatusDotMetrics? statusDotMetrics;
+
+  /// The steps Figma draws for the indicator, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -71,14 +82,15 @@ class StratumStatusIndicator extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.statusIndicator;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder.height,
+      boxOf: (step) => StratumStatusIndicatorMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle?.box,
     );
     final size = fit.step;
+    final step = metrics ?? StratumStatusIndicatorMetrics.of(size);
+    final dotMetrics = statusDotMetrics ?? StratumStatusDotMetrics.of(size);
     final custom = chipStyleOf(
       context,
       this,
@@ -87,25 +99,29 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     );
     final colors = theme.color;
     final outline = variant == StratumStatusIndicatorVariant.outline;
-    final dot = StratumStatusDot.decorative(color: color, size: size);
+    final dot = StratumStatusDot.decorative(
+      color: color,
+      size: size,
+      metrics: dotMetrics,
+    );
     final atStart = dotPosition == StratumDotPosition.start;
     return ChipRow(
       size: size,
       label: label,
-      labelStyle: _labelStyleOf(ladder.labelSize(size), size),
+      labelStyle: _labelStyleOf(size),
       labelColor: colors.text.defaults.primary,
       leading: atStart ? dot : null,
       trailing: atStart ? null : dot,
       maxLines: maxLines,
-      gap: ladder.gap(size),
-      slotsWidth: theme.component.statusDot.side(size),
+      gap: _gapOf(theme, size),
+      slotsWidth: dotMetrics.side,
       customWidth: fit.width,
       customHeight: fit.height,
       box: WidgetStyle(
-        height: ladder.height(size),
+        height: step.height,
         padding: SpaceDirectional.insetSymmetric(
-          horizontal: ladder.paddingX(size),
-          vertical: ladder.paddingY(size),
+          horizontal: _paddingXOf(theme, size),
+          vertical: _paddingYOf(theme, size),
         ),
         backgroundColor: outline ? colors.background.control.input : null,
         border: outline
@@ -120,9 +136,52 @@ class StratumStatusIndicator extends StratumStatelessWidget {
     );
   }
 
-  /// The text style Figma binds: regular, and medium on the small size.
-  StratumTextStyle _labelStyleOf(double fontSize, WidgetSize size) {
-    final style = StratumTextStyle.body.size(fontSize);
-    return size == WidgetSize.small ? style.medium : style.regular;
-  }
+  /// The side padding of [size]: the theme's `space.4xs` at the small step,
+  /// `space.2xs` at medium, and `space.sm` at large.
+  double _paddingXOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => theme.space.xs4,
+    WidgetSize.medium => theme.space.xs2,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.sm,
+  };
+
+  /// The top and bottom padding of [size]: the theme's `space.4xs` at the
+  /// large step, none at the others.
+  double _paddingYOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small ||
+    WidgetSize.medium => 0,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.xs4,
+  };
+
+  /// The space between the dot and the label of [size]: the theme's
+  /// `space.4xs` at the small step, `space.3xs` at medium, and `space.2xs` at
+  /// large.
+  double _gapOf(StratumTheme theme, WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => theme.space.xs4,
+    WidgetSize.medium => theme.space.xs3,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => theme.space.xs2,
+  };
+
+  /// The text style Figma binds: the 12 px body, medium, at the small step;
+  /// the 14 px body, regular, at the others.
+  StratumTextStyle _labelStyleOf(WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => StratumTextStyle.body.s12.medium,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => StratumTextStyle.body.s14.regular,
+  };
 }

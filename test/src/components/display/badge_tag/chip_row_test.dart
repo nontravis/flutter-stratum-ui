@@ -453,9 +453,8 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip of 32 px or less keeps a 24 px target
+      // The declared exception: the close button keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
-      expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [
         iOSTapTargetGuideline,
         androidTapTargetGuideline,
@@ -476,30 +475,26 @@ void main() {
       handle.dispose();
     });
 
-    for (final (platform, minimum) in [
-      (TargetPlatform.iOS, 44.0),
-      (TargetPlatform.android, 48.0),
-      (TargetPlatform.macOS, 24.0),
+    for (final platform in const [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
     ]) {
       testWidgets(
-        'target size: on ${platform.name} a chip of 32 px or less '
-        'keeps 24 px and one of 33 px takes the $minimum px platform target',
+        'target size: on ${platform.name} a chip of any height keeps a '
+        '24 px square, never the platform minimum',
         (tester) async {
           final handle = tester.ensureSemantics();
           debugDefaultTargetPlatformOverride = platform;
           try {
-            for (final (height, target) in [
-              (31.0, 24.0),
-              (32.0, 24.0),
-              (33.0, minimum),
-            ]) {
+            for (final height in const [31.0, 32.0, 33.0, 40.0, 60.0]) {
               await tester.pumpWidget(themedHost(_row(height: height)));
               expect(
                 tester
                     .getSemantics(find.bySemanticsLabel('Remove $_label'))
                     .rect
                     .size,
-                Size.square(target),
+                const Size.square(24),
                 reason: '$height px chip',
               );
             }
@@ -510,21 +505,19 @@ void main() {
         },
       );
 
-      testWidgets('target size: on ${platform.name} a chip grown past 32 px by '
-          'enlarged text takes the $minimum px platform target', (
-        tester,
-      ) async {
+      testWidgets('target size: on ${platform.name} a chip grown past 32 px '
+          'by enlarged text keeps a 24 px square', (tester) async {
         final handle = tester.ensureSemantics();
         debugDefaultTargetPlatformOverride = platform;
         try {
-          for (final (scale, target) in [(1.0, 24.0), (3.0, minimum)]) {
+          for (final scale in const [1.0, 3.0]) {
             await tester.pumpWidget(_scaled(_row(), scale: scale));
             expect(
               tester
                   .getSemantics(find.bySemanticsLabel('Remove $_label'))
                   .rect
                   .size,
-              Size.square(target),
+              const Size.square(24),
               reason: 'text at $scale times',
             );
           }
@@ -990,9 +983,7 @@ void main() {
             height: 40,
             customWidth: 120,
             onRemove: null,
-            customStyle: const StratumChipStyle(
-              box: WidgetStyle(height: 24),
-            ),
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 24)),
           ),
         ),
       );

@@ -42,6 +42,9 @@ void main() {
           'themeMode',
           'progress',
           'customStyle',
+          'metrics',
+          'spinnerMetrics',
+          'progressBarMetrics',
         ],
       );
     },

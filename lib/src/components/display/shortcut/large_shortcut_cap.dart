@@ -16,6 +16,7 @@ class LargeShortcutCap extends StratumStatefulWidget {
   const new({
     super.key,
     required this.keyboardKey,
+    required this.metrics,
     this.darkKeys = false,
     this.layoutWidth,
     this.layoutHeight,
@@ -34,6 +35,9 @@ class LargeShortcutCap extends StratumStatefulWidget {
 
   /// The key the cap shows and, with [pressesOnKey], follows.
   final StratumKey keyboardKey;
+
+  /// The lengths the cap draws.
+  final StratumLargeShortcutMetrics metrics;
 
   /// True: a black cap with white text.
   final bool darkKeys;
@@ -122,14 +126,13 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
     // The tokens of the theme resolveTheme reads, with its space and radius
     // resolved for the window size.
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final size = widget.resolveDefaultSize(context);
-    final minWidth = _minWidth(theme, size);
+    final minWidth = _minWidth();
     final isModifier = minWidth != null;
     final label = widget.semanticLabel;
     final hasTapSurface = widget.onPressed != null;
     final face = isModifier
         ? _modifierFace(context, theme)
-        : _characterFace(context, theme, size);
+        : _characterFace(context);
     // The root stays a Semantics whether or not the cap has an action, so
     // dropping the action keeps the cap mounted and its box animates back up.
     return Semantics(
@@ -138,9 +141,8 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
       child: ContainerLayout(
         style: _style(
           theme,
-          size,
           minWidth,
-          _glyphFloor(context, theme, size, isModifier: isModifier),
+          _glyphFloor(context, theme, isModifier: isModifier),
           isModifier: isModifier,
         ),
         interaction: hasTapSurface
@@ -191,18 +193,14 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
 
   /// The character centered in the cap's minimum face while hugging it, as
   /// an alignment in the style would stretch the cap to its parent.
-  Widget _characterFace(
-    BuildContext context,
-    StratumTheme theme,
-    WidgetSize size,
-  ) {
+  Widget _characterFace(BuildContext context) {
     final wraps = widget.layoutWidth != null && !_isSingleGlyph;
     return Center(
       widthFactor: 1,
       heightFactor: 1,
       child: Text(
         widget.keyboardKey.glyph(),
-        style: _characterStyle(context, theme, size),
+        style: _characterStyle(context),
         textAlign: TextAlign.center,
         maxLines: wraps ? null : 1,
         softWrap: wraps,
@@ -236,13 +234,13 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
 
   /// The cap's drawn minimum width; null for a character cap, which hugs
   /// its character.
-  double? _minWidth(StratumTheme theme, WidgetSize size) {
-    final ladders = theme.component.largeShortcut;
+  double? _minWidth() {
+    final metrics = widget.metrics;
     return switch (_bareKey) {
-      LargeShortcutCap._shift => ladders.shiftMinWidth(size),
-      LargeShortcutCap._control => ladders.controlMinWidth(size),
-      LargeShortcutCap._option => ladders.optionMinWidth(size),
-      LargeShortcutCap._command => ladders.commandMinWidth(size),
+      LargeShortcutCap._shift => metrics.shiftMinWidth,
+      LargeShortcutCap._control => metrics.controlMinWidth,
+      LargeShortcutCap._option => metrics.optionMinWidth,
+      LargeShortcutCap._command => metrics.commandMinWidth,
       _ => null,
     };
   }
@@ -253,15 +251,9 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   TextStyle _modifierGlyphStyle(BuildContext context) =>
       _color(StratumTextStyle.body.s12.semiBold.mono).build(context);
 
-  TextStyle _characterStyle(
-    BuildContext context,
-    StratumTheme theme,
-    WidgetSize size,
-  ) {
-    final characterSize = theme.component.largeShortcut.characterSize(size);
-    return _color(StratumTextStyle.body.size(characterSize).regular.mono)
-        .build(context);
-  }
+  TextStyle _characterStyle(BuildContext context) => _color(
+    StratumTextStyle.body.size(widget.metrics.characterSize).regular.mono,
+  ).build(context);
 
   TextStyle _wordStyle(BuildContext context) =>
       _color(StratumTextStyle.body.s12.semiBold).build(context);
@@ -271,8 +263,7 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   /// the character key's text. Null without a layout width.
   double? _glyphFloor(
     BuildContext context,
-    StratumTheme theme,
-    WidgetSize size, {
+    StratumTheme theme, {
     required bool isModifier,
   }) {
     if (widget.layoutWidth == null) return null;
@@ -294,7 +285,7 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
     return shortcutWidestCharacter(
           context,
           widget.keyboardKey.glyph(),
-          _characterStyle(context, theme, size),
+          _characterStyle(context),
         ) +
         2 * theme.space.lg;
   }
@@ -305,7 +296,6 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   /// pressed. [glyphFloor] is the least width under a layout width.
   WidgetStyle _style(
     StratumTheme theme,
-    WidgetSize size,
     double? minWidth,
     double? glyphFloor, {
     required bool isModifier,
@@ -313,10 +303,10 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
     final darkKeys = widget.darkKeys;
     final colors = theme.color;
     final keycap = colors.keycap;
-    final depth = theme.component.largeShortcut.depth(size);
+    final depth = widget.metrics.depth;
     final layoutHeight = widget.layoutHeight;
     final faceHeight = layoutHeight == null
-        ? theme.component.largeShortcut.height(size)
+        ? widget.metrics.height
         : math.max(0.0, layoutHeight - depth);
     final level = theme.animation.veryFast;
     // A layout width replaces the drawn minimum width; the glyph, which

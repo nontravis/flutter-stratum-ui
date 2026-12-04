@@ -6,13 +6,15 @@ import '../kit/preset.dart';
 /// `argsType` of its stories.
 ///
 /// `fill` is no constructor param: true builds the `.fill()` arc, which takes
-/// the shorter side of the stage and ignores `size` and `customSize`.
+/// the shorter side of the stage and ignores `size` and `customSize`; it still
+/// takes `metrics`.
 class SpinnerIndeterminateKnobs {
   const SpinnerIndeterminateKnobs({
     this.size,
     this.themeMode,
     this.colored = false,
     required this.customSize,
+    required this.metrics,
     this.fill = false,
   });
 
@@ -20,5 +22,6 @@ class SpinnerIndeterminateKnobs {
   final ThemeMode? themeMode;
   final bool colored;
   final Preset<double> customSize;
+  final Preset<StratumSpinnerMetrics> metrics;
   final bool fill;
 }

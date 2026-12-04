@@ -17,6 +17,18 @@ Finder get _dot => find.byType(StratumStatusDot);
 StratumThemeData get _light => defaultThemeSet.light;
 StratumColorTokens get _tokens => _light.color;
 
+/// The light theme with the space tokens in [tokens] set to one value each.
+StratumThemeData _spaced(Map<String, double> tokens) => _light.copyWith(
+  space: {
+    ..._light.space,
+    for (final MapEntry(:key, :value) in tokens.entries)
+      key: StratumByWindowSize.all(StratumDimension.fixed(value)),
+  },
+);
+
+double _heightOf(WidgetSize size) =>
+    StratumStatusIndicatorMetrics.of(size).height;
+
 Widget _indicator({
   String label = _label,
   StratumStatusIndicatorVariant? variant,
@@ -27,6 +39,8 @@ Widget _indicator({
   double? customHeight,
   int? maxLines,
   StratumChipStyle? customStyle,
+  StratumStatusIndicatorMetrics? metrics,
+  StratumStatusDotMetrics? statusDotMetrics,
 }) => StratumStatusIndicator(
   label: label,
   variant: variant ?? StratumStatusIndicatorVariant.outline,
@@ -37,6 +51,8 @@ Widget _indicator({
   customHeight: customHeight,
   maxLines: maxLines,
   customStyle: customStyle,
+  metrics: metrics,
+  statusDotMetrics: statusDotMetrics,
 );
 
 /// [child] on the page background of [theme], else the light theme: text
@@ -295,9 +311,13 @@ void main() {
       expect(tester.widget<StratumStatusDot>(_dot).color, ColorEnum.green);
     });
 
-    testWidgets('each size reads its height and label size from the theme '
-        'ladder, with a medium weight on small only', (tester) async {
-      final ladder = _light.component.statusIndicator;
+    testWidgets('each size reads its height and named label size, with a '
+        'medium weight on small only', (tester) async {
+      final fontSizes = {
+        WidgetSize.small: FontSize.s12,
+        WidgetSize.medium: FontSize.s14,
+        WidgetSize.large: FontSize.s14,
+      };
       for (final size in const [
         WidgetSize.small,
         WidgetSize.medium,
@@ -308,11 +328,12 @@ void main() {
         );
         expect(
           tester.getSize(_subject).height,
-          ladder.height(size),
+          _heightOf(size),
           reason: size.name,
         );
         final style = tester.widget<ChipRow>(_row).labelStyle;
-        expect(style.customSize, ladder.labelSize(size), reason: size.name);
+        expect(style.fontSize, fontSizes[size], reason: size.name);
+        expect(style.customSize, isNull, reason: size.name);
         expect(
           style.fontWeight,
           size == WidgetSize.small ? FontWeight.w500 : FontWeight.w400,
@@ -324,9 +345,8 @@ void main() {
     for (final fraction in const [0.25, 0.75]) {
       testWidgets('customHeight between two steps ($fraction) sets the height '
           'and keeps the lower step label style and dot side', (tester) async {
-        final ladder = _light.component.statusIndicator;
-        final lower = ladder.height(WidgetSize.medium);
-        final upper = ladder.height(WidgetSize.large);
+        final lower = _heightOf(WidgetSize.medium);
+        final upper = _heightOf(WidgetSize.large);
         final height = lower + (upper - lower) * fraction;
         await tester.pumpWidget(
           themedHost(_indicator(customHeight: height), theme: _light),
@@ -334,28 +354,24 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(tester.getSize(_subject).height, height);
         final style = tester.widget<ChipRow>(_row).labelStyle;
-        expect(style.customSize, ladder.labelSize(WidgetSize.medium));
+        expect(style.fontSize, FontSize.s14);
         final row = tester.widget<ChipRow>(_row);
-        expect(row.gap, ladder.gap(WidgetSize.medium));
+        expect(row.gap, 6);
         expect(
           row.box.padding,
-          SpaceDirectional.insetSymmetric(
-            horizontal: ladder.paddingX(WidgetSize.medium),
-            vertical: ladder.paddingY(WidgetSize.medium),
-          ),
+          SpaceDirectional.insetSymmetric(horizontal: 8, vertical: 0),
         );
         expect(
           tester.getSize(_dot),
-          Size.square(_light.component.statusDot.side(WidgetSize.medium)),
+          Size.square(StratumStatusDotMetrics.of(WidgetSize.medium).side),
         );
       });
     }
 
     testWidgets('text scale: at twice the text size a custom height grows '
         'past itself with no overflow', (tester) async {
-      final ladder = _light.component.statusIndicator;
-      final lower = ladder.height(WidgetSize.medium);
-      final height = lower + (ladder.height(WidgetSize.large) - lower) / 2;
+      final lower = _heightOf(WidgetSize.medium);
+      final height = lower + (_heightOf(WidgetSize.large) - lower) / 2;
       await tester.pumpWidget(
         _scaled(
           SizedBox(
@@ -371,12 +387,11 @@ void main() {
     testWidgets('custom style: a box height wins over customHeight', (
       tester,
     ) async {
-      final ladder = _light.component.statusIndicator;
-      final custom = ladder.height(WidgetSize.large) + 10;
+      final custom = _heightOf(WidgetSize.large) + 10;
       await tester.pumpWidget(
         themedHost(
           _indicator(
-            customHeight: ladder.height(WidgetSize.large),
+            customHeight: _heightOf(WidgetSize.large),
             customStyle: StratumChipStyle(box: WidgetStyle(height: custom)),
           ),
           theme: _light,
@@ -385,9 +400,24 @@ void main() {
       expect(tester.getSize(_subject).height, custom);
     });
 
-    testWidgets('each size reads its gap and padding from the theme '
-        'ladder', (tester) async {
-      final ladder = _light.component.statusIndicator;
+    testWidgets('each size draws the gap and padding its design binds', (
+      tester,
+    ) async {
+      final gaps = {
+        WidgetSize.small: 4.0,
+        WidgetSize.medium: 6.0,
+        WidgetSize.large: 8.0,
+      };
+      final paddingX = {
+        WidgetSize.small: 4.0,
+        WidgetSize.medium: 8.0,
+        WidgetSize.large: 12.0,
+      };
+      final paddingY = {
+        WidgetSize.small: 0.0,
+        WidgetSize.medium: 0.0,
+        WidgetSize.large: 4.0,
+      };
       for (final size in const [
         WidgetSize.small,
         WidgetSize.medium,
@@ -404,17 +434,17 @@ void main() {
         );
         final dot = tester.getRect(_dot);
         final text = tester.getRect(find.text(_label));
-        expect(text.left - dot.right, ladder.gap(size), reason: size.name);
+        expect(text.left - dot.right, gaps[size], reason: size.name);
         expect(
           dot.left - tester.getRect(_subject).left,
-          ladder.paddingX(size),
+          paddingX[size],
           reason: size.name,
         );
         expect(
           tester.widget<ChipRow>(_row).box.padding,
           SpaceDirectional.insetSymmetric(
-            horizontal: ladder.paddingX(size),
-            vertical: ladder.paddingY(size),
+            horizontal: paddingX[size]!,
+            vertical: paddingY[size]!,
           ),
           reason: size.name,
         );
@@ -485,9 +515,7 @@ void main() {
     testWidgets('custom width sets the chip width and centers its label', (
       tester,
     ) async {
-      final stepHeight = _light.component.statusIndicator.height(
-        WidgetSize.large,
-      );
+      final stepHeight = _heightOf(WidgetSize.large);
       await tester.pumpWidget(
         themedHost(_indicator(size: WidgetSize.large), theme: _light),
       );
@@ -568,5 +596,111 @@ void main() {
         expect(label.right, lessThanOrEqualTo(box.right));
       }
     });
+
+    testWidgets('the padding and gap take the space tokens their design '
+        'binds', (tester) async {
+      final cases = {
+        WidgetSize.small: _spaced({'4xs': 3}),
+        WidgetSize.medium: _spaced({'2xs': 3, '3xs': 5}),
+        WidgetSize.large: _spaced({'sm': 3, '4xs': 5, '2xs': 7}),
+      };
+      final gaps = {
+        WidgetSize.small: 3.0,
+        WidgetSize.medium: 5.0,
+        WidgetSize.large: 7.0,
+      };
+      final vertical = {
+        WidgetSize.small: 0.0,
+        WidgetSize.medium: 0.0,
+        WidgetSize.large: 5.0,
+      };
+      for (final MapEntry(key: size, value: theme) in cases.entries) {
+        await tester.pumpWidget(
+          themedHost(_indicator(size: size), theme: theme),
+        );
+        final row = tester.widget<ChipRow>(_row);
+        expect(row.gap, gaps[size], reason: size.name);
+        expect(
+          row.box.padding,
+          SpaceDirectional.insetSymmetric(
+            horizontal: 3,
+            vertical: vertical[size]!,
+          ),
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('metrics set the height of this indicator only', (
+      tester,
+    ) async {
+      final custom = StratumStatusIndicatorMetrics.of(WidgetSize.large)
+          .copyWith(height: 50);
+      await tester.pumpWidget(
+        _pageHost(
+          Column(
+            children: [
+              _indicator(size: WidgetSize.large, metrics: custom),
+              _indicator(size: WidgetSize.large),
+            ],
+          ),
+        ),
+      );
+      final heights = tester
+          .widgetList<ChipRow>(_row)
+          .map((row) => tester.getSize(find.byWidget(row)).height)
+          .toList();
+      expect(heights, [50, _heightOf(WidgetSize.large)]);
+    });
+
+    testWidgets('a custom height still wins over metrics', (tester) async {
+      final custom = StratumStatusIndicatorMetrics.of(WidgetSize.large)
+          .copyWith(height: 50);
+      await tester.pumpWidget(
+        _pageHost(
+          _indicator(size: WidgetSize.large, metrics: custom, customHeight: 40),
+        ),
+      );
+      expect(tester.getSize(_subject).height, 40);
+    });
+
+    testWidgets('a custom style wins over metrics', (tester) async {
+      final custom = StratumStatusIndicatorMetrics.of(WidgetSize.large)
+          .copyWith(height: 50);
+      await tester.pumpWidget(
+        _pageHost(
+          _indicator(
+            size: WidgetSize.large,
+            metrics: custom,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 60)),
+          ),
+        ),
+      );
+      expect(tester.getSize(_subject).height, 60);
+    });
+
+    for (final position in StratumDotPosition.values) {
+      testWidgets('statusDotMetrics set the dot and its slot of this '
+          'indicator only at the ${position.name} position', (tester) async {
+        final custom = StratumStatusDotMetrics.of(WidgetSize.medium)
+            .copyWith(side: 12);
+        await tester.pumpWidget(
+          _pageHost(
+            Column(
+              children: [
+                _indicator(dotPosition: position, statusDotMetrics: custom),
+                _indicator(dotPosition: position),
+              ],
+            ),
+          ),
+        );
+        final rows = tester.widgetList<ChipRow>(_row).toList();
+        expect(rows.first.slotsWidth, 12);
+        expect(rows.last.slotsWidth, 8);
+        final dots = find.byType(StratumStatusDot);
+        expect(tester.getSize(dots.first), const Size.square(12));
+        expect(tester.getSize(dots.last), const Size.square(8));
+      });
+    }
   });
 }

@@ -28,10 +28,8 @@ Also called: Presence Indicator. It names its status in [semanticsLabel];
 [StratumStatusDot.decorative] drops the name for a dot whose nearby words
 already say what it means, such as the dot inside the status indicator.
 
-[color] picks the hue and takes the theme's icon color of it. The theme
-gives the dot one side whatever [size] is, so [size] only matters to a
-theme whose dot ladder has more than one step. [customSize] sets the side
-itself.
+[color] picks the hue and takes the theme's icon color of it. Figma draws
+the dot at one side whatever [size] is. [customSize] sets the side itself.
 
 ## Use when
 
@@ -84,6 +82,7 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
     required Arg<Preset<double>> customSize,
     required Arg<RequiredPreset<String>> semanticsLabel,
     Arg<bool>? decorative,
+    required Arg<Preset<StratumStatusDotMetrics>> metrics,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.colorArg = $initArg(
          'color',
@@ -102,6 +101,7 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
          null,
        )!,
        this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   StatusDotKnobsArgs.fixed({
@@ -110,6 +110,7 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
     required Preset<double> customSize,
     required RequiredPreset<String> semanticsLabel,
     bool decorative = false,
+    required Preset<StratumStatusDotMetrics> metrics,
     required Preset<WidgetStyle> customStyle,
   }) : this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.sizeArg = $initArg(
@@ -132,6 +133,7 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
          Arg.fixed(decorative),
          null,
        )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -148,6 +150,8 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   final Arg<bool> decorativeArg;
 
+  final Arg<Preset<StratumStatusDotMetrics>> metricsArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   ColorEnum get color => colorArg.value;
@@ -160,6 +164,8 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
 
   bool get decorative => decorativeArg.value;
 
+  Preset<StratumStatusDotMetrics> get metrics => metricsArg.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -169,6 +175,7 @@ class StatusDotKnobsArgs extends StoryArgs<StratumStatusDot> {
     customSizeArg,
     semanticsLabelArg,
     decorativeArg,
+    metricsArg,
     customStyleArg,
   ];
 }

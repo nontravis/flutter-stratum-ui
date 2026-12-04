@@ -28,14 +28,14 @@ text, and an error or success outcome.
 
 Also called: Stepper Bar, Step Progress.
 
-Draws [segmentCount] equal segments at the theme's progress bar thickness
-for its widget size, [completedCount] of them filled from the start side
-in the fill color and the rest in the track color. A segment changes
-color over the theme's motion on `Curves.easeInOutSine`, at once while
-`context.reducesMotion` is true. Sends a screen reader one announcement
-when it shows, the [label] or else the built-in loading label, and none
-for a change of [completedCount]. The label shows on screen only when
-[showLabel] is true.
+Draws [segmentCount] equal segments at the [StratumProgressBarMetrics]
+thickness for its widget size, [completedCount] of them filled from the
+start side in the fill color and the rest in the track color. A segment
+changes color over the theme's motion on `Curves.easeInOutSine`, at once
+while `context.reducesMotion` is true. Sends a screen reader one
+announcement when it shows, the [label] or else the built-in loading
+label, and none for a change of [completedCount]. The label shows on screen
+only when [showLabel] is true.
 
 A [feedbackState] of positive or negative shows a check or warning glyph
 under the bar, with [successMessage] or [errorMessage] beside the glyph.
@@ -76,7 +76,8 @@ A [completedCount] of null or below 0 fills no segment; one above
 
 A [customWidth] sets the width of the label, the track, and the text rows in
 px, so the track runs that long. A [customHeight] sets the track thickness
-in px; the corner radius takes the largest thickness step that fits it.''',
+in px; the corner radius takes the largest thickness step that fits it.
+[metrics] replaces the thickness of the step for this bar.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -109,6 +110,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<int>? segmentCount,
     Arg<int?>? completedCount,
     Arg<String?>? label,
@@ -133,6 +135,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.segmentCountArg = $initArg(
          'segmentCount',
          segmentCount,
@@ -191,6 +194,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
     int segmentCount = 6,
     int? completedCount = 2,
     String? label = 'Setting up',
@@ -223,6 +227,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.segmentCountArg = $initArg(
          'segmentCount',
          Arg.fixed(segmentCount),
@@ -284,6 +289,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   final Arg<ThemeMode?>? themeModeArg;
 
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+
   final Arg<int> segmentCountArg;
 
   final Arg<int?>? completedCountArg;
@@ -316,6 +323,8 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
   int get segmentCount => segmentCountArg.value;
 
   int? get completedCount => completedCountArg?.value;
@@ -347,6 +356,7 @@ class SegmentedBarKnobsArgs extends StoryArgs<StratumSegmentedBar> {
     customHeightArg,
     customWidthArg,
     themeModeArg,
+    metricsArg,
     segmentCountArg,
     completedCountArg,
     labelArg,

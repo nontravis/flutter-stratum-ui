@@ -10,14 +10,15 @@ import 'loading_range_knob.dart';
 /// `animated` is no constructor param: false holds the stripes still, as the
 /// app's reduced-motion flag does, so a story can stop the loop.
 ///
-/// `cycle` is no constructor param: it sets the theme's
-/// `buffering-bar.cycle`, in milliseconds, for the story.
+/// `cycle` is in milliseconds; the story passes it to the bar as a `Duration`.
 class BufferingBarKnobs {
   const BufferingBarKnobs({
     this.size,
     required this.customHeight,
     required this.customWidth,
     this.themeMode,
+    required this.metrics,
+    this.cycle = defaultBufferingCycleMilliseconds,
     this.value = 0.4,
     this.label = 'Loading the video',
     this.showLabel = false,
@@ -29,13 +30,14 @@ class BufferingBarKnobs {
     this.colored = false,
     this.feedbackState,
     this.animated = true,
-    this.cycle = defaultBufferingCycleMilliseconds,
   });
 
   final WidgetSize? size;
   final Preset<double> customHeight;
   final Preset<double> customWidth;
   final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
+  final int cycle;
   final double? value;
   final String? label;
   final bool showLabel;
@@ -47,5 +49,4 @@ class BufferingBarKnobs {
   final bool colored;
   final FeedbackState? feedbackState;
   final bool animated;
-  final int cycle;
 }

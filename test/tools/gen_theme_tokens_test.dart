@@ -203,11 +203,9 @@ void main() {
     });
 
     test(
-      'the package default gives 63 classes: the 39 color and token classes, '
+      'the package default gives 47 classes: the 39 color and token classes, '
       'the opacity class, the border, shadow, and blur classes, and the '
-      'component class with its caret, spinner, icon button, media, skeleton, '
-      'text skeleton, bar, badge, counter, tag, status, shortcut, shortcut '
-      'group, large shortcut, and avatar tokens',
+      'component class with its skeleton and bar timing classes',
       () {
         final generated = generateThemeTokens(
           File(themePath).readAsStringSync(),
@@ -217,7 +215,7 @@ void main() {
           multiLine: true,
         ).allMatches(generated).map((match) => match[1]!).toList();
 
-        expect(names, hasLength(63));
+        expect(names, hasLength(47));
         expect(
           names.where((name) => name.startsWith('StratumColor')),
           hasLength(31),
@@ -231,25 +229,9 @@ void main() {
           'StratumRadiusTokens',
           'StratumLayoutTokens',
           'StratumComponentTokens',
-          'StratumCaretLadders',
-          'StratumSpinnerLadders',
-          'StratumIconButtonLadders',
-          'StratumMediaLadders',
           'StratumSkeletonScalars',
-          'StratumTextSkeletonLadders',
-          'StratumProgressBarLadders',
           'StratumIndeterminateProgressBarScalars',
           'StratumBufferingBarScalars',
-          'StratumBadgeLadders',
-          'StratumCounterLadders',
-          'StratumTagLadders',
-          'StratumStatusDotLadders',
-          'StratumStatusIndicatorLadders',
-          'StratumBadgeCloseButtonLadders',
-          'StratumShortcutLadders',
-          'StratumShortcutGroupLadders',
-          'StratumLargeShortcutLadders',
-          'StratumAvatarLadders',
           'StratumAssetTokens',
           'StratumOpacityTokens',
           'StratumBorderTokens',
@@ -571,8 +553,8 @@ void main() {
     expect(() => StratumBlurTokens.fromMap(const {}), namesKey('1'));
   });
 
-  test('the generator emits one ladder class per component '
-      'and one method per property', () {
+  test('the generator emits a getter per timing component '
+      'and no class for a ladder', () {
     const steps =
         '{ extra-tiny: 1, tiny: 2, small: 3, medium: 4, large: 5, '
         'huge: 6, extra-huge: 7 }';
@@ -583,7 +565,10 @@ void main() {
             '  default-size: medium\n'
             '  badge:\n'
             '    side: $steps\n'
-            '    gap: $steps',
+            '    gap: $steps\n'
+            '  skeleton:\n'
+            '    shimmer-duration: 1250\n'
+            '    shimmer-band: "80%"',
       ),
     );
 
@@ -591,74 +576,64 @@ void main() {
     expect(
       generated,
       contains(
-        '  StratumComponentTokens(this._read, this._readFont, '
-        'this._readDuration, this._readFraction);\n',
+        '  StratumComponentTokens(this._readDuration, this._readFraction);\n',
       ),
     );
     expect(
       generated,
       contains(
-        '  StratumBadgeLadders get badge => StratumBadgeLadders(_read);\n',
+        '  StratumSkeletonScalars get skeleton =>'
+        ' StratumSkeletonScalars(_readDuration, _readFraction);\n',
       ),
     );
-    expect(generated, contains('final class StratumBadgeLadders {\n'));
-    expect(generated, contains('  double side(WidgetSize size) =>'));
-    expect(generated, contains("_read('badge.side', size);\n"));
-    expect(generated, contains('  double gap(WidgetSize size) =>'));
-    expect(generated, contains("_read('badge.gap', size);\n"));
+    expect(generated, isNot(contains('StratumBadgeLadders')));
+    expect(generated, isNot(contains('badge')));
     expect(generated, isNot(contains('defaultSize')));
     expect(generated, isNot(contains('default-size')));
-    expect(generated, contains('/// `component.badge.side`'));
   });
 
-  test('the generator emits the spinner side and progress-bar thickness '
-      'getters from the default theme', () {
+  test('a component value that is neither a scalar nor a map stops the '
+      'generator, naming its path', () {
+    expect(
+      () => generateThemeTokens(
+        _yaml('  md: 1', component: '  buffering-bar:\n    cycle: 400ms'),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('component.buffering-bar.cycle'),
+        ),
+      ),
+    );
+  });
+
+  test('a component that mixes scalars and ladders stops the generator, '
+      'naming the component', () {
+    expect(
+      () => generateThemeTokens(
+        _yaml(
+          '  md: 1',
+          component:
+              '  skeleton:\n'
+              '    shimmer-duration: 1250\n'
+              '    side: { medium: 4 }',
+        ),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('component.skeleton'),
+        ),
+      ),
+    );
+  });
+
+  test('the generator emits the skeleton and bar timing getters '
+      'from the default theme', () {
     final generated = generateThemeTokens(File(themePath).readAsStringSync());
 
-    expect(
-      generated,
-      contains(
-        '  StratumSpinnerLadders get spinner =>'
-        ' StratumSpinnerLadders(_read);\n',
-      ),
-    );
-    expect(generated, contains("_read('spinner.side', size);\n"));
-    expect(generated, contains("_read('spinner.stroke', size);\n"));
-    expect(generated, contains("_read('spinner.inset', size);\n"));
-    expect(
-      generated,
-      contains(
-        "double pieOutline(WidgetSize size) => _read('spinner.pie-outline'",
-      ),
-    );
-    expect(
-      generated,
-      contains(
-        "double pieSegment(WidgetSize size) => _read('spinner.pie-segment'",
-      ),
-    );
-    expect(generated, contains("_read('spinner.glyph', size);\n"));
-    expect(generated, contains("_read('spinner.label-gap', size);\n"));
-    expect(
-      generated,
-      contains(
-        '  StratumTextSkeletonLadders get textSkeleton =>'
-        ' StratumTextSkeletonLadders(_readFont);\n',
-      ),
-    );
-    expect(
-      generated,
-      contains(
-        "double rowHeight(FontSize size) => _read('text-skeleton.row-height'",
-      ),
-    );
-    expect(
-      generated,
-      contains(
-        '  StratumProgressBarLadders get progressBar =>'
-        ' StratumProgressBarLadders(_read);\n',
-      ),
-    );
     expect(
       generated,
       contains(
@@ -679,103 +654,17 @@ void main() {
         "double get shimmerBand => _readFraction('skeleton.shimmer-band');\n",
       ),
     );
-    expect(generated, contains("_read('progress-bar.thickness', size);\n"));
-    expect(generated, contains("_read('progress-bar.radius', size);\n"));
-  });
-
-  test('the generator emits the shortcut ladders from the default theme', () {
-    final generated = generateThemeTokens(File(themePath).readAsStringSync());
-
     expect(
       generated,
       contains(
-        '  StratumShortcutLadders get shortcut =>'
-        ' StratumShortcutLadders(_read);\n',
-      ),
-    );
-    for (final name in ['side', 'glyph', 'depth', 'radius', 'inset']) {
-      expect(
-        generated,
-        contains(
-          "  double $name(WidgetSize size) => _read('shortcut.$name', size);\n",
-        ),
-      );
-    }
-    expect(
-      generated,
-      contains(
-        '  StratumShortcutGroupLadders get shortcutGroup =>'
-        ' StratumShortcutGroupLadders(_read);\n',
+        'Duration get cycle =>'
+        " _readDuration('indeterminate-progress-bar.cycle');\n",
       ),
     );
     expect(
       generated,
-      contains(
-        "  double gap(WidgetSize size) => _read('shortcut-group.gap', size);\n",
-      ),
+      contains("Duration get cycle => _readDuration('buffering-bar.cycle');\n"),
     );
-  });
-
-  test('the generator emits the large shortcut ladders from the default '
-      'theme', () {
-    final generated = generateThemeTokens(File(themePath).readAsStringSync());
-
-    expect(
-      generated,
-      contains(
-        '  StratumLargeShortcutLadders get largeShortcut =>'
-        ' StratumLargeShortcutLadders(_read);\n',
-      ),
-    );
-    for (final (name, yamlName) in [
-      ('depth', 'depth'),
-      ('height', 'height'),
-      ('characterSize', 'character-size'),
-      ('shiftMinWidth', 'shift-min-width'),
-      ('controlMinWidth', 'control-min-width'),
-      ('optionMinWidth', 'option-min-width'),
-      ('commandMinWidth', 'command-min-width'),
-    ]) {
-      expect(
-        generated,
-        contains(
-          '  double $name(WidgetSize size) =>'
-          " _read('large-shortcut.$yamlName', size);\n",
-        ),
-      );
-    }
-  });
-
-  test('the generator emits the avatar ladders from the default theme', () {
-    final generated = generateThemeTokens(File(themePath).readAsStringSync());
-
-    expect(
-      generated,
-      contains(
-        '  StratumAvatarLadders get avatar => StratumAvatarLadders(_read);\n',
-      ),
-    );
-    for (final (name, yamlName) in [
-      ('side', 'side'),
-      ('radius', 'radius'),
-      ('initialsSize', 'initials-size'),
-      ('icon', 'icon'),
-      ('statusDot', 'status-dot'),
-      ('cutOut', 'cut-out'),
-      ('ringGap', 'ring-gap'),
-      ('ringWidth', 'ring-width'),
-      ('ringRadius', 'ring-radius'),
-      ('circleDotInset', 'circle-dot-inset'),
-      ('circleBadgeInset', 'circle-badge-inset'),
-    ]) {
-      expect(
-        generated,
-        contains(
-          '  double $name(WidgetSize size) =>'
-          " _read('avatar.$yamlName', size);\n",
-        ),
-      );
-    }
   });
 
   group('byName', () {

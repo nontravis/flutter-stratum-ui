@@ -95,6 +95,7 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     Arg<bool>? pressesOnKey,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
+    required Arg<Preset<StratumLargeShortcutMetrics>> largeShortcutMetrics,
   }) : this.keysArg = $initArg('keys', keys, null)!,
        this.showBackgroundArg = $initArg(
          'showBackground',
@@ -110,7 +111,12 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
          BoolArg(false),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.largeShortcutMetricsArg = $initArg(
+         'largeShortcutMetrics',
+         largeShortcutMetrics,
+         null,
+       )!;
 
   LargeShortcutGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumKey>> keys,
@@ -121,6 +127,7 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     bool pressesOnKey = false,
     required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
+    required Preset<StratumLargeShortcutMetrics> largeShortcutMetrics,
   }) : this.keysArg = $initArg('keys', Arg.fixed(keys), null)!,
        this.showBackgroundArg = $initArg(
          'showBackground',
@@ -152,6 +159,11 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.largeShortcutMetricsArg = $initArg(
+         'largeShortcutMetrics',
+         Arg.fixed(largeShortcutMetrics),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<StratumKey>>> keysArg;
@@ -170,6 +182,8 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<Preset<StratumLargeShortcutMetrics>> largeShortcutMetricsArg;
+
   RequiredPreset<List<StratumKey>> get keys => keysArg.value;
 
   bool get showBackground => showBackgroundArg.value;
@@ -186,6 +200,9 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumLargeShortcutMetrics> get largeShortcutMetrics =>
+      largeShortcutMetricsArg.value;
+
   @override
   List<Arg?> get list => [
     keysArg,
@@ -196,5 +213,6 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     pressesOnKeyArg,
     semanticLabelArg,
     customStyleArg,
+    largeShortcutMetricsArg,
   ];
 }

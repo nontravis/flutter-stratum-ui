@@ -9,10 +9,9 @@ const _pressedOpacity = 0.7;
 
 const _strokeWidth = 1.5;
 
-/// The tallest chip that keeps the ladder's `target`; a taller chip grows the
-/// hit area to the platform's minimum tap target, while a larger area on a
-/// shorter chip would cover the next chip.
-const _shortChipHeight = 32.0;
+/// The least side of the tap area, whatever the chip's height; a larger area
+/// would cover the next chip.
+const _minimumTarget = 24.0;
 
 /// Clears a badge or tag that has an `onRemove` callback in one press.
 ///
@@ -22,10 +21,9 @@ const _shortChipHeight = 32.0;
 /// The glyph fades between 0.6, 1.0, and 0.7 opacity for the normal, hovered,
 /// and pressed looks over the theme's `fast` motion on its curve, and jumps
 /// when motion is reduced. The button itself is as large as its [box], while
-/// its hit area is the ladder's `target` square centered on the box, or the
-/// platform's minimum tap target when that is larger and the chip is
-/// [chipHeight] over 32; the chip's root forwards a tap that lands in the
-/// part of that square outside the chip (see `CloseHitRedirect`).
+/// its hit area is a 24 px square centered on the glyph, or the box when that
+/// is larger, at every chip height; the chip's root forwards a tap that lands
+/// in the part of that square outside the chip (see `CloseHitRedirect`).
 ///
 /// ## Use when
 ///
@@ -51,7 +49,7 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
     this.glyphColor,
     this.glyphShadows = const [],
     this.onFocusChange,
-    this.chipHeight = 0,
+    this.metrics,
     this.box,
     this.glyphInset,
     this.customStyle,
@@ -73,15 +71,15 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
   /// Called when the button gains or loses focus.
   final ValueChanged<bool>? onFocusChange;
 
-  /// The height of the chip the button sits in, at least; over 32 the hit
-  /// area is no smaller than the platform's minimum tap target.
-  final double chipHeight;
+  /// The glyph and box this button draws in place of its step's; null draws
+  /// the step.
+  final StratumBadgeCloseButtonMetrics? metrics;
 
-  /// The side the button takes in its row; null is the ladder's `box`.
+  /// The side the button takes in its row; null is the [metrics] box.
   final double? box;
 
-  /// The space inside the box the glyph is centered in, past the ladder's
-  /// target; null centers the glyph in the box.
+  /// The space inside the box the glyph is centered in; null centers the
+  /// glyph in the box.
   final EdgeInsetsGeometry? glyphInset;
 
   /// The glyph box's style over the theme's.
@@ -116,23 +114,13 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
     };
   }
 
-  /// The ladder's [target], grown to the platform minimum on a chip over 32.
-  double _targetOf(double target) {
-    if (widget.chipHeight <= _shortChipHeight) return target;
-    final minimum = TapTargetSize.minimumFor(
-      defaultTargetPlatform,
-      web: kIsWeb,
-    );
-    return math.max(target, minimum.width);
-  }
-
   @override
   Widget build(BuildContext context) {
     final widget = this.widget;
     final theme = widget.resolveTheme(context);
-    final ladder = theme.component.badgeCloseButton;
     final size = widget.resolveDefaultSize(context);
-    final glyph = ladder.glyph(size);
+    final step = widget.metrics ?? StratumBadgeCloseButtonMetrics.of(size);
+    final glyph = step.glyph;
     final motion = theme.animation.fast;
     final onPressed = widget.onPressed;
     final style = widget.resolveStyle(
@@ -140,9 +128,16 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
       WidgetStyle(padding: widget.glyphInset),
       widget.customStyle,
     );
+    final footprint = widget.box ?? step.box;
+    final padding =
+        style.padding?.resolve(Directionality.of(context)) ?? EdgeInsets.zero;
     return CloseTargetBox(
-      footprint: widget.box ?? ladder.box(size),
-      target: _targetOf(ladder.target(size)),
+      footprint: footprint,
+      target: math.max(footprint, _minimumTarget),
+      glyphOffset: Offset(
+        (padding.left - padding.right) / 2,
+        (padding.top - padding.bottom) / 2,
+      ),
       child: StratumInkWell(
         onTap: onPressed,
         shortcuts: onPressed == null
@@ -164,7 +159,8 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
         onFocusChange: widget.onFocusChange,
         semantics: SemanticsProperties(label: widget.semanticsLabel),
         child: ContainerLayout(
-          style: style,
+          // The glyph's inset moves the target, not the glyph in it.
+          style: style.copyWith(padding: EdgeInsets.zero),
           // Below the surface, which writes its states while it builds.
           child: ListenableBuilder(
             listenable: _states,
@@ -248,14 +244,15 @@ class CloseGlyphPainter extends CustomPainter {
       !listEquals(oldDelegate.shadows, shadows);
 }
 
-/// Sizes its child to the ladder's hit [target] while taking only the
-/// glyph's [footprint] in its parent, the child centered, so the hit area
-/// reaches past the chip with nothing painted there.
+/// Sizes its child to the hit [target] while taking only the
+/// glyph's [footprint] in its parent, the child centered on the glyph, so the
+/// hit area reaches past the chip with nothing painted there.
 class CloseTargetBox extends SingleChildRenderObjectWidget {
   const new({
     super.key,
     required this.footprint,
     required this.target,
+    this.glyphOffset = Offset.zero,
     required super.child,
   });
 
@@ -265,9 +262,16 @@ class CloseTargetBox extends SingleChildRenderObjectWidget {
   /// The side of the child, the hit area.
   final double target;
 
+  /// How far the glyph sits from the center of the footprint.
+  final Offset glyphOffset;
+
   @override
   RenderCloseTarget createRenderObject(BuildContext context) =>
-      RenderCloseTarget(footprint: footprint, target: target);
+      RenderCloseTarget(
+        footprint: footprint,
+        target: target,
+        glyphOffset: glyphOffset,
+      );
 
   @override
   void updateRenderObject(
@@ -276,7 +280,8 @@ class CloseTargetBox extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..footprint = footprint
-      ..target = target;
+      ..target = target
+      ..glyphOffset = glyphOffset;
   }
 }
 
@@ -285,13 +290,24 @@ class CloseTargetBox extends SingleChildRenderObjectWidget {
 /// Its ancestors reject a point outside their own size, so a
 /// `CloseHitRedirect` above the chip re-targets such a point to it.
 class RenderCloseTarget extends RenderShiftedBox {
-  new({required double footprint, required double target})
-    : _footprint = footprint,
-      _target = target,
-      super(null);
+  new({
+    required double footprint,
+    required double target,
+    required Offset glyphOffset,
+  }) : _footprint = footprint,
+       _target = target,
+       _glyphOffset = glyphOffset,
+       super(null);
 
   double _footprint;
   double _target;
+  Offset _glyphOffset;
+
+  set glyphOffset(Offset value) {
+    if (value == _glyphOffset) return;
+    _glyphOffset = value;
+    markNeedsLayout();
+  }
 
   set footprint(double value) {
     if (value == _footprint) return;
@@ -341,9 +357,9 @@ class RenderCloseTarget extends RenderShiftedBox {
       BoxConstraints.tight(Size.square(_target)),
       parentUsesSize: true,
     );
-    (child.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
-      (size - child.size) as Offset,
-    );
+    (child.parentData! as BoxParentData).offset =
+        Alignment.center.alongOffset((size - child.size) as Offset) +
+        _glyphOffset;
   }
 
   /// The hit area, the whole [target] square, in this box's coordinates; it

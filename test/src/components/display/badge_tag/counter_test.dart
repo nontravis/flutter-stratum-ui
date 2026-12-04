@@ -17,6 +17,15 @@ final Iterable<StratumBadgeColor> _hues = StratumBadgeColor.values.where(
 StratumThemeData get _light => defaultThemeSet.light;
 StratumColorTokens get _tokens => _light.color;
 
+/// The light theme with the space tokens in [tokens] set to one value each.
+StratumThemeData _spaced(Map<String, double> tokens) => _light.copyWith(
+  space: {
+    ..._light.space,
+    for (final MapEntry(:key, :value) in tokens.entries)
+      key: StratumByWindowSize.all(StratumDimension.fixed(value)),
+  },
+);
+
 Widget _counter({
   int count = 3,
   int max = 99,
@@ -27,6 +36,7 @@ Widget _counter({
   double? customHeight,
   String? semanticsLabel,
   StratumChipStyle? customStyle,
+  StratumCounterMetrics? metrics,
 }) => StratumCounter(
   count: count,
   max: max,
@@ -37,6 +47,7 @@ Widget _counter({
   customHeight: customHeight,
   semanticsLabel: semanticsLabel,
   customStyle: customStyle,
+  metrics: metrics,
 );
 
 /// [child] on the page background of [theme], else the light theme: text
@@ -88,14 +99,14 @@ Iterable<StratumThemeData> get _bundledThemes => [
 TextStyle _textStyle(WidgetTester tester, String shown) =>
     tester.widget<Text>(find.text(shown)).style!;
 
-/// The font size the theme gives the body text style at [size] points.
-Future<double?> _fontSizeOf(WidgetTester tester, double size) async {
+/// The font size the theme gives the text style [style].
+Future<double?> _fontSizeOf(WidgetTester tester, StratumTextStyle style) async {
   double? resolved;
   await tester.pumpWidget(
     _pageHost(
       Builder(
         builder: (context) {
-          resolved = StratumTextStyle.body.size(size).build(context).fontSize;
+          resolved = style.build(context).fontSize;
           return const SizedBox.shrink();
         },
       ),
@@ -411,26 +422,26 @@ void main() {
 
     testWidgets('one shown character is a circle, two take no side padding, '
         'and three make a pill', (tester) async {
-      final ladder = _light.component.counter;
       for (final size in [
         WidgetSize.small,
         WidgetSize.medium,
         WidgetSize.large,
       ]) {
+        final height = StratumCounterMetrics.of(size).height;
         await tester.pumpWidget(_pageHost(_counter(count: 7, size: size)));
         final circle = tester.getSize(_box);
-        expect(circle.width, ladder.height(size), reason: size.name);
-        expect(circle.height, ladder.height(size), reason: size.name);
+        expect(circle.width, height, reason: size.name);
+        expect(circle.height, height, reason: size.name);
 
         await tester.pumpWidget(_pageHost(_counter(count: 77, size: size)));
         final two = tester.widget<ContainerLayout>(_box).style!;
         expect(two.padding, isNull, reason: size.name);
-        expect(two.minWidth, ladder.height(size), reason: size.name);
+        expect(two.minWidth, height, reason: size.name);
 
         await tester.pumpWidget(_pageHost(_counter(count: 777, size: size)));
         final pill = tester.getSize(_box);
         expect(pill.width, greaterThan(pill.height), reason: size.name);
-        expect(pill.height, ladder.height(size), reason: size.name);
+        expect(pill.height, height, reason: size.name);
         expect(
           tester.widget<ContainerLayout>(_box).style!.padding,
           isNotNull,
@@ -440,12 +451,14 @@ void main() {
     });
 
     testWidgets('each size reads its font size', (tester) async {
-      final ladder = _light.component.counter;
       for (final size in [
         WidgetSize.small,
         WidgetSize.medium,
         WidgetSize.large,
       ]) {
+        final named = size == WidgetSize.large
+            ? StratumTextStyle.body.s14
+            : StratumTextStyle.body.s12;
         for (final variant in StratumCounterVariant.values) {
           await tester.pumpWidget(
             _pageHost(_counter(variant: variant, size: size)),
@@ -453,7 +466,7 @@ void main() {
           final style = _textStyle(tester, '3');
           expect(
             style.fontSize,
-            await _fontSizeOf(tester, ladder.labelSize(size)),
+            await _fontSizeOf(tester, named),
             reason: size.name,
           );
         }
@@ -678,7 +691,7 @@ void main() {
 
     testWidgets("custom size sets the chip height and takes the lower step's "
         'parts', (tester) async {
-      final smallest = _light.component.counter.height(WidgetSize.small);
+      final smallest = StratumCounterMetrics.of(WidgetSize.small).height;
       for (final (custom, step) in [
         (22.0, WidgetSize.medium),
         (26.0, WidgetSize.large),
@@ -750,7 +763,7 @@ void main() {
 
     testWidgets('custom width never draws the counter narrower than its '
         'height, centers the digits, and widens for them', (tester) async {
-      final height = _light.component.counter.height(WidgetSize.large);
+      final height = StratumCounterMetrics.of(WidgetSize.large).height;
       for (final (width, count, scale) in [
         (height / 2, 3, 1.0),
         (height + 40, 3, 1.0),
@@ -803,6 +816,75 @@ void main() {
         ),
       );
       expect(tester.getSize(_box), const Size(60, 30));
+    });
+
+    testWidgets('the pill padding takes the space tokens its design binds', (
+      tester,
+    ) async {
+      final cases = {
+        WidgetSize.small: _spaced({'4xs': 3}),
+        WidgetSize.medium: _spaced({'3xs': 3, '5xs': 5}),
+        WidgetSize.large: _spaced({'2xs': 3, 'zero': 5}),
+      };
+      final vertical = {
+        WidgetSize.small: 0.0,
+        WidgetSize.medium: 10.0,
+        WidgetSize.large: 10.0,
+      };
+      for (final MapEntry(key: size, value: theme) in cases.entries) {
+        await tester.pumpWidget(
+          themedHost(_counter(count: 777, size: size), theme: theme),
+        );
+        final padding = tester.widget<ContainerLayout>(_box).style!.padding!;
+        expect(padding.horizontal, 6, reason: size.name);
+        expect(padding.vertical, vertical[size], reason: size.name);
+      }
+    });
+
+    testWidgets('metrics set the height of this counter only', (tester) async {
+      final custom = StratumCounterMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        _pageHost(
+          Column(
+            children: [
+              _counter(size: WidgetSize.large, metrics: custom),
+              _counter(size: WidgetSize.large),
+            ],
+          ),
+        ),
+      );
+      final heights = tester
+          .widgetList<ContainerLayout>(_box)
+          .map((box) => tester.getSize(find.byWidget(box)).height)
+          .toList();
+      expect(heights, [40, StratumCounterMetrics.of(WidgetSize.large).height]);
+    });
+
+    testWidgets('a custom height still wins over metrics', (tester) async {
+      final custom = StratumCounterMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        _pageHost(
+          _counter(size: WidgetSize.large, metrics: custom, customHeight: 30),
+        ),
+      );
+      expect(tester.getSize(_box).height, 30);
+    });
+
+    testWidgets('a custom style wins over metrics', (tester) async {
+      final custom = StratumCounterMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        _pageHost(
+          _counter(
+            size: WidgetSize.large,
+            metrics: custom,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 50)),
+          ),
+        ),
+      );
+      expect(tester.getSize(_box).height, 50);
     });
   });
 }

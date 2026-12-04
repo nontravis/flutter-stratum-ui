@@ -20,6 +20,12 @@ const schemaLineV24 = r'$schema: stratum-theme/v2.4.0';
 /// A layer file like [layer], with the `v2.4` `$schema` line.
 String layerV24(String body) => '$schemaLineV24\n$body';
 
+/// The `$schema` line of a file that takes the `v2.5` keys.
+const schemaLineV25 = r'$schema: stratum-theme/v2.5.0';
+
+/// A layer file like [layer], with the `v2.5` `$schema` line.
+String layerV25(String body) => '$schemaLineV25\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
@@ -170,15 +176,24 @@ focus:
   highContrastDark: {}
 ''';
 
-/// [baseYaml] with the default `component` group: `default-size: medium` and
-/// the caret's side ladder.
+/// [baseYaml] with the default `component` group: `default-size: medium`.
 final String componentBaseYaml = baseYaml.replaceFirst(
   'extensions: {}',
   'component:\n'
       '  default-size: medium\n'
-      '  caret:\n'
-      '    side: { extra-tiny: 8, tiny: 10, small: 14, medium: 16, '
-      'large: 20, huge: 24, extra-huge: 32 }\n'
+      'extensions: {}',
+);
+
+/// [componentBaseYaml] with the four timing values of the package default.
+final String componentTimingBaseYaml = componentBaseYaml.replaceFirst(
+  'extensions: {}',
+  '  skeleton:\n'
+      '    shimmer-duration: 1250\n'
+      '    shimmer-band: 80%\n'
+      '  indeterminate-progress-bar:\n'
+      '    cycle: 1800\n'
+      '  buffering-bar:\n'
+      '    cycle: 400\n'
       'extensions: {}',
 );
 

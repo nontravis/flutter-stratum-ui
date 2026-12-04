@@ -538,11 +538,13 @@ beside `style`, which draws the box.
   `normal-inverse` background at `opacity.scrim` under blur level 1, with a `paragraph` 18 regular label in
   `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
   `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a medium indeterminate spinner,
-  over the wash; pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
+  over the wash; `spinnerMetrics:` takes a `StratumSpinnerMetrics`, such as
+  `StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 40)`, and replaces the default spinner's values (the asset
+  box keeps the spinner's own extra-huge side); pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
   theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` is the text under
   the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or
   the built-in "Loading" when `loadingLabel` is null, and `false` draws no text while a screen reader still reads it;
-  under a `loadingBuilder:` the label is only announced.
+  under a `loadingBuilder:` the label is only announced and `spinnerMetrics:` is ignored, since no spinner is drawn.
 - **Style** — `customStyle: PageLayoutStyle(outer:, header:, mainTop:, top:, tab:, left:, body:, right:, bottom:,
   footer:, snack:, loading:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.

@@ -86,6 +86,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
     Arg<int?>? maxLines,
+    required Arg<Preset<StratumStatusIndicatorMetrics>> metrics,
+    required Arg<Preset<StratumStatusDotMetrics>> statusDotMetrics,
     required Arg<Preset<StratumChipStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
        this.variantArg = $initArg(
@@ -117,6 +119,12 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.statusDotMetricsArg = $initArg(
+         'statusDotMetrics',
+         statusDotMetrics,
+         null,
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   StatusIndicatorKnobsArgs.fixed({
@@ -129,6 +137,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     required Preset<double> customHeight,
     required Preset<double> customWidth,
     int? maxLines = null,
+    required Preset<StratumStatusIndicatorMetrics> metrics,
+    required Preset<StratumStatusDotMetrics> statusDotMetrics,
     required Preset<StratumChipStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
@@ -158,6 +168,12 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
          maxLines == null ? null : Arg.fixed(maxLines),
          null,
        ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.statusDotMetricsArg = $initArg(
+         'statusDotMetrics',
+         Arg.fixed(statusDotMetrics),
+         null,
+       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -180,6 +196,10 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
 
   final Arg<int?>? maxLinesArg;
 
+  final Arg<Preset<StratumStatusIndicatorMetrics>> metricsArg;
+
+  final Arg<Preset<StratumStatusDotMetrics>> statusDotMetricsArg;
+
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
   RequiredPreset<String> get label => labelArg.value;
@@ -198,6 +218,11 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
 
   int? get maxLines => maxLinesArg?.value;
 
+  Preset<StratumStatusIndicatorMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumStatusDotMetrics> get statusDotMetrics =>
+      statusDotMetricsArg.value;
+
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -210,6 +235,8 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
     customHeightArg,
     customWidthArg,
     maxLinesArg,
+    metricsArg,
+    statusDotMetricsArg,
     customStyleArg,
   ];
 }

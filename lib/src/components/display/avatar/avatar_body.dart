@@ -33,6 +33,7 @@ class AvatarBody extends StatelessWidget {
     required this.shape,
     required this.step,
     required this.side,
+    required this.metrics,
     required this.style,
     required this.badgeColor,
     this.name,
@@ -47,6 +48,8 @@ class AvatarBody extends StatelessWidget {
     this.state = FullWidgetState.normal,
     this.onPressed,
     this.customStyle,
+    this.counterMetrics,
+    this.imageMetrics,
   });
 
   final AvatarShape shape;
@@ -57,6 +60,9 @@ class AvatarBody extends StatelessWidget {
 
   /// The side of the box, the picture, and the skeleton outline.
   final double side;
+
+  /// The lengths of the icon, ring, dot, and count marks.
+  final StratumAvatarMetrics metrics;
 
   final StratumAvatarStyle style;
   final StratumBadgeColor badgeColor;
@@ -80,6 +86,12 @@ class AvatarBody extends StatelessWidget {
   /// icon color over the person icon's.
   final StratumChipStyle? customStyle;
 
+  /// The lengths of the corner counter, passed on as its `metrics`.
+  final StratumCounterMetrics? counterMetrics;
+
+  /// The lengths of the picture, passed on as the image's `metrics`.
+  final StratumMediaMetrics? imageMetrics;
+
   @override
   Widget build(BuildContext context) {
     // Checked here, not in the const constructors, which cannot trim.
@@ -92,10 +104,9 @@ class AvatarBody extends StatelessWidget {
       'node and needs none.',
     );
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.avatar;
     final radius = switch (shape) {
-      AvatarShape.circle => side / 2,
-      AvatarShape.squared => ladder.radius(step),
+      AvatarShape.circle => theme.radius.full,
+      AvatarShape.squared => _squaredRadiusOf(theme.radius),
     };
     final label = _label(context);
     final isSkeleton = SkeletonModeScope.isActive(context);
@@ -108,9 +119,12 @@ class AvatarBody extends StatelessWidget {
             isCircle: shape == AvatarShape.circle,
             step: step,
             side: side,
+            metrics: metrics,
+            style: style,
             statusRingColor: statusRingColor,
             statusDotColor: statusDotColor,
             badgeCount: badgeCount,
+            counterMetrics: counterMetrics,
             child: _box(context, theme, radius: radius, label: label),
           );
     // The Align loosens a tight parent, which would otherwise stretch the box
@@ -202,7 +216,7 @@ class AvatarBody extends StatelessWidget {
       child: shown.isEmpty
           ? Icon(
               StratumIcons.person,
-              size: theme.component.avatar.icon(step),
+              size: metrics.icon,
               color: customStyle?.iconColor ?? look.foreground,
             )
           : Text(
@@ -221,6 +235,7 @@ class AvatarBody extends StatelessWidget {
             key: ValueKey(picture),
             image: picture,
             placeholder: face,
+            metrics: imageMetrics,
             // See-through parts of a picture show what lies behind the
             // avatar, the same for every color.
             customStyle: StratumMediaStyle(
@@ -290,11 +305,8 @@ class AvatarBody extends StatelessWidget {
     StratumTheme theme,
   ) {
     if (statusRingColor == null) return null;
-    final ladder = theme.component.avatar;
     final gap =
-        _appFocusGap(context, theme) +
-        ladder.ringGap(step) +
-        ladder.ringWidth(step);
+        _appFocusGap(context, theme) + metrics.ringGap + metrics.ringWidth;
     return StratumInkWellStyle(
       focus: StratumFocusBorderStyle(gap: WidgetStatePropertyAll(gap)),
     );
@@ -352,21 +364,31 @@ class AvatarBody extends StatelessWidget {
     return avatarInitials(name ?? '', single: step <= WidgetSize.tiny);
   }
 
-  /// Header text from `large` up, body text below, semi-bold, at the
-  /// ladder's size; it never scales with the system text size.
+  /// The corner radius of a squared box: the theme's `radius.xs` at the tiny
+  /// step, `radius.sm` at small, and `radius.md` from medium up.
+  double _squaredRadiusOf(StratumRadiusTokens radius) => switch (step) {
+    WidgetSize.extraTiny || WidgetSize.tiny => radius.xs,
+    WidgetSize.small => radius.sm,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => radius.md,
+  };
+
+  /// The semi-bold text style Figma binds: header 36, 24, and 18 at the extra
+  /// huge, huge, and large steps, body 14 at medium, and body 10 below; it
+  /// never scales with the system text size.
   StratumTextStyle _initialsStyle(StratumTheme theme, _AvatarLook look) {
-    final type = switch (step) {
-      WidgetSize.large ||
-      WidgetSize.huge ||
-      WidgetSize.extraHuge => FontType.header,
+    final named = switch (step) {
+      WidgetSize.extraHuge => StratumTextStyle.header.s36,
+      WidgetSize.huge => StratumTextStyle.header.s24,
+      WidgetSize.large => StratumTextStyle.header.s18,
+      WidgetSize.medium => StratumTextStyle.body.s14,
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||
-      WidgetSize.small ||
-      WidgetSize.medium => FontType.body,
+      WidgetSize.small => StratumTextStyle.body.s10,
     };
-    final style = StratumTextStyle.type(type)
-        .size(theme.component.avatar.initialsSize(step))
-        .semiBold
+    final style = named.semiBold
         .color(customStyle?.labelColor ?? look.foreground)
         .textScaler(TextScaler.noScaling);
     return look.shadowed ? style.shadows(theme.shadow.text) : style;

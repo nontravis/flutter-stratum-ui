@@ -51,6 +51,8 @@ class StratumTag extends StratumStatelessWidget {
     this.maxLines,
     this.onRemove,
     this.removeLabel,
+    this.metrics,
+    this.closeButtonMetrics,
     this.customStyle,
   }) : assert(label != '', 'A StratumTag needs a label.'),
        assert(removeLabel != '', 'A StratumTag removeLabel must not be empty.');
@@ -78,10 +80,20 @@ class StratumTag extends StratumStatelessWidget {
   /// The close button's name; null reads the built-in "Remove {label}".
   final String? removeLabel;
 
+  /// The lengths this tag draws in place of its step's, such as label
+  /// padding or icon side; null draws the step. A custom width or height sets
+  /// the box and `metrics` the rest, and [customStyle] wins over both.
+  final StratumTagMetrics? metrics;
+
+  /// The close button's glyph in place of its step's; null draws the step.
+  /// Its `box` has no effect on a tag, which draws the `closeBox` of
+  /// [metrics]. The tap area stays 24 px square, or the drawn box when larger.
+  final StratumBadgeCloseButtonMetrics? closeButtonMetrics;
+
   /// The tag's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
 
-  /// The steps the tag ladders draw, ascending.
+  /// The steps Figma draws for the tag, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -94,14 +106,14 @@ class StratumTag extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final ladder = theme.component.tag;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder.height,
+      boxOf: (step) => StratumTagMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle?.box,
     );
     final size = fit.step;
+    final step = metrics ?? StratumTagMetrics.of(size);
     final custom = chipStyleOf(context, this, StratumTag, customStyle);
     final colors = theme.color;
     final foreground = colors.text.defaults.primary;
@@ -109,34 +121,26 @@ class StratumTag extends StratumStatelessWidget {
     return ChipRow(
       size: size,
       label: label,
-      labelStyle: StratumTextStyle.body.size(ladder.labelSize(size)).medium,
+      labelStyle: _labelStyleOf(size).medium,
       labelColor: foreground,
-      leading: _leadingSlot(
-        ladder,
-        size,
-        color: custom?.iconColor ?? foreground,
-      ),
+      leading: _leadingSlot(step, color: custom?.iconColor ?? foreground),
       maxLines: maxLines,
       onRemove: onRemove == null ? null : () => _remove(context),
       removeLabel: removeLabel,
-      labelPaddingStart: _labelStartOf(ladder, size),
-      labelPaddingEnd: _labelEndOf(ladder, size),
-      closeBox: ladder.closeBox(size),
+      closeButtonMetrics: closeButtonMetrics,
+      labelPaddingStart: _labelStartOf(theme, step, size),
+      labelPaddingEnd: _labelEndOf(step),
+      closeBox: step.closeBox,
       closeGlyphInset: SpaceDirectional.insetOnly(
-        start: ladder.closePaddingStart(size),
-        end: ladder.closePaddingEnd(size),
+        start: step.closePaddingStart,
+        end: step.closePaddingEnd,
       ),
-      slotsWidth: _slotsWidthOf(ladder, size),
+      slotsWidth: _slotsWidthOf(step),
       customWidth: fit.width,
       customHeight: fit.height,
       box: WidgetStyle(
-        height: ladder.height(size),
-        padding: SpaceDirectional.insetOnly(
-          start: ladder.paddingStart(size),
-          end: ladder.paddingEnd(size),
-          top: ladder.paddingY(size),
-          bottom: ladder.paddingY(size),
-        ),
+        height: step.height,
+        padding: _paddingOf(theme, size),
         backgroundColor: _fillOf(colors),
         border: border == null
             ? null
@@ -161,51 +165,88 @@ class StratumTag extends StratumStatelessWidget {
     onRemove?.call();
   }
 
+  /// The padding of [size], from the theme's space tokens: `space.4xs` at the
+  /// end of the small step, at both sides of the medium step, and around the
+  /// large step but its end, which takes `space.2xs`.
+  EdgeInsetsGeometry _paddingOf(StratumTheme theme, WidgetSize size) =>
+      switch (size) {
+        WidgetSize.extraTiny ||
+        WidgetSize.tiny ||
+        WidgetSize.small => SpaceDirectional.insetOnly(end: theme.space.xs4),
+        WidgetSize.medium => SpaceDirectional.insetOnly(
+          start: theme.space.xs4,
+          end: theme.space.xs4,
+        ),
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => SpaceDirectional.insetOnly(
+          start: theme.space.xs4,
+          end: theme.space.xs2,
+          top: theme.space.xs4,
+          bottom: theme.space.xs4,
+        ),
+      };
+
+  /// The gap between the avatar and the label frame: the theme's `space.4xs`
+  /// at the medium step, none at the others.
+  double _gapOf(StratumTheme theme, WidgetSize size) =>
+      size == WidgetSize.medium ? theme.space.xs4 : 0;
+
+  /// The text style Figma binds: the 12 px body at the small step, 14 px at
+  /// the others.
+  StratumTextStyle _labelStyleOf(WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => StratumTextStyle.body.s12,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => StratumTextStyle.body.s14,
+  };
+
   /// The space before the label: its frame's inset, plus the gap to the avatar
   /// (the tag's own gap) or to the icon (the inner gap) when one shows.
-  double _labelStartOf(StratumTagLadders ladder, WidgetSize size) {
-    final start = ladder.labelPaddingStart(size);
-    if (avatar != null) return start + ladder.gap(size);
-    if (icon != null) return math.max(0, start + ladder.innerGap(size));
+  double _labelStartOf(
+    StratumTheme theme,
+    StratumTagMetrics step,
+    WidgetSize size,
+  ) {
+    final start = step.labelPaddingStart;
+    if (avatar != null) return start + _gapOf(theme, size);
+    if (icon != null) return math.max(0, start + step.innerGap);
     return start;
   }
 
   /// The space after the label: its frame's inset, plus the inner gap to the
   /// close button when one shows.
-  double _labelEndOf(StratumTagLadders ladder, WidgetSize size) {
-    final end = ladder.labelPaddingEnd(size);
+  double _labelEndOf(StratumTagMetrics step) {
+    final end = step.labelPaddingEnd;
     if (onRemove == null) return end;
-    return math.max(0, end + ladder.innerGap(size));
+    return math.max(0, end + step.innerGap);
   }
 
   /// The width of the avatar, else of the icon with its inset, as the leading
   /// slot takes it.
-  double _slotsWidthOf(StratumTagLadders ladder, WidgetSize size) {
-    if (avatar != null) return ladder.avatar(size);
-    if (icon != null) return ladder.icon(size) + ladder.iconPaddingStart(size);
+  double _slotsWidthOf(StratumTagMetrics step) {
+    if (avatar != null) return step.avatar;
+    if (icon != null) return step.icon + step.iconPaddingStart;
     return 0;
   }
 
-  /// The avatar when there is one, else the icon, each in its ladder side.
-  Widget? _leadingSlot(
-    StratumTagLadders ladder,
-    WidgetSize size, {
-    required Color color,
-  }) {
+  /// The avatar when there is one, else the icon, each in its step's side.
+  Widget? _leadingSlot(StratumTagMetrics step, {required Color color}) {
     final avatar = this.avatar;
     if (avatar != null) {
       return ExcludeSemantics(
-        child: SizedBox.square(dimension: ladder.avatar(size), child: avatar),
+        child: SizedBox.square(dimension: step.avatar, child: avatar),
       );
     }
     final icon = this.icon;
     if (icon == null) return null;
-    final side = ladder.icon(size);
+    final side = step.icon;
     return ContainerLayout(
       style: WidgetStyle(
-        padding: SpaceDirectional.insetOnly(
-          start: ladder.iconPaddingStart(size),
-        ),
+        padding: SpaceDirectional.insetOnly(start: step.iconPaddingStart),
       ),
       child: ExcludeSemantics(
         child: SizedBox.square(

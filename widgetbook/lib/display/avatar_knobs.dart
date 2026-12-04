@@ -28,6 +28,9 @@ class AvatarKnobs {
     this.disabled = false,
     required this.onPressed,
     required this.customStyle,
+    required this.metrics,
+    required this.counterMetrics,
+    required this.imageMetrics,
   });
 
   final Preset<String> name;
@@ -53,6 +56,9 @@ class AvatarKnobs {
   final bool disabled;
   final Preset<VoidCallback> onPressed;
   final Preset<StratumChipStyle> customStyle;
+  final Preset<StratumAvatarMetrics> metrics;
+  final Preset<StratumCounterMetrics> counterMetrics;
+  final Preset<StratumMediaMetrics> imageMetrics;
 }
 
 /// The status words of the avatars' status dot.
@@ -123,6 +129,44 @@ final avatarStyles = <Preset<StratumChipStyle>>[
         backgroundColor: context.theme.color.background.subtle.brand,
       ),
     ),
+  ),
+];
+
+/// `None`, which leaves an avatar on the step its size picks, then one model
+/// built by `copyWith` on the medium step: a thick, wide-set status ring.
+///
+/// The model carries the medium side, so the box takes it at any size.
+final avatarMetricsPresets = <Preset<StratumAvatarMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Thick ring',
+    (context) =>
+        StratumAvatarMetrics.of(WidgetSize.medium)
+            .copyWith(ringWidth: 4, ringGap: 4),
+  ),
+];
+
+/// `None`, which leaves the corner counter on the small step it draws at,
+/// then one model built by `copyWith` on that step: a taller counter. It
+/// shows from the `large` size up with a badge count.
+final avatarCounterMetricsPresets = <Preset<StratumCounterMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Tall counter',
+    (context) =>
+        StratumCounterMetrics.of(WidgetSize.small).copyWith(height: 24),
+  ),
+];
+
+/// `None`, which leaves the picture on its own step, then one model built by
+/// `copyWith` on the medium step. The avatar's picture always draws a
+/// placeholder, so the model changes nothing visible.
+final avatarImageMetricsPresets = <Preset<StratumMediaMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Larger placeholder icon',
+    (context) =>
+        StratumMediaMetrics.of(WidgetSize.medium).copyWith(iconSize: 30),
   ),
 ];
 

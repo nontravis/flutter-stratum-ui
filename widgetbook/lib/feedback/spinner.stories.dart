@@ -66,13 +66,16 @@ final componentMeta = ComponentMeta(
 SpinnerKnobsArgs _knobs() => SpinnerKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
   customSize: presetKnob('customSize', spinnerCustomSizePresets),
+  metrics: presetKnob('metrics', spinnerMetricsPresets),
   value: loadingValueKnob(),
   feedbackState: loadingFeedbackKnob(),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-SpinnerKnobsArgs _fixedKnobs() =>
-    SpinnerKnobsArgs.fixed(customSize: spinnerCustomSizePresets.first);
+SpinnerKnobsArgs _fixedKnobs() => SpinnerKnobsArgs.fixed(
+  customSize: spinnerCustomSizePresets.first,
+  metrics: spinnerMetricsPresets.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -141,7 +144,7 @@ const _looks = <_SpinnerLook>[
   ),
 ];
 
-/// The six sizes the Figma spinner set draws; the ladder has no `huge` step.
+/// The six sizes the Figma spinner set draws; it has no `huge` step.
 const _spinnerSizes = [
   WidgetSize.extraTiny,
   WidgetSize.tiny,
@@ -202,6 +205,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumSpinner(
     size: args.size,
     customSize: args.customSize.build(context),
+    metrics: args.metrics.build(context),
     themeMode: args.themeMode,
     type: args.type,
     value: args.value,

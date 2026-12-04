@@ -25,9 +25,9 @@ final StratumIconButtonComponent =
 text label would crowd the layout.
 
 Draws the Figma IconButton: one of six [StratumIconButtonStyle]s at the
-four sizes the theme's `icon-button` ladders hold, the glyph centered. A
-widget size the ladders lack takes the nearest step, the smaller on a
-tie. A tap, Enter, or Space runs [onPressed] through the tap surface of
+four sizes [StratumIconButtonMetrics] holds, the glyph centered. A widget
+size the four lack takes the nearest step, the smaller on a tie. A tap,
+Enter, or Space runs [onPressed] through the tap surface of
 [StratumInkWell], which brings the focus ring, the hover and press
 overlay, and a target grown to the platform minimum around the drawn
 size.
@@ -99,6 +99,9 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     Arg<ThemeMode?>? themeMode,
     Arg<double?>? progress,
     required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
+    required Arg<Preset<StratumIconButtonMetrics>> metrics,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
+    required Arg<Preset<StratumProgressBarMetrics>> progressBarMetrics,
   }) : this.iconArg = $initArg('icon', icon, null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
@@ -140,7 +143,18 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          progress,
          NullableDoubleArg(null),
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!,
+       this.progressBarMetricsArg = $initArg(
+         'progressBarMetrics',
+         progressBarMetrics,
+         null,
+       )!;
 
   IconButtonKnobsArgs.fixed({
     required RequiredPreset<IconData> icon,
@@ -155,6 +169,9 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     ThemeMode? themeMode = null,
     double? progress = null,
     required Preset<StratumIconButtonCustomStyle> customStyle,
+    required Preset<StratumIconButtonMetrics> metrics,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
+    required Preset<StratumProgressBarMetrics> progressBarMetrics,
   }) : this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
@@ -194,6 +211,17 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
+         null,
+       )!,
+       this.progressBarMetricsArg = $initArg(
+         'progressBarMetrics',
+         Arg.fixed(progressBarMetrics),
+         null,
        )!;
 
   final Arg<RequiredPreset<IconData>> iconArg;
@@ -220,6 +248,12 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<Preset<StratumIconButtonCustomStyle>> customStyleArg;
 
+  final Arg<Preset<StratumIconButtonMetrics>> metricsArg;
+
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
+
+  final Arg<Preset<StratumProgressBarMetrics>> progressBarMetricsArg;
+
   RequiredPreset<IconData> get icon => iconArg.value;
 
   String get semanticLabel => semanticLabelArg.value;
@@ -244,6 +278,13 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   Preset<StratumIconButtonCustomStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumIconButtonMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
+
+  Preset<StratumProgressBarMetrics> get progressBarMetrics =>
+      progressBarMetricsArg.value;
+
   @override
   List<Arg?> get list => [
     iconArg,
@@ -258,5 +299,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     themeModeArg,
     progressArg,
     customStyleArg,
+    metricsArg,
+    spinnerMetricsArg,
+    progressBarMetricsArg,
   ];
 }

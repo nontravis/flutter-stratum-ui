@@ -50,6 +50,8 @@ class MediaFrame extends StatelessWidget {
     this.child,
     this.closeButton,
     this.closeButtonSide,
+    this.metrics,
+    this.spinnerMetrics,
     this.customStyle,
     this.themeMode,
   });
@@ -92,7 +94,7 @@ class MediaFrame extends StatelessWidget {
   /// [closeButton], as its own semantics node.
   final Widget? child;
 
-  /// Draws last, inset from the top-end corner by the theme's inset, or 12 px
+  /// Draws last, inset from the top-end corner by the [metrics] inset, or 12 px
   /// when that is smaller and the platform's tap target outgrows
   /// [closeButtonSide].
   final Widget? closeButton;
@@ -103,7 +105,15 @@ class MediaFrame extends StatelessWidget {
   /// where its own size puts it.
   final double? closeButtonSide;
 
-  /// This box's own surface, radius, and spacing, over the theme's.
+  /// The close button's inset; null draws the medium step.
+  final StratumMediaMetrics? metrics;
+
+  /// The lengths of the spinner every loading phase draws; null draws the
+  /// spinner's medium step.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// This box's own surface, radius, and spacing, over [metrics] and the
+  /// theme's.
   final StratumMediaStyle? customStyle;
 
   /// The theme mode of the surface and the radius; null follows the app's.
@@ -113,12 +123,13 @@ class MediaFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final custom = customStyle;
-    final themeInset = theme.component.media.closeInset(WidgetSize.medium);
+    final stepInset =
+        (metrics ?? StratumMediaMetrics.of(WidgetSize.medium)).closeInset;
     final closeInset =
         custom?.closeInset ??
         (_tapTargetGrowth > 0
-            ? math.max(themeInset, _touchCloseInset)
-            : themeInset);
+            ? math.max(stepInset, _touchCloseInset)
+            : stepInset);
     final preview = ThumbHashImage.tryParse(thumbHash);
     final spinnerAboveChild = child != null;
     final skeleton = SkeletonModeScope.isActive(context);
@@ -312,6 +323,7 @@ class MediaFrame extends StatelessWidget {
     child: StratumSpinnerIndeterminate(
       size: WidgetSize.medium,
       colored: false,
+      metrics: spinnerMetrics,
       themeMode: themeMode,
     ),
   );

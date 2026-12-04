@@ -13,6 +13,7 @@ class LoadingMoreKnobs {
     this.themeMode,
     this.colored = false,
     this.label,
+    required this.spinnerMetrics,
   });
 
   final WidgetSize? size;
@@ -21,6 +22,7 @@ class LoadingMoreKnobs {
   final ThemeMode? themeMode;
   final bool colored;
   final String? label;
+  final Preset<StratumSpinnerMetrics> spinnerMetrics;
 }
 
 /// The `customHeight` presets of the loading more row: `None`, then 36, 44, 56,

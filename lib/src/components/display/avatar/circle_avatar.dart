@@ -57,6 +57,9 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     super.disabled,
     this.onPressed,
     this.customStyle,
+    this.metrics,
+    this.counterMetrics,
+    this.imageMetrics,
   }) : badgeColor = color ?? StratumBadgeColor.brand,
        _isDecorative = false,
        assert(
@@ -101,6 +104,9 @@ class StratumCircleAvatar extends StratumStatelessWidget {
     super.state,
     super.disabled,
     this.customStyle,
+    this.metrics,
+    this.counterMetrics,
+    this.imageMetrics,
   }) : badgeColor = color ?? StratumBadgeColor.brand,
        onPressed = null,
        _isDecorative = true,
@@ -187,7 +193,22 @@ class StratumCircleAvatar extends StratumStatelessWidget {
   /// icon.
   final StratumChipStyle? customStyle;
 
-  /// The steps the avatar ladders draw, ascending.
+  /// This avatar's own box side, glyph, status ring, dot, and count insets
+  /// over the step's; null draws the step. A [customSize] sets the box over
+  /// it, and a [customStyle] value wins over both.
+  final StratumAvatarMetrics? metrics;
+
+  /// The lengths of the corner counter an avatar draws from `large` up with a
+  /// [badgeCount]; null draws the counter's own step. Below `large` the count
+  /// is a dot and this draws nothing.
+  final StratumCounterMetrics? counterMetrics;
+
+  /// The lengths the avatar passes to its picture, whose placeholder is
+  /// always drawn, so the avatar's own face stands in for every value the
+  /// model holds; null draws the image's own step.
+  final StratumMediaMetrics? imageMetrics;
+
+  /// The steps [StratumAvatarMetrics] draws, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.tiny,
     WidgetSize.small,
@@ -199,18 +220,19 @@ class StratumCircleAvatar extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ladder = resolveTheme(context).component.avatar;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladder.side,
+      boxOf: (step) => StratumAvatarMetrics.of(step).side,
       steps: _steps,
       bounds: customStyle?.box,
       square: true,
     );
+    final step = metrics ?? StratumAvatarMetrics.of(fit.step);
     return AvatarBody(
       shape: AvatarShape.circle,
       step: fit.step,
-      side: fit.height ?? ladder.side(fit.step),
+      side: fit.height ?? step.side,
+      metrics: step,
       name: name,
       initials: initials,
       image: image,
@@ -224,6 +246,8 @@ class StratumCircleAvatar extends StratumStatelessWidget {
       isDecorative: _isDecorative,
       state: state,
       onPressed: onPressed,
+      counterMetrics: counterMetrics,
+      imageMetrics: imageMetrics,
       customStyle: chipStyleOf(context, this, StratumCircleAvatar, customStyle),
     );
   }

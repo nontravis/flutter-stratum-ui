@@ -10,6 +10,7 @@ class SegmentedBarKnobs {
     required this.customHeight,
     required this.customWidth,
     this.themeMode,
+    required this.metrics,
     this.segmentCount = 6,
     this.completedCount = 2,
     this.label = 'Setting up',
@@ -28,6 +29,7 @@ class SegmentedBarKnobs {
   final Preset<double> customHeight;
   final Preset<double> customWidth;
   final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
   final int segmentCount;
   final int? completedCount;
   final String? label;

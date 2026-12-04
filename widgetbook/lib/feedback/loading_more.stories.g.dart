@@ -31,16 +31,19 @@ Draws one row as wide as its parent, a spinner side plus twice the
 theme's `space.sm` tall, with an indeterminate [StratumSpinner] centered
 in it. The Figma sizes small, medium, and large (`small` by default; a
 smaller size takes small, a larger one large) draw a 16, 24, or 40 px
-spinner from the theme's spinner side ladder, in a 40, 48, or 64 px row
-under the default theme. Starts no fetch and takes no callback or scroll
-listener: the app decides when to show the row and when to fetch. Adds no
-semantics node of its own; the spinner reads as a loading spinner with the
-[label] or else the built-in loading more label and announces once each
-time the row mounts; a lazy list that unmounts the row off screen and
-builds it again announces again. A [customWidth] sets the row's width, the
-spinner staying centered in it. A [customHeight] sets the row's minimum
-height; the spinner keeps the side of the largest row step that fits it,
-and the row grows to hold that spinner and its padding.
+spinner from the [StratumSpinnerMetrics] side, in a 40, 48, or 64 px row
+under the default theme; [spinnerMetrics] replaces the spinner's lengths,
+and the row grows to hold its side. Starts no fetch and takes no callback
+or scroll listener: the app decides when to show the row and when to
+fetch. Adds no semantics node of its own; the spinner reads as a loading
+spinner with the [label] or else the built-in loading more label and
+announces once each time the row mounts; a lazy list that unmounts the row
+off screen and builds it again announces again. A [customWidth] sets the
+row's width, the spinner staying centered in it; a parent that gives the
+row a tight width, such as a list, overrides it, so wrap the row in an
+`Align` there. A [customHeight] sets the row's minimum height; the spinner
+keeps the side of the largest row step that fits it. The row never draws
+narrower or shorter than its spinner plus its padding.
 
 ## Use when
 
@@ -96,6 +99,7 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
     Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
     Arg<String?>? label,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
   }) : this.sizeArg = $initArg(
          'size',
          size,
@@ -109,7 +113,12 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
        this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
-       this.labelArg = $initArg('label', label, NullableStringArg(null))!;
+       this.labelArg = $initArg('label', label, NullableStringArg(null))!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!;
 
   LoadingMoreKnobsArgs.fixed({
     WidgetSize? size = null,
@@ -118,6 +127,7 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
     ThemeMode? themeMode = null,
     bool colored = false,
     String? label = null,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
   }) : this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -143,7 +153,12 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          'label',
          label == null ? null : Arg.fixed(label),
          null,
-       );
+       ),
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
+         null,
+       )!;
 
   final Arg<WidgetSize?>? sizeArg;
 
@@ -157,6 +172,8 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   final Arg<String?>? labelArg;
 
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
+
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customHeight => customHeightArg.value;
@@ -169,6 +186,8 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
 
   String? get label => labelArg?.value;
 
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
+
   @override
   List<Arg?> get list => [
     sizeArg,
@@ -177,5 +196,6 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
     themeModeArg,
     coloredArg,
     labelArg,
+    spinnerMetricsArg,
   ];
 }

@@ -52,7 +52,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 bool f(WindowSize w) => w >= WindowSize.desktop;
 ''';
 
-/// A component-tree probe that maps each `WidgetSize` to a number (rule c).
+/// A component-tree probe that maps each `WidgetSize` to a number, which
+/// stays allowed.
 const String _widgetTableProbe = '''
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
@@ -230,7 +231,7 @@ void main() {
     );
   });
 
-  test('no component maps a window or widget size to a number', () async {
+  test('no component maps a window size to a number', () async {
     final hits = await _componentTreeHits;
     final tables = hits
         .where((hit) => hit.contains('(size table rule)'))
@@ -253,7 +254,9 @@ void main() {
       );
       final table = await _checker.windowSizeRuleHits(
         root: 'lib/src/components',
-        overlays: {'lib/src/components/policy_probe.dart': _widgetTableProbe},
+        overlays: {
+          'lib/src/components/policy_probe.dart': _windowConditionalProbe,
+        },
       );
       expect(
         order.where((hit) => hit.contains('policy_probe.dart')).single,
@@ -311,17 +314,13 @@ void main() {
   });
 
   test(
-    'a widget-size switch that maps every size to a number fails the rule',
+    'a widget-size switch that maps every size to a number passes',
     () async {
       final hits = await _checker.windowSizeRuleHits(
         root: 'lib/src/components',
         overlays: {'lib/src/components/policy_probe.dart': _widgetTableProbe},
       );
-      final tables = hits
-          .where((hit) => hit.contains('size-to-number'))
-          .toList();
-      expect(tables, hasLength(1));
-      expect(tables.single, contains('lib/src/components/policy_probe.dart:3'));
+      expect(hits.where((hit) => hit.contains('size-to-number')), isEmpty);
     },
   );
 

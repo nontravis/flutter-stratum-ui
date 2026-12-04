@@ -1,4 +1,4 @@
-$schema: stratum-theme/v2.4.0
+$schema: stratum-theme/v2.5.0
 name: stratum-default
 
 assets:
@@ -1245,110 +1245,15 @@ focus:                       # the focus ring's level 0, the Figma FocusBorder l
   highContrastLight: {}      # partial overlays on light and dark, as in color
   highContrastDark: {}
 
-component:                   # the theme's widget sizes
+component:                   # the theme's default widget size and the loop timing of its animated components
   default-size: medium
-  caret:
-    side: { extra-tiny: 8, tiny: 10, small: 14, medium: 16, large: 20, huge: 24, extra-huge: 32 }
-  spinner:
-    side: { extra-tiny: 8, tiny: 16, small: 24, medium: 40, large: 48, extra-huge: 96 }
-    stroke: { extra-tiny: 1, tiny: 2, small: 2, medium: 3, large: 4, extra-huge: 5 }
-    inset: { extra-tiny: 0, tiny: 2, small: 4, medium: 4, large: 4, extra-huge: 4 }
-    pie-outline: { extra-tiny: 1, tiny: 1, small: 1, medium: 2, large: 2, extra-huge: 3 }
-    pie-segment: { extra-tiny: 6, tiny: 8, small: 12, medium: 24, large: 32, extra-huge: 76 }
-    glyph: { extra-tiny: 8, tiny: 16, small: 24, medium: 20, large: 24, extra-huge: 24 }
-    label-gap: { extra-tiny: 4, tiny: 0, small: 0, medium: 0, large: 2, extra-huge: 4 }
-  icon-button:               # the four steps Figma draws; any other widget size takes the nearest, the smaller on a tie
-    side: { small: 32, medium: 40, large: 48, extra-huge: 56 }
-    glyph-side: { small: 16, medium: 20, large: 24, extra-huge: 28 }
-    padding: { small: 8, medium: 10, large: 12, extra-huge: 14 }
-    radius: { small: 8, medium: 10, large: 10, extra-huge: 10 }
-  media:                     # the Image and Video frame draws one size, so each ladder names the medium step alone
-    icon-size: { medium: 32 }
-    gap: { medium: 4 }
-    close-inset: { medium: 8 }
   skeleton:
     shimmer-duration: 1250   # milliseconds one shimmer sweep takes
     shimmer-band: 80%        # the share of the sweep the dark band of the shimmer covers
-  text-skeleton:
-    row-height: { s10: 16, s12: 16, s14: 24, s16: 24, s18: 28, s20: 34, s24: 48, s36: 48, s56: 72 }
-  progress-bar:
-    thickness: { small: 2, medium: 8, large: 24 }
-    radius: { small: 0, medium: 6, large: 8 }
   indeterminate-progress-bar:
     cycle: 1800              # milliseconds one cycle of the two moving segments takes
   buffering-bar:
     cycle: 400               # milliseconds the stripes take to move one stripe period
-  badge:
-    height: { small: 16, medium: 20, large: 24, huge: 28 }
-    padding-x: { small: 2, medium: 2, large: 4, huge: 6 }
-    padding-y: { small: 0, medium: 2, large: 0, huge: 2 }
-    label-padding: { small: 2, medium: 4, large: 4, huge: 4 }
-    gap: { small: 2, medium: 0, large: 0, huge: 0 }
-    ghost-icon-space: { small: 2, medium: 4, large: 4, huge: 4 }   # a ghost badge's space after its icon, with no gap
-    icon: { small: 16, medium: 16, large: 20, huge: 20 }
-    label-size: { small: 12, medium: 12, large: 14, huge: 16 }
-    radius: { small: 6, medium: 6, large: 8, huge: 8 }   # the radius.xs and radius.sm px of the Figma set
-  counter:
-    height: { small: 16, medium: 20, large: 24 }
-    padding-x: { small: 4, medium: 6, large: 8 }
-    padding-y: { small: 0, medium: 2, large: 0 }
-    label-size: { small: 12, medium: 12, large: 14 }
-  tag:
-    height: { small: 16, medium: 24, large: 32 }
-    padding-start: { small: 0, medium: 4, large: 4 }
-    padding-end: { small: 4, medium: 4, large: 8 }
-    padding-y: { small: 0, medium: 0, large: 4 }
-    gap: { small: 0, medium: 4, large: 0 }   # between the avatar and the label frame
-    inner-gap: { small: 0, medium: 0, large: -4 }   # between the icon, the label frame, and the close button
-    label-padding-start: { small: 4, medium: 4, large: 8 }
-    label-padding-end: { small: 0, medium: 4, large: 4 }
-    icon-padding-start: { small: 4, medium: 0, large: 4 }
-    icon: { small: 16, medium: 16, large: 24 }
-    avatar: { small: 16, medium: 16, large: 24 }
-    label-size: { small: 12, medium: 14, large: 14 }
-    close-box: { small: 16, medium: 20, large: 24 }   # the close button's footprint in a tag
-    close-padding-start: { small: 0, medium: 0, large: 4 }   # the glyph is centered in the box less these two
-    close-padding-end: { small: 0, medium: 4, large: 4 }
-  status-dot:
-    side: { medium: 8 }
-  status-indicator:
-    height: { small: 16, medium: 24, large: 32 }
-    padding-x: { small: 4, medium: 8, large: 12 }
-    padding-y: { small: 0, medium: 0, large: 4 }
-    gap: { small: 4, medium: 6, large: 8 }
-    label-size: { small: 12, medium: 14, large: 14 }
-  badge-close-button:      # the glyph, its box in a badge, and the 24 px hit area the chip root tests
-    glyph: { small: 7, medium: 7, large: 7, huge: 7 }
-    box: { small: 16, medium: 16, large: 16, huge: 16 }
-    target: { small: 24, medium: 24, large: 24, huge: 24 }
-  shortcut:
-    side: { small: 14, medium: 18, large: 22 }    # the key cap's face height, without its depth
-    glyph: { small: 12, medium: 14, large: 16 }   # the font size of the cap's glyph
-    depth: { small: 2, medium: 2, large: 2 }      # how far a raised cap sinks when pressed
-    radius: { small: 6, medium: 6, large: 8 }     # radius.xs at small and medium, radius.sm at large
-    inset: { small: 2, medium: 3, large: 4 }      # the side inset of a cap with more than one character
-  shortcut-group:
-    gap: { small: 2, medium: 3, large: 4 }        # the space between the caps of one shortcut
-  large-shortcut:              # one step each: the nearest step answers every size
-    depth: { medium: 4 }                 # how far a cap sinks when pressed
-    height: { medium: 48 }               # the cap's minimum face height, without its depth
-    character-size: { medium: 24 }       # the font size of a character cap's character
-    shift-min-width: { medium: 104 }     # the shift cap's minimum width; text scale widens it
-    control-min-width: { medium: 58 }    # the control cap's minimum width
-    option-min-width: { medium: 58 }     # the option cap's minimum width
-    command-min-width: { medium: 80 }    # the command cap's minimum width
-  avatar:                      # the six steps the Figma sets draw; extra-tiny takes tiny
-    side: { tiny: 16, small: 24, medium: 32, large: 48, huge: 64, extra-huge: 96 }
-    radius: { tiny: 6, small: 8, medium: 10, large: 10, huge: 10, extra-huge: 10 }   # radius.xs, radius.sm, radius.md px of the squared set
-    initials-size: { tiny: 10, small: 10, medium: 14, large: 18, huge: 24, extra-huge: 36 }
-    icon: { tiny: 10, small: 12, medium: 16, large: 24, huge: 32, extra-huge: 48 }   # the person glyph with no picture and no name
-    status-dot: { tiny: 4, small: 6, medium: 8, large: 12, huge: 12, extra-huge: 12 }   # the status dot, and the count badge's dot below large
-    cut-out: { tiny: 2, small: 2, medium: 2, large: 2, huge: 2, extra-huge: 2 }   # the white ring that parts the dot or badge from the box
-    ring-gap: { tiny: 1, small: 1, medium: 2, large: 2, huge: 2, extra-huge: 2 }   # between the box and the status ring
-    ring-width: { tiny: 1, small: 1, medium: 1, large: 2, huge: 2, extra-huge: 2 }
-    ring-radius: { tiny: 8, small: 10, medium: 12, large: 12, huge: 12, extra-huge: 12 }   # the inner edge of the squared set's ring
-    circle-dot-inset: { tiny: 0, small: 1, medium: 1, large: 1, huge: 3, extra-huge: 8 }   # from the bottom end corner, so the dot rests on the circle at 45 degrees
-    circle-badge-inset: { tiny: 0, small: 1, medium: 1, large: -1, huge: 1, extra-huge: 6 }   # from the top end corner, likewise; squared marks sit on the corner
 
 illustrations:               # the svg files a theme names, and the role colors they paint in
   files: {}                  # empty: a theme adds each illustration name; a value is a path, or a { light, dark } pair

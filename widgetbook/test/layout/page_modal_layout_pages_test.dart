@@ -122,6 +122,7 @@ final _pages = <_Page>[
       'loadingLabel',
       'showLoadingLabel',
       'loadingInverse',
+      'spinnerMetrics',
       'controller',
       'leftSide',
       'rightSide',
@@ -407,8 +408,9 @@ void main() {
       expect(find.text('Saving your changes'), findsOneWidget);
     });
 
-    testWidgets('the showLoadingLabel knob off hides the loading label text',
-        (tester) async {
+    testWidgets('the showLoadingLabel knob off hides the loading label text', (
+      tester,
+    ) async {
       await pageLayout.open(
         tester,
         pageLayout.playground,
@@ -436,6 +438,22 @@ void main() {
         _layoutsAbove<PageLayout>(tester)
             .map((layout) => layout.loadingInverse),
         contains(true),
+      );
+    });
+
+    testWidgets('the spinnerMetrics knob reaches the loading '
+        'spinner', (tester) async {
+      await pageLayout.open(
+        tester,
+        pageLayout.playground,
+        knobs: {'loading': 'true', 'spinnerMetrics': 'Wide ring'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        _layoutsAbove<PageLayout>(tester)
+            .map((layout) => layout.spinnerMetrics),
+        contains(isNotNull),
       );
     });
 

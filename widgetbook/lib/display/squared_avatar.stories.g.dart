@@ -103,6 +103,9 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     Arg<bool>? disabled,
     required Arg<Preset<void Function()>> onPressed,
     required Arg<Preset<StratumChipStyle>> customStyle,
+    required Arg<Preset<StratumAvatarMetrics>> metrics,
+    required Arg<Preset<StratumCounterMetrics>> counterMetrics,
+    required Arg<Preset<StratumMediaMetrics>> imageMetrics,
   }) : this.nameArg = $initArg('name', name, null)!,
        this.initialsArg = $initArg('initials', initials, null)!,
        this.imageArg = $initArg('image', image, null)!,
@@ -159,7 +162,14 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.onPressedArg = $initArg('onPressed', onPressed, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.counterMetricsArg = $initArg(
+         'counterMetrics',
+         counterMetrics,
+         null,
+       )!,
+       this.imageMetricsArg = $initArg('imageMetrics', imageMetrics, null)!;
 
   AvatarKnobsArgs.fixed({
     required Preset<String> name,
@@ -179,6 +189,9 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     bool disabled = false,
     required Preset<void Function()> onPressed,
     required Preset<StratumChipStyle> customStyle,
+    required Preset<StratumAvatarMetrics> metrics,
+    required Preset<StratumCounterMetrics> counterMetrics,
+    required Preset<StratumMediaMetrics> imageMetrics,
   }) : this.nameArg = $initArg('name', Arg.fixed(name), null)!,
        this.initialsArg = $initArg('initials', Arg.fixed(initials), null)!,
        this.imageArg = $initArg('image', Arg.fixed(image), null)!,
@@ -235,6 +248,17 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.counterMetricsArg = $initArg(
+         'counterMetrics',
+         Arg.fixed(counterMetrics),
+         null,
+       )!,
+       this.imageMetricsArg = $initArg(
+         'imageMetrics',
+         Arg.fixed(imageMetrics),
+         null,
        )!;
 
   final Arg<Preset<String>> nameArg;
@@ -271,6 +295,12 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
 
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
+  final Arg<Preset<StratumAvatarMetrics>> metricsArg;
+
+  final Arg<Preset<StratumCounterMetrics>> counterMetricsArg;
+
+  final Arg<Preset<StratumMediaMetrics>> imageMetricsArg;
+
   Preset<String> get name => nameArg.value;
 
   Preset<String> get initials => initialsArg.value;
@@ -305,6 +335,12 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
 
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
+  Preset<StratumAvatarMetrics> get metrics => metricsArg.value;
+
+  Preset<StratumCounterMetrics> get counterMetrics => counterMetricsArg.value;
+
+  Preset<StratumMediaMetrics> get imageMetrics => imageMetricsArg.value;
+
   @override
   List<Arg?> get list => [
     nameArg,
@@ -324,5 +360,8 @@ class AvatarKnobsArgs extends StoryArgs<StratumSquaredAvatar> {
     disabledArg,
     onPressedArg,
     customStyleArg,
+    metricsArg,
+    counterMetricsArg,
+    imageMetricsArg,
   ];
 }

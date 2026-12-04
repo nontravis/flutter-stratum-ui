@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_inset.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Shows a looping arc for work with no outcome to report; [StratumSpinner]
@@ -8,11 +9,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Activity Indicator, Loader.
 ///
-/// Spins the Figma arc at the theme's spinner side, stroke, and inset for
-/// its widget size, `medium` when none is passed; [customSize] sets another
-/// side in logical px, and [StratumSpinnerIndeterminate.fill] takes the
-/// shorter side of its parent, square, and asks intrinsic queries for no
-/// size. The stroke and inset of both come from the largest step that fits.
+/// Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
+/// for its widget size, `medium` when none is passed; [metrics] replaces them
+/// for this arc, [customSize] sets another side in logical px, and
+/// [StratumSpinnerIndeterminate.fill] takes the shorter side of its parent,
+/// square, and asks intrinsic queries for no size. The stroke and inset of
+/// both come from the largest step that fits.
 /// Holds a still quarter arc while `context.reducesMotion` is true, and stays
 /// out of the semantics tree: the control that holds it reports the busy
 /// state.
@@ -45,6 +47,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     super.key,
     super.size = WidgetSize.medium,
     this.customSize,
+    this.metrics,
     super.themeMode,
     this.colored = false,
     this.customStyle,
@@ -55,6 +58,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   const new fill({
     super.key,
     super.themeMode,
+    this.metrics,
     this.colored = false,
     this.customStyle,
   }) : customSize = null,
@@ -62,6 +66,11 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
 
   /// The side in logical px of both axes; null draws the step.
   final double? customSize;
+
+  /// The side, stroke, and inset this arc draws in place of its step's; a
+  /// [customSize] still sets the box and picks the step, and a filling arc
+  /// still takes its parent's side. Null draws the step.
+  final StratumSpinnerMetrics? metrics;
 
   /// True: the arc takes the brand color of the Figma set's colored look.
   final bool colored;
@@ -75,7 +84,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   /// quarter turn, a clear partial arc.
   static const double _stillTurn = 0.25;
 
-  /// The steps the spinner side ladder draws, ascending.
+  /// The steps the spinner's own sizes draw, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.extraTiny,
     WidgetSize.tiny,
@@ -99,8 +108,12 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
         heightFactor: 1,
         child: _fills
             ? _IntrinsicFreeBox(
-                fallbackSide: resolveTheme(context).component.spinner
-                    .side(resolveDefaultSize(context)),
+                fallbackSide:
+                    (metrics ??
+                            StratumSpinnerMetrics.of(
+                              resolveDefaultSize(context),
+                            ))
+                        .side,
                 child: LayoutBuilder(builder: _fillingArc),
               )
             : _arc(context),
@@ -109,29 +122,33 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   }
 
   /// The arc of [customSize] when set, on the stroke and inset of the
-  /// largest ladder step that fits it, else of the widget size's step at that
-  /// step's side.
+  /// largest step that fits it, else of the widget size's step at that
+  /// step's side; [metrics] replaces the step's lengths.
   Widget _arc(BuildContext context) {
-    final ladders = resolveTheme(context).component.spinner;
     final fit = resolveBoxSize(
       context,
-      boxOf: ladders.side,
+      boxOf: (step) => StratumSpinnerMetrics.of(step).side,
       steps: _steps,
       bounds: customStyle,
       square: true,
     );
-    return _arcOfSide(context, fit.step, fit.height ?? ladders.side(fit.step));
+    final lengths = metrics ?? StratumSpinnerMetrics.of(fit.step);
+    return _arcOfSide(context, fit.step, lengths, fit.height ?? lengths.side);
   }
 
-  /// The arc at [side], on the stroke and inset of the largest ladder step
-  /// that fits it.
+  /// The arc at [side], on the stroke and inset of the largest step that fits
+  /// it.
   Widget _arcAtSide(BuildContext context, double side) {
-    final ladders = resolveTheme(context).component.spinner;
     final step = _steps.lastWhere(
-      (candidate) => ladders.side(candidate) <= side,
+      (candidate) => StratumSpinnerMetrics.of(candidate).side <= side,
       orElse: () => _steps.first,
     );
-    return _arcOfSide(context, step, side);
+    return _arcOfSide(
+      context,
+      step,
+      metrics ?? StratumSpinnerMetrics.of(step),
+      side,
+    );
   }
 
   /// The arc at the shorter bounded side of [constraints], or on the theme
@@ -145,9 +162,20 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     return _arcAtSide(context, bounded.reduce(math.min));
   }
 
-  Widget _arcOfSide(BuildContext context, WidgetSize step, double side) {
-    final ladders = resolveTheme(context).component.spinner;
-    final inset = ladders.inset(step);
+  Widget _arcOfSide(
+    BuildContext context,
+    WidgetSize step,
+    StratumSpinnerMetrics lengths,
+    double side,
+  ) {
+    final stroke = fittedSpinnerLine(lengths.stroke, side);
+    final inset = fittedSpinnerInset(
+      theme: StratumTheme.of(context, themeMode: themeMode),
+      step: step,
+      inset: lengths.inset,
+      side: side,
+      line: stroke,
+    );
     final icon = resolveTheme(context).color.icon;
     return SizedBox.square(
       dimension: side,
@@ -163,7 +191,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
           height: side - 2 * inset,
         ),
         padding: EdgeInsets.all(inset),
-        strokeWidth: ladders.stroke(step),
+        strokeWidth: stroke,
         strokeCap: StrokeCap.round,
         strokeAlign: CircularProgressIndicator.strokeAlignInside,
         valueColor: AlwaysStoppedAnimation(

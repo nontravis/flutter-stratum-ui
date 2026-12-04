@@ -19,6 +19,8 @@ class BadgeKnobs {
     this.maxLines,
     required this.onRemove,
     required this.removeLabel,
+    required this.metrics,
+    required this.closeButtonMetrics,
     required this.customStyle,
   });
 
@@ -33,6 +35,8 @@ class BadgeKnobs {
   final int? maxLines;
   final Preset<VoidCallback> onRemove;
   final Preset<String> removeLabel;
+  final Preset<StratumBadgeMetrics> metrics;
+  final Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics;
   final Preset<StratumChipStyle> customStyle;
 }
 
@@ -51,3 +55,33 @@ final badgeCustomHeightPresets = customSizePresets(const [
 ///
 /// One is narrower than the default content, the rest wider.
 final badgeCustomWidthPresets = customSizePresets(const [40.0, 72.0, 120.0]);
+
+/// `None`, which leaves a badge on the Figma step of its size, then the
+/// small step's lengths, and the medium step with wider label padding.
+final badgeMetricsPresets = <Preset<StratumBadgeMetrics>>[
+  const Preset.none(),
+  Preset('Small step', (context) => StratumBadgeMetrics.of(WidgetSize.small)),
+  Preset(
+    'Wide padding',
+    (context) =>
+        StratumBadgeMetrics.of(WidgetSize.medium)
+            .copyWith(labelPadding: 8, ghostIconSpace: 8),
+  ),
+];
+
+/// `None`, which leaves the close button on its Figma step, then a larger
+/// glyph, and a 28 px box whose tap area grows with it.
+final badgeCloseButtonMetricsPresets = <Preset<StratumBadgeCloseButtonMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Large glyph',
+    (context) =>
+        StratumBadgeCloseButtonMetrics.of(WidgetSize.medium)
+            .copyWith(glyph: 10),
+  ),
+  Preset(
+    'Wide box',
+    (context) =>
+        StratumBadgeCloseButtonMetrics.of(WidgetSize.medium).copyWith(box: 28),
+  ),
+];

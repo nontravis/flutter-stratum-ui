@@ -29,6 +29,15 @@ Finder get _glyph => find.descendant(
 StratumThemeData get _light => defaultThemeSet.light;
 StratumColorTokens get _tokens => _light.color;
 
+/// The light theme with the space tokens in [tokens] set to one value each.
+StratumThemeData _spaced(Map<String, double> tokens) => _light.copyWith(
+  space: {
+    ..._light.space,
+    for (final MapEntry(:key, :value) in tokens.entries)
+      key: StratumByWindowSize.all(StratumDimension.fixed(value)),
+  },
+);
+
 /// What a badge icon sees from the icon theme above it.
 class _IconProbe extends StatelessWidget {
   const new();
@@ -55,6 +64,8 @@ Widget _badge({
   VoidCallback? onRemove,
   String? removeLabel,
   StratumChipStyle? customStyle,
+  StratumBadgeMetrics? metrics,
+  StratumBadgeCloseButtonMetrics? closeButtonMetrics,
 }) => StratumBadge(
   label: label,
   variant: variant,
@@ -68,6 +79,8 @@ Widget _badge({
   onRemove: onRemove,
   removeLabel: removeLabel,
   customStyle: customStyle,
+  metrics: metrics,
+  closeButtonMetrics: closeButtonMetrics,
 );
 
 /// [child] under the app's default Tab and activation keys, in a focused
@@ -527,9 +540,8 @@ void main() {
       );
       final node = tester.getSemantics(find.bySemanticsLabel('Remove $_label'));
       expect(node.rect.size, const Size(24, 24));
-      // The declared exception: a chip up to 32 px tall keeps a 24 px target
+      // The declared exception: the close button keeps a 24 px target
       // instead of the platform guidelines' 44 and 48.
-      expect(tester.getSize(_subject).height, lessThan(32));
       for (final guideline in [
         iOSTapTargetGuideline,
         androidTapTargetGuideline,
@@ -1212,21 +1224,15 @@ void main() {
 
     testWidgets('huge is the top step: it reads its own height, and a size '
         'above it resolves to it', (tester) async {
-      final ladder = _light.component.badge;
       Future<double> height(WidgetSize size) async {
         await tester.pumpWidget(themedHost(_badge(size: size), theme: _light));
         return tester.getSize(_subject).height;
       }
 
-      expect(await height(WidgetSize.huge), ladder.height(WidgetSize.huge));
-      expect(
-        ladder.height(WidgetSize.huge),
-        isNot(ladder.height(WidgetSize.large)),
-      );
-      expect(
-        await height(WidgetSize.extraHuge),
-        ladder.height(WidgetSize.huge),
-      );
+      final huge = StratumBadgeMetrics.of(WidgetSize.huge).height;
+      expect(await height(WidgetSize.huge), huge);
+      expect(huge, isNot(StratumBadgeMetrics.of(WidgetSize.large).height));
+      expect(await height(WidgetSize.extraHuge), huge);
     });
 
     testWidgets('the small filled label is semi-bold and every other label '
@@ -1258,23 +1264,291 @@ void main() {
       );
     });
 
-    testWidgets('the corner radius of each size reads the theme ladder', (
+    for (final MapEntry(key: size, value: token) in {
+      WidgetSize.small: 'xs',
+      WidgetSize.medium: 'xs',
+      WidgetSize.large: 'sm',
+      WidgetSize.huge: 'sm',
+    }.entries) {
+      testWidgets("the ${size.name} corner radius takes the theme's "
+          'radius.$token token', (tester) async {
+        final themed = _light.copyWith(
+          radius: {
+            ..._light.radius,
+            token: const StratumByWindowSize.all(StratumDimension.fixed(3)),
+          },
+        );
+        await tester.pumpWidget(themedHost(_badge(size: size), theme: themed));
+        expect(
+          tester.widget<ChipRow>(_row).box.borderRadius,
+          BorderRadius.circular(3),
+        );
+      });
+    }
+
+    testWidgets('the corner radius of each size is the default theme radius', (
       tester,
     ) async {
-      final ladder = _light.component.badge;
+      for (final MapEntry(key: size, value: radius) in {
+        WidgetSize.small: 6.0,
+        WidgetSize.medium: 6.0,
+        WidgetSize.large: 8.0,
+        WidgetSize.huge: 8.0,
+      }.entries) {
+        await tester.pumpWidget(themedHost(_badge(size: size), theme: _light));
+        expect(
+          tester.widget<ChipRow>(_row).box.borderRadius,
+          BorderRadius.circular(radius),
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('metrics replace the label padding of the step for this badge '
+        'only', (tester) async {
+      final custom = StratumBadgeMetrics.of(WidgetSize.large)
+          .copyWith(labelPadding: 11);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              _badge(size: WidgetSize.large, metrics: custom),
+              _badge(size: WidgetSize.large),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+      final rows = tester.widgetList<ChipRow>(_row).toList();
+      expect(rows.first.labelPaddingStart, 11);
+      expect(rows.first.labelPaddingEnd, 11);
+      expect(rows.last.labelPaddingStart, 4);
+    });
+
+    for (final MapEntry(key: size, value: expected) in {
+      WidgetSize.small: [3.0, 0.0],
+      WidgetSize.medium: [3.0, 3.0],
+      WidgetSize.large: [3.0, 0.0],
+      WidgetSize.huge: [3.0, 2.0],
+    }.entries) {
+      testWidgets("the ${size.name} padding takes the theme's space tokens", (
+        tester,
+      ) async {
+        final token = switch (size) {
+          WidgetSize.large => '4xs',
+          WidgetSize.huge => '3xs',
+          _ => '5xs',
+        };
+        await tester.pumpWidget(
+          themedHost(_badge(size: size), theme: _spaced({token: 3})),
+        );
+        expect(
+          tester.widget<ChipRow>(_row).box.padding,
+          SpaceDirectional.insetSymmetric(
+            horizontal: expected[0],
+            vertical: expected[1],
+          ),
+        );
+      });
+    }
+
+    testWidgets("the large outline, subtle, and ghost badges take the theme's "
+        'space.zero token as their vertical padding and the filled one draws '
+        'none', (tester) async {
+      final themed = _spaced({'zero': 3});
+      for (final MapEntry(key: variant, value: vertical) in {
+        StratumBadgeVariant.filled: 0.0,
+        StratumBadgeVariant.outline: 6.0,
+        StratumBadgeVariant.subtle: 6.0,
+        StratumBadgeVariant.ghost: 6.0,
+      }.entries) {
+        await tester.pumpWidget(
+          themedHost(
+            _badge(variant: variant, size: WidgetSize.large),
+            theme: themed,
+          ),
+        );
+        final padding = tester.widget<ChipRow>(_row).box.padding;
+        expect(padding?.vertical, vertical, reason: variant.name);
+      }
+    });
+
+    testWidgets('a ghost badge takes only its vertical padding from the '
+        'theme', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _badge(variant: StratumBadgeVariant.ghost, size: WidgetSize.medium),
+          theme: _spaced({'5xs': 3}),
+        ),
+      );
+      expect(
+        tester.widget<ChipRow>(_row).box.padding,
+        SpaceDirectional.insetSymmetric(horizontal: 0, vertical: 3),
+      );
+    });
+
+    testWidgets("the small gap takes the theme's space.5xs token and the "
+        'other steps draw none', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_badge(size: WidgetSize.small), theme: _spaced({'5xs': 3})),
+      );
+      expect(tester.widget<ChipRow>(_row).gap, 3);
       for (final size in const [
-        WidgetSize.small,
         WidgetSize.medium,
         WidgetSize.large,
         WidgetSize.huge,
       ]) {
-        await tester.pumpWidget(themedHost(_badge(size: size), theme: _light));
-        expect(
-          tester.widget<ChipRow>(_row).box.borderRadius,
-          BorderRadius.circular(ladder.radius(size)),
-          reason: size.name,
+        await tester.pumpWidget(
+          themedHost(_badge(size: size), theme: _spaced({'5xs': 3})),
         );
+        expect(tester.widget<ChipRow>(_row).gap, 0, reason: size.name);
       }
+    });
+
+    for (final MapEntry(key: size, value: fontSize) in {
+      WidgetSize.small: FontSize.s12,
+      WidgetSize.medium: FontSize.s12,
+      WidgetSize.large: FontSize.s14,
+      WidgetSize.huge: FontSize.s16,
+    }.entries) {
+      testWidgets('the ${size.name} label takes its named body size', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_badge(size: size), theme: _light));
+        final style = tester.widget<ChipRow>(_row).labelStyle;
+        expect(style.fontSize, fontSize);
+        expect(style.customSize, isNull);
+      });
+    }
+
+    testWidgets('a custom height still wins over metrics', (tester) async {
+      final custom = StratumBadgeMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        themedHost(
+          _badge(size: WidgetSize.large, metrics: custom, customHeight: 30),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 30);
+    });
+
+    testWidgets('a custom style wins over metrics', (tester) async {
+      final custom = StratumBadgeMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        themedHost(
+          _badge(
+            size: WidgetSize.large,
+            metrics: custom,
+            customStyle: const StratumChipStyle(box: WidgetStyle(height: 50)),
+          ),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 50);
+    });
+
+    testWidgets('metrics set the box height of this badge', (tester) async {
+      final custom = StratumBadgeMetrics.of(WidgetSize.large)
+          .copyWith(height: 40);
+      await tester.pumpWidget(
+        themedHost(
+          _badge(size: WidgetSize.large, metrics: custom),
+          theme: _light,
+        ),
+      );
+      expect(tester.getSize(_subject).height, 40);
+    });
+
+    testWidgets('closeButtonMetrics replace the close glyph of this badge '
+        'only', (tester) async {
+      final custom = StratumBadgeCloseButtonMetrics.of(WidgetSize.medium)
+          .copyWith(glyph: 9);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              _badge(onRemove: _noop, closeButtonMetrics: custom),
+              _badge(onRemove: _noop),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+      expect(_glyph.evaluate().map((e) => e.size).toList(), [
+        const Size.square(9),
+        const Size.square(7),
+      ]);
+    });
+
+    testWidgets(
+      'target size: a close box of 12 keeps a 24 px square hit area and one of '
+      '30 takes a 30 px square',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final base = StratumBadgeCloseButtonMetrics.of(WidgetSize.medium);
+        for (final MapEntry(key: box, value: hit) in {
+          12.0: 24.0,
+          30.0: 30.0,
+        }.entries) {
+          await tester.pumpWidget(
+            themedHost(
+              _badge(
+                onRemove: _noop,
+                closeButtonMetrics: base.copyWith(box: box),
+              ),
+              theme: _light,
+            ),
+          );
+          expect(
+            tester
+                .getSemantics(find.bySemanticsLabel('Remove $_label'))
+                .rect
+                .size,
+            Size.square(hit),
+          );
+        }
+        handle.dispose();
+      },
+    );
+
+    testWidgets('target size: a badge at a custom height of 40 or at text '
+        'scale 3 keeps a 24 px square hit area on iOS, Android, and macOS', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          for (final scale in const [1.0, 3.0]) {
+            await tester.pumpWidget(
+              themedHost(
+                MediaQuery(
+                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                  child: _badge(onRemove: _noop, customHeight: 40),
+                ),
+                theme: _light,
+              ),
+            );
+            expect(
+              tester
+                  .getSemantics(find.bySemanticsLabel('Remove $_label'))
+                  .rect
+                  .size,
+              const Size.square(24),
+              reason: '${platform.name} at $scale times',
+            );
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      }
+      handle.dispose();
     });
 
     testWidgets('a custom box fill is the fill the text shadow is judged '
@@ -1416,7 +1690,7 @@ void main() {
 
     testWidgets("custom size sets the chip height and takes the lower step's "
         'parts', (tester) async {
-      final smallest = _light.component.badge.height(WidgetSize.small);
+      final smallest = StratumBadgeMetrics.of(WidgetSize.small).height;
       for (final (custom, step) in [
         (22.0, WidgetSize.medium),
         (26.0, WidgetSize.large),
@@ -1476,7 +1750,7 @@ void main() {
     testWidgets('custom width sets the chip width and centers its label', (
       tester,
     ) async {
-      final stepHeight = _light.component.badge.height(WidgetSize.large);
+      final stepHeight = StratumBadgeMetrics.of(WidgetSize.large).height;
       await tester.pumpWidget(
         themedHost(_badge(size: WidgetSize.large), theme: _light),
       );

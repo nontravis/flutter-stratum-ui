@@ -55,6 +55,8 @@ class StratumImage extends StratumStatelessWidget {
     super.loading,
     this.onRemove,
     this.removeLabel,
+    this.metrics,
+    this.spinnerMetrics,
     this.customStyle,
     super.themeMode,
   }) : _isDecorative = false,
@@ -90,6 +92,8 @@ class StratumImage extends StratumStatelessWidget {
     super.loading,
     this.onRemove,
     this.removeLabel,
+    this.metrics,
+    this.spinnerMetrics,
     this.customStyle,
     super.themeMode,
   }) : semanticLabel = null,
@@ -155,7 +159,16 @@ class StratumImage extends StratumStatelessWidget {
   /// stops a debug build.
   final String? removeLabel;
 
-  /// This picture's own surface, radius, and spacing, over the theme's.
+  /// The placeholder icon size and gap and the close button inset this
+  /// picture draws; null draws the medium step.
+  final StratumMediaMetrics? metrics;
+
+  /// The lengths of the loading spinner; null draws the spinner's medium
+  /// step.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// This picture's own surface, radius, and spacing, over [metrics] and the
+  /// theme's.
   final StratumMediaStyle? customStyle;
 
   @override
@@ -175,6 +188,8 @@ class StratumImage extends StratumStatelessWidget {
       placeholder: placeholder,
       closeButton: _closeButton(context),
       closeButtonSide: customStyle?.closeButton?.side ?? MediaCloseButton.side,
+      metrics: metrics,
+      spinnerMetrics: spinnerMetrics,
       customStyle: customStyle,
       themeMode: themeMode,
     );
@@ -203,6 +218,7 @@ class StratumImage extends StratumStatelessWidget {
       showIcon: showIcon,
       label: text,
       showLabel: shown,
+      metrics: metrics,
       customStyle: customStyle,
       themeMode: themeMode,
     );

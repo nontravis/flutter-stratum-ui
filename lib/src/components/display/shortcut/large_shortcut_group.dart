@@ -52,6 +52,7 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     this.pressesOnKey = false,
     this.semanticLabel,
     this.customStyle,
+    this.largeShortcutMetrics,
   }) : assert(
          semanticLabel == null || semanticLabel.length > 0,
          'semanticLabel must not be empty; wrap the widget in '
@@ -80,9 +81,13 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
   /// width fields size the row and the plate takes the rest.
   final WidgetStyle? customStyle;
 
+  /// The lengths every cap draws in place of the one step's; null draws the
+  /// step's own.
+  final StratumLargeShortcutMetrics? largeShortcutMetrics;
+
   // MARK: - Build
 
-  /// The one step the caps' theme ladders draw.
+  /// The one step the caps draw.
   static const List<WidgetSize> _steps = [WidgetSize.medium];
 
   @override
@@ -97,10 +102,14 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     // resolved for the window size.
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final labels = builtInLabelsOf(context);
-    final ladders = theme.component.largeShortcut;
+    final capMetrics =
+        largeShortcutMetrics ?? StratumLargeShortcutMetrics.of(_steps.single);
     final fit = resolveBoxSize(
       context,
-      boxOf: (step) => ladders.height(step) + ladders.depth(step),
+      boxOf: (step) {
+        final drawn = StratumLargeShortcutMetrics.of(step);
+        return drawn.height + drawn.depth;
+      },
       steps: _steps,
       bounds: customStyle,
     );
@@ -123,6 +132,7 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
           ShortcutRowCap(
             child: LargeShortcutCap(
               keyboardKey: key,
+              metrics: capMetrics,
               darkKeys: darkKeys,
               layoutHeight: fit.height,
               pressesOnKey: pressesOnKey,

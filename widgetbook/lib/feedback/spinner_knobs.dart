@@ -11,6 +11,7 @@ class SpinnerKnobs {
   const SpinnerKnobs({
     this.size,
     required this.customSize,
+    required this.metrics,
     this.themeMode,
     this.type = StratumSpinnerType.indeterminate,
     this.value = 0.4,
@@ -24,6 +25,7 @@ class SpinnerKnobs {
 
   final WidgetSize? size;
   final Preset<double> customSize;
+  final Preset<StratumSpinnerMetrics> metrics;
   final ThemeMode? themeMode;
   final StratumSpinnerType type;
   final double? value;

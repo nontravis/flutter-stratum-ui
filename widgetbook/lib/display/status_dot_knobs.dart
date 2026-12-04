@@ -15,6 +15,7 @@ class StatusDotKnobs {
     required this.customSize,
     required this.semanticsLabel,
     this.decorative = false,
+    required this.metrics,
     required this.customStyle,
   });
 
@@ -23,6 +24,7 @@ class StatusDotKnobs {
   final Preset<double> customSize;
   final RequiredPreset<String> semanticsLabel;
   final bool decorative;
+  final Preset<StratumStatusDotMetrics> metrics;
   final Preset<WidgetStyle> customStyle;
 }
 
@@ -31,3 +33,19 @@ class StatusDotKnobs {
 /// One sits under the smallest step, the rest between steps and above the
 /// largest.
 final statusDotCustomSizePresets = customSizePresets(const [6.0, 12.0, 16.0]);
+
+/// `None`, which leaves a dot on the Figma step, then a 12 px and a 16 px
+/// side.
+final statusDotMetricsPresets = <Preset<StratumStatusDotMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Side 12',
+    (context) =>
+        StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 12),
+  ),
+  Preset(
+    'Side 16',
+    (context) =>
+        StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 16),
+  ),
+];

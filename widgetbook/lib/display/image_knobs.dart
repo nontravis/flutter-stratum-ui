@@ -27,6 +27,8 @@ class ImageKnobs {
     this.loading = false,
     this.removable = false,
     required this.removeLabel,
+    required this.metrics,
+    required this.spinnerMetrics,
     required this.customStyle,
   });
 
@@ -45,6 +47,8 @@ class ImageKnobs {
   final bool loading;
   final bool removable;
   final Preset<String> removeLabel;
+  final Preset<StratumMediaMetrics> metrics;
+  final Preset<StratumSpinnerMetrics> spinnerMetrics;
   final Preset<StratumMediaStyle> customStyle;
 }
 
@@ -100,5 +104,29 @@ final imageStylePresets = <Preset<StratumMediaStyle>>[
     (context) => StratumMediaStyle(
       background: context.theme.color.background.subtle.brand,
     ),
+  ),
+];
+
+/// `None`, which leaves the frame on its one step, then that step with a larger
+/// icon, a wider gap, and a deeper close inset. Shared by Image and Video.
+final mediaMetricsPresets = <Preset<StratumMediaMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Large icon',
+    (context) =>
+        StratumMediaMetrics.of(WidgetSize.medium)
+            .copyWith(iconSize: 48, gap: 12, closeInset: 16),
+  ),
+];
+
+/// `None`, which leaves the loading spinner on its medium step, then that step
+/// with a 24 px side and a 2 px stroke. Shared by Image and Video.
+final mediaSpinnerMetricsPresets = <Preset<StratumSpinnerMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Small spinner',
+    (context) =>
+        StratumSpinnerMetrics.of(WidgetSize.medium)
+            .copyWith(side: 24, stroke: 2),
   ),
 ];

@@ -121,4 +121,27 @@ void main() {
     expect(find.byType(StratumStatusIndicator), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground passes its metrics and statusDotMetrics knobs '
+      'to the status indicator', (tester) async {
+    await openStory<StratumStatusIndicator>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Tall box', 'statusDotMetrics': 'Side 16'},
+      catalog: _catalog,
+    );
+
+    final indicator = tester.widget<StratumStatusIndicator>(
+      find.byType(StratumStatusIndicator),
+    );
+    expect(
+      indicator.metrics,
+      StratumStatusIndicatorMetrics.of(WidgetSize.large).copyWith(height: 44),
+    );
+    expect(
+      indicator.statusDotMetrics,
+      StratumStatusDotMetrics.of(WidgetSize.medium).copyWith(side: 16),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

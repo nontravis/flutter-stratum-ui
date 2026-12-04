@@ -13,14 +13,14 @@ const int _figmaSegmentCount = 6;
 ///
 /// Also called: Stepper Bar, Step Progress.
 ///
-/// Draws [segmentCount] equal segments at the theme's progress bar thickness
-/// for its widget size, [completedCount] of them filled from the start side
-/// in the fill color and the rest in the track color. A segment changes
-/// color over the theme's motion on `Curves.easeInOutSine`, at once while
-/// `context.reducesMotion` is true. Sends a screen reader one announcement
-/// when it shows, the [label] or else the built-in loading label, and none
-/// for a change of [completedCount]. The label shows on screen only when
-/// [showLabel] is true.
+/// Draws [segmentCount] equal segments at the [StratumProgressBarMetrics]
+/// thickness for its widget size, [completedCount] of them filled from the
+/// start side in the fill color and the rest in the track color. A segment
+/// changes color over the theme's motion on `Curves.easeInOutSine`, at once
+/// while `context.reducesMotion` is true. Sends a screen reader one
+/// announcement when it shows, the [label] or else the built-in loading
+/// label, and none for a change of [completedCount]. The label shows on screen
+/// only when [showLabel] is true.
 ///
 /// A [feedbackState] of positive or negative shows a check or warning glyph
 /// under the bar, with [successMessage] or [errorMessage] beside the glyph.
@@ -62,6 +62,7 @@ const int _figmaSegmentCount = 6;
 /// A [customWidth] sets the width of the label, the track, and the text rows in
 /// px, so the track runs that long. A [customHeight] sets the track thickness
 /// in px; the corner radius takes the largest thickness step that fits it.
+/// [metrics] replaces the thickness of the step for this bar.
 class StratumSegmentedBar extends StratumStatefulWidget {
   const new({
     super.key,
@@ -69,6 +70,7 @@ class StratumSegmentedBar extends StratumStatefulWidget {
     super.customWidth,
     super.customHeight,
     super.themeMode,
+    this.metrics,
     this.segmentCount = _figmaSegmentCount,
     this.completedCount,
     this.label,
@@ -107,6 +109,11 @@ class StratumSegmentedBar extends StratumStatefulWidget {
          'StratumSegmentedBar.successMessage must not be empty; pass null for '
          'the built-in done label.',
        );
+
+  /// The thickness this bar draws in place of its step's; null draws the
+  /// step. A custom height still wins, and picks the step the corner radius
+  /// follows.
+  final StratumProgressBarMetrics? metrics;
 
   /// How many segments the bar draws, at least 1; the bar's width must hold
   /// the gaps between them, `(segmentCount - 1)` times the theme's `space.5xs`,
@@ -200,7 +207,7 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
   }
 
   Widget _bar(StratumTheme theme, StratumBoxSize fit) {
-    final ladders = theme.component.progressBar;
+    final lengths = widget.metrics ?? StratumProgressBarMetrics.of(fit.step);
     final fill = barFillColor(
       theme,
       widget.feedbackState,
@@ -208,8 +215,8 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
     );
     final track = theme.color.background.control.progress;
     final style = WidgetStyle(
-      height: fit.height ?? ladders.thickness(fit.step),
-      borderRadius: BorderRadius.circular(ladders.radius(fit.step)),
+      height: fit.height ?? lengths.thickness,
+      borderRadius: BorderRadius.circular(barRadius(theme, fit.step)),
       animationStyle: _motion(theme),
     );
     return RowLayout(
@@ -232,7 +239,7 @@ class _StratumSegmentedBarState extends State<StratumSegmentedBar> {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: theme.component.progressBar.thickness,
+      boxOf: (step) => StratumProgressBarMetrics.of(step).thickness,
       steps: barThicknessSteps,
     );
     return BarFrame(

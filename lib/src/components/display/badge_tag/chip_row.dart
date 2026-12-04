@@ -50,12 +50,13 @@ class ChipRow extends StatefulWidget {
     this.labelPaddingStart = 0,
     this.labelPaddingEnd = 0,
     this.closeBox,
+    this.closeButtonMetrics,
     this.closeGlyphInset,
     this.customStyle,
   });
 
-  /// The size step of the chip: it picks the close button's glyph and hit
-  /// area from the theme's ladders.
+  /// The size step of the chip: it picks the close button's glyph and box
+  /// when [closeButtonMetrics] is null.
   final WidgetSize size;
 
   /// The text, shown in [labelStyle].
@@ -119,8 +120,12 @@ class ChipRow extends StatefulWidget {
   /// The space after the label, past the gap to the slot after it.
   final double labelPaddingEnd;
 
-  /// The side of the close button's box; null is the badge ladder's.
+  /// The side of the close button's box; null is [closeButtonMetrics]'s box.
   final double? closeBox;
+
+  /// The close button's glyph and box in place of its step's; null draws the
+  /// step.
+  final StratumBadgeCloseButtonMetrics? closeButtonMetrics;
 
   /// The space the close glyph is centered inside, in [closeBox]; null centers
   /// it in the box.
@@ -202,7 +207,6 @@ class _ChipRowState extends State<ChipRow> {
         MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     final enlarged = scaler.scale(_probeFontSize) > _probeFontSize;
     final merged = widget.box.merge(custom?.box).resolvedIn(context);
-    final stepBox = _boxOf(merged, enlarged: enlarged);
     final styleBox = custom?.box?.resolvedIn(context);
     final height = styleBox?.height == null ? widget.customHeight : null;
     final width = styleBox?.width == null ? widget.customWidth : null;
@@ -211,7 +215,7 @@ class _ChipRowState extends State<ChipRow> {
       _boxOf(merged, enlarged: grows),
       width: width == null
           ? null
-          : math.max(width, _fixedPartsWidth(context, theme, merged, scaler)),
+          : math.max(width, _fixedPartsWidth(context, merged, scaler)),
       height: height,
     );
     final onRemove = widget.onRemove;
@@ -266,7 +270,7 @@ class _ChipRowState extends State<ChipRow> {
                         customColor: customIcon,
                       ),
                 onFocusChange: _handleFocusChange,
-                chipHeight: _chipHeight(context, stepBox, scaler),
+                metrics: widget.closeButtonMetrics,
                 box: widget.closeBox,
                 glyphInset: widget.closeGlyphInset,
               ),
@@ -274,16 +278,6 @@ class _ChipRowState extends State<ChipRow> {
         ),
       ),
     );
-  }
-
-  /// What the chip's height is at least: its step's box height, or the label's
-  /// one line at the platform's text size when that is taller; a custom
-  /// height does not count, so the close button's area stays the step's.
-  double _chipHeight(BuildContext context, WidgetStyle box, TextScaler scaler) {
-    final style = widget.labelStyle.build(context);
-    final line =
-        scaler.scale(style.fontSize ?? _probeFontSize) * (style.height ?? 1);
-    return math.max(box.height ?? box.minHeight ?? 0, line);
   }
 
   /// [box] with its fixed height turned into a minimum once the platform
@@ -321,7 +315,6 @@ class _ChipRowState extends State<ChipRow> {
   /// label's widest grapheme as drawn.
   double _fixedPartsWidth(
     BuildContext context,
-    StratumThemeData theme,
     WidgetStyle styled,
     TextScaler scaler,
   ) {
@@ -332,7 +325,10 @@ class _ChipRowState extends State<ChipRow> {
     final onRemove = widget.onRemove;
     final close = onRemove == null
         ? 0.0
-        : widget.closeBox ?? theme.component.badgeCloseButton.box(widget.size);
+        : widget.closeBox ??
+              (widget.closeButtonMetrics ??
+                      StratumBadgeCloseButtonMetrics.of(widget.size))
+                  .box;
     final parts =
         1 +
         (widget.leading == null ? 0 : 1) +

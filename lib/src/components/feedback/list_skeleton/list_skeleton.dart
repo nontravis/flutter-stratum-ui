@@ -32,14 +32,27 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///   skeleton mode or from the app
 /// - Honors reduced motion by showing the shape without the shimmer
 class StratumListSkeleton extends StratumStatelessWidget {
-  const new({super.key, super.themeMode, this.dimension})
-    : assert(
-        dimension == null || dimension >= 0,
-        'A skeleton dimension cannot be negative.',
-      );
+  const new({
+    super.key,
+    super.themeMode,
+    this.dimension,
+    this.shimmerDuration,
+    this.shimmerBand,
+  }) : assert(
+         dimension == null || dimension >= 0,
+         'A skeleton dimension cannot be negative.',
+       );
 
   /// The row height in logical px; null fills the parent's space.
   final double? dimension;
+
+  /// The sweep length of the shape's own shimmer outside a skeleton mode, or
+  /// null for the theme's.
+  final Duration? shimmerDuration;
+
+  /// The share of the sweep the dark band takes outside a skeleton mode, from
+  /// 0 to 1, or null for the theme's.
+  final double? shimmerBand;
 
   /// False: the shape is decoration and adds no node to the semantics tree.
   @override
@@ -50,5 +63,7 @@ class StratumListSkeleton extends StratumStatelessWidget {
     radius: StratumTheme.of(context, themeMode: themeMode).radius.sm,
     height: dimension,
     themeMode: themeMode,
+    shimmerDuration: shimmerDuration,
+    shimmerBand: shimmerBand,
   );
 }

@@ -19,6 +19,8 @@ class TagKnobs {
     this.maxLines,
     required this.onRemove,
     required this.removeLabel,
+    required this.metrics,
+    required this.closeButtonMetrics,
     required this.customStyle,
   });
 
@@ -35,6 +37,8 @@ class TagKnobs {
   final int? maxLines;
   final Preset<VoidCallback> onRemove;
   final Preset<String> removeLabel;
+  final Preset<StratumTagMetrics> metrics;
+  final Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics;
   final Preset<StratumChipStyle> customStyle;
 }
 
@@ -53,3 +57,28 @@ final tagCustomHeightPresets = customSizePresets(const [
 ///
 /// One is narrower than the default content, the rest wider.
 final tagCustomWidthPresets = customSizePresets(const [40.0, 72.0, 120.0]);
+
+/// `None`, which leaves a tag on the Figma step of its size, then the small
+/// step's lengths, and the medium step with wider padding.
+final tagMetricsPresets = <Preset<StratumTagMetrics>>[
+  const Preset.none(),
+  Preset('Small step', (context) => StratumTagMetrics.of(WidgetSize.small)),
+  Preset(
+    'Wide padding',
+    (context) =>
+        StratumTagMetrics.of(WidgetSize.medium)
+            .copyWith(labelPaddingStart: 10, labelPaddingEnd: 10),
+  ),
+];
+
+/// `None`, which leaves the close glyph on its Figma step, then a larger
+/// glyph. No preset sets `box`: a tag draws its own `closeBox`.
+final tagCloseButtonMetricsPresets = <Preset<StratumBadgeCloseButtonMetrics>>[
+  const Preset.none(),
+  Preset(
+    'Large glyph',
+    (context) =>
+        StratumBadgeCloseButtonMetrics.of(WidgetSize.medium)
+            .copyWith(glyph: 10),
+  ),
+];

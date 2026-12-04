@@ -55,7 +55,7 @@ MergedTheme _mergeIllustrations(List<String> layers) {
 
 /// Runs stages 1 to 3 on the component base and [layers].
 MergedTheme _mergeComponent(List<String> layers) {
-  final all = sources(layers, base: componentBaseYaml);
+  final all = sources(layers, base: componentTimingBaseYaml);
   final errors = errorsFor(all);
   final roots = loadThemes(all, errors);
   expect(problems(errors), isEmpty, reason: 'stage 1');
@@ -269,22 +269,17 @@ color:
       expect(merged.origins['component.default-size']?.source, 1);
     });
 
-    test('a ladder merges step by step', () {
+    test('a timing value merges key by key over the base', () {
       final merged = _mergeComponent([
-        layer('component:\n  caret:\n    side: { medium: 18 }'),
+        layer('component:\n  skeleton:\n    shimmer-duration: 900'),
       ]);
 
-      expect(_at(merged.tree, 'component.caret.side'), {
-        'extra-tiny': 8,
-        'tiny': 10,
-        'small': 14,
-        'medium': 18,
-        'large': 20,
-        'huge': 24,
-        'extra-huge': 32,
+      expect(_at(merged.tree, 'component.skeleton'), {
+        'shimmer-duration': 900,
+        'shimmer-band': '80%',
       });
-      expect(merged.origins['component.caret.side.medium']?.source, 1);
-      expect(merged.origins['component.caret.side.tiny']?.source, 0);
+      expect(merged.origins['component.skeleton.shimmer-duration']?.source, 1);
+      expect(merged.origins['component.skeleton.shimmer-band']?.source, 0);
     });
   });
 

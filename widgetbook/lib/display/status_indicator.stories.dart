@@ -103,6 +103,11 @@ StatusIndicatorKnobsArgs _knobs() => StatusIndicatorKnobsArgs(
   ),
   customHeight: presetKnob('customHeight', statusIndicatorCustomHeightPresets),
   customWidth: presetKnob('customWidth', statusIndicatorCustomWidthPresets),
+  metrics: presetKnob('metrics', statusIndicatorMetricsPresets),
+  statusDotMetrics: presetKnob(
+    'statusDotMetrics',
+    statusIndicatorDotMetricsPresets,
+  ),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -111,6 +116,8 @@ StatusIndicatorKnobsArgs _fixedKnobs() => StatusIndicatorKnobsArgs.fixed(
   label: _labels.first,
   customHeight: statusIndicatorCustomHeightPresets.first,
   customWidth: statusIndicatorCustomWidthPresets.first,
+  metrics: statusIndicatorMetricsPresets.first,
+  statusDotMetrics: statusIndicatorDotMetricsPresets.first,
   customStyle: _styles.first,
 );
 
@@ -177,6 +184,8 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     maxLines: args.maxLines,
+    metrics: args.metrics.build(context),
+    statusDotMetrics: args.statusDotMetrics.build(context),
     customStyle: args.customStyle.build(context),
   ),
 );

@@ -26,6 +26,7 @@ Widget _widget({
   WidgetStyle? customStyle,
   double? customWidth,
   double? customHeight,
+  StratumLargeShortcutMetrics? metrics,
 }) => StratumLargeShortcut(
   customWidth: customWidth,
   customHeight: customHeight,
@@ -37,6 +38,7 @@ Widget _widget({
   onPressed: onPressed,
   semanticLabel: semanticLabel,
   customStyle: customStyle,
+  metrics: metrics,
 );
 Finder get _subject => find.byType(StratumLargeShortcut);
 
@@ -942,7 +944,7 @@ void main() {
         expect(custom - capFaceRect(tester, 'P').height, capDepth);
         expect(
           capTextStyle(tester, 'P').fontSize,
-          fakeTheme.component.largeShortcut.characterSize(WidgetSize.medium),
+          StratumLargeShortcutMetrics.of(WidgetSize.medium).characterSize,
         );
       });
     }
@@ -1433,6 +1435,102 @@ void main() {
       });
     },
   );
+
+  group('StratumLargeShortcut metrics', () {
+    final base = StratumLargeShortcutMetrics.of(WidgetSize.medium);
+
+    testWidgets('metrics with another characterSize draws it while a sibling '
+        'keeps the constant', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            children: [
+              StratumLargeShortcut(
+                key: const ValueKey('custom'),
+                keyboardKey: const StratumKey.character('P'),
+                metrics: base.copyWith(characterSize: 30),
+              ),
+              const StratumLargeShortcut(
+                key: ValueKey('plain'),
+                keyboardKey: StratumKey.character('K'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(capTextStyle(tester, 'P').fontSize, 30);
+      expect(capTextStyle(tester, 'K').fontSize, base.characterSize);
+    });
+
+    testWidgets('metrics with another height draws that face height', (
+      tester,
+    ) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(_widget(metrics: base.copyWith(height: 60))),
+      );
+
+      expect(capFaceRect(tester, 'command').height, 60);
+    });
+
+    testWidgets('metrics with another shiftMinWidth draws that shift cap '
+        'width', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keyboardKey: const StratumKey.shift(),
+            metrics: base.copyWith(shiftMinWidth: 150),
+          ),
+        ),
+      );
+
+      expect(capFaceRect(tester, 'shift').width, 150);
+    });
+
+    testWidgets('a custom height still sets the layout height over metrics', (
+      tester,
+    ) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customHeight: 70, metrics: base.copyWith(height: 60)),
+        ),
+      );
+
+      expect(tester.getSize(_subject).height, 70);
+    });
+
+    testWidgets('a custom style height wins over metrics', (tester) async {
+      useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            metrics: base.copyWith(height: 60),
+            customStyle: const WidgetStyle(height: 80),
+          ),
+        ),
+      );
+
+      expect(capFaceRect(tester, 'command').height, 80);
+    });
+
+    testWidgets("a cap's radius takes the theme's radius.md token", (
+      tester,
+    ) async {
+      final themed = fakeTheme.copyWith(
+        radius: {
+          ...fakeTheme.radius,
+          'md': const StratumByWindowSize.all(StratumDimension.fixed(3)),
+        },
+      );
+      await tester.pumpWidget(themedHost(_widget(), theme: themed));
+
+      expect(capFill(tester, 'command').borderRadius, BorderRadius.circular(3));
+    });
+  });
 }
 
 /// A family the SDK's Roboto Regular and Black register under: unlike the

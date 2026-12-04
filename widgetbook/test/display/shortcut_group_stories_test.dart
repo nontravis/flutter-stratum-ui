@@ -75,4 +75,26 @@ void main() {
     expect(find.text('S'), findsOneWidget);
     expect(find.text('⇧'), findsNothing);
   });
+
+  testWidgets('the Playground passes its metrics and shortcutMetrics knobs '
+      'to the group', (tester) async {
+    await openStory<StratumShortcutGroup>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'metrics': 'Wide gap', 'shortcutMetrics': 'Larger glyph'},
+      catalog: _catalog,
+    );
+
+    final group = tester.widget<StratumShortcutGroup>(
+      find.byType(StratumShortcutGroup),
+    );
+    expect(
+      group.metrics,
+      StratumShortcutGroupMetrics.of(WidgetSize.medium).copyWith(gap: 12),
+    );
+    expect(
+      group.shortcutMetrics,
+      StratumShortcutMetrics.of(WidgetSize.medium).copyWith(glyph: 20),
+    );
+  });
 }

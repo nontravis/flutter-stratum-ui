@@ -26,13 +26,13 @@ spinning arc with an optional label.
 
 Also called: Activity Indicator, Loader.
 
-Spins the Figma arc at the theme's spinner side, stroke, and inset for its
-widget size, with [label] centered below it when [showLabel] is true, and
-stops the arc on a still frame while `context.reducesMotion` is true. A
-[StratumSpinnerType.progress] or [StratumSpinnerType.pieFill] spinner with
-a [value] fills a ring or a pie to it instead, moving over the theme's
-motion and jumping while motion is reduced. Sends a screen reader one
-announcement when it shows, the [label] or else the built-in loading
+Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
+for its widget size, with [label] centered below it when [showLabel] is
+true, and stops the arc on a still frame while `context.reducesMotion` is
+true. A [StratumSpinnerType.progress] or [StratumSpinnerType.pieFill]
+spinner with a [value] fills a ring or a pie to it instead, moving over the
+theme's motion and jumping while motion is reduced. Sends a screen reader
+one announcement when it shows, the [label] or else the built-in loading
 label, and none for a later change of label, size, type, or value.
 
 A [feedbackState] of positive or negative replaces the arc or fill, at once,
@@ -80,7 +80,8 @@ look; the indeterminate type ignores [value].
 
 A [customSize] sets the square box of the arc, ring, pie outline, and
 outcome disc; stroke, inset, pie segment, glyph, label, and gap take the
-largest ladder step whose side fits it.''',
+largest step whose side fits it. [metrics] replaces the lengths of the step
+for this spinner; a [customSize] still sets the box and picks the step.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -108,6 +109,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   SpinnerKnobsArgs({
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
+    required Arg<Preset<StratumSpinnerMetrics>> metrics,
     Arg<ThemeMode?>? themeMode,
     Arg<StratumSpinnerType>? type,
     Arg<double?>? value,
@@ -123,6 +125,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -159,6 +162,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   SpinnerKnobsArgs.fixed({
     WidgetSize? size = null,
     required Preset<double> customSize,
+    required Preset<StratumSpinnerMetrics> metrics,
     ThemeMode? themeMode = null,
     StratumSpinnerType type = StratumSpinnerType.indeterminate,
     double? value = 0.4,
@@ -178,6 +182,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          Arg.fixed(customSize),
          null,
        )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -216,6 +221,8 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
 
   final Arg<Preset<double>> customSizeArg;
 
+  final Arg<Preset<StratumSpinnerMetrics>> metricsArg;
+
   final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<StratumSpinnerType> typeArg;
@@ -237,6 +244,8 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customSize => customSizeArg.value;
+
+  Preset<StratumSpinnerMetrics> get metrics => metricsArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -260,6 +269,7 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   List<Arg?> get list => [
     sizeArg,
     customSizeArg,
+    metricsArg,
     themeModeArg,
     typeArg,
     valueArg,

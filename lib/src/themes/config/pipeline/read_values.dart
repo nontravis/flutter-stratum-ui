@@ -15,7 +15,6 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transition_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
@@ -105,8 +104,6 @@ final class _Read {
       illustrationFiles: _illustrationFiles(tree['illustrations']),
       illustrationRoles: _illustrationRoles(tree['illustrations']),
       defaultWidgetSize: component.defaultSize,
-      ladders: component.ladders,
-      fontLadders: component.fontLadders,
       componentDurations: component.durations,
       componentFractions: component.fractions,
       extensions: _extensions(tree['extensions']),
@@ -319,63 +316,38 @@ final class _Read {
     );
   }
 
-  /// The `component` group: the default widget size and the
-  /// per-component widget-size ladders. A theme without the group reads
-  /// `medium` on every window size and no ladder; the package default always
-  /// holds it. A `default-size` that failed reads `medium` too, since its
-  /// error already stops the parse.
-  ({
-    PlainByWindowSize<WidgetSize> defaultSize,
-    Map<String, Map<WidgetSize, double>> ladders,
-    Map<String, Map<FontSize, double>> fontLadders,
-    Map<String, Duration> durations,
-    Map<String, double> fractions,
-  })
-  _component(Object? value) {
+  /// The `component` group: the default widget size and the scalar timing
+  /// values. A theme without the group reads `medium` on every window size
+  /// and no timing; the package default always holds it. A `default-size`
+  /// that failed reads `medium` too, since its error already stops the parse.
+  _ComponentValues _component(Object? value) {
     final group = value is Map<String, Object?>
         ? value
         : const <String, Object?>{};
-    final entries = [
+    final scalars = <String, Object?>{
       for (final MapEntry(key: component, value: props) in group.entries)
         if (component != 'default-size' && props is Map<String, Object?>)
-          for (final MapEntry(key: property, value: steps) in props.entries)
-            ('$component.$property', steps),
-    ];
-    final properties = [
-      for (final (path, steps) in entries)
-        if (steps is Map<String, Object?>) (path, steps),
-    ];
-    final scalars = [
-      for (final (path, value) in entries)
-        if (value is! Map<String, Object?> &&
-            _schema.isLeaf(['component', ...path.split('.')]))
-          (path, value),
-    ];
+          for (final MapEntry(key: property, value: scalar) in props.entries)
+            if (_schema.isLeaf(['component', component, property]))
+              '$component.$property': scalar,
+    };
     // The package default's value says what a scalar is: a number is
     // milliseconds, a percent string is a fraction.
     bool isPercentScalar(String path) =>
         _schema.baseLeafAt(['component', ...path.split('.')]) is String;
-    return (
+    return _ComponentValues(
       defaultSize:
           (group.containsKey('default-size')
               ? _defaultSize(group['default-size'])
               : null) ??
           const PlainByWindowSize<WidgetSize>.all(WidgetSize.medium),
-      ladders: frozenMap({
-        for (final (path, steps) in properties)
-          if (!_isFontLadder(path)) path: ?_ladder('component.$path', steps),
-      }),
-      fontLadders: frozenMap({
-        for (final (path, steps) in properties)
-          if (_isFontLadder(path)) path: ?_fontLadder('component.$path', steps),
-      }),
       durations: frozenMap({
-        for (final (path, value) in scalars)
+        for (final MapEntry(key: path, :value) in scalars.entries)
           if (!isPercentScalar(path))
             path: ?_componentDuration('component.$path', value),
       }),
       fractions: frozenMap({
-        for (final (path, value) in scalars)
+        for (final MapEntry(key: path, :value) in scalars.entries)
           if (isPercentScalar(path))
             path: ?_componentFraction('component.$path', value),
       }),
@@ -479,66 +451,6 @@ final class _Read {
       );
     }
     return size;
-  }
-
-  /// The steps of the ladder at [path], each a fixed px within the length
-  /// bound: those the base ladder at the same path holds, in `WidgetSize`
-  /// order. Null when any of them is missing or fails. Stage 2 refused every
-  /// other key, so the keys are widget size names.
-  Map<WidgetSize, double>? _ladder(String path, Object? steps) {
-    if (steps is! Map<String, Object?>) return null;
-    final ladder = <WidgetSize, double>{};
-    final baseSteps = _schema.keysAt(path.split('.'));
-    var complete = true;
-    for (final (index, name) in widgetSizeNames.indexed) {
-      if (baseSteps == null || !baseSteps.containsKey(name)) continue;
-      final step = _reader.dimension(
-        steps[name],
-        '$path.$name',
-        percent: false,
-        required: true,
-      );
-      if (step is FixedDimension) {
-        ladder[WidgetSize.values[index]] = step.px;
-      } else {
-        complete = false;
-      }
-    }
-    return complete ? frozenMap(ladder) : null;
-  }
-
-  /// Whether the package default keys the ladder at [path] by font size
-  /// steps, not by widget sizes.
-  bool _isFontLadder(String path) {
-    final steps = _schema.keysAt(['component', ...path.split('.')]);
-    return steps != null &&
-        steps.isNotEmpty &&
-        steps.keys.every(FontSize.values.asNameMap().containsKey);
-  }
-
-  /// The steps of the font-size ladder at [path], each a fixed px within the
-  /// length bound: those the base ladder at the same path holds, in
-  /// `FontSize` order. Null when any of them is missing or fails.
-  Map<FontSize, double>? _fontLadder(String path, Object? steps) {
-    if (steps is! Map<String, Object?>) return null;
-    final ladder = <FontSize, double>{};
-    final baseSteps = _schema.keysAt(path.split('.'));
-    var complete = true;
-    for (final size in FontSize.values) {
-      if (baseSteps == null || !baseSteps.containsKey(size.name)) continue;
-      final step = _reader.dimension(
-        steps[size.name],
-        '$path.${size.name}',
-        percent: false,
-        required: true,
-      );
-      if (step is FixedDimension) {
-        ladder[size] = step.px;
-      } else {
-        complete = false;
-      }
-    }
-    return complete ? frozenMap(ladder) : null;
   }
 
   /// `PlainThemeConfig` holds this once, un-wrapped by `frozenMap`:
@@ -1279,4 +1191,17 @@ final class _Read {
     final List<Object?> list => List<Object?>.unmodifiable(list.map(_frozen)),
     _ => value,
   };
+}
+
+/// The values of the `component` group, as read.
+final class _ComponentValues {
+  const new({
+    required this.defaultSize,
+    required this.durations,
+    required this.fractions,
+  });
+
+  final PlainByWindowSize<WidgetSize> defaultSize;
+  final Map<String, Duration> durations;
+  final Map<String, double> fractions;
 }

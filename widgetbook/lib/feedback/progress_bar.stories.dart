@@ -70,6 +70,7 @@ final componentMeta = ComponentMeta(
 ProgressBarKnobsArgs _knobs() => ProgressBarKnobsArgs(
   customHeight: presetKnob('customHeight', barCustomHeights),
   customWidth: presetKnob('customWidth', barCustomWidths),
+  metrics: presetKnob('metrics', barMetricsPresets),
   value: loadingValueKnob(),
   feedbackState: loadingFeedbackKnob(),
 );
@@ -78,6 +79,7 @@ ProgressBarKnobsArgs _knobs() => ProgressBarKnobsArgs(
 ProgressBarKnobsArgs _fixedKnobs() => ProgressBarKnobsArgs.fixed(
   customHeight: barCustomHeights.first,
   customWidth: barCustomWidths.first,
+  metrics: barMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -147,7 +149,7 @@ final _valueTrigger = MotionTrigger(
   ),
 );
 
-/// Every step of the thickness ladder, plain then colored, then the error
+/// Every thickness step, plain then colored, then the error
 /// and success outcomes.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: barVariantSections(
@@ -175,6 +177,7 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
+    metrics: args.metrics.build(context),
     value: args.value,
     label: _textOrNull(args.label),
     showLabel: args.showLabel,

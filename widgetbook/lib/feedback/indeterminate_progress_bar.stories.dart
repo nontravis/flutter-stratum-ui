@@ -75,8 +75,9 @@ final componentMeta = ComponentMeta(
 IndeterminateProgressBarKnobsArgs _knobs() => IndeterminateProgressBarKnobsArgs(
   customHeight: presetKnob('customHeight', barCustomHeights),
   customWidth: presetKnob('customWidth', barCustomWidths),
-  feedbackState: loadingFeedbackKnob(),
+  metrics: presetKnob('metrics', barMetricsPresets),
   cycle: barCycleKnob(defaultIndeterminateCycleMilliseconds),
+  feedbackState: loadingFeedbackKnob(),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -84,6 +85,7 @@ IndeterminateProgressBarKnobsArgs _fixedKnobs() =>
     IndeterminateProgressBarKnobsArgs.fixed(
       customHeight: barCustomHeights.first,
       customWidth: barCustomWidths.first,
+      metrics: barMetricsPresets.first,
     );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -135,7 +137,7 @@ final _outcomeStates = [
   ),
 ];
 
-/// Every step of the thickness ladder, plain then colored, then the error
+/// Every thickness step, plain then colored, then the error
 /// and success outcomes.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: barVariantSections(
@@ -161,6 +163,8 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     themeMode: args.themeMode,
+    metrics: args.metrics.build(context),
+    cycle: Duration(milliseconds: args.cycle),
     label: _textOrNull(args.label),
     showLabel: args.showLabel,
     helperText: _textOrNull(args.helperText),
@@ -172,13 +176,7 @@ final $Playground = _Story(
     feedbackState: args.feedbackState,
   ),
   setup: (context, child, args) => PlaygroundFrame(
-    child: barStorySetup(
-      context,
-      child,
-      args,
-      durationKey: 'indeterminate-progress-bar.cycle',
-      milliseconds: args.cycle,
-    ),
+    child: loopingStorySetup(context, child, args, animated: true),
   ),
 );
 

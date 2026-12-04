@@ -90,8 +90,6 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       space: config.space,
       radius: config.radius,
       layouts: config.layouts,
-      ladders: config.ladders,
-      fontLadders: config.fontLadders,
       componentDurations: config.componentDurations,
       componentFractions: config.componentFractions,
       defaultWidgetSize: config.defaultWidgetSize,

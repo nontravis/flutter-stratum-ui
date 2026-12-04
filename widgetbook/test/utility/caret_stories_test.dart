@@ -49,6 +49,7 @@ void main() {
         'themeMode',
         'disabled',
         'customStyle',
+        'metrics',
       ],
     );
   });
@@ -61,6 +62,16 @@ void main() {
     expect(
       [for (final p in (arg as PresetArg<StratumCaretStyle>).values) p.name],
       ['None', 'Filled box', 'Outlined box'],
+    );
+  });
+
+  test('the metrics param takes a preset knob', () {
+    final arg = $Playground.args.metricsArg;
+
+    expect(arg, isA<PresetArg<StratumCaretMetrics>>());
+    expect(
+      [for (final p in (arg as PresetArg<StratumCaretMetrics>).values) p.name],
+      ['None', 'Narrow side'],
     );
   });
 

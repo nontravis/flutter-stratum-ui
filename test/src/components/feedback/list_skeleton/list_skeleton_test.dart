@@ -14,8 +14,17 @@ Finder get _subject => find.byType(StratumListSkeleton);
 Finder get _zones => find.byWidgetPredicate((widget) => widget is Skeletonizer);
 Finder get _bone => find.byType(BoneRenderObjectWidget);
 
-Widget _widget({double? dimension, ThemeMode? themeMode}) =>
-    StratumListSkeleton(dimension: dimension, themeMode: themeMode);
+Widget _widget({
+  double? dimension,
+  ThemeMode? themeMode,
+  Duration? shimmerDuration,
+  double? shimmerBand,
+}) => StratumListSkeleton(
+  dimension: dimension,
+  themeMode: themeMode,
+  shimmerDuration: shimmerDuration,
+  shimmerBand: shimmerBand,
+);
 
 /// [child] centered under the package default theme set in [mode].
 Widget _host(Widget child, {ThemeMode mode = ThemeMode.light, Size? parent}) =>
@@ -280,6 +289,108 @@ void main() {
         _shimmer(tester).colors.first,
         isSameColorAs(_darkTheme.color.background.control.skeletonLoading1),
       );
+    });
+
+    group('shimmer params', () {
+      const ownDuration = Duration(milliseconds: 700);
+      final themed = defaultThemeSet.light.copyWith(
+        componentDurations: const {
+          'skeleton.shimmer-duration': Duration(milliseconds: 900),
+        },
+        componentFractions: const {'skeleton.shimmer-band': 0.5},
+      );
+
+      testWidgets('sweeps in its own duration and band while the theme sets '
+          'others, and a sibling with neither keeps the theme values', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _widget(
+                  dimension: 48,
+                  shimmerDuration: ownDuration,
+                  shimmerBand: 0.4,
+                ),
+                _widget(dimension: 48),
+              ],
+            ),
+            theme: themed,
+          ),
+        );
+        final own =
+            Skeletonizer.of(tester.element(_bone.first)).config.effect
+                as skeletonizer.ShimmerEffect;
+        expect(own.duration, ownDuration);
+        expect(own.stops, [0, 0.4 * 2 / 3, 0.4]);
+        expect(own.lowerBound, -0.4);
+        final sibling =
+            Skeletonizer.of(tester.element(_bone.last)).config.effect
+                as skeletonizer.ShimmerEffect;
+        expect(sibling.duration, const Duration(milliseconds: 900));
+        expect(sibling.stops, [0, 0.5 * 2 / 3, 0.5]);
+      });
+
+      testWidgets('a band of 0.05 and a duration of 200 ms sweep as given, '
+          'below the theme lower bound', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              dimension: 48,
+              shimmerDuration: const Duration(milliseconds: 200),
+              shimmerBand: 0.05,
+            ),
+          ),
+        );
+        final effect = _shimmer(tester);
+        expect(effect.duration, const Duration(milliseconds: 200));
+        expect(effect.stops, [0, 0.05 * 2 / 3, 0.05]);
+      });
+
+      testWidgets('inside an enabled skeleton mode its own values give way to '
+          'the mode shimmer', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumSkeleton(
+              child: _widget(
+                dimension: 48,
+                shimmerDuration: ownDuration,
+                shimmerBand: 0.4,
+              ),
+            ),
+          ),
+        );
+        final effect = _shimmer(tester);
+        expect(
+          effect.duration,
+          defaultThemeSet.light.component.skeleton.shimmerDuration,
+        );
+        expect(
+          effect.stops!.last,
+          defaultThemeSet.light.component.skeleton.shimmerBand,
+        );
+      });
+
+      testWidgets('a band above 1 stops a debug build', (tester) async {
+        await tester.pumpWidget(
+          _host(_widget(dimension: 48, shimmerBand: 1.5)),
+        );
+        expect(tester.takeException(), isA<AssertionError>());
+      });
+
+      testWidgets('a negative duration stops a debug build', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              dimension: 48,
+              shimmerDuration: const Duration(milliseconds: -1),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isA<AssertionError>());
+      });
     });
   });
 }

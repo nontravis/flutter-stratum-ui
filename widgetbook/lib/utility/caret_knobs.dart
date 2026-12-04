@@ -16,6 +16,7 @@ class CaretKnobs {
     this.themeMode,
     this.disabled = false,
     required this.customStyle,
+    required this.metrics,
   });
 
   final StratumCaretGlyph style;
@@ -27,6 +28,7 @@ class CaretKnobs {
   final ThemeMode? themeMode;
   final bool disabled;
   final Preset<StratumCaretStyle> customStyle;
+  final Preset<StratumCaretMetrics> metrics;
 }
 
 /// The `customSize` presets of the caret: `None`, then 6, 12, 28, 40 px.

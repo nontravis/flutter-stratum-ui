@@ -8,9 +8,9 @@ import 'loading_range_knob.dart';
 /// `dimension` starts at 24: a null one fills the space its parent gives,
 /// which the Playground's own frame would have to bound.
 ///
-/// `shimmerDuration` and `shimmerBand` are no constructor params: they set the
-/// theme's skeleton shimmer sweep, in milliseconds, and the share of the sweep
-/// its dark band covers, for the story.
+/// `shimmerDuration` is the sweep length in milliseconds, which the story
+/// passes to the shape as a `Duration`. `shimmerBand` is the share of the sweep
+/// its dark band covers.
 class ListSkeletonKnobs {
   const ListSkeletonKnobs({
     this.themeMode,
