@@ -1660,6 +1660,33 @@ shadow:
       ]);
     });
 
+    final textBase = baseYaml.replaceFirst(
+      '  "6": []\n',
+      '  "6": []\n'
+          '  "text":\n'
+          '    - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}\n',
+    );
+
+    test('a shadow.text layer with inset true reports expected_shadow at the '
+        'layer path', () {
+      final (_, errors) = _read([
+        _layerV26('shadow:\n  "text":\n    - $insetLayer, inset: true}'),
+      ], base: textBase);
+
+      expect(problems(errors), [
+        'layer1 shadow.text.0: a text shadow takes no inset [expected_shadow]',
+      ]);
+    });
+
+    test('a shadow.text layer with inset false still reads', () {
+      final (config, errors) = _read([
+        _layerV26('shadow:\n  "text":\n    - $insetLayer, inset: false}'),
+      ], base: textBase);
+
+      expect(problems(errors), isEmpty);
+      expect(config.shadow['text']!.single.inset, isFalse);
+    });
+
     const layerOf = '{x: 0, y: 1, blur: 2, spread: 0, color: "#000000"}';
     String level2(String item) => 'shadow:\n  "2":\n    - $item';
     const nonNegative = 'expected a number from 0 to 10000, got';

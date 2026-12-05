@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -292,12 +293,23 @@ void main() {
         ),
       );
 
+      final box = find.byType(DecoratedBox);
+      expect(box, paintsExactlyCountTimes(#drawRRect, 2));
       expect(
-        find.byType(DecoratedBox),
+        box,
         paints
           ..rrect(color: _shadowColor)
           ..rrect(color: const Color(0xFFFFFFFF)),
       );
+    });
+
+    test('a level with no inner layer is split without a copy', () {
+      const level = [BoxShadow(blurRadius: 4)];
+
+      expect(identical(outsideLayers(level), level), isTrue);
+      expect(insideLayers(level), isEmpty);
+      expect(outsideLayers([...level, _inner]), level);
+      expect(insideLayers([...level, _inner]), [_inner]);
     });
 
     testWidgets('a gradient fill with an inner shadow paints the '

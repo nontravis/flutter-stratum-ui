@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
-import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 /// Wraps the styled box of an [AnimatedStyledBox] with the style of the
@@ -252,19 +252,17 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       current = ImageFiltered(imageFilter: foregroundBlur.blur, child: current);
     }
     if (blur != null) {
-      final drops = style.dropShadow ?? const <BoxShadow>[];
-      final inner = [
-        ...?style.innerShadow,
-        for (final shadow in drops)
-          if (shadow is StratumInnerShadow) shadow,
-      ];
+      final marked = insideLayers(style.dropShadow);
+      final inner = marked.isEmpty
+          ? style.innerShadow
+          : [...?style.innerShadow, ...marked];
       current = DecoratedBox(
         decoration: StyleDecoration(
           color: style.backgroundColor,
           gradient: style.backgroundGradient,
           image: style.backgroundImage,
           borderRadius: style.borderRadius,
-          innerShadow: inner.isEmpty ? style.innerShadow : inner,
+          innerShadow: inner,
         ),
         child: current,
       );
@@ -277,10 +275,7 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       child: current,
     );
     if (blur != null) {
-      final outside = [
-        for (final shadow in style.dropShadow ?? const <BoxShadow>[])
-          if (shadow is! StratumInnerShadow) shadow,
-      ];
+      final outside = outsideLayers(style.dropShadow);
       if (outside.isNotEmpty) {
         current = DecoratedBox(
           decoration: StyleDecoration(

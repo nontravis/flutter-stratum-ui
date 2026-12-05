@@ -586,6 +586,30 @@ void main() {
     });
   });
 
+  group('StratumFocusBorder glow with an inner layer', () {
+    testWidgets('an inner-marked glow layer paints no halo outside the '
+        'ring', (tester) async {
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          _ring(
+            state: FullWidgetState.focused,
+            customStyle: const StratumFocusBorderStyle(
+              glow: WidgetStatePropertyAll([
+                StratumInnerShadow(color: Color(0xFF0000FF), blurRadius: 6),
+              ]),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_glow(tester), isEmpty);
+      } finally {
+        debugDisableShadows = true;
+      }
+    });
+  });
+
   group('StratumFocusBorder refuses a hidden ring', () {
     for (final (name, style, field) in [
       (

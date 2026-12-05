@@ -312,7 +312,9 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
         border: Border.fromBorderSide(ring),
         borderRadius: radius,
         dropShadow: [
-          for (final shadow in glow) shadow.copyWith(color: seen(shadow.color)),
+          for (final shadow in glow)
+            if (shadow is! StratumInnerShadow)
+              shadow.copyWith(color: seen(shadow.color)),
         ],
         animationStyle: motion,
       ),

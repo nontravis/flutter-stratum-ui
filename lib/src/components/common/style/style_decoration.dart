@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
         IterableProperty,
         listEquals;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 
 /// A [Decoration] that paints drop shadows, a fill, and inner shadows in
@@ -173,10 +174,7 @@ class _StylePainter extends BoxPainter {
     Rect rect,
     RRect rrect,
   ) {
-    final shadows = [
-      for (final shadow in _decoration.dropShadow ?? const <BoxShadow>[])
-        if (shadow is! StratumInnerShadow) shadow,
-    ];
+    final shadows = outsideLayers(_decoration.dropShadow);
     if (shadows.isEmpty) return;
     _shadowPainter ??= BoxDecoration(
       borderRadius: _decoration.borderRadius,
@@ -198,11 +196,10 @@ class _StylePainter extends BoxPainter {
   }
 
   void _paintInnerShadows(Canvas canvas, Rect rect, RRect rrect) {
-    final shadows = [
-      ...?_decoration.innerShadow,
-      for (final shadow in _decoration.dropShadow ?? const <BoxShadow>[])
-        if (shadow is StratumInnerShadow) shadow,
-    ];
+    final marked = insideLayers(_decoration.dropShadow);
+    final shadows = marked.isEmpty
+        ? _decoration.innerShadow ?? const <BoxShadow>[]
+        : [...?_decoration.innerShadow, ...marked];
     for (final shadow in shadows) {
       final hole = rrect.shift(shadow.offset).deflate(shadow.spreadRadius);
       final ring = Path()

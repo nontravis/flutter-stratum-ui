@@ -202,7 +202,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   each color set; a list of at most 8 layers replaces the default's whole, and `[]` is no shadow. A layer may also
   set `inset: true` (a boolean, `false` when left out): the layer then reads as a public `StratumInnerShadow`, a
   `BoxShadow` subclass, and paints inside the box, whether it sits in `dropShadow` or `innerShadow`; a non-boolean
-  `inset` is `expected_shadow` at the layer. `inset` and the three hover levels need `$schema: stratum-theme/v2.6.0`
+  `inset` is `expected_shadow` at the layer, and so is `inset: true` on a `shadow.text` layer, since a text shadow has
+  no inside. `inset` and the three hover levels need `$schema: stratum-theme/v2.6.0`
   or later; an older file that sets one gets `unknown_key`. Every length a
   theme sets, in `space`, `radius`, `layouts` (the `N` of a `"N%"` too), `border`, `blur`, a layer's `x`, `y`, `blur`,
   and `spread`, and `typography` (`adjustSize`, each `scaleByWindowSize` entry, `spaceHeight`, and `letterSpacing`,

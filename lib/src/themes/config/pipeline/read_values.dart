@@ -823,6 +823,10 @@ final class _Read {
   /// The key a layer may add to [_layerKeys].
   static const _optionalLayerKeys = {'inset'};
 
+  /// The `shadow` level of text shadows, whose layers paint outside the
+  /// text and so take no `inset: true`.
+  static const _textLevel = 'text';
+
   /// The most layers one `shadow` level holds. Each layer is one more blurred
   /// draw for every box that paints the level, so the cap bounds the paint
   /// cost a theme file the app did not write can ask for.
@@ -879,16 +883,21 @@ final class _Read {
       }
       shadow[level] = List<StratumShadowLayer>.unmodifiable([
         for (final (index, item) in entry.indexed)
-          ?_shadowLayer('$path.$index', item),
+          ?_shadowLayer('$path.$index', item, takesInset: level != _textLevel),
       ]);
     }
     return shadow;
   }
 
   /// The layer at [path]: a map of exactly [_layerKeys] plus an optional
-  /// boolean `inset`, else `expected_shadow` and no check of its values;
-  /// null when any part fails.
-  StratumShadowLayer? _shadowLayer(String path, Object? value) {
+  /// boolean `inset`, else `expected_shadow` and no check of its values; an
+  /// `inset: true` where [takesInset] is false is `expected_shadow` too. Null
+  /// when any part fails.
+  StratumShadowLayer? _shadowLayer(
+    String path,
+    Object? value, {
+    required bool takesInset,
+  }) {
     if (value is! Map<String, Object?>) {
       _reader.report(
         StratumThemeErrorCode.expectedShadow,
@@ -917,6 +926,14 @@ final class _Read {
         StratumThemeErrorCode.expectedShadow,
         path,
         'expected inset to be true or false, got ${ThemeReader.show(inset)}',
+      );
+      return null;
+    }
+    if (inset && !takesInset) {
+      _reader.report(
+        StratumThemeErrorCode.expectedShadow,
+        path,
+        'a text shadow takes no inset',
       );
       return null;
     }
