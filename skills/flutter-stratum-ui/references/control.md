@@ -7,11 +7,13 @@ edit, delete, share, or favorite in a toolbar, a table row, or a card. The main 
 could be misread, takes the planned Button.
 
 - **`StratumIconButton`** — add `StratumIconButton(icon: StratumIcons.trash, semanticLabel: 'Delete comment',
-  onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumIconButtonStyle` (`filledBrand`, `outline`,
-  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`) at one of four steps held in code by
+  onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumButtonStyle` (`filledBrand`, `outline`,
+  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`, the one style type every button shares) at one of four steps held in code by
   `StratumIconButtonMetrics`: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
   24 px, `huge` 56 px with 28 px (the Figma HUGE). A size the four lack takes its nearest step, the smaller
-  one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`. A tap, Enter, or Space runs `onPressed`; a null
+  one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`. A hovered button draws its style's hover fill and the inner bevel of the theme's `shadow.hover`, `shadow.hover-light`, or
+  `shadow.hover-destructive` level its Figma frame binds (none on `ghost`), so a theme restyles the bevel; pressed, disabled, and
+  loading buttons draw no bevel. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
   required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
   `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; the button draws that square side, with the

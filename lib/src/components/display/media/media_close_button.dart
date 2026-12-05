@@ -42,7 +42,7 @@ class MediaCloseButton extends StatelessWidget {
     return StratumIconButton(
       icon: StratumIcons.x,
       semanticLabel: label,
-      style: StratumIconButtonStyle.shaded,
+      style: StratumButtonStyle.shaded,
       size: WidgetSize.small,
       themeMode: themeMode,
       onPressed: onRemove,

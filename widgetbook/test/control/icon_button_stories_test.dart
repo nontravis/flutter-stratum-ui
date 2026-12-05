@@ -50,6 +50,21 @@ void main() {
     },
   );
 
+  test('the style knob lists the six button styles', () {
+    final knob = _story(StoryNames.playground).args.safeList
+        .firstWhere((arg) => arg.name == 'style');
+
+    expect(knob, isA<EnumArg<StratumButtonStyle>>());
+    expect((knob as EnumArg<StratumButtonStyle>).values, [
+      StratumButtonStyle.filledBrand,
+      StratumButtonStyle.outline,
+      StratumButtonStyle.ghost,
+      StratumButtonStyle.shaded,
+      StratumButtonStyle.filled,
+      StratumButtonStyle.destructive,
+    ]);
+  });
+
   testWidgets('a tap on the Playground button reports onPressed', (
     tester,
   ) async {
@@ -80,7 +95,7 @@ void main() {
     expect(
       {for (final button in buttons) (button.style, button.size)},
       {
-        for (final style in StratumIconButtonStyle.values)
+        for (final style in StratumButtonStyle.values)
           for (final size in [
             WidgetSize.small,
             WidgetSize.medium,

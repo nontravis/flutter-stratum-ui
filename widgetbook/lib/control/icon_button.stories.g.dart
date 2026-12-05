@@ -24,12 +24,14 @@ final StratumIconButtonComponent =
       docComment: r'''Performs one action shown by a glyph alone, for dense surfaces where a
 text label would crowd the layout.
 
-Draws the Figma IconButton: one of six [StratumIconButtonStyle]s at the
+Draws the Figma IconButton: one of six [StratumButtonStyle]s at the
 four sizes [StratumIconButtonMetrics] holds, the glyph centered. A widget
-size the four lack takes the nearest step, the smaller on a tie. A tap,
-Enter, or Space runs [onPressed] through the tap surface of
-[StratumInkWell], which brings the focus ring, the hover and press
-overlay, and a target grown to the platform minimum around the drawn
+size the four lack takes the nearest step, the smaller on a tie. A hovered
+button draws its style's hover fill and the inner bevel of the theme's
+hover shadow level that its Figma frame binds. A tap, Enter, or Space runs
+[onPressed] through the tap surface of [StratumInkWell], which brings the
+focus ring, the hover and press overlay where the style paints no fill of
+its own, and a target grown to the platform minimum around the drawn
 size.
 
 ## Use when
@@ -89,7 +91,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
   IconButtonKnobsArgs({
     required Arg<RequiredPreset<IconData>> icon,
     Arg<String>? semanticLabel,
-    Arg<StratumIconButtonStyle>? style,
+    Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -111,9 +113,9 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
        this.styleArg = $initArg(
          'style',
          style,
-         EnumArg<StratumIconButtonStyle>(
-           StratumIconButtonStyle.filledBrand,
-           values: StratumIconButtonStyle.values,
+         EnumArg<StratumButtonStyle>(
+           StratumButtonStyle.filledBrand,
+           values: StratumButtonStyle.values,
          ),
        )!,
        this.sizeArg = $initArg(
@@ -159,7 +161,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
   IconButtonKnobsArgs.fixed({
     required RequiredPreset<IconData> icon,
     String semanticLabel = 'Delete comment',
-    StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
+    StratumButtonStyle style = StratumButtonStyle.filledBrand,
     WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -228,7 +230,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<String> semanticLabelArg;
 
-  final Arg<StratumIconButtonStyle> styleArg;
+  final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
 
@@ -258,7 +260,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   String get semanticLabel => semanticLabelArg.value;
 
-  StratumIconButtonStyle get style => styleArg.value;
+  StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
 

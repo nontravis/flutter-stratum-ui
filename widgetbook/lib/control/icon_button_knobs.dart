@@ -12,7 +12,7 @@ class IconButtonKnobs {
   const IconButtonKnobs({
     required this.icon,
     this.semanticLabel = 'Delete comment',
-    this.style = StratumIconButtonStyle.filledBrand,
+    this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -29,7 +29,7 @@ class IconButtonKnobs {
 
   final RequiredPreset<IconData> icon;
   final String semanticLabel;
-  final StratumIconButtonStyle style;
+  final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;

@@ -1,0 +1,105 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The colors and hover bevel of one [StratumButtonStyle] in a theme.
+///
+/// `hoverFill` and `pressFill` are the fills the button paints itself while
+/// hovered and pressed, the Figma tier laid over `fill`; null where its tap
+/// surface's own overlay already draws that tier. `hoverBevel` is the theme
+/// shadow level of the Figma hovered frame, empty where that frame binds
+/// none. `busyFill` is the fill while loading.
+typedef StratumButtonLook = ({
+  Color? fill,
+  Color? border,
+  Color foreground,
+  Color? hoverFill,
+  Color? pressFill,
+  List<BoxShadow> hoverBevel,
+  Color? busyFill,
+});
+
+/// The look [style] draws in [theme], read from the Figma frames of the
+/// button's six styles.
+StratumButtonLook buttonLookOf(StratumButtonStyle style, StratumTheme theme) {
+  final color = theme.color;
+  final state = color.state;
+  final shadow = theme.shadow;
+  final subtleGray = color.background.subtle.gray;
+  return switch (style) {
+    StratumButtonStyle.filledBrand => (
+      fill: color.button.primary.normal,
+      border: color.border.control.solid,
+      foreground: color.icon.defaults.primaryOnColor,
+      hoverFill: null,
+      pressFill: null,
+      hoverBevel: shadow.hover,
+      busyFill: subtleGray,
+    ),
+    StratumButtonStyle.outline => _tiered(
+      fill: color.background.control.input,
+      border: color.border.defaults.normal,
+      foreground: color.icon.defaults.primary,
+      hover: state.hoverLight,
+      press: state.pressLight,
+      bevel: shadow.hoverLight,
+      busyFill: color.background.control.input,
+    ),
+    StratumButtonStyle.ghost => _tiered(
+      fill: null,
+      border: null,
+      foreground: color.icon.defaults.primary,
+      hover: state.hoverLight,
+      press: state.pressLight,
+      bevel: const [],
+      busyFill: null,
+    ),
+    StratumButtonStyle.shaded => _tiered(
+      fill: color.button.shaded.normal,
+      border: color.border.control.shaded,
+      foreground: color.icon.defaults.primary,
+      hover: state.hoverLight,
+      press: state.pressLight,
+      bevel: shadow.hoverLight,
+      busyFill: subtleGray,
+    ),
+    StratumButtonStyle.filled => _tiered(
+      fill: color.button.filled.normal,
+      border: color.border.control.solid,
+      foreground: color.icon.defaults.primaryInverse,
+      hover: state.hoverReverse,
+      press: state.pressReverse,
+      bevel: shadow.hover,
+      busyFill: subtleGray,
+    ),
+    StratumButtonStyle.destructive => _tiered(
+      fill: color.button.destructive.normal,
+      border: color.border.control.destructive,
+      foreground: color.icon.color.negativeOnColor,
+      hover: state.hoverDestructive,
+      press: state.pressDestructive,
+      bevel: shadow.hoverDestructive,
+      busyFill: color.background.subtle.negative,
+    ),
+  };
+}
+
+/// A look whose hover and press tiers lie over [fill], or alone over none.
+StratumButtonLook _tiered({
+  required Color? fill,
+  required Color? border,
+  required Color foreground,
+  required Color hover,
+  required Color press,
+  required List<BoxShadow> bevel,
+  required Color? busyFill,
+}) => (
+  fill: fill,
+  border: border,
+  foreground: foreground,
+  hoverFill: _laid(hover, fill),
+  pressFill: _laid(press, fill),
+  hoverBevel: bevel,
+  busyFill: busyFill,
+);
+
+Color _laid(Color tier, Color? fill) =>
+    fill == null ? tier : Color.alphaBlend(tier, fill);

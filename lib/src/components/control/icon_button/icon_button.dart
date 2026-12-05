@@ -2,18 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Performs one action shown by a glyph alone, for dense surfaces where a
 /// text label would crowd the layout.
 ///
-/// Draws the Figma IconButton: one of six [StratumIconButtonStyle]s at the
+/// Draws the Figma IconButton: one of six [StratumButtonStyle]s at the
 /// four sizes [StratumIconButtonMetrics] holds, the glyph centered. A widget
-/// size the four lack takes the nearest step, the smaller on a tie. A tap,
-/// Enter, or Space runs [onPressed] through the tap surface of
-/// [StratumInkWell], which brings the focus ring, the hover and press
-/// overlay, and a target grown to the platform minimum around the drawn
+/// size the four lack takes the nearest step, the smaller on a tie. A hovered
+/// button draws its style's hover fill and the inner bevel of the theme's
+/// hover shadow level that its Figma frame binds. A tap, Enter, or Space runs
+/// [onPressed] through the tap surface of [StratumInkWell], which brings the
+/// focus ring, the hover and press overlay where the style paints no fill of
+/// its own, and a target grown to the platform minimum around the drawn
 /// size.
 ///
 /// ## Use when
@@ -48,7 +51,7 @@ class StratumIconButton extends StratumStatefulWidget {
     super.key,
     required this.icon,
     required this.semanticLabel,
-    this.style = StratumIconButtonStyle.filledBrand,
+    this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
     super.state,
@@ -89,7 +92,7 @@ class StratumIconButton extends StratumStatefulWidget {
   final String? loadingLabel;
 
   /// The Figma look of the fill, border, and glyph colors.
-  final StratumIconButtonStyle style;
+  final StratumButtonStyle style;
 
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
@@ -154,18 +157,16 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     }
   }
 
-  /// Whether the button draws its own hover and press fill: the ghost style
-  /// without a custom background, which would hide that fill.
-  bool get _drawsOwnFill =>
-      widget.style == StratumIconButtonStyle.ghost &&
-      widget.customStyle?.background == null;
-
-  /// Records the pointer's hover and press, always, so the ghost fill is
-  /// right the moment it starts to draw; rebuilds only while it draws.
+  /// Records the pointer's hover and press and rebuilds on a change, so the
+  /// hover fill and bevel follow the pointer.
   void _track({bool? hovered, bool? pressed}) {
-    _hovered = hovered ?? _hovered;
-    _pressed = pressed ?? _pressed;
-    if (_drawsOwnFill) setState(() {});
+    final nextHovered = hovered ?? _hovered;
+    final nextPressed = pressed ?? _pressed;
+    if (nextHovered == _hovered && nextPressed == _pressed) return;
+    setState(() {
+      _hovered = nextHovered;
+      _pressed = nextPressed;
+    });
   }
 
   /// The fraction the busy bar draws: [StratumIconButton.progress] clamped to
@@ -195,7 +196,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     final metrics = widget.metrics ?? StratumIconButtonMetrics.of(step);
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
     final custom = widget.customStyle;
-    final look = _look(theme.color);
+    final look = buttonLookOf(widget.style, tokens);
     final borderColor = custom?.borderColor ?? look.border;
     final glyphSide = custom?.glyphSide ?? metrics.glyphSide;
     final box = fit.height;
@@ -209,8 +210,19 @@ class _StratumIconButtonState extends State<StratumIconButton> {
                 StratumIconButtonMetrics.of(step).padding ??
                 _spaceOf(tokens, step),
           );
-    final ownFill = _drawsOwnFill;
     final loading = widget.loading;
+    final active = !widget.disabled && !loading;
+    final pressed =
+        active && (_pressed || widget.state == FullWidgetState.pressed);
+    final hovered =
+        active &&
+        !pressed &&
+        (_hovered || widget.state == FullWidgetState.hovered);
+    final ownFill = look.hoverFill != null && custom?.background == null;
+    final idleFill = loading ? look.busyFill : look.fill;
+    final tierFill = pressed
+        ? look.pressFill
+        : (hovered ? look.hoverFill : null);
     return ContainerLayout(
       style: WidgetStyle(
         width: side,
@@ -220,16 +232,21 @@ class _StratumIconButtonState extends State<StratumIconButton> {
         borderRadius:
             custom?.borderRadius ??
             BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor: custom?.background ?? look.fill,
-        backgroundBlur: widget.style == StratumIconButtonStyle.ghost
+        backgroundColor:
+            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
+        backgroundBlur: widget.style == StratumButtonStyle.ghost
             ? theme.blur.level3
             : null,
+        dropShadow: hovered ? look.hoverBevel : const [],
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
         animationStyle: context.reducesMotion
             ? AnimationStyle.noAnimation
-            : null,
+            : tokens.animation.fast.copyWith(
+                curve: Curves.easeInOutSine,
+                reverseCurve: Curves.easeInOutSine,
+              ),
       ),
       interaction: Interaction(
         onTap: loading && widget.onPressed != null
@@ -238,8 +255,8 @@ class _StratumIconButtonState extends State<StratumIconButton> {
         disabled: widget.disabled,
         statesController: _states,
         themeMode: widget.themeMode,
-        // The ghost fill is its hover and press look, and a busy button has
-        // none; the overlay would darken the first twice and show the second.
+        // A style that paints its own hover and press fill needs no overlay,
+        // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,
         enableFeedback: !loading,
         mouseCursor: loading ? SystemMouseCursors.basic : null,
@@ -252,7 +269,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
           : Icon(
               widget.icon,
               size: glyphSide,
-              color: custom?.foreground ?? look.glyph,
+              color: custom?.foreground ?? look.foreground,
             ),
     );
   }
@@ -321,7 +338,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   /// on-color red.
   Widget _bar(BuildContext context, double fraction) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final destructive = widget.style == StratumIconButtonStyle.destructive;
+    final destructive = widget.style == StratumButtonStyle.destructive;
     return linearBarFill(
       context: context,
       theme: theme,
@@ -333,67 +350,5 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       trackColor: theme.color.border.defaults.normal,
       value: fraction,
     );
-  }
-
-  /// The fill, border, and glyph colors of [StratumIconButton.style].
-  ({Color? fill, Color? border, Color glyph}) _look(StratumColorTokens color) {
-    final look = _idleLook(color);
-    if (!widget.loading) return look;
-    return (fill: _busyFill(color), border: look.border, glyph: look.glyph);
-  }
-
-  /// The fill of a busy button: subtle gray, subtle negative on the
-  /// destructive style, none on the ghost and the outline's own input fill.
-  Color? _busyFill(StratumColorTokens color) => switch (widget.style) {
-    StratumIconButtonStyle.ghost => null,
-    StratumIconButtonStyle.outline => color.background.control.input,
-    StratumIconButtonStyle.destructive => color.background.subtle.negative,
-    _ => color.background.subtle.gray,
-  };
-
-  ({Color? fill, Color? border, Color glyph}) _idleLook(
-    StratumColorTokens color,
-  ) => switch (widget.style) {
-    StratumIconButtonStyle.filledBrand => (
-      fill: color.button.primary.normal,
-      border: color.border.control.solid,
-      glyph: color.icon.defaults.primaryOnColor,
-    ),
-    StratumIconButtonStyle.outline => (
-      fill: color.background.control.input,
-      border: color.border.defaults.normal,
-      glyph: color.icon.defaults.primary,
-    ),
-    StratumIconButtonStyle.ghost => (
-      fill: _ghostFill(color.state),
-      border: null,
-      glyph: color.icon.defaults.primary,
-    ),
-    StratumIconButtonStyle.shaded => (
-      fill: color.button.shaded.normal,
-      border: color.border.control.shaded,
-      glyph: color.icon.defaults.primary,
-    ),
-    StratumIconButtonStyle.filled => (
-      fill: color.button.filled.normal,
-      border: color.border.control.solid,
-      glyph: color.icon.defaults.primaryInverse,
-    ),
-    StratumIconButtonStyle.destructive => (
-      fill: color.button.destructive.normal,
-      border: color.border.control.destructive,
-      glyph: color.icon.color.negativeOnColor,
-    ),
-  };
-
-  /// The ghost button's fill: none while idle, the light press color while
-  /// pressed, the light hover color while hovered, from the pointer or the
-  /// forced `state`.
-  Color? _ghostFill(StratumColorStateTokens state) {
-    if (widget.disabled || widget.loading) return null;
-    final forced = widget.state;
-    if (_pressed || forced == FullWidgetState.pressed) return state.pressLight;
-    if (_hovered || forced == FullWidgetState.hovered) return state.hoverLight;
-    return null;
   }
 }
