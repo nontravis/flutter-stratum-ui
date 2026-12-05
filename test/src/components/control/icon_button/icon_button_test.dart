@@ -320,6 +320,22 @@ void main() {
       });
     }
 
+    testWidgets('a ghost button with a custom background still blurs what '
+        'sits behind it with the theme blur level 3', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            style: StratumIconButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(
+              background: Color(0xFF123456),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+    });
+
     for (final style in StratumIconButtonStyle.values.where(
       (style) => style != StratumIconButtonStyle.ghost,
     )) {
