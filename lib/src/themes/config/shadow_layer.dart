@@ -4,8 +4,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/shadow_layer.freezed.dart';
 
 /// One layer of a `shadow.<level>` list in `theme.yaml`: a Figma drop shadow
-/// as numbers and a color, with no Flutter type, so stage 5 builds it in the
-/// Dart VM. The theme layer turns it into a `BoxShadow` for each color set.
+/// or inner shadow as numbers and a color, with no Flutter type, so stage 5
+/// builds it in the Dart VM. The theme layer turns it into a `BoxShadow`, or
+/// a `StratumInnerShadow` when [inset], for each color set.
 @immutable
 @valueModel
 class StratumShadowLayer with _$StratumShadowLayer {
@@ -15,6 +16,7 @@ class StratumShadowLayer with _$StratumShadowLayer {
     required this.blur,
     required this.spread,
     required this.color,
+    this.inset = false,
   });
 
   /// The horizontal offset in logical pixels; may be negative.
@@ -33,6 +35,9 @@ class StratumShadowLayer with _$StratumShadowLayer {
   /// The layer's color: fixed by the yaml, or a token of the current
   /// color set.
   final StratumLayerColor color;
+
+  /// Whether the layer paints inside the box, not outside it.
+  final bool inset;
 }
 
 /// The color of one shadow layer: a

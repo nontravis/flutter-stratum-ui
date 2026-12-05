@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_stratum_theme.dart';
@@ -410,6 +411,51 @@ void main() {
         expect(find.ancestor(of: fill, matching: filter), findsOneWidget);
       },
     );
+
+    testWidgets('a blurred box paints an inner-marked drop layer above its '
+        'fill', (tester) async {
+      const inner = StratumInnerShadow(blurRadius: 4, color: _red);
+      const outer = BoxShadow(blurRadius: 8);
+      await tester.pumpWidget(
+        _host(
+          const WidgetStyle(
+            borderRadius: _radius,
+            backgroundColor: Color(0x80FFFFFF),
+            dropShadow: [inner, outer],
+            backgroundBlur: _blur,
+          ),
+        ),
+      );
+
+      final fill = _decorated(
+        where: (d) => d.innerShadow?.contains(inner) ?? false,
+      );
+      expect(
+        find.descendant(of: find.byType(BackdropFilter), matching: fill),
+        findsOneWidget,
+      );
+      final drops = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .map((box) => box.decoration)
+          .whereType<StyleDecoration>()
+          .map((decoration) => decoration.dropShadow)
+          .nonNulls;
+      expect(drops.single, [outer]);
+    });
+
+    testWidgets('a blurred box with only an inner-marked drop layer adds no '
+        'outer shadow decoration', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const WidgetStyle(
+            backgroundBlur: _blur,
+            dropShadow: [StratumInnerShadow(blurRadius: 4, color: _red)],
+          ),
+        ),
+      );
+
+      expect(_decorated(where: (d) => d.dropShadow != null), findsNothing);
+    });
 
     testWidgets('backgroundBlur without a radius clips with ClipRect', (
       tester,

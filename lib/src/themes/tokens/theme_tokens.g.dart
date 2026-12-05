@@ -2558,6 +2558,9 @@ final class StratumShadowTokens {
       level4 = _token(shadow, 'shadow', '4'),
       level5 = _token(shadow, 'shadow', '5'),
       level6 = _token(shadow, 'shadow', '6'),
+      hover = _token(shadow, 'shadow', 'hover'),
+      hoverLight = _token(shadow, 'shadow', 'hover-light'),
+      hoverDestructive = _token(shadow, 'shadow', 'hover-destructive'),
       text = _token(shadow, 'shadow', 'text');
 
   /// `shadow.1`
@@ -2577,6 +2580,15 @@ final class StratumShadowTokens {
 
   /// `shadow.6`
   final List<BoxShadow> level6;
+
+  /// `shadow.hover`
+  final List<BoxShadow> hover;
+
+  /// `shadow.hover-light`
+  final List<BoxShadow> hoverLight;
+
+  /// `shadow.hover-destructive`
+  final List<BoxShadow> hoverDestructive;
 
   /// `shadow.text`
   final List<BoxShadow> text;

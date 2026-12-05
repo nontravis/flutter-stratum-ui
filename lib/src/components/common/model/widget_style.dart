@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -329,8 +330,11 @@ class WidgetStyle with _$WidgetStyle {
   }
 
   /// An unmatched side counts as the other shadow scaled to nothing, as in
-  /// `BoxShadow.lerpList`.
+  /// `BoxShadow.lerpList`; a pair with an inner layer stays inner.
   static BoxShadow _lerpShadow(BoxShadow? a, BoxShadow? b, double t) {
+    if (a is StratumInnerShadow || b is StratumInnerShadow) {
+      return StratumInnerShadow.lerp(a, b, t)!;
+    }
     final from = a ?? b!.scale(0);
     final to = b ?? a!.scale(0);
     final blur = lerpDouble(from.blurRadius, to.blurRadius, t)!;

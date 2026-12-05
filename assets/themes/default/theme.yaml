@@ -1,4 +1,4 @@
-$schema: stratum-theme/v2.5.0
+$schema: stratum-theme/v2.6.0
 name: stratum-default
 
 assets:
@@ -1187,6 +1187,15 @@ shadow:                      # Figma shadow/<n>: each level's layers in the Figm
   "6":
     - {x: 0, y: 40, blur: 64, spread: 0, color: "{color.shadow.secondary}"}
     - {x: 0, y: 0, blur: 1, spread: 0, color: "{color.shadow.primary}"}
+  "hover":                   # the Figma effect shadow/hover: an inner bevel, the same in light and dark
+    - {x: 0, y: -2, blur: 0, spread: 0, color: "#0000001A", inset: true}
+    - {x: 0, y: 2, blur: 2, spread: 0, color: "#FFFFFF1A", inset: true}
+  "hover-light":             # the Figma effect shadow/hover-light: a lighter bevel
+    - {x: 0, y: -2, blur: 0, spread: 0, color: "#0000000A", inset: true}
+    - {x: 0, y: 2, blur: 2, spread: 0, color: "#FFFFFF0F", inset: true}
+  "hover-destructive":       # the Figma effect shadow/hover-destructive: a red bevel
+    - {x: 0, y: -2, blur: 0, spread: 0, color: "#FF000014", inset: true}
+    - {x: 0, y: 2, blur: 2, spread: 0, color: "#FFFFFF33", inset: true}
   "text":                    # the Figma effect shadow/text: a look, the same in light and dark
     - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}
     - {x: 0, y: 0, blur: 1, spread: 0, color: "#00000026"}

@@ -59,9 +59,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.5.0, an empty illustrations.files, and '
+  test('the default theme declares v2.6.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.5.0';
+    const declared = 'stratum-theme/v2.6.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -506,6 +506,24 @@ void main() {
       spread: 0,
       color: const StratumSetLayerColor('shadow.secondary'),
     );
+    List<StratumShadowLayer> hoverBevel(int top, int bottom) => [
+      StratumShadowLayer(
+        x: 0,
+        y: -2,
+        blur: 0,
+        spread: 0,
+        color: StratumFixedLayerColor(top),
+        inset: true,
+      ),
+      StratumShadowLayer(
+        x: 0,
+        y: 2,
+        blur: 2,
+        spread: 0,
+        color: StratumFixedLayerColor(bottom),
+        inset: true,
+      ),
+    ];
     StratumShadowLayer textLayer(double y, double blur, int argb) =>
         StratumShadowLayer(
           x: 0,
@@ -522,7 +540,24 @@ void main() {
       '5': [ambient(24, 32), contact],
       '6': [ambient(40, 64), contact],
       'text': [textLayer(1, 1, 0x1F000000), textLayer(0, 1, 0x26000000)],
+      'hover': hoverBevel(0x1A000000, 0x1AFFFFFF),
+      'hover-light': hoverBevel(0x0A000000, 0x0FFFFFFF),
+      'hover-destructive': hoverBevel(0x14FF0000, 0x33FFFFFF),
     });
+  });
+
+  test('the hover bevel levels draw the same in both color sets', () {
+    final themes = StratumThemeSet.fromConfig(config);
+
+    for (final level in [
+      (StratumThemeData data) => data.shadow.hover,
+      (StratumThemeData data) => data.shadow.hoverLight,
+      (StratumThemeData data) => data.shadow.hoverDestructive,
+    ]) {
+      expect(level(themes.light), level(themes.dark!));
+      expect(level(themes.light), hasLength(2));
+      expect(level(themes.light), everyElement(isA<StratumInnerShadow>()));
+    }
   });
 
   test('the system group reads auto icons, '

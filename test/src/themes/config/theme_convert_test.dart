@@ -139,6 +139,27 @@ void main() {
       expect(fromSet.blurSigma, 0.5);
     });
 
+    test('an inset layer converts to an inner shadow and a drop layer to a '
+        'plain BoxShadow', () {
+      const drop = StratumShadowLayer(
+        x: 1,
+        y: -2,
+        blur: 4,
+        spread: 0,
+        color: StratumFixedLayerColor(0x1A000000),
+      );
+      final inner = convertShadowLayer(drop.copyWith(inset: true), const {});
+      final plain = convertShadowLayer(drop, const {});
+
+      expect(inner, isA<StratumInnerShadow>());
+      expect(plain, isNot(isA<StratumInnerShadow>()));
+      for (final shadow in [inner, plain]) {
+        expect(shadow.offset, const Offset(1, -2));
+        expect(shadow.blurSigma, closeTo(2, 1e-9));
+        expect(shadow.color, const Color(0x1A000000));
+      }
+    });
+
     test('convertShadowLayer throws an ArgumentError naming a set path the '
         'set lacks', () {
       expect(

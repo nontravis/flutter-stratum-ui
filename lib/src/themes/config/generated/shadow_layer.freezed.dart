@@ -27,20 +27,20 @@ $StratumShadowLayerCopyWith<StratumShadowLayer> get copyWith => _$StratumShadowL
 @override
 bool operator ==(Object other) {
   final _this = this as StratumShadowLayer;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumShadowLayer&&(identical(other.x, _this.x) || other.x == _this.x)&&(identical(other.y, _this.y) || other.y == _this.y)&&(identical(other.blur, _this.blur) || other.blur == _this.blur)&&(identical(other.spread, _this.spread) || other.spread == _this.spread)&&(identical(other.color, _this.color) || other.color == _this.color));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumShadowLayer&&(identical(other.x, _this.x) || other.x == _this.x)&&(identical(other.y, _this.y) || other.y == _this.y)&&(identical(other.blur, _this.blur) || other.blur == _this.blur)&&(identical(other.spread, _this.spread) || other.spread == _this.spread)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.inset, _this.inset) || other.inset == _this.inset));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumShadowLayer;
-  return Object.hash(runtimeType,_this.x,_this.y,_this.blur,_this.spread,_this.color);
+  return Object.hash(runtimeType,_this.x,_this.y,_this.blur,_this.spread,_this.color,_this.inset);
 }
 
 @override
 String toString() {
   final _this = this as StratumShadowLayer;
-  return 'StratumShadowLayer(x: ${_this.x}, y: ${_this.y}, blur: ${_this.blur}, spread: ${_this.spread}, color: ${_this.color})';
+  return 'StratumShadowLayer(x: ${_this.x}, y: ${_this.y}, blur: ${_this.blur}, spread: ${_this.spread}, color: ${_this.color}, inset: ${_this.inset})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumShadowLayerCopyWith<$Res>  {
   factory $StratumShadowLayerCopyWith(StratumShadowLayer value, $Res Function(StratumShadowLayer) _then) = _$StratumShadowLayerCopyWithImpl;
 @useResult
 $Res call({
- double x, double y, double blur, double spread, StratumLayerColor color
+ double x, double y, double blur, double spread, StratumLayerColor color, bool inset
 });
 
 
@@ -68,14 +68,15 @@ class _$StratumShadowLayerCopyWithImpl<$Res>
 
 /// Create a copy of StratumShadowLayer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? x = null,Object? y = null,Object? blur = null,Object? spread = null,Object? color = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? x = null,Object? y = null,Object? blur = null,Object? spread = null,Object? color = null,Object? inset = null,}) {
   return _then(StratumShadowLayer(
 x: null == x ? _self.x : x // ignore: cast_nullable_to_non_nullable
 as double,y: null == y ? _self.y : y // ignore: cast_nullable_to_non_nullable
 as double,blur: null == blur ? _self.blur : blur // ignore: cast_nullable_to_non_nullable
 as double,spread: null == spread ? _self.spread : spread // ignore: cast_nullable_to_non_nullable
 as double,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
-as StratumLayerColor,
+as StratumLayerColor,inset: null == inset ? _self.inset : inset // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

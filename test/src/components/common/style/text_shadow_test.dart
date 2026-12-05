@@ -112,6 +112,9 @@ void main() {
           '5': const [],
           '6': const [],
           'text': const [BoxShadow(blurRadius: 7)],
+          'hover': const [],
+          'hover-light': const [],
+          'hover-destructive': const [],
         }),
       );
 
