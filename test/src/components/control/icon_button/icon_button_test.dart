@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -135,6 +137,14 @@ WidgetStyle _boxStyle(WidgetTester tester) => tester
       find.descendant(of: _subject, matching: find.byType(ContainerLayout)),
     )
     .style!;
+
+/// The filters of the backdrop blurs the button paints behind itself.
+List<ui.ImageFilter?> _backdropFilters(WidgetTester tester) => [
+  for (final blur in tester.widgetList<BackdropFilter>(
+    find.descendant(of: _subject, matching: find.byType(BackdropFilter)),
+  ))
+    blur.filter,
+];
 
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
@@ -281,6 +291,42 @@ void main() {
           look.border == null ? isNull : isSameColorAs(look.border!),
         );
         expect(_glyphColor(tester), isSameColorAs(look.glyph));
+      });
+    }
+
+    for (final (label, state, disabled, loading, progress) in [
+      ('normal', FullWidgetState.normal, false, false, null),
+      ('hovered', FullWidgetState.hovered, false, false, null),
+      ('pressed', FullWidgetState.pressed, false, false, null),
+      ('disabled', FullWidgetState.normal, true, false, null),
+      ('loading', FullWidgetState.normal, false, true, null),
+      ('progress', FullWidgetState.normal, false, true, 0.5),
+    ]) {
+      testWidgets('a ghost button blurs what sits behind it with the theme '
+          'blur level 3 while $label', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              style: StratumIconButtonStyle.ghost,
+              state: state,
+              disabled: disabled,
+              loading: loading,
+              progress: progress,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+      });
+    }
+
+    for (final style in StratumIconButtonStyle.values.where(
+      (style) => style != StratumIconButtonStyle.ghost,
+    )) {
+      testWidgets('${style.name} draws no blur behind it', (tester) async {
+        await tester.pumpWidget(themedHost(_widget(style: style)));
+        await tester.pump();
+        expect(_backdropFilters(tester), isEmpty);
       });
     }
 

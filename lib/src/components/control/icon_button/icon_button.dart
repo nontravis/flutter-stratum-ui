@@ -221,6 +221,9 @@ class _StratumIconButtonState extends State<StratumIconButton> {
             custom?.borderRadius ??
             BorderRadius.circular(_radiusOf(tokens, step)),
         backgroundColor: custom?.background ?? look.fill,
+        backgroundBlur: widget.style == StratumIconButtonStyle.ghost
+            ? theme.blur.level3
+            : null,
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
