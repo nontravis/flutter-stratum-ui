@@ -274,16 +274,25 @@ Widget _blockingGate(BuildContext context) => _boxed(
   ),
 );
 
+/// The blocking screen: a centered title and retry action that scroll when
+/// large text outgrows the gate's frame.
 Widget _blockingScreen(BuildContext context, UpdateGateState gate) {
   final UpdateGateMaintenance(:retry) = gate as UpdateGateMaintenance;
-  return Center(
-    child: ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: context.theme.space.md,
-      children: [
-        Text(_maintenanceTitle.of(context), textAlign: TextAlign.center),
-        _action(context, _retryPart, _retry, retry),
-      ],
+  return LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: Center(
+          child: ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            gap: context.theme.space.md,
+            children: [
+              Text(_maintenanceTitle.of(context), textAlign: TextAlign.center),
+              _action(context, _retryPart, _retry, retry),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

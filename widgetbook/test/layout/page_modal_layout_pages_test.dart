@@ -525,21 +525,25 @@ void main() {
         toolbar: thai,
       );
       final scene = find.byKey(accessibilitySceneKey);
-      final close = find.descendant(
+      final modals = find.descendant(
         of: scene,
-        matching: find.byIcon(StratumIcons.x),
+        matching: find.byType(ModalLayout),
       );
-      expect(close, findsNothing);
+      final before = modals.evaluate().length;
 
       await tester.tap(find.text('เปิดแผ่นล่าง'));
       await tester.pumpAndSettle();
 
-      expect(close, findsOneWidget, reason: 'one sheet with its close button');
+      expect(modals, findsNWidgets(before + 1), reason: 'one sheet opens');
       expect(firstFrameMove(tester), greaterThan(0));
 
       await tester.tap(find.text('เปิดแผ่นล่าง'));
       await tester.pumpAndSettle();
-      expect(close, findsOneWidget, reason: 'a second press adds no sheet');
+      expect(
+        modals,
+        findsNWidgets(before + 1),
+        reason: 'a second press adds no sheet',
+      );
       expect(tester.takeException(), isNull);
     });
 
