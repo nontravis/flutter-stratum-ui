@@ -10,8 +10,8 @@ could be misread, takes the planned Button.
   onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumIconButtonStyle` (`filledBrand`, `outline`,
   `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`) at one of four steps held in code by
   `StratumIconButtonMetrics`: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
-  24 px, `extraHuge` 56 px with 28 px (the Figma HUGE). A size the four lack takes its nearest step, the smaller
-  one on a tie, so `tiny` draws `small` and `huge` draws `large`. A tap, Enter, or Space runs `onPressed`; a null
+  24 px, `huge` 56 px with 28 px (the Figma HUGE). A size the four lack takes its nearest step, the smaller
+  one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `StratumIcons` member) and `semanticLabel` are
   required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
   `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; the button draws that square side, with the
@@ -22,7 +22,7 @@ could be misread, takes the planned Button.
   `loadingLabel`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover and press overlay included, over the
   app's, null follows it), `progress`, `customStyle`, `metrics`, `spinnerMetrics`, and `progressBarMetrics` are its
   other parameters. The corner radius of every step and the padding of the `small`, `medium`, and `large` steps follow the
-  theme's `radius` and `space` tokens, while the `extraHuge` step's padding is 14 px; a null `padding` takes that design padding and 0 draws none; `metrics` (a `StratumIconButtonMetrics`, from `StratumIconButtonMetrics.of(size)` and
+  theme's `radius` and `space` tokens, while the `huge` step's padding is 14 px; a null `padding` takes that design padding and 0 draws none; `metrics` (a `StratumIconButtonMetrics`, from `StratumIconButtonMetrics.of(size)` and
   `copyWith`) sets this button's own `side`, `glyphSide`, and `padding` over its step's, `customSize` sets the box over
   it, and `customStyle` wins over both.
   `loading: true` draws the busy look: the glyph gives way to a centered spinner on a subtle gray fill (subtle negative
@@ -43,7 +43,7 @@ could be misread, takes the planned Button.
 **Key props:** `icon`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
 `themeMode`, `onPressed`, and `customStyle`, each described above.
 
-**Variants:** `style` (six) at `size` small, medium, large, and extraHuge; normal, hovered, pressed, disabled, loading, and progress.
+**Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and progress.
 
 **Slots:** —
 

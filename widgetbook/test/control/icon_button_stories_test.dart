@@ -85,7 +85,7 @@ void main() {
             WidgetSize.small,
             WidgetSize.medium,
             WidgetSize.large,
-            WidgetSize.extraHuge,
+            WidgetSize.huge,
           ])
             (style, size),
       },

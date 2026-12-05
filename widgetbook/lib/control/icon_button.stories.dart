@@ -75,7 +75,7 @@ const _iconButtonSizes = [
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
-  WidgetSize.extraHuge,
+  WidgetSize.huge,
 ];
 
 const _savingLabel = SampleText(th: 'กำลังบันทึก', en: 'Saving');

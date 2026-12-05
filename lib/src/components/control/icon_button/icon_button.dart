@@ -128,7 +128,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
-    WidgetSize.extraHuge,
+    WidgetSize.huge,
   ];
 
   bool _hovered = false;
@@ -204,7 +204,11 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     final stepPadding =
         (box ?? double.infinity) < StratumIconButtonMetrics.of(step).side
         ? EdgeInsets.zero
-        : EdgeInsets.all(metrics.padding ?? _spaceOf(tokens, step));
+        : EdgeInsets.all(
+            metrics.padding ??
+                StratumIconButtonMetrics.of(step).padding ??
+                _spaceOf(tokens, step),
+          );
     final ownFill = _drawsOwnFill;
     final loading = widget.loading;
     return ContainerLayout(
@@ -250,8 +254,9 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     );
   }
 
-  /// The padding of [step] when the metrics name none: the theme's `space`
-  /// token the design binds, 14 px at the extra huge step, which binds none.
+  /// The padding of [step] when neither the metrics nor the step's own metrics
+  /// name one: the theme's `space` token the design binds. The huge arms only
+  /// complete the switch; the step's metrics hold its 14 px.
   double _spaceOf(StratumTheme theme, WidgetSize step) => switch (step) {
     WidgetSize.extraTiny => theme.space.xs2,
     WidgetSize.tiny => theme.space.xs2,
@@ -259,7 +264,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     WidgetSize.medium => theme.space.xs,
     WidgetSize.large => theme.space.sm,
     WidgetSize.huge => theme.space.sm,
-    WidgetSize.extraHuge => 14,
+    WidgetSize.extraHuge => theme.space.sm,
   };
 
   /// The corner radius of [step]: the theme's `radius.sm` at the small step,

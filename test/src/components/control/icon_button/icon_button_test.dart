@@ -290,7 +290,7 @@ void main() {
       (WidgetSize.small, 32.0, 16.0),
       (WidgetSize.medium, 40.0, 20.0),
       (WidgetSize.large, 48.0, 24.0),
-      (WidgetSize.huge, 48.0, 24.0),
+      (WidgetSize.huge, 56.0, 28.0),
       (WidgetSize.extraHuge, 56.0, 28.0),
     ]) {
       testWidgets(
@@ -304,6 +304,18 @@ void main() {
         },
       );
     }
+
+    testWidgets('a button with no size under a huge default widget size draws '
+        'the 56 px step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final themed = fakeTheme.copyWith(
+          defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
+        );
+        await tester.pumpWidget(themedHost(_widget(), theme: themed));
+        expect(tester.getSize(_subject), const Size.square(56));
+        expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
 
     testWidgets('an unset size draws the theme default size', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
@@ -416,6 +428,7 @@ void main() {
       (WidgetSize.small, 8.0, 8.0),
       (WidgetSize.medium, 10.0, 10.0),
       (WidgetSize.large, 10.0, 12.0),
+      (WidgetSize.huge, 10.0, 14.0),
       (WidgetSize.extraHuge, 10.0, 14.0),
     ]) {
       testWidgets('the ${size.name} size draws a $radius px radius and '
@@ -1519,6 +1532,7 @@ void main() {
       WidgetSize.small: 8.0,
       WidgetSize.medium: 10.0,
       WidgetSize.large: 12.0,
+      WidgetSize.huge: 14.0,
       WidgetSize.extraHuge: 14.0,
     }.entries) {
       testWidgets('the ${size.name} step draws its Figma padding', (
@@ -1547,20 +1561,33 @@ void main() {
       });
     }
 
-    testWidgets('the extra huge step draws 14 px of padding, and a metrics '
+    testWidgets('the huge step draws 14 px of padding, and a metrics '
         'padding of 0 draws none', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
-        await tester.pumpWidget(
-          themedHost(_widget(size: WidgetSize.extraHuge)),
-        );
+        await tester.pumpWidget(themedHost(_widget(size: WidgetSize.huge)));
         expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
-        final metrics = StratumIconButtonMetrics.of(WidgetSize.extraHuge)
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.huge)
             .copyWith(padding: 0);
         await tester.pumpWidget(
-          themedHost(_widget(size: WidgetSize.extraHuge, metrics: metrics)),
+          themedHost(_widget(size: WidgetSize.huge, metrics: metrics)),
         );
         expect(_boxStyle(tester).padding, EdgeInsets.zero);
         expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
+
+    testWidgets('a metrics override with no padding at the huge size keeps '
+        "the huge step's 14 px padding", (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              size: WidgetSize.huge,
+              metrics: const StratumIconButtonMetrics(side: 56, glyphSide: 28),
+            ),
+          ),
+        );
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
       });
     });
 
@@ -1587,6 +1614,7 @@ void main() {
       WidgetSize.small: 'sm',
       WidgetSize.medium: 'md',
       WidgetSize.large: 'md',
+      WidgetSize.huge: 'md',
       WidgetSize.extraHuge: 'md',
     }.entries) {
       testWidgets("the ${size.name} corner radius takes the theme's "
@@ -1610,6 +1638,16 @@ void main() {
         await tester.pumpWidget(themedHost(_widget(customSize: 44)));
         expect(tester.getSize(_subject), const Size.square(44));
         expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets("a custom size of 56 takes the huge step's glyph and padding", (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 56)));
+        expect(tester.getSize(_glyph), const Size.square(28));
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
       });
     });
 
