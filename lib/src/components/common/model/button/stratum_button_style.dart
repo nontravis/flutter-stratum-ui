@@ -6,7 +6,7 @@ enum StratumButtonStyle {
   /// A page-colored fill with a visible border.
   outline,
 
-  /// No fill and no border until a pointer or press shows its overlay.
+  /// No fill and no border until a pointer or press fills it.
   ghost,
 
   /// A translucent shaded fill.

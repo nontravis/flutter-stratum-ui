@@ -515,6 +515,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(_bevel(tester), fakeTheme.shadow.hover);
       await gesture.down(tester.getCenter(_subject));
+      await tester.pump();
+      expect(_boxStyle(tester).dropShadow, isEmpty);
       await tester.pumpAndSettle();
       expect(_bevel(tester), isEmpty);
       await gesture.up();
@@ -537,6 +539,9 @@ void main() {
           ),
         );
         await _hover(tester);
+        await tester.pump();
+        expect(_boxStyle(tester).dropShadow, isEmpty);
+        expect(_bevel(tester), isEmpty);
         await tester.pump(const Duration(seconds: 1));
         expect(_bevel(tester), isEmpty);
       });
@@ -570,7 +575,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(_bevel(tester), [layer]);
       expect(_bevel(tester).single, isNot(isA<StratumInnerShadow>()));
+      final box = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is StyleDecoration &&
+            (widget.decoration as StyleDecoration).dropShadow != null,
+      );
+      final height = tester.getSize(box).height;
+      expect(
+        box,
+        paints..something((method, arguments) {
+          if (method != #drawRRect) return false;
+          final paint = arguments[1] as Paint;
+          return paint.color.toARGB32() == layer.color.toARGB32() &&
+              (arguments[0] as RRect).bottom > height;
+        }),
+      );
     });
+
+    for (final style in StratumButtonStyle.values) {
+      testWidgets('${style.name} with no onPressed shows no hover fill and '
+          'no bevel under a pointer', (tester) async {
+        final idle = _contract(style, fakeTheme).fill;
+        await tester.pumpWidget(
+          themedHost(
+            StratumIconButton(
+              icon: StratumIcons.trash,
+              semanticLabel: _label,
+              style: style,
+            ),
+          ),
+        );
+        await _hover(tester);
+        await tester.pump();
+        expect(_boxStyle(tester).dropShadow, isEmpty);
+        await tester.pumpAndSettle();
+        expect(_bevel(tester), isEmpty);
+        expect(_overlay(tester), isNull);
+        expect(_fills(tester), [if (idle != null) isSameColorAs(idle)]);
+      });
+    }
 
     testWidgets('the hover change runs on the theme fast level with the sine '
         'curve', (tester) async {

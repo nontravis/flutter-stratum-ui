@@ -211,7 +211,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
                 _spaceOf(tokens, step),
           );
     final loading = widget.loading;
-    final active = !widget.disabled && !loading;
+    final active = !widget.disabled && !loading && widget.onPressed != null;
     final pressed =
         active && (_pressed || widget.state == FullWidgetState.pressed);
     final hovered =
