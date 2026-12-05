@@ -1,3 +1,5 @@
+import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart'
+    show CardLayoutComponent;
 import 'package:stratum_ui_widgetbook/layout/column_layout.stories.dart'
     show ColumnLayoutComponent;
 import 'package:stratum_ui_widgetbook/layout/container_layout.stories.dart'
@@ -24,6 +26,8 @@ import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.storie
     show ReorderableListViewLayoutComponent;
 import 'package:stratum_ui_widgetbook/layout/row_layout.stories.dart'
     show RowLayoutComponent;
+import 'package:stratum_ui_widgetbook/layout/setting_layout_item.stories.dart'
+    show SettingLayoutItemComponent;
 import 'package:stratum_ui_widgetbook/layout/side_divider.stories.dart'
     show StratumSideDividerComponent;
 import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
@@ -36,6 +40,7 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Layout pages of the catalog, in catalog order.
 final List<Component> layoutPages = [
+  CardLayoutComponent,
   ColumnLayoutComponent,
   ContainerLayoutComponent,
   CustomScrollViewLayoutComponent,
@@ -49,6 +54,7 @@ final List<Component> layoutPages = [
   PageViewLayoutComponent,
   ReorderableListViewLayoutComponent,
   RowLayoutComponent,
+  SettingLayoutItemComponent,
   StratumSideDividerComponent,
   SplitLayoutComponent,
   StackLayoutComponent,

@@ -28,8 +28,8 @@ Open only the reference your task needs.
 | Themes: fonts, Material text theme, Custom text size, theme models, controller and preload, splash screen, remote theme zips, disabled opacity, border, shadow, and blur tokens, System bar look, Focus ring look, Widget sizes, app-wide component defaults | [references/theme.md](references/theme.md) |
 | Values, Window-size style overrides, Page transitions | [references/style.md](references/style.md) |
 | Screen corner radius, Keyboard visibility, Responsive values | [references/responsive.md](references/responsive.md) |
-| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Split layout, Page layout, Hover and focus observers | [references/layout.md](references/layout.md) |
-| Utilities: Slot, Web view, Caret, Web zoom | [references/utility.md](references/utility.md) |
+| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, Hover and focus observers | [references/layout.md](references/layout.md) |
+| Utilities: Slot, Web view, Caret, Select background, Web zoom | [references/utility.md](references/utility.md) |
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
 | Control components | [references/control.md](references/control.md) |
@@ -45,12 +45,13 @@ Open only the reference your task needs.
 
 ### Utilities: [references/utility.md](references/utility.md)
 
-| Class            | Figma name | Status |
-|------------------|------------|--------|
-| `StratumSlot`    | Slot       | built  |
-| `StratumWebView` | Web view   | built  |
-| `StratumCaret`   | Caret      | built  |
-| `StratumWebZoom` | Web zoom   | built  |
+| Class                     | Figma name        | Status |
+|---------------------------|-------------------|--------|
+| `StratumSlot`             | Slot              | built  |
+| `StratumWebView`          | Web view          | built  |
+| `StratumCaret`            | Caret             | built  |
+| `StratumSelectBackground` | Select background | built  |
+| `StratumWebZoom`          | Web zoom          | built  |
 
 ### Control: [references/control.md](references/control.md)
 

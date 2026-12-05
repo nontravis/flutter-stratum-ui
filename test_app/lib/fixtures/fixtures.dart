@@ -9,6 +9,7 @@ import 'common/page_drawer_in_safe_area.dart';
 import 'common/page_layout.dart';
 import 'common/page_layout_loading.dart';
 import 'common/reorderable_list_view_layout.dart';
+import 'common/select_background.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
@@ -81,6 +82,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   ),
   'common/reorderable_list_view_layout': FixtureEntry(
     builder: (context) => const ReorderableListViewLayoutFixture(),
+  ),
+  'common/select_background': FixtureEntry(
+    builder: (context) => const SelectBackgroundFixture(),
   ),
   'common/splash_screen': FixtureEntry(
     builder: (context) => const SplashScreenFixture(),

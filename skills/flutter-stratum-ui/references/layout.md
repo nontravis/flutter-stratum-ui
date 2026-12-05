@@ -470,6 +470,58 @@ beside `style`, which draws the box.
   app-wide `componentPartDefaults` entry for `ModalLayout`.
 - Placed inline in a page it draws its surface and slots with no scrim and no route.
 
+## Card layout
+
+- **`CardLayout`** — `CardLayout(top: Text('Title'), tab: tabs, body: content)` stacks an optional `top`, an optional
+  `tab`, and the required `body` in that order on a surface; a null `top` or `tab` draws no row and leaves no gap.
+  Every slot fills the card's width, the width follows the parent, and the height follows the content, so a card sits
+  in a scrolling list with no height bound and grows with larger text. Under an unbounded width, such as a horizontal
+  list, the card is as wide as its widest slot and every slot fills that width; a slot that sizes by its own width,
+  such as a `SettingLayoutItem`, has no widest width to give, so set the card's `width` in `customStyle` there. A
+  scrolling `body` needs a bounded height: give the card a height in `customStyle` and wrap the scrolling widget in an `Expanded`.
+- **Type** — `type: CardLayoutType.round` (default) fills with `background.default.normal`, draws a 1 px
+  `border.default.normal` outside the box, and rounds the corners to `radius.card-medium` (leave 1 px of room around a
+  round card in a clipping parent, or the border is cut); `.rectangle` keeps the fill
+  and draws no border and no radius, for a card that runs edge to edge inside another surface.
+- **Clip** — the card clips to its shape, so keep a focusable control inset from the card's edge or its outside focus
+  ring is cut.
+- **Empty card** — the card has no empty mode: pass the empty-state content as `body`.
+- **Semantics and focus** — the card is one semantics container with no label of its own, so name it through the
+  title bar in `top`. It takes no focus and no tap and runs no animation; Tab moves through the controls inside it in
+  `top`, `tab`, `body` order, and each action is its own control.
+- **Style** — `customStyle: WidgetStyle(...)` merges over the card's own look, so every field it sets wins and the rest
+  keep the default: a set `backgroundColor` keeps the border and corners.
+
+**Catalog path:** Layout / CardLayout
+
+## Setting layout item
+
+- **`SettingLayoutItem`** — `SettingLayoutItem(title: 'Notifications', description: 'Get a message on new activity',
+  body: control)` draws a settings row: the `title`, an optional `description` under it (null draws none), and the
+  `body` slot for the one control it labels. The row has a 20 px side margin, 24 px top and bottom padding, and a 1 px
+  bottom divider in `border.default.normal`.
+- **Layout** — `layout: SettingLayoutItemLayout.responsive` (default) puts the control beside the label while the
+  row's own width, not the window's, leaves room (label 200 to 280 px, control at least 240 px) and under the label
+  when it does not; the move happens in one frame. `.horizontal` gives the label one third and the control two thirds,
+  20 px apart. `.vertical` stacks the control at the full row width, 8 px under the label. A row under an unbounded
+  width, such as a horizontal scroll view, stacks.
+- **Control width** — the control stands at most 400 px wide; `fillsWidth: true` lets it fill its column. `.vertical`
+  always fills the row.
+- **Required** — `isRequired: true` adds a brand asterisk after the title and has a screen reader say the required
+  label with the title: `requiredLabel`, else the built-in `requiredMarker` label in English or Thai.
+- **Text** — the title wraps at large text sizes and never ends in an ellipsis.
+- **Semantics and focus** — a screen reader reads the row as one node: the title, the control's role and value, then
+  the `description`. The row takes no focus; Tab goes straight to the control, so leave the control without a label of
+  its own: the row's title labels it, and a label of its own makes a screen reader say the title twice. The row runs no animation.
+- **Contrast** — the default description color measures under 4.5:1 in some themes; pass
+  `customStyle: SettingLayoutItemStyle(description: TextStyle(color: stronger))` where that ratio is needed.
+- **Style** — `customStyle: SettingLayoutItemStyle(row: WidgetStyle(...), title: TextStyle(...), description:
+  TextStyle(...), requiredMark: TextStyle(...))` merges over the row's own look, field by field, so a set divider
+  `border` keeps the insets and a set description style keeps the title's. The row style's `margin` is the side inset
+  and its `padding` the top and bottom inset, so the divider ends inside the side inset.
+
+**Catalog path:** Layout / SettingLayoutItem
+
 ## Split layout
 
 - **`SplitLayout`** — `SplitLayout(panes: [SplitPane(size: 320, min: 240, max: 480, child: list), SplitPane(flex: 1,

@@ -60,6 +60,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/focus_border/stratum_focus_border_style.dart',
   'lib/src/components/common/model/ink_well/stratum_ink_well_style.dart',
   'lib/src/components/common/model/scroll_focus/scroll_focus_style.dart',
+  'lib/src/components/common/model/setting_layout_item/setting_layout_item_style.dart',
   'lib/src/components/common/model/split_layout/split_layout_style.dart',
   'lib/src/components/common/model/caret/stratum_caret_metrics.dart',
   'lib/src/components/common/model/caret/stratum_caret_style.dart',

@@ -399,6 +399,28 @@ void main() {
     }
   });
 
+  test('contrast in every theme: the select background outline border holds '
+      'the non-text contrast on the page background', () {
+    for (final MapEntry(key: name, value: colorSet) in {
+      'light': config.color.light,
+      'dark': config.color.dark,
+      'highContrastLight': config.color.highContrastLight,
+      'highContrastDark': config.color.highContrastDark,
+    }.entries) {
+      final background = colorSet['background.default.normal']!;
+      expect(background.a, 1, reason: 'the page background must be opaque');
+      final border = Color.alphaBlend(
+        colorSet['border.color.brand']!,
+        background,
+      );
+      expect(
+        _contrast(border, background),
+        greaterThanOrEqualTo(3),
+        reason: name,
+      );
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
