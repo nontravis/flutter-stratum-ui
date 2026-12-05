@@ -131,7 +131,7 @@ void main() {
       );
       expect(
         _shimmer(tester).colors[1],
-        isSameColorAs(colors.skelotonLoading2),
+        isSameColorAs(colors.skeletonLoading2),
       );
       expect(_zones, findsOneWidget);
       await tester.pump(_frame);

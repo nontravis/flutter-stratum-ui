@@ -433,7 +433,7 @@ color:
         popover-inverse: "{palette.gray.800}"
         progress: "{color.light.transparent.4-inverse}"
         skeleton-loading-1: "{transparent.black.3}"
-        skeloton-loading-2: "{transparent.black.8}"
+        skeleton-loading-2: "{transparent.black.8}"
         tab: "{transparent.white.100}"
         tooltip: "{palette.gray.800}"
       default:
@@ -763,7 +763,7 @@ color:
         popover-inverse: "{transparent.white.100}"
         progress: "{color.dark.transparent.10-inverse}"
         skeleton-loading-1: "{transparent.white.7}"
-        skeloton-loading-2: "{transparent.white.12}"
+        skeleton-loading-2: "{transparent.white.12}"
         tab: "{transparent.white.8}"
         tooltip: "{palette.gray.800}"
       default:

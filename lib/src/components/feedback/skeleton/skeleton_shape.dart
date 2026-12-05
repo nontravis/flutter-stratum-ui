@@ -59,7 +59,7 @@ PaintingEffect skeletonEffect(
   return skeletonizer.ShimmerEffect.raw(
     colors: [
       control.skeletonLoading1,
-      control.skelotonLoading2,
+      control.skeletonLoading2,
       control.skeletonLoading1,
     ],
     begin: AlignmentDirectional.centerStart,

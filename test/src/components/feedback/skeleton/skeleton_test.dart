@@ -120,7 +120,7 @@ void main() {
       expect(_effect(tester), isA<skeletonizer.ShimmerEffect>());
       final effect = _effect(tester) as skeletonizer.ShimmerEffect;
       expect(effect.colors.first, isSameColorAs(colors.skeletonLoading1));
-      expect(effect.colors[1], isSameColorAs(colors.skelotonLoading2));
+      expect(effect.colors[1], isSameColorAs(colors.skeletonLoading2));
       await tester.pump(_frame);
       expect(tester.hasRunningAnimations, isTrue);
     });

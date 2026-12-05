@@ -96,7 +96,7 @@ final class StratumColorTokens {
     'background.control.popover-inverse': background.control.popoverInverse,
     'background.control.progress': background.control.progress,
     'background.control.skeleton-loading-1': background.control.skeletonLoading1,
-    'background.control.skeloton-loading-2': background.control.skelotonLoading2,
+    'background.control.skeleton-loading-2': background.control.skeletonLoading2,
     'background.control.tab': background.control.tab,
     'background.control.tooltip': background.control.tooltip,
     'background.default.normal': background.defaults.normal,
@@ -510,7 +510,7 @@ final class StratumColorBackgroundControlTokens {
       popoverInverse = _color(colors, 'background.control.popover-inverse'),
       progress = _color(colors, 'background.control.progress'),
       skeletonLoading1 = _color(colors, 'background.control.skeleton-loading-1'),
-      skelotonLoading2 = _color(colors, 'background.control.skeloton-loading-2'),
+      skeletonLoading2 = _color(colors, 'background.control.skeleton-loading-2'),
       tab = _color(colors, 'background.control.tab'),
       tooltip = _color(colors, 'background.control.tooltip');
 
@@ -538,8 +538,8 @@ final class StratumColorBackgroundControlTokens {
   /// `background.control.skeleton-loading-1`
   final Color skeletonLoading1;
 
-  /// `background.control.skeloton-loading-2`
-  final Color skelotonLoading2;
+  /// `background.control.skeleton-loading-2`
+  final Color skeletonLoading2;
 
   /// `background.control.tab`
   final Color tab;
