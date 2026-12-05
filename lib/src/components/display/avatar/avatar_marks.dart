@@ -22,7 +22,6 @@ class AvatarMarks extends StatelessWidget {
     required this.step,
     required this.side,
     required this.metrics,
-    required this.style,
     required this.child,
     this.statusRingColor,
     this.statusDotColor,
@@ -43,9 +42,6 @@ class AvatarMarks extends StatelessWidget {
 
   /// The lengths of the ring, the dot, and the count's cut-out and insets.
   final StratumAvatarMetrics metrics;
-
-  /// The look whose theme radius token rounds a squared box's ring.
-  final StratumAvatarStyle style;
 
   /// The avatar box the marks surround.
   final Widget child;
@@ -113,14 +109,14 @@ class AvatarMarks extends StatelessWidget {
   }
 
   /// The inner corner radius of a squared ring: the theme's `radius.sm` at the
-  /// tiny step; at small `radius.md`; and from medium up `radius.lg`, except
-  /// that the image and subtle looks keep `radius.md` at medium.
+  /// tiny step; at small `radius.md`; and from medium up `radius.lg`.
   double _ringRadiusOf(StratumRadiusTokens radius) => switch (step) {
     WidgetSize.extraTiny || WidgetSize.tiny => radius.sm,
     WidgetSize.small => radius.md,
-    WidgetSize.medium =>
-      style == StratumAvatarStyle.filled ? radius.lg : radius.md,
-    WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => radius.lg,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => radius.lg,
   };
 
   Widget _dot(StratumTheme theme, ColorEnum color) {

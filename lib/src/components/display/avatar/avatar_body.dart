@@ -120,7 +120,6 @@ class AvatarBody extends StatelessWidget {
             step: step,
             side: side,
             metrics: metrics,
-            style: style,
             statusRingColor: statusRingColor,
             statusDotColor: statusDotColor,
             badgeCount: badgeCount,
