@@ -86,6 +86,101 @@ Widget _host(
   ),
 );
 
+/// The label of every semantics node of the page, in tree order.
+List<String> _semanticsLabels(WidgetTester tester) {
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    labels.add(node.label);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!);
+  return labels;
+}
+
+/// Every nullable slot of [PageLayout] as a page with [absent] null, each
+/// other slot showing its own name; the side panes open at 200 and 300.
+Widget _pageWithout(String? absent, PageLayoutController controller) {
+  Widget? slot(String name) => name == absent ? null : _slot(name);
+  Widget? pane(String name) => name == absent ? null : Text(name);
+  return PageLayout(
+    controller: controller,
+    header: slot('header'),
+    left: pane('left'),
+    mainTop: slot('mainTop'),
+    top: slot('top'),
+    tab: slot('tab'),
+    body: const Text('body'),
+    bottom: slot('bottom'),
+    right: pane('right'),
+    footer: slot('footer'),
+    snack: slot('snack'),
+  );
+}
+
+/// The rect every slot of [_pageWithout] takes in the desktop view with
+/// [absent] null: the 40 px slots stack, the body takes what is left, and the
+/// panes take their widths only while set.
+Map<String, Rect> _expectedRects(String? absent) {
+  bool has(String name) => name != absent;
+  const slotHeight = 40.0;
+  final inlineStart = has('left') ? 200.0 : 0.0;
+  final inlineEnd = has('right') ? _desktop.width - 300 : _desktop.width;
+  var top = 0.0;
+  Rect take(double start, double end) {
+    final rect = Rect.fromLTRB(start, top, end, top + slotHeight);
+    top += slotHeight;
+    return rect;
+  }
+
+  final rects = <String, Rect>{};
+  if (has('header')) rects['header'] = take(0, _desktop.width);
+  final paneTop = top;
+  if (has('mainTop')) {
+    rects['mainTop'] = take(inlineStart, _desktop.width);
+  }
+  final rightTop = top;
+  if (has('top')) rects['top'] = take(inlineStart, inlineEnd);
+  if (has('tab')) rects['tab'] = take(inlineStart, inlineEnd);
+  final bodyTop = top;
+  final footerTop = _desktop.height - (has('footer') ? slotHeight : 0);
+  final bottomHeight = has('bottom') ? slotHeight : 0;
+  final bodyBottom = footerTop - bottomHeight;
+  rects['body'] = Rect.fromLTRB(inlineStart, bodyTop, inlineEnd, bodyBottom);
+  if (has('bottom')) {
+    rects['bottom'] = Rect.fromLTRB(
+      inlineStart,
+      bodyBottom,
+      inlineEnd,
+      footerTop,
+    );
+  }
+  if (has('footer')) {
+    rects['footer'] = Rect.fromLTRB(
+      0,
+      footerTop,
+      _desktop.width,
+      _desktop.height,
+    );
+  }
+  if (has('left')) {
+    rects['left'] = Rect.fromLTRB(0, paneTop, 200, footerTop);
+  }
+  if (has('right')) {
+    rects['right'] = Rect.fromLTRB(
+      inlineEnd,
+      rightTop,
+      _desktop.width,
+      footerTop,
+    );
+  }
+  return rects;
+}
+
 Rect _rect(WidgetTester tester, String name) => tester.getRect(find.text(name));
 
 /// The fill box of the slot that shows [name]: its nearest
@@ -1056,6 +1151,43 @@ void main() {
       expect(_style(tester, 'b').backgroundColor, red);
       expect(_style(tester, 'header').backgroundColor, green);
     });
+
+    for (final absent in [
+      'header',
+      'left',
+      'mainTop',
+      'top',
+      'tab',
+      'bottom',
+      'right',
+      'footer',
+      'snack',
+    ]) {
+      testWidgets('with $absent null it takes no space, no gap, and no '
+          'semantics node', (tester) async {
+        _view(tester);
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_pageWithout(null, _widths(left: 200, right: 300))),
+        );
+        final withAll = _semanticsLabels(tester);
+        await tester.pumpWidget(
+          _host(_pageWithout(absent, _widths(left: 200, right: 300))),
+        );
+        for (final entry in _expectedRects(absent).entries) {
+          expect(_rect(tester, entry.key), entry.value, reason: entry.key);
+        }
+        expect(find.text(absent), findsNothing);
+        final expected = withAll.where((label) => label != absent).toList();
+        if (absent == 'left' || absent == 'right') {
+          // A side pane's divider (two nodes) goes with the pane.
+          final divider = expected.lastIndexOf('Resize panes');
+          expected.removeRange(divider - 1, divider + 1);
+        }
+        expect(_semanticsLabels(tester), unorderedEquals(expected));
+        handle.dispose();
+      });
+    }
 
     testWidgets('a null slot draws nothing', (tester) async {
       _view(tester);

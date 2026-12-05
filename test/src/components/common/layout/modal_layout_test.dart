@@ -78,6 +78,26 @@ void _view(WidgetTester tester, Size size) {
 
 const _phone = Size(390, 844);
 
+/// The label of every semantics node under the root, in tree order.
+List<String> _semanticsLabels(WidgetTester tester) {
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    labels.add(node.label);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!);
+  return labels;
+}
+
+/// A slot 40 px tall that shows [name].
+Widget _slot(String name) =>
+    SizedBox(key: Key(name), height: 40, child: Text(name));
+
 /// The surface box: the first `ContainerLayout` under the modal layout.
 Finder get _surface => find
     .descendant(
@@ -809,6 +829,42 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final absent in ['top', 'tab']) {
+      testWidgets('with $absent null it takes no space, no gap, and no '
+          'semantics node', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_modal()));
+        final bareSurface = tester.getRect(_surface);
+        final bareBodyOffset =
+            tester.getTopLeft(find.text('Body')).dy - bareSurface.top;
+        await tester.pumpWidget(
+          themedHost(_modal(top: _slot('top'), tab: _slot('tab'))),
+        );
+        final withAll = _semanticsLabels(tester);
+
+        final present = absent == 'top' ? 'tab' : 'top';
+        await tester.pumpWidget(
+          themedHost(
+            _modal(
+              top: absent == 'top' ? null : _slot('top'),
+              tab: absent == 'tab' ? null : _slot('tab'),
+            ),
+          ),
+        );
+        final slot = tester.getRect(find.byKey(Key(present)));
+        final surface = tester.getRect(_surface);
+        expect(slot.top - surface.top, bareBodyOffset);
+        expect(tester.getTopLeft(find.text('Body')).dy, slot.bottom);
+        expect(surface.height, bareSurface.height + slot.height);
+        expect(find.text(absent), findsNothing);
+        expect(
+          _semanticsLabels(tester),
+          withAll.where((label) => label != absent).toList(),
+        );
+        handle.dispose();
+      });
+    }
 
     testWidgets('top, tab, body in that order', (tester) async {
       await tester.pumpWidget(
