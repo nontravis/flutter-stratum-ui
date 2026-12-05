@@ -303,6 +303,25 @@ void main() {
       expect(_faceRect(tester).width, greaterThan(single.width));
     });
 
+    for (final style in StratumShortcutStyle.values) {
+      testWidgets('a narrow several-character ${style.name} cap is at least as '
+          'wide as it is tall', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              keyboardKey: const StratumKey.character('il'),
+              style: style,
+              metrics: StratumShortcutMetrics.of(WidgetSize.small)
+                  .copyWith(side: 60, glyph: 6, inset: 0),
+            ),
+          ),
+        );
+        final size = tester.getSize(_subject);
+
+        expect(size.width, greaterThanOrEqualTo(size.height));
+      });
+    }
+
     testWidgets(
       'the whole cap, fill and border, moves down its depth with no shadow '
       'while its key is held, and comes back on release',

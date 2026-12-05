@@ -244,7 +244,8 @@ class _ShortcutCapState extends State<ShortcutCap> {
         : math.max(0.0, raised ? layoutHeight - depth : layoutHeight);
     // One glyph sits centered in a square as wide as the cap's whole box, as
     // Figma draws it, also when the text scale grows the box; more glyphs
-    // hug their text inside the side insets.
+    // hug their text inside the side insets and never get narrower than the
+    // box is tall.
     final isSingle = widget._isSingleGlyph;
     final boxHeight = math.max(faceHeight, glyphLine) + (raised ? depth : 0);
     final layoutWidth = widget.layoutWidth;
@@ -254,7 +255,7 @@ class _ShortcutCapState extends State<ShortcutCap> {
             ? null
             : SpaceDirectional.insetSymmetric(horizontal: metrics.inset),
         minHeight: layoutHeight == null ? faceHeight : null,
-        minWidth: layoutWidth == null && isSingle ? boxHeight : null,
+        minWidth: layoutWidth == null ? boxHeight : null,
         borderRadius: BorderRadius.circular(_radiusOf(radius, size)),
         animationStyle: _motion(theme.animation.veryFast),
       ),
