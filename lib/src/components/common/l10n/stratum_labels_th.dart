@@ -24,6 +24,16 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String increaseLabel(String target) {
+    return 'เพิ่ม $target';
+  }
+
+  @override
+  String decreaseLabel(String target) {
+    return 'ลด $target';
+  }
+
+  @override
   String removedItemLabel(String label) {
     return 'ลบ $label แล้ว';
   }
@@ -314,4 +324,31 @@ class StratumLabelsTh extends StratumLabels {
   String avatarGroupOverflowLabel(int count) {
     return 'แสดงอีก $count คน';
   }
+
+  @override
+  String get noResultsLabel => 'ไม่พบผลลัพธ์';
+
+  @override
+  String resultCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ผลลัพธ์',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearLabel => 'ล้าง';
+
+  @override
+  String showOptionsLabel(String target) {
+    return 'แสดงตัวเลือก $target';
+  }
+
+  @override
+  String get editHint => 'กดเพื่อแก้ไข';
+
+  @override
+  String get numberValueLabel => 'ตัวเลข';
 }

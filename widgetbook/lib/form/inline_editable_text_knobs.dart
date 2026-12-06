@@ -1,0 +1,51 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+
+import '../kit/custom_size_presets.dart';
+import '../kit/preset.dart';
+
+/// One field per `StratumInlineEditableText` constructor param, the `argsType`
+/// of its stories.
+///
+/// `onSubmitted` has no field: the story passes a callback that keeps the
+/// text the user commits and reports `onSubmitted called`. `text` is the text
+/// the field starts with; the Playground keeps the text the user commits
+/// until a knob changes `text`.
+class InlineEditableTextKnobs {
+  const InlineEditableTextKnobs({
+    required this.text,
+    required this.placeholder,
+    required this.semanticLabel,
+    required this.errorText,
+    required this.warningText,
+    required this.successText,
+    this.style = StratumFieldStyle.outline,
+    this.disabled = false,
+    required this.customWidth,
+    required this.customHeight,
+  });
+
+  final RequiredPreset<String> text;
+  final Preset<String> placeholder;
+  final RequiredPreset<String> semanticLabel;
+  final Preset<String> errorText;
+  final Preset<String> warningText;
+  final Preset<String> successText;
+  final StratumFieldStyle style;
+  final bool disabled;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+}
+
+/// The `customWidth` presets of the inline editable text: `None`, then 160
+/// and 280 px of box width.
+final inlineEditableTextCustomWidthPresets = customSizePresets(const [
+  160.0,
+  280.0,
+]);
+
+/// The `customHeight` presets of the inline editable text: `None`, then 40 and
+/// 56 px of least box height.
+final inlineEditableTextCustomHeightPresets = customSizePresets(const [
+  40.0,
+  56.0,
+]);

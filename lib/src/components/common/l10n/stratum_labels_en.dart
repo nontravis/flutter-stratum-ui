@@ -24,6 +24,16 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String increaseLabel(String target) {
+    return 'Increase $target';
+  }
+
+  @override
+  String decreaseLabel(String target) {
+    return 'Decrease $target';
+  }
+
+  @override
   String removedItemLabel(String label) {
     return 'Removed $label';
   }
@@ -326,4 +336,32 @@ class StratumLabelsEn extends StratumLabels {
     );
     return 'Show $_temp0';
   }
+
+  @override
+  String get noResultsLabel => 'No results';
+
+  @override
+  String resultCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearLabel => 'Clear';
+
+  @override
+  String showOptionsLabel(String target) {
+    return 'Show $target options';
+  }
+
+  @override
+  String get editHint => 'Press to edit';
+
+  @override
+  String get numberValueLabel => 'Number';
 }

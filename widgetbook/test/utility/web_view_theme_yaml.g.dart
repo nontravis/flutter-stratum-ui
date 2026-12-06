@@ -616,6 +616,8 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.black.50}"
         tertiary: "{transparent.black.25}"
+        tertiary-hover: "{transparent.black.35}"
+        tertiary-pressed: "{transparent.black.50}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"
@@ -946,6 +948,8 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.white.60}"
         tertiary: "{transparent.white.25}"
+        tertiary-hover: "{transparent.white.35}"
+        tertiary-pressed: "{transparent.white.50}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"

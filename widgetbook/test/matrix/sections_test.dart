@@ -16,6 +16,7 @@ import '../support/sections/control_pages.dart';
 import '../support/sections/disclosure_pages.dart';
 import '../support/sections/display_pages.dart';
 import '../support/sections/feedback_pages.dart';
+import '../support/sections/form_pages.dart';
 import '../support/sections/layout_pages.dart';
 import '../support/sections/utility_pages.dart';
 
@@ -25,6 +26,7 @@ final Map<CatalogSection, List<Component>> _sections = {
   CatalogSection.disclosure: disclosurePages,
   CatalogSection.display: displayPages,
   CatalogSection.feedback: feedbackPages,
+  CatalogSection.form: formPages,
   CatalogSection.layout: layoutPages,
   CatalogSection.utility: utilityPages,
 };
@@ -95,6 +97,7 @@ void main() {
         disclosurePages,
         displayPages,
         feedbackPages,
+        formPages,
         utilityPages,
       ])
         ...customSizeCases(pages).map((c) => c.description),

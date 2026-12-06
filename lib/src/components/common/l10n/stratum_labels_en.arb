@@ -14,9 +14,23 @@
   },
   "removeItemLabel": "Remove {label}",
   "@removeItemLabel": {
-    "description": "Remove item label: the screen-reader name of the close button of a removable badge or tag, naming the item it removes.",
+    "description": "Remove item label: the screen-reader name of a control that removes an item, such as the close button of a removable badge or tag or the minus button of a stepper in delete mode, naming the item it removes.",
     "placeholders": {
       "label": {"type": "String"}
+    }
+  },
+  "increaseLabel": "Increase {target}",
+  "@increaseLabel": {
+    "description": "Increase label: the screen-reader name of the button that raises a number field's value, naming what the value counts.",
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "decreaseLabel": "Decrease {target}",
+  "@decreaseLabel": {
+    "description": "Decrease label: the screen-reader name of the button that lowers a number field's value, naming what the value counts.",
+    "placeholders": {
+      "target": {"type": "String"}
     }
   },
   "removedItemLabel": "Removed {label}",
@@ -408,5 +422,35 @@
     "placeholders": {
       "count": {"type": "int"}
     }
+  },
+  "noResultsLabel": "No results",
+  "@noResultsLabel": {
+    "description": "No results label: the row a combobox list shows, and what a screen reader announces, when no option matches the typed text."
+  },
+  "resultCountLabel": "{count, plural, =1{1 result} other{{count} results}}",
+  "@resultCountLabel": {
+    "description": "Result count label: what a screen reader announces when a combobox list changes to this many matching options.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "clearLabel": "Clear",
+  "@clearLabel": {
+    "description": "Clear label: the name a screen reader reads for the button that empties a field."
+  },
+  "showOptionsLabel": "Show {target} options",
+  "@showOptionsLabel": {
+    "description": "Show options label: the name a screen reader reads for a combobox's arrow button, after what the list changes.",
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "editHint": "Press to edit",
+  "@editHint": {
+    "description": "Edit hint: what a screen reader reads after the name and text of an inline editable text, telling the user the text can be changed in place."
+  },
+  "numberValueLabel": "Number",
+  "@numberValueLabel": {
+    "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
   }
 }

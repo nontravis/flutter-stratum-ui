@@ -4,6 +4,8 @@
   "expanded": "ขยายแล้ว",
   "collapsed": "ยุบแล้ว",
   "removeItemLabel": "ลบ {label}",
+  "increaseLabel": "เพิ่ม {target}",
+  "decreaseLabel": "ลด {target}",
   "removedItemLabel": "ลบ {label} แล้ว",
   "loadingLabel": "กำลังโหลด",
   "doneLabel": "เสร็จแล้ว",
@@ -82,5 +84,11 @@
   "chartSeriesSummary": "{series}, {count} จุด, ต่ำสุด {low}, สูงสุด {high}, ล่าสุด {latest}",
   "chartSeriesNumbered": "ชุดที่ {index}",
   "avatarGroupLabel": "{count} คน",
-  "avatarGroupOverflowLabel": "แสดงอีก {count} คน"
+  "avatarGroupOverflowLabel": "แสดงอีก {count} คน",
+  "noResultsLabel": "ไม่พบผลลัพธ์",
+  "resultCountLabel": "{count, plural, other{{count} ผลลัพธ์}}",
+  "clearLabel": "ล้าง",
+  "showOptionsLabel": "แสดงตัวเลือก {target}",
+  "editHint": "กดเพื่อแก้ไข",
+  "numberValueLabel": "ตัวเลข"
 }

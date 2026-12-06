@@ -71,7 +71,7 @@ Open only the reference your task needs.
 | `StratumMenu`           | Menu             | planned |
 | `StratumRadio`          | Radio            | planned |
 | `StratumRating`         | Rating           | planned |
-| `StratumScrollbar`      | Scrollbar        | planned |
+| `StratumScrollbar`      | Scrollbar        | built   |
 | `StratumSliderAndRange` | Slider and range | planned |
 | `StratumToggle`         | Toggle           | planned |
 | `StratumVideoPlayer`    | Video player     | planned |
@@ -143,15 +143,15 @@ Open only the reference your task needs.
 
 | Class                         | Figma name              | Status  |
 |-------------------------------|-------------------------|---------|
-| `StratumCombobox`             | Combobox                | planned |
+| `StratumCombobox`             | Combobox                | built   |
 | `StratumDateInputAndCalendar` | Date input and calendar | planned |
 | `StratumDropdown`             | Dropdown                | planned |
-| `StratumEditableText`         | Editable text           | planned |
+| `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
-| `StratumNumberInput`          | Number input            | planned |
+| `StratumNumberInput`          | Number input            | built   |
 | `StratumRichTextEditor`       | Rich text editor        | planned |
-| `StratumStepper`              | Stepper                 | planned |
-| `StratumTextArea`             | Text area               | planned |
+| `StratumStepper`              | Stepper                 | built   |
+| `StratumTextArea`             | Text area               | built   |
 | `StratumTextInput`            | Text input              | planned |
 | `StratumTimeInput`            | Time input              | planned |
 

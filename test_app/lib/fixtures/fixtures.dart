@@ -22,6 +22,12 @@ import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
 import 'feedback/toast_shortcut.dart';
 import 'feedback/update_gate.dart';
+import 'form/combobox.dart';
+import 'form/field_frame.dart';
+import 'form/inline_editable_text.dart';
+import 'form/number_input.dart';
+import 'form/stepper.dart';
+import 'form/text_area.dart';
 import 'smoke/semantics_id.dart';
 import 'themes/system_style.dart';
 
@@ -129,6 +135,18 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'feedback/update_gate': FixtureEntry(
     builder: (context) => const UpdateGateFixture(),
   ),
+  'form/combobox': FixtureEntry(builder: (context) => const ComboboxFixture()),
+  'form/field_frame': FixtureEntry(
+    builder: (context) => const FieldFrameFixture(),
+  ),
+  'form/inline_editable_text': FixtureEntry(
+    builder: (context) => const InlineEditableTextFixture(),
+  ),
+  'form/number_input': FixtureEntry(
+    builder: (context) => const NumberInputFixture(),
+  ),
+  'form/stepper': FixtureEntry(builder: (context) => const StepperFixture()),
+  'form/text_area': FixtureEntry(builder: (context) => const TextAreaFixture()),
   'smoke/semantics_id': FixtureEntry(
     builder: (context) => const SmokeSemanticsIdFixture(),
   ),

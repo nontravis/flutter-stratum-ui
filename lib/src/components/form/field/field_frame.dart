@@ -1,0 +1,271 @@
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The label, the box, and the helper text or status message of a form field.
+///
+/// Wraps each field set the same way, so every field reads the same: an
+/// optional [label], the box the [builder] draws, then one status message or
+/// the [helperText]. The frame owns the focus ring, drawn inside the box on
+/// any focus, by click or by Tab, and takes the disabled state from the
+/// disabled component above it.
+///
+/// A status message is [errorText], [warningText], or [successText], drawn
+/// with a glyph beside its text, never by color alone. When more than one is
+/// set, the frame shows only the most severe: error, then warning, then
+/// success. The message replaces the helper text, and a screen reader hears
+/// it once when it appears and reads it with the field.
+///
+/// The frame forms one screen-reader node holding the [label], the status
+/// message or helper text as its hint, and the semantics of the box: keep the
+/// box's own semantics out of a container so they join it.
+///
+/// ## Accessibility
+///
+/// - The frame adds no Tab stop: focus belongs to the field the box holds
+class StratumFieldFrame extends StatefulWidget {
+  /// A frame around the box [builder] draws.
+  const new({
+    super.key,
+    this.label,
+    this.helperText,
+    this.errorText,
+    this.warningText,
+    this.successText,
+    this.style = StratumFieldStyle.outline,
+    this.size,
+    this.drawsFocusRing = true,
+    required this.builder,
+  });
+
+  /// The name shown above the box and read as the field's name; null shows
+  /// none.
+  final String? label;
+
+  /// The hint shown below the box until a status message replaces it.
+  final String? helperText;
+
+  /// The error message; null or empty sets none.
+  final String? errorText;
+
+  /// The warning message; null or empty sets none.
+  final String? warningText;
+
+  /// The success message; null or empty sets none.
+  final String? successText;
+
+  /// How the box is filled and bordered.
+  final StratumFieldStyle style;
+
+  /// The size step of the field around the frame; a small step rounds the box
+  /// by the small radius, and a larger one, or null, by the medium radius.
+  final WidgetSize? size;
+
+  /// Whether the frame draws the focus ring around the box; false leaves the
+  /// ring to the field, which draws it from [StratumFieldFrameState.ringState]
+  /// and [StratumFieldFrameState.ringStyle].
+  final bool drawsFocusRing;
+
+  /// Draws the box from the frame's look, inside the focus ring.
+  final Widget Function(BuildContext context, StratumFieldFrameState state)
+  builder;
+
+  /// The status message shown: the most severe of the set texts, or null.
+  StratumFieldStatus? get status {
+    for (final status in StratumFieldStatus.values) {
+      if (_textOf(status) != null) return status;
+    }
+    return null;
+  }
+
+  /// The text of [status], or null.
+  String? get statusText => status == null ? null : _textOf(status!);
+
+  String? _textOf(StratumFieldStatus status) {
+    final text = switch (status) {
+      StratumFieldStatus.error => errorText,
+      StratumFieldStatus.warning => warningText,
+      StratumFieldStatus.success => successText,
+    };
+    return text == null || text.isEmpty ? null : text;
+  }
+
+  @override
+  State<StratumFieldFrame> createState() => _StratumFieldFrameState();
+}
+
+class _StratumFieldFrameState extends State<StratumFieldFrame> {
+  static const _insideRing = StratumFocusBorderStyle(
+    placement: StratumFocusBorderPlacement.inside,
+  );
+
+  bool _announcePending = false;
+
+  @override
+  void didUpdateWidget(StratumFieldFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.status != oldWidget.status ||
+        widget.statusText != oldWidget.statusText) {
+      _announceWhenShown();
+    }
+  }
+
+  /// Announces the status message once after the frame that shows a change
+  /// to it, so a burst of changes in one frame speaks only the last; a message
+  /// already set when the frame mounts is not announced.
+  void _announceWhenShown() {
+    if (_announcePending || widget.statusText == null) return;
+    _announcePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _announcePending = false;
+      final text = widget.statusText;
+      if (!mounted || text == null) return;
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          text,
+          Directionality.of(context),
+        ),
+      );
+    });
+  }
+
+  StratumFieldFrameState _stateOf(
+    BuildContext context, {
+    required bool focused,
+    required bool hovered,
+  }) {
+    final theme = StratumTheme.of(context);
+    final colors = theme.color;
+    final disabled = StratumDisabledScope.of(context);
+    final status = widget.status;
+    final shaded = widget.style == StratumFieldStyle.shaded;
+    final fill = disabled
+        ? colors.background.control.inputDisabled
+        : switch (status) {
+            StratumFieldStatus.error => colors.background.subtle.negative,
+            StratumFieldStatus.warning => colors.background.subtle.warning,
+            StratumFieldStatus.success => colors.background.subtle.positive,
+            null =>
+              shaded
+                  ? colors.background.control.inputShaded
+                  : colors.background.control.inputOutlined,
+          };
+    final border = disabled
+        ? colors.border.defaults.normal
+        : switch (status) {
+            StratumFieldStatus.error => colors.border.color.negative,
+            StratumFieldStatus.warning => colors.border.color.warning,
+            StratumFieldStatus.success => colors.border.color.positive,
+            null when shaded => colors.border.control.shaded,
+            null when focused => colors.border.defaults.active,
+            null when hovered => colors.border.defaults.hover,
+            null => colors.border.defaults.normal,
+          };
+    final isFocused = focused && !disabled;
+    final isHovered = hovered && !disabled;
+    return StratumFieldFrameState(
+      isFocused: isFocused,
+      isHovered: isHovered,
+      isDisabled: disabled,
+      status: status,
+      fill: fill,
+      borderColor: border,
+      borderWidth: theme.border.md,
+      borderRadius: BorderRadius.circular(
+        widget.size != null && widget.size! <= WidgetSize.small
+            ? theme.radius.sm
+            : theme.radius.md,
+      ),
+      animationStyle: context.reducesMotion
+          ? AnimationStyle.noAnimation
+          : theme.animation.fast,
+      ringState: isFocused
+          ? FullWidgetState.focused
+          : isHovered
+          ? FullWidgetState.hovered
+          : FullWidgetState.normal,
+      ringStyle: _insideRing,
+    );
+  }
+
+  Widget _box(BuildContext context) {
+    return FocusBuilder(
+      builder: (context, focused, _) => HoverBuilder(
+        builder: (context, hovered, _) {
+          final state = _stateOf(context, focused: focused, hovered: hovered);
+          if (!widget.drawsFocusRing) return widget.builder(context, state);
+          return StratumFocusBorder(
+            state: state.ringState,
+            borderRadius: state.borderRadius,
+            customStyle: state.ringStyle,
+            child: widget.builder(context, state),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget? _label(BuildContext context) {
+    final label = widget.label;
+    if (label == null) return null;
+    return ExcludeSemantics(
+      child: Text(
+        label,
+        style: StratumTextStyle.body.s14.medium.build(context),
+      ),
+    );
+  }
+
+  Widget? _message(BuildContext context, StratumTheme theme) {
+    final status = widget.status;
+    if (status == null) {
+      final helper = widget.helperText;
+      if (helper == null) return null;
+      return ExcludeSemantics(
+        child: Text(
+          helper,
+          style: StratumTextStyle.body.s12.colorSecondary.build(context),
+        ),
+      );
+    }
+    final colors = theme.color.text.color;
+    final ink = switch (status) {
+      StratumFieldStatus.error => colors.negative,
+      StratumFieldStatus.warning => colors.warning,
+      StratumFieldStatus.success => colors.positive,
+    };
+    final style = StratumTextStyle.body.s12.color(ink).build(context);
+    return ExcludeSemantics(
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: theme.space.xs4,
+        children: [
+          Text(status == StratumFieldStatus.success ? '✓' : '⚠', style: style),
+          Flexible(child: Text(widget.statusText!, style: style)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    final disabled = StratumDisabledScope.of(context);
+    final label = _label(context);
+    final message = _message(context, theme);
+    return Semantics(
+      container: true,
+      label: widget.label,
+      hint: widget.statusText ?? widget.helperText,
+      enabled: disabled ? false : null,
+      child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: theme.space.xs4,
+        children: [?label, _box(context), ?message],
+      ),
+    );
+  }
+}

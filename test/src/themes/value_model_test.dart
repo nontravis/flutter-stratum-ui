@@ -103,6 +103,13 @@ const _valueModelFiles = [
   'lib/src/components/common/model/divider/stratum_divider_addon.dart',
   'lib/src/components/common/model/file/stratum_file_metrics.dart',
   'lib/src/components/common/model/step/stratum_steps_metrics.dart',
+  'lib/src/components/common/model/field/stratum_field_frame_state.dart',
+  'lib/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart',
+  'lib/src/components/common/model/scrollbar/stratum_scrollbar_style.dart',
+  'lib/src/components/common/model/combobox/stratum_combobox_metrics.dart',
+  'lib/src/components/common/model/number_input/stratum_number_input_metrics.dart',
+  'lib/src/components/common/model/stepper/stratum_stepper_metrics.dart',
+  'lib/src/components/common/model/text_area/stratum_text_area_metrics.dart',
 ];
 
 /// The generated file of [source]: `generated/<name>.freezed.dart` beside

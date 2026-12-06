@@ -155,7 +155,7 @@ void main() {
       expect(find.byType(Scrollbar), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('keeps the desktop scrollbar by default', (tester) async {
+    testWidgets('draws the Stratum scrollbar by default', (tester) async {
       await tester.pumpWidget(
         themedHost(
           _macOSTheme(
@@ -164,7 +164,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(Scrollbar), findsOneWidget);
+      expect(find.byType(StratumScrollbar), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }

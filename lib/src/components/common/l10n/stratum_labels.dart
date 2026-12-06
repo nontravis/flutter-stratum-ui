@@ -116,11 +116,23 @@ abstract class StratumLabels {
   /// **'Collapsed'**
   String get collapsed;
 
-  /// Remove item label: the screen-reader name of the close button of a removable badge or tag, naming the item it removes.
+  /// Remove item label: the screen-reader name of a control that removes an item, such as the close button of a removable badge or tag or the minus button of a stepper in delete mode, naming the item it removes.
   ///
   /// In en, this message translates to:
   /// **'Remove {label}'**
   String removeItemLabel(String label);
+
+  /// Increase label: the screen-reader name of the button that raises a number field's value, naming what the value counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {target}'**
+  String increaseLabel(String target);
+
+  /// Decrease label: the screen-reader name of the button that lowers a number field's value, naming what the value counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {target}'**
+  String decreaseLabel(String target);
 
   /// Removed item label: announced when a removable tag is removed, naming the item.
   ///
@@ -614,6 +626,42 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Show {count, plural, =1{1 more person} other{{count} more people}}'**
   String avatarGroupOverflowLabel(int count);
+
+  /// No results label: the row a combobox list shows, and what a screen reader announces, when no option matches the typed text.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get noResultsLabel;
+
+  /// Result count label: what a screen reader announces when a combobox list changes to this many matching options.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result} other{{count} results}}'**
+  String resultCountLabel(int count);
+
+  /// Clear label: the name a screen reader reads for the button that empties a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearLabel;
+
+  /// Show options label: the name a screen reader reads for a combobox's arrow button, after what the list changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {target} options'**
+  String showOptionsLabel(String target);
+
+  /// Edit hint: what a screen reader reads after the name and text of an inline editable text, telling the user the text can be changed in place.
+  ///
+  /// In en, this message translates to:
+  /// **'Press to edit'**
+  String get editHint;
+
+  /// Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get numberValueLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

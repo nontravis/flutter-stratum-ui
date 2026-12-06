@@ -1,0 +1,52 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The button that empties a text field: the ghost [StratumIconButton] with a
+/// filled x-circle that keeps the tertiary icon color in every state.
+///
+/// [size] picks the corner radius step; the drawn frame is [side] square with
+/// the glyph [glyphSize] centered in it. It takes no keyboard focus, like the
+/// field's other trailing buttons.
+///
+/// Internal: no barrel exports this file.
+class ClearButton extends StatelessWidget {
+  const new({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    required this.size,
+    required this.side,
+    required this.glyphSize,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final WidgetSize size;
+  final double side;
+  final double glyphSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = StratumTheme.of(context).color.icon.defaults;
+    // The tight box keeps the layout footprint at the drawn frame: the icon
+    // button pads itself to the platform tap minimum, which would widen a
+    // dense field row on touch platforms.
+    return SizedBox.square(
+      dimension: side,
+      child: ExcludeFocus(
+        child: StratumIconButton(
+          icon: StratumIcons.xCircleFill,
+          semanticLabel: label,
+          style: StratumIconButtonStyle.ghost,
+          size: size,
+          onPressed: onPressed,
+          customStyle: StratumIconButtonCustomStyle(
+            side: side,
+            glyphSide: glyphSize,
+            padding: EdgeInsets.zero,
+            foreground: icon.tertiary,
+          ),
+        ),
+      ),
+    );
+  }
+}

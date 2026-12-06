@@ -127,6 +127,60 @@ motion, since it moves nothing.
 
 **Catalog path:** Control / Link / Link text and Linkified text
 
+## Scrollbar
+
+**When to use and not:** Show the scroll position of a panel of fixed size whose content overflows, such as a sidebar, a
+modal body, a code block, or a log viewer, with a handle the user finds at once. A page that scrolls as a whole, or a
+list that draws its own handle, takes none; a value the user sets on a range takes the planned Slider and range.
+
+- **`StratumScrollbar`** — wrap a scroll view: `StratumScrollbar(controller: feedController, child:
+  ListView.builder(controller: feedController, ...))`. `child` (the scroll view) is required; pass the scroll view's own
+  `controller` to both, or leave it null to read the nearest `PrimaryScrollController`; the bar draws only while that
+  controller's single position belongs to this scroll view (a desktop scroll view reads it only with `primary: true`), else it draws
+  nothing and raises no error, under a route or without one. The scroll view's axis
+  picks the bar's axis, and a vertical bar sits on the end side, the left, in a right-to-left app; a shortened
+  horizontal bar sits at the start side, with each Windows arrow at its end of the track. `look` (a `StratumScrollbarLook`:
+  `custom`, `macOs`, or `windows`; default `custom`) picks the Figma `os` variant; the running platform never picks it.
+  The thumb stays visible while the content overflows, with no fade, and nothing draws while the content fits. The
+  thumb darkens and thickens under the pointer and darkens further while dragged, on the theme's `fast` level with
+  `Curves.easeInOutSine`, and jumps under reduced motion. Pressing the track scrolls one viewport toward the press. The
+  `windows` look adds an arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and
+  the arrows keep their physical direction in a right-to-left app. `customWidth` (logical px, finite and above 0) sets
+  the bar's thickness, which the thumb follows; `customHeight` sets the bar's length along the scroll axis, shorter than
+  the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. It takes no
+  focus and adds no screen reader node.
+- **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
+  `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb and a hairline edge; `windows` is a 16 px bar
+  with a filled track, a square thumb, and arrow buttons.
+- **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes and colors a
+  look draws: `barThickness`, `crossPadding`, `mainPadding`, `thumbThickness`, `hoverThumbThickness`, `thumbRadius`,
+  and, for the Windows arrows, `buttonLength`, `arrowStep`, `arrowRepeatDelay`, and `arrowRepeatInterval`.
+- **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0)` sets this
+  bar's own thumb color, track fill, and thumb radius; each field left null keeps the look's value.
+
+**Short example:** `StratumScrollbar(controller: feedController, child: ListView.builder(controller: feedController,
+itemCount: 40, itemBuilder: <build one row>))`
+
+**Key props:** `child`, `controller`, `look`, `customWidth`, `customHeight`, and `customStyle`, each described above.
+
+**Variants:** `look` (three) on a vertical and a horizontal scroll view; a scroll view that fits draws nothing.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The bar takes no focus and adds no screen reader node; the scroll view reports its own position, and
+the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
+viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. The 4 px
+custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
+track press are the equivalent paths and the thumb darkens under the pointer. The thumb never fades, so reduced motion
+changes only the instant hover and drag change.
+
+**Related:** `StratumScrollbar` reads the theme's `misc.scrollbar` color; the scroll views of `layout.md` take their own
+scrollbar.
+
+**Catalog path:** Control / Scrollbar
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
@@ -143,7 +197,6 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumMenu` (Menu): planned
 - `StratumRadio` (Radio): planned
 - `StratumRating` (Rating): planned
-- `StratumScrollbar` (Scrollbar): planned
 - `StratumSliderAndRange` (Slider and range): planned
 - `StratumToggle` (Toggle): planned
 - `StratumVideoPlayer` (Video player): planned

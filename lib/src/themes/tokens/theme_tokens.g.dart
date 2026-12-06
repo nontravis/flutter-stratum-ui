@@ -260,6 +260,8 @@ final class StratumColorTokens {
     'icon.default.primary-on-color': icon.defaults.primaryOnColor,
     'icon.default.secondary': icon.defaults.secondary,
     'icon.default.tertiary': icon.defaults.tertiary,
+    'icon.default.tertiary-hover': icon.defaults.tertiaryHover,
+    'icon.default.tertiary-pressed': icon.defaults.tertiaryPressed,
     'keycap.dark-bottom': keycap.darkBottom,
     'keycap.dark-shadow': keycap.darkShadow,
     'keycap.dark-top': keycap.darkTop,
@@ -1363,7 +1365,9 @@ final class StratumColorIconDefaultsTokens {
       primaryInverse = _color(colors, 'icon.default.primary-inverse'),
       primaryOnColor = _color(colors, 'icon.default.primary-on-color'),
       secondary = _color(colors, 'icon.default.secondary'),
-      tertiary = _color(colors, 'icon.default.tertiary');
+      tertiary = _color(colors, 'icon.default.tertiary'),
+      tertiaryHover = _color(colors, 'icon.default.tertiary-hover'),
+      tertiaryPressed = _color(colors, 'icon.default.tertiary-pressed');
 
   /// `icon.default.primary`
   final Color primary;
@@ -1379,6 +1383,12 @@ final class StratumColorIconDefaultsTokens {
 
   /// `icon.default.tertiary`
   final Color tertiary;
+
+  /// `icon.default.tertiary-hover`
+  final Color tertiaryHover;
+
+  /// `icon.default.tertiary-pressed`
+  final Color tertiaryPressed;
 }
 
 /// The `keycap` group of each color set.

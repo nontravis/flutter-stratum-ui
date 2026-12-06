@@ -1,0 +1,1749 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/announce_recorder.dart';
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _label = 'City';
+const _placeholder = 'Search cities';
+const _helper = 'Helper words';
+const _error = 'Error words';
+const _warning = 'Warning words';
+const _success = 'Success words';
+
+const _cities = ['Amsterdam', 'Athens', 'Berlin', 'Bern', 'Bogota', 'Boston'];
+
+final StratumLabels _en = lookupStratumLabels(const Locale('en'));
+
+List<String> _matching(String query) => [
+  for (final city in _cities)
+    if (city.toLowerCase().contains(query.toLowerCase())) city,
+];
+
+FutureOr<Iterable<String>> _fromList(String query) =>
+    query.isEmpty ? const [] : _matching(query);
+
+Widget _combobox({
+  FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
+  String? value,
+  ValueChanged<String>? onSelected,
+  ValueChanged<String>? onChanged,
+  VoidCallback? onCleared,
+  Widget? icon,
+  WidgetSize? size,
+  String? placeholder = _placeholder,
+  String? label = _label,
+  String? helper,
+  String? error,
+  String? warning,
+  String? success,
+  StratumFieldStyle style = StratumFieldStyle.outline,
+  bool disabled = false,
+  double? customWidth,
+  double? customHeight,
+}) => StratumCombobox<String>(
+  optionsBuilder: optionsBuilder ?? _fromList,
+  value: value,
+  onSelected: onSelected,
+  onChanged: onChanged,
+  onCleared: onCleared,
+  icon: icon,
+  size: size,
+  placeholder: placeholder,
+  label: label,
+  helperText: helper,
+  errorText: error,
+  warningText: warning,
+  successText: success,
+  style: style,
+  disabled: disabled,
+  customWidth: customWidth,
+  customHeight: customHeight,
+);
+
+/// A combobox that keeps the option it reports, as a parent does.
+Widget _controlled({
+  FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
+  String? initial,
+  List<String>? log,
+  VoidCallback? onCleared,
+  WidgetSize? size,
+}) {
+  var current = initial;
+  return StatefulBuilder(
+    builder: (context, setState) => _combobox(
+      optionsBuilder: optionsBuilder,
+      value: current,
+      onSelected: (next) {
+        log?.add(next);
+        setState(() => current = next);
+      },
+      onCleared: onCleared == null
+          ? null
+          : () {
+              onCleared();
+              setState(() => current = null);
+            },
+      size: size,
+    ),
+  );
+}
+
+/// [child] centered under a theme, a text direction, and the overlay the
+/// editable text and the list ask for.
+Widget _host(
+  Widget child, {
+  StratumThemeData? theme,
+  TextDirection textDirection = TextDirection.ltr,
+}) => themedHost(
+  Overlay.wrap(child: Center(child: child)),
+  theme: theme,
+  textDirection: textDirection,
+);
+
+/// [child] under the app's default Tab key and text editing keys, in a
+/// focused scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => _host(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: DefaultTextEditingShortcuts(
+        child: FocusScope(autofocus: true, child: child),
+      ),
+    ),
+  ),
+);
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Overlay.wrap(child: Center(child: child)),
+  ),
+);
+
+/// [child] on the page background of [theme], else [fakeTheme].
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
+  return _host(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+Finder get _subject => find.byType(StratumCombobox<String>);
+Finder get _editable =>
+    find.descendant(of: _subject, matching: find.byType(EditableText));
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+Finder get _list => find.byType(ListViewLayout);
+Finder get _arrow => find.ancestor(
+  of: find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+  matching: find.byType(StratumInkWell),
+);
+Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
+Finder _row(String text) =>
+    find.descendant(of: _list, matching: find.text(text));
+Finder get _check => find.descendant(
+  of: _list,
+  matching: find.byWidgetPredicate(
+    (w) => w is Icon && w.icon == StratumIcons.check,
+  ),
+);
+Finder get _clear => find.byWidgetPredicate(
+  (w) => w is Icon && w.icon == StratumIcons.xCircleFill,
+);
+
+String _text(WidgetTester tester) =>
+    tester.widget<EditableText>(_editable).controller.text;
+
+/// Types [text] into the field, then lets the options settle.
+Future<void> _type(WidgetTester tester, String text) async {
+  await tester.enterText(_editable, text);
+  await _frames(tester);
+}
+
+/// Lets the options arrive and the list show, with no time passing.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump();
+  }
+}
+
+/// How opaque the list is: every fade above it, multiplied.
+double _popupOpacity(WidgetTester tester) {
+  var opacity = 1.0;
+  for (final fade in tester.widgetList<FadeTransition>(
+    find.ancestor(of: _list, matching: find.byType(FadeTransition)),
+  )) {
+    opacity *= fade.opacity.value;
+  }
+  for (final fade in tester.widgetList<Opacity>(
+    find.ancestor(of: _list, matching: find.byType(Opacity)),
+  )) {
+    opacity *= fade.opacity;
+  }
+  return opacity;
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await _frames(tester);
+}
+
+/// Presses [key] while Alt is held.
+Future<void> _altKey(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+  await tester.sendKeyEvent(key);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+  await _frames(tester);
+}
+
+/// The texts the list shows, in order.
+List<String> _rows(WidgetTester tester) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: _list, matching: find.byType(Text)),
+  ))
+    text.data!,
+];
+
+/// The WCAG contrast ratio of [ink], laid over the opaque [page].
+double _contrast(Color ink, Color page) {
+  final shown = Color.alphaBlend(ink, page).computeLuminance();
+  final back = page.computeLuminance();
+  final lighter = shown > back ? shown : back;
+  final darker = shown > back ? back : shown;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// The fill the box paints, as its decorated box shows it.
+Color _fill(WidgetTester tester) {
+  for (final box in tester.widgetList<DecoratedBox>(
+    find.descendant(of: _box, matching: find.byType(DecoratedBox)),
+  )) {
+    final decoration = box.decoration;
+    if (decoration is StyleDecoration && decoration.color != null) {
+      return decoration.color!;
+    }
+  }
+  throw StateError('The box paints no fill.');
+}
+
+/// The color of the focus ring painted around the box, the last
+/// `drawDRRect` under it.
+Color _ringColor(WidgetTester tester) {
+  late Color color;
+  expect(
+    tester.renderObject(
+      find.descendant(of: _subject, matching: find.byType(DecoratedBox)).first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+/// The row whose text is [text], as the nearest inside ring around it: the
+/// one the row draws, never the field's own.
+Finder _ringOf(String text) => find
+    .ancestor(
+      of: _row(text),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is StratumFocusBorder &&
+            w.customStyle?.placement == StratumFocusBorderPlacement.inside,
+      ),
+    )
+    .first;
+
+/// Whether the focus border of the row [text] shows its focused ring.
+bool _isHighlighted(WidgetTester tester, String text) =>
+    tester.widget<StratumFocusBorder>(_ringOf(text)).state ==
+    FullWidgetState.focused;
+
+/// An option type with no value equality: each instance differs.
+class _Plain {
+  new(this.name);
+
+  final String name;
+}
+
+void main() {
+  group('StratumCombobox', () {
+    testWidgets('list: typing shows the matching rows and tapping one picks '
+        'exactly that one, once', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_host(_controlled(log: log)));
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+
+      await _type(tester, 'be');
+      expect(_rows(tester), ['Berlin', 'Bern']);
+
+      await tester.tap(_row('Bern'));
+      await tester.pump();
+      expect(log, ['Bern']);
+      expect(_text(tester), 'Bern');
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      final field = tester.widget<EditableText>(_editable);
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(
+        field.controller.selection,
+        const TextSelection.collapsed(offset: 4),
+      );
+    });
+
+    testWidgets('keys: Enter with the list closed keeps focus in the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+      expect(_text(tester), 'be');
+    });
+
+    testWidgets('keys: Alt+Down opens a closed list', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+
+      await _altKey(tester, LogicalKeyboardKey.arrowDown);
+      expect(_rows(tester), ['Berlin', 'Bern']);
+      expect(_isHighlighted(tester, 'Berlin'), isTrue);
+    });
+
+    testWidgets('keys: Alt+Up closes the list and keeps the text and focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      expect(_list, findsOneWidget);
+
+      await _altKey(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      expect(_text(tester), 'be');
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('keys: Up Arrow on a closed list opens it with the last row '
+        'highlighted', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(_rows(tester), ['Berlin', 'Bern']);
+      expect(_isHighlighted(tester, 'Bern'), isTrue);
+    });
+
+    testWidgets('list: the row text comes from displayStringForOption', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          StratumCombobox<String>(
+            optionsBuilder: _fromList,
+            displayStringForOption: (city) => city.toUpperCase(),
+            label: _label,
+          ),
+        ),
+      );
+      await _type(tester, 'be');
+      expect(_rows(tester), ['BERLIN', 'BERN']);
+      await tester.tap(_row('BERN'));
+      await tester.pump();
+      expect(_text(tester), 'BERN');
+    });
+
+    testWidgets('no results: text no option matches shows one row read from '
+        'the label lookup', (tester) async {
+      await tester.pumpWidget(_host(_combobox()));
+      await _type(tester, 'zzz');
+      expect(_rows(tester), [_en.noResultsLabel]);
+    });
+
+    testWidgets('list: tapping the row that is already picked closes the list '
+        'and picks nothing again', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_host(_controlled(log: log)));
+      await _type(tester, 'bern');
+      await tester.tap(_row('Bern'));
+      await _frames(tester);
+      expect(log, ['Bern']);
+
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(_list, findsOneWidget);
+      await tester.tap(_row('Bern'));
+      await _frames(tester);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      expect(log, ['Bern']);
+    });
+
+    testWidgets('popup fade: a closed list is still painted mid-fade and '
+        'gone once the fade settles', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await tester.pumpAndSettle();
+      expect(_popupOpacity(tester), 1.0);
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(_list, findsOneWidget);
+      expect(_popupOpacity(tester), allOf(greaterThan(0.0), lessThan(1.0)));
+
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('popup fade: under reduced motion a closed list is gone after '
+        'one pump', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _keyboardHost(_controlled()),
+        ),
+      );
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      expect(_list, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('popup fade: flipping reduced motion while the list is open '
+        'paints one popup', (tester) async {
+      Widget host({required bool reduced}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: _keyboardHost(_controlled()),
+      );
+      await tester.pumpWidget(host(reduced: false));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await tester.pumpAndSettle();
+      expect(_list, findsOneWidget);
+
+      await tester.pumpWidget(host(reduced: true));
+      await _frames(tester);
+      expect(_list, findsOneWidget);
+      await tester.pumpWidget(host(reduced: false));
+      await _frames(tester);
+      expect(_list, findsOneWidget);
+    });
+
+    testWidgets('failing answer: a builder that throws at once stops the '
+        'spinner, shows no rows, and is reported', (tester) async {
+      final pending = Completer<Iterable<String>>();
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (query) {
+              if (query == 'b') return pending.future;
+              if (query == 'be') throw StateError('boom');
+              return const <String>[];
+            },
+          ),
+        ),
+      );
+      await _type(tester, 'b');
+      expect(_spinner, findsOneWidget);
+      await _type(tester, 'be');
+      expect(_spinner, findsNothing);
+      expect(_list, findsNothing);
+      expect(tester.takeException(), isA<StateError>());
+      pending.complete(const []);
+      await _frames(tester);
+    });
+
+    testWidgets('builder: moving the caret asks once and announces loading '
+        'once', (tester) async {
+      final announced = announceRecorder(tester);
+      var calls = 0;
+      final completer = Completer<Iterable<String>>();
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (_) {
+              calls++;
+              return completer.future;
+            },
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await _frames(tester);
+      await _type(tester, 'be');
+      final asked = calls;
+
+      for (final offset in [0, 1, 2]) {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: 'be',
+            selection: TextSelection.collapsed(offset: offset),
+          ),
+        );
+        await _frames(tester);
+      }
+      expect(calls, asked);
+      expect(announced.where((m) => m == _en.loadingLabel), hasLength(1));
+      completer.complete(const []);
+      await _frames(tester);
+    });
+
+    testWidgets('builder: after a pick a caret move asks nothing and '
+        'announces nothing', (tester) async {
+      final announced = announceRecorder(tester);
+      var calls = 0;
+      await tester.pumpWidget(
+        _host(
+          _controlled(
+            optionsBuilder: (query) {
+              calls++;
+              return _matching(query);
+            },
+          ),
+        ),
+      );
+      await _type(tester, 'bern');
+      await tester.tap(_row('Bern'));
+      await _frames(tester);
+      await tester.pumpAndSettle();
+      final asked = calls;
+      final spoken = announced.length;
+
+      for (final offset in [0, 2]) {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: 'Bern',
+            selection: TextSelection.collapsed(offset: offset),
+          ),
+        );
+        await _frames(tester);
+      }
+      expect(calls, asked);
+      expect(announced, hasLength(spoken));
+    });
+
+    testWidgets('stale answer: an older answer to the same text as the newest '
+        'question leaves the spinner and the announcements alone', (
+      tester,
+    ) async {
+      final announced = announceRecorder(tester);
+      final completers = <Completer<Iterable<String>>>[];
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (_) {
+              final completer = Completer<Iterable<String>>();
+              completers.add(completer);
+              return completer.future;
+            },
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await _frames(tester);
+      final before = completers.length;
+      await _type(tester, 'b');
+      await _type(tester, 'be');
+      await _type(tester, 'b');
+      expect(completers.length, before + 3);
+
+      completers[before].complete(['Berlin']);
+      await _frames(tester);
+      expect(_spinner, findsOneWidget);
+      expect(announced.where((m) => m == _en.resultCountLabel(1)), isEmpty);
+
+      completers[before + 2].complete(['Berlin', 'Bern']);
+      await _frames(tester);
+      expect(_spinner, findsNothing);
+      expect(announced.last, _en.resultCountLabel(2));
+      completers[before + 1].complete(const []);
+      await _frames(tester);
+    });
+
+    testWidgets('announcement: refocusing the field with the same list '
+        'announces its count again', (tester) async {
+      final announced = announceRecorder(tester);
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _combobox(),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await _frames(tester);
+      await _type(tester, 'be');
+      expect(
+        announced.where((m) => m == _en.resultCountLabel(2)),
+        hasLength(1),
+      );
+
+      other.requestFocus();
+      await _frames(tester);
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      await tester.tap(_editable);
+      await _frames(tester);
+      expect(
+        announced.where((m) => m == _en.resultCountLabel(2)),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('list: a long answer builds only the rows in view', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (_) => [for (var i = 0; i < 10000; i++) 'City $i'],
+          ),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      final built = find.descendant(
+        of: _list,
+        matching: find.byType(StratumInkWell),
+      );
+      expect(built, findsWidgets);
+      expect(built.evaluate().length, lessThan(30));
+    });
+
+    testWidgets('failing answer: the spinner stops, the list stays closed, and '
+        'the error is reported', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (query) => query.isEmpty
+                ? const <String>[]
+                : Future<Iterable<String>>.error(StateError('boom')),
+          ),
+        ),
+      );
+      await _type(tester, 'be');
+      expect(_spinner, findsNothing);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      expect(tester.takeException(), isA<StateError>());
+    });
+
+    testWidgets('value: a value that changes to null while the user has typed '
+        'empties the field', (tester) async {
+      await tester.pumpWidget(_host(_combobox(value: 'Berlin')));
+      await _type(tester, 'Berl');
+      await tester.pumpWidget(_host(_combobox()));
+      await _frames(tester);
+      expect(_text(tester), '');
+    });
+
+    testWidgets('value: a null the parent sets in its own onChanged keeps '
+        'what the user is typing', (tester) async {
+      String? current = 'Berlin';
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) => _combobox(
+              value: current,
+              onChanged: (_) => setState(() => current = null),
+            ),
+          ),
+        ),
+      );
+      await _type(tester, 'Berl');
+      expect(current, isNull);
+      expect(_text(tester), 'Berl');
+    });
+
+    testWidgets('no results: the row picks nothing', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_host(_combobox(onSelected: log.add)));
+      await _type(tester, 'zzz');
+      await tester.tap(_row(_en.noResultsLabel));
+      await tester.pump();
+      expect(log, isEmpty);
+      expect(_text(tester), 'zzz');
+    });
+
+    testWidgets('no results: the row reads in the language of the app', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale('th'),
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: _host(_combobox()),
+        ),
+      );
+      await _type(tester, 'zzz');
+      expect(_rows(tester), [
+        lookupStratumLabels(const Locale('th')).noResultsLabel,
+      ]);
+    });
+
+    testWidgets('loading: a pending future shows the spinner and announces '
+        'the loading label once', (tester) async {
+      final announced = announceRecorder(tester);
+      final completer = Completer<Iterable<String>>();
+      await tester.pumpWidget(
+        _host(_combobox(optionsBuilder: (_) => completer.future)),
+      );
+      expect(_spinner, findsNothing);
+
+      await tester.tap(_editable);
+      await tester.pump();
+      await _type(tester, 'be');
+      expect(_spinner, findsOneWidget);
+      expect(announced.where((m) => m == _en.loadingLabel), hasLength(1));
+
+      completer.complete(['Berlin']);
+      await _frames(tester);
+      expect(_spinner, findsNothing);
+      expect(_rows(tester), ['Berlin']);
+    });
+
+    testWidgets('loading: the spinner hides from a screen reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final completer = Completer<Iterable<String>>();
+      await tester.pumpWidget(
+        _host(_combobox(optionsBuilder: (_) => completer.future)),
+      );
+      await _type(tester, 'be');
+      expect(
+        find.descendant(
+          of: find.byType(StratumSpinnerIndeterminate),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsWidgets,
+      );
+      completer.complete(const []);
+      await tester.pump();
+      handle.dispose();
+    });
+
+    testWidgets('stale answer: a slower answer to an older text never '
+        'replaces the answer to a newer one', (tester) async {
+      final completers = <String, Completer<Iterable<String>>>{};
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (query) =>
+                (completers[query] = Completer<Iterable<String>>()).future,
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await tester.pump();
+      await _type(tester, 'b');
+      await _type(tester, 'be');
+      expect(completers.keys, containsAll(['b', 'be']));
+
+      completers['be']!.complete(['Berlin', 'Bern']);
+      await _frames(tester);
+      expect(_rows(tester), ['Berlin', 'Bern']);
+
+      completers['b']!.complete(_cities);
+      await _frames(tester);
+      expect(_rows(tester), ['Berlin', 'Bern']);
+      expect(_spinner, findsNothing);
+    });
+
+    testWidgets('keys: Up and Down move the highlighted row while the field '
+        'keeps focus', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+      expect(_isHighlighted(tester, 'Berlin'), isTrue);
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_isHighlighted(tester, 'Bern'), isTrue);
+      expect(_isHighlighted(tester, 'Berlin'), isFalse);
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(_isHighlighted(tester, 'Berlin'), isTrue);
+    });
+
+    testWidgets('keys: Enter picks the highlighted row', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_keyboardHost(_controlled(log: log)));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(log, ['Bern']);
+      expect(_text(tester), 'Bern');
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('keys: Esc closes the list and keeps the typed text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      expect(_list, findsOneWidget);
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      expect(_text(tester), 'be');
+    });
+
+    testWidgets('keys: Esc goes to the input method while text is being '
+        'composed, so the list stays open', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      expect(_list, findsOneWidget);
+      final controller = tester.widget<EditableText>(_editable).controller;
+      controller.value = controller.value.copyWith(
+        composing: const TextRange(start: 0, end: 2),
+      );
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsOneWidget);
+    });
+
+    testWidgets('keys: Down Arrow on the focused field opens a closed list', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_rows(tester), ['Berlin', 'Bern']);
+    });
+
+    testWidgets('keys: Down Arrow opens the list of a field that never '
+        'changed its text', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [_combobox(optionsBuilder: (_) => _cities)],
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_list, findsOneWidget);
+    });
+
+    testWidgets('keys: Tab skips the arrow button and leaves the field', (
+      tester,
+    ) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _combobox(),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(other.hasFocus, isTrue);
+    });
+
+    testWidgets('arrow button: a press opens the list of every option and '
+        'a second press closes it', (tester) async {
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(_rows(tester), _cities);
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+
+      await tester.tap(_arrow);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('leaving: unmatched text stays and picks nothing', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _controlled(log: log),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await _type(tester, 'zzz');
+      other.requestFocus();
+      await _frames(tester);
+      expect(_text(tester), 'zzz');
+      expect(log, isEmpty);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('announcement: a changed list announces its count and a '
+        'change to nothing announces no results', (tester) async {
+      final announced = announceRecorder(tester);
+      await tester.pumpWidget(_host(_combobox()));
+      await tester.tap(_editable);
+      await tester.pump();
+
+      await _type(tester, 'b');
+      expect(announced, [_en.resultCountLabel(4)]);
+
+      await _type(tester, 'be');
+      expect(announced.last, _en.resultCountLabel(2));
+
+      await _type(tester, 'zzz');
+      expect(announced.last, _en.noResultsLabel);
+      expect(announced, hasLength(3));
+    });
+
+    testWidgets('announcement: one match reads as a singular count', (
+      tester,
+    ) async {
+      final announced = announceRecorder(tester);
+      await tester.pumpWidget(_host(_combobox()));
+      await tester.tap(_editable);
+      await tester.pump();
+      await _type(tester, 'ath');
+      expect(announced, ['1 result']);
+    });
+
+    testWidgets('picked: the row shows a check mark and reads as selected', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_controlled(initial: 'Bern', optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+
+      expect(_check, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.ancestor(of: _check, matching: find.byType(RowLayout)).first,
+          matching: find.text('Bern'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(_row('Bern')),
+        isSemantics(
+          isSelected: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester
+            .getSemantics(_row('Berlin'))
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        isNot(isTrue),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('highlight: the highlighted row draws the focus ring', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+      expect(_isHighlighted(tester, 'Berlin'), isTrue);
+      expect(_isHighlighted(tester, 'Bern'), isFalse);
+      expect(_isHighlighted(tester, 'Bogota'), isFalse);
+    });
+
+    testWidgets('clear: a non-null onCleared shows the button while the field '
+        'holds text, and pressing it empties the field', (tester) async {
+      var cleared = 0;
+      final typed = <String>[];
+      await tester.pumpWidget(
+        _host(_combobox(onCleared: () => cleared++, onChanged: typed.add)),
+      );
+      expect(_clear, findsNothing);
+
+      await _type(tester, 'be');
+      expect(_clear, findsOneWidget);
+
+      await tester.tap(_clear);
+      await tester.pump();
+      expect(_text(tester), '');
+      expect(cleared, 1);
+      expect(typed.last, '');
+      expect(_clear, findsNothing);
+    });
+
+    testWidgets('clear: without onCleared no button shows', (tester) async {
+      await tester.pumpWidget(_host(_combobox()));
+      await _type(tester, 'be');
+      expect(_clear, findsNothing);
+    });
+
+    testWidgets('value: a new value from the parent replaces the text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox(value: 'Berlin')));
+      expect(_text(tester), 'Berlin');
+      await tester.pumpWidget(_host(_combobox(value: 'Athens')));
+      await tester.pump();
+      expect(_text(tester), 'Athens');
+    });
+
+    testWidgets('value: a value that changes to null empties the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox(value: 'Berlin')));
+      await tester.pumpWidget(_host(_combobox()));
+      await tester.pump();
+      expect(_text(tester), '');
+    });
+
+    testWidgets('value: a parent that refuses a pick puts its own option '
+        'back', (tester) async {
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Berlin', optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      await tester.tap(_row('Athens'));
+      await _frames(tester);
+      expect(_text(tester), 'Berlin');
+    });
+
+    testWidgets('value: text typed after a pick stays through a rebuild', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_controlled(initial: 'Berlin')));
+      await _type(tester, 'Berl');
+      await tester.pumpWidget(_host(_controlled(initial: 'Berlin')));
+      await tester.pump();
+      expect(_text(tester), 'Berl');
+    });
+
+    testWidgets('placeholder: shows while the text is empty and hides once '
+        'text is typed', (tester) async {
+      await tester.pumpWidget(_host(_combobox()));
+      expect(find.text(_placeholder), findsOneWidget);
+      await _type(tester, 'b');
+      expect(find.text(_placeholder), findsNothing);
+    });
+
+    testWidgets('icon: a leading icon shows inside the box', (tester) async {
+      await tester.pumpWidget(
+        _host(_combobox(icon: const Icon(StratumIcons.mapPin))),
+      );
+      expect(
+        find.descendant(
+          of: _subject,
+          matching: find.byIcon(StratumIcons.mapPin),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final (size, box) in [
+      (WidgetSize.large, 48.0),
+      (WidgetSize.medium, 40.0),
+      (WidgetSize.small, 32.0),
+    ]) {
+      testWidgets('size: ${size.name} draws a $box px box', (tester) async {
+        await tester.pumpWidget(_host(_combobox(size: size)));
+        expect(tester.getSize(_box).height, box);
+        expect(tester.getSize(_subject).width, 280);
+      });
+    }
+
+    testWidgets('size: the custom width sets the width of the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox(customWidth: 360)));
+      expect(tester.getSize(_subject).width, 360);
+    });
+
+    testWidgets('size: the custom height picks the step that fits it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox(customHeight: 40)));
+      expect(tester.getSize(_box).height, 40);
+    });
+
+    testWidgets('list: the popup is as wide as the field', (tester) async {
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(tester.getSize(_list).width, tester.getSize(_box).width);
+    });
+  });
+
+  group('StratumCombobox accessibility gate', () {
+    testWidgets('contrast and labels: the field, the buttons, and the open '
+        'list pass', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          _controlled(
+            onCleared: () {},
+            initial: 'Bern',
+            optionsBuilder: (_) => _cities,
+          ),
+        ),
+      );
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: Tab reaches the field with a ring and '
+        'Tab again leaves it', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _combobox(),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final idle = _ringColor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(_ringColor(tester), isNot(isSameColorAs(idle)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(other.hasFocus, isTrue);
+    });
+
+    for (final (source, app, platform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      final reduced = app || platform;
+      testWidgets('reduced motion: with $source reduced motion one frame '
+          'after the change ${reduced ? 'shows' : 'still moves to'} the '
+          'error fill', (tester) async {
+        if (platform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        Widget host({String? error}) => MediaQuery(
+          data: MediaQueryData(disableAnimations: app),
+          child: _host(_combobox(error: error)),
+        );
+        await tester.pumpWidget(host(error: _error));
+        await tester.pumpAndSettle();
+        final target = _fill(tester);
+        await tester.pumpWidget(host());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(host(error: _error));
+        await tester.pump();
+        expect(
+          _fill(tester),
+          reduced ? isSameColorAs(target) : isNot(isSameColorAs(target)),
+        );
+      });
+
+      testWidgets('reduced motion: with $source reduced motion the popup '
+          'is ${reduced ? 'fully shown after one pump' : 'still fading in'}', (
+        tester,
+      ) async {
+        if (platform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: app),
+            child: _host(_combobox(optionsBuilder: (_) => _cities)),
+          ),
+        );
+        await tester.tap(_arrow);
+        await _frames(tester);
+        expect(_list, findsOneWidget);
+        expect(_popupOpacity(tester), reduced ? 1.0 : lessThan(1.0));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('text scale: twice the text size shows no overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _host(
+            _combobox(
+              customWidth: 220,
+              label: 'A label that is long enough to wrap onto lines',
+              error: 'An error message long enough to wrap onto lines',
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('text scale: a long option stays inside the list at twice '
+        'the text size', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _host(
+            _combobox(
+              customWidth: 220,
+              optionsBuilder: (_) => const [
+                'A very long option text that has to wrap or cut',
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('right to left: the buttons sit at the left edge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(optionsBuilder: (_) => _cities),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      expect(
+        tester.getCenter(_arrow).dx,
+        lessThan(tester.getCenter(_editable).dx),
+      );
+    });
+
+    testWidgets('target size: the small clear button hit box is 24 px while '
+        'its painted size is unchanged', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          _controlled(
+            size: WidgetSize.small,
+            onCleared: () {},
+            initial: 'Bern',
+          ),
+        ),
+      );
+      final button = find.ancestor(
+        of: _clear,
+        matching: find.byType(StratumInkWell),
+      );
+      final hit = tester.getSize(button);
+      expect(hit.width, greaterThanOrEqualTo(24));
+      expect(hit.height, greaterThanOrEqualTo(24));
+      final painted = tester.getSize(
+        find.ancestor(of: _clear, matching: find.byType(ContainerLayout)).first,
+      );
+      expect(painted, const Size(24, 24));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('target size: popup rows keep at least 24 px', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(size: WidgetSize.small, optionsBuilder: (_) => _cities),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      for (final city in _cities.take(3)) {
+        expect(
+          tester
+              .getSize(
+                find
+                    .ancestor(
+                      of: _row(city),
+                      matching: find.byType(StratumInkWell),
+                    )
+                    .first,
+              )
+              .height,
+          greaterThanOrEqualTo(24),
+        );
+      }
+    });
+
+    testWidgets('screen reader: a text field with its label, value, and an '
+        'expanded state that follows the list', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_controlled(initial: 'Bern', optionsBuilder: (_) => _cities)),
+      );
+      final closed = tester.getSemantics(_editable);
+      expect(
+        closed,
+        isSemantics(
+          label: _label,
+          value: 'Bern',
+          isTextField: true,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
+      expect(closed.getSemanticsData().role, SemanticsRole.none);
+
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          value: 'Bern',
+          isTextField: true,
+          hasExpandedState: true,
+          isExpanded: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the arrow and clear buttons keep their own '
+        'named nodes and tap actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_controlled(initial: 'Bern', onCleared: () {})),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(_en.showOptionsLabel(_label)),
+        ),
+        isSemantics(
+          label: _en.showOptionsLabel(_label),
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_en.clearLabel)),
+        isSemantics(
+          label: _en.clearLabel,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled field reads disabled and takes no '
+        'press', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            disabled: true,
+            onSelected: log.add,
+            optionsBuilder: (_) => _cities,
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          isTextField: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      await tester.tap(_arrow, warnIfMissed: false);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      expect(log, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a status message is the hint the field '
+        'reads', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_combobox(placeholder: null, helper: _helper, error: _error)),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          hint: _error,
+          isTextField: true,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the placeholder is the hint while the label '
+        'stays the name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_combobox()));
+      final data = tester.getSemantics(_editable).getSemanticsData();
+      expect(data.label, _label);
+      expect(data.hint, contains(_placeholder));
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the typed text and the rows reach '
+        '4.5:1', (tester) async {
+      final themes = [
+        ('light', defaultThemeSet.light),
+        ('dark', defaultThemeSet.dark!),
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ];
+      final low = <String>[];
+      for (final (name, theme) in themes) {
+        await tester.pumpWidget(
+          _pageHost(_combobox(optionsBuilder: (_) => _cities), theme: theme),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(_arrow);
+        await _frames(tester);
+        final typed = tester.widget<EditableText>(_editable).style.color!;
+        final page = theme.color.background.defaults.normal;
+        final ratio = _contrast(typed, page);
+        if (ratio < 4.5) low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
+        final surface = Color.alphaBlend(
+          theme.color.background.control.popover,
+          page,
+        );
+        final row = tester.widget<Text>(_row('Berlin')).style!.color!;
+        final rowRatio = _contrast(row, surface);
+        if (rowRatio < 4.5) {
+          low.add('$name: row ${rowRatio.toStringAsFixed(2)}:1');
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(low, isEmpty);
+    });
+
+    testWidgets('color-only meaning: each status shows a glyph and its text, '
+        'and the picked row a check mark, under high contrast', (tester) async {
+      for (final (text, glyph, error, warning, success) in [
+        (_error, '⚠', _error, null, null),
+        (_warning, '⚠', null, _warning, null),
+        (_success, '✓', null, null, _success),
+      ]) {
+        await tester.pumpWidget(
+          _highContrastHost(
+            _combobox(error: error, warning: warning, success: success),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(glyph), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+      }
+      await tester.pumpWidget(
+        _highContrastHost(
+          _controlled(initial: 'Bern', optionsBuilder: (_) => _cities),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(_check, findsOneWidget);
+    });
+
+    testWidgets('pointer and drag: a tap on a row, the arrow button, or the '
+        'clear button does each action, so no drag is needed', (tester) async {
+      final log = <String>[];
+      var cleared = 0;
+      await tester.pumpWidget(
+        _host(
+          _controlled(
+            log: log,
+            onCleared: () => cleared++,
+            optionsBuilder: (_) => _cities,
+          ),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      await tester.tap(_row('Boston'));
+      await _frames(tester);
+      expect(log, ['Boston']);
+      await tester.tap(_clear);
+      await tester.pump();
+      expect(cleared, 1);
+    });
+
+    testWidgets('keyboard: Esc with the list closed reaches the enclosing '
+        'scope, and with the list open only closes the list', (tester) async {
+      var dismissed = 0;
+      await tester.pumpWidget(
+        _keyboardHost(
+          Actions(
+            actions: {
+              DismissIntent: CallbackAction<DismissIntent>(
+                onInvoke: (_) {
+                  dismissed++;
+                  return null;
+                },
+              ),
+            },
+            child: _controlled(),
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(dismissed, 1);
+      await _type(tester, 'be');
+      expect(_list, findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(dismissed, 1);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(dismissed, 2);
+    });
+
+    testWidgets('value: an outside value change or a refused pick never '
+        'opens the list', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_combobox(value: 'Berlin')));
+      await tester.tap(_editable);
+      await _frames(tester);
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      await tester.pumpWidget(_keyboardHost(_combobox(value: 'Bern')));
+      await _frames(tester);
+      await tester.pumpAndSettle();
+      expect(_text(tester), 'Bern');
+      expect(_list, findsNothing);
+
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Berlin', optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      await tester.tap(_row('Athens'));
+      await _frames(tester);
+      await tester.pumpAndSettle();
+      expect(_text(tester), 'Berlin');
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('value: an option type with no value equality keeps the typed '
+        'text through a rebuild', (tester) async {
+      Widget box() => _host(
+        StratumCombobox<_Plain>(
+          optionsBuilder: (_) => [_Plain('Berlin')],
+          value: _Plain('Berlin'),
+          displayStringForOption: (option) => option.name,
+        ),
+      );
+      await tester.pumpWidget(box());
+      await tester.enterText(find.byType(EditableText), 'Berl');
+      await _frames(tester);
+      await tester.pumpWidget(box());
+      await _frames(tester);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'Berl',
+      );
+    });
+
+    testWidgets('clear: a parent that keeps the value gets its text back at '
+        'once', (tester) async {
+      var cleared = 0;
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Berlin', onCleared: () => cleared++)),
+      );
+      await tester.tap(_editable);
+      await _frames(tester);
+      await tester.tap(_clear);
+      await _frames(tester);
+      expect(cleared, 1);
+      expect(_text(tester), 'Berlin');
+    });
+
+    testWidgets('theme look: the fill follows the theme with no custom '
+        'style', (tester) async {
+      await tester.pumpWidget(
+        _pageHost(_combobox(), theme: defaultThemeSet.light),
+      );
+      await tester.pumpAndSettle();
+      final light = _fill(tester);
+      await tester.pumpWidget(
+        _pageHost(_combobox(), theme: defaultThemeSet.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(_fill(tester), isNot(isSameColorAs(light)));
+    });
+  });
+
+  group('StratumCombobox pointer', () {
+    testWidgets('text cursor: the box padding around the text shows it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox()));
+      final box = tester.getRect(_box);
+      expect(
+        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
+        SystemMouseCursors.text,
+      );
+      expect(
+        await cursorAt(tester, Offset(box.left + 3, box.center.dy)),
+        SystemMouseCursors.text,
+      );
+      expect(
+        await cursorAt(tester, Offset(box.center.dx - 20, box.top + 3)),
+        SystemMouseCursors.text,
+      );
+      expect(
+        await cursorAt(tester, Offset(box.center.dx - 20, box.bottom - 3)),
+        SystemMouseCursors.text,
+      );
+    });
+
+    testWidgets('click in the box padding focuses the field', (tester) async {
+      await tester.pumpWidget(_host(_combobox()));
+      final box = tester.getRect(_box);
+      await tester.tapAt(box.topLeft + const Offset(3, 3));
+      await tester.pump();
+      expect(
+        tester.state<EditableTextState>(_editable).widget.focusNode.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('inner buttons show a plain ink well cursor', (tester) async {
+      final plain = await plainInkWellCursor(tester, _host);
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Berlin', onCleared: () {})),
+      );
+      expect(await cursorAt(tester, tester.getCenter(_arrow)), plain);
+      expect(await cursorAt(tester, tester.getCenter(_clear)), plain);
+    });
+
+    testWidgets('disabled box shows the basic cursor', (tester) async {
+      await tester.pumpWidget(_host(_combobox(disabled: true)));
+      final box = tester.getRect(_box);
+      expect(
+        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
+        SystemMouseCursors.basic,
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(_editable)),
+        SystemMouseCursors.basic,
+      );
+    });
+  });
+}

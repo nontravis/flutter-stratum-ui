@@ -1,0 +1,613 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// A minus, number, and plus control that raises or lowers a small count by
+/// fixed steps, such as guests, nights, or the items of a cart row.
+///
+/// The Developer holds the number: the stepper shows [value] and [onChanged]
+/// hears each change, whether the user typed it, pressed a button, held one,
+/// used a key, or used a screen-reader action. A parent that refuses a change
+/// keeps showing its own [value]. A click on the number places the caret, and
+/// the typed number follows the rules of [StratumNumberInput]: an
+/// out-of-range number waits until Enter or a leave, then clamps to the
+/// nearest bound. A null [onChanged] makes the stepper read only. [min],
+/// [max], and [step] set the range and the size of a step; at a bound the
+/// button for that direction dims and does nothing. A non-null
+/// [onRemovePressed] turns delete mode on: at [min] the minus button becomes
+/// the trash, and pressing it calls [onRemovePressed] once, with no step.
+///
+/// The stepper draws no label or helper text; [label] names it for a screen
+/// reader and [unit] names what it counts. A status message shows in the
+/// field frame's status row under the box.
+///
+/// ## Use when
+///
+/// - The user adjusts a small count within a narrow range, such as guests,
+///   nights, or a cart quantity
+///
+/// ## Don't use when
+///
+/// - The range is wide or the number is mostly typed: use
+///   [StratumNumberInput]
+///
+/// ## Accessibility
+///
+/// - A screen reader reads the number as a text field with the [label], the
+///   number and [unit], such as "3 guests", and the number an increase or a
+///   decrease would give; its increase and decrease actions step by one [step]
+/// - The buttons read "Increase guests" and "Decrease guests" (the [label]
+///   when set), and in delete mode the trash reads "Remove guests", never a
+///   decrease. At a bound the matching button stays in the tree, dims, and
+///   reads unavailable
+/// - Tab reaches the stepper as one stop; the buttons take none. Up and Down
+///   step by one [step], Left and Right move the caret, Home and End jump to
+///   [min] and [max], and Page Up and Page Down step ten times. In delete
+///   mode Delete and Backspace remove once the number text is empty
+/// - Holding a button repeats its step, so no precise taps are needed
+/// - Fill and ring changes jump when motion is reduced
+class StratumStepper extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.value,
+    this.onChanged,
+    this.min,
+    this.max,
+    this.step = 1,
+    this.unit,
+    this.label,
+    this.onRemovePressed,
+    super.size,
+    this.errorText,
+    this.warningText,
+    this.successText,
+    this.style = StratumFieldStyle.outline,
+    super.disabled,
+    super.customWidth,
+    super.customHeight,
+  }) : assert(
+         min == null || max == null || min <= max,
+         'min must not be above max.',
+       ),
+       assert(step > 0, 'step must be above 0.');
+
+  /// The number the stepper shows; a number outside [min]..[max] shows the
+  /// nearest bound.
+  final num value;
+
+  /// Called with the new number each time the user changes it; null makes the
+  /// stepper read only, with both buttons unavailable.
+  final ValueChanged<num>? onChanged;
+
+  /// The least number the stepper takes; null sets none.
+  final num? min;
+
+  /// The most number the stepper takes; null sets none.
+  final num? max;
+
+  /// How much one press, one arrow key, or one held tick changes the number;
+  /// above 0.
+  final num step;
+
+  /// What the number counts, such as `guests`; it follows the number in the
+  /// value a screen reader reads, and names both buttons when [label] is null.
+  final String? unit;
+
+  /// The name of what the stepper changes, such as `Adults`: it names the
+  /// value node for a screen reader and fills the target of both button names.
+  /// Null names the buttons by [unit]; with neither, a screen reader reads a
+  /// generic built-in name, so pass one.
+  final String? label;
+
+  /// Called when the user presses the trash at [min]; a non-null value turns
+  /// delete mode on.
+  final VoidCallback? onRemovePressed;
+
+  /// The error message; the most severe of the three messages is the one
+  /// shown.
+  final String? errorText;
+
+  /// The warning message.
+  final String? warningText;
+
+  /// The success message.
+  final String? successText;
+
+  /// How the box is filled and bordered.
+  final StratumFieldStyle style;
+
+  @override
+  State<StratumStepper> createState() => _StratumStepperState();
+}
+
+class _StratumStepperState extends State<StratumStepper> {
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
+  final _editor = GlobalKey<NumberEditorState>();
+
+  num get _shown => clampToBounds(widget.value, widget.min, widget.max);
+
+  bool get _isReadOnly => widget.onChanged == null;
+
+  bool get _hasLabel => widget.label?.trim().isNotEmpty ?? false;
+
+  bool get _hasUnit => widget.unit?.trim().isNotEmpty ?? false;
+
+  /// What the buttons name: the label, else the unit, else the built-in name.
+  String _targetName(BuildContext context) => _hasLabel
+      ? widget.label!
+      : _hasUnit
+      ? widget.unit!
+      : builtInLabelsOf(context).numberValueLabel;
+
+  bool get _canIncrease =>
+      !_isReadOnly && (widget.max == null || _shown < widget.max!);
+
+  bool get _canDecrease =>
+      !_isReadOnly && (widget.min == null || _shown > widget.min!);
+
+  bool get _isDeleteMode =>
+      widget.onRemovePressed != null &&
+      widget.min != null &&
+      _shown <= widget.min!;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportOutOfRange();
+  }
+
+  @override
+  void didUpdateWidget(StratumStepper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final changed =
+        !_same(widget.value, oldWidget.value) ||
+        widget.min != oldWidget.min ||
+        widget.max != oldWidget.max;
+    if (changed) _reportOutOfRange();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: (step) => StratumStepperMetrics.of(step).height,
+      steps: _steps,
+    );
+    final metrics = StratumStepperMetrics.of(fit.step);
+    return StratumFieldFrame(
+      errorText: widget.errorText,
+      warningText: widget.warningText,
+      successText: widget.successText,
+      style: widget.style,
+      size: fit.step,
+      drawsFocusRing: widget.style == StratumFieldStyle.outline,
+      builder: (context, state) => _buildBox(
+        context,
+        state,
+        metrics,
+        fit.step,
+        height: fit.height ?? metrics.height,
+        minWidth: fit.width ?? metrics.width,
+      ),
+    );
+  }
+
+  Widget _buildBox(
+    BuildContext context,
+    StratumFieldFrameState state,
+    StratumStepperMetrics metrics,
+    WidgetSize step, {
+    required double height,
+    required double minWidth,
+  }) {
+    final theme = StratumTheme.of(context);
+    final outline = widget.style == StratumFieldStyle.outline;
+    final labels = builtInLabelsOf(context);
+    final target = _targetName(context);
+    final looks = _ButtonLooks.of(theme, state, outline: outline);
+    final isDelete = _isDeleteMode;
+    Widget divider() => ContainerLayout(
+      style: WidgetStyle(
+        width: metrics.dividerThickness,
+        height: height,
+        backgroundColor: state.borderColor,
+      ),
+    );
+    Widget button({
+      required IconData glyph,
+      required String label,
+      required VoidCallback? onPressed,
+      required bool repeats,
+      Color? glyphColor,
+    }) => _StepperButton(
+      glyph: glyph,
+      label: label.trim(),
+      onPressed: onPressed,
+      repeats: repeats,
+      width: metrics.buttonWidth,
+      height: height,
+      glyphSize: metrics.glyphSize,
+      looks: looks,
+      border: outline
+          ? null
+          : Border.all(
+              color: theme.color.border.control.shaded,
+              width: metrics.dividerThickness,
+            ),
+      borderRadius: outline ? null : state.borderRadius,
+      glyphColor: glyphColor ?? theme.color.icon.defaults.primary,
+      dimmedOpacity: theme.data.opacity.disabled,
+      animationStyle: state.animationStyle,
+    );
+    // A mouse press anywhere on the box, a button included, focuses the
+    // number so the keys work at once; a touch on a button leaves the
+    // on-screen keyboard closed. The tap region keeps a focused number
+    // focused through a press on a button.
+    return TextFieldTapRegion(
+      child: Listener(
+        onPointerDown: (event) {
+          if (event.kind == PointerDeviceKind.mouse) {
+            _editor.currentState?.requestFocus();
+          }
+        },
+        child: RowLayout(
+          style: outline
+              ? state.boxStyle.copyWith(
+                  height: height,
+                  minWidth: minWidth,
+                  clipBehavior: Clip.antiAlias,
+                )
+              : WidgetStyle(height: height, minWidth: minWidth),
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          gap: outline ? 0 : metrics.shadedGap,
+          children: [
+            button(
+              glyph: isDelete ? StratumIcons.trash : StratumIcons.minus,
+              label: isDelete
+                  ? labels.removeItemLabel(target)
+                  : labels.decreaseLabel(target),
+              onPressed: isDelete
+                  ? (_isReadOnly ? null : widget.onRemovePressed)
+                  : _canDecrease
+                  ? () => _step(-1)
+                  : null,
+              repeats: !isDelete,
+              glyphColor: isDelete ? theme.color.icon.color.negative : null,
+            ),
+            if (outline) divider(),
+            _buildNumber(
+              context,
+              state,
+              metrics,
+              step,
+              height,
+              minWidth: minWidth,
+              outline: outline,
+            ),
+            if (outline) divider(),
+            button(
+              glyph: StratumIcons.plus,
+              label: labels.increaseLabel(target),
+              onPressed: _canIncrease ? () => _step(1) : null,
+              repeats: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNumber(
+    BuildContext context,
+    StratumFieldFrameState state,
+    StratumStepperMetrics metrics,
+    WidgetSize step,
+    double height, {
+    required double minWidth,
+    required bool outline,
+  }) {
+    final style = switch (step) {
+      WidgetSize.extraTiny ||
+      WidgetSize.tiny ||
+      WidgetSize.small => StratumTextStyle.body.s12,
+      WidgetSize.medium => StratumTextStyle.body.s14,
+      WidgetSize.large ||
+      WidgetSize.huge ||
+      WidgetSize.extraHuge => StratumTextStyle.body.s18,
+    };
+    final canRemove = _isDeleteMode && !_isReadOnly;
+    final labels = builtInLabelsOf(context);
+    final removeLabel = labels.removeItemLabel(_targetName(context)).trim();
+    final cell = (outline ? const WidgetStyle() : state.boxStyle).copyWith(
+      height: height,
+      minWidth: metrics.numberMinWidth(minWidth, outline: outline),
+      alignment: Alignment.center,
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: metrics.numberPadding,
+      ),
+    );
+    return _ringed(
+      state,
+      outline: outline,
+      child: NumberEditor(
+        key: _editor,
+        value: widget.value,
+        onChanged: widget.onChanged,
+        min: widget.min,
+        max: widget.max,
+        step: widget.step,
+        style: style.build(context),
+        textAlign: TextAlign.center,
+        forceLine: false,
+        semanticsLabel: _hasLabel || _hasUnit
+            ? widget.label
+            : labels.numberValueLabel,
+        unit: _hasUnit ? widget.unit : null,
+        onDeleteWhenEmpty: canRemove ? widget.onRemovePressed : null,
+        customSemanticsActions: canRemove
+            ? {
+                CustomSemanticsAction(label: removeLabel):
+                    widget.onRemovePressed!,
+              }
+            : null,
+        builder: (context, editable) =>
+            ContainerLayout(style: cell, child: editable),
+      ),
+    );
+  }
+
+  /// [child] inside the focus ring in the shaded style, where the ring wraps
+  /// the number cell alone; the outline style keeps the frame's ring around
+  /// the whole box.
+  Widget _ringed(
+    StratumFieldFrameState state, {
+    required bool outline,
+    required Widget child,
+  }) {
+    if (outline) return child;
+    return StratumFocusBorder(
+      state: state.ringState,
+      borderRadius: state.borderRadius,
+      customStyle: state.ringStyle,
+      child: child,
+    );
+  }
+
+  void _reportOutOfRange() {
+    assert(() {
+      final value = widget.value;
+      final message = value.isNaN
+          ? 'StratumStepper value is NaN; the stepper shows no number.'
+          : _shown != value
+          ? 'StratumStepper value $value is outside '
+                '${widget.min}..${widget.max}; the stepper shows $_shown.'
+          : null;
+      if (message != null) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: FlutterError(message),
+            library: 'stratum_ui',
+          ),
+        );
+      }
+      return true;
+    }(), 'The report never fails.');
+  }
+
+  static bool _same(num a, num b) => a == b || (a.isNaN && b.isNaN);
+
+  void _step(int count) => _editor.currentState?.step(count);
+}
+
+/// The fills a stepper button takes: at rest, under the pointer, and pressed.
+class _ButtonLooks {
+  const new({required this.idle, required this.hovered, required this.pressed});
+
+  /// The fills over the box's own: the style's button fill, with the hover
+  /// and press tints laid on it. A disabled box keeps its own disabled fill.
+  factory of(
+    StratumTheme theme,
+    StratumFieldFrameState state, {
+    required bool outline,
+  }) {
+    final colors = theme.color;
+    final idle = state.isDisabled
+        ? state.fill
+        : outline
+        ? colors.background.control.inputOutlined
+        : colors.button.shaded.normal;
+    return _ButtonLooks(
+      idle: idle,
+      hovered: Color.alphaBlend(colors.state.hoverLight, idle),
+      pressed: Color.alphaBlend(colors.state.pressLight, idle),
+    );
+  }
+
+  final Color idle;
+  final Color hovered;
+  final Color pressed;
+}
+
+/// One stepper button: a glyph on a tap surface that takes no Tab stop, keeps
+/// its own screen-reader node, and repeats its step while a pointer holds it.
+///
+/// A null [onPressed] dims the button and reads it unavailable; it stays in
+/// the tree.
+class _StepperButton extends StatefulWidget {
+  const new({
+    required this.glyph,
+    required this.label,
+    required this.onPressed,
+    required this.repeats,
+    required this.width,
+    required this.height,
+    required this.glyphSize,
+    required this.looks,
+    required this.border,
+    required this.borderRadius,
+    required this.glyphColor,
+    required this.dimmedOpacity,
+    required this.animationStyle,
+  });
+
+  final IconData glyph;
+
+  /// The screen-reader name: the action and what it changes.
+  final String label;
+
+  /// Called once per press, and once per tick of a hold when [repeats]; null
+  /// when the value is at the bound this button steps toward.
+  final VoidCallback? onPressed;
+
+  /// Whether a held press repeats [onPressed]; false for a removal.
+  final bool repeats;
+
+  final double width;
+  final double height;
+  final double glyphSize;
+
+  /// The button's fill at rest, under the pointer, and pressed.
+  final _ButtonLooks looks;
+
+  final Border? border;
+  final BorderRadius? borderRadius;
+  final Color glyphColor;
+
+  /// The opacity of the button while [onPressed] is null.
+  final double dimmedOpacity;
+
+  /// How the fill and the dim change: the theme's `fast` level, or none under
+  /// reduced motion.
+  final AnimationStyle animationStyle;
+
+  @override
+  State<_StepperButton> createState() => _StepperButtonState();
+}
+
+class _StepperButtonState extends State<_StepperButton> {
+  /// How long a press lasts before it starts repeating.
+  static const Duration _holdDelay = Duration(milliseconds: 400);
+
+  /// The time between two ticks of a hold.
+  static const Duration _holdTick = Duration(milliseconds: 100);
+
+  Timer? _timer;
+
+  /// Whether the press under way already ticked, so its release adds none.
+  bool _repeated = false;
+
+  /// Where the press under way began; a pointer that moves past the touch
+  /// slop is a drag, which scrolls and never repeats the step.
+  Offset? _pressOrigin;
+
+  bool _isHovered = false;
+  bool _isPressed = false;
+
+  @override
+  void didUpdateWidget(_StepperButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onPressed == null || !widget.repeats) _stop();
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void _handleDown(PointerDownEvent event) {
+    if (widget.onPressed == null || event.buttons != kPrimaryButton) return;
+    setState(() => _isPressed = true);
+    if (!widget.repeats) return;
+    _pressOrigin = event.position;
+    _repeated = false;
+    _stop();
+    _timer = Timer(_holdDelay, () {
+      _timer = Timer.periodic(_holdTick, (_) => _tick());
+      _tick();
+    });
+  }
+
+  void _handleMove(PointerMoveEvent event) {
+    final origin = _pressOrigin;
+    if (origin != null && (event.position - origin).distance > kTouchSlop) {
+      _pressOrigin = null;
+      _stop();
+    }
+  }
+
+  void _tick() {
+    final onPressed = widget.onPressed;
+    if (onPressed == null) return _stop();
+    _repeated = true;
+    onPressed();
+  }
+
+  /// Ends the hold. The tap of the same release runs right after this, in
+  /// the same event, so the flag clears only once that event is over.
+  void _handleEnd(PointerEvent event) {
+    if (_isPressed) setState(() => _isPressed = false);
+    _pressOrigin = null;
+    _stop();
+    scheduleMicrotask(() => _repeated = false);
+  }
+
+  void _handleTap() {
+    if (_repeated) return;
+    widget.onPressed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final looks = widget.looks;
+    final isEnabled = widget.onPressed != null;
+    return Listener(
+      onPointerDown: _handleDown,
+      onPointerMove: _handleMove,
+      onPointerUp: _handleEnd,
+      onPointerCancel: _handleEnd,
+      child: ContainerLayout(
+        style: WidgetStyle(
+          width: widget.width,
+          height: widget.height,
+          alignment: Alignment.center,
+          backgroundColor: isEnabled && _isPressed
+              ? looks.pressed
+              : isEnabled && _isHovered
+              ? looks.hovered
+              : looks.idle,
+          border: widget.border,
+          borderRadius: widget.borderRadius,
+          opacity: isEnabled ? null : widget.dimmedOpacity,
+          animationStyle: widget.animationStyle,
+        ),
+        interaction: Interaction(
+          onTap: _handleTap,
+          onHover: (hovered) => setState(() => _isHovered = hovered),
+          disabledPressAnimation: true,
+          disabled: !isEnabled,
+          canRequestFocus: false,
+          tapTargetSize: TapTargetSize.shrinkWrap,
+        ),
+        semantics: SemanticsProperties(label: widget.label),
+        child: Icon(
+          widget.glyph,
+          size: widget.glyphSize,
+          color: widget.glyphColor,
+        ),
+      ),
+    );
+  }
+}

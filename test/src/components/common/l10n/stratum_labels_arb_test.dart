@@ -27,6 +27,7 @@ const _placeholders = <String, Object>{
   'last': '5',
   'latest': '5',
   'index': 2,
+  'target': 'guests',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -38,6 +39,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'collapsed': (labels) => labels.collapsed,
   'removeItemLabel': (labels) =>
       labels.removeItemLabel(_placeholders['label']! as String),
+  'increaseLabel': (labels) =>
+      labels.increaseLabel(_placeholders['target']! as String),
+  'decreaseLabel': (labels) =>
+      labels.decreaseLabel(_placeholders['target']! as String),
   'removedItemLabel': (labels) =>
       labels.removedItemLabel(_placeholders['label']! as String),
   'loadingLabel': (labels) => labels.loadingLabel,
@@ -162,6 +167,13 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.avatarGroupLabel(_placeholders['count']! as int),
   'avatarGroupOverflowLabel': (labels) =>
       labels.avatarGroupOverflowLabel(_placeholders['count']! as int),
+  'noResultsLabel': (labels) => labels.noResultsLabel,
+  'resultCountLabel': (labels) => labels.resultCountLabel(5),
+  'clearLabel': (labels) => labels.clearLabel,
+  'showOptionsLabel': (labels) =>
+      labels.showOptionsLabel(_placeholders['target']! as String),
+  'editHint': (labels) => labels.editHint,
+  'numberValueLabel': (labels) => labels.numberValueLabel,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -176,10 +188,30 @@ Map<String, Object?> _messages(String name) {
   };
 }
 
-/// [arbText] with each `{name}` placeholder filled from [_placeholders];
-/// any other value, such as a missing entry's null, passes unchanged.
+/// An ICU plural: the placeholder's name, then its branches' text.
+final _pluralPattern = RegExp(r'^\{(\w+), plural, (.*)\}$');
+
+/// One branch of an ICU plural: `=1` or `other`, then its text.
+final _branchPattern = RegExp(r'(=\d+|other)\{((?:[^{}]|\{\w+\})*)\}');
+
+/// The branch of the plural [text] that its placeholder's value in
+/// [_placeholders] takes, else the whole [text].
+String _pluralBranch(String text) {
+  final plural = _pluralPattern.firstMatch(text);
+  if (plural == null) return text;
+  final value = _placeholders[plural[1]]! as int;
+  final branches = {
+    for (final branch in _branchPattern.allMatches(plural[2]!))
+      branch[1]!: branch[2]!,
+  };
+  return branches['=$value'] ?? branches['other']!;
+}
+
+/// [arbText] with each `{name}` placeholder filled from [_placeholders],
+/// after a plural takes its branch; any other value, such as a missing
+/// entry's null, passes unchanged.
 Object? _filled(Object? arbText) => switch (arbText) {
-  final String text => text.replaceAllMapped(
+  final String text => _pluralBranch(text).replaceAllMapped(
     RegExp(r'\{(\w+)\}'),
     (match) => '${_placeholders[match[1]] ?? match[0]}',
   ),
@@ -190,9 +222,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 83 built-in string kinds', () {
+  test('the table holds exactly the 91 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(83));
+    expect(_getters, hasLength(91));
   });
 
   test('the retry label stays in both tables', () {
