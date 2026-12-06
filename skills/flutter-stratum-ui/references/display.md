@@ -819,14 +819,209 @@ outline, with no ring, dot, or badge.
 
 **Catalog path:** Display / Avatar
 
+## Divider
+
+**When to use and not:** Separate rows, fields, or groups with a thin quiet line across the parent, optionally with a
+word or a widget on it, such as "Or" between two sign-in methods; not the resize handle between a page's side pane and
+its content (use the page layout's side divider).
+
+**Short example:** `const StratumDivider()`; with a word, `StratumDivider(addon: StratumDividerAddon.caption('Or'))`;
+down a row, `StratumDivider(axis: Axis.vertical)` inside a `RowLayout` of a bounded height.
+
+**Key props:**
+
+- **`axis`** — `Axis.horizontal` (default) spans the parent's width and needs a bounded width; `Axis.vertical` spans its
+  height and needs a bounded height, such as a row inside an `IntrinsicHeight` or a box with a fixed height.
+- **`addon`** — a `StratumDividerAddon`, or null for the bare 1 px line in the theme's default border color.
+  `StratumDividerAddon.caption(text, place: ...)` (a `StratumDividerCaption`) puts text on the line at a
+  `StratumDividerCaptionPlace`: `center` (default), `start`, or `end`, with the line on the open sides; on a horizontal
+  divider start is the leading side, so right-to-left swaps start and end, and on a vertical one start is the top in
+  every direction. A long caption wraps once the parent's width ends. `StratumDividerAddon.slot(child)` (a
+  `StratumDividerSlot`) holds your widget at the center between two lines; it keeps its own size, tap, and label, and a
+  child wider than the parent overflows it.
+- **`customStyle`** — a `WidgetStyle` laid over the theme look: its `backgroundColor` colors every line segment, and
+  every other field, such as `width` or `margin`, styles the divider as a whole.
+
+**Variants:** `axis` horizontal or vertical; `addon` none, caption (three places), or slot.
+
+**Slots:** `StratumDividerAddon.slot(child)`: any widget, at the center of the line.
+
+**Responsive props:** —
+
+**Accessibility:** The line adds no node to the semantics tree, takes no focus, and runs no motion. A caption reads as
+one text node, and a slot child keeps its own semantics.
+
+**Related:** The page layout's side divider is the draggable edge between panes.
+
+**Catalog path:** Display / Divider
+
+## File
+
+**When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;
+not an image the user should see (use `StratumImage`). `StratumFileIcon` is the mark alone, with no name.
+
+**Short example:** `const StratumFile(name: 'budget.xlsx', details: '2.4 MB · 3 May')`; as a button,
+`StratumFile(name: 'Contract.pdf', onPressed: open)`.
+
+**Key props:**
+
+- **`name`** — the file name, such as `budget.xlsx`. The extension after the last dot, compared without case, picks the
+  mark: a known one shows that format's label in its color (PDF, DOCX, XLSX, and so on). Any other name shows the glyph
+  of `kind`, or the plain file glyph when `kind` is null. A long name shortens in the middle on one line and keeps its
+  extension.
+- **`kind`** — a `StratumFileKind`: `bitmap`, `vector`, `video`, `docs`, `spreadsheet`, `music`, `code`, or `other`; the
+  glyph and tint of a name with no format mark.
+- **`style`** — a `StratumFileStyle`: `outline` (default, a plain tile with a hairline), `shaded` (a tinted tile with the
+  label on a solid chip), or `accent` (a tile filled with the format's color). It has no effect at the small steps.
+- **`details`** — the line under the name, such as a size and date, shown as given and wrapped at a large text scale;
+  null or blank hides it.
+- **`size`** — `extraTiny`, `tiny`, and `small` draw the small step, the kind's glyph alone (20 px) with the name in the
+  small text; `medium` and up draw the 32 by 40 tile. **`customSize`** — the mark's height in logical px; the width keeps
+  the step's ratio, and it picks the step. It sets no width.
+- **`metrics`** — a `StratumFileMetrics` (`markWidth`, `markHeight`, `isGlyphOnly`; `StratumFileMetrics.of(size)` and
+  `copyWith`) this file draws in place of its step's.
+- **`onPressed`** — makes the whole row one button: a focus ring, one Tab stop, Enter or Space to press. Null leaves the
+  row inert. While `loading`, the row takes no tap and no focus, and a row that held focus takes it back when loading
+  ends.
+- **`loading`** — a skeleton of the mark and the name on one shimmer, fading to the file on the theme's `normal` motion
+  and swapping at once under reduced motion.
+- **`kindLabel`**, **`semanticsLabel`**, **`loadingLabel`** — replace the built-in kind word, the whole-row reading, and
+  the loading word; null or blank reads the built-in text.
+- **`customStyle`** — a `WidgetStyle` laid over the row's theme look.
+
+**Variants:** `style` outline, shaded, and accent; `size` the two steps; `loading`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The row reads as one node, "name, kind word, details", with the whole name even when a narrow row
+shortens it; the kind word is built in, in English and Thai, and the mark is hidden. With `onPressed` it reads as one
+button. While loading it reads the loading word. The name measures at the platform's bold text weight.
+
+**Related:** `StratumFileIcon(file: 'report.pdf')` draws only the mark of a name or a bare extension (`outline` or
+`shaded`; `accent` is refused; an unknown extension draws a blank page), decorative unless `semanticsLabel` is given, and `loading` draws its skeleton;
+`StratumImage` shows a content picture.
+
+**Catalog path:** Display / File / File, File Icon
+
+## Steps
+
+**When to use and not:** Show where the user is in a short, ordered flow, such as a checkout, as a mark per step joined
+by connectors; not a flow with no fixed order (use tabs or a list).
+
+**Short example:**
+`StratumSteps(steps: [StratumStep(title: 'Cart', status: StratumStepStatus.completed), StratumStep(title: 'Shipping',
+status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
+
+**Key props:**
+
+- **`steps`** — the `StratumStep`s in order; a step reads its axis, size, and position from the `StratumSteps` above it,
+  so it only draws inside one.
+- **`axis`** — `Axis.horizontal` (default) puts the steps in columns of equal width, the mark above its title, and
+  fills the width; each column needs at least the mark's side. `Axis.vertical` stacks them with the connector down the
+  mark column. Both need a bounded width.
+- **`size`** and **`style`** — Figma draws `large` with `StratumStepStyle.number` (default) or `icon`, `medium` with
+  `icon` or `dot`, and `small` with `dot` or `icon`. Marks are 24 px (large number), 40 (large icon), 24 (medium icon), 8 (dots), and 16 (small icon). Any other pair stops a debug
+  build, and a release build draws the size's first style. **`customSize`** — the mark's side; the title text and gaps
+  take the largest step whose mark fits it, else the smallest.
+- **`colored`** — true (default) takes the brand look; false the neutral, black look.
+- **`StratumStep.title`** — the step's name; **`subtitle`** above it and **`description`** under it are optional;
+  **`content`** is a widget under the text, as wide as the text column.
+- **`StratumStep.status`** — a `StratumStepStatus`: `incomplete` (default), `current`, `completed` (a check, and a
+  colored connector after it), or `disabled` (faded).
+- **`StratumStep.icon`** — what the icon style shows; null shows a chat bubble. **`loading`** swaps the mark for a
+  spinner, and **`feedbackState`** takes only `FeedbackState.warning` or `negative` (a "!" or an "×" mark); loading
+  wins over feedback, and feedback over status.
+- **`statusLabel`**, **`stateLabel`**, **`positionLabel`**, **`semanticsLabel`** — replace the built-in status word,
+  loading or feedback word, position phrase, and whole-step reading.
+- **`StratumStepsMetrics`** — the lengths of one size and style step (`markSide`, `connectorThickness`, gaps, title
+  type); `StratumStepsMetrics.of(size, style)` gives Figma's, and `stylesOf(size)` lists what a size draws.
+- **`customStyle`** — a `WidgetStyle` laid over the list's theme look.
+
+**Variants:** `axis` two; `style` number, icon, and dot; `size` large, medium, small; `colored`; five states of a step.
+
+**Slots:** `StratumStep.content`: any widget under the step's text.
+
+**Responsive props:** —
+
+**Accessibility:** The steps read as a list and each step as one item, such as "Step 2 of 4, Shipping, current"; the
+mark and connectors are hidden. The steps take no focus and no tap. A status change crossfades the mark and recolors
+the connector, at once under reduced motion; a loading step holds a still arc. Warning, error, completed, and loading
+show a glyph or a word besides color.
+
+**Related:** `StratumSpinner` for a standalone waiting mark.
+
+**Catalog path:** Display / Steps
+
+## Chart and graph
+
+**When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
+parts of one whole (`StratumPieChart`); `StratumChartBarItem` is a single share from 0 to 100 percent,
+`StratumChartLegend` names a series, and `StratumChartArrowDiff` shows a change. Not a table of exact figures.
+
+**Short example:**
+`StratumLineChart(series: [StratumLineSeries(points: [StratumLinePoint(date: DateTime(2026, 3, 1), value: 4),
+StratumLinePoint(date: DateTime(2026, 3, 9), value: 9)], color: ColorEnum.brand, label: 'Orders')], from:
+DateTime(2026, 3, 1), to: DateTime(2026, 3, 31))`; a bar chart takes `bars: [StratumBar(label: 'Mon', value: 4)]`, a pie
+chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.brand)]`.
+
+**Key props:**
+
+- **`StratumLineChart.series`** — the `StratumLineSeries` to draw: its `points` (each a `StratumLinePoint` with a `date`
+  inside the period and a `value`), `color`, `showArea` (a fading fill under the line), and `label`, which names the
+  line to a screen reader when the chart has two or more (null reads "Series 1", "Series 2"; an empty label asserts).
+  **`from`** and **`to`** — the period; a point outside it fails a debug assert and is left out in release. Series
+  share one value range that spans every value and zero.
+- **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
+  optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
+  cover. A negative bar hangs down; a value that is not finite draws as zero.
+- **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
+  o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
+  ring.
+- **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
+  **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showDates`** (the first and last date under the plot);
+  **`formatValue`** words the numbers and the reading, such as with a unit; **`customHeight`** replaces the frame's
+  default height (`StratumChartMetrics.defaultHeight`, 268).
+- **`today`** (line and bar) — a day to mark inside the period with a dashed line and a node; **`todayLabel`** replaces
+  the word. A bar chart with one bar a day stands the node on today's bar. **`compareValue`** (line) — marks the change
+  from it to the first series' last point with a dashed arrow and its percent; 0 or a non-finite value draws none.
+- **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
+  read while loading and with no data; the grid still draws, empty.
+- **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
+  word, the whole summary, and the change phrases; an empty text asserts.
+- **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `loading`: a dot in the series
+  color, the label, and the value; one per series beside the chart.
+- **`StratumChartArrowDiff`** — `percent` (finite, such as 1.54): a dashed arrow, rising in the positive color or
+  falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
+  `downLabel`, `noChangeLabel` replace the reading; the static `StratumChartArrowDiff.arrowHeight` (54) is the arrow's
+  height, so a marker can rest its tip on a point.
+- **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`.
+- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
+
+**Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value; full and compact
+layout; loading and no data.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** A line or bar chart reads as one image: the type word, the period, the latest value, and the change,
+over one node per bar or point (with more than 32, neighboring points share a node read as first and last date, low,
+high, and last value); points on one day read their time of day, and each series of two or more reads its own summary
+node. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1% reads "<1%".
+Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
+charts take no touch, hover, or focus, and hold still under reduced motion.
+
+**Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
+parts of one whole, `StratumChartBarItem` for one share.
+
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
 - `StratumAvatarGroup` (Avatar group): planned
-- `StratumChartAndGraph` (Chart and graph): planned
 - `StratumCodeSnippet` (Code snippet): planned
-- `StratumDivider` (Divider): planned
-- `StratumFile` (File): planned
-- `StratumStep` (Step): planned
 - `StratumTable` (Table): planned

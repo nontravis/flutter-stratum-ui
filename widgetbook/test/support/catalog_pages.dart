@@ -11,7 +11,7 @@ const _browserOnlyPages = {'Utility/Web view'};
 const noticeCloseTime = Duration(seconds: 10);
 
 /// The catalog pages whose component animates without end on purpose (a
-/// spinner, a shimmer), so a scene of theirs never comes to rest.
+/// spinner, a shimmer, a chart that shows its loading state), so a scene of theirs never comes to rest.
 final _loopingPages = <String>{
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
@@ -24,6 +24,11 @@ final _loopingPages = <String>{
   '${CatalogFolder.loading}/Oval skeleton',
   '${CatalogFolder.loading}/List skeleton',
   '${CatalogSection.control.label}/Icon button',
+  '${CatalogFolder.chartAndGraphs}/Bar chart',
+  '${CatalogFolder.chartAndGraphs}/Chart bar item',
+  '${CatalogFolder.chartAndGraphs}/Chart legend',
+  '${CatalogFolder.chartAndGraphs}/Line chart',
+  '${CatalogFolder.chartAndGraphs}/Pie chart',
 };
 
 /// Whether the component of the catalog page at [path] animates without end

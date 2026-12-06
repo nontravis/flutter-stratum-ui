@@ -29,6 +29,13 @@ final _squarePagePaths = {
   '${CatalogSection.control.label}/Icon button',
 };
 
+/// The pages whose one `customSize` knob sets the side of an inner mark, so it
+/// reaches the component's height alone and the row keeps the parent's width.
+final _markSidePagePaths = {
+  '${CatalogFolder.file}/File',
+  '${CatalogSection.display.label}/Steps',
+};
+
 /// Whether [playground] is the Playground of a sized page: one with a `size`
 /// knob, or a large shortcut page.
 bool _isSized(Story playground) =>
@@ -49,7 +56,10 @@ class CustomSizeCase {
   final Story story;
 
   /// Whether the page is square or round, so one knob sizes both axes.
-  bool get isSquare => _squarePagePaths.contains(page.fullPath);
+  bool get isSquare => _squarePagePaths.contains(page.fullPath) || isMarkSide;
+
+  /// Whether the one `customSize` knob sets an inner mark's side only.
+  bool get isMarkSide => _markSidePagePaths.contains(page.fullPath);
 
   /// The custom size knobs of the page.
   List<String> get knobNames =>
@@ -127,7 +137,11 @@ void customSizeMatrix(List<Component> pages) {
           final reason = '${story.path}: $name = ${preset.name}';
           switch (name) {
             case 'customSize':
-              expect(component.customWidth, value, reason: reason);
+              expect(
+                component.customWidth,
+                sized.isMarkSide ? isNull : value,
+                reason: reason,
+              );
               expect(component.customHeight, value, reason: reason);
             case 'customWidth':
               expect(component.customWidth, value, reason: reason);

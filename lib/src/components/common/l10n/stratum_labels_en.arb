@@ -203,5 +203,192 @@
   "avatarLabel": "Avatar",
   "@avatarLabel": {
     "description": "Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own."
+  },
+  "fileKindImage": "image",
+  "@fileKindImage": {
+    "description": "File kind image: the word a screen reader reads for a raster image file."
+  },
+  "fileKindVectorImage": "vector image",
+  "@fileKindVectorImage": {
+    "description": "File kind vector image: the word a screen reader reads for a vector image file."
+  },
+  "fileKindVideo": "video",
+  "@fileKindVideo": {
+    "description": "File kind video: the word a screen reader reads for a video file."
+  },
+  "fileKindAudio": "audio",
+  "@fileKindAudio": {
+    "description": "File kind audio: the word a screen reader reads for an audio file."
+  },
+  "fileKindDocument": "document",
+  "@fileKindDocument": {
+    "description": "File kind document: the word a screen reader reads for a document file such as a PDF or a word-processor file."
+  },
+  "fileKindSpreadsheet": "spreadsheet",
+  "@fileKindSpreadsheet": {
+    "description": "File kind spreadsheet: the word a screen reader reads for a spreadsheet file."
+  },
+  "fileKindPresentation": "presentation",
+  "@fileKindPresentation": {
+    "description": "File kind presentation: the word a screen reader reads for a presentation file."
+  },
+  "fileKindText": "text",
+  "@fileKindText": {
+    "description": "File kind text: the word a screen reader reads for a plain text file."
+  },
+  "fileKindCode": "code",
+  "@fileKindCode": {
+    "description": "File kind code: the word a screen reader reads for a source code or markup file."
+  },
+  "fileKindArchive": "archive",
+  "@fileKindArchive": {
+    "description": "File kind archive: the word a screen reader reads for a compressed archive file."
+  },
+  "fileKindFile": "file",
+  "@fileKindFile": {
+    "description": "File kind file: the word a screen reader reads for a file of any other kind."
+  },
+  "stepStatusNotStarted": "not started",
+  "@stepStatusNotStarted": {
+    "description": "Step status not started: the word a screen reader reads for a step that has not begun."
+  },
+  "stepStatusCurrent": "current",
+  "@stepStatusCurrent": {
+    "description": "Step status current: the word a screen reader reads for the step the user is on."
+  },
+  "stepStatusCompleted": "completed",
+  "@stepStatusCompleted": {
+    "description": "Step status completed: the word a screen reader reads for a finished step."
+  },
+  "stepStatusUnavailable": "unavailable",
+  "@stepStatusUnavailable": {
+    "description": "Step status unavailable: the word a screen reader reads for a step the user cannot reach."
+  },
+  "stepStatusWarning": "warning",
+  "@stepStatusWarning": {
+    "description": "Step status warning: the word a screen reader reads for a step that carries a warning."
+  },
+  "stepStatusError": "error",
+  "@stepStatusError": {
+    "description": "Step status error: the word a screen reader reads for a step that failed."
+  },
+  "stepPosition": "Step {position} of {total}",
+  "@stepPosition": {
+    "description": "Step position: where a step sits in its list, counted from 1.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "chartUpPercent": "Up {percent} percent",
+  "@chartUpPercent": {
+    "description": "Chart up percent: what a screen reader reads for a chart change that rose, with the size of the rise.",
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "chartDownPercent": "Down {percent} percent",
+  "@chartDownPercent": {
+    "description": "Chart down percent: what a screen reader reads for a chart change that fell, with the size of the fall.",
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "chartNoChange": "No change",
+  "@chartNoChange": {
+    "description": "Chart no change: what a screen reader reads for a chart change of zero."
+  },
+  "chartToday": "Today",
+  "@chartToday": {
+    "description": "Chart today: the word on the chart marker that shows today's place in the period."
+  },
+  "chartNoData": "No data",
+  "@chartNoData": {
+    "description": "Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw."
+  },
+  "chartTypeLine": "Line chart",
+  "@chartTypeLine": {
+    "description": "Chart type line: the word a screen reader reads first for a line chart."
+  },
+  "chartTypeBar": "Bar chart",
+  "@chartTypeBar": {
+    "description": "Chart type bar: the word a screen reader reads first for a bar chart."
+  },
+  "chartTypePie": "Pie chart",
+  "@chartTypePie": {
+    "description": "Chart type pie: the word a screen reader reads first for a pie chart."
+  },
+  "chartSummaryPeriod": "{from} to {to}",
+  "@chartSummaryPeriod": {
+    "description": "Chart summary period: the span a line or bar chart covers, read from its first date to its last.",
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "chartLatest": "Latest {value}",
+  "@chartLatest": {
+    "description": "Chart latest: the last value of a line or bar chart, as the value text the chart shows.",
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "chartPoint": "{label}, {value}",
+  "@chartPoint": {
+    "description": "Chart point: what a screen reader reads for one point or bar of a chart that has one series, its name or date then its value.",
+    "placeholders": {
+      "label": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "chartSeriesPoint": "{series}, {label}, {value}",
+  "@chartSeriesPoint": {
+    "description": "Chart series point: what a screen reader reads for one point of a line chart with two or more series, the series name, the date, then the value.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "label": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "chartBucket": "{from} to {to}, low {low}, high {high}, last {last}",
+  "@chartBucket": {
+    "description": "Chart bucket: what a screen reader reads for a run of points or bars a chart with many of them groups into one stop, its first and last name or date and the values in it.",
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "last": {"type": "String"}
+    }
+  },
+  "chartSeriesBucket": "{series}, {from} to {to}, low {low}, high {high}, last {last}",
+  "@chartSeriesBucket": {
+    "description": "Chart series bucket: what a screen reader reads for a run of points of one series of a line chart with two or more series.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "from": {"type": "String"},
+      "to": {"type": "String"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "last": {"type": "String"}
+    }
+  },
+  "chartSeriesSummary": "{series}, points: {count}, low {low}, high {high}, latest {latest}",
+  "@chartSeriesSummary": {
+    "description": "Chart series summary: what a screen reader reads for one series of a line chart with two or more series, before its points.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "count": {"type": "int"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "latest": {"type": "String"}
+    }
+  },
+  "chartSeriesNumbered": "Series {index}",
+  "@chartSeriesNumbered": {
+    "description": "Chart series numbered: the name a screen reader reads for a line series that has no label, counted from 1.",
+    "placeholders": {
+      "index": {"type": "int"}
+    }
   }
 }

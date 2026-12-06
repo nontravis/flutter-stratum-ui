@@ -1,0 +1,310 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'bar_chart.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component = Component<StratumBarChart, StoryArgs<StratumBarChart>>;
+typedef _Scenario = StratumBarChartScenario;
+typedef _Defaults = StratumBarChartDefaults;
+typedef _Story = StratumBarChartStory;
+typedef _Args = BarChartKnobsArgs;
+final StratumBarChartComponent =
+    Component<StratumBarChart, StoryArgs<StratumBarChart>>(
+      name: componentMeta.name ?? 'StratumBarChart',
+      path: componentMeta.path ?? 'display',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Draws one bar per value, side by side from a shared baseline at zero, each
+in its own color and rounded at the free end.
+
+Also called: Column Chart, Vertical Bar Chart.
+
+A [StratumBar] draws in its own `color`, or in [color] when it has none.
+A positive bar grows up from the baseline and a negative one hangs down;
+bars share one scale that always includes zero, and a value that is not
+finite draws as zero. Bars sit in the order given, left to right, or right
+to left in right-to-left text. The period [from] to [to] names the span
+the bars cover; [showDates] labels its first and last date under the
+plot. While [loading] the plot is placeholder rods in the skeleton shimmer,
+held still while motion is reduced; with no bar the grid draws empty and
+reads the no-data word. Fills the parent's width at the default chart
+height, or at [customHeight]; the parent must give a bounded
+width. The bars move to new values over the theme's motion, at once while
+`context.reducesMotion` is true. It takes no touch, hover, or focus.
+
+## Use when
+
+- Comparing values side by side, such as a count per day or per category
+
+## Don't use when
+
+- The values split one whole into parts; use the pie chart instead
+- The reader follows change over time; use [StratumLineChart] instead
+- Each value stands alone as a share from 0 to 100; use
+  [StratumChartBarItem] instead
+
+## Accessibility
+
+- Reads as one image whose summary names the chart type, the period, and
+  the last bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
+  Latest 9"; reads the loading word while loading and the no-data word
+  with no bar
+- Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
+  bar under the finger; with more than 32 bars, neighboring bars share a
+  node read as first and last label, low, high, and last value
+- [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
+  whole summary; [formatValue] words the values it reads
+- Tells bars apart by more than color when the app pairs each with a
+  [StratumChartLegend] entry or a text label beside the chart
+- Holds the bars still while motion is reduced''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumBarChartScenario = Scenario<StratumBarChart, BarChartKnobsArgs>;
+typedef StratumBarChartDefaults = Defaults<StratumBarChart, BarChartKnobsArgs>;
+
+class StratumBarChartStory extends Story<StratumBarChart, BarChartKnobsArgs> {
+  StratumBarChartStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
+  BarChartKnobsArgs({
+    required Arg<RequiredPreset<List<StratumBar>>> bars,
+    required Arg<RequiredPreset<DateTime>> from,
+    required Arg<RequiredPreset<DateTime>> to,
+    Arg<bool>? loading,
+    required Arg<Preset<String>> loadingLabel,
+    required Arg<Preset<String>> noDataLabel,
+    Arg<ColorEnum>? color,
+    Arg<StratumChartLayout>? layout,
+    Arg<bool>? showNumbers,
+    Arg<bool>? showGridRows,
+    Arg<bool>? showBaseRow,
+    Arg<bool>? showDates,
+    required Arg<Preset<DateTime>> today,
+    required Arg<Preset<String>> todayLabel,
+    required Arg<Preset<String Function(num)>> formatValue,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<WidgetStyle>> customStyle,
+  }) : this.barsArg = $initArg('bars', bars, null)!,
+       this.fromArg = $initArg('from', from, null)!,
+       this.toArg = $initArg('to', to, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.noDataLabelArg = $initArg('noDataLabel', noDataLabel, null)!,
+       this.colorArg = $initArg(
+         'color',
+         color,
+         EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
+       )!,
+       this.layoutArg = $initArg(
+         'layout',
+         layout,
+         EnumArg<StratumChartLayout>(
+           StratumChartLayout.full,
+           values: StratumChartLayout.values,
+         ),
+       )!,
+       this.showNumbersArg = $initArg(
+         'showNumbers',
+         showNumbers,
+         BoolArg(true),
+       )!,
+       this.showGridRowsArg = $initArg(
+         'showGridRows',
+         showGridRows,
+         BoolArg(true),
+       )!,
+       this.showBaseRowArg = $initArg(
+         'showBaseRow',
+         showBaseRow,
+         BoolArg(true),
+       )!,
+       this.showDatesArg = $initArg('showDates', showDates, BoolArg(true))!,
+       this.todayArg = $initArg('today', today, null)!,
+       this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
+       this.formatValueArg = $initArg('formatValue', formatValue, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+
+  BarChartKnobsArgs.fixed({
+    required RequiredPreset<List<StratumBar>> bars,
+    required RequiredPreset<DateTime> from,
+    required RequiredPreset<DateTime> to,
+    bool loading = false,
+    required Preset<String> loadingLabel,
+    required Preset<String> noDataLabel,
+    ColorEnum color = ColorEnum.brand,
+    StratumChartLayout layout = StratumChartLayout.full,
+    bool showNumbers = true,
+    bool showGridRows = true,
+    bool showBaseRow = true,
+    bool showDates = true,
+    required Preset<DateTime> today,
+    required Preset<String> todayLabel,
+    required Preset<String Function(num)> formatValue,
+    required Preset<double> customHeight,
+    required Preset<WidgetStyle> customStyle,
+  }) : this.barsArg = $initArg('bars', Arg.fixed(bars), null)!,
+       this.fromArg = $initArg('from', Arg.fixed(from), null)!,
+       this.toArg = $initArg('to', Arg.fixed(to), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.noDataLabelArg = $initArg(
+         'noDataLabel',
+         Arg.fixed(noDataLabel),
+         null,
+       )!,
+       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
+       this.layoutArg = $initArg('layout', Arg.fixed(layout), null)!,
+       this.showNumbersArg = $initArg(
+         'showNumbers',
+         Arg.fixed(showNumbers),
+         null,
+       )!,
+       this.showGridRowsArg = $initArg(
+         'showGridRows',
+         Arg.fixed(showGridRows),
+         null,
+       )!,
+       this.showBaseRowArg = $initArg(
+         'showBaseRow',
+         Arg.fixed(showBaseRow),
+         null,
+       )!,
+       this.showDatesArg = $initArg('showDates', Arg.fixed(showDates), null)!,
+       this.todayArg = $initArg('today', Arg.fixed(today), null)!,
+       this.todayLabelArg = $initArg(
+         'todayLabel',
+         Arg.fixed(todayLabel),
+         null,
+       )!,
+       this.formatValueArg = $initArg(
+         'formatValue',
+         Arg.fixed(formatValue),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!;
+
+  final Arg<RequiredPreset<List<StratumBar>>> barsArg;
+
+  final Arg<RequiredPreset<DateTime>> fromArg;
+
+  final Arg<RequiredPreset<DateTime>> toArg;
+
+  final Arg<bool> loadingArg;
+
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<Preset<String>> noDataLabelArg;
+
+  final Arg<ColorEnum> colorArg;
+
+  final Arg<StratumChartLayout> layoutArg;
+
+  final Arg<bool> showNumbersArg;
+
+  final Arg<bool> showGridRowsArg;
+
+  final Arg<bool> showBaseRowArg;
+
+  final Arg<bool> showDatesArg;
+
+  final Arg<Preset<DateTime>> todayArg;
+
+  final Arg<Preset<String>> todayLabelArg;
+
+  final Arg<Preset<String Function(num)>> formatValueArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<WidgetStyle>> customStyleArg;
+
+  RequiredPreset<List<StratumBar>> get bars => barsArg.value;
+
+  RequiredPreset<DateTime> get from => fromArg.value;
+
+  RequiredPreset<DateTime> get to => toArg.value;
+
+  bool get loading => loadingArg.value;
+
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  Preset<String> get noDataLabel => noDataLabelArg.value;
+
+  ColorEnum get color => colorArg.value;
+
+  StratumChartLayout get layout => layoutArg.value;
+
+  bool get showNumbers => showNumbersArg.value;
+
+  bool get showGridRows => showGridRowsArg.value;
+
+  bool get showBaseRow => showBaseRowArg.value;
+
+  bool get showDates => showDatesArg.value;
+
+  Preset<DateTime> get today => todayArg.value;
+
+  Preset<String> get todayLabel => todayLabelArg.value;
+
+  Preset<String Function(num)> get formatValue => formatValueArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    barsArg,
+    fromArg,
+    toArg,
+    loadingArg,
+    loadingLabelArg,
+    noDataLabelArg,
+    colorArg,
+    layoutArg,
+    showNumbersArg,
+    showGridRowsArg,
+    showBaseRowArg,
+    showDatesArg,
+    todayArg,
+    todayLabelArg,
+    formatValueArg,
+    customHeightArg,
+    customStyleArg,
+  ];
+}

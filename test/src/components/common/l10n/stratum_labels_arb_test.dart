@@ -17,6 +17,16 @@ const _placeholders = <String, Object>{
   'completed': 3,
   'total': 7,
   'label': 'Design',
+  'percent': '1.54',
+  'from': '1 Mar',
+  'to': '31 Mar',
+  'value': '5',
+  'series': 'Orders',
+  'low': '1',
+  'high': '9',
+  'last': '5',
+  'latest': '5',
+  'index': 2,
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -77,6 +87,76 @@ final _getters = <String, String Function(StratumLabels)>{
   'avatarNewCountLabel': (labels) =>
       labels.avatarNewCountLabel(_placeholders['count']! as int),
   'avatarLabel': (labels) => labels.avatarLabel,
+  'fileKindImage': (labels) => labels.fileKindImage,
+  'fileKindVectorImage': (labels) => labels.fileKindVectorImage,
+  'fileKindVideo': (labels) => labels.fileKindVideo,
+  'fileKindAudio': (labels) => labels.fileKindAudio,
+  'fileKindDocument': (labels) => labels.fileKindDocument,
+  'fileKindSpreadsheet': (labels) => labels.fileKindSpreadsheet,
+  'fileKindPresentation': (labels) => labels.fileKindPresentation,
+  'fileKindText': (labels) => labels.fileKindText,
+  'fileKindCode': (labels) => labels.fileKindCode,
+  'fileKindArchive': (labels) => labels.fileKindArchive,
+  'fileKindFile': (labels) => labels.fileKindFile,
+  'stepStatusNotStarted': (labels) => labels.stepStatusNotStarted,
+  'stepStatusCurrent': (labels) => labels.stepStatusCurrent,
+  'stepStatusCompleted': (labels) => labels.stepStatusCompleted,
+  'stepStatusUnavailable': (labels) => labels.stepStatusUnavailable,
+  'stepStatusWarning': (labels) => labels.stepStatusWarning,
+  'stepStatusError': (labels) => labels.stepStatusError,
+  'stepPosition': (labels) => labels.stepPosition(
+    _placeholders['position']! as int,
+    _placeholders['total']! as int,
+  ),
+  'chartUpPercent': (labels) =>
+      labels.chartUpPercent(_placeholders['percent']! as String),
+  'chartDownPercent': (labels) =>
+      labels.chartDownPercent(_placeholders['percent']! as String),
+  'chartNoChange': (labels) => labels.chartNoChange,
+  'chartToday': (labels) => labels.chartToday,
+  'chartNoData': (labels) => labels.chartNoData,
+  'chartTypeLine': (labels) => labels.chartTypeLine,
+  'chartTypeBar': (labels) => labels.chartTypeBar,
+  'chartTypePie': (labels) => labels.chartTypePie,
+  'chartSummaryPeriod': (labels) => labels.chartSummaryPeriod(
+    _placeholders['from']! as String,
+    _placeholders['to']! as String,
+  ),
+  'chartLatest': (labels) =>
+      labels.chartLatest(_placeholders['value']! as String),
+  'chartPoint': (labels) => labels.chartPoint(
+    _placeholders['label']! as String,
+    _placeholders['value']! as String,
+  ),
+  'chartSeriesPoint': (labels) => labels.chartSeriesPoint(
+    _placeholders['series']! as String,
+    _placeholders['label']! as String,
+    _placeholders['value']! as String,
+  ),
+  'chartBucket': (labels) => labels.chartBucket(
+    _placeholders['from']! as String,
+    _placeholders['to']! as String,
+    _placeholders['low']! as String,
+    _placeholders['high']! as String,
+    _placeholders['last']! as String,
+  ),
+  'chartSeriesBucket': (labels) => labels.chartSeriesBucket(
+    _placeholders['series']! as String,
+    _placeholders['from']! as String,
+    _placeholders['to']! as String,
+    _placeholders['low']! as String,
+    _placeholders['high']! as String,
+    _placeholders['last']! as String,
+  ),
+  'chartSeriesSummary': (labels) => labels.chartSeriesSummary(
+    _placeholders['series']! as String,
+    _placeholders['count']! as int,
+    _placeholders['low']! as String,
+    _placeholders['high']! as String,
+    _placeholders['latest']! as String,
+  ),
+  'chartSeriesNumbered': (labels) =>
+      labels.chartSeriesNumbered(_placeholders['index']! as int),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -105,9 +185,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 46 built-in string kinds', () {
+  test('the table holds exactly the 80 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(46));
+    expect(_getters, hasLength(80));
   });
 
   test('the retry label stays in both tables', () {

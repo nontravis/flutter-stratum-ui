@@ -1,0 +1,492 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ticks.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The decimals a chart change shows and reads.
+const int _percentDecimals = 2;
+
+/// The text a reader hears between the parts of a summary.
+const String _partSeparator = ', ';
+
+/// Returns [rounded], a percent already run through [roundedChartPercent], as
+/// the digits a chart shows and reads, in [locale]'s numerals and decimal
+/// mark.
+///
+/// Internal: no barrel exports this file.
+String chartPercentDigits(double rounded, Locale locale) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale.toLanguageTag(),
+      decimalDigits: _percentDecimals,
+    ).format(rounded);
+
+/// Returns what a screen reader reads for a change of [percent]: the up
+/// phrase for a rise, the down phrase for a fall, the no-change phrase for a
+/// change that rounds to zero or is not finite.
+///
+/// Each of [up], [down], and [noChange] replaces its whole built-in phrase.
+///
+/// Internal: no barrel exports this file.
+String chartChangeReading(
+  BuildContext context,
+  double percent, {
+  String? up,
+  String? down,
+  String? noChange,
+}) {
+  final labels = builtInLabelsOf(context);
+  final rounded = roundedChartPercent(percent);
+  if (rounded == 0) return noChange ?? labels.chartNoChange;
+  final digits = chartPercentDigits(rounded, builtInLocaleOf(context));
+  return percent > 0
+      ? up ?? labels.chartUpPercent(digits)
+      : down ?? labels.chartDownPercent(digits);
+}
+
+/// The most point, bar, or slice nodes a chart reads after its summary.
+///
+/// A chart whose points fit reads one node each; a chart with more groups
+/// them into runs, so a reader never swipes through hundreds of stops.
+const int chartNodeBudget = 32;
+
+/// The built-in words, date format, and number format a chart reads with,
+/// built once for a build and shared by every reading.
+///
+/// Internal: no barrel exports this file.
+class ChartReadFormat {
+  const new({
+    required this.labels,
+    required this.date,
+    required this.dateTime,
+    required this.value,
+  });
+
+  /// The formats for [context]'s locale; [formatValue] words the values.
+  factory of(BuildContext context, {String Function(num value)? formatValue}) {
+    final locale = builtInLocaleOf(context);
+    return ChartReadFormat(
+      labels: builtInLabelsOf(context),
+      date: chartDateFormatter(locale),
+      dateTime: chartDateTimeFormatter(locale),
+      value: chartValueFormatter(locale, formatValue),
+    );
+  }
+
+  final StratumLabels labels;
+  final String Function(DateTime date) date;
+
+  /// Words a date with its time of day, for points that share a day.
+  final String Function(DateTime date) dateTime;
+  final String Function(num value) value;
+
+  /// The wording of the dates of [points]: with the time of day when two of
+  /// them fall on one calendar day, else the date alone.
+  String Function(DateTime date) dateWordingOf(List<StratumLinePoint> points) {
+    final days = <(int, int, int)>{};
+    for (final point in points) {
+      final d = point.date;
+      if (!days.add((d.year, d.month, d.day))) return dateTime;
+    }
+    return date;
+  }
+}
+
+/// Returns the one-line summary of a chart: the [type] word, then the
+/// [period] it covers, its [latest] value, and its [change], each only when
+/// given.
+///
+/// Internal: no barrel exports this file.
+String chartSummary(
+  ChartReadFormat format, {
+  required String type,
+  ChartDates? period,
+  num? latest,
+  String? change,
+}) {
+  return [
+    type,
+    if (period != null)
+      format.labels.chartSummaryPeriod(
+        format.date(period.from),
+        format.date(period.to),
+      ),
+    if (latest != null) format.labels.chartLatest(format.value(latest)),
+    ?change,
+  ].join(_partSeparator);
+}
+
+/// One stop a screen reader reaches inside a chart: its [label] over [rect],
+/// whose sides are fractions of the plot from 0 to 1, left to right in
+/// left-to-right text and top to bottom.
+///
+/// Internal: no barrel exports this file.
+class ChartReadingNode {
+  const new({required this.label, required this.rect});
+
+  final String label;
+  final Rect rect;
+}
+
+/// The lowest and highest of a list of values, which must not be empty.
+class _Extent {
+  const new(this.low, this.high);
+
+  factory of(Iterable<num> values) {
+    var low = values.first;
+    var high = values.first;
+    for (final value in values) {
+      if (value < low) low = value;
+      if (value > high) high = value;
+    }
+    return _Extent(low, high);
+  }
+
+  final num low;
+  final num high;
+}
+
+/// Returns the nodes of a line chart: one for each series when there are two
+/// or more, then the points.
+///
+/// Each series shares the plot's height with its fellows, a band each, so two
+/// series never stack full height. When all the points fit the budget each
+/// reads on its own, over the stretch of the period nearest it; otherwise
+/// each series splits the period into equal runs, each read as one phrase of
+/// its first and last date and its low, high, and last value. With two or
+/// more series each reading names its series, by its label or "Series 1",
+/// "Series 2" by place.
+///
+/// Internal: no barrel exports this file.
+List<ChartReadingNode> chartLineNodes(
+  ChartReadFormat format, {
+  required List<String?> seriesLabels,
+  required List<List<StratumLinePoint>> dated,
+  required DateTime from,
+  required DateTime to,
+}) {
+  final count = dated.length;
+  final named = count >= 2;
+  final names = [
+    for (var i = 0; i < count; i++)
+      seriesLabels[i] ?? format.labels.chartSeriesNumbered(i + 1),
+  ];
+  final total = dated.fold(0, (sum, points) => sum + points.length);
+  final fits = total <= chartNodeBudget;
+  final runs = math.max(1, chartNodeBudget ~/ count);
+  Rect band(int index) =>
+      Rect.fromLTWH(0, named ? index / count : 0, 1, named ? 1 / count : 1);
+  return [
+    if (named)
+      for (var i = 0; i < count; i++)
+        if (dated[i].isNotEmpty)
+          _seriesSummary(format, names[i], dated[i], band(i)),
+    for (var i = 0; i < count; i++)
+      if (dated[i].isNotEmpty)
+        ...(fits
+            ? _pointNodes(
+                format,
+                dated[i],
+                from,
+                to,
+                named ? names[i] : null,
+                band(i),
+              )
+            : _runNodes(
+                format,
+                dated[i],
+                from,
+                to,
+                runs,
+                named ? names[i] : null,
+                band(i),
+              )),
+  ];
+}
+
+ChartReadingNode _seriesSummary(
+  ChartReadFormat format,
+  String name,
+  List<StratumLinePoint> points,
+  Rect band,
+) {
+  final extent = _Extent.of([for (final point in points) point.value]);
+  return ChartReadingNode(
+    label: format.labels.chartSeriesSummary(
+      name,
+      points.length,
+      format.value(extent.low),
+      format.value(extent.high),
+      format.value(points.last.value),
+    ),
+    rect: band,
+  );
+}
+
+List<ChartReadingNode> _pointNodes(
+  ChartReadFormat format,
+  List<StratumLinePoint> points,
+  DateTime from,
+  DateTime to,
+  String? name,
+  Rect band,
+) {
+  final xs = [for (final point in points) xOf(point.date, from, to)];
+  final word = format.dateWordingOf(points);
+  return [
+    for (var i = 0; i < points.length; i++)
+      ChartReadingNode(
+        label: name == null
+            ? format.labels.chartPoint(
+                word(points[i].date),
+                format.value(points[i].value),
+              )
+            : format.labels.chartSeriesPoint(
+                name,
+                word(points[i].date),
+                format.value(points[i].value),
+              ),
+        rect: _stretch(
+          i == 0 ? 0 : (xs[i - 1] + xs[i]) / 2,
+          i == points.length - 1 ? 1 : (xs[i] + xs[i + 1]) / 2,
+          band,
+        ),
+      ),
+  ];
+}
+
+List<ChartReadingNode> _runNodes(
+  ChartReadFormat format,
+  List<StratumLinePoint> points,
+  DateTime from,
+  DateTime to,
+  int runs,
+  String? name,
+  Rect band,
+) {
+  final groups = List.generate(runs, (_) => <StratumLinePoint>[]);
+  final word = format.dateWordingOf(points);
+  for (final point in points) {
+    final slot = (xOf(point.date, from, to) * runs).floor();
+    groups[slot.clamp(0, runs - 1)].add(point);
+  }
+  return [
+    for (var i = 0; i < runs; i++)
+      if (groups[i].isNotEmpty)
+        ChartReadingNode(
+          label: _runLabel(
+            format,
+            name,
+            word(groups[i].first.date),
+            word(groups[i].last.date),
+            [for (final point in groups[i]) point.value],
+          ),
+          rect: _stretch(i / runs, (i + 1) / runs, band),
+        ),
+  ];
+}
+
+/// The phrase of a run of [values] from [first] to [last], naming [name] when
+/// it is not null.
+String _runLabel(
+  ChartReadFormat format,
+  String? name,
+  String first,
+  String last,
+  List<num> values,
+) {
+  final extent = _Extent.of(values);
+  final low = format.value(extent.low);
+  final high = format.value(extent.high);
+  final end = format.value(values.last);
+  return name == null
+      ? format.labels.chartBucket(first, last, low, high, end)
+      : format.labels.chartSeriesBucket(name, first, last, low, high, end);
+}
+
+/// The part of [band] from [left] to [right] of the plot's width.
+Rect _stretch(double left, double right, Rect band) =>
+    Rect.fromLTRB(left, band.top, right, band.bottom);
+
+/// Returns the nodes of a bar chart: one for each bar over its slot, or,
+/// with more bars than the budget, one for each run of neighboring bars
+/// read as its first and last label and its low, high, and last value.
+///
+/// Internal: no barrel exports this file.
+List<ChartReadingNode> chartBarNodes(
+  ChartReadFormat format, {
+  required List<String> labels,
+  required List<double> values,
+}) {
+  final count = labels.length;
+  if (count <= chartNodeBudget) {
+    return [
+      for (var i = 0; i < count; i++)
+        ChartReadingNode(
+          label: format.labels.chartPoint(labels[i], format.value(values[i])),
+          rect: Rect.fromLTRB(i / count, 0, (i + 1) / count, 1),
+        ),
+    ];
+  }
+  return [
+    for (var run = 0; run < chartNodeBudget; run++)
+      ..._barRun(
+        format,
+        labels,
+        values,
+        run * count ~/ chartNodeBudget,
+        (run + 1) * count ~/ chartNodeBudget,
+      ),
+  ];
+}
+
+/// The node of the bars from [start] up to [end], none when it holds none.
+List<ChartReadingNode> _barRun(
+  ChartReadFormat format,
+  List<String> labels,
+  List<double> values,
+  int start,
+  int end,
+) {
+  if (end <= start) return const [];
+  return [
+    ChartReadingNode(
+      label: _runLabel(
+        format,
+        null,
+        labels[start],
+        labels[end - 1],
+        values.sublist(start, end),
+      ),
+      rect: Rect.fromLTRB(start / labels.length, 0, end / labels.length, 1),
+    ),
+  ];
+}
+
+/// Returns one node for each slice over the box that holds its sector of a
+/// ring whose hole is [innerShare] of the outer radius.
+///
+/// [shares] are the slices' shares of the ring, in order, from 0 to 1; the
+/// first starts at the three o'clock mark and they run clockwise. [texts] are
+/// the shares as the text a reader hears.
+///
+/// Internal: no barrel exports this file.
+List<ChartReadingNode> chartPieNodes(
+  ChartReadFormat format, {
+  required List<String> labels,
+  required List<double> shares,
+  required List<String> texts,
+  required double innerShare,
+}) {
+  var start = 0.0;
+  final nodes = <ChartReadingNode>[];
+  for (var i = 0; i < labels.length; i++) {
+    final end = start + shares[i];
+    nodes.add(
+      ChartReadingNode(
+        label: format.labels.chartPoint(labels[i], texts[i]),
+        rect: _sectorBounds(start, end, innerShare),
+      ),
+    );
+    start = end;
+  }
+  return nodes;
+}
+
+/// The box, in a unit square, around the ring sector from [start] to [end]
+/// of a turn.
+Rect _sectorBounds(double start, double end, double innerShare) {
+  const center = 0.5;
+  const outer = 0.5;
+  const quarter = math.pi / 2;
+  final first = start * 2 * math.pi;
+  final last = end * 2 * math.pi;
+  Offset at(double angle, double radius) => Offset(
+    center + radius * math.cos(angle),
+    center + radius * math.sin(angle),
+  );
+  final inner = outer * innerShare;
+  final edges = [
+    at(first, outer),
+    at(last, outer),
+    at(first, inner),
+    at(last, inner),
+    for (var k = (first / quarter).ceil(); k * quarter < last; k++)
+      at(k * quarter, outer),
+  ];
+  return Rect.fromLTRB(
+    edges.map((edge) => edge.dx).reduce(math.min<double>),
+    edges.map((edge) => edge.dy).reduce(math.min<double>),
+    edges.map((edge) => edge.dx).reduce(math.max<double>),
+    edges.map((edge) => edge.dy).reduce(math.max<double>),
+  );
+}
+
+/// Reads [child] as one image node labeled [label].
+///
+/// The [child] adds no node of its own: it excludes every part that carries
+/// text, and holds a [ChartReadingOverlay] where it wants point nodes under
+/// this one.
+///
+/// Internal: no barrel exports this file.
+class ChartReading extends StatelessWidget {
+  const new({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, image: true, label: label, child: child);
+}
+
+/// Fills its parent with one semantics node for each of [nodes], each over
+/// its own part of the parent, in the order given.
+///
+/// The nodes draw nothing and take no touch. Right-to-left text mirrors them
+/// to follow the plot, which draws from the right.
+///
+/// Internal: no barrel exports this file.
+class ChartReadingOverlay extends StatelessWidget {
+  const new({super.key, required this.nodes});
+
+  final List<ChartReadingNode> nodes;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) => StackLayout(
+          fit: StackFit.expand,
+          children: [
+            for (var index = 0; index < nodes.length; index++)
+              Positioned.fromRect(
+                rect: _placed(nodes[index].rect, constraints.biggest, isRtl),
+                child: Semantics(
+                  container: true,
+                  label: nodes[index].label,
+                  sortKey: OrdinalSortKey(index.toDouble()),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Rect _placed(Rect fraction, Size size, bool isRtl) {
+    final left = isRtl ? 1 - fraction.right : fraction.left;
+    return Rect.fromLTWH(
+      left * size.width,
+      fraction.top * size.height,
+      fraction.width * size.width,
+      fraction.height * size.height,
+    );
+  }
+}

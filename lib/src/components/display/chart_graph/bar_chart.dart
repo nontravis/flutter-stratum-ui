@@ -1,0 +1,302 @@
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Draws one bar per value, side by side from a shared baseline at zero, each
+/// in its own color and rounded at the free end.
+///
+/// Also called: Column Chart, Vertical Bar Chart.
+///
+/// A [StratumBar] draws in its own `color`, or in [color] when it has none.
+/// A positive bar grows up from the baseline and a negative one hangs down;
+/// bars share one scale that always includes zero, and a value that is not
+/// finite draws as zero. Bars sit in the order given, left to right, or right
+/// to left in right-to-left text. The period [from] to [to] names the span
+/// the bars cover; [showDates] labels its first and last date under the
+/// plot. While [loading] the plot is placeholder rods in the skeleton shimmer,
+/// held still while motion is reduced; with no bar the grid draws empty and
+/// reads the no-data word. Fills the parent's width at the default chart
+/// height, or at [customHeight]; the parent must give a bounded
+/// width. The bars move to new values over the theme's motion, at once while
+/// `context.reducesMotion` is true. It takes no touch, hover, or focus.
+///
+/// ## Use when
+///
+/// - Comparing values side by side, such as a count per day or per category
+///
+/// ## Don't use when
+///
+/// - The values split one whole into parts; use the pie chart instead
+/// - The reader follows change over time; use [StratumLineChart] instead
+/// - Each value stands alone as a share from 0 to 100; use
+///   [StratumChartBarItem] instead
+///
+/// ## Accessibility
+///
+/// - Reads as one image whose summary names the chart type, the period, and
+///   the last bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
+///   Latest 9"; reads the loading word while loading and the no-data word
+///   with no bar
+/// - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
+///   bar under the finger; with more than 32 bars, neighboring bars share a
+///   node read as first and last label, low, high, and last value
+/// - [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
+///   whole summary; [formatValue] words the values it reads
+/// - Tells bars apart by more than color when the app pairs each with a
+///   [StratumChartLegend] entry or a text label beside the chart
+/// - Holds the bars still while motion is reduced
+class StratumBarChart extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.bars,
+    required this.from,
+    required this.to,
+    super.color = ColorEnum.brand,
+    super.customHeight,
+    super.loading,
+    this.loadingLabel,
+    this.noDataLabel,
+    this.layout = StratumChartLayout.full,
+    this.showNumbers = true,
+    this.showGridRows = true,
+    this.showBaseRow = true,
+    this.showDates = true,
+    this.today,
+    this.todayLabel,
+    this.formatValue,
+    this.chartTypeLabel,
+    this.semanticsLabel,
+    this.customStyle,
+  }) : assert(
+         loadingLabel != '',
+         'StratumBarChart.loadingLabel must not be empty; pass null for the '
+         'built-in loading label.',
+       ),
+       assert(
+         noDataLabel != '',
+         'StratumBarChart.noDataLabel must not be empty; pass null for the '
+         'built-in no-data label.',
+       ),
+       assert(
+         chartTypeLabel != '',
+         'StratumBarChart.chartTypeLabel must not be empty; pass null for '
+         'the built-in type word.',
+       ),
+       assert(
+         semanticsLabel != '',
+         'StratumBarChart.semanticsLabel must not be empty; pass null for '
+         'the built-in summary.',
+       );
+
+  /// The bars to draw, first one first.
+  final List<StratumBar> bars;
+
+  /// The date at the start of the period the bars cover.
+  final DateTime from;
+
+  /// The date at the end of the period the bars cover.
+  final DateTime to;
+
+  /// The word read while [loading], instead of the built-in one.
+  final String? loadingLabel;
+
+  /// The word read when [bars] is empty, instead of the built-in one.
+  final String? noDataLabel;
+
+  /// How much of the grid the chart draws: a value row at every tick, or
+  /// fewer rows and no numbers.
+  final StratumChartLayout layout;
+
+  /// Whether each grid row shows its number; the compact layout shows none.
+  final bool showNumbers;
+
+  /// Whether the grid rows above and below zero draw their lines.
+  final bool showGridRows;
+
+  /// Whether the row at zero draws its line, darker than the others.
+  final bool showBaseRow;
+
+  /// Whether the first and last date of the period label the plot, formatted
+  /// from the locale, in the Buddhist era under Thai.
+  final bool showDates;
+
+  /// The day to mark inside the period, or null for no marker.
+  ///
+  /// A dashed line runs along the zero row from the start edge to a node
+  /// above it, reading the today word and the weekday and day; a day outside
+  /// [from] to [to] draws nothing, and the time of day counts for nothing.
+  /// Bars carry no dates: when there is one bar for each day of the period,
+  /// the node stands on today's bar; with any other count it stands at
+  /// today's date along the period.
+  final DateTime? today;
+
+  /// The word on the today node instead of the built-in one.
+  final String? todayLabel;
+
+  /// Returns the text of a value on the grid rows and in the label, such as
+  /// the value with a unit; null shows the value with the locale's thousands
+  /// separators.
+  final String Function(num value)? formatValue;
+
+  /// The word that opens the summary, instead of "Bar chart".
+  final String? chartTypeLabel;
+
+  /// The whole summary a screen reader reads, instead of the built-in one;
+  /// the bar nodes stay.
+  final String? semanticsLabel;
+
+  /// The chart's own style over the theme's, field by field.
+  final WidgetStyle? customStyle;
+
+  @override
+  State<StratumBarChart> createState() => _StratumBarChartState();
+}
+
+class _StratumBarChartState extends State<StratumBarChart> {
+  static const double _maxRodWidth = 12;
+
+  /// The share of a bar's slot its rod fills, so neighbors keep a gap.
+  static const double _rodShare = 0.6;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final motion = ChartMotion.of(context, theme.animation);
+    final values = [for (final bar in widget.bars) _finite(bar.value)];
+    // A loading chart draws placeholder rods that stand on the plot's bottom,
+    // so its rows come from no values and the base row sits there too.
+    final scaled = widget.loading ? const <double>[] : values;
+    final grid = ChartGrid(
+      low: _lowest(scaled),
+      high: _highest(scaled),
+      layout: widget.layout,
+      showNumbers: widget.showNumbers,
+      showGridRows: widget.showGridRows,
+      showBaseRow: widget.showBaseRow,
+      formatValue: widget.formatValue,
+      themeMode: widget.themeMode,
+    );
+    Widget plot(double rodWidth) => barPlot(
+      bars: [
+        for (var index = 0; index < values.length; index++)
+          BarPlotBar(
+            value: values[index],
+            color: chartColorOf(
+              context,
+              widget.bars[index].color ?? widget.color ?? ColorEnum.brand,
+            ),
+          ),
+      ],
+      rodWidth: rodWidth,
+      radius: theme.radius.xs,
+      track: theme.color.background.control.progress,
+      minY: grid.minY,
+      maxY: grid.maxY,
+      duration: motion.duration,
+      curve: motion.curve,
+    );
+    final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
+    return ChartReading(
+      label: _label(context, format, values),
+      child: ContainerLayout(
+        style: widget.resolveStyle(
+          context,
+          const WidgetStyle(),
+          widget.customStyle,
+        ),
+        child: ChartFrame(
+          customHeight: widget.customHeight,
+          loading: widget.loading,
+          motion: motion,
+          grid: grid,
+          overlay: _overlay(format, values),
+          dates: widget.showDates
+              ? ChartDates(from: widget.from, to: widget.to)
+              : null,
+          today: _today(),
+          plot: LayoutBuilder(
+            builder: (context, constraints) {
+              final drawn = widget.loading
+                  ? ChartLoadingBars(
+                      radius: theme.radius.xs,
+                      themeMode: widget.themeMode,
+                    )
+                  : plot(_rodWidthFor(constraints.maxWidth));
+              return Directionality.of(context) == TextDirection.rtl
+                  ? Transform.flip(flipX: true, child: drawn)
+                  : drawn;
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  ChartToday? _today() {
+    final today = widget.today;
+    if (today == null) return null;
+    return ChartToday(
+      date: today,
+      from: widget.from,
+      to: widget.to,
+      label: widget.todayLabel,
+      slots: widget.bars.length,
+      themeMode: widget.themeMode,
+    );
+  }
+
+  /// The rod width for a plot [width] wide: the cap, or the share of one
+  /// bar's slot when the bars are too many for the cap.
+  double _rodWidthFor(double width) {
+    final slot = width / (widget.bars.isEmpty ? 1 : widget.bars.length);
+    final fit = slot * _rodShare;
+    return fit < _maxRodWidth ? fit : _maxRodWidth;
+  }
+
+  double _finite(num value) => value.isFinite ? value.toDouble() : 0;
+
+  /// The lowest value, or zero when none hangs below it.
+  double _lowest(List<double> values) =>
+      values.fold(0.0, (low, value) => value < low ? value : low);
+
+  /// The highest value, or zero when none rises above it.
+  double _highest(List<double> values) =>
+      values.fold(0.0, (top, value) => value > top ? value : top);
+
+  /// The loading word while loading, the no-data word with no bar, else the
+  /// summary.
+  String _label(
+    BuildContext context,
+    ChartReadFormat format,
+    List<double> values,
+  ) {
+    final labels = format.labels;
+    if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
+    if (widget.bars.isEmpty) return widget.noDataLabel ?? labels.chartNoData;
+    return widget.semanticsLabel ??
+        chartSummary(
+          format,
+          type: widget.chartTypeLabel ?? labels.chartTypeBar,
+          period: ChartDates(from: widget.from, to: widget.to),
+          latest: values.last,
+        );
+  }
+
+  /// One node for each bar over its slot, none while loading or with no bar.
+  Widget? _overlay(ChartReadFormat format, List<double> values) {
+    if (widget.loading || widget.bars.isEmpty) return null;
+    return ChartReadingOverlay(
+      nodes: chartBarNodes(
+        format,
+        labels: [for (final bar in widget.bars) bar.label],
+        values: values,
+      ),
+    );
+  }
+}

@@ -86,6 +86,14 @@ const _valueModelFiles = [
   'lib/src/components/common/model/status_indicator/stratum_status_indicator_metrics.dart',
   'lib/src/components/common/model/tag/stratum_tag_metrics.dart',
   'lib/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart',
+  'lib/src/components/common/model/chart/stratum_bar.dart',
+  'lib/src/components/common/model/chart/stratum_chart_metrics.dart',
+  'lib/src/components/common/model/chart/stratum_line_point.dart',
+  'lib/src/components/common/model/chart/stratum_line_series.dart',
+  'lib/src/components/common/model/chart/stratum_pie_slice.dart',
+  'lib/src/components/common/model/divider/stratum_divider_addon.dart',
+  'lib/src/components/common/model/file/stratum_file_metrics.dart',
+  'lib/src/components/common/model/step/stratum_steps_metrics.dart',
 ];
 
 /// The generated file of [source]: `generated/<name>.freezed.dart` beside

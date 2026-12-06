@@ -10,6 +10,15 @@ abstract final class CatalogFolder {
   /// The Display folder holding the icon, country flag, and payment pages.
   static const iconsAndLogos = '$_displayLabel/Icons & Logos';
 
+  /// The Display folder holding the File and File Icon pages, as the Figma
+  /// file groups them on its File page.
+  static const file = '$_displayLabel/File';
+
+  /// The Display folder holding the line, bar, and pie chart pages and the
+  /// legend, arrow diff, and bar item pages, as the Figma file groups them on
+  /// its Chart & Graphs page.
+  static const chartAndGraphs = '$_displayLabel/Chart & Graphs';
+
   /// The Feedback folder holding the twelve Loading pages, as the Figma file
   /// groups them on its Loading page.
   static const loading = '$_feedbackLabel/Loading';

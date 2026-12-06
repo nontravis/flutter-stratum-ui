@@ -6,6 +6,15 @@ import 'catalog_section.dart';
 const _folderPageOrder = <String, List<String>>{
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
   CatalogFolder.iconsAndLogos: ['Icons', 'Country flags', 'Payment'],
+  CatalogFolder.file: ['File', 'File Icon'],
+  CatalogFolder.chartAndGraphs: [
+    'Line chart',
+    'Bar chart',
+    'Pie chart',
+    'Chart legend',
+    'Chart arrow diff',
+    'Chart bar item',
+  ],
 };
 
 /// Sorts [components] into the fixed section order, then by path, then by the

@@ -373,6 +373,229 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Avatar'**
   String get avatarLabel;
+
+  /// File kind image: the word a screen reader reads for a raster image file.
+  ///
+  /// In en, this message translates to:
+  /// **'image'**
+  String get fileKindImage;
+
+  /// File kind vector image: the word a screen reader reads for a vector image file.
+  ///
+  /// In en, this message translates to:
+  /// **'vector image'**
+  String get fileKindVectorImage;
+
+  /// File kind video: the word a screen reader reads for a video file.
+  ///
+  /// In en, this message translates to:
+  /// **'video'**
+  String get fileKindVideo;
+
+  /// File kind audio: the word a screen reader reads for an audio file.
+  ///
+  /// In en, this message translates to:
+  /// **'audio'**
+  String get fileKindAudio;
+
+  /// File kind document: the word a screen reader reads for a document file such as a PDF or a word-processor file.
+  ///
+  /// In en, this message translates to:
+  /// **'document'**
+  String get fileKindDocument;
+
+  /// File kind spreadsheet: the word a screen reader reads for a spreadsheet file.
+  ///
+  /// In en, this message translates to:
+  /// **'spreadsheet'**
+  String get fileKindSpreadsheet;
+
+  /// File kind presentation: the word a screen reader reads for a presentation file.
+  ///
+  /// In en, this message translates to:
+  /// **'presentation'**
+  String get fileKindPresentation;
+
+  /// File kind text: the word a screen reader reads for a plain text file.
+  ///
+  /// In en, this message translates to:
+  /// **'text'**
+  String get fileKindText;
+
+  /// File kind code: the word a screen reader reads for a source code or markup file.
+  ///
+  /// In en, this message translates to:
+  /// **'code'**
+  String get fileKindCode;
+
+  /// File kind archive: the word a screen reader reads for a compressed archive file.
+  ///
+  /// In en, this message translates to:
+  /// **'archive'**
+  String get fileKindArchive;
+
+  /// File kind file: the word a screen reader reads for a file of any other kind.
+  ///
+  /// In en, this message translates to:
+  /// **'file'**
+  String get fileKindFile;
+
+  /// Step status not started: the word a screen reader reads for a step that has not begun.
+  ///
+  /// In en, this message translates to:
+  /// **'not started'**
+  String get stepStatusNotStarted;
+
+  /// Step status current: the word a screen reader reads for the step the user is on.
+  ///
+  /// In en, this message translates to:
+  /// **'current'**
+  String get stepStatusCurrent;
+
+  /// Step status completed: the word a screen reader reads for a finished step.
+  ///
+  /// In en, this message translates to:
+  /// **'completed'**
+  String get stepStatusCompleted;
+
+  /// Step status unavailable: the word a screen reader reads for a step the user cannot reach.
+  ///
+  /// In en, this message translates to:
+  /// **'unavailable'**
+  String get stepStatusUnavailable;
+
+  /// Step status warning: the word a screen reader reads for a step that carries a warning.
+  ///
+  /// In en, this message translates to:
+  /// **'warning'**
+  String get stepStatusWarning;
+
+  /// Step status error: the word a screen reader reads for a step that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'error'**
+  String get stepStatusError;
+
+  /// Step position: where a step sits in its list, counted from 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {position} of {total}'**
+  String stepPosition(int position, int total);
+
+  /// Chart up percent: what a screen reader reads for a chart change that rose, with the size of the rise.
+  ///
+  /// In en, this message translates to:
+  /// **'Up {percent} percent'**
+  String chartUpPercent(String percent);
+
+  /// Chart down percent: what a screen reader reads for a chart change that fell, with the size of the fall.
+  ///
+  /// In en, this message translates to:
+  /// **'Down {percent} percent'**
+  String chartDownPercent(String percent);
+
+  /// Chart no change: what a screen reader reads for a chart change of zero.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get chartNoChange;
+
+  /// Chart today: the word on the chart marker that shows today's place in the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chartToday;
+
+  /// Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get chartNoData;
+
+  /// Chart type line: the word a screen reader reads first for a line chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Line chart'**
+  String get chartTypeLine;
+
+  /// Chart type bar: the word a screen reader reads first for a bar chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar chart'**
+  String get chartTypeBar;
+
+  /// Chart type pie: the word a screen reader reads first for a pie chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie chart'**
+  String get chartTypePie;
+
+  /// Chart summary period: the span a line or bar chart covers, read from its first date to its last.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String chartSummaryPeriod(String from, String to);
+
+  /// Chart latest: the last value of a line or bar chart, as the value text the chart shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest {value}'**
+  String chartLatest(String value);
+
+  /// Chart point: what a screen reader reads for one point or bar of a chart that has one series, its name or date then its value.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {value}'**
+  String chartPoint(String label, String value);
+
+  /// Chart series point: what a screen reader reads for one point of a line chart with two or more series, the series name, the date, then the value.
+  ///
+  /// In en, this message translates to:
+  /// **'{series}, {label}, {value}'**
+  String chartSeriesPoint(String series, String label, String value);
+
+  /// Chart bucket: what a screen reader reads for a run of points or bars a chart with many of them groups into one stop, its first and last name or date and the values in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}, low {low}, high {high}, last {last}'**
+  String chartBucket(
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  );
+
+  /// Chart series bucket: what a screen reader reads for a run of points of one series of a line chart with two or more series.
+  ///
+  /// In en, this message translates to:
+  /// **'{series}, {from} to {to}, low {low}, high {high}, last {last}'**
+  String chartSeriesBucket(
+    String series,
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  );
+
+  /// Chart series summary: what a screen reader reads for one series of a line chart with two or more series, before its points.
+  ///
+  /// In en, this message translates to:
+  /// **'{series}, points: {count}, low {low}, high {high}, latest {latest}'**
+  String chartSeriesSummary(
+    String series,
+    int count,
+    String low,
+    String high,
+    String latest,
+  );
+
+  /// Chart series numbered: the name a screen reader reads for a line series that has no label, counted from 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Series {index}'**
+  String chartSeriesNumbered(int index);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

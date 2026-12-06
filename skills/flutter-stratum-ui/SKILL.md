@@ -94,10 +94,15 @@ Open only the reference your task needs.
 | `StratumTag`                          | Tag                         | built                                     |
 | `StratumStatusDot`                    | Status dot                  | built                                     |
 | `StratumStatusIndicator`              | Status indicator            | built                                     |
-| `StratumChartAndGraph`                | Chart and graph             | planned                                   |
+| `StratumLineChart`                    | Chart and graph             | built                                     |
+| `StratumBarChart`                     | Chart and graph             | built                                     |
+| `StratumPieChart`                     | Chart and graph             | built                                     |
+| `StratumChartLegend`                  | Chart and graph             | built                                     |
+| `StratumChartArrowDiff`               | Chart and graph             | built                                     |
+| `StratumChartBarItem`                 | Chart and graph             | built                                     |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
-| `StratumDivider`                      | Divider                     | planned                                   |
-| `StratumFile`                         | File                        | planned                                   |
+| `StratumDivider`                      | Divider                     | built                                     |
+| `StratumFile`, `StratumFileIcon`      | File                        | built                                     |
 | `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
@@ -105,7 +110,7 @@ Open only the reference your task needs.
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |
 | `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
-| `StratumStep`                         | Step                        | planned                                   |
+| `StratumSteps`, `StratumStep`         | Step                        | built                                     |
 | `StratumTable`                        | Table                       | planned                                   |
 | `StratumVideo`                        | Video                       | built                                     |
 
