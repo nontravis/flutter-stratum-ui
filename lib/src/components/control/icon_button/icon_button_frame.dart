@@ -1,0 +1,352 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The Figma icon-button body that [StratumIconButton] and the small buttons
+/// built on it share: the box, its look, hover and press tracking, forced
+/// states, busy mark, bevel, and motion, around a `content` the caller draws.
+/// A look with no fill and no border, the ghost one, draws its backdrop blur.
+///
+/// Package-internal: the host widget owns the disabled wrapper, so the frame
+/// reads `size`, `state`, `disabled`, `loading`, and `themeMode` from [host].
+/// A `customStyle.foreground` wins over both glyph colors.
+class IconButtonFrame extends StatefulWidget {
+  const new({
+    super.key,
+    required this.host,
+    required this.steps,
+    required this.metricsOf,
+    this.metrics,
+    required this.semanticLabel,
+    this.semanticValue,
+    required this.look,
+    this.activeLook,
+    this.restForeground,
+    this.activeForeground,
+    required this.content,
+    this.borderRadius,
+    this.tapTargetSize = TapTargetSize.platform,
+    this.disabledNode = false,
+    this.focusNode,
+    this.onPressed,
+    this.loadingLabel,
+    this.progress,
+    this.customStyle,
+    this.busyForeground,
+    this.spinnerMetrics,
+    this.progressBarMetrics,
+  });
+
+  /// The widget whose size, state, disabled, loading, and theme mode the
+  /// frame draws.
+  final StratumStatefulWidget host;
+
+  /// The steps [metricsOf] draws, ascending.
+  final List<WidgetSize> steps;
+
+  /// The metrics of a step.
+  final StratumIconButtonMetrics Function(WidgetSize step) metricsOf;
+
+  /// The host's own metrics, over the step's.
+  final StratumIconButtonMetrics? metrics;
+
+  /// The name a screen reader reads.
+  final String semanticLabel;
+
+  /// What a screen reader reads after the name.
+  final String? semanticValue;
+
+  /// The look drawn at rest.
+  final StratumButtonLook look;
+
+  /// The look drawn while hovered or pressed; null keeps [look].
+  final StratumButtonLook? activeLook;
+
+  /// The glyph color at rest; null takes [look]'s foreground.
+  final Color? restForeground;
+
+  /// The glyph color while hovered or pressed; null takes the active look's
+  /// foreground.
+  final Color? activeForeground;
+
+  /// Draws the glyph at `foreground`, `glyphSide` square.
+  final Widget Function(
+    BuildContext context,
+    Color foreground,
+    double glyphSide,
+  )
+  content;
+
+  /// The corner radius; null takes the step's.
+  final BorderRadiusGeometry? borderRadius;
+
+  /// How far the tap surface grows toward the platform minimum.
+  final TapTargetSize tapTargetSize;
+
+  /// Whether a null [onPressed] reads as a disabled button.
+  final bool disabledNode;
+
+  /// The focus node of the tap surface.
+  final FocusNode? focusNode;
+
+  /// Runs on a tap, Enter, or Space.
+  final VoidCallback? onPressed;
+
+  /// What a screen reader reads while busy with no progress.
+  final String? loadingLabel;
+
+  /// The fraction the busy bar fills; null keeps the spinner.
+  final double? progress;
+
+  /// The host's own size, radius, padding, and colors.
+  final StratumIconButtonCustomStyle? customStyle;
+
+  /// The color of the busy arc and bar fill; null keeps their defaults.
+  final Color? busyForeground;
+
+  /// The busy spinner's stroke and inset.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// The busy bar's thickness.
+  final StratumProgressBarMetrics? progressBarMetrics;
+
+  @override
+  State<IconButtonFrame> createState() => _IconButtonFrameState();
+}
+
+class _IconButtonFrameState extends State<IconButtonFrame> {
+  late final WidgetStatesController _states = WidgetStatesController(
+    _forcedStates,
+  );
+
+  bool _hovered = false;
+  bool _pressed = false;
+
+  /// The states the `state` prop forces: the tap surface shows them as its
+  /// overlay until the pointer's own value of one changes.
+  Set<WidgetState> get _forcedStates => {
+    if (widget.host.state == FullWidgetState.hovered) WidgetState.hovered,
+    if (widget.host.state == FullWidgetState.pressed) WidgetState.pressed,
+  };
+
+  @override
+  void didUpdateWidget(IconButtonFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final (forced, state) in [
+      (FullWidgetState.hovered, WidgetState.hovered),
+      (FullWidgetState.pressed, WidgetState.pressed),
+    ]) {
+      final was = oldWidget.host.state == forced;
+      final now = widget.host.state == forced;
+      if (was != now) _states.update(state, now);
+    }
+  }
+
+  /// Records the pointer's hover and press and rebuilds on a change, so the
+  /// hover fill and bevel follow the pointer.
+  void _track({bool? hovered, bool? pressed}) {
+    final nextHovered = hovered ?? _hovered;
+    final nextPressed = pressed ?? _pressed;
+    if (nextHovered == _hovered && nextPressed == _pressed) return;
+    setState(() {
+      _hovered = nextHovered;
+      _pressed = nextPressed;
+    });
+  }
+
+  /// The fraction the busy bar draws: [IconButtonFrame.progress] clamped to
+  /// 0 to 1, or null, the spinner, for none or a value that is not a number.
+  double? get _drawnProgress => loadingFraction(widget.progress);
+
+  /// The tap of a busy button: the tap surface keeps its focus, Tab stop, and
+  /// button role only while an activation callback is set, so this stays set
+  /// and runs nothing.
+  void _ignoreTap() {}
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final host = widget.host;
+    final theme = host.resolveTheme(context);
+    final fit = host.resolveBoxSize(
+      context,
+      boxOf: (step) => widget.metricsOf(step).side,
+      steps: widget.steps,
+    );
+    final step = fit.step;
+    final stepMetrics = widget.metricsOf(step);
+    final metrics = widget.metrics ?? stepMetrics;
+    final tokens = StratumTheme.of(context, themeMode: host.themeMode);
+    final custom = widget.customStyle;
+    final loading = host.loading;
+    final active = !host.disabled && !loading && widget.onPressed != null;
+    final pressed =
+        active && (_pressed || host.state == FullWidgetState.pressed);
+    final hovered =
+        active &&
+        !pressed &&
+        (_hovered || host.state == FullWidgetState.hovered);
+    final isActive = pressed || hovered;
+    final tiers = widget.activeLook ?? widget.look;
+    final shown = isActive ? tiers : widget.look;
+    final borderColor = custom?.borderColor ?? shown.border;
+    final glyphSide = custom?.glyphSide ?? metrics.glyphSide;
+    final box = fit.height;
+    final side =
+        custom?.side ?? (box == null ? metrics.side : math.max(box, glyphSide));
+    final stepPadding = (box ?? double.infinity) < stepMetrics.side
+        ? EdgeInsets.zero
+        : EdgeInsets.all(
+            metrics.padding ?? stepMetrics.padding ?? _spaceOf(tokens, step),
+          );
+    final ownFill = tiers.hoverFill != null && custom?.background == null;
+    final idleFill = loading ? shown.busyFill : shown.fill;
+    final tierFill = pressed
+        ? tiers.pressFill
+        : (hovered ? tiers.hoverFill : null);
+    final foreground =
+        custom?.foreground ??
+        (isActive
+            ? (widget.activeForeground ?? shown.foreground)
+            : (widget.restForeground ?? shown.foreground));
+    return ContainerLayout(
+      style: WidgetStyle(
+        width: side,
+        height: side,
+        padding: custom?.padding ?? stepPadding,
+        alignment: Alignment.center,
+        borderRadius:
+            custom?.borderRadius ??
+            widget.borderRadius ??
+            BorderRadius.circular(_radiusOf(tokens, step)),
+        backgroundColor:
+            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
+        backgroundBlur: widget.look.fill == null && widget.look.border == null
+            ? theme.blur.level3
+            : null,
+        dropShadow: hovered ? tiers.hoverBevel : const [],
+        border: borderColor == null
+            ? null
+            : Border.all(color: borderColor, width: theme.border.md),
+        animationStyle: context.reducesMotion
+            ? AnimationStyle.noAnimation
+            : tokens.animation.fast.copyWith(
+                curve: Curves.easeInOutSine,
+                reverseCurve: Curves.easeInOutSine,
+              ),
+      ),
+      interaction: Interaction(
+        onTap: loading && widget.onPressed != null
+            ? _ignoreTap
+            : widget.onPressed,
+        disabled:
+            host.disabled || (widget.disabledNode && widget.onPressed == null),
+        statesController: _states,
+        themeMode: host.themeMode,
+        tapTargetSize: widget.tapTargetSize,
+        focusNode: widget.focusNode,
+        // A style that paints its own hover and press fill needs no overlay,
+        // which would darken it twice, and a busy button shows neither.
+        disabledPressAnimation: ownFill || loading,
+        enableFeedback: !loading,
+        mouseCursor: loading ? SystemMouseCursors.basic : null,
+        onHover: (hovered) => _track(hovered: hovered),
+        onHighlightChanged: (pressed) => _track(pressed: pressed),
+      ),
+      semantics: SemanticsProperties(
+        label: widget.semanticLabel,
+        value: widget.semanticValue,
+      ),
+      child: loading
+          ? _busy(context, glyphSide)
+          : widget.content(context, foreground, glyphSide),
+    );
+  }
+
+  /// The padding of [step] when neither the metrics nor the step's own metrics
+  /// name one: the theme's `space` token the design binds. The huge arms only
+  /// complete the switch; the step's metrics hold its 14 px.
+  double _spaceOf(StratumTheme theme, WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny => theme.space.xs2,
+    WidgetSize.tiny => theme.space.xs2,
+    WidgetSize.small => theme.space.xs2,
+    WidgetSize.medium => theme.space.xs,
+    WidgetSize.large => theme.space.sm,
+    WidgetSize.huge => theme.space.sm,
+    WidgetSize.extraHuge => theme.space.sm,
+  };
+
+  /// The corner radius of [step]: the theme's `radius.sm` at the small step,
+  /// its `radius.md` at every larger one.
+  double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny => theme.radius.sm,
+    WidgetSize.tiny => theme.radius.sm,
+    WidgetSize.small => theme.radius.sm,
+    WidgetSize.medium => theme.radius.md,
+    WidgetSize.large => theme.radius.md,
+    WidgetSize.huge => theme.radius.md,
+    WidgetSize.extraHuge => theme.radius.md,
+  };
+
+  /// The busy mark, `glyphSide` square: the bar at [_drawnProgress], else
+  /// the spinner, under one busy node that reads the percent, or
+  /// [IconButtonFrame.loadingLabel] else the built-in loading label.
+  Widget _busy(BuildContext context, double glyphSide) {
+    final fraction = _drawnProgress;
+    return Semantics(
+      container: true,
+      role: SemanticsRole.loadingSpinner,
+      label: fraction == null
+          ? (widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel)
+          : null,
+      value: loadingPercent(fraction),
+      child: SizedBox.square(
+        dimension: glyphSide,
+        child: Center(
+          child: fraction == null
+              ? _spinner(glyphSide)
+              : _bar(context, fraction),
+        ),
+      ),
+    );
+  }
+
+  /// The arc at [glyphSide]; none while that side is not positive, since the
+  /// spinner takes only a positive side, in [IconButtonFrame.busyForeground]
+  /// when set.
+  Widget _spinner(double glyphSide) => glyphSide > 0
+      ? StratumSpinnerIndeterminate(
+          customSize: glyphSide,
+          metrics: widget.spinnerMetrics,
+          customStyle: widget.busyForeground == null
+              ? null
+              : WidgetStyle(foregroundColor: widget.busyForeground),
+          themeMode: widget.host.themeMode,
+        )
+      : const SizedBox.shrink();
+
+  /// The bar at [fraction], the small bar step high unless
+  /// [IconButtonFrame.progressBarMetrics] names another, on the default
+  /// border track, filled in [IconButtonFrame.busyForeground] when set.
+  Widget _bar(BuildContext context, double fraction) {
+    final theme = StratumTheme.of(context, themeMode: widget.host.themeMode);
+    return linearBarFill(
+      context: context,
+      theme: theme,
+      size: WidgetSize.small,
+      metrics: widget.progressBarMetrics,
+      color: widget.busyForeground ?? barFillColor(theme, null, colored: false),
+      trackColor: theme.color.border.defaults.normal,
+      value: fraction,
+    );
+  }
+}

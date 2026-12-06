@@ -82,6 +82,24 @@ StratumButtonLook buttonLookOf(StratumButtonStyle style, StratumTheme theme) {
   };
 }
 
+/// The glyph colors of a small button's own Figma frames in [theme]: the
+/// pale `rest` color, and the darker `active` one while hovered or pressed.
+///
+/// The destructive style keeps one negative color for both.
+({Color rest, Color active}) smallGlyphOf(
+  StratumButtonStyle style,
+  StratumTheme theme,
+) {
+  final icon = theme.color.icon;
+  if (style == StratumButtonStyle.destructive) {
+    return (rest: icon.color.negative, active: icon.color.negative);
+  }
+  return (
+    rest: icon.defaults.secondary.withValues(alpha: 0.5),
+    active: icon.defaults.primary.withValues(alpha: 0.8),
+  );
+}
+
 /// A look whose hover and press tiers lie over [fill], or alone over none.
 StratumButtonLook _tiered({
   required Color? fill,
