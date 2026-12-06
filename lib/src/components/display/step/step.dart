@@ -14,7 +14,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// The mark shows `loading` first, then a warning or negative `feedbackState`,
 /// then the [status]; the connector follows the [status] alone. A warning or
 /// negative step shows its own [icon] in the feedback color under the icon
-/// style and a `!` or `✗` glyph under the number and dot styles.
+/// style and a filled warning-circle or x-circle icon under the number and
+/// dot styles.
 /// `feedbackState` supports only warning and negative: a debug build asserts
 /// on info and positive.
 ///
