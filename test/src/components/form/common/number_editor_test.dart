@@ -79,6 +79,60 @@ const _cases = [
   _Case('a second minus sign drops', '-4-', '-4', negatives: true),
 ];
 
+/// A number field of one kind, holding the number it reports as a parent
+/// does, in a range of 0 to 10.
+class _Field {
+  const new(this.name, this.build);
+
+  final String name;
+  final Widget Function(num value, ValueChanged<num> onChanged) build;
+}
+
+final _fields = [
+  _Field(
+    'number input',
+    (value, onChanged) => StratumNumberInput(
+      value: value,
+      onChanged: onChanged,
+      min: 0,
+      max: 10,
+      step: 1,
+      label: 'Quantity',
+    ),
+  ),
+  _Field(
+    'stepper',
+    (value, onChanged) => StratumStepper(
+      value: value,
+      onChanged: onChanged,
+      min: 0,
+      max: 10,
+      step: 1,
+    ),
+  ),
+];
+
+/// [child] under the app's default keys, so Esc maps to its dismiss intent,
+/// which the surrounding route handles in an app.
+Widget _keyboardHost(Widget child) => themedHost(
+  Overlay.wrap(
+    child: Center(
+      child: Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: {
+            ...WidgetsApp.defaultActions,
+            DismissIntent: DoNothingAction(),
+          },
+          child: DefaultTextEditingShortcuts(
+            child: FocusScope(autofocus: true, child: child),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
   group('numberInputFormatters', () {
     for (final entry in _cases) {
@@ -168,6 +222,59 @@ void main() {
           isSemantics(value: '8$suffix', increasedValue: '4$suffix'),
         );
         handle.dispose();
+      });
+    }
+  });
+
+  group('number field keys', () {
+    for (final field in _fields) {
+      testWidgets('${field.name}: Esc keeps the focus and the typed text, and '
+          'while an input method composes, Enter and Esc leave the field '
+          'alone until composing ends and Enter commits', (tester) async {
+        final log = <num>[];
+        var value = 5;
+        await tester.pumpWidget(
+          _keyboardHost(
+            StatefulBuilder(
+              builder: (context, setState) => field.build(value, (next) {
+                log.add(next);
+                setState(() => value = next.toInt());
+              }),
+            ),
+          ),
+        );
+        final editable = find.byType(EditableText);
+        await tester.tap(editable);
+        await tester.pump();
+        await tester.enterText(editable, '25');
+        await tester.pump();
+        final state = tester.widget<EditableText>(editable);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(state.focusNode.hasFocus, isTrue);
+        expect(state.controller.text, '25');
+        expect(log, isEmpty);
+
+        state.controller.value = state.controller.value.copyWith(
+          composing: const TextRange(start: 0, end: 2),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(state.focusNode.hasFocus, isTrue);
+        expect(state.controller.text, '25');
+        expect(log, isEmpty);
+
+        state.controller.value = state.controller.value.copyWith(
+          composing: TextRange.empty,
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        expect(log, [10]);
+        expect(state.controller.text, '10');
+        expect(state.focusNode.hasFocus, isTrue);
       });
     }
   });
