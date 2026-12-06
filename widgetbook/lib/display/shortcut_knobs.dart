@@ -8,33 +8,34 @@ import '../kit/preset.dart';
 class ShortcutKnobs {
   const ShortcutKnobs({
     required this.keyboardKey,
+    this.pressesOnKey = false,
+    required this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     this.size,
-    required this.customHeight,
     required this.customWidth,
+    required this.customHeight,
     this.state = FullWidgetState.normal,
     this.disabled = false,
-    this.pressesOnKey = false,
-    this.onPressed = false,
-    required this.semanticLabel,
     required this.customStyle,
     required this.metrics,
+    this.pressable = false,
   });
 
   final RequiredPreset<StratumKey> keyboardKey;
+  final bool pressesOnKey;
+  final Preset<String> semanticLabel;
   final StratumShortcutStyle style;
   final WidgetSize? size;
-  final Preset<double> customHeight;
   final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final FullWidgetState state;
-  final bool disabled;
-  final bool pressesOnKey;
 
-  /// Whether the cap reports each press.
-  final bool onPressed;
-  final Preset<String> semanticLabel;
+  final bool disabled;
   final Preset<WidgetStyle> customStyle;
   final Preset<StratumShortcutMetrics> metrics;
+
+  /// Whether the cap reports each press.
+  final bool pressable;
 }
 
 /// The `customHeight` presets of the shortcut: `None`, then 14, 18, 22, 32 px.

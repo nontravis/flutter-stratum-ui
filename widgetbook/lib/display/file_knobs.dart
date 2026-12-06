@@ -11,7 +11,6 @@ import '../kit/preset.dart';
 class FileKnobs {
   const FileKnobs({
     required this.name,
-    this.loading = false,
     required this.loadingLabel,
     required this.details,
     this.kind,
@@ -20,12 +19,12 @@ class FileKnobs {
     this.style = StratumFileStyle.outline,
     this.size,
     required this.customSize,
-    required this.metrics,
+    this.loading = false,
     required this.customStyle,
+    required this.metrics,
   });
 
   final RequiredPreset<String> name;
-  final bool loading;
   final Preset<String> loadingLabel;
   final Preset<String> details;
   final StratumFileKind? kind;
@@ -34,8 +33,9 @@ class FileKnobs {
   final StratumFileStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;
-  final Preset<StratumFileMetrics> metrics;
+  final bool loading;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumFileMetrics> metrics;
 }
 
 /// `None`, which leaves a file on the Figma step of its size, then a wider

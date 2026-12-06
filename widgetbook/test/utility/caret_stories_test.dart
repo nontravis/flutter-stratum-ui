@@ -40,14 +40,14 @@ void main() {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
       [
-        'style',
         'direction',
+        'customColor',
+        'style',
+        'color',
         'size',
         'customSize',
-        'color',
-        'customColor',
-        'themeMode',
         'disabled',
+        'themeMode',
         'customStyle',
         'metrics',
       ],

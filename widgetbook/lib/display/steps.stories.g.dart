@@ -78,11 +78,11 @@ class StratumStepsStory extends Story<StratumSteps, StepsKnobsArgs> {
 class StepsKnobsArgs extends StoryArgs<StratumSteps> {
   StepsKnobsArgs({
     Arg<Axis>? axis,
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customSize,
-    Arg<StratumStepStyle?>? style,
     Arg<bool>? colored,
     Arg<int>? steps,
+    Arg<StratumStepStyle?>? style,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
     required Arg<Preset<WidgetStyle>> customStyle,
     Arg<int>? currentStep,
     Arg<bool>? disableAfterCurrent,
@@ -100,12 +100,8 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
          axis,
          EnumArg<Axis>(Axis.horizontal, values: Axis.values),
        )!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.coloredArg = $initArg('colored', colored, BoolArg(true))!,
+       this.stepsArg = $initArg('steps', steps, IntArg(3))!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -114,8 +110,12 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
            values: StratumStepStyle.values,
          ),
        )!,
-       this.coloredArg = $initArg('colored', colored, BoolArg(true))!,
-       this.stepsArg = $initArg('steps', steps, IntArg(3))!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.currentStepArg = $initArg('currentStep', currentStep, IntArg(2))!,
        this.disableAfterCurrentArg = $initArg(
@@ -159,11 +159,11 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
 
   StepsKnobsArgs.fixed({
     Axis axis = Axis.horizontal,
-    WidgetSize? size = null,
-    required Preset<double> customSize,
-    StratumStepStyle? style = null,
     bool colored = true,
     int steps = 3,
+    StratumStepStyle? style = null,
+    WidgetSize? size = null,
+    required Preset<double> customSize,
     required Preset<WidgetStyle> customStyle,
     int currentStep = 2,
     bool disableAfterCurrent = false,
@@ -177,6 +177,13 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
     FeedbackState? feedbackState = null,
     bool showContent = false,
   }) : this.axisArg = $initArg('axis', Arg.fixed(axis), null)!,
+       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.stepsArg = $initArg('steps', Arg.fixed(steps), null)!,
+       this.styleArg = $initArg(
+         'style',
+         style == null ? null : Arg.fixed(style),
+         null,
+       ),
        this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -187,13 +194,6 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
          Arg.fixed(customSize),
          null,
        )!,
-       this.styleArg = $initArg(
-         'style',
-         style == null ? null : Arg.fixed(style),
-         null,
-       ),
-       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
-       this.stepsArg = $initArg('steps', Arg.fixed(steps), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -241,15 +241,15 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
 
   final Arg<Axis> axisArg;
 
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customSizeArg;
-
-  final Arg<StratumStepStyle?>? styleArg;
-
   final Arg<bool> coloredArg;
 
   final Arg<int> stepsArg;
+
+  final Arg<StratumStepStyle?>? styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customSizeArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -277,15 +277,15 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
 
   Axis get axis => axisArg.value;
 
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customSize => customSizeArg.value;
-
-  StratumStepStyle? get style => styleArg?.value;
-
   bool get colored => coloredArg.value;
 
   int get steps => stepsArg.value;
+
+  StratumStepStyle? get style => styleArg?.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customSize => customSizeArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
@@ -314,11 +314,11 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
   @override
   List<Arg?> get list => [
     axisArg,
-    sizeArg,
-    customSizeArg,
-    styleArg,
     coloredArg,
     stepsArg,
+    styleArg,
+    sizeArg,
+    customSizeArg,
     customStyleArg,
     currentStepArg,
     disableAfterCurrentArg,

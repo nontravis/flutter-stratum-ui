@@ -33,18 +33,18 @@ class LinkSurface extends StatefulWidget {
   const new({
     super.key,
     required this.text,
-    required this.onPressed,
     required this.isExternal,
     this.externalLabel,
     this.underlined = true,
     this.inlineStyle,
     this.width,
-    this.size = WidgetSize.medium,
-    this.metrics,
-    this.style,
     this.forcedState = FullWidgetState.normal,
-    this.themeMode,
+    this.style,
+    this.size = WidgetSize.medium,
     this.disabled = false,
+    this.themeMode,
+    required this.onPressed,
+    this.metrics,
   });
 
   /// The words of the link.

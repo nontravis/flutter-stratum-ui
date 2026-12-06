@@ -160,13 +160,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Playground without removable draws no close button', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await openStory<StratumBadge>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+
+    expect(find.byType(StratumBadge), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Remove ')), findsNothing);
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground reports onRemove when its close button is '
       'pressed', (tester) async {
     final handle = tester.ensureSemantics();
     await openStory<StratumBadge>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'onRemove': 'Report'},
+      knobs: {'removable': 'true'},
       catalog: _catalog,
     );
 
@@ -186,7 +202,7 @@ void main() {
       knobs: {
         'metrics': 'Wide padding',
         'closeButtonMetrics': 'Large glyph',
-        'onRemove': 'Report',
+        'removable': 'true',
       },
       catalog: _catalog,
     );

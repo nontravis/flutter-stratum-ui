@@ -17,7 +17,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class FlexLayout extends BoxLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -25,7 +24,6 @@ class FlexLayout extends BoxLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     required this.direction,
@@ -39,6 +37,8 @@ class FlexLayout extends BoxLayout {
     this.gap,
     this.focusGroup,
     required this.children,
+    super.style,
+    super.onEndAnimate,
   });
 
   /// The main axis: [Axis.vertical] lays the children out as a column,

@@ -40,9 +40,9 @@ import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
 class StratumSkeleton extends StratumStatelessWidget {
   const new({
     super.key,
-    super.themeMode,
     this.enabled = true,
     required this.child,
+    super.themeMode,
   });
 
   /// True draws [child] as skeleton shapes; false shows it as normal.

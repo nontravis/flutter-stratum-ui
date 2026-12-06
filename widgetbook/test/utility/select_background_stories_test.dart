@@ -42,7 +42,7 @@ void main() {
   test('the Playground has one knob per constructor param, in order', () {
     expect(
       [for (final arg in $Playground.args.list) arg?.name],
-      ['isSelected', 'child', 'style', 'customStyle', 'color', 'themeMode'],
+      ['isSelected', 'child', 'style', 'color', 'themeMode', 'customStyle'],
     );
   });
 

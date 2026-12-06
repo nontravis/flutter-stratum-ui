@@ -83,10 +83,10 @@ PaintingEffect skeletonEffect(
 class SkeletonZone extends StatelessWidget {
   const new({
     super.key,
-    this.themeMode,
     this.shimmerDuration,
     this.shimmerBand,
     required this.child,
+    this.themeMode,
   });
 
   /// The theme mode the shimmer colors read, or null for the app's.
@@ -140,9 +140,9 @@ class SkeletonShape extends StatelessWidget {
     required this.radius,
     this.width,
     this.height,
-    this.themeMode,
     this.shimmerDuration,
     this.shimmerBand,
+    this.themeMode,
   });
 
   /// The corner radius in logical px.

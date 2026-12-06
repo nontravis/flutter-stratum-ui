@@ -73,11 +73,16 @@ class StratumFileIconStory extends Story<StratumFileIcon, FileIconKnobsArgs> {
 class FileIconKnobsArgs extends StoryArgs<StratumFileIcon> {
   FileIconKnobsArgs({
     required Arg<RequiredPreset<String>> file,
+    required Arg<Preset<String>> semanticsLabel,
     Arg<StratumFileStyle>? style,
     Arg<bool>? loading,
-    required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.fileArg = $initArg('file', file, null)!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -87,27 +92,22 @@ class FileIconKnobsArgs extends StoryArgs<StratumFileIcon> {
          ),
        )!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.semanticsLabelArg = $initArg(
-         'semanticsLabel',
-         semanticsLabel,
-         null,
-       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   FileIconKnobsArgs.fixed({
     required RequiredPreset<String> file,
+    required Preset<String> semanticsLabel,
     StratumFileStyle style = StratumFileStyle.outline,
     bool loading = false,
-    required Preset<String> semanticsLabel,
     required Preset<WidgetStyle> customStyle,
   }) : this.fileArg = $initArg('file', Arg.fixed(file), null)!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
          Arg.fixed(semanticsLabel),
          null,
        )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -116,30 +116,30 @@ class FileIconKnobsArgs extends StoryArgs<StratumFileIcon> {
 
   final Arg<RequiredPreset<String>> fileArg;
 
+  final Arg<Preset<String>> semanticsLabelArg;
+
   final Arg<StratumFileStyle> styleArg;
 
   final Arg<bool> loadingArg;
-
-  final Arg<Preset<String>> semanticsLabelArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   RequiredPreset<String> get file => fileArg.value;
 
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
   StratumFileStyle get style => styleArg.value;
 
   bool get loading => loadingArg.value;
-
-  Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
   List<Arg?> get list => [
     fileArg,
+    semanticsLabelArg,
     styleArg,
     loadingArg,
-    semanticsLabelArg,
     customStyleArg,
   ];
 }

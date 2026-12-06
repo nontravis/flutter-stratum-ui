@@ -7,17 +7,17 @@ import '../kit/preset.dart';
 class ChartBarItemKnobs {
   const ChartBarItemKnobs({
     this.percent = 40,
-    this.color = ColorEnum.brand,
     this.showBackground = true,
     this.selected = false,
+    this.color = ColorEnum.brand,
     this.loading = false,
     required this.customStyle,
   });
 
   final int percent;
-  final ColorEnum color;
   final bool showBackground;
   final bool selected;
+  final ColorEnum color;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
 }

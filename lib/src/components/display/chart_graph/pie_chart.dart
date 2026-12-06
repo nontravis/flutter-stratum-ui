@@ -49,12 +49,12 @@ class StratumPieChart extends StratumStatefulWidget {
   const new({
     super.key,
     required this.slices,
-    this.customSize,
-    super.loading,
     this.loadingLabel,
     this.noDataLabel,
     this.chartTypeLabel,
     this.semanticsLabel,
+    this.customSize,
+    super.loading,
     this.customStyle,
   }) : assert(
          loadingLabel != '',

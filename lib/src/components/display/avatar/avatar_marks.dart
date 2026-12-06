@@ -21,11 +21,11 @@ class AvatarMarks extends StatelessWidget {
     required this.isCircle,
     required this.step,
     required this.side,
-    required this.metrics,
     required this.child,
     this.statusRingColor,
     this.statusDotColor,
     this.badgeCount,
+    required this.metrics,
     this.counterMetrics,
   });
 

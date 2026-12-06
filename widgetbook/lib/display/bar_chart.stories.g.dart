@@ -92,10 +92,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Arg<RequiredPreset<List<StratumBar>>> bars,
     required Arg<RequiredPreset<DateTime>> from,
     required Arg<RequiredPreset<DateTime>> to,
-    Arg<bool>? loading,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> noDataLabel,
-    Arg<ColorEnum>? color,
     Arg<StratumChartLayout>? layout,
     Arg<bool>? showNumbers,
     Arg<bool>? showGridRows,
@@ -104,19 +102,17 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Arg<Preset<DateTime>> today,
     required Arg<Preset<String>> todayLabel,
     required Arg<Preset<String Function(num)>> formatValue,
+    required Arg<Preset<String>> chartTypeLabel,
+    required Arg<Preset<String>> semanticsLabel,
+    Arg<ColorEnum>? color,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.barsArg = $initArg('bars', bars, null)!,
        this.fromArg = $initArg('from', from, null)!,
        this.toArg = $initArg('to', to, null)!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.noDataLabelArg = $initArg('noDataLabel', noDataLabel, null)!,
-       this.colorArg = $initArg(
-         'color',
-         color,
-         EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
-       )!,
        this.layoutArg = $initArg(
          'layout',
          layout,
@@ -144,17 +140,31 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
        this.todayArg = $initArg('today', today, null)!,
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         chartTypeLabel,
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
+       this.colorArg = $initArg(
+         'color',
+         color,
+         EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
+       )!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   BarChartKnobsArgs.fixed({
     required RequiredPreset<List<StratumBar>> bars,
     required RequiredPreset<DateTime> from,
     required RequiredPreset<DateTime> to,
-    bool loading = false,
     required Preset<String> loadingLabel,
     required Preset<String> noDataLabel,
-    ColorEnum color = ColorEnum.brand,
     StratumChartLayout layout = StratumChartLayout.full,
     bool showNumbers = true,
     bool showGridRows = true,
@@ -163,12 +173,15 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Preset<DateTime> today,
     required Preset<String> todayLabel,
     required Preset<String Function(num)> formatValue,
+    required Preset<String> chartTypeLabel,
+    required Preset<String> semanticsLabel,
+    ColorEnum color = ColorEnum.brand,
     required Preset<double> customHeight,
+    bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.barsArg = $initArg('bars', Arg.fixed(bars), null)!,
        this.fromArg = $initArg('from', Arg.fixed(from), null)!,
        this.toArg = $initArg('to', Arg.fixed(to), null)!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -179,7 +192,6 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          Arg.fixed(noDataLabel),
          null,
        )!,
-       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.layoutArg = $initArg('layout', Arg.fixed(layout), null)!,
        this.showNumbersArg = $initArg(
          'showNumbers',
@@ -208,11 +220,23 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          Arg.fixed(formatValue),
          null,
        )!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         Arg.fixed(chartTypeLabel),
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
+       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.customHeightArg = $initArg(
          'customHeight',
          Arg.fixed(customHeight),
          null,
        )!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -225,13 +249,9 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<RequiredPreset<DateTime>> toArg;
 
-  final Arg<bool> loadingArg;
-
   final Arg<Preset<String>> loadingLabelArg;
 
   final Arg<Preset<String>> noDataLabelArg;
-
-  final Arg<ColorEnum> colorArg;
 
   final Arg<StratumChartLayout> layoutArg;
 
@@ -249,7 +269,15 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<Preset<String Function(num)>> formatValueArg;
 
+  final Arg<Preset<String>> chartTypeLabelArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
+
+  final Arg<ColorEnum> colorArg;
+
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -259,13 +287,9 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   RequiredPreset<DateTime> get to => toArg.value;
 
-  bool get loading => loadingArg.value;
-
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
   Preset<String> get noDataLabel => noDataLabelArg.value;
-
-  ColorEnum get color => colorArg.value;
 
   StratumChartLayout get layout => layoutArg.value;
 
@@ -283,7 +307,15 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   Preset<String Function(num)> get formatValue => formatValueArg.value;
 
+  Preset<String> get chartTypeLabel => chartTypeLabelArg.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  ColorEnum get color => colorArg.value;
+
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
@@ -292,10 +324,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     barsArg,
     fromArg,
     toArg,
-    loadingArg,
     loadingLabelArg,
     noDataLabelArg,
-    colorArg,
     layoutArg,
     showNumbersArg,
     showGridRowsArg,
@@ -304,7 +334,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     todayArg,
     todayLabelArg,
     formatValueArg,
+    chartTypeLabelArg,
+    semanticsLabelArg,
+    colorArg,
     customHeightArg,
+    loadingArg,
     customStyleArg,
   ];
 }

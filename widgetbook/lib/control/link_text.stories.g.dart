@@ -94,8 +94,8 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<ThemeMode?>? themeMode,
-    required Arg<Preset<StratumLinkTextMetrics>> metrics,
     required Arg<Preset<StratumLinkTextStyle>> customStyle,
+    required Arg<Preset<StratumLinkTextMetrics>> metrics,
   }) : this.textArg = $initArg('text', text, null)!,
        this.isExternalArg = $initArg('isExternal', isExternal, BoolArg(false))!,
        this.externalLabelArg = $initArg('externalLabel', externalLabel, null)!,
@@ -121,8 +121,8 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   LinkTextKnobsArgs.fixed({
     required RequiredPreset<String> text,
@@ -135,8 +135,8 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     ThemeMode? themeMode = null,
-    required Preset<StratumLinkTextMetrics> metrics,
     required Preset<StratumLinkTextStyle> customStyle,
+    required Preset<StratumLinkTextMetrics> metrics,
   }) : this.textArg = $initArg('text', Arg.fixed(text), null)!,
        this.isExternalArg = $initArg(
          'isExternal',
@@ -175,12 +175,12 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<RequiredPreset<String>> textArg;
 
@@ -202,9 +202,9 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
 
   final Arg<ThemeMode?>? themeModeArg;
 
-  final Arg<Preset<StratumLinkTextMetrics>> metricsArg;
-
   final Arg<Preset<StratumLinkTextStyle>> customStyleArg;
+
+  final Arg<Preset<StratumLinkTextMetrics>> metricsArg;
 
   RequiredPreset<String> get text => textArg.value;
 
@@ -226,9 +226,9 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
-  Preset<StratumLinkTextMetrics> get metrics => metricsArg.value;
-
   Preset<StratumLinkTextStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumLinkTextMetrics> get metrics => metricsArg.value;
 
   @override
   List<Arg?> get list => [
@@ -242,7 +242,7 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     stateArg,
     disabledArg,
     themeModeArg,
-    metricsArg,
     customStyleArg,
+    metricsArg,
   ];
 }

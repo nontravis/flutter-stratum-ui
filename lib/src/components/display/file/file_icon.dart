@@ -33,9 +33,9 @@ class StratumFileIcon extends StratumStatelessWidget {
   const new({
     super.key,
     required this.file,
+    this.semanticsLabel,
     this.style = StratumFileStyle.outline,
     super.loading,
-    this.semanticsLabel,
     this.customStyle,
   }) : assert(
          style != StratumFileStyle.accent,

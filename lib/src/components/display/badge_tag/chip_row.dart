@@ -31,17 +31,13 @@ const _probeFontSize = 14.0;
 class ChipRow extends StatefulWidget {
   const new({
     super.key,
-    required this.size,
     required this.label,
     required this.labelStyle,
     this.leading,
     this.trailing,
     this.maxLines,
-    this.onRemove,
     this.removeLabel,
     this.box = const WidgetStyle(),
-    this.customWidth,
-    this.customHeight,
     this.slotsWidth = 0,
     this.labelColor,
     this.iconColor,
@@ -50,9 +46,13 @@ class ChipRow extends StatefulWidget {
     this.labelPaddingStart = 0,
     this.labelPaddingEnd = 0,
     this.closeBox,
-    this.closeButtonMetrics,
     this.closeGlyphInset,
+    required this.size,
+    this.customWidth,
+    this.customHeight,
+    this.onRemove,
     this.customStyle,
+    this.closeButtonMetrics,
   });
 
   /// The size step of the chip: it picks the close button's glyph and box

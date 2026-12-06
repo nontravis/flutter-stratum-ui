@@ -38,6 +38,7 @@ class TextAccordionPage extends StatelessWidget {
     this.expandedLabel,
     this.collapsedLabel,
     this.loadingLabel,
+    this.windowSize,
     this.style,
     this.size,
     this.customWidth,
@@ -61,6 +62,7 @@ class TextAccordionPage extends StatelessWidget {
   final String? expandedLabel;
   final String? collapsedLabel;
   final String? loadingLabel;
+  final WindowSize? windowSize;
   final StratumAccordionStyle? style;
   final WidgetSize? size;
   final double? customWidth;
@@ -85,6 +87,7 @@ class TextAccordionPage extends StatelessWidget {
     expandedLabel: expandedLabel,
     collapsedLabel: collapsedLabel,
     loadingLabel: loadingLabel,
+    windowSize: windowSize,
     style: style,
     size: size,
     customWidth: customWidth,

@@ -80,16 +80,11 @@ class StratumListSkeletonStory
 
 class ListSkeletonKnobsArgs extends StoryArgs<StratumListSkeleton> {
   ListSkeletonKnobsArgs({
-    Arg<ThemeMode?>? themeMode,
     Arg<double?>? dimension,
     Arg<int>? shimmerDuration,
     Arg<double>? shimmerBand,
-  }) : this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.dimensionArg = $initArg(
+    Arg<ThemeMode?>? themeMode,
+  }) : this.dimensionArg = $initArg(
          'dimension',
          dimension,
          NullableDoubleArg(24),
@@ -103,19 +98,19 @@ class ListSkeletonKnobsArgs extends StoryArgs<StratumListSkeleton> {
          'shimmerBand',
          shimmerBand,
          DoubleArg(defaultShimmerBand),
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!;
 
   ListSkeletonKnobsArgs.fixed({
-    ThemeMode? themeMode = null,
     double? dimension = 24,
     int shimmerDuration = defaultShimmerMilliseconds,
     double shimmerBand = defaultShimmerBand,
-  }) : this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.dimensionArg = $initArg(
+    ThemeMode? themeMode = null,
+  }) : this.dimensionArg = $initArg(
          'dimension',
          dimension == null ? null : Arg.fixed(dimension),
          null,
@@ -129,9 +124,12 @@ class ListSkeletonKnobsArgs extends StoryArgs<StratumListSkeleton> {
          'shimmerBand',
          Arg.fixed(shimmerBand),
          null,
-       )!;
-
-  final Arg<ThemeMode?>? themeModeArg;
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       );
 
   final Arg<double?>? dimensionArg;
 
@@ -139,7 +137,7 @@ class ListSkeletonKnobsArgs extends StoryArgs<StratumListSkeleton> {
 
   final Arg<double> shimmerBandArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
+  final Arg<ThemeMode?>? themeModeArg;
 
   double? get dimension => dimensionArg?.value;
 
@@ -147,11 +145,13 @@ class ListSkeletonKnobsArgs extends StoryArgs<StratumListSkeleton> {
 
   double get shimmerBand => shimmerBandArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   @override
   List<Arg?> get list => [
-    themeModeArg,
     dimensionArg,
     shimmerDurationArg,
     shimmerBandArg,
+    themeModeArg,
   ];
 }

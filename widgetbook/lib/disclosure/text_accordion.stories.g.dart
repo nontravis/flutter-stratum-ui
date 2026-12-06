@@ -83,6 +83,7 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
     required Arg<Preset<String>> expandedLabel,
     required Arg<Preset<String>> collapsedLabel,
     required Arg<Preset<String>> loadingLabel,
+    Arg<WindowSize?>? windowSize,
     Arg<StratumAccordionStyle?>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -118,6 +119,11 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
          null,
        )!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize,
+         NullableEnumArg<WindowSize>(null, values: WindowSize.values),
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -162,6 +168,7 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
     required Preset<String> expandedLabel,
     required Preset<String> collapsedLabel,
     required Preset<String> loadingLabel,
+    WindowSize? windowSize = null,
     StratumAccordionStyle? style = null,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -206,6 +213,11 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
          Arg.fixed(loadingLabel),
          null,
        )!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize == null ? null : Arg.fixed(windowSize),
+         null,
+       ),
        this.styleArg = $initArg(
          'style',
          style == null ? null : Arg.fixed(style),
@@ -262,6 +274,8 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
 
   final Arg<Preset<String>> loadingLabelArg;
 
+  final Arg<WindowSize?>? windowSizeArg;
+
   final Arg<StratumAccordionStyle?>? styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -302,6 +316,8 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
+  WindowSize? get windowSize => windowSizeArg?.value;
+
   StratumAccordionStyle? get style => styleArg?.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -333,6 +349,7 @@ class TextAccordionKnobsArgs extends StoryArgs<TextAccordionPage> {
     expandedLabelArg,
     collapsedLabelArg,
     loadingLabelArg,
+    windowSizeArg,
     styleArg,
     sizeArg,
     customWidthArg,

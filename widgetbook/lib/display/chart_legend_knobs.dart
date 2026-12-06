@@ -6,16 +6,16 @@ import '../kit/preset.dart';
 /// its stories.
 class ChartLegendKnobs {
   const ChartLegendKnobs({
-    this.color = ColorEnum.brand,
     required this.label,
     required this.value,
+    this.color = ColorEnum.brand,
     this.loading = false,
     required this.customStyle,
   });
 
-  final ColorEnum color;
   final RequiredPreset<String> label;
   final Preset<String> value;
+  final ColorEnum color;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
 }

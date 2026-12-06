@@ -44,15 +44,15 @@ class StratumShortcut extends StratumStatelessWidget {
   const new({
     super.key,
     required this.keyboardKey,
+    this.pressesOnKey = false,
+    this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     super.size,
     super.customWidth,
     super.customHeight,
     super.state,
     super.disabled,
-    this.pressesOnKey = false,
     this.onPressed,
-    this.semanticLabel,
     this.customStyle,
     this.metrics,
   }) : assert(

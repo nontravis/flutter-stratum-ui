@@ -84,32 +84,40 @@ class StratumPieChartStory extends Story<StratumPieChart, PieChartKnobsArgs> {
 class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
   PieChartKnobsArgs({
     required Arg<RequiredPreset<List<StratumPieSlice>>> slices,
-    required Arg<Preset<double>> customSize,
-    Arg<bool>? loading,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> noDataLabel,
+    required Arg<Preset<String>> chartTypeLabel,
+    required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<double>> customSize,
+    Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.slicesArg = $initArg('slices', slices, null)!,
-       this.customSizeArg = $initArg('customSize', customSize, null)!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.noDataLabelArg = $initArg('noDataLabel', noDataLabel, null)!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         chartTypeLabel,
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   PieChartKnobsArgs.fixed({
     required RequiredPreset<List<StratumPieSlice>> slices,
-    required Preset<double> customSize,
-    bool loading = false,
     required Preset<String> loadingLabel,
     required Preset<String> noDataLabel,
+    required Preset<String> chartTypeLabel,
+    required Preset<String> semanticsLabel,
+    required Preset<double> customSize,
+    bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.slicesArg = $initArg('slices', Arg.fixed(slices), null)!,
-       this.customSizeArg = $initArg(
-         'customSize',
-         Arg.fixed(customSize),
-         null,
-       )!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -120,6 +128,22 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
          Arg.fixed(noDataLabel),
          null,
        )!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         Arg.fixed(chartTypeLabel),
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
+         null,
+       )!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -128,35 +152,45 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
 
   final Arg<RequiredPreset<List<StratumPieSlice>>> slicesArg;
 
-  final Arg<Preset<double>> customSizeArg;
-
-  final Arg<bool> loadingArg;
-
   final Arg<Preset<String>> loadingLabelArg;
 
   final Arg<Preset<String>> noDataLabelArg;
+
+  final Arg<Preset<String>> chartTypeLabelArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
+
+  final Arg<Preset<double>> customSizeArg;
+
+  final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   RequiredPreset<List<StratumPieSlice>> get slices => slicesArg.value;
 
-  Preset<double> get customSize => customSizeArg.value;
-
-  bool get loading => loadingArg.value;
-
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
   Preset<String> get noDataLabel => noDataLabelArg.value;
+
+  Preset<String> get chartTypeLabel => chartTypeLabelArg.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  Preset<double> get customSize => customSizeArg.value;
+
+  bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
   List<Arg?> get list => [
     slicesArg,
-    customSizeArg,
-    loadingArg,
     loadingLabelArg,
     noDataLabelArg,
+    chartTypeLabelArg,
+    semanticsLabelArg,
+    customSizeArg,
+    loadingArg,
     customStyleArg,
   ];
 }

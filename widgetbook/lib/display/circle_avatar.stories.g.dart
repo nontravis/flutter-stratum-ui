@@ -89,26 +89,46 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
     required Arg<Preset<String>> name,
     required Arg<Preset<String>> initials,
     required Arg<Preset<ImageProvider<Object>>> image,
-    Arg<StratumAvatarStyle>? style,
-    Arg<StratumBadgeColor?>? color,
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customSize,
     Arg<StratumBadgeColor?>? statusRingColor,
     Arg<ColorEnum?>? statusDotColor,
     required Arg<Preset<String>> statusLabel,
     Arg<int?>? badgeCount,
     required Arg<Preset<String>> badgeLabel,
-    Arg<bool>? decorative,
+    Arg<StratumAvatarStyle>? style,
+    Arg<StratumBadgeColor?>? color,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
-    required Arg<Preset<void Function()>> onPressed,
     required Arg<Preset<StratumChipStyle>> customStyle,
     required Arg<Preset<StratumAvatarMetrics>> metrics,
     required Arg<Preset<StratumCounterMetrics>> counterMetrics,
     required Arg<Preset<StratumMediaMetrics>> imageMetrics,
+    Arg<bool>? decorative,
+    Arg<bool>? pressable,
   }) : this.nameArg = $initArg('name', name, null)!,
        this.initialsArg = $initArg('initials', initials, null)!,
        this.imageArg = $initArg('image', image, null)!,
+       this.statusRingColorArg = $initArg(
+         'statusRingColor',
+         statusRingColor,
+         NullableEnumArg<StratumBadgeColor>(
+           null,
+           values: StratumBadgeColor.values,
+         ),
+       )!,
+       this.statusDotColorArg = $initArg(
+         'statusDotColor',
+         statusDotColor,
+         NullableEnumArg<ColorEnum>(null, values: ColorEnum.values),
+       )!,
+       this.statusLabelArg = $initArg('statusLabel', statusLabel, null)!,
+       this.badgeCountArg = $initArg(
+         'badgeCount',
+         badgeCount,
+         NullableIntArg(null),
+       )!,
+       this.badgeLabelArg = $initArg('badgeLabel', badgeLabel, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -131,27 +151,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
-       this.statusRingColorArg = $initArg(
-         'statusRingColor',
-         statusRingColor,
-         NullableEnumArg<StratumBadgeColor>(
-           null,
-           values: StratumBadgeColor.values,
-         ),
-       )!,
-       this.statusDotColorArg = $initArg(
-         'statusDotColor',
-         statusDotColor,
-         NullableEnumArg<ColorEnum>(null, values: ColorEnum.values),
-       )!,
-       this.statusLabelArg = $initArg('statusLabel', statusLabel, null)!,
-       this.badgeCountArg = $initArg(
-         'badgeCount',
-         badgeCount,
-         NullableIntArg(null),
-       )!,
-       this.badgeLabelArg = $initArg('badgeLabel', badgeLabel, null)!,
-       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -161,7 +160,6 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          ),
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
-       this.onPressedArg = $initArg('onPressed', onPressed, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.counterMetricsArg = $initArg(
@@ -169,48 +167,34 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          counterMetrics,
          null,
        )!,
-       this.imageMetricsArg = $initArg('imageMetrics', imageMetrics, null)!;
+       this.imageMetricsArg = $initArg('imageMetrics', imageMetrics, null)!,
+       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
+       this.pressableArg = $initArg('pressable', pressable, BoolArg(false))!;
 
   AvatarKnobsArgs.fixed({
     required Preset<String> name,
     required Preset<String> initials,
     required Preset<ImageProvider<Object>> image,
-    StratumAvatarStyle style = StratumAvatarStyle.image,
-    StratumBadgeColor? color = null,
-    WidgetSize? size = null,
-    required Preset<double> customSize,
     StratumBadgeColor? statusRingColor = null,
     ColorEnum? statusDotColor = null,
     required Preset<String> statusLabel,
     int? badgeCount = null,
     required Preset<String> badgeLabel,
-    bool decorative = false,
+    StratumAvatarStyle style = StratumAvatarStyle.image,
+    StratumBadgeColor? color = null,
+    WidgetSize? size = null,
+    required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
-    required Preset<void Function()> onPressed,
     required Preset<StratumChipStyle> customStyle,
     required Preset<StratumAvatarMetrics> metrics,
     required Preset<StratumCounterMetrics> counterMetrics,
     required Preset<StratumMediaMetrics> imageMetrics,
+    bool decorative = false,
+    bool pressable = false,
   }) : this.nameArg = $initArg('name', Arg.fixed(name), null)!,
        this.initialsArg = $initArg('initials', Arg.fixed(initials), null)!,
        this.imageArg = $initArg('image', Arg.fixed(image), null)!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.colorArg = $initArg(
-         'color',
-         color == null ? null : Arg.fixed(color),
-         null,
-       ),
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customSizeArg = $initArg(
-         'customSize',
-         Arg.fixed(customSize),
-         null,
-       )!,
        this.statusRingColorArg = $initArg(
          'statusRingColor',
          statusRingColor == null ? null : Arg.fixed(statusRingColor),
@@ -236,14 +220,24 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          Arg.fixed(badgeLabel),
          null,
        )!,
-       this.decorativeArg = $initArg(
-         'decorative',
-         Arg.fixed(decorative),
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.colorArg = $initArg(
+         'color',
+         color == null ? null : Arg.fixed(color),
+         null,
+       ),
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
          null,
        )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
-       this.onPressedArg = $initArg('onPressed', Arg.fixed(onPressed), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -259,21 +253,19 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
          'imageMetrics',
          Arg.fixed(imageMetrics),
          null,
-       )!;
+       )!,
+       this.decorativeArg = $initArg(
+         'decorative',
+         Arg.fixed(decorative),
+         null,
+       )!,
+       this.pressableArg = $initArg('pressable', Arg.fixed(pressable), null)!;
 
   final Arg<Preset<String>> nameArg;
 
   final Arg<Preset<String>> initialsArg;
 
   final Arg<Preset<ImageProvider<Object>>> imageArg;
-
-  final Arg<StratumAvatarStyle> styleArg;
-
-  final Arg<StratumBadgeColor?>? colorArg;
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customSizeArg;
 
   final Arg<StratumBadgeColor?>? statusRingColorArg;
 
@@ -285,13 +277,17 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   final Arg<Preset<String>> badgeLabelArg;
 
-  final Arg<bool> decorativeArg;
+  final Arg<StratumAvatarStyle> styleArg;
+
+  final Arg<StratumBadgeColor?>? colorArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customSizeArg;
 
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
-
-  final Arg<Preset<void Function()>> onPressedArg;
 
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
@@ -301,19 +297,15 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   final Arg<Preset<StratumMediaMetrics>> imageMetricsArg;
 
+  final Arg<bool> decorativeArg;
+
+  final Arg<bool> pressableArg;
+
   Preset<String> get name => nameArg.value;
 
   Preset<String> get initials => initialsArg.value;
 
   Preset<ImageProvider<Object>> get image => imageArg.value;
-
-  StratumAvatarStyle get style => styleArg.value;
-
-  StratumBadgeColor? get color => colorArg?.value;
-
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customSize => customSizeArg.value;
 
   StratumBadgeColor? get statusRingColor => statusRingColorArg?.value;
 
@@ -325,13 +317,17 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   Preset<String> get badgeLabel => badgeLabelArg.value;
 
-  bool get decorative => decorativeArg.value;
+  StratumAvatarStyle get style => styleArg.value;
+
+  StratumBadgeColor? get color => colorArg?.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customSize => customSizeArg.value;
 
   FullWidgetState get state => stateArg.value;
 
   bool get disabled => disabledArg.value;
-
-  Preset<void Function()> get onPressed => onPressedArg.value;
 
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
@@ -341,27 +337,31 @@ class AvatarKnobsArgs extends StoryArgs<StratumCircleAvatar> {
 
   Preset<StratumMediaMetrics> get imageMetrics => imageMetricsArg.value;
 
+  bool get decorative => decorativeArg.value;
+
+  bool get pressable => pressableArg.value;
+
   @override
   List<Arg?> get list => [
     nameArg,
     initialsArg,
     imageArg,
-    styleArg,
-    colorArg,
-    sizeArg,
-    customSizeArg,
     statusRingColorArg,
     statusDotColorArg,
     statusLabelArg,
     badgeCountArg,
     badgeLabelArg,
-    decorativeArg,
+    styleArg,
+    colorArg,
+    sizeArg,
+    customSizeArg,
     stateArg,
     disabledArg,
-    onPressedArg,
     customStyleArg,
     metricsArg,
     counterMetricsArg,
     imageMetricsArg,
+    decorativeArg,
+    pressableArg,
   ];
 }

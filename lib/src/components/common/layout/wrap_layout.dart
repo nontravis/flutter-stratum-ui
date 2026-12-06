@@ -16,7 +16,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class WrapLayout extends BoxLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -24,7 +23,6 @@ class WrapLayout extends BoxLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     this.direction = Axis.horizontal,
@@ -42,6 +40,8 @@ class WrapLayout extends BoxLayout {
     this.extraHiddenCount = 0,
     this.overflowBuilder,
     required this.children,
+    super.style,
+    super.onEndAnimate,
   }) : assert(
          maxRuns == null || maxRuns >= 1,
          'maxRuns is at least 1: a wrap with a run limit shows at least one '

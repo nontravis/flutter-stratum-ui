@@ -22,7 +22,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class IndexedStackLayout extends BoxLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -30,7 +29,6 @@ class IndexedStackLayout extends BoxLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     this.index = 0,
@@ -39,6 +37,8 @@ class IndexedStackLayout extends BoxLayout {
     this.textDirection,
     this.clipBehavior = Clip.hardEdge,
     required this.children,
+    super.style,
+    super.onEndAnimate,
   });
 
   /// The child to show; null shows none. An index at or past the child

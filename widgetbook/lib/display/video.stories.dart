@@ -190,6 +190,7 @@ final $Playground = _Story(
     kindLabel: args.kindLabel.build(context),
     loadingLook: args.loadingLook,
     loading: args.loading,
+    themeMode: args.themeMode,
     onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
     metrics: args.metrics.build(context),

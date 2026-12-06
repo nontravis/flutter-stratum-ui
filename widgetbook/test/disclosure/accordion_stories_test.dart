@@ -65,6 +65,7 @@ void main() {
           'expandedLabel',
           'collapsedLabel',
           'loadingLabel',
+          'windowSize',
           'style',
           'size',
           'customWidth',
@@ -244,6 +245,23 @@ void main() {
     );
     expect(sections.where((section) => section.loading), hasLength(1));
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground passes its windowSize knob to the accordion', (
+    tester,
+  ) async {
+    await openStory<StratumAccordion>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'windowSize': 'tablet'},
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumAccordion>(find.byType(StratumAccordion)).windowSize,
+      WindowSize.tablet,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -82,6 +82,7 @@ class StratumAccordionGroupStory
 class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
   AccordionGroupKnobsArgs({
     required Arg<RequiredPreset<List<StratumAccordion>>> children,
+    Arg<WindowSize?>? windowSize,
     Arg<StratumAccordionStyle?>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -89,6 +90,11 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
     Arg<bool>? disabled,
     Arg<ThemeMode?>? themeMode,
   }) : this.childrenArg = $initArg('children', children, null)!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize,
+         NullableEnumArg<WindowSize>(null, values: WindowSize.values),
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -113,6 +119,7 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
 
   AccordionGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumAccordion>> children,
+    WindowSize? windowSize = null,
     StratumAccordionStyle? style = null,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -120,6 +127,11 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
     bool disabled = false,
     ThemeMode? themeMode = null,
   }) : this.childrenArg = $initArg('children', Arg.fixed(children), null)!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize == null ? null : Arg.fixed(windowSize),
+         null,
+       ),
        this.styleArg = $initArg(
          'style',
          style == null ? null : Arg.fixed(style),
@@ -149,6 +161,8 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
 
   final Arg<RequiredPreset<List<StratumAccordion>>> childrenArg;
 
+  final Arg<WindowSize?>? windowSizeArg;
+
   final Arg<StratumAccordionStyle?>? styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -162,6 +176,8 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
   final Arg<ThemeMode?>? themeModeArg;
 
   RequiredPreset<List<StratumAccordion>> get children => childrenArg.value;
+
+  WindowSize? get windowSize => windowSizeArg?.value;
 
   StratumAccordionStyle? get style => styleArg?.value;
 
@@ -178,6 +194,7 @@ class AccordionGroupKnobsArgs extends StoryArgs<StratumAccordionGroup> {
   @override
   List<Arg?> get list => [
     childrenArg,
+    windowSizeArg,
     styleArg,
     sizeArg,
     customWidthArg,

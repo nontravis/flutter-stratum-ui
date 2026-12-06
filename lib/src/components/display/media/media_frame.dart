@@ -43,17 +43,17 @@ class MediaFrame extends StatelessWidget {
     this.picture,
     this.thumbHash,
     this.loadingLook = StratumMediaLoadingLook.spinner,
-    this.loading = false,
     this.emptyLook,
     this.failedLook,
     this.placeholder,
     this.child,
     this.closeButton,
     this.closeButtonSide,
+    this.loading = false,
+    this.themeMode,
+    this.customStyle,
     this.metrics,
     this.spinnerMetrics,
-    this.customStyle,
-    this.themeMode,
   });
 
   /// The Figma ratio of the box.

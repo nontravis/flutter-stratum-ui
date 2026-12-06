@@ -11,15 +11,15 @@ class SelectBackgroundKnobs {
     this.isSelected = true,
     this.child = SlotPreset.slot,
     this.style = StratumSelectBackgroundStyle.solid,
-    required this.customStyle,
     required this.color,
     this.themeMode,
+    required this.customStyle,
   });
 
   final bool isSelected;
   final SlotPreset child;
   final StratumSelectBackgroundStyle style;
-  final Preset<WidgetStyle> customStyle;
   final RequiredPreset<ColorEnum> color;
   final ThemeMode? themeMode;
+  final Preset<WidgetStyle> customStyle;
 }

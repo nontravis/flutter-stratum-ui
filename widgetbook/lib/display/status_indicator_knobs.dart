@@ -8,29 +8,29 @@ import '../kit/preset.dart';
 class StatusIndicatorKnobs {
   const StatusIndicatorKnobs({
     required this.label,
+    this.dotPosition = StratumDotPosition.start,
+    this.maxLines,
     this.variant = StratumStatusIndicatorVariant.outline,
     this.color = ColorEnum.green,
-    this.dotPosition = StratumDotPosition.start,
     this.size,
-    required this.customHeight,
     required this.customWidth,
-    this.maxLines,
+    required this.customHeight,
+    required this.customStyle,
     required this.metrics,
     required this.statusDotMetrics,
-    required this.customStyle,
   });
 
   final RequiredPreset<String> label;
+  final StratumDotPosition dotPosition;
+  final int? maxLines;
   final StratumStatusIndicatorVariant variant;
   final ColorEnum color;
-  final StratumDotPosition dotPosition;
   final WidgetSize? size;
-  final Preset<double> customHeight;
   final Preset<double> customWidth;
-  final int? maxLines;
+  final Preset<double> customHeight;
+  final Preset<StratumChipStyle> customStyle;
   final Preset<StratumStatusIndicatorMetrics> metrics;
   final Preset<StratumStatusDotMetrics> statusDotMetrics;
-  final Preset<StratumChipStyle> customStyle;
 }
 
 /// The `customHeight` presets of the status indicator: `None`, then 14, 20, 28, 40 px.

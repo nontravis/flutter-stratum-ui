@@ -68,11 +68,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumSpinner extends StratumStatefulWidget {
   const new({
     super.key,
-    super.size,
-    this.customSize,
-    this.metrics,
-    super.themeMode,
-    this.type = StratumSpinnerType.indeterminate,
     this.value,
     this.label,
     this.showLabel = false,
@@ -80,7 +75,12 @@ class StratumSpinner extends StratumStatefulWidget {
     super.feedbackState,
     this.successMessage,
     this.errorMessage,
+    this.type = StratumSpinnerType.indeterminate,
+    super.size,
+    this.customSize,
+    super.themeMode,
     this.customStyle,
+    this.metrics,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,

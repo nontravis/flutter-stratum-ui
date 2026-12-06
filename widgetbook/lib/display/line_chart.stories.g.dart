@@ -106,7 +106,6 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Arg<RequiredPreset<List<StratumLineSeries>>> series,
     required Arg<RequiredPreset<DateTime>> from,
     required Arg<RequiredPreset<DateTime>> to,
-    Arg<bool>? loading,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> noDataLabel,
     Arg<StratumChartLayout>? layout,
@@ -118,12 +117,16 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Arg<Preset<String>> todayLabel,
     required Arg<Preset<num>> compareValue,
     required Arg<Preset<String Function(num)>> formatValue,
+    required Arg<Preset<String>> chartTypeLabel,
+    required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<String>> upLabel,
+    required Arg<Preset<String>> downLabel,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.seriesArg = $initArg('series', series, null)!,
        this.fromArg = $initArg('from', from, null)!,
        this.toArg = $initArg('to', to, null)!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.noDataLabelArg = $initArg('noDataLabel', noDataLabel, null)!,
        this.layoutArg = $initArg(
@@ -154,14 +157,26 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
        this.compareValueArg = $initArg('compareValue', compareValue, null)!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         chartTypeLabel,
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
+       this.upLabelArg = $initArg('upLabel', upLabel, null)!,
+       this.downLabelArg = $initArg('downLabel', downLabel, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   LineChartKnobsArgs.fixed({
     required RequiredPreset<List<StratumLineSeries>> series,
     required RequiredPreset<DateTime> from,
     required RequiredPreset<DateTime> to,
-    bool loading = false,
     required Preset<String> loadingLabel,
     required Preset<String> noDataLabel,
     StratumChartLayout layout = StratumChartLayout.full,
@@ -173,12 +188,16 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Preset<String> todayLabel,
     required Preset<num> compareValue,
     required Preset<String Function(num)> formatValue,
+    required Preset<String> chartTypeLabel,
+    required Preset<String> semanticsLabel,
+    required Preset<String> upLabel,
+    required Preset<String> downLabel,
     required Preset<double> customHeight,
+    bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.seriesArg = $initArg('series', Arg.fixed(series), null)!,
        this.fromArg = $initArg('from', Arg.fixed(from), null)!,
        this.toArg = $initArg('to', Arg.fixed(to), null)!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -222,11 +241,24 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          Arg.fixed(formatValue),
          null,
        )!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         Arg.fixed(chartTypeLabel),
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
+       this.upLabelArg = $initArg('upLabel', Arg.fixed(upLabel), null)!,
+       this.downLabelArg = $initArg('downLabel', Arg.fixed(downLabel), null)!,
        this.customHeightArg = $initArg(
          'customHeight',
          Arg.fixed(customHeight),
          null,
        )!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -238,8 +270,6 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
   final Arg<RequiredPreset<DateTime>> fromArg;
 
   final Arg<RequiredPreset<DateTime>> toArg;
-
-  final Arg<bool> loadingArg;
 
   final Arg<Preset<String>> loadingLabelArg;
 
@@ -263,7 +293,17 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<Preset<String Function(num)>> formatValueArg;
 
+  final Arg<Preset<String>> chartTypeLabelArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
+
+  final Arg<Preset<String>> upLabelArg;
+
+  final Arg<Preset<String>> downLabelArg;
+
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -272,8 +312,6 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
   RequiredPreset<DateTime> get from => fromArg.value;
 
   RequiredPreset<DateTime> get to => toArg.value;
-
-  bool get loading => loadingArg.value;
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
@@ -297,7 +335,17 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   Preset<String Function(num)> get formatValue => formatValueArg.value;
 
+  Preset<String> get chartTypeLabel => chartTypeLabelArg.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  Preset<String> get upLabel => upLabelArg.value;
+
+  Preset<String> get downLabel => downLabelArg.value;
+
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
@@ -306,7 +354,6 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     seriesArg,
     fromArg,
     toArg,
-    loadingArg,
     loadingLabelArg,
     noDataLabelArg,
     layoutArg,
@@ -318,7 +365,12 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     todayLabelArg,
     compareValueArg,
     formatValueArg,
+    chartTypeLabelArg,
+    semanticsLabelArg,
+    upLabelArg,
+    downLabelArg,
     customHeightArg,
+    loadingArg,
     customStyleArg,
   ];
 }

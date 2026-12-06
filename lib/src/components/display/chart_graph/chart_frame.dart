@@ -51,15 +51,15 @@ class ChartMotion {
 class ChartFrame extends StatelessWidget {
   const new({
     super.key,
-    this.customHeight,
     this.grid,
     this.dates,
     this.today,
     this.compare,
-    this.loading = false,
     this.motion = ChartMotion.none,
     this.overlay,
     required this.plot,
+    this.customHeight,
+    this.loading = false,
   });
 
   final double? customHeight;

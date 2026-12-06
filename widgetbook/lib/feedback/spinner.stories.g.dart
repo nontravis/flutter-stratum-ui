@@ -107,11 +107,6 @@ class StratumSpinnerStory extends Story<StratumSpinner, SpinnerKnobsArgs> {
 
 class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
   SpinnerKnobsArgs({
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customSize,
-    required Arg<Preset<StratumSpinnerMetrics>> metrics,
-    Arg<ThemeMode?>? themeMode,
-    Arg<StratumSpinnerType>? type,
     Arg<double?>? value,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -119,27 +114,13 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
     Arg<FeedbackState?>? feedbackState,
     Arg<String?>? successMessage,
     Arg<String?>? errorMessage,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.customSizeArg = $initArg('customSize', customSize, null)!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.typeArg = $initArg(
-         'type',
-         type,
-         EnumArg<StratumSpinnerType>(
-           StratumSpinnerType.indeterminate,
-           values: StratumSpinnerType.values,
-         ),
-       )!,
-       this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
+    Arg<StratumSpinnerType>? type,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customSize,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<WidgetStyle>> customStyle,
+    required Arg<Preset<StratumSpinnerMetrics>> metrics,
+  }) : this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
        this.labelArg = $initArg('label', label, NullableStringArg('Saving'))!,
        this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(false))!,
        this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
@@ -157,14 +138,30 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          'errorMessage',
          errorMessage,
          NullableStringArg(null),
-       )!;
+       )!,
+       this.typeArg = $initArg(
+         'type',
+         type,
+         EnumArg<StratumSpinnerType>(
+           StratumSpinnerType.indeterminate,
+           values: StratumSpinnerType.values,
+         ),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   SpinnerKnobsArgs.fixed({
-    WidgetSize? size = null,
-    required Preset<double> customSize,
-    required Preset<StratumSpinnerMetrics> metrics,
-    ThemeMode? themeMode = null,
-    StratumSpinnerType type = StratumSpinnerType.indeterminate,
     double? value = 0.4,
     String? label = 'Saving',
     bool showLabel = false,
@@ -172,24 +169,13 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
     FeedbackState? feedbackState = null,
     String? successMessage = null,
     String? errorMessage = null,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customSizeArg = $initArg(
-         'customSize',
-         Arg.fixed(customSize),
-         null,
-       )!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.typeArg = $initArg('type', Arg.fixed(type), null)!,
-       this.valueArg = $initArg(
+    StratumSpinnerType type = StratumSpinnerType.indeterminate,
+    WidgetSize? size = null,
+    required Preset<double> customSize,
+    ThemeMode? themeMode = null,
+    required Preset<WidgetStyle> customStyle,
+    required Preset<StratumSpinnerMetrics> metrics,
+  }) : this.valueArg = $initArg(
          'value',
          value == null ? null : Arg.fixed(value),
          null,
@@ -215,17 +201,29 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
          'errorMessage',
          errorMessage == null ? null : Arg.fixed(errorMessage),
          null,
-       );
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customSizeArg;
-
-  final Arg<Preset<StratumSpinnerMetrics>> metricsArg;
-
-  final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<StratumSpinnerType> typeArg;
+       ),
+       this.typeArg = $initArg('type', Arg.fixed(type), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customSizeArg = $initArg(
+         'customSize',
+         Arg.fixed(customSize),
+         null,
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<double?>? valueArg;
 
@@ -241,15 +239,17 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
 
   final Arg<String?>? errorMessageArg;
 
-  WidgetSize? get size => sizeArg?.value;
+  final Arg<StratumSpinnerType> typeArg;
 
-  Preset<double> get customSize => customSizeArg.value;
+  final Arg<WidgetSize?>? sizeArg;
 
-  Preset<StratumSpinnerMetrics> get metrics => metricsArg.value;
+  final Arg<Preset<double>> customSizeArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
+  final Arg<ThemeMode?>? themeModeArg;
 
-  StratumSpinnerType get type => typeArg.value;
+  final Arg<Preset<WidgetStyle>> customStyleArg;
+
+  final Arg<Preset<StratumSpinnerMetrics>> metricsArg;
 
   double? get value => valueArg?.value;
 
@@ -265,13 +265,20 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
 
   String? get errorMessage => errorMessageArg?.value;
 
+  StratumSpinnerType get type => typeArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customSize => customSizeArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumSpinnerMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
-    sizeArg,
-    customSizeArg,
-    metricsArg,
-    themeModeArg,
-    typeArg,
     valueArg,
     labelArg,
     showLabelArg,
@@ -279,5 +286,11 @@ class SpinnerKnobsArgs extends StoryArgs<StratumSpinner> {
     feedbackStateArg,
     successMessageArg,
     errorMessageArg,
+    typeArg,
+    sizeArg,
+    customSizeArg,
+    themeModeArg,
+    customStyleArg,
+    metricsArg,
   ];
 }

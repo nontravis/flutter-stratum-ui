@@ -28,7 +28,7 @@ come from the base class.
 width, wraps into runs, and scrolls vertically.
 
 [maxRuns], [maxChildren], and [overflowBuilder] cut the wrap and count
-what they hide. With all three null the wrap builds
+what they hide, plus [extraHiddenCount]. With all three null the wrap builds
 Flutter's [Wrap], unchanged; otherwise it lays out by [Wrap]'s run rules
 and cuts its children. A limit or [overflowBuilder] cannot go with
 `scroll`.''',
@@ -61,7 +61,6 @@ class WrapLayoutStory extends Story<WrapLayout, WrapLayoutKnobsArgs> {
 
 class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
   WrapLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<double?>? ratio,
     Arg<double?>? rotate,
     required Arg<Preset<Matrix4>> transform,
@@ -69,7 +68,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     Arg<bool>? keepAlive,
     Arg<bool>? repaintBoundary,
     required Arg<Preset<SemanticsProperties>> semantics,
-    Arg<bool>? onEndAnimate,
     required Arg<Preset<Interaction>> interaction,
     required Arg<Preset<Scroll>> scroll,
     Arg<Axis>? direction,
@@ -84,10 +82,11 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     required Arg<Preset<FocusGroup>> focusGroup,
     Arg<int?>? maxRuns,
     Arg<int?>? maxChildren,
+    Arg<int>? extraHiddenCount,
     required Arg<Preset<Widget Function(BuildContext, int)>> overflowBuilder,
     Arg<int>? children,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
        this.rotateArg = $initArg('rotate', rotate, NullableDoubleArg(null))!,
        this.transformArg = $initArg('transform', transform, null)!,
        this.transformAlignmentArg = $initArg(
@@ -102,11 +101,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
          BoolArg(false),
        )!,
        this.semanticsArg = $initArg('semantics', semantics, null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         onEndAnimate,
-         BoolArg(true),
-       )!,
        this.interactionArg = $initArg('interaction', interaction, null)!,
        this.scrollArg = $initArg('scroll', scroll, null)!,
        this.directionArg = $initArg(
@@ -165,15 +159,20 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
          maxChildren,
          NullableIntArg(null),
        )!,
+       this.extraHiddenCountArg = $initArg(
+         'extraHiddenCount',
+         extraHiddenCount,
+         IntArg(0),
+       )!,
        this.overflowBuilderArg = $initArg(
          'overflowBuilder',
          overflowBuilder,
          null,
        )!,
-       this.childrenArg = $initArg('children', children, IntArg(3))!;
+       this.childrenArg = $initArg('children', children, IntArg(3))!,
+       this.styleArg = $initArg('style', style, null)!;
 
   WrapLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     double? ratio = null,
     double? rotate = null,
     required Preset<Matrix4> transform,
@@ -181,7 +180,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     bool keepAlive = false,
     bool repaintBoundary = false,
     required Preset<SemanticsProperties> semantics,
-    bool onEndAnimate = true,
     required Preset<Interaction> interaction,
     required Preset<Scroll> scroll,
     Axis direction = Axis.horizontal,
@@ -196,10 +194,11 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     required Preset<FocusGroup> focusGroup,
     int? maxRuns = null,
     int? maxChildren = null,
+    int extraHiddenCount = 0,
     required Preset<Widget Function(BuildContext, int)> overflowBuilder,
     int children = 3,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.ratioArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.ratioArg = $initArg(
          'ratio',
          ratio == null ? null : Arg.fixed(ratio),
          null,
@@ -222,11 +221,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
          null,
        )!,
        this.semanticsArg = $initArg('semantics', Arg.fixed(semantics), null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         Arg.fixed(onEndAnimate),
-         null,
-       )!,
        this.interactionArg = $initArg(
          'interaction',
          Arg.fixed(interaction),
@@ -281,14 +275,18 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
          maxChildren == null ? null : Arg.fixed(maxChildren),
          null,
        ),
+       this.extraHiddenCountArg = $initArg(
+         'extraHiddenCount',
+         Arg.fixed(extraHiddenCount),
+         null,
+       )!,
        this.overflowBuilderArg = $initArg(
          'overflowBuilder',
          Arg.fixed(overflowBuilder),
          null,
        )!,
-       this.childrenArg = $initArg('children', Arg.fixed(children), null)!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       this.childrenArg = $initArg('children', Arg.fixed(children), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<double?>? ratioArg;
 
@@ -303,8 +301,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
   final Arg<bool> repaintBoundaryArg;
 
   final Arg<Preset<SemanticsProperties>> semanticsArg;
-
-  final Arg<bool> onEndAnimateArg;
 
   final Arg<Preset<Interaction>> interactionArg;
 
@@ -334,11 +330,13 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
 
   final Arg<int?>? maxChildrenArg;
 
+  final Arg<int> extraHiddenCountArg;
+
   final Arg<Preset<Widget Function(BuildContext, int)>> overflowBuilderArg;
 
   final Arg<int> childrenArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   double? get ratio => ratioArg?.value;
 
@@ -354,8 +352,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
   bool get repaintBoundary => repaintBoundaryArg.value;
 
   Preset<SemanticsProperties> get semantics => semanticsArg.value;
-
-  bool get onEndAnimate => onEndAnimateArg.value;
 
   Preset<Interaction> get interaction => interactionArg.value;
 
@@ -385,14 +381,17 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
 
   int? get maxChildren => maxChildrenArg?.value;
 
+  int get extraHiddenCount => extraHiddenCountArg.value;
+
   Preset<Widget Function(BuildContext, int)> get overflowBuilder =>
       overflowBuilderArg.value;
 
   int get children => childrenArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     ratioArg,
     rotateArg,
     transformArg,
@@ -400,7 +399,6 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     keepAliveArg,
     repaintBoundaryArg,
     semanticsArg,
-    onEndAnimateArg,
     interactionArg,
     scrollArg,
     directionArg,
@@ -415,7 +413,9 @@ class WrapLayoutKnobsArgs extends StoryArgs<WrapLayout> {
     focusGroupArg,
     maxRunsArg,
     maxChildrenArg,
+    extraHiddenCountArg,
     overflowBuilderArg,
     childrenArg,
+    styleArg,
   ];
 }

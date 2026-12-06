@@ -19,25 +19,24 @@ class PageLayoutKnobs {
     this.snack = SlotPreset.slot,
     required this.safeArea,
     this.resizeToAvoidKeyboard = true,
-    this.loading = false,
     required this.loadingBuilder,
     required this.loadingLabel,
     this.showLoadingLabel = true,
     this.loadingInverse = false,
-    required this.spinnerMetrics,
     required this.controller,
     required this.leftSide,
     required this.rightSide,
-    this.inlinePanesFrom = WindowSize.tablet,
+    required this.inlinePanes,
     this.rightAsOverlay = false,
     this.minCenterWidth = 320,
     required this.leftDividerBuilder,
     required this.rightDividerBuilder,
     this.edgeSwipe = true,
-    this.onDrawerChanged = true,
-    required this.customStyle,
     required this.systemStyle,
     required this.setting,
+    this.loading = false,
+    required this.customStyle,
+    required this.spinnerMetrics,
   });
 
   final SlotPreset header;
@@ -52,28 +51,23 @@ class PageLayoutKnobs {
   final SlotPreset snack;
   final RequiredPreset<PageSafeArea> safeArea;
   final bool resizeToAvoidKeyboard;
-  final bool loading;
   final Preset<WidgetBuilder> loadingBuilder;
   final Preset<String> loadingLabel;
   final bool showLoadingLabel;
   final bool loadingInverse;
-  final Preset<StratumSpinnerMetrics> spinnerMetrics;
   final Preset<PageLayoutController> controller;
   final RequiredPreset<PageSide> leftSide;
   final RequiredPreset<PageSide> rightSide;
-
-  /// The smallest window size whose panes sit inline, the one choice the
-  /// playground offers for `inlinePanes`.
-  final WindowSize inlinePanesFrom;
+  final RequiredPreset<Responsive<bool>> inlinePanes;
   final bool rightAsOverlay;
+
   final double minCenterWidth;
   final Preset<SplitDividerBuilder> leftDividerBuilder;
   final Preset<SplitDividerBuilder> rightDividerBuilder;
   final bool edgeSwipe;
-
-  /// Whether the page reports each drawer change.
-  final bool onDrawerChanged;
-  final Preset<PageLayoutStyle> customStyle;
   final Preset<SystemStyle> systemStyle;
   final Preset<WidgetSettingKey> setting;
+  final bool loading;
+  final Preset<PageLayoutStyle> customStyle;
+  final Preset<StratumSpinnerMetrics> spinnerMetrics;
 }

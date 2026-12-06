@@ -10,6 +10,7 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
@@ -63,6 +64,7 @@ final componentMeta = ComponentMeta(
 /// A fresh set of knobs: one per constructor param, in constructor order.
 SpinnerIndeterminateKnobsArgs _knobs() => SpinnerIndeterminateKnobsArgs(
   customSize: presetKnob('customSize', spinnerCustomSizePresets),
+  customStyle: presetKnob('customStyle', widgetStylePresets),
   metrics: presetKnob('metrics', spinnerMetricsPresets),
 );
 
@@ -70,6 +72,7 @@ SpinnerIndeterminateKnobsArgs _knobs() => SpinnerIndeterminateKnobsArgs(
 SpinnerIndeterminateKnobsArgs _fixedKnobs() =>
     SpinnerIndeterminateKnobsArgs.fixed(
       customSize: spinnerCustomSizePresets.first,
+      customStyle: widgetStylePresets.first,
       metrics: spinnerMetricsPresets.first,
     );
 
@@ -116,6 +119,7 @@ final $Playground = _Story(
   setup: playgroundSetup,
   builder: (context, args) => args.fill
       ? StratumSpinnerIndeterminate.fill(
+          customStyle: args.customStyle.build(context),
           metrics: args.metrics.build(context),
           themeMode: args.themeMode,
           colored: args.colored,
@@ -124,6 +128,7 @@ final $Playground = _Story(
           // An empty size knob omits `size:`, so the arc keeps its own default.
           null => StratumSpinnerIndeterminate(
             customSize: args.customSize.build(context),
+            customStyle: args.customStyle.build(context),
             metrics: args.metrics.build(context),
             themeMode: args.themeMode,
             colored: args.colored,
@@ -131,6 +136,7 @@ final $Playground = _Story(
           final size => StratumSpinnerIndeterminate(
             size: size,
             customSize: args.customSize.build(context),
+            customStyle: args.customStyle.build(context),
             metrics: args.metrics.build(context),
             themeMode: args.themeMode,
             colored: args.colored,

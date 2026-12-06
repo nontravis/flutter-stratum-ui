@@ -465,9 +465,24 @@ TestSelection selectCatalogTests({
     final outcome = _selectCatalogPath(path, index);
     runAll = runAll || outcome.runAll;
     _keepFirst(reasons, outcome.reasons);
+    if (_readsKnobSources(path) &&
+        catalogSources.containsKey(_knobConventionTest)) {
+      _keepFirst(reasons, {_knobConventionTest: 'reads sources by path'});
+    }
   }
   return TestSelection(runAll: runAll, reasons: reasons);
 }
+
+/// The catalog test that parses every non-generated Dart file under
+/// `widgetbook/lib` and `lib/src` by path, which the import graph cannot see.
+const _knobConventionTest =
+    '${_catalogTestDir}matrix/knob_convention_test.dart';
+
+bool _readsKnobSources(String path) =>
+    path.endsWith('.dart') &&
+    !path.endsWith('.g.dart') &&
+    !path.endsWith('.freezed.dart') &&
+    (path.startsWith(_catalogLibDir) || path.startsWith('lib/src/'));
 
 /// The command, run from [catalogRoot], that runs [selection]'s catalog
 /// tests, or null when it picks none.

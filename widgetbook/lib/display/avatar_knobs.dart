@@ -1,6 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
-import '../kit/callback_report.dart';
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -9,56 +8,63 @@ import 'sample_load.dart';
 
 /// One field per constructor param the two avatars share, the `argsType` of
 /// the Circle avatar and Squared avatar pages' stories.
+///
+/// `onPressed` has no field: `pressable` decides whether the story passes a
+/// callback that reports `onPressed called`.
 class AvatarKnobs {
   const AvatarKnobs({
     required this.name,
     required this.initials,
     required this.image,
-    this.style = StratumAvatarStyle.image,
-    this.color,
-    this.size,
-    required this.customSize,
     this.statusRingColor,
     this.statusDotColor,
     required this.statusLabel,
     this.badgeCount,
     required this.badgeLabel,
-    this.decorative = false,
+    this.style = StratumAvatarStyle.image,
+    this.color,
+    this.size,
+    required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
-    required this.onPressed,
     required this.customStyle,
     required this.metrics,
     required this.counterMetrics,
     required this.imageMetrics,
+    this.decorative = false,
+    this.pressable = false,
   });
 
   final Preset<String> name;
   final Preset<String> initials;
   final Preset<ImageProvider> image;
-  final StratumAvatarStyle style;
-  final StratumBadgeColor? color;
-  final WidgetSize? size;
-  final Preset<double> customSize;
   final StratumBadgeColor? statusRingColor;
   final ColorEnum? statusDotColor;
   final Preset<String> statusLabel;
   final int? badgeCount;
   final Preset<String> badgeLabel;
+  final StratumAvatarStyle style;
+  final StratumBadgeColor? color;
+  final WidgetSize? size;
+  final Preset<double> customSize;
+
+  /// The forced look of Figma's variants; hovered and pressed draw only with
+  /// `pressable`.
+  final FullWidgetState state;
+
+  final bool disabled;
+  final Preset<StratumChipStyle> customStyle;
+
+  final Preset<StratumAvatarMetrics> metrics;
+  final Preset<StratumCounterMetrics> counterMetrics;
+  final Preset<StratumMediaMetrics> imageMetrics;
 
   /// Builds the decorative form, which adds no screen reader node; a set
   /// press action wins over it, since that form takes none.
   final bool decorative;
 
-  /// The forced look of Figma's variants; hovered and pressed draw only with
-  /// `onPressed`.
-  final FullWidgetState state;
-  final bool disabled;
-  final Preset<VoidCallback> onPressed;
-  final Preset<StratumChipStyle> customStyle;
-  final Preset<StratumAvatarMetrics> metrics;
-  final Preset<StratumCounterMetrics> counterMetrics;
-  final Preset<StratumMediaMetrics> imageMetrics;
+  /// Whether the avatar reports each press, which makes it a button.
+  final bool pressable;
 }
 
 /// The status words of the avatars' status dot.
@@ -106,12 +112,6 @@ final avatarStatusLabels = <Preset<String>>[
 final avatarBadgeLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Messages', (context) => avatarNewMessages.of(context)),
-];
-
-/// The `onPressed` presets of both avatar pages.
-final avatarOnPresseds = <Preset<VoidCallback>>[
-  const Preset.none(),
-  Preset('Report', (context) => reportCallback(context, 'onPressed')),
 ];
 
 /// The `customStyle` presets of both avatar pages.

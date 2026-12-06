@@ -86,7 +86,6 @@ class StratumFileStory extends Story<StratumFile, FileKnobsArgs> {
 class FileKnobsArgs extends StoryArgs<StratumFile> {
   FileKnobsArgs({
     required Arg<RequiredPreset<String>> name,
-    Arg<bool>? loading,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> details,
     Arg<StratumFileKind?>? kind,
@@ -95,10 +94,10 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     Arg<StratumFileStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
-    required Arg<Preset<StratumFileMetrics>> metrics,
+    Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
+    required Arg<Preset<StratumFileMetrics>> metrics,
   }) : this.nameArg = $initArg('name', name, null)!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.detailsArg = $initArg('details', details, null)!,
        this.kindArg = $initArg(
@@ -126,12 +125,12 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   FileKnobsArgs.fixed({
     required RequiredPreset<String> name,
-    bool loading = false,
     required Preset<String> loadingLabel,
     required Preset<String> details,
     StratumFileKind? kind = null,
@@ -140,10 +139,10 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     StratumFileStyle style = StratumFileStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customSize,
-    required Preset<StratumFileMetrics> metrics,
+    bool loading = false,
     required Preset<WidgetStyle> customStyle,
+    required Preset<StratumFileMetrics> metrics,
   }) : this.nameArg = $initArg('name', Arg.fixed(name), null)!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -172,16 +171,15 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
          Arg.fixed(customSize),
          null,
        )!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<RequiredPreset<String>> nameArg;
-
-  final Arg<bool> loadingArg;
 
   final Arg<Preset<String>> loadingLabelArg;
 
@@ -199,13 +197,13 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
 
   final Arg<Preset<double>> customSizeArg;
 
-  final Arg<Preset<StratumFileMetrics>> metricsArg;
+  final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
-  RequiredPreset<String> get name => nameArg.value;
+  final Arg<Preset<StratumFileMetrics>> metricsArg;
 
-  bool get loading => loadingArg.value;
+  RequiredPreset<String> get name => nameArg.value;
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
@@ -223,14 +221,15 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
 
   Preset<double> get customSize => customSizeArg.value;
 
-  Preset<StratumFileMetrics> get metrics => metricsArg.value;
+  bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumFileMetrics> get metrics => metricsArg.value;
 
   @override
   List<Arg?> get list => [
     nameArg,
-    loadingArg,
     loadingLabelArg,
     detailsArg,
     kindArg,
@@ -239,7 +238,8 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     styleArg,
     sizeArg,
     customSizeArg,
-    metricsArg,
+    loadingArg,
     customStyleArg,
+    metricsArg,
   ];
 }

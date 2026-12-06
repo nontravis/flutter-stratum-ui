@@ -12,8 +12,10 @@ class SplitLayoutKnobs {
     required this.controller,
     required this.dividerLabel,
     required this.dividerBuilder,
-    required this.customStyle,
+    required this.dividerThickness,
+    required this.dividerPaintedThickness,
     required this.setting,
+    required this.customStyle,
   });
 
   final int panes;
@@ -22,6 +24,8 @@ class SplitLayoutKnobs {
   final Preset<SplitLayoutController> controller;
   final Preset<String> dividerLabel;
   final Preset<SplitDividerBuilder> dividerBuilder;
-  final Preset<SplitLayoutStyle> customStyle;
+  final RequiredPreset<double> dividerThickness;
+  final Preset<double> dividerPaintedThickness;
   final Preset<WidgetSettingKey> setting;
+  final Preset<SplitLayoutStyle> customStyle;
 }

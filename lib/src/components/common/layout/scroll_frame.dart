@@ -247,8 +247,8 @@ class ScrollFocus extends StatefulWidget {
     this.semanticsLabel,
     this.borderRadius,
     this.ownsFocus = true,
-    this.customStyle,
     required this.child,
+    this.customStyle,
   }) : assert(
          semanticsLabel != '',
          'ScrollFocus.semanticsLabel must not be empty; '
@@ -1270,7 +1270,6 @@ typedef ScrollViewBuilder = Widget Function(
 class ScrollViewBox extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     required this.focusable,
     required this.axis,
     this.mode = ScrollFocusMode.lines,
@@ -1282,6 +1281,7 @@ class ScrollViewBox extends StatelessWidget {
     this.scrollFocusStyle,
     this.scrollsPadding = true,
     required this.builder,
+    this.style,
   });
 
   final WidgetStyle? style;

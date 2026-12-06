@@ -134,9 +134,7 @@ final $Playground = _BuilderStory(
     controller: args.controller.build(context),
     physics: args.physics.build(context),
     pageSnapping: args.pageSnapping,
-    onPageChanged: args.onPageChanged
-        ? reportValue<int>(context, 'onPageChanged')
-        : null,
+    onPageChanged: reportValue<int>(context, 'onPageChanged'),
     itemBuilder: args.itemBuilder.build(context) ?? (_, _) => null,
     findChildIndexCallback: args.findChildIndexCallback.build(context),
     itemCount: args.itemCount,

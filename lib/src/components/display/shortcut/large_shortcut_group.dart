@@ -47,10 +47,10 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     required this.keys,
     this.showBackground = true,
     this.darkKeys = false,
-    super.customWidth,
-    super.customHeight,
     this.pressesOnKey = false,
     this.semanticLabel,
+    super.customWidth,
+    super.customHeight,
     this.customStyle,
     this.largeShortcutMetrics,
   }) : assert(

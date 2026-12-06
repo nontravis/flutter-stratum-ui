@@ -23,7 +23,6 @@ class AccordionHeader extends StatefulWidget {
   const new({
     super.key,
     required this.label,
-    required this.metrics,
     required this.expanded,
     required this.caretSide,
     required this.minHeight,
@@ -31,20 +30,21 @@ class AccordionHeader extends StatefulWidget {
     required this.labelColor,
     required this.iconColor,
     required this.helperColor,
-    required this.onToggle,
     required this.radius,
-    this.disabled = false,
     this.hoverColor,
     this.pressColor,
-    this.loading = false,
     this.forcedState = FullWidgetState.normal,
-    this.themeMode,
     this.expandedLabel,
     this.collapsedLabel,
     this.loadingLabel,
     this.helperText,
     this.helperEndText,
     this.icon,
+    this.disabled = false,
+    this.loading = false,
+    this.themeMode,
+    required this.onToggle,
+    required this.metrics,
   });
 
   final String label;

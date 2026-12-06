@@ -109,11 +109,6 @@ class StratumBufferingBarStory
 
 class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
   BufferingBarKnobsArgs({
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
-    required Arg<Preset<double>> customWidth,
-    Arg<ThemeMode?>? themeMode,
-    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<int>? cycle,
     Arg<double?>? value,
     Arg<String?>? label,
@@ -125,21 +120,13 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     Arg<bool>? showSuccessText,
     Arg<bool>? colored,
     Arg<FeedbackState?>? feedbackState,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<bool>? animated,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
-       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.cycleArg = $initArg(
+  }) : this.cycleArg = $initArg(
          'cycle',
          cycle,
          IntArg(defaultBufferingCycleMilliseconds),
@@ -182,14 +169,22 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          feedbackState,
          NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
        )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.animatedArg = $initArg('animated', animated, BoolArg(true))!;
 
   BufferingBarKnobsArgs.fixed({
-    WidgetSize? size = null,
-    required Preset<double> customHeight,
-    required Preset<double> customWidth,
-    ThemeMode? themeMode = null,
-    required Preset<StratumProgressBarMetrics> metrics,
     int cycle = defaultBufferingCycleMilliseconds,
     double? value = 0.4,
     String? label = 'Loading the video',
@@ -201,29 +196,13 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     bool showSuccessText = true,
     bool colored = false,
     FeedbackState? feedbackState = null,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
+    ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
     bool animated = true,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
-       this.customWidthArg = $initArg(
-         'customWidth',
-         Arg.fixed(customWidth),
-         null,
-       )!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
+  }) : this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
        this.valueArg = $initArg(
          'value',
          value == null ? null : Arg.fixed(value),
@@ -266,17 +245,28 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
          feedbackState == null ? null : Arg.fixed(feedbackState),
          null,
        ),
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.animatedArg = $initArg('animated', Arg.fixed(animated), null)!;
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
-  final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
 
   final Arg<int> cycleArg;
 
@@ -300,17 +290,17 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   final Arg<FeedbackState?>? feedbackStateArg;
 
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+
   final Arg<bool> animatedArg;
-
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customHeight => customHeightArg.value;
-
-  Preset<double> get customWidth => customWidthArg.value;
-
-  ThemeMode? get themeMode => themeModeArg?.value;
-
-  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
 
   int get cycle => cycleArg.value;
 
@@ -334,15 +324,20 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
 
   FeedbackState? get feedbackState => feedbackStateArg?.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
   bool get animated => animatedArg.value;
 
   @override
   List<Arg?> get list => [
-    sizeArg,
-    customHeightArg,
-    customWidthArg,
-    themeModeArg,
-    metricsArg,
     cycleArg,
     valueArg,
     labelArg,
@@ -354,6 +349,11 @@ class BufferingBarKnobsArgs extends StoryArgs<StratumBufferingBar> {
     showSuccessTextArg,
     coloredArg,
     feedbackStateArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
+    themeModeArg,
+    metricsArg,
     animatedArg,
   ];
 }

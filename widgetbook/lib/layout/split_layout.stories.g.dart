@@ -93,8 +93,10 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
     required Arg<Preset<String>> dividerLabel,
     required Arg<Preset<Widget Function(BuildContext, SplitDividerState)>>
     dividerBuilder,
-    required Arg<Preset<SplitLayoutStyle>> customStyle,
+    required Arg<RequiredPreset<double>> dividerThickness,
+    required Arg<Preset<double>> dividerPaintedThickness,
     required Arg<Preset<WidgetSettingKey>> setting,
+    required Arg<Preset<SplitLayoutStyle>> customStyle,
   }) : this.panesArg = $initArg('panes', panes, IntArg(2))!,
        this.axisArg = $initArg(
          'axis',
@@ -109,8 +111,18 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
          dividerBuilder,
          null,
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
-       this.settingArg = $initArg('setting', setting, null)!;
+       this.dividerThicknessArg = $initArg(
+         'dividerThickness',
+         dividerThickness,
+         null,
+       )!,
+       this.dividerPaintedThicknessArg = $initArg(
+         'dividerPaintedThickness',
+         dividerPaintedThickness,
+         null,
+       )!,
+       this.settingArg = $initArg('setting', setting, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   SplitLayoutKnobsArgs.fixed({
     int panes = 2,
@@ -120,8 +132,10 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
     required Preset<String> dividerLabel,
     required Preset<Widget Function(BuildContext, SplitDividerState)>
     dividerBuilder,
-    required Preset<SplitLayoutStyle> customStyle,
+    required RequiredPreset<double> dividerThickness,
+    required Preset<double> dividerPaintedThickness,
     required Preset<WidgetSettingKey> setting,
+    required Preset<SplitLayoutStyle> customStyle,
   }) : this.panesArg = $initArg('panes', Arg.fixed(panes), null)!,
        this.axisArg = $initArg('axis', Arg.fixed(axis), null)!,
        this.resizableArg = $initArg('resizable', Arg.fixed(resizable), null)!,
@@ -140,12 +154,22 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
          Arg.fixed(dividerBuilder),
          null,
        )!,
+       this.dividerThicknessArg = $initArg(
+         'dividerThickness',
+         Arg.fixed(dividerThickness),
+         null,
+       )!,
+       this.dividerPaintedThicknessArg = $initArg(
+         'dividerPaintedThickness',
+         Arg.fixed(dividerPaintedThickness),
+         null,
+       )!,
+       this.settingArg = $initArg('setting', Arg.fixed(setting), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!,
-       this.settingArg = $initArg('setting', Arg.fixed(setting), null)!;
+       )!;
 
   final Arg<int> panesArg;
 
@@ -160,9 +184,13 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
   final Arg<Preset<Widget Function(BuildContext, SplitDividerState)>>
   dividerBuilderArg;
 
-  final Arg<Preset<SplitLayoutStyle>> customStyleArg;
+  final Arg<RequiredPreset<double>> dividerThicknessArg;
+
+  final Arg<Preset<double>> dividerPaintedThicknessArg;
 
   final Arg<Preset<WidgetSettingKey>> settingArg;
+
+  final Arg<Preset<SplitLayoutStyle>> customStyleArg;
 
   int get panes => panesArg.value;
 
@@ -177,9 +205,14 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
   Preset<Widget Function(BuildContext, SplitDividerState)> get dividerBuilder =>
       dividerBuilderArg.value;
 
-  Preset<SplitLayoutStyle> get customStyle => customStyleArg.value;
+  RequiredPreset<double> get dividerThickness => dividerThicknessArg.value;
+
+  Preset<double> get dividerPaintedThickness =>
+      dividerPaintedThicknessArg.value;
 
   Preset<WidgetSettingKey> get setting => settingArg.value;
+
+  Preset<SplitLayoutStyle> get customStyle => customStyleArg.value;
 
   @override
   List<Arg?> get list => [
@@ -189,7 +222,9 @@ class SplitLayoutKnobsArgs extends StoryArgs<SplitLayout> {
     controllerArg,
     dividerLabelArg,
     dividerBuilderArg,
-    customStyleArg,
+    dividerThicknessArg,
+    dividerPaintedThicknessArg,
     settingArg,
+    customStyleArg,
   ];
 }

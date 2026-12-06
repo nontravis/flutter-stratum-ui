@@ -34,9 +34,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumChartLegend extends StratumStatelessWidget {
   const new({
     super.key,
-    super.color = ColorEnum.brand,
     required this.label,
     this.value,
+    super.color = ColorEnum.brand,
     super.loading,
     this.customStyle,
   }) : assert(label != '', 'StratumChartLegend.label must not be empty.');

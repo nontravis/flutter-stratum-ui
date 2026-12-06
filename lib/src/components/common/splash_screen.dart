@@ -95,20 +95,20 @@ class StratumSplashScreen<T> extends StatefulWidget {
   const new({
     super.key,
     this.initialThemeId,
-    this.onThemeChanged,
     this.googleFontsTimeout = const Duration(seconds: 3),
     this.remoteThemes = const [],
-    this.onRemoteThemeError,
     required this.postload,
     required this.builder,
     this.minimumDuration = Duration.zero,
     this.exitTransition = ScreenTransitionType.fadeThrough,
     this.exitDuration,
     this.exitCurve,
-    this.themeMode = ThemeMode.system,
     this.highContrast = StratumHighContrastMode.system,
     this.loadingLabel,
     this.widgetSettings,
+    this.themeMode = ThemeMode.system,
+    this.onThemeChanged,
+    this.onRemoteThemeError,
   }) : assert(
          loadingLabel != '',
          'StratumSplashScreen.loadingLabel must not be empty; pass null for '

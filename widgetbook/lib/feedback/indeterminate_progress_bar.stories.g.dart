@@ -119,11 +119,6 @@ class StratumIndeterminateProgressBarStory
 class IndeterminateProgressBarKnobsArgs
     extends StoryArgs<StratumIndeterminateProgressBar> {
   IndeterminateProgressBarKnobsArgs({
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
-    required Arg<Preset<double>> customWidth,
-    Arg<ThemeMode?>? themeMode,
-    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<int>? cycle,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -134,20 +129,12 @@ class IndeterminateProgressBarKnobsArgs
     Arg<bool>? showSuccessText,
     Arg<bool>? colored,
     Arg<FeedbackState?>? feedbackState,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
-       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.cycleArg = $initArg(
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
+  }) : this.cycleArg = $initArg(
          'cycle',
          cycle,
          IntArg(defaultIndeterminateCycleMilliseconds),
@@ -188,14 +175,22 @@ class IndeterminateProgressBarKnobsArgs
          'feedbackState',
          feedbackState,
          NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
-       )!;
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   IndeterminateProgressBarKnobsArgs.fixed({
-    WidgetSize? size = null,
-    required Preset<double> customHeight,
-    required Preset<double> customWidth,
-    ThemeMode? themeMode = null,
-    required Preset<StratumProgressBarMetrics> metrics,
     int cycle = defaultIndeterminateCycleMilliseconds,
     String? label = 'Scanning files',
     bool showLabel = false,
@@ -206,28 +201,12 @@ class IndeterminateProgressBarKnobsArgs
     bool showSuccessText = true,
     bool colored = false,
     FeedbackState? feedbackState = null,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
-       this.customWidthArg = $initArg(
-         'customWidth',
-         Arg.fixed(customWidth),
-         null,
-       )!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
+    ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
+  }) : this.cycleArg = $initArg('cycle', Arg.fixed(cycle), null)!,
        this.labelArg = $initArg(
          'label',
          label == null ? null : Arg.fixed(label),
@@ -264,17 +243,28 @@ class IndeterminateProgressBarKnobsArgs
          'feedbackState',
          feedbackState == null ? null : Arg.fixed(feedbackState),
          null,
-       );
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
-  final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+       ),
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<int> cycleArg;
 
@@ -296,15 +286,15 @@ class IndeterminateProgressBarKnobsArgs
 
   final Arg<FeedbackState?>? feedbackStateArg;
 
-  WidgetSize? get size => sizeArg?.value;
+  final Arg<WidgetSize?>? sizeArg;
 
-  Preset<double> get customHeight => customHeightArg.value;
+  final Arg<Preset<double>> customWidthArg;
 
-  Preset<double> get customWidth => customWidthArg.value;
+  final Arg<Preset<double>> customHeightArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
+  final Arg<ThemeMode?>? themeModeArg;
 
-  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
 
   int get cycle => cycleArg.value;
 
@@ -326,13 +316,18 @@ class IndeterminateProgressBarKnobsArgs
 
   FeedbackState? get feedbackState => feedbackStateArg?.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
-    sizeArg,
-    customHeightArg,
-    customWidthArg,
-    themeModeArg,
-    metricsArg,
     cycleArg,
     labelArg,
     showLabelArg,
@@ -343,5 +338,10 @@ class IndeterminateProgressBarKnobsArgs
     showSuccessTextArg,
     coloredArg,
     feedbackStateArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
+    themeModeArg,
+    metricsArg,
   ];
 }

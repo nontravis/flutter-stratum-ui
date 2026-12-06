@@ -18,7 +18,7 @@ import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 ///   `false`, and no platform channel opens.
 /// - Dependents rebuild only on open or close.
 class KeyboardVisibilityScope extends StatefulWidget {
-  const new({required this.child, super.key});
+  const new({super.key, required this.child});
 
   /// The subtree that reads the published value.
   final Widget child;

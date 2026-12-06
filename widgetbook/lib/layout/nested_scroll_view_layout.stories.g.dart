@@ -76,7 +76,6 @@ class NestedScrollViewLayoutStory
 class NestedScrollViewLayoutKnobsArgs
     extends StoryArgs<NestedScrollViewLayout> {
   NestedScrollViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     required Arg<Preset<ScrollController>> controller,
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
@@ -90,8 +89,8 @@ class NestedScrollViewLayoutKnobsArgs
     Arg<Clip>? clipBehavior,
     Arg<HitTestBehavior>? hitTestBehavior,
     Arg<String?>? restorationId,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.controllerArg = $initArg('controller', controller, null)!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.controllerArg = $initArg('controller', controller, null)!,
        this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
@@ -144,10 +143,10 @@ class NestedScrollViewLayoutKnobsArgs
          'restorationId',
          restorationId,
          NullableStringArg(null),
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   NestedScrollViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     required Preset<ScrollController> controller,
     Axis scrollDirection = Axis.vertical,
     bool reverse = false,
@@ -161,8 +160,8 @@ class NestedScrollViewLayoutKnobsArgs
     Clip clipBehavior = Clip.hardEdge,
     HitTestBehavior hitTestBehavior = HitTestBehavior.opaque,
     String? restorationId = null,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.controllerArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.controllerArg = $initArg(
          'controller',
          Arg.fixed(controller),
          null,
@@ -209,9 +208,8 @@ class NestedScrollViewLayoutKnobsArgs
          'restorationId',
          restorationId == null ? null : Arg.fixed(restorationId),
          null,
-       );
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       ),
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<Preset<ScrollController>> controllerArg;
 
@@ -238,7 +236,7 @@ class NestedScrollViewLayoutKnobsArgs
 
   final Arg<String?>? restorationIdArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   Preset<ScrollController> get controller => controllerArg.value;
 
@@ -265,9 +263,10 @@ class NestedScrollViewLayoutKnobsArgs
 
   String? get restorationId => restorationIdArg?.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     controllerArg,
     scrollDirectionArg,
     reverseArg,
@@ -280,5 +279,6 @@ class NestedScrollViewLayoutKnobsArgs
     clipBehaviorArg,
     hitTestBehaviorArg,
     restorationIdArg,
+    styleArg,
   ];
 }

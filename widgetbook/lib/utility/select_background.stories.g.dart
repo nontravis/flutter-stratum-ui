@@ -68,9 +68,9 @@ class SelectBackgroundKnobsArgs extends StoryArgs<StratumSelectBackground> {
     Arg<bool>? isSelected,
     Arg<SlotPreset>? child,
     Arg<StratumSelectBackgroundStyle>? style,
-    required Arg<Preset<WidgetStyle>> customStyle,
     required Arg<RequiredPreset<ColorEnum>> color,
     Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.isSelectedArg = $initArg('isSelected', isSelected, BoolArg(true))!,
        this.childArg = $initArg(
          'child',
@@ -85,21 +85,21 @@ class SelectBackgroundKnobsArgs extends StoryArgs<StratumSelectBackground> {
            values: StratumSelectBackgroundStyle.values,
          ),
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.colorArg = $initArg('color', color, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!;
+       )!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   SelectBackgroundKnobsArgs.fixed({
     bool isSelected = true,
     SlotPreset child = SlotPreset.slot,
     StratumSelectBackgroundStyle style = StratumSelectBackgroundStyle.solid,
-    required Preset<WidgetStyle> customStyle,
     required RequiredPreset<ColorEnum> color,
     ThemeMode? themeMode = null,
+    required Preset<WidgetStyle> customStyle,
   }) : this.isSelectedArg = $initArg(
          'isSelected',
          Arg.fixed(isSelected),
@@ -107,17 +107,17 @@ class SelectBackgroundKnobsArgs extends StoryArgs<StratumSelectBackground> {
        )!,
        this.childArg = $initArg('child', Arg.fixed(child), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.customStyleArg = $initArg(
-         'customStyle',
-         Arg.fixed(customStyle),
-         null,
-       )!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
-       );
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!;
 
   final Arg<bool> isSelectedArg;
 
@@ -125,11 +125,11 @@ class SelectBackgroundKnobsArgs extends StoryArgs<StratumSelectBackground> {
 
   final Arg<StratumSelectBackgroundStyle> styleArg;
 
-  final Arg<Preset<WidgetStyle>> customStyleArg;
-
   final Arg<RequiredPreset<ColorEnum>> colorArg;
 
   final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<WidgetStyle>> customStyleArg;
 
   bool get isSelected => isSelectedArg.value;
 
@@ -137,19 +137,19 @@ class SelectBackgroundKnobsArgs extends StoryArgs<StratumSelectBackground> {
 
   StratumSelectBackgroundStyle get style => styleArg.value;
 
-  Preset<WidgetStyle> get customStyle => customStyleArg.value;
-
   RequiredPreset<ColorEnum> get color => colorArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
   List<Arg?> get list => [
     isSelectedArg,
     childArg,
     styleArg,
-    customStyleArg,
     colorArg,
     themeModeArg,
+    customStyleArg,
   ];
 }

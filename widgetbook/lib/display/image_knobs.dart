@@ -13,9 +13,7 @@ import 'sample_load.dart';
 class ImageKnobs {
   const ImageKnobs({
     required this.image,
-    this.load = SampleLoad.instant,
     this.semanticLabel = 'Beach at dusk',
-    this.decorative = false,
     required this.thumbHash,
     this.ratio = StratumMediaRatio.square,
     this.portrait = false,
@@ -24,18 +22,19 @@ class ImageKnobs {
     this.showIcon = true,
     this.placeholder = SlotPreset.none,
     this.loadingLook = StratumMediaLoadingLook.spinner,
-    this.loading = false,
-    this.removable = false,
     required this.removeLabel,
+    this.loading = false,
+    this.themeMode,
+    required this.customStyle,
     required this.metrics,
     required this.spinnerMetrics,
-    required this.customStyle,
+    this.load = SampleLoad.instant,
+    this.decorative = false,
+    this.removable = false,
   });
 
   final Preset<ImageProvider> image;
-  final SampleLoad load;
   final String semanticLabel;
-  final bool decorative;
   final Preset<String> thumbHash;
   final StratumMediaRatio ratio;
   final bool portrait;
@@ -44,12 +43,15 @@ class ImageKnobs {
   final bool showIcon;
   final SlotPreset placeholder;
   final StratumMediaLoadingLook loadingLook;
-  final bool loading;
-  final bool removable;
   final Preset<String> removeLabel;
+  final bool loading;
+  final ThemeMode? themeMode;
+  final Preset<StratumMediaStyle> customStyle;
   final Preset<StratumMediaMetrics> metrics;
   final Preset<StratumSpinnerMetrics> spinnerMetrics;
-  final Preset<StratumMediaStyle> customStyle;
+  final SampleLoad load;
+  final bool decorative;
+  final bool removable;
 }
 
 /// The three sample pictures the catalog ships, then `None` for a box with no

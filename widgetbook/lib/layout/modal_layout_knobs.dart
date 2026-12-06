@@ -10,36 +10,38 @@ class ModalLayoutKnobs {
     this.top = SlotPreset.slot,
     this.tab = SlotPreset.slot,
     this.body = SlotPreset.slot,
-    this.type,
-    this.size = ModalLayoutSize.medium,
     this.showClose = true,
-    this.onClose = true,
     required this.borderRadius,
     this.safeArea,
     this.fullHeight,
     this.scrollBody = true,
-    this.inverseBackground = false,
+    this.type,
+    this.size = ModalLayoutSize.medium,
     required this.customStyle,
+    this.closable = true,
+    this.inverseBackground = false,
   });
 
   final SlotPreset top;
   final SlotPreset tab;
   final SlotPreset body;
 
+  final bool showClose;
+  final Preset<BorderRadiusGeometry> borderRadius;
+  final bool? safeArea;
+
+  final bool? fullHeight;
+  final bool scrollBody;
+
   /// Null lets the window size pick the type.
   final ModalLayoutType? type;
   final ModalLayoutSize size;
-  final bool showClose;
+  final Preset<ModalLayoutStyle> customStyle;
 
   /// Whether the layout reports each close.
-  final bool onClose;
-  final Preset<BorderRadiusGeometry> borderRadius;
-  final bool? safeArea;
-  final bool? fullHeight;
-  final bool scrollBody;
+  final bool closable;
 
   /// The `showModalLayout` knob of the same name: the scrim behind the
   /// Playground's modal is light with it.
   final bool inverseBackground;
-  final Preset<ModalLayoutStyle> customStyle;
 }

@@ -106,6 +106,7 @@ const _changeDatesPart = 'change dates';
 IllustrationKnobsArgs _knobs() => IllustrationKnobsArgs(
   name: requiredPresetKnob('name', illustrationNamePresets),
   width: presetKnob('width', illustrationWidthPresets),
+  height: presetKnob('height', illustrationHeightPresets),
   semanticLabel: requiredPresetKnob('semanticLabel', illustrationLabelPresets),
 );
 
@@ -113,6 +114,7 @@ IllustrationKnobsArgs _knobs() => IllustrationKnobsArgs(
 IllustrationKnobsArgs _fixedKnobs() => IllustrationKnobsArgs.fixed(
   name: illustrationNamePresets.first,
   width: illustrationWidthPresets.first,
+  height: illustrationHeightPresets.first,
   semanticLabel: illustrationLabelPresets.first,
 );
 
@@ -168,11 +170,13 @@ final $Playground = _Story(
   builder: (context, args) {
     final name = args.name.valueOf(context);
     final width = args.width.build(context);
+    final height = args.height.build(context);
     return args.decorative
-        ? StratumIllustration.decorative(name, width: width)
+        ? StratumIllustration.decorative(name, width: width, height: height)
         : StratumIllustration(
             name,
             width: width,
+            height: height,
             semanticLabel: args.semanticLabel.valueOf(context)(name),
           );
   },

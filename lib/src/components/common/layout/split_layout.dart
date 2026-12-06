@@ -173,10 +173,10 @@ class SplitLayout extends StatefulWidget {
     this.dividerBuilder,
     this.dividerThickness = 0,
     this.dividerPaintedThickness,
-    this.customStyle,
     this.setting,
     @internal this.endPrimary = false,
     @internal this.onReset,
+    this.customStyle,
   }) : assert(
          dividerThickness >= 0 && dividerThickness < double.infinity,
          'SplitLayout.dividerThickness must be finite and at least 0.',

@@ -81,16 +81,21 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
   CounterKnobsArgs({
     Arg<int>? count,
     Arg<int>? max,
+    required Arg<Preset<String>> semanticsLabel,
     Arg<StratumCounterVariant>? variant,
     Arg<StratumBadgeColor>? color,
     Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
-    required Arg<Preset<String>> semanticsLabel,
-    required Arg<Preset<StratumCounterMetrics>> metrics,
+    required Arg<Preset<double>> customHeight,
     required Arg<Preset<StratumChipStyle>> customStyle,
+    required Arg<Preset<StratumCounterMetrics>> metrics,
   }) : this.countArg = $initArg('count', count, IntArg(3))!,
        this.maxArg = $initArg('max', max, IntArg(99))!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
        this.variantArg = $initArg(
          'variant',
          variant,
@@ -112,29 +117,29 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.semanticsLabelArg = $initArg(
-         'semanticsLabel',
-         semanticsLabel,
-         null,
-       )!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   CounterKnobsArgs.fixed({
     int count = 3,
     int max = 99,
+    required Preset<String> semanticsLabel,
     StratumCounterVariant variant = StratumCounterVariant.filled,
     StratumBadgeColor color = StratumBadgeColor.brand,
     WidgetSize? size = null,
-    required Preset<double> customHeight,
     required Preset<double> customWidth,
-    required Preset<String> semanticsLabel,
-    required Preset<StratumCounterMetrics> metrics,
+    required Preset<double> customHeight,
     required Preset<StratumChipStyle> customStyle,
+    required Preset<StratumCounterMetrics> metrics,
   }) : this.countArg = $initArg('count', Arg.fixed(count), null)!,
        this.maxArg = $initArg('max', Arg.fixed(max), null)!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
        this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.sizeArg = $initArg(
@@ -142,31 +147,28 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
          null,
        )!,
-       this.semanticsLabelArg = $initArg(
-         'semanticsLabel',
-         Arg.fixed(semanticsLabel),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
          null,
        )!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<int> countArg;
 
   final Arg<int> maxArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
 
   final Arg<StratumCounterVariant> variantArg;
 
@@ -174,19 +176,19 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   final Arg<WidgetSize?>? sizeArg;
 
-  final Arg<Preset<double>> customHeightArg;
-
   final Arg<Preset<double>> customWidthArg;
 
-  final Arg<Preset<String>> semanticsLabelArg;
-
-  final Arg<Preset<StratumCounterMetrics>> metricsArg;
+  final Arg<Preset<double>> customHeightArg;
 
   final Arg<Preset<StratumChipStyle>> customStyleArg;
+
+  final Arg<Preset<StratumCounterMetrics>> metricsArg;
 
   int get count => countArg.value;
 
   int get max => maxArg.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
   StratumCounterVariant get variant => variantArg.value;
 
@@ -194,27 +196,25 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   WidgetSize? get size => sizeArg?.value;
 
-  Preset<double> get customHeight => customHeightArg.value;
-
   Preset<double> get customWidth => customWidthArg.value;
 
-  Preset<String> get semanticsLabel => semanticsLabelArg.value;
-
-  Preset<StratumCounterMetrics> get metrics => metricsArg.value;
+  Preset<double> get customHeight => customHeightArg.value;
 
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumCounterMetrics> get metrics => metricsArg.value;
 
   @override
   List<Arg?> get list => [
     countArg,
     maxArg,
+    semanticsLabelArg,
     variantArg,
     colorArg,
     sizeArg,
-    customHeightArg,
     customWidthArg,
-    semanticsLabelArg,
-    metricsArg,
+    customHeightArg,
     customStyleArg,
+    metricsArg,
   ];
 }

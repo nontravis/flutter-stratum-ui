@@ -107,11 +107,6 @@ class StratumProgressBarStory
 
 class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
   ProgressBarKnobsArgs({
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
-    required Arg<Preset<double>> customWidth,
-    Arg<ThemeMode?>? themeMode,
-    required Arg<Preset<StratumProgressBarMetrics>> metrics,
     Arg<double?>? value,
     Arg<String?>? label,
     Arg<bool>? showLabel,
@@ -122,20 +117,12 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     Arg<bool>? showSuccessText,
     Arg<bool>? colored,
     Arg<FeedbackState?>? feedbackState,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
-       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumProgressBarMetrics>> metrics,
+  }) : this.valueArg = $initArg('value', value, NullableDoubleArg(0.4))!,
        this.labelArg = $initArg(
          'label',
          label,
@@ -172,14 +159,22 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          'feedbackState',
          feedbackState,
          NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
-       )!;
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   ProgressBarKnobsArgs.fixed({
-    WidgetSize? size = null,
-    required Preset<double> customHeight,
-    required Preset<double> customWidth,
-    ThemeMode? themeMode = null,
-    required Preset<StratumProgressBarMetrics> metrics,
     double? value = 0.4,
     String? label = 'Uploading',
     bool showLabel = false,
@@ -190,28 +185,12 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     bool showSuccessText = true,
     bool colored = false,
     FeedbackState? feedbackState = null,
-  }) : this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
-       this.customWidthArg = $initArg(
-         'customWidth',
-         Arg.fixed(customWidth),
-         null,
-       )!,
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.valueArg = $initArg(
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
+    ThemeMode? themeMode = null,
+    required Preset<StratumProgressBarMetrics> metrics,
+  }) : this.valueArg = $initArg(
          'value',
          value == null ? null : Arg.fixed(value),
          null,
@@ -252,17 +231,28 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
          'feedbackState',
          feedbackState == null ? null : Arg.fixed(feedbackState),
          null,
-       );
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
-  final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
+       ),
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<double?>? valueArg;
 
@@ -284,15 +274,15 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   final Arg<FeedbackState?>? feedbackStateArg;
 
-  WidgetSize? get size => sizeArg?.value;
+  final Arg<WidgetSize?>? sizeArg;
 
-  Preset<double> get customHeight => customHeightArg.value;
+  final Arg<Preset<double>> customWidthArg;
 
-  Preset<double> get customWidth => customWidthArg.value;
+  final Arg<Preset<double>> customHeightArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
+  final Arg<ThemeMode?>? themeModeArg;
 
-  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+  final Arg<Preset<StratumProgressBarMetrics>> metricsArg;
 
   double? get value => valueArg?.value;
 
@@ -314,13 +304,18 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
 
   FeedbackState? get feedbackState => feedbackStateArg?.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumProgressBarMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
-    sizeArg,
-    customHeightArg,
-    customWidthArg,
-    themeModeArg,
-    metricsArg,
     valueArg,
     labelArg,
     showLabelArg,
@@ -331,5 +326,10 @@ class ProgressBarKnobsArgs extends StoryArgs<StratumProgressBar> {
     showSuccessTextArg,
     coloredArg,
     feedbackStateArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
+    themeModeArg,
+    metricsArg,
   ];
 }

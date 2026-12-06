@@ -70,8 +70,6 @@ class StratumLineChart extends StratumStatefulWidget {
     required this.series,
     required this.from,
     required this.to,
-    super.customHeight,
-    super.loading,
     this.loadingLabel,
     this.noDataLabel,
     this.layout = StratumChartLayout.full,
@@ -87,6 +85,8 @@ class StratumLineChart extends StratumStatefulWidget {
     this.semanticsLabel,
     this.upLabel,
     this.downLabel,
+    super.customHeight,
+    super.loading,
     this.customStyle,
   }) : assert(
          loadingLabel != '',

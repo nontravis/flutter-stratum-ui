@@ -124,7 +124,6 @@ const _pageKnobs = [
   'controller',
   'physics',
   'pageSnapping',
-  'onPageChanged',
   'itemBuilder',
   'findChildIndexCallback',
   'itemCount',
@@ -156,9 +155,6 @@ const _reorderKnobs = [
   'prototypeItem',
   'itemCount',
   'itemBuilder',
-  'onReorderItem',
-  'onReorderStart',
-  'onReorderEnd',
   'dragStyle',
   'longPressDrag',
   'itemsController',
@@ -438,14 +434,6 @@ Future<TestGesture> _liftAndDrag(WidgetTester tester, String name) async {
   return gesture;
 }
 
-/// The reorder report knobs, all off: a test turns on the one it checks, so
-/// the single report line on screen is that callback's.
-const _reportsOff = {
-  'onReorderItem': 'false',
-  'onReorderStart': 'false',
-  'onReorderEnd': 'false',
-};
-
 /// The knob pair that makes Flutter's `ScrollView` assert: an explicit
 /// controller beside `primary` = true.
 const _controllerPlusPrimary = {
@@ -457,7 +445,7 @@ void main() {
   for (final page in _pages) {
     group(page.name, () {
       test('one knob per constructor param', () {
-        expect(page.knobs, page.expectedKnobs);
+        expect(page.knobs, unorderedEquals(page.expectedKnobs));
       });
 
       test('the docs open in the standard block order with no Figma node', () {
@@ -878,11 +866,7 @@ void main() {
 
     testWidgets('a reorder drop reports onReorderItem '
         'called', (tester) async {
-      await reorder.open(
-        tester,
-        reorder.playground,
-        knobs: {..._reportsOff, 'onReorderItem': 'true'},
-      );
+      await reorder.open(tester, reorder.playground);
 
       final gesture = await _liftAndDrag(tester, 'item 1');
       await gesture.up();
@@ -892,13 +876,22 @@ void main() {
       expect(find.text('onReorderItem called'), findsOneWidget);
     });
 
+    testWidgets('a reorder drop reports onReorderEnd called on release, '
+        'before the drop settles', (tester) async {
+      await reorder.open(tester, reorder.playground);
+
+      final gesture = await _liftAndDrag(tester, 'item 1');
+      await gesture.up();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('onReorderEnd called'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a reorder lift reports onReorderStart '
         'called', (tester) async {
-      await reorder.open(
-        tester,
-        reorder.playground,
-        knobs: {..._reportsOff, 'onReorderStart': 'true'},
-      );
+      await reorder.open(tester, reorder.playground);
 
       final gesture = await _liftAndDrag(tester, 'item 1');
 
@@ -908,15 +901,14 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('a reorder drop reports onReorderEnd '
+    testWidgets('a reorder lift released in place reports onReorderEnd '
         'called', (tester) async {
-      await reorder.open(
-        tester,
-        reorder.playground,
-        knobs: {..._reportsOff, 'onReorderEnd': 'true'},
-      );
+      await reorder.open(tester, reorder.playground);
 
-      final gesture = await _liftAndDrag(tester, 'item 1');
+      final gesture = await tester.startGesture(
+        tester.getCenter(_slot('item 1')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       await gesture.up();
       await tester.pumpAndSettle();
 

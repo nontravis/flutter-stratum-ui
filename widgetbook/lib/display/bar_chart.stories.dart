@@ -129,6 +129,8 @@ BarChartKnobsArgs _knobs() => BarChartKnobsArgs(
   today: presetKnob('today', barChartTodayPresets),
   todayLabel: presetKnob('todayLabel', barChartTodayLabelPresets),
   formatValue: presetKnob('formatValue', barChartFormatValuePresets),
+  chartTypeLabel: presetKnob('chartTypeLabel', barChartChartTypeLabelPresets),
+  semanticsLabel: presetKnob('semanticsLabel', barChartSemanticsLabelPresets),
   customHeight: presetKnob('customHeight', barChartCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -143,6 +145,8 @@ BarChartKnobsArgs _fixedKnobs() => BarChartKnobsArgs.fixed(
   today: barChartTodayPresets.first,
   todayLabel: barChartTodayLabelPresets.first,
   formatValue: barChartFormatValuePresets.first,
+  chartTypeLabel: barChartChartTypeLabelPresets.first,
+  semanticsLabel: barChartSemanticsLabelPresets.first,
   customHeight: barChartCustomHeightPresets.first,
   customStyle: _styles.first,
 );
@@ -174,6 +178,8 @@ final $Playground = _Story(
     today: args.today.build(context),
     todayLabel: args.todayLabel.build(context),
     formatValue: args.formatValue.build(context),
+    chartTypeLabel: args.chartTypeLabel.build(context),
+    semanticsLabel: args.semanticsLabel.build(context),
     customHeight: args.customHeight.build(context),
     customStyle: args.customStyle.build(context),
   ),

@@ -63,6 +63,7 @@ void main() {
           'expandedLabel',
           'collapsedLabel',
           'loadingLabel',
+          'windowSize',
           'style',
           'size',
           'customWidth',

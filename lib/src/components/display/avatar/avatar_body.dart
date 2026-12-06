@@ -26,7 +26,7 @@ enum AvatarShape {
 /// ignored there. Private to the avatar group, imported by path, never
 /// through the barrel.
 class AvatarStateScope extends InheritedWidget {
-  const new({super.key, required this.state, required super.child});
+  const new({super.key, required super.child, required this.state});
 
   /// The look every inert avatar below draws.
   final FullWidgetState state;
@@ -56,8 +56,6 @@ class AvatarBody extends StatelessWidget {
     required this.shape,
     required this.step,
     required this.side,
-    required this.metrics,
-    required this.style,
     required this.badgeColor,
     this.name,
     this.initials,
@@ -68,9 +66,11 @@ class AvatarBody extends StatelessWidget {
     this.badgeCount,
     this.badgeLabel,
     this.isDecorative = false,
+    required this.style,
     this.state = FullWidgetState.normal,
     this.onPressed,
     this.customStyle,
+    required this.metrics,
     this.counterMetrics,
     this.imageMetrics,
   });

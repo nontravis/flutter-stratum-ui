@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -128,7 +129,7 @@ final $Playground = _Story(
       keepAlive: args.keepAlive,
       repaintBoundary: args.repaintBoundary,
       semantics: args.semantics.build(context),
-      onEndAnimate: endAnimateCallback(context, enabled: args.onEndAnimate),
+      onEndAnimate: reportCallback(context, 'onEndAnimate'),
       interaction: args.interaction.build(context),
       scroll: scroll,
       direction: args.direction,
@@ -143,6 +144,7 @@ final $Playground = _Story(
       focusGroup: args.focusGroup.build(context),
       maxRuns: cuts ? _atLeast(args.maxRuns, 1) : null,
       maxChildren: cuts ? _atLeast(args.maxChildren, 0) : null,
+      extraHiddenCount: args.extraHiddenCount < 0 ? 0 : args.extraHiddenCount,
       overflowBuilder: cuts ? args.overflowBuilder.build(context) : null,
       children: slotChildren(args.children),
     );

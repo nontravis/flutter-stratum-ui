@@ -7,15 +7,15 @@ import '../kit/preset.dart';
 class FileIconKnobs {
   const FileIconKnobs({
     required this.file,
+    required this.semanticsLabel,
     this.style = StratumFileStyle.outline,
     this.loading = false,
-    required this.semanticsLabel,
     required this.customStyle,
   });
 
   final RequiredPreset<String> file;
+  final Preset<String> semanticsLabel;
   final StratumFileStyle style;
   final bool loading;
-  final Preset<String> semanticsLabel;
   final Preset<WidgetStyle> customStyle;
 }

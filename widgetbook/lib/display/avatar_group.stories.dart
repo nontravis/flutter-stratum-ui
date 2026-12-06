@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -90,11 +91,10 @@ AvatarGroupKnobsArgs _knobs() => AvatarGroupKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: avatarGroupSizes),
   label: presetKnob('label', avatarGroupLabelPresets),
   overflowLabel: presetKnob('overflowLabel', avatarGroupOverflowLabelPresets),
-  onPressed: presetKnob('onPressed', avatarGroupOnPresseds),
-  metrics: presetKnob('metrics', avatarGroupMetricsPresets),
   customWidth: presetKnob('customWidth', avatarGroupCustomWidthPresets),
   customHeight: presetKnob('customHeight', avatarGroupCustomHeightPresets),
   customStyle: presetKnob('customStyle', avatarGroupStylePresets),
+  metrics: presetKnob('metrics', avatarGroupMetricsPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -104,11 +104,10 @@ AvatarGroupKnobsArgs _fixedKnobs() => AvatarGroupKnobsArgs.fixed(
   maxAvatars: avatarGroupMaxAvatarsPresets.first,
   label: avatarGroupLabelPresets.first,
   overflowLabel: avatarGroupOverflowLabelPresets.first,
-  onPressed: avatarGroupOnPresseds.first,
-  metrics: avatarGroupMetricsPresets.first,
   customWidth: avatarGroupCustomWidthPresets.first,
   customHeight: avatarGroupCustomHeightPresets.first,
   customStyle: avatarGroupStylePresets.first,
+  metrics: avatarGroupMetricsPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -244,12 +243,12 @@ final $Playground = _Story(
     showOverflow: args.showOverflow,
     label: args.label.build(context),
     overflowLabel: args.overflowLabel.build(context),
-    onPressed: args.onPressed.build(context),
+    onPressed: args.pressable ? reportCallback(context, 'onPressed') : null,
     disabled: args.disabled,
-    metrics: args.metrics.build(context),
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     customStyle: args.customStyle.build(context),
+    metrics: args.metrics.build(context),
   ),
 );
 

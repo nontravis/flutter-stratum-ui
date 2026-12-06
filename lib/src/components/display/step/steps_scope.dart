@@ -46,13 +46,13 @@ class StepsScope extends InheritedWidget {
   const new({
     super.key,
     required this.axis,
-    required this.size,
-    required this.style,
     required this.colored,
     this.markSide,
     required this.index,
     required this.count,
     required super.child,
+    required this.style,
+    required this.size,
   });
 
   /// The direction the steps run.

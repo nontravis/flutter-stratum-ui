@@ -77,16 +77,16 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     Arg<SlotPreset>? top,
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
-    Arg<ModalLayoutType?>? type,
-    Arg<ModalLayoutSize>? size,
     Arg<bool>? showClose,
-    Arg<bool>? onClose,
     required Arg<Preset<BorderRadiusGeometry>> borderRadius,
     Arg<bool?>? safeArea,
     Arg<bool?>? fullHeight,
     Arg<bool>? scrollBody,
-    Arg<bool>? inverseBackground,
+    Arg<ModalLayoutType?>? type,
+    Arg<ModalLayoutSize>? size,
     required Arg<Preset<ModalLayoutStyle>> customStyle,
+    Arg<bool>? closable,
+    Arg<bool>? inverseBackground,
   }) : this.topArg = $initArg(
          'top',
          top,
@@ -102,6 +102,19 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          body,
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
+       this.showCloseArg = $initArg('showClose', showClose, BoolArg(true))!,
+       this.borderRadiusArg = $initArg('borderRadius', borderRadius, null)!,
+       this.safeAreaArg = $initArg(
+         'safeArea',
+         safeArea,
+         NullableBoolArg(null),
+       )!,
+       this.fullHeightArg = $initArg(
+         'fullHeight',
+         fullHeight,
+         NullableBoolArg(null),
+       )!,
+       this.scrollBodyArg = $initArg('scrollBody', scrollBody, BoolArg(true))!,
        this.typeArg = $initArg(
          'type',
          type,
@@ -115,52 +128,32 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
            values: ModalLayoutSize.values,
          ),
        )!,
-       this.showCloseArg = $initArg('showClose', showClose, BoolArg(true))!,
-       this.onCloseArg = $initArg('onClose', onClose, BoolArg(true))!,
-       this.borderRadiusArg = $initArg('borderRadius', borderRadius, null)!,
-       this.safeAreaArg = $initArg(
-         'safeArea',
-         safeArea,
-         NullableBoolArg(null),
-       )!,
-       this.fullHeightArg = $initArg(
-         'fullHeight',
-         fullHeight,
-         NullableBoolArg(null),
-       )!,
-       this.scrollBodyArg = $initArg('scrollBody', scrollBody, BoolArg(true))!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.closableArg = $initArg('closable', closable, BoolArg(true))!,
        this.inverseBackgroundArg = $initArg(
          'inverseBackground',
          inverseBackground,
          BoolArg(false),
-       )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       )!;
 
   ModalLayoutKnobsArgs.fixed({
     SlotPreset top = SlotPreset.slot,
     SlotPreset tab = SlotPreset.slot,
     SlotPreset body = SlotPreset.slot,
-    ModalLayoutType? type = null,
-    ModalLayoutSize size = ModalLayoutSize.medium,
     bool showClose = true,
-    bool onClose = true,
     required Preset<BorderRadiusGeometry> borderRadius,
     bool? safeArea = null,
     bool? fullHeight = null,
     bool scrollBody = true,
-    bool inverseBackground = false,
+    ModalLayoutType? type = null,
+    ModalLayoutSize size = ModalLayoutSize.medium,
     required Preset<ModalLayoutStyle> customStyle,
+    bool closable = true,
+    bool inverseBackground = false,
   }) : this.topArg = $initArg('top', Arg.fixed(top), null)!,
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
-       this.typeArg = $initArg(
-         'type',
-         type == null ? null : Arg.fixed(type),
-         null,
-       ),
-       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.showCloseArg = $initArg('showClose', Arg.fixed(showClose), null)!,
-       this.onCloseArg = $initArg('onClose', Arg.fixed(onClose), null)!,
        this.borderRadiusArg = $initArg(
          'borderRadius',
          Arg.fixed(borderRadius),
@@ -181,14 +174,21 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          Arg.fixed(scrollBody),
          null,
        )!,
-       this.inverseBackgroundArg = $initArg(
-         'inverseBackground',
-         Arg.fixed(inverseBackground),
+       this.typeArg = $initArg(
+         'type',
+         type == null ? null : Arg.fixed(type),
          null,
-       )!,
+       ),
+       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
+         null,
+       )!,
+       this.closableArg = $initArg('closable', Arg.fixed(closable), null)!,
+       this.inverseBackgroundArg = $initArg(
+         'inverseBackground',
+         Arg.fixed(inverseBackground),
          null,
        )!;
 
@@ -198,13 +198,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<SlotPreset> bodyArg;
 
-  final Arg<ModalLayoutType?>? typeArg;
-
-  final Arg<ModalLayoutSize> sizeArg;
-
   final Arg<bool> showCloseArg;
-
-  final Arg<bool> onCloseArg;
 
   final Arg<Preset<BorderRadiusGeometry>> borderRadiusArg;
 
@@ -214,9 +208,15 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> scrollBodyArg;
 
-  final Arg<bool> inverseBackgroundArg;
+  final Arg<ModalLayoutType?>? typeArg;
+
+  final Arg<ModalLayoutSize> sizeArg;
 
   final Arg<Preset<ModalLayoutStyle>> customStyleArg;
+
+  final Arg<bool> closableArg;
+
+  final Arg<bool> inverseBackgroundArg;
 
   SlotPreset get top => topArg.value;
 
@@ -224,13 +224,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   SlotPreset get body => bodyArg.value;
 
-  ModalLayoutType? get type => typeArg?.value;
-
-  ModalLayoutSize get size => sizeArg.value;
-
   bool get showClose => showCloseArg.value;
-
-  bool get onClose => onCloseArg.value;
 
   Preset<BorderRadiusGeometry> get borderRadius => borderRadiusArg.value;
 
@@ -240,24 +234,30 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get scrollBody => scrollBodyArg.value;
 
-  bool get inverseBackground => inverseBackgroundArg.value;
+  ModalLayoutType? get type => typeArg?.value;
+
+  ModalLayoutSize get size => sizeArg.value;
 
   Preset<ModalLayoutStyle> get customStyle => customStyleArg.value;
+
+  bool get closable => closableArg.value;
+
+  bool get inverseBackground => inverseBackgroundArg.value;
 
   @override
   List<Arg?> get list => [
     topArg,
     tabArg,
     bodyArg,
-    typeArg,
-    sizeArg,
     showCloseArg,
-    onCloseArg,
     borderRadiusArg,
     safeAreaArg,
     fullHeightArg,
     scrollBodyArg,
-    inverseBackgroundArg,
+    typeArg,
+    sizeArg,
     customStyleArg,
+    closableArg,
+    inverseBackgroundArg,
   ];
 }

@@ -42,17 +42,17 @@ const _minimumTarget = 24.0;
 class StratumBadgeCloseButton extends StratumStatefulWidget {
   const new({
     super.key,
-    required WidgetSize super.size,
-    super.state,
-    this.onPressed,
     required this.semanticsLabel,
     this.glyphColor,
     this.glyphShadows = const [],
-    this.onFocusChange,
-    this.metrics,
     this.box,
     this.glyphInset,
+    required WidgetSize super.size,
+    super.state,
+    this.onPressed,
+    this.onFocusChange,
     this.customStyle,
+    this.metrics,
   });
 
   /// Removes the item; null leaves the button with no tap, key, or focus.

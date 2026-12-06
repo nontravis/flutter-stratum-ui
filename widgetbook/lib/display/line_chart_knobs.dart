@@ -10,7 +10,6 @@ class LineChartKnobs {
     required this.series,
     required this.from,
     required this.to,
-    this.loading = false,
     required this.loadingLabel,
     required this.noDataLabel,
     this.layout = StratumChartLayout.full,
@@ -22,14 +21,18 @@ class LineChartKnobs {
     required this.todayLabel,
     required this.compareValue,
     required this.formatValue,
+    required this.chartTypeLabel,
+    required this.semanticsLabel,
+    required this.upLabel,
+    required this.downLabel,
     required this.customHeight,
+    this.loading = false,
     required this.customStyle,
   });
 
   final RequiredPreset<List<StratumLineSeries>> series;
   final RequiredPreset<DateTime> from;
   final RequiredPreset<DateTime> to;
-  final bool loading;
   final Preset<String> loadingLabel;
   final Preset<String> noDataLabel;
   final StratumChartLayout layout;
@@ -41,7 +44,12 @@ class LineChartKnobs {
   final Preset<String> todayLabel;
   final Preset<num> compareValue;
   final Preset<String Function(num value)> formatValue;
+  final Preset<String> chartTypeLabel;
+  final Preset<String> semanticsLabel;
+  final Preset<String> upLabel;
+  final Preset<String> downLabel;
   final Preset<double> customHeight;
+  final bool loading;
   final Preset<WidgetStyle> customStyle;
 }
 
@@ -98,4 +106,32 @@ final lineChartLoadingLabelPresets = <Preset<String>>[
 final lineChartNoDataLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Nothing to show'),
+];
+
+/// The `chartTypeLabel` presets of the line chart: `None`, then a sample for
+/// the word that opens the summary in place of the built-in one.
+final lineChartChartTypeLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Graph'),
+];
+
+/// The `semanticsLabel` presets of the line chart: `None`, then a sample for
+/// the whole summary a screen reader reads in place of the built-in one.
+final lineChartSemanticsLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Weekly trend summary'),
+];
+
+/// The `upLabel` presets of the line chart: `None`, then a sample for the
+/// phrase read for a rise in place of the built-in one.
+final lineChartUpLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Rising'),
+];
+
+/// The `downLabel` presets of the line chart: `None`, then a sample for the
+/// phrase read for a fall in place of the built-in one.
+final lineChartDownLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Falling'),
 ];

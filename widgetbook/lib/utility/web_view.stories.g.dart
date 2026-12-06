@@ -142,12 +142,8 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
     required Arg<Preset<StratumWebViewController>> controller,
     required Arg<RequiredPreset<Set<Uri>>> allowedOrigins,
     Arg<bool>? javaScriptEnabled,
-    Arg<bool>? onMessage,
     required Arg<Preset<StratumNavigationDecision Function(Uri)>>
-    onNavigationRequest,
-    Arg<bool>? onPageStarted,
-    Arg<bool>? onPageFinished,
-    Arg<bool>? onError,
+    navigationPolicy,
   }) : this.sourceArg = $initArg('source', source, null)!,
        this.controllerArg = $initArg('controller', controller, null)!,
        this.allowedOriginsArg = $initArg(
@@ -160,35 +156,18 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
          javaScriptEnabled,
          BoolArg(true),
        )!,
-       this.onMessageArg = $initArg('onMessage', onMessage, BoolArg(true))!,
-       this.onNavigationRequestArg = $initArg(
-         'onNavigationRequest',
-         onNavigationRequest,
+       this.navigationPolicyArg = $initArg(
+         'navigationPolicy',
+         navigationPolicy,
          null,
-       )!,
-       this.onPageStartedArg = $initArg(
-         'onPageStarted',
-         onPageStarted,
-         BoolArg(true),
-       )!,
-       this.onPageFinishedArg = $initArg(
-         'onPageFinished',
-         onPageFinished,
-         BoolArg(true),
-       )!,
-       this.onErrorArg = $initArg('onError', onError, BoolArg(true))!;
+       )!;
 
   WebViewKnobsArgs.fixed({
     required RequiredPreset<StratumWebViewSource> source,
     required Preset<StratumWebViewController> controller,
     required RequiredPreset<Set<Uri>> allowedOrigins,
     bool javaScriptEnabled = true,
-    bool onMessage = true,
-    required Preset<StratumNavigationDecision Function(Uri)>
-    onNavigationRequest,
-    bool onPageStarted = true,
-    bool onPageFinished = true,
-    bool onError = true,
+    required Preset<StratumNavigationDecision Function(Uri)> navigationPolicy,
   }) : this.sourceArg = $initArg('source', Arg.fixed(source), null)!,
        this.controllerArg = $initArg(
          'controller',
@@ -205,23 +184,11 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
          Arg.fixed(javaScriptEnabled),
          null,
        )!,
-       this.onMessageArg = $initArg('onMessage', Arg.fixed(onMessage), null)!,
-       this.onNavigationRequestArg = $initArg(
-         'onNavigationRequest',
-         Arg.fixed(onNavigationRequest),
+       this.navigationPolicyArg = $initArg(
+         'navigationPolicy',
+         Arg.fixed(navigationPolicy),
          null,
-       )!,
-       this.onPageStartedArg = $initArg(
-         'onPageStarted',
-         Arg.fixed(onPageStarted),
-         null,
-       )!,
-       this.onPageFinishedArg = $initArg(
-         'onPageFinished',
-         Arg.fixed(onPageFinished),
-         null,
-       )!,
-       this.onErrorArg = $initArg('onError', Arg.fixed(onError), null)!;
+       )!;
 
   final Arg<RequiredPreset<StratumWebViewSource>> sourceArg;
 
@@ -231,16 +198,8 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
 
   final Arg<bool> javaScriptEnabledArg;
 
-  final Arg<bool> onMessageArg;
-
   final Arg<Preset<StratumNavigationDecision Function(Uri)>>
-  onNavigationRequestArg;
-
-  final Arg<bool> onPageStartedArg;
-
-  final Arg<bool> onPageFinishedArg;
-
-  final Arg<bool> onErrorArg;
+  navigationPolicyArg;
 
   RequiredPreset<StratumWebViewSource> get source => sourceArg.value;
 
@@ -250,16 +209,8 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
 
   bool get javaScriptEnabled => javaScriptEnabledArg.value;
 
-  bool get onMessage => onMessageArg.value;
-
-  Preset<StratumNavigationDecision Function(Uri)> get onNavigationRequest =>
-      onNavigationRequestArg.value;
-
-  bool get onPageStarted => onPageStartedArg.value;
-
-  bool get onPageFinished => onPageFinishedArg.value;
-
-  bool get onError => onErrorArg.value;
+  Preset<StratumNavigationDecision Function(Uri)> get navigationPolicy =>
+      navigationPolicyArg.value;
 
   @override
   List<Arg?> get list => [
@@ -267,10 +218,6 @@ class WebViewKnobsArgs extends StoryArgs<StratumWebView> {
     controllerArg,
     allowedOriginsArg,
     javaScriptEnabledArg,
-    onMessageArg,
-    onNavigationRequestArg,
-    onPageStartedArg,
-    onPageFinishedArg,
-    onErrorArg,
+    navigationPolicyArg,
   ];
 }

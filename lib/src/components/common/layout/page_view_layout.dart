@@ -27,13 +27,11 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class PageViewLayout extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     this.scrollDirection = Axis.horizontal,
     this.reverse = false,
     this.controller,
     this.physics,
     this.pageSnapping = true,
-    this.onPageChanged,
     required List<Widget> this.children,
     this.dragStartBehavior = DragStartBehavior.start,
     this.implicitScrolling,
@@ -45,6 +43,8 @@ class PageViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
+    this.style,
+    this.onPageChanged,
   }) : assert(
          semanticsLabel != '',
          'PageViewLayout.semanticsLabel must not be empty; '
@@ -56,13 +56,11 @@ class PageViewLayout extends StatelessWidget {
 
   const new builder({
     super.key,
-    this.style,
     this.scrollDirection = Axis.horizontal,
     this.reverse = false,
     this.controller,
     this.physics,
     this.pageSnapping = true,
-    this.onPageChanged,
     required NullableIndexedWidgetBuilder this.itemBuilder,
     this.findChildIndexCallback,
     this.itemCount,
@@ -76,6 +74,8 @@ class PageViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
+    this.style,
+    this.onPageChanged,
   }) : assert(
          semanticsLabel != '',
          'PageViewLayout.builder.semanticsLabel must not be empty; '

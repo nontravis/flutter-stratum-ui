@@ -20,8 +20,8 @@ class LinkTextKnobs {
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.themeMode,
-    required this.metrics,
     required this.customStyle,
+    required this.metrics,
   });
 
   final RequiredPreset<String> text;
@@ -34,8 +34,8 @@ class LinkTextKnobs {
   final FullWidgetState state;
   final bool disabled;
   final ThemeMode? themeMode;
-  final Preset<StratumLinkTextMetrics> metrics;
   final Preset<StratumLinkTextStyle> customStyle;
+  final Preset<StratumLinkTextMetrics> metrics;
 }
 
 /// The `customHeight` presets of the link: `None`, then 12, 19, 22, 32 px.

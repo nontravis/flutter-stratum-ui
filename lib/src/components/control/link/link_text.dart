@@ -47,7 +47,6 @@ class StratumLinkText extends StratumStatelessWidget {
   const new({
     super.key,
     required this.text,
-    this.onPressed,
     this.isExternal = false,
     this.externalLabel,
     this.underlined = true,
@@ -57,8 +56,9 @@ class StratumLinkText extends StratumStatelessWidget {
     super.state,
     super.disabled,
     super.themeMode,
-    this.metrics,
+    this.onPressed,
     this.customStyle,
+    this.metrics,
   }) : assert(
          size == null || size == WidgetSize.medium || size == WidgetSize.small,
          'StratumLinkText.size must be WidgetSize.medium or WidgetSize.small.',

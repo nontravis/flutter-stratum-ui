@@ -10,6 +10,7 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/semantics_probe.dart';
 import '../support/sections/display_pages.dart';
 
 const _circlePage = 'Circle avatar';
@@ -195,12 +196,26 @@ void _pageTests<T extends Widget>({
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Playground without pressable draws an avatar with no '
+      'press action', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openStory<T>(
+      tester,
+      '$path/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+
+    expect(hasTapAction(tester, find.byType(T)), isFalse);
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground reports onPressed when the avatar is '
       'pressed', (tester) async {
     await openStory<T>(
       tester,
       '$path/${StoryNames.playground}',
-      knobs: {'onPressed': 'Report'},
+      knobs: {'pressable': 'true'},
       catalog: _catalog,
     );
 
@@ -216,7 +231,7 @@ void _pageTests<T extends Widget>({
     await openStory<T>(
       tester,
       '$path/${StoryNames.playground}',
-      knobs: {'decorative': 'true', 'onPressed': 'Report'},
+      knobs: {'decorative': 'true', 'pressable': 'true'},
       catalog: _catalog,
     );
 
@@ -231,7 +246,7 @@ void _pageTests<T extends Widget>({
       await openStory<T>(
         tester,
         '$path/${StoryNames.playground}',
-        knobs: {'state': state.name, 'onPressed': 'Report'},
+        knobs: {'state': state.name, 'pressable': 'true'},
         catalog: _catalog,
       );
 

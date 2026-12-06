@@ -43,15 +43,15 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumTextSkeleton extends StratumStatelessWidget {
   const new({
     super.key,
-    super.themeMode,
     this.fontSize = FontSize.s10,
     this.length = StratumTextSkeletonLength.oneFifth,
     this.align = StratumTextSkeletonAlign.start,
     this.lines = 1,
     this.seed = 0,
-    this.metrics,
     this.shimmerDuration,
     this.shimmerBand,
+    super.themeMode,
+    this.metrics,
   }) : assert(lines >= 1, 'lines must be at least 1');
 
   /// The size of the text the bar stands for; the bar is this tall, scaled

@@ -20,6 +20,7 @@ class TextAccordionKnobs {
     required this.expandedLabel,
     required this.collapsedLabel,
     required this.loadingLabel,
+    this.windowSize,
     this.style,
     this.size,
     required this.customWidth,
@@ -45,6 +46,7 @@ class TextAccordionKnobs {
   final Preset<String> expandedLabel;
   final Preset<String> collapsedLabel;
   final Preset<String> loadingLabel;
+  final WindowSize? windowSize;
   final StratumAccordionStyle? style;
   final WidgetSize? size;
   final Preset<double> customWidth;

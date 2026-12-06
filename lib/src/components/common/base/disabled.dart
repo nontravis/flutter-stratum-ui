@@ -20,11 +20,11 @@ import 'package:material_ui/material_ui.dart';
 class StratumDisabled extends StatelessWidget {
   const new({
     super.key,
-    required this.disabled,
     this.dims = true,
     this.opacity,
     this.contributesSemantics = true,
     required this.child,
+    required this.disabled,
   }) : assert(
          opacity == null || (opacity >= 0 && opacity <= 1),
          'opacity must be between 0 and 1.',
@@ -190,9 +190,9 @@ final class _ForbiddenCursor extends MouseTrackerAnnotation
 class StratumDisabledScope extends InheritedWidget {
   const new({
     super.key,
-    required this.disabled,
     this.fades = false,
     required super.child,
+    required this.disabled,
   });
 
   /// True inside a disabled component, also inside an enabled one nested

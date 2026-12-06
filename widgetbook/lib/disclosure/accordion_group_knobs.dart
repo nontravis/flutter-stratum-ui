@@ -8,6 +8,7 @@ import '../kit/preset.dart';
 class AccordionGroupKnobs {
   const AccordionGroupKnobs({
     required this.children,
+    this.windowSize,
     this.style,
     this.size,
     required this.customWidth,
@@ -17,6 +18,7 @@ class AccordionGroupKnobs {
   });
 
   final RequiredPreset<List<StratumAccordion>> children;
+  final WindowSize? windowSize;
   final StratumAccordionStyle? style;
   final WidgetSize? size;
   final Preset<double> customWidth;

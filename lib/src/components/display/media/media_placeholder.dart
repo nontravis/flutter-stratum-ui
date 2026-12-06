@@ -20,9 +20,9 @@ class MediaPlaceholder extends StatelessWidget {
     required this.showIcon,
     this.label,
     this.showLabel = true,
-    this.metrics,
-    this.customStyle,
     this.themeMode,
+    this.customStyle,
+    this.metrics,
   });
 
   /// The glyph over the label.

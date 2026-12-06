@@ -9,11 +9,11 @@ import '../kit/preset.dart';
 class StepsKnobs {
   const StepsKnobs({
     this.axis = Axis.horizontal,
-    this.size,
-    required this.customSize,
-    this.style,
     this.colored = true,
     this.steps = 3,
+    this.style,
+    this.size,
+    required this.customSize,
     required this.customStyle,
     this.currentStep = 2,
     this.disableAfterCurrent = false,
@@ -29,11 +29,11 @@ class StepsKnobs {
   });
 
   final Axis axis;
-  final WidgetSize? size;
-  final Preset<double> customSize;
-  final StratumStepStyle? style;
   final bool colored;
   final int steps;
+  final StratumStepStyle? style;
+  final WidgetSize? size;
+  final Preset<double> customSize;
   final Preset<WidgetStyle> customStyle;
 
   /// The 1-based step that is current; the ones before it are completed and

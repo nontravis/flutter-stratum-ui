@@ -54,18 +54,18 @@ class StratumFile extends StratumStatefulWidget {
   const new({
     super.key,
     required this.name,
-    super.loading,
     this.loadingLabel,
     this.details,
     this.kind,
     this.kindLabel,
     this.semanticsLabel,
-    this.onPressed,
     this.style = StratumFileStyle.outline,
     super.size,
     this.customSize,
-    this.metrics,
+    super.loading,
+    this.onPressed,
     this.customStyle,
+    this.metrics,
   }) : super(customHeight: customSize);
 
   /// The file name shown beside the mark, such as `budget.xlsx`.

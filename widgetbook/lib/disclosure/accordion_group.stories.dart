@@ -362,6 +362,7 @@ final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
   builder: (context, args) => StratumAccordionGroup(
+    windowSize: args.windowSize,
     style: args.style,
     size: args.size,
     customWidth: args.customWidth.build(context),

@@ -8,7 +8,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class ColumnLayout extends FlexLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -16,7 +15,6 @@ class ColumnLayout extends FlexLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     super.mainAxisAlignment,
@@ -29,5 +27,7 @@ class ColumnLayout extends FlexLayout {
     super.gap,
     super.focusGroup,
     required super.children,
+    super.style,
+    super.onEndAnimate,
   }) : super(direction: Axis.vertical);
 }

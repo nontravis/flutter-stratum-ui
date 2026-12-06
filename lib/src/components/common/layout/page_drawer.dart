@@ -73,11 +73,11 @@ class PageDrawerStage extends StatelessWidget {
     required this.edgeSwipe,
     required this.focusNode,
     required this.panel,
+    required this.child,
     required this.onClose,
     required this.onDragStart,
     required this.onDragUpdate,
     required this.onDragEnd,
-    required this.child,
   });
 
   /// The drawer's 0-to-1 animation, already on the theme's `standard` curve

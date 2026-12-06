@@ -6,7 +6,6 @@ import '../kit/preset.dart';
 /// stories; `children` counts the slot placeholders.
 class FlexLayoutKnobs {
   const FlexLayoutKnobs({
-    required this.style,
     this.ratio,
     this.rotate,
     required this.transform,
@@ -14,7 +13,6 @@ class FlexLayoutKnobs {
     this.keepAlive = false,
     this.repaintBoundary = false,
     required this.semantics,
-    this.onEndAnimate = true,
     required this.interaction,
     required this.scroll,
     this.direction = Axis.vertical,
@@ -28,9 +26,9 @@ class FlexLayoutKnobs {
     this.gap,
     required this.focusGroup,
     this.children = 3,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final double? ratio;
   final double? rotate;
   final Preset<Matrix4> transform;
@@ -38,7 +36,6 @@ class FlexLayoutKnobs {
   final bool keepAlive;
   final bool repaintBoundary;
   final Preset<SemanticsProperties> semantics;
-  final bool onEndAnimate;
   final Preset<Interaction> interaction;
   final Preset<Scroll> scroll;
   final Axis direction;
@@ -52,4 +49,5 @@ class FlexLayoutKnobs {
   final double? gap;
   final Preset<FocusGroup> focusGroup;
   final int children;
+  final Preset<WidgetStyle> style;
 }

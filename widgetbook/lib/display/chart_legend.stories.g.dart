@@ -78,30 +78,30 @@ class StratumChartLegendStory
 
 class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   ChartLegendKnobsArgs({
-    Arg<ColorEnum>? color,
     required Arg<RequiredPreset<String>> label,
     required Arg<Preset<String>> value,
+    Arg<ColorEnum>? color,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
-  }) : this.colorArg = $initArg(
+  }) : this.labelArg = $initArg('label', label, null)!,
+       this.valueArg = $initArg('value', value, null)!,
+       this.colorArg = $initArg(
          'color',
          color,
          EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
        )!,
-       this.labelArg = $initArg('label', label, null)!,
-       this.valueArg = $initArg('value', value, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   ChartLegendKnobsArgs.fixed({
-    ColorEnum color = ColorEnum.brand,
     required RequiredPreset<String> label,
     required Preset<String> value,
+    ColorEnum color = ColorEnum.brand,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
-  }) : this.colorArg = $initArg('color', Arg.fixed(color), null)!,
-       this.labelArg = $initArg('label', Arg.fixed(label), null)!,
+  }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
+       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -109,21 +109,21 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
          null,
        )!;
 
-  final Arg<ColorEnum> colorArg;
-
   final Arg<RequiredPreset<String>> labelArg;
 
   final Arg<Preset<String>> valueArg;
+
+  final Arg<ColorEnum> colorArg;
 
   final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
-  ColorEnum get color => colorArg.value;
-
   RequiredPreset<String> get label => labelArg.value;
 
   Preset<String> get value => valueArg.value;
+
+  ColorEnum get color => colorArg.value;
 
   bool get loading => loadingArg.value;
 
@@ -131,9 +131,9 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   @override
   List<Arg?> get list => [
-    colorArg,
     labelArg,
     valueArg,
+    colorArg,
     loadingArg,
     customStyleArg,
   ];

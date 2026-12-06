@@ -29,9 +29,12 @@ The row shows the first [members] that fit its parent's width in one run,
 at most [maxAvatars] of them when it is set; the overflow button counts
 every member it hides, in the same frame the members change. With
 [maxAvatars] unset the row fills its parent's width, so a parent of
-unbounded width fails a debug assertion and falls back to five members in
-a release build. Each avatar and the button sit in a ring of the
-theme's white border color, and each later one paints over the one before.
+unbounded width fails a debug assertion and, in a release build, lays the
+row out the width of five members and the overflow button: fewer show
+when the window holds fewer, and six when there are exactly six, since six
+take that same width. Each avatar and the button sit in a ring of the
+theme's white border color, and each later one paints over the one
+before.
 
 A [customHeight] sets the row's height: the inner parts keep the largest
 step that fits it, and the avatars and the overflow button take what
@@ -89,24 +92,19 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
     required Arg<RequiredPreset<List<StratumAvatarGroupMember>>> members,
     required Arg<Preset<int>> total,
     required Arg<Preset<int>> maxAvatars,
-    Arg<WidgetSize?>? size,
     Arg<bool>? showOverflow,
     required Arg<Preset<String>> label,
     required Arg<Preset<String>> overflowLabel,
-    required Arg<Preset<void Function()>> onPressed,
-    Arg<bool>? disabled,
-    required Arg<Preset<StratumAvatarGroupMetrics>> metrics,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
     required Arg<Preset<StratumAvatarGroupStyle>> customStyle,
+    required Arg<Preset<StratumAvatarGroupMetrics>> metrics,
+    Arg<bool>? pressable,
   }) : this.membersArg = $initArg('members', members, null)!,
        this.totalArg = $initArg('total', total, null)!,
        this.maxAvatarsArg = $initArg('maxAvatars', maxAvatars, null)!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
        this.showOverflowArg = $initArg(
          'showOverflow',
          showOverflow,
@@ -114,27 +112,32 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
        )!,
        this.labelArg = $initArg('label', label, null)!,
        this.overflowLabelArg = $initArg('overflowLabel', overflowLabel, null)!,
-       this.onPressedArg = $initArg('onPressed', onPressed, null)!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.pressableArg = $initArg('pressable', pressable, BoolArg(false))!;
 
   AvatarGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumAvatarGroupMember>> members,
     required Preset<int> total,
     required Preset<int> maxAvatars,
-    WidgetSize? size = null,
     bool showOverflow = true,
     required Preset<String> label,
     required Preset<String> overflowLabel,
-    required Preset<void Function()> onPressed,
-    bool disabled = false,
-    required Preset<StratumAvatarGroupMetrics> metrics,
+    WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
     required Preset<StratumAvatarGroupStyle> customStyle,
+    required Preset<StratumAvatarGroupMetrics> metrics,
+    bool pressable = false,
   }) : this.membersArg = $initArg('members', Arg.fixed(members), null)!,
        this.totalArg = $initArg('total', Arg.fixed(total), null)!,
        this.maxAvatarsArg = $initArg(
@@ -142,11 +145,6 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
          Arg.fixed(maxAvatars),
          null,
        )!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
        this.showOverflowArg = $initArg(
          'showOverflow',
          Arg.fixed(showOverflow),
@@ -158,9 +156,11 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
          Arg.fixed(overflowLabel),
          null,
        )!,
-       this.onPressedArg = $initArg('onPressed', Arg.fixed(onPressed), null)!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -171,11 +171,14 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
          Arg.fixed(customHeight),
          null,
        )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
-       )!;
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.pressableArg = $initArg('pressable', Arg.fixed(pressable), null)!;
 
   final Arg<RequiredPreset<List<StratumAvatarGroupMember>>> membersArg;
 
@@ -183,25 +186,25 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
 
   final Arg<Preset<int>> maxAvatarsArg;
 
-  final Arg<WidgetSize?>? sizeArg;
-
   final Arg<bool> showOverflowArg;
 
   final Arg<Preset<String>> labelArg;
 
   final Arg<Preset<String>> overflowLabelArg;
 
-  final Arg<Preset<void Function()>> onPressedArg;
-
-  final Arg<bool> disabledArg;
-
-  final Arg<Preset<StratumAvatarGroupMetrics>> metricsArg;
+  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
 
+  final Arg<bool> disabledArg;
+
   final Arg<Preset<StratumAvatarGroupStyle>> customStyleArg;
+
+  final Arg<Preset<StratumAvatarGroupMetrics>> metricsArg;
+
+  final Arg<bool> pressableArg;
 
   RequiredPreset<List<StratumAvatarGroupMember>> get members =>
       membersArg.value;
@@ -210,40 +213,40 @@ class AvatarGroupKnobsArgs extends StoryArgs<StratumAvatarGroup> {
 
   Preset<int> get maxAvatars => maxAvatarsArg.value;
 
-  WidgetSize? get size => sizeArg?.value;
-
   bool get showOverflow => showOverflowArg.value;
 
   Preset<String> get label => labelArg.value;
 
   Preset<String> get overflowLabel => overflowLabelArg.value;
 
-  Preset<void Function()> get onPressed => onPressedArg.value;
-
-  bool get disabled => disabledArg.value;
-
-  Preset<StratumAvatarGroupMetrics> get metrics => metricsArg.value;
+  WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
 
+  bool get disabled => disabledArg.value;
+
   Preset<StratumAvatarGroupStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumAvatarGroupMetrics> get metrics => metricsArg.value;
+
+  bool get pressable => pressableArg.value;
 
   @override
   List<Arg?> get list => [
     membersArg,
     totalArg,
     maxAvatarsArg,
-    sizeArg,
     showOverflowArg,
     labelArg,
     overflowLabelArg,
-    onPressedArg,
-    disabledArg,
-    metricsArg,
+    sizeArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
     customStyleArg,
+    metricsArg,
+    pressableArg,
   ];
 }

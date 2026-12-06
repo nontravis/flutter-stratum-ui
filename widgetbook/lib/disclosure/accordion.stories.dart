@@ -474,6 +474,7 @@ final $Playground = _Story(
     expandedLabel: args.expandedLabel.build(context),
     collapsedLabel: args.collapsedLabel.build(context),
     loadingLabel: args.loadingLabel.build(context),
+    windowSize: args.windowSize,
     style: args.style,
     size: args.size,
     customWidth: args.customWidth.build(context),

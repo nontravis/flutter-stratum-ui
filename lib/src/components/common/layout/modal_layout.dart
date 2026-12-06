@@ -164,11 +164,11 @@ BorderRadius modalCorners({
 class ModalLayoutScope extends InheritedWidget {
   const new({
     super.key,
-    required this.type,
-    required this.onDismiss,
     this.showBackground = true,
     this.fullHeight = false,
     required super.child,
+    required this.type,
+    required this.onDismiss,
   });
 
   /// The type the route resolved and shows.
@@ -229,14 +229,14 @@ class ModalLayout extends StatelessWidget {
     this.top,
     this.tab,
     required this.body,
-    this.type,
-    this.size = ModalLayoutSize.medium,
     this.showClose = true,
-    this.onClose,
     this.borderRadius,
     this.safeArea,
     this.fullHeight,
     this.scrollBody = true,
+    this.type,
+    this.size = ModalLayoutSize.medium,
+    this.onClose,
     this.customStyle,
   });
 

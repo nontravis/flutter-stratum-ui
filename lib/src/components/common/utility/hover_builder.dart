@@ -22,8 +22,8 @@ class HoverBuilder extends StatefulWidget {
     super.key,
     required this.builder,
     this.child,
-    this.onHover,
     this.semantics,
+    this.onHover,
   });
 
   /// Builds the look from `hovered`; [child] reaches it unrebuilt.

@@ -10,10 +10,10 @@ class LargeShortcutGroupKnobs {
     required this.keys,
     this.showBackground = true,
     this.darkKeys = false,
-    required this.customHeight,
-    required this.customWidth,
     this.pressesOnKey = false,
     required this.semanticLabel,
+    required this.customWidth,
+    required this.customHeight,
     required this.customStyle,
     required this.largeShortcutMetrics,
   });
@@ -21,10 +21,10 @@ class LargeShortcutGroupKnobs {
   final RequiredPreset<List<StratumKey>> keys;
   final bool showBackground;
   final bool darkKeys;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
   final bool pressesOnKey;
   final Preset<String> semanticLabel;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final Preset<WidgetStyle> customStyle;
   final Preset<StratumLargeShortcutMetrics> largeShortcutMetrics;
 }

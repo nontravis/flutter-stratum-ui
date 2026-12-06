@@ -9,30 +9,31 @@ class LargeShortcutKnobs {
   const LargeShortcutKnobs({
     required this.keyboardKey,
     this.darkKeys = false,
-    required this.customHeight,
+    this.pressesOnKey = false,
+    required this.semanticLabel,
     required this.customWidth,
+    required this.customHeight,
     this.state = FullWidgetState.normal,
     this.disabled = false,
-    this.pressesOnKey = false,
-    this.onPressed = false,
-    required this.semanticLabel,
     required this.customStyle,
     required this.metrics,
+    this.pressable = false,
   });
 
   final RequiredPreset<StratumKey> keyboardKey;
   final bool darkKeys;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final FullWidgetState state;
-  final bool disabled;
   final bool pressesOnKey;
-
-  /// Whether the cap reports each press.
-  final bool onPressed;
   final Preset<String> semanticLabel;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final FullWidgetState state;
+
+  final bool disabled;
   final Preset<WidgetStyle> customStyle;
   final Preset<StratumLargeShortcutMetrics> metrics;
+
+  /// Whether the cap reports each press.
+  final bool pressable;
 }
 
 /// The `customHeight` presets of the large shortcut: `None`, then 40, 60, 72 px.

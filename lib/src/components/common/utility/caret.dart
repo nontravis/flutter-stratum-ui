@@ -47,14 +47,14 @@ enum StratumCaretGlyph {
 class StratumCaret extends StratumStatefulWidget {
   const new({
     super.key,
-    this.style = StratumCaretGlyph.regular,
     this.direction = StratumCaretDirection.down,
+    this.customColor,
+    this.style = StratumCaretGlyph.regular,
+    super.color,
     super.size,
     this.customSize,
-    super.color,
-    this.customColor,
-    super.themeMode,
     super.disabled,
+    super.themeMode,
     this.customStyle,
     this.metrics,
   }) : super(customWidth: customSize, customHeight: customSize);

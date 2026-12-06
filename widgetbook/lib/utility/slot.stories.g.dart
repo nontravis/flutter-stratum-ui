@@ -22,7 +22,7 @@ final StratumSlotComponent = Component<StratumSlot, StoryArgs<StratumSlot>>(
   docsBuilder: componentMeta.docsBuilder,
   docComment: r'''Marks where content goes: a dashed, labelled placeholder that stands in
 for a widget not built yet; a release build keeps its size and paints,
-reads, and selects nothing.''',
+reads, and selects nothing unless the app turns [alwaysVisible] on.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',

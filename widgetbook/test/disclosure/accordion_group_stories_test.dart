@@ -26,6 +26,7 @@ void main() {
       [for (final arg in _story(StoryNames.playground).args.safeList) arg.name],
       [
         'children',
+        'windowSize',
         'style',
         'size',
         'customWidth',

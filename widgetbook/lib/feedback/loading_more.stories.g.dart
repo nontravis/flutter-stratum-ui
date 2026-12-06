@@ -93,27 +93,27 @@ class StratumLoadingMoreStory
 
 class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
   LoadingMoreKnobsArgs({
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
-    required Arg<Preset<double>> customWidth,
-    Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
     Arg<String?>? label,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
-  }) : this.sizeArg = $initArg(
+  }) : this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
+       this.labelArg = $initArg('label', label, NullableStringArg(null))!,
+       this.sizeArg = $initArg(
          'size',
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
-       this.labelArg = $initArg('label', label, NullableStringArg(null))!,
        this.spinnerMetricsArg = $initArg(
          'spinnerMetrics',
          spinnerMetrics,
@@ -121,37 +121,37 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
        )!;
 
   LoadingMoreKnobsArgs.fixed({
-    WidgetSize? size = null,
-    required Preset<double> customHeight,
-    required Preset<double> customWidth,
-    ThemeMode? themeMode = null,
     bool colored = false,
     String? label = null,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
+    ThemeMode? themeMode = null,
     required Preset<StratumSpinnerMetrics> spinnerMetrics,
-  }) : this.sizeArg = $initArg(
+  }) : this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.labelArg = $initArg(
+         'label',
+         label == null ? null : Arg.fixed(label),
+         null,
+       ),
+       this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
          null,
        ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
          null,
        )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
-       this.labelArg = $initArg(
-         'label',
-         label == null ? null : Arg.fixed(label),
          null,
        ),
        this.spinnerMetricsArg = $initArg(
@@ -160,42 +160,42 @@ class LoadingMoreKnobsArgs extends StoryArgs<StratumLoadingMore> {
          null,
        )!;
 
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
-  final Arg<ThemeMode?>? themeModeArg;
-
   final Arg<bool> coloredArg;
 
   final Arg<String?>? labelArg;
 
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
-
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customHeight => customHeightArg.value;
-
-  Preset<double> get customWidth => customWidthArg.value;
-
-  ThemeMode? get themeMode => themeModeArg?.value;
 
   bool get colored => coloredArg.value;
 
   String? get label => labelArg?.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
 
   @override
   List<Arg?> get list => [
-    sizeArg,
-    customHeightArg,
-    customWidthArg,
-    themeModeArg,
     coloredArg,
     labelArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
+    themeModeArg,
     spinnerMetricsArg,
   ];
 }

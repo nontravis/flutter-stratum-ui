@@ -42,13 +42,13 @@ class StratumAvatarOverflowButton extends StratumStatefulWidget {
   const new({
     super.key,
     required this.hiddenCount,
+    this.label,
+    this.textColor,
     super.size,
     super.state,
     super.disabled,
-    this.label,
     this.onPressed,
     this.metrics,
-    this.textColor,
   }) : assert(hiddenCount > 0, 'hiddenCount must be above zero.'),
        assert(
          label != '',

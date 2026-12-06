@@ -39,12 +39,12 @@ class LinkifiedText extends StratumStatelessWidget {
   const new({
     super.key,
     required this.text,
-    required this.onLinkPressed,
     this.isExternal,
     this.externalLabel,
     this.style,
     super.disabled,
     super.themeMode,
+    required this.onLinkPressed,
   }) : assert(text != '', 'LinkifiedText.text must not be empty.'),
        assert(
          externalLabel != '',

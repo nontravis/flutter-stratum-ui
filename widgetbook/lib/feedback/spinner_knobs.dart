@@ -9,11 +9,6 @@ import '../kit/preset.dart';
 /// settles every story, which a spinner that spins on never does.
 class SpinnerKnobs {
   const SpinnerKnobs({
-    this.size,
-    required this.customSize,
-    required this.metrics,
-    this.themeMode,
-    this.type = StratumSpinnerType.indeterminate,
     this.value = 0.4,
     this.label = 'Saving',
     this.showLabel = false,
@@ -21,13 +16,14 @@ class SpinnerKnobs {
     this.feedbackState,
     this.successMessage,
     this.errorMessage,
+    this.type = StratumSpinnerType.indeterminate,
+    this.size,
+    required this.customSize,
+    this.themeMode,
+    required this.customStyle,
+    required this.metrics,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customSize;
-  final Preset<StratumSpinnerMetrics> metrics;
-  final ThemeMode? themeMode;
-  final StratumSpinnerType type;
   final double? value;
   final String? label;
   final bool showLabel;
@@ -35,4 +31,10 @@ class SpinnerKnobs {
   final FeedbackState? feedbackState;
   final String? successMessage;
   final String? errorMessage;
+  final StratumSpinnerType type;
+  final WidgetSize? size;
+  final Preset<double> customSize;
+  final ThemeMode? themeMode;
+  final Preset<WidgetStyle> customStyle;
+  final Preset<StratumSpinnerMetrics> metrics;
 }

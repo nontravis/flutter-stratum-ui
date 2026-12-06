@@ -8,26 +8,26 @@ import '../kit/preset.dart';
 class ShortcutGroupKnobs {
   const ShortcutGroupKnobs({
     required this.keys,
-    this.style = StratumShortcutStyle.button,
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
     this.onColor = false,
     this.pressesOnKey = false,
     required this.semanticLabel,
+    this.style = StratumShortcutStyle.button,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
     required this.customStyle,
     required this.metrics,
     required this.shortcutMetrics,
   });
 
   final RequiredPreset<List<StratumKey>> keys;
-  final StratumShortcutStyle style;
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
   final bool onColor;
   final bool pressesOnKey;
   final Preset<String> semanticLabel;
+  final StratumShortcutStyle style;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final Preset<WidgetStyle> customStyle;
   final Preset<StratumShortcutGroupMetrics> metrics;
   final Preset<StratumShortcutMetrics> shortcutMetrics;

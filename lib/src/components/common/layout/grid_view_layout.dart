@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class GridViewLayout extends StatelessWidget {
   const new builder({
     super.key,
-    this.style,
     required this.gridDelegate,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -36,6 +35,7 @@ class GridViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
+    this.style,
   }) : assert(
          semanticsLabel != '',
          'GridViewLayout.semanticsLabel must not be empty; '

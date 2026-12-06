@@ -10,22 +10,22 @@ import '../kit/preset.dart';
 /// `StratumStatusDot.decorative` form, which takes no label.
 class StatusDotKnobs {
   const StatusDotKnobs({
+    required this.semanticsLabel,
     this.color = ColorEnum.brand,
     this.size,
     required this.customSize,
-    required this.semanticsLabel,
-    this.decorative = false,
-    required this.metrics,
     required this.customStyle,
+    required this.metrics,
+    this.decorative = false,
   });
 
+  final RequiredPreset<String> semanticsLabel;
   final ColorEnum color;
   final WidgetSize? size;
   final Preset<double> customSize;
-  final RequiredPreset<String> semanticsLabel;
-  final bool decorative;
-  final Preset<StratumStatusDotMetrics> metrics;
   final Preset<WidgetStyle> customStyle;
+  final Preset<StratumStatusDotMetrics> metrics;
+  final bool decorative;
 }
 
 /// The `customSize` presets of the status dot: `None`, then 6, 12, 16 px.

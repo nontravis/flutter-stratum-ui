@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -113,7 +114,6 @@ AvatarKnobsArgs _knobs() => AvatarKnobsArgs(
       FullWidgetState.pressed,
     ],
   ),
-  onPressed: presetKnob('onPressed', avatarOnPresseds),
   customStyle: presetKnob('customStyle', avatarStyles),
   metrics: presetKnob('metrics', avatarMetricsPresets),
   counterMetrics: presetKnob('counterMetrics', avatarCounterMetricsPresets),
@@ -128,7 +128,6 @@ AvatarKnobsArgs _fixedKnobs() => AvatarKnobsArgs.fixed(
   customSize: avatarCustomSizePresets.first,
   statusLabel: avatarStatusLabels.first,
   badgeLabel: avatarBadgeLabels.first,
-  onPressed: avatarOnPresseds.first,
   customStyle: avatarStyles.first,
   metrics: avatarMetricsPresets.first,
   counterMetrics: avatarCounterMetricsPresets.first,
@@ -263,9 +262,8 @@ final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
   builder: (context, args) {
-    final onPressed = args.onPressed.build(context);
     // A pressable avatar cannot be decorative, so a press action wins.
-    if (args.decorative && onPressed == null) {
+    if (args.decorative && !args.pressable) {
       return StratumCircleAvatar.decorative(
         name: args.name.build(context),
         initials: args.initials.build(context),
@@ -301,7 +299,7 @@ final $Playground = _Story(
       badgeLabel: args.badgeLabel.build(context),
       state: args.state,
       disabled: args.disabled,
-      onPressed: onPressed,
+      onPressed: args.pressable ? reportCallback(context, 'onPressed') : null,
       customStyle: args.customStyle.build(context),
       metrics: args.metrics.build(context),
       counterMetrics: args.counterMetrics.build(context),

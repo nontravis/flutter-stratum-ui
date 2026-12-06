@@ -142,16 +142,14 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     Arg<SlotPreset>? snack,
     required Arg<RequiredPreset<PageSafeArea>> safeArea,
     Arg<bool>? resizeToAvoidKeyboard,
-    Arg<bool>? loading,
     required Arg<Preset<Widget Function(BuildContext)>> loadingBuilder,
     required Arg<Preset<String>> loadingLabel,
     Arg<bool>? showLoadingLabel,
     Arg<bool>? loadingInverse,
-    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
     required Arg<Preset<PageLayoutController>> controller,
     required Arg<RequiredPreset<PageSide>> leftSide,
     required Arg<RequiredPreset<PageSide>> rightSide,
-    Arg<WindowSize>? inlinePanesFrom,
+    required Arg<RequiredPreset<Responsive<bool>>> inlinePanes,
     Arg<bool>? rightAsOverlay,
     Arg<double>? minCenterWidth,
     required Arg<Preset<Widget Function(BuildContext, SplitDividerState)>>
@@ -159,10 +157,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     required Arg<Preset<Widget Function(BuildContext, SplitDividerState)>>
     rightDividerBuilder,
     Arg<bool>? edgeSwipe,
-    Arg<bool>? onDrawerChanged,
-    required Arg<Preset<PageLayoutStyle>> customStyle,
     required Arg<Preset<SystemStyle>> systemStyle,
     required Arg<Preset<WidgetSettingKey>> setting,
+    Arg<bool>? loading,
+    required Arg<Preset<PageLayoutStyle>> customStyle,
+    required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
   }) : this.headerArg = $initArg(
          'header',
          header,
@@ -219,7 +218,6 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          resizeToAvoidKeyboard,
          BoolArg(true),
        )!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.loadingBuilderArg = $initArg(
          'loadingBuilder',
          loadingBuilder,
@@ -236,19 +234,10 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          loadingInverse,
          BoolArg(false),
        )!,
-       this.spinnerMetricsArg = $initArg(
-         'spinnerMetrics',
-         spinnerMetrics,
-         null,
-       )!,
        this.controllerArg = $initArg('controller', controller, null)!,
        this.leftSideArg = $initArg('leftSide', leftSide, null)!,
        this.rightSideArg = $initArg('rightSide', rightSide, null)!,
-       this.inlinePanesFromArg = $initArg(
-         'inlinePanesFrom',
-         inlinePanesFrom,
-         EnumArg<WindowSize>(WindowSize.tablet, values: WindowSize.values),
-       )!,
+       this.inlinePanesArg = $initArg('inlinePanes', inlinePanes, null)!,
        this.rightAsOverlayArg = $initArg(
          'rightAsOverlay',
          rightAsOverlay,
@@ -270,14 +259,15 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          null,
        )!,
        this.edgeSwipeArg = $initArg('edgeSwipe', edgeSwipe, BoolArg(true))!,
-       this.onDrawerChangedArg = $initArg(
-         'onDrawerChanged',
-         onDrawerChanged,
-         BoolArg(true),
-       )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.systemStyleArg = $initArg('systemStyle', systemStyle, null)!,
-       this.settingArg = $initArg('setting', setting, null)!;
+       this.settingArg = $initArg('setting', setting, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         spinnerMetrics,
+         null,
+       )!;
 
   PageLayoutKnobsArgs.fixed({
     SlotPreset header = SlotPreset.slot,
@@ -292,16 +282,14 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     SlotPreset snack = SlotPreset.slot,
     required RequiredPreset<PageSafeArea> safeArea,
     bool resizeToAvoidKeyboard = true,
-    bool loading = false,
     required Preset<Widget Function(BuildContext)> loadingBuilder,
     required Preset<String> loadingLabel,
     bool showLoadingLabel = true,
     bool loadingInverse = false,
-    required Preset<StratumSpinnerMetrics> spinnerMetrics,
     required Preset<PageLayoutController> controller,
     required RequiredPreset<PageSide> leftSide,
     required RequiredPreset<PageSide> rightSide,
-    WindowSize inlinePanesFrom = WindowSize.tablet,
+    required RequiredPreset<Responsive<bool>> inlinePanes,
     bool rightAsOverlay = false,
     double minCenterWidth = 320,
     required Preset<Widget Function(BuildContext, SplitDividerState)>
@@ -309,10 +297,11 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     required Preset<Widget Function(BuildContext, SplitDividerState)>
     rightDividerBuilder,
     bool edgeSwipe = true,
-    bool onDrawerChanged = true,
-    required Preset<PageLayoutStyle> customStyle,
     required Preset<SystemStyle> systemStyle,
     required Preset<WidgetSettingKey> setting,
+    bool loading = false,
+    required Preset<PageLayoutStyle> customStyle,
+    required Preset<StratumSpinnerMetrics> spinnerMetrics,
   }) : this.headerArg = $initArg('header', Arg.fixed(header), null)!,
        this.leftArg = $initArg('left', Arg.fixed(left), null)!,
        this.mainTopArg = $initArg('mainTop', Arg.fixed(mainTop), null)!,
@@ -329,7 +318,6 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          Arg.fixed(resizeToAvoidKeyboard),
          null,
        )!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.loadingBuilderArg = $initArg(
          'loadingBuilder',
          Arg.fixed(loadingBuilder),
@@ -350,11 +338,6 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          Arg.fixed(loadingInverse),
          null,
        )!,
-       this.spinnerMetricsArg = $initArg(
-         'spinnerMetrics',
-         Arg.fixed(spinnerMetrics),
-         null,
-       )!,
        this.controllerArg = $initArg(
          'controller',
          Arg.fixed(controller),
@@ -362,9 +345,9 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
        )!,
        this.leftSideArg = $initArg('leftSide', Arg.fixed(leftSide), null)!,
        this.rightSideArg = $initArg('rightSide', Arg.fixed(rightSide), null)!,
-       this.inlinePanesFromArg = $initArg(
-         'inlinePanesFrom',
-         Arg.fixed(inlinePanesFrom),
+       this.inlinePanesArg = $initArg(
+         'inlinePanes',
+         Arg.fixed(inlinePanes),
          null,
        )!,
        this.rightAsOverlayArg = $initArg(
@@ -388,22 +371,23 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          null,
        )!,
        this.edgeSwipeArg = $initArg('edgeSwipe', Arg.fixed(edgeSwipe), null)!,
-       this.onDrawerChangedArg = $initArg(
-         'onDrawerChanged',
-         Arg.fixed(onDrawerChanged),
-         null,
-       )!,
-       this.customStyleArg = $initArg(
-         'customStyle',
-         Arg.fixed(customStyle),
-         null,
-       )!,
        this.systemStyleArg = $initArg(
          'systemStyle',
          Arg.fixed(systemStyle),
          null,
        )!,
-       this.settingArg = $initArg('setting', Arg.fixed(setting), null)!;
+       this.settingArg = $initArg('setting', Arg.fixed(setting), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!,
+       this.spinnerMetricsArg = $initArg(
+         'spinnerMetrics',
+         Arg.fixed(spinnerMetrics),
+         null,
+       )!;
 
   final Arg<SlotPreset> headerArg;
 
@@ -429,8 +413,6 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<bool> resizeToAvoidKeyboardArg;
 
-  final Arg<bool> loadingArg;
-
   final Arg<Preset<Widget Function(BuildContext)>> loadingBuilderArg;
 
   final Arg<Preset<String>> loadingLabelArg;
@@ -439,15 +421,13 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<bool> loadingInverseArg;
 
-  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
-
   final Arg<Preset<PageLayoutController>> controllerArg;
 
   final Arg<RequiredPreset<PageSide>> leftSideArg;
 
   final Arg<RequiredPreset<PageSide>> rightSideArg;
 
-  final Arg<WindowSize> inlinePanesFromArg;
+  final Arg<RequiredPreset<Responsive<bool>>> inlinePanesArg;
 
   final Arg<bool> rightAsOverlayArg;
 
@@ -461,13 +441,15 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<bool> edgeSwipeArg;
 
-  final Arg<bool> onDrawerChangedArg;
-
-  final Arg<Preset<PageLayoutStyle>> customStyleArg;
-
   final Arg<Preset<SystemStyle>> systemStyleArg;
 
   final Arg<Preset<WidgetSettingKey>> settingArg;
+
+  final Arg<bool> loadingArg;
+
+  final Arg<Preset<PageLayoutStyle>> customStyleArg;
+
+  final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
 
   SlotPreset get header => headerArg.value;
 
@@ -493,8 +475,6 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   bool get resizeToAvoidKeyboard => resizeToAvoidKeyboardArg.value;
 
-  bool get loading => loadingArg.value;
-
   Preset<Widget Function(BuildContext)> get loadingBuilder =>
       loadingBuilderArg.value;
 
@@ -504,15 +484,13 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   bool get loadingInverse => loadingInverseArg.value;
 
-  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
-
   Preset<PageLayoutController> get controller => controllerArg.value;
 
   RequiredPreset<PageSide> get leftSide => leftSideArg.value;
 
   RequiredPreset<PageSide> get rightSide => rightSideArg.value;
 
-  WindowSize get inlinePanesFrom => inlinePanesFromArg.value;
+  RequiredPreset<Responsive<bool>> get inlinePanes => inlinePanesArg.value;
 
   bool get rightAsOverlay => rightAsOverlayArg.value;
 
@@ -526,13 +504,15 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   bool get edgeSwipe => edgeSwipeArg.value;
 
-  bool get onDrawerChanged => onDrawerChangedArg.value;
-
-  Preset<PageLayoutStyle> get customStyle => customStyleArg.value;
-
   Preset<SystemStyle> get systemStyle => systemStyleArg.value;
 
   Preset<WidgetSettingKey> get setting => settingArg.value;
+
+  bool get loading => loadingArg.value;
+
+  Preset<PageLayoutStyle> get customStyle => customStyleArg.value;
+
+  Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
 
   @override
   List<Arg?> get list => [
@@ -548,24 +528,23 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     snackArg,
     safeAreaArg,
     resizeToAvoidKeyboardArg,
-    loadingArg,
     loadingBuilderArg,
     loadingLabelArg,
     showLoadingLabelArg,
     loadingInverseArg,
-    spinnerMetricsArg,
     controllerArg,
     leftSideArg,
     rightSideArg,
-    inlinePanesFromArg,
+    inlinePanesArg,
     rightAsOverlayArg,
     minCenterWidthArg,
     leftDividerBuilderArg,
     rightDividerBuilderArg,
     edgeSwipeArg,
-    onDrawerChangedArg,
-    customStyleArg,
     systemStyleArg,
     settingArg,
+    loadingArg,
+    customStyleArg,
+    spinnerMetricsArg,
   ];
 }

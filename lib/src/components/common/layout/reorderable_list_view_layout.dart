@@ -94,7 +94,6 @@ part 'reorder/reorder_slots.dart';
 class ReorderableListViewLayout extends StatelessWidget {
   const new builder({
     super.key,
-    this.style,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
     this.controller,
@@ -107,9 +106,6 @@ class ReorderableListViewLayout extends StatelessWidget {
     this.prototypeItem,
     required this.itemCount,
     required this.itemBuilder,
-    required this.onReorderItem,
-    this.onReorderStart,
-    this.onReorderEnd,
     this.dragStyle,
     this.longPressDrag = true,
     this.itemsController,
@@ -127,6 +123,10 @@ class ReorderableListViewLayout extends StatelessWidget {
     this.moveAnnouncement,
     this.atStartAnnouncement,
     this.atEndAnnouncement,
+    this.style,
+    required this.onReorderItem,
+    this.onReorderStart,
+    this.onReorderEnd,
   }) : assert(
          atStartAnnouncement != '',
          'ReorderableListViewLayout.atStartAnnouncement must not be empty; '

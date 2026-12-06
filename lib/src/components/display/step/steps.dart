@@ -37,11 +37,11 @@ class StratumSteps extends StratumStatelessWidget {
   const new({
     super.key,
     this.axis = Axis.horizontal,
-    super.size,
-    this.customSize,
-    this.style,
     this.colored = true,
     required this.steps,
+    this.style,
+    super.size,
+    this.customSize,
     this.customStyle,
   }) : super(customHeight: customSize);
 

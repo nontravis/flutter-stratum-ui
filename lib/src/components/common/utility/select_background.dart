@@ -32,9 +32,9 @@ class StratumSelectBackground extends StratumStatefulWidget {
     required this.isSelected,
     required this.child,
     this.style = StratumSelectBackgroundStyle.solid,
-    this.customStyle,
     super.color,
     super.themeMode,
+    this.customStyle,
   });
 
   /// True paints the surface; false paints nothing.

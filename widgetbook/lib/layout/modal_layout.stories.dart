@@ -163,7 +163,7 @@ final $Playground = _Story(
     type: args.type,
     size: args.size,
     showClose: args.showClose,
-    onClose: args.onClose ? reportCallback(context, 'onClose') : null,
+    onClose: args.closable ? reportCallback(context, 'onClose') : null,
     borderRadius: args.borderRadius.build(context),
     safeArea: args.safeArea,
     fullHeight: args.fullHeight,

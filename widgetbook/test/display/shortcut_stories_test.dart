@@ -6,6 +6,7 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/semantics_probe.dart';
 
 final _page = StratumShortcutComponent;
 final _catalog = [_page];
@@ -64,13 +65,27 @@ void main() {
     );
   });
 
-  testWidgets('the Playground onPressed knob reports each press', (
+  testWidgets('the Playground without pressable draws a cap with no press '
+      'action', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openStory<StratumShortcut>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+
+    expect(hasTapAction(tester, find.byType(StratumShortcut)), isFalse);
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground pressable knob reports each press', (
     tester,
   ) async {
     await openStory<StratumShortcut>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'onPressed': 'true'},
+      knobs: {'pressable': 'true'},
       catalog: _catalog,
     );
 

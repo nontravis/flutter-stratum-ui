@@ -79,17 +79,26 @@ class StratumStatusIndicatorStory
 class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
   StatusIndicatorKnobsArgs({
     required Arg<RequiredPreset<String>> label,
+    Arg<StratumDotPosition>? dotPosition,
+    Arg<int?>? maxLines,
     Arg<StratumStatusIndicatorVariant>? variant,
     Arg<ColorEnum>? color,
-    Arg<StratumDotPosition>? dotPosition,
     Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
-    Arg<int?>? maxLines,
+    required Arg<Preset<double>> customHeight,
+    required Arg<Preset<StratumChipStyle>> customStyle,
     required Arg<Preset<StratumStatusIndicatorMetrics>> metrics,
     required Arg<Preset<StratumStatusDotMetrics>> statusDotMetrics,
-    required Arg<Preset<StratumChipStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
+       this.dotPositionArg = $initArg(
+         'dotPosition',
+         dotPosition,
+         EnumArg<StratumDotPosition>(
+           StratumDotPosition.start,
+           values: StratumDotPosition.values,
+         ),
+       )!,
+       this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
        this.variantArg = $initArg(
          'variant',
          variant,
@@ -103,64 +112,38 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
          color,
          EnumArg<ColorEnum>(ColorEnum.green, values: ColorEnum.values),
        )!,
-       this.dotPositionArg = $initArg(
-         'dotPosition',
-         dotPosition,
-         EnumArg<StratumDotPosition>(
-           StratumDotPosition.start,
-           values: StratumDotPosition.values,
-         ),
-       )!,
        this.sizeArg = $initArg(
          'size',
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.statusDotMetricsArg = $initArg(
          'statusDotMetrics',
          statusDotMetrics,
          null,
-       )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       )!;
 
   StatusIndicatorKnobsArgs.fixed({
     required RequiredPreset<String> label,
+    StratumDotPosition dotPosition = StratumDotPosition.start,
+    int? maxLines = null,
     StratumStatusIndicatorVariant variant =
         StratumStatusIndicatorVariant.outline,
     ColorEnum color = ColorEnum.green,
-    StratumDotPosition dotPosition = StratumDotPosition.start,
     WidgetSize? size = null,
-    required Preset<double> customHeight,
     required Preset<double> customWidth,
-    int? maxLines = null,
+    required Preset<double> customHeight,
+    required Preset<StratumChipStyle> customStyle,
     required Preset<StratumStatusIndicatorMetrics> metrics,
     required Preset<StratumStatusDotMetrics> statusDotMetrics,
-    required Preset<StratumChipStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
-       this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
-       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.dotPositionArg = $initArg(
          'dotPosition',
          Arg.fixed(dotPosition),
-         null,
-       )!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
-       this.customWidthArg = $initArg(
-         'customWidth',
-         Arg.fixed(customWidth),
          null,
        )!,
        this.maxLinesArg = $initArg(
@@ -168,75 +151,92 @@ class StatusIndicatorKnobsArgs extends StoryArgs<StratumStatusIndicator> {
          maxLines == null ? null : Arg.fixed(maxLines),
          null,
        ),
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.statusDotMetricsArg = $initArg(
-         'statusDotMetrics',
-         Arg.fixed(statusDotMetrics),
+       this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
+       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
          null,
        )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.statusDotMetricsArg = $initArg(
+         'statusDotMetrics',
+         Arg.fixed(statusDotMetrics),
+         null,
        )!;
 
   final Arg<RequiredPreset<String>> labelArg;
+
+  final Arg<StratumDotPosition> dotPositionArg;
+
+  final Arg<int?>? maxLinesArg;
 
   final Arg<StratumStatusIndicatorVariant> variantArg;
 
   final Arg<ColorEnum> colorArg;
 
-  final Arg<StratumDotPosition> dotPositionArg;
-
   final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
 
   final Arg<Preset<double>> customWidthArg;
 
-  final Arg<int?>? maxLinesArg;
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<Preset<StratumChipStyle>> customStyleArg;
 
   final Arg<Preset<StratumStatusIndicatorMetrics>> metricsArg;
 
   final Arg<Preset<StratumStatusDotMetrics>> statusDotMetricsArg;
 
-  final Arg<Preset<StratumChipStyle>> customStyleArg;
-
   RequiredPreset<String> get label => labelArg.value;
+
+  StratumDotPosition get dotPosition => dotPositionArg.value;
+
+  int? get maxLines => maxLinesArg?.value;
 
   StratumStatusIndicatorVariant get variant => variantArg.value;
 
   ColorEnum get color => colorArg.value;
 
-  StratumDotPosition get dotPosition => dotPositionArg.value;
-
   WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customHeight => customHeightArg.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
-  int? get maxLines => maxLinesArg?.value;
+  Preset<double> get customHeight => customHeightArg.value;
+
+  Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumStatusIndicatorMetrics> get metrics => metricsArg.value;
 
   Preset<StratumStatusDotMetrics> get statusDotMetrics =>
       statusDotMetricsArg.value;
 
-  Preset<StratumChipStyle> get customStyle => customStyleArg.value;
-
   @override
   List<Arg?> get list => [
     labelArg,
+    dotPositionArg,
+    maxLinesArg,
     variantArg,
     colorArg,
-    dotPositionArg,
     sizeArg,
-    customHeightArg,
     customWidthArg,
-    maxLinesArg,
+    customHeightArg,
+    customStyleArg,
     metricsArg,
     statusDotMetricsArg,
-    customStyleArg,
   ];
 }

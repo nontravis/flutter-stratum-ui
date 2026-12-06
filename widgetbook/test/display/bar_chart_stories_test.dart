@@ -119,6 +119,16 @@ void main() {
           'Sample word',
           (chart) => chart.noDataLabel == 'Nothing to show',
         ),
+        (
+          'chartTypeLabel',
+          'Sample word',
+          (chart) => chart.chartTypeLabel == 'Graph',
+        ),
+        (
+          'semanticsLabel',
+          'Sample word',
+          (chart) => chart.semanticsLabel == 'Weekly trend summary',
+        ),
       ]) {
     testWidgets('the Playground passes its $knob knob to the chart', (
       tester,

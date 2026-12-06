@@ -9,26 +9,26 @@ class CounterKnobs {
   const CounterKnobs({
     this.count = 3,
     this.max = 99,
+    required this.semanticsLabel,
     this.variant = StratumCounterVariant.filled,
     this.color = StratumBadgeColor.brand,
     this.size,
-    required this.customHeight,
     required this.customWidth,
-    required this.semanticsLabel,
-    required this.metrics,
+    required this.customHeight,
     required this.customStyle,
+    required this.metrics,
   });
 
   final int count;
   final int max;
+  final Preset<String> semanticsLabel;
   final StratumCounterVariant variant;
   final StratumBadgeColor color;
   final WidgetSize? size;
-  final Preset<double> customHeight;
   final Preset<double> customWidth;
-  final Preset<String> semanticsLabel;
-  final Preset<StratumCounterMetrics> metrics;
+  final Preset<double> customHeight;
   final Preset<StratumChipStyle> customStyle;
+  final Preset<StratumCounterMetrics> metrics;
 }
 
 /// The `customHeight` presets of the counter: `None`, then 14, 18, 22, 32 px.

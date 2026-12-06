@@ -80,21 +80,21 @@ class StratumSkeletonStory extends Story<StratumSkeleton, SkeletonKnobsArgs> {
 
 class SkeletonKnobsArgs extends StoryArgs<StratumSkeleton> {
   SkeletonKnobsArgs({
-    Arg<ThemeMode?>? themeMode,
     Arg<bool>? enabled,
     Arg<SlotPreset>? child,
+    Arg<ThemeMode?>? themeMode,
     Arg<int>? shimmerDuration,
     Arg<double>? shimmerBand,
-  }) : this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.enabledArg = $initArg('enabled', enabled, BoolArg(true))!,
+  }) : this.enabledArg = $initArg('enabled', enabled, BoolArg(true))!,
        this.childArg = $initArg(
          'child',
          child,
          EnumArg<SlotPreset>(SlotPreset.text, values: SlotPreset.values),
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
@@ -108,18 +108,18 @@ class SkeletonKnobsArgs extends StoryArgs<StratumSkeleton> {
        )!;
 
   SkeletonKnobsArgs.fixed({
-    ThemeMode? themeMode = null,
     bool enabled = true,
     SlotPreset child = SlotPreset.text,
+    ThemeMode? themeMode = null,
     int shimmerDuration = defaultShimmerMilliseconds,
     double shimmerBand = defaultShimmerBand,
-  }) : this.themeModeArg = $initArg(
+  }) : this.enabledArg = $initArg('enabled', Arg.fixed(enabled), null)!,
+       this.childArg = $initArg('child', Arg.fixed(child), null)!,
+       this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
-       this.enabledArg = $initArg('enabled', Arg.fixed(enabled), null)!,
-       this.childArg = $initArg('child', Arg.fixed(child), null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          Arg.fixed(shimmerDuration),
@@ -131,21 +131,21 @@ class SkeletonKnobsArgs extends StoryArgs<StratumSkeleton> {
          null,
        )!;
 
-  final Arg<ThemeMode?>? themeModeArg;
-
   final Arg<bool> enabledArg;
 
   final Arg<SlotPreset> childArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
 
   final Arg<int> shimmerDurationArg;
 
   final Arg<double> shimmerBandArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
-
   bool get enabled => enabledArg.value;
 
   SlotPreset get child => childArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
 
   int get shimmerDuration => shimmerDurationArg.value;
 
@@ -153,9 +153,9 @@ class SkeletonKnobsArgs extends StoryArgs<StratumSkeleton> {
 
   @override
   List<Arg?> get list => [
-    themeModeArg,
     enabledArg,
     childArg,
+    themeModeArg,
     shimmerDurationArg,
     shimmerBandArg,
   ];

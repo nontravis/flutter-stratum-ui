@@ -13,14 +13,14 @@ import 'loading_range_knob.dart';
 /// its dark band covers.
 class SquareSkeletonKnobs {
   const SquareSkeletonKnobs({
-    this.themeMode,
     this.dimension = 48,
     this.shimmerDuration = defaultShimmerMilliseconds,
     this.shimmerBand = defaultShimmerBand,
+    this.themeMode,
   });
 
-  final ThemeMode? themeMode;
   final double? dimension;
   final int shimmerDuration;
   final double shimmerBand;
+  final ThemeMode? themeMode;
 }

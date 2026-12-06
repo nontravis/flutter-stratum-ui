@@ -109,7 +109,6 @@ class ReorderableListViewLayoutBuilderStory
 class ReorderableListViewLayoutKnobsArgs
     extends StoryArgs<ReorderableListViewLayout> {
   ReorderableListViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
     required Arg<Preset<ScrollController>> controller,
@@ -124,9 +123,6 @@ class ReorderableListViewLayoutKnobsArgs
     Arg<int>? itemCount,
     required Arg<RequiredPreset<Widget Function(BuildContext, int)>>
     itemBuilder,
-    Arg<bool>? onReorderItem,
-    Arg<bool>? onReorderStart,
-    Arg<bool>? onReorderEnd,
     required Arg<Preset<WidgetStyle>> dragStyle,
     Arg<bool>? longPressDrag,
     required Arg<Preset<ReorderableItemsController>> itemsController,
@@ -147,8 +143,8 @@ class ReorderableListViewLayoutKnobsArgs
     required Arg<Preset<String Function(int, int)>> moveAnnouncement,
     required Arg<Preset<String>> atStartAnnouncement,
     required Arg<Preset<String>> atEndAnnouncement,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.scrollDirectionArg = $initArg(
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
          EnumArg<Axis>(Axis.vertical, values: Axis.values),
@@ -180,21 +176,6 @@ class ReorderableListViewLayoutKnobsArgs
        )!,
        this.itemCountArg = $initArg('itemCount', itemCount, IntArg(0))!,
        this.itemBuilderArg = $initArg('itemBuilder', itemBuilder, null)!,
-       this.onReorderItemArg = $initArg(
-         'onReorderItem',
-         onReorderItem,
-         BoolArg(true),
-       )!,
-       this.onReorderStartArg = $initArg(
-         'onReorderStart',
-         onReorderStart,
-         BoolArg(true),
-       )!,
-       this.onReorderEndArg = $initArg(
-         'onReorderEnd',
-         onReorderEnd,
-         BoolArg(true),
-       )!,
        this.dragStyleArg = $initArg('dragStyle', dragStyle, null)!,
        this.longPressDragArg = $initArg(
          'longPressDrag',
@@ -281,10 +262,10 @@ class ReorderableListViewLayoutKnobsArgs
          'atEndAnnouncement',
          atEndAnnouncement,
          null,
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   ReorderableListViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     Axis scrollDirection = Axis.vertical,
     bool reverse = false,
     required Preset<ScrollController> controller,
@@ -298,9 +279,6 @@ class ReorderableListViewLayoutKnobsArgs
     SlotPreset prototypeItem = SlotPreset.none,
     int itemCount = 0,
     required RequiredPreset<Widget Function(BuildContext, int)> itemBuilder,
-    bool onReorderItem = true,
-    bool onReorderStart = true,
-    bool onReorderEnd = true,
     required Preset<WidgetStyle> dragStyle,
     bool longPressDrag = true,
     required Preset<ReorderableItemsController> itemsController,
@@ -319,8 +297,8 @@ class ReorderableListViewLayoutKnobsArgs
     required Preset<String Function(int, int)> moveAnnouncement,
     required Preset<String> atStartAnnouncement,
     required Preset<String> atEndAnnouncement,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.scrollDirectionArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          Arg.fixed(scrollDirection),
          null,
@@ -366,21 +344,6 @@ class ReorderableListViewLayoutKnobsArgs
        this.itemBuilderArg = $initArg(
          'itemBuilder',
          Arg.fixed(itemBuilder),
-         null,
-       )!,
-       this.onReorderItemArg = $initArg(
-         'onReorderItem',
-         Arg.fixed(onReorderItem),
-         null,
-       )!,
-       this.onReorderStartArg = $initArg(
-         'onReorderStart',
-         Arg.fixed(onReorderStart),
-         null,
-       )!,
-       this.onReorderEndArg = $initArg(
-         'onReorderEnd',
-         Arg.fixed(onReorderEnd),
          null,
        )!,
        this.dragStyleArg = $initArg('dragStyle', Arg.fixed(dragStyle), null)!,
@@ -467,9 +430,8 @@ class ReorderableListViewLayoutKnobsArgs
          'atEndAnnouncement',
          Arg.fixed(atEndAnnouncement),
          null,
-       )!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<Axis> scrollDirectionArg;
 
@@ -495,12 +457,6 @@ class ReorderableListViewLayoutKnobsArgs
   final Arg<int> itemCountArg;
 
   final Arg<RequiredPreset<Widget Function(BuildContext, int)>> itemBuilderArg;
-
-  final Arg<bool> onReorderItemArg;
-
-  final Arg<bool> onReorderStartArg;
-
-  final Arg<bool> onReorderEndArg;
 
   final Arg<Preset<WidgetStyle>> dragStyleArg;
 
@@ -537,7 +493,7 @@ class ReorderableListViewLayoutKnobsArgs
 
   final Arg<Preset<String>> atEndAnnouncementArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   Axis get scrollDirection => scrollDirectionArg.value;
 
@@ -564,12 +520,6 @@ class ReorderableListViewLayoutKnobsArgs
 
   RequiredPreset<Widget Function(BuildContext, int)> get itemBuilder =>
       itemBuilderArg.value;
-
-  bool get onReorderItem => onReorderItemArg.value;
-
-  bool get onReorderStart => onReorderStartArg.value;
-
-  bool get onReorderEnd => onReorderEndArg.value;
 
   Preset<WidgetStyle> get dragStyle => dragStyleArg.value;
 
@@ -611,9 +561,10 @@ class ReorderableListViewLayoutKnobsArgs
 
   Preset<String> get atEndAnnouncement => atEndAnnouncementArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     scrollDirectionArg,
     reverseArg,
     controllerArg,
@@ -626,9 +577,6 @@ class ReorderableListViewLayoutKnobsArgs
     prototypeItemArg,
     itemCountArg,
     itemBuilderArg,
-    onReorderItemArg,
-    onReorderStartArg,
-    onReorderEndArg,
     dragStyleArg,
     longPressDragArg,
     itemsControllerArg,
@@ -646,5 +594,6 @@ class ReorderableListViewLayoutKnobsArgs
     moveAnnouncementArg,
     atStartAnnouncementArg,
     atEndAnnouncementArg,
+    styleArg,
   ];
 }

@@ -82,9 +82,7 @@ class StratumImageStory extends Story<StratumImage, ImageKnobsArgs> {
 class ImageKnobsArgs extends StoryArgs<StratumImage> {
   ImageKnobsArgs({
     required Arg<Preset<ImageProvider<Object>>> image,
-    Arg<SampleLoad>? load,
     Arg<String>? semanticLabel,
-    Arg<bool>? decorative,
     required Arg<Preset<String>> thumbHash,
     Arg<StratumMediaRatio>? ratio,
     Arg<bool>? portrait,
@@ -93,24 +91,21 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     Arg<bool>? showIcon,
     Arg<SlotPreset>? placeholder,
     Arg<StratumMediaLoadingLook>? loadingLook,
-    Arg<bool>? loading,
-    Arg<bool>? removable,
     required Arg<Preset<String>> removeLabel,
+    Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumMediaStyle>> customStyle,
     required Arg<Preset<StratumMediaMetrics>> metrics,
     required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
-    required Arg<Preset<StratumMediaStyle>> customStyle,
+    Arg<SampleLoad>? load,
+    Arg<bool>? decorative,
+    Arg<bool>? removable,
   }) : this.imageArg = $initArg('image', image, null)!,
-       this.loadArg = $initArg(
-         'load',
-         load,
-         EnumArg<SampleLoad>(SampleLoad.instant, values: SampleLoad.values),
-       )!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          semanticLabel,
          StringArg('Beach at dusk'),
        )!,
-       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
        this.thumbHashArg = $initArg('thumbHash', thumbHash, null)!,
        this.ratioArg = $initArg(
          'ratio',
@@ -137,22 +132,31 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
            values: StratumMediaLoadingLook.values,
          ),
        )!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.removableArg = $initArg('removable', removable, BoolArg(false))!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.spinnerMetricsArg = $initArg(
          'spinnerMetrics',
          spinnerMetrics,
          null,
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.loadArg = $initArg(
+         'load',
+         load,
+         EnumArg<SampleLoad>(SampleLoad.instant, values: SampleLoad.values),
+       )!,
+       this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!,
+       this.removableArg = $initArg('removable', removable, BoolArg(false))!;
 
   ImageKnobsArgs.fixed({
     required Preset<ImageProvider<Object>> image,
-    SampleLoad load = SampleLoad.instant,
     String semanticLabel = 'Beach at dusk',
-    bool decorative = false,
     required Preset<String> thumbHash,
     StratumMediaRatio ratio = StratumMediaRatio.square,
     bool portrait = false,
@@ -161,22 +165,19 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     bool showIcon = true,
     SlotPreset placeholder = SlotPreset.none,
     StratumMediaLoadingLook loadingLook = StratumMediaLoadingLook.spinner,
-    bool loading = false,
-    bool removable = false,
     required Preset<String> removeLabel,
+    bool loading = false,
+    ThemeMode? themeMode = null,
+    required Preset<StratumMediaStyle> customStyle,
     required Preset<StratumMediaMetrics> metrics,
     required Preset<StratumSpinnerMetrics> spinnerMetrics,
-    required Preset<StratumMediaStyle> customStyle,
+    SampleLoad load = SampleLoad.instant,
+    bool decorative = false,
+    bool removable = false,
   }) : this.imageArg = $initArg('image', Arg.fixed(image), null)!,
-       this.loadArg = $initArg('load', Arg.fixed(load), null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
-         null,
-       )!,
-       this.decorativeArg = $initArg(
-         'decorative',
-         Arg.fixed(decorative),
          null,
        )!,
        this.thumbHashArg = $initArg('thumbHash', Arg.fixed(thumbHash), null)!,
@@ -195,11 +196,20 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
          Arg.fixed(loadingLook),
          null,
        )!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.removableArg = $initArg('removable', Arg.fixed(removable), null)!,
        this.removeLabelArg = $initArg(
          'removeLabel',
          Arg.fixed(removeLabel),
+         null,
+       )!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
          null,
        )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
@@ -208,19 +218,17 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
          Arg.fixed(spinnerMetrics),
          null,
        )!,
-       this.customStyleArg = $initArg(
-         'customStyle',
-         Arg.fixed(customStyle),
+       this.loadArg = $initArg('load', Arg.fixed(load), null)!,
+       this.decorativeArg = $initArg(
+         'decorative',
+         Arg.fixed(decorative),
          null,
-       )!;
+       )!,
+       this.removableArg = $initArg('removable', Arg.fixed(removable), null)!;
 
   final Arg<Preset<ImageProvider<Object>>> imageArg;
 
-  final Arg<SampleLoad> loadArg;
-
   final Arg<String> semanticLabelArg;
-
-  final Arg<bool> decorativeArg;
 
   final Arg<Preset<String>> thumbHashArg;
 
@@ -238,25 +246,27 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   final Arg<StratumMediaLoadingLook> loadingLookArg;
 
+  final Arg<Preset<String>> removeLabelArg;
+
   final Arg<bool> loadingArg;
 
-  final Arg<bool> removableArg;
+  final Arg<ThemeMode?>? themeModeArg;
 
-  final Arg<Preset<String>> removeLabelArg;
+  final Arg<Preset<StratumMediaStyle>> customStyleArg;
 
   final Arg<Preset<StratumMediaMetrics>> metricsArg;
 
   final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
 
-  final Arg<Preset<StratumMediaStyle>> customStyleArg;
+  final Arg<SampleLoad> loadArg;
+
+  final Arg<bool> decorativeArg;
+
+  final Arg<bool> removableArg;
 
   Preset<ImageProvider<Object>> get image => imageArg.value;
 
-  SampleLoad get load => loadArg.value;
-
   String get semanticLabel => semanticLabelArg.value;
-
-  bool get decorative => decorativeArg.value;
 
   Preset<String> get thumbHash => thumbHashArg.value;
 
@@ -274,24 +284,28 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
 
   StratumMediaLoadingLook get loadingLook => loadingLookArg.value;
 
+  Preset<String> get removeLabel => removeLabelArg.value;
+
   bool get loading => loadingArg.value;
 
-  bool get removable => removableArg.value;
+  ThemeMode? get themeMode => themeModeArg?.value;
 
-  Preset<String> get removeLabel => removeLabelArg.value;
+  Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumMediaMetrics> get metrics => metricsArg.value;
 
   Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
 
-  Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
+  SampleLoad get load => loadArg.value;
+
+  bool get decorative => decorativeArg.value;
+
+  bool get removable => removableArg.value;
 
   @override
   List<Arg?> get list => [
     imageArg,
-    loadArg,
     semanticLabelArg,
-    decorativeArg,
     thumbHashArg,
     ratioArg,
     portraitArg,
@@ -300,11 +314,14 @@ class ImageKnobsArgs extends StoryArgs<StratumImage> {
     showIconArg,
     placeholderArg,
     loadingLookArg,
-    loadingArg,
-    removableArg,
     removeLabelArg,
+    loadingArg,
+    themeModeArg,
+    customStyleArg,
     metricsArg,
     spinnerMetricsArg,
-    customStyleArg,
+    loadArg,
+    decorativeArg,
+    removableArg,
   ];
 }

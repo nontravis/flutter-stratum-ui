@@ -14,31 +14,34 @@ class AvatarGroupKnobs {
     required this.members,
     required this.total,
     required this.maxAvatars,
-    this.size,
     this.showOverflow = true,
     required this.label,
     required this.overflowLabel,
-    required this.onPressed,
-    this.disabled = false,
-    required this.metrics,
+    this.size,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
     required this.customStyle,
+    required this.metrics,
+    this.pressable = false,
   });
 
   final RequiredPreset<List<StratumAvatarGroupMember>> members;
   final Preset<int> total;
   final Preset<int> maxAvatars;
-  final WidgetSize? size;
   final bool showOverflow;
   final Preset<String> label;
   final Preset<String> overflowLabel;
-  final Preset<VoidCallback> onPressed;
-  final bool disabled;
-  final Preset<StratumAvatarGroupMetrics> metrics;
+  final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
   final Preset<StratumAvatarGroupStyle> customStyle;
+  final Preset<StratumAvatarGroupMetrics> metrics;
+
+  /// Whether the group is given a press action, which makes the whole row one
+  /// button.
+  final bool pressable;
 }
 
 /// Twelve people, as a team's roster reads in each language.
@@ -145,12 +148,6 @@ final avatarGroupLabelPresets = <Preset<String>>[
 final avatarGroupOverflowLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample', (context) => avatarGroupOverflowName.of(context)),
-];
-
-/// The `onPressed` presets: `None`, then one that reports its call.
-final avatarGroupOnPresseds = <Preset<VoidCallback>>[
-  const Preset.none(),
-  Preset('Report', (context) => reportCallback(context, 'onPressed')),
 ];
 
 /// `None`, which leaves the group on the ring and overlap its size picks, then

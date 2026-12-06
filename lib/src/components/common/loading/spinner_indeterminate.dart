@@ -45,22 +45,22 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   const new({
     super.key,
+    this.colored = false,
     super.size = WidgetSize.medium,
     this.customSize,
-    this.metrics,
     super.themeMode,
-    this.colored = false,
     this.customStyle,
+    this.metrics,
   }) : _fills = false,
        super(customWidth: customSize, customHeight: customSize);
 
   /// The arc that fills the shorter side of its parent, square.
   const new fill({
     super.key,
-    super.themeMode,
-    this.metrics,
     this.colored = false,
+    super.themeMode,
     this.customStyle,
+    this.metrics,
   }) : customSize = null,
        _fills = true;
 

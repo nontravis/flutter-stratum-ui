@@ -78,41 +78,41 @@ class StratumChartBarItemStory
 class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
   ChartBarItemKnobsArgs({
     Arg<int>? percent,
-    Arg<ColorEnum>? color,
     Arg<bool>? showBackground,
     Arg<bool>? selected,
+    Arg<ColorEnum>? color,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.percentArg = $initArg('percent', percent, IntArg(40))!,
-       this.colorArg = $initArg(
-         'color',
-         color,
-         EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
-       )!,
        this.showBackgroundArg = $initArg(
          'showBackground',
          showBackground,
          BoolArg(true),
        )!,
        this.selectedArg = $initArg('selected', selected, BoolArg(false))!,
+       this.colorArg = $initArg(
+         'color',
+         color,
+         EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
+       )!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   ChartBarItemKnobsArgs.fixed({
     int percent = 40,
-    ColorEnum color = ColorEnum.brand,
     bool showBackground = true,
     bool selected = false,
+    ColorEnum color = ColorEnum.brand,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.percentArg = $initArg('percent', Arg.fixed(percent), null)!,
-       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.showBackgroundArg = $initArg(
          'showBackground',
          Arg.fixed(showBackground),
          null,
        )!,
        this.selectedArg = $initArg('selected', Arg.fixed(selected), null)!,
+       this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -122,11 +122,11 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
 
   final Arg<int> percentArg;
 
-  final Arg<ColorEnum> colorArg;
-
   final Arg<bool> showBackgroundArg;
 
   final Arg<bool> selectedArg;
+
+  final Arg<ColorEnum> colorArg;
 
   final Arg<bool> loadingArg;
 
@@ -134,11 +134,11 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
 
   int get percent => percentArg.value;
 
-  ColorEnum get color => colorArg.value;
-
   bool get showBackground => showBackgroundArg.value;
 
   bool get selected => selectedArg.value;
+
+  ColorEnum get color => colorArg.value;
 
   bool get loading => loadingArg.value;
 
@@ -147,9 +147,9 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
   @override
   List<Arg?> get list => [
     percentArg,
-    colorArg,
     showBackgroundArg,
     selectedArg,
+    colorArg,
     loadingArg,
     customStyleArg,
   ];

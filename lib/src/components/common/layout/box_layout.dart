@@ -31,7 +31,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 abstract class BoxLayout extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     this.ratio,
     this.rotate,
     this.transform,
@@ -39,9 +38,10 @@ abstract class BoxLayout extends StatelessWidget {
     this.keepAlive = false,
     this.repaintBoundary = false,
     this.semantics,
-    this.onEndAnimate,
     this.interaction,
     this.scroll,
+    this.style,
+    this.onEndAnimate,
   });
 
   /// Every visual value of the box: spacing, size, fill, border, shadows,

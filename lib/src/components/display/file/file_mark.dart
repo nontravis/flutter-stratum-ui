@@ -39,11 +39,11 @@ class FileMark extends StratumStatelessWidget {
     super.key,
     this.format,
     this.kind,
-    this.style = StratumFileStyle.outline,
     this.glyphOnly = false,
     this.blank = false,
     this.markWidth = fileMarkWidth,
     this.markHeight = fileMarkHeight,
+    this.style = StratumFileStyle.outline,
     this.customStyle,
   });
 

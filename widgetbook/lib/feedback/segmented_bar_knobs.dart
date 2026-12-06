@@ -6,11 +6,6 @@ import '../kit/preset.dart';
 /// its stories.
 class SegmentedBarKnobs {
   const SegmentedBarKnobs({
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.themeMode,
-    required this.metrics,
     this.segmentCount = 6,
     this.completedCount = 2,
     this.label = 'Setting up',
@@ -23,13 +18,13 @@ class SegmentedBarKnobs {
     this.colored = false,
     required this.progressCountLabel,
     this.feedbackState,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.themeMode,
+    required this.metrics,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final ThemeMode? themeMode;
-  final Preset<StratumProgressBarMetrics> metrics;
   final int segmentCount;
   final int? completedCount;
   final String? label;
@@ -42,4 +37,9 @@ class SegmentedBarKnobs {
   final bool colored;
   final Preset<String Function(int completed, int total)> progressCountLabel;
   final FeedbackState? feedbackState;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
 }

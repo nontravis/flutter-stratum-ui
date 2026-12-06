@@ -10,10 +10,8 @@ class BarChartKnobs {
     required this.bars,
     required this.from,
     required this.to,
-    this.loading = false,
     required this.loadingLabel,
     required this.noDataLabel,
-    this.color = ColorEnum.brand,
     this.layout = StratumChartLayout.full,
     this.showNumbers = true,
     this.showGridRows = true,
@@ -22,17 +20,19 @@ class BarChartKnobs {
     required this.today,
     required this.todayLabel,
     required this.formatValue,
+    required this.chartTypeLabel,
+    required this.semanticsLabel,
+    this.color = ColorEnum.brand,
     required this.customHeight,
+    this.loading = false,
     required this.customStyle,
   });
 
   final RequiredPreset<List<StratumBar>> bars;
   final RequiredPreset<DateTime> from;
   final RequiredPreset<DateTime> to;
-  final bool loading;
   final Preset<String> loadingLabel;
   final Preset<String> noDataLabel;
-  final ColorEnum color;
   final StratumChartLayout layout;
   final bool showNumbers;
   final bool showGridRows;
@@ -41,7 +41,11 @@ class BarChartKnobs {
   final Preset<DateTime> today;
   final Preset<String> todayLabel;
   final Preset<String Function(num value)> formatValue;
+  final Preset<String> chartTypeLabel;
+  final Preset<String> semanticsLabel;
+  final ColorEnum color;
   final Preset<double> customHeight;
+  final bool loading;
   final Preset<WidgetStyle> customStyle;
 }
 
@@ -90,4 +94,18 @@ final barChartLoadingLabelPresets = <Preset<String>>[
 final barChartNoDataLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Nothing to show'),
+];
+
+/// The `chartTypeLabel` presets of the bar chart: `None`, then a sample for the
+/// word that opens the summary in place of the built-in one.
+final barChartChartTypeLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Graph'),
+];
+
+/// The `semanticsLabel` presets of the bar chart: `None`, then a sample for the
+/// whole summary a screen reader reads in place of the built-in one.
+final barChartSemanticsLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Weekly trend summary'),
 ];

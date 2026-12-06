@@ -38,13 +38,13 @@ class StratumAccordionGroup extends StratumStatelessWidget {
   const new({
     super.key,
     required this.children,
+    super.windowSize,
     this.style,
     super.size,
     super.customWidth,
     super.customHeight,
     super.disabled,
     super.themeMode,
-    super.windowSize,
   });
 
   /// The rows, in order; any number, none included.
@@ -163,11 +163,11 @@ class StratumAccordionGroup extends StratumStatelessWidget {
 class AccordionGroupScope extends InheritedWidget {
   const new({
     super.key,
+    required this.joined,
+    required super.child,
     required this.style,
     required this.size,
-    required this.joined,
     required this.disabled,
-    required super.child,
   }) : active = true;
 
   /// Ends the group above [child], so a section inside it stands alone.

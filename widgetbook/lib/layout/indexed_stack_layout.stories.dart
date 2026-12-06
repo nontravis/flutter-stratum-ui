@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -120,7 +121,7 @@ final $Playground = _Story(
     keepAlive: args.keepAlive,
     repaintBoundary: args.repaintBoundary,
     semantics: args.semantics.build(context),
-    onEndAnimate: endAnimateCallback(context, enabled: args.onEndAnimate),
+    onEndAnimate: reportCallback(context, 'onEndAnimate'),
     interaction: args.interaction.build(context),
     scroll: args.scroll.build(context),
     index: _shownIndex(args.index, args.children),

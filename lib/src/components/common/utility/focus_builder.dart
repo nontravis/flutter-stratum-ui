@@ -24,8 +24,8 @@ class FocusBuilder extends StatefulWidget {
     super.key,
     required this.builder,
     this.child,
-    this.onFocusChange,
     this.semantics,
+    this.onFocusChange,
   });
 
   /// Builds the look from `focused`; [child] reaches it unrebuilt.

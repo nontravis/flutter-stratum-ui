@@ -76,13 +76,11 @@ class PageViewLayoutBuilderStory
 
 class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
   PageViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
     required Arg<Preset<PageController>> controller,
     required Arg<Preset<ScrollPhysics>> physics,
     Arg<bool>? pageSnapping,
-    Arg<bool>? onPageChanged,
     required Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilder,
     required Arg<Preset<int? Function(Key)>> findChildIndexCallback,
     Arg<int?>? itemCount,
@@ -96,8 +94,8 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
     Arg<bool?>? focusable,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<ScrollFocusStyle>> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.scrollDirectionArg = $initArg(
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
          EnumArg<Axis>(Axis.horizontal, values: Axis.values),
@@ -108,11 +106,6 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
        this.pageSnappingArg = $initArg(
          'pageSnapping',
          pageSnapping,
-         BoolArg(true),
-       )!,
-       this.onPageChangedArg = $initArg(
-         'onPageChanged',
-         onPageChanged,
          BoolArg(true),
        )!,
        this.itemBuilderArg = $initArg('itemBuilder', itemBuilder, null)!,
@@ -177,16 +170,15 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
          'scrollFocusStyle',
          scrollFocusStyle,
          null,
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   PageViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     Axis scrollDirection = Axis.horizontal,
     bool reverse = false,
     required Preset<PageController> controller,
     required Preset<ScrollPhysics> physics,
     bool pageSnapping = true,
-    bool onPageChanged = true,
     required Preset<Widget? Function(BuildContext, int)> itemBuilder,
     required Preset<int? Function(Key)> findChildIndexCallback,
     int? itemCount = null,
@@ -200,8 +192,8 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
     bool? focusable = null,
     required Preset<String> semanticsLabel,
     required Preset<ScrollFocusStyle> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.scrollDirectionArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          Arg.fixed(scrollDirection),
          null,
@@ -216,11 +208,6 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
        this.pageSnappingArg = $initArg(
          'pageSnapping',
          Arg.fixed(pageSnapping),
-         null,
-       )!,
-       this.onPageChangedArg = $initArg(
-         'onPageChanged',
-         Arg.fixed(onPageChanged),
          null,
        )!,
        this.itemBuilderArg = $initArg(
@@ -283,9 +270,8 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
          'scrollFocusStyle',
          Arg.fixed(scrollFocusStyle),
          null,
-       )!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<Axis> scrollDirectionArg;
 
@@ -296,8 +282,6 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
   final Arg<Preset<ScrollPhysics>> physicsArg;
 
   final Arg<bool> pageSnappingArg;
-
-  final Arg<bool> onPageChangedArg;
 
   final Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilderArg;
 
@@ -325,7 +309,7 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
 
   final Arg<Preset<ScrollFocusStyle>> scrollFocusStyleArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   Axis get scrollDirection => scrollDirectionArg.value;
 
@@ -336,8 +320,6 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
   Preset<ScrollPhysics> get physics => physicsArg.value;
 
   bool get pageSnapping => pageSnappingArg.value;
-
-  bool get onPageChanged => onPageChangedArg.value;
 
   Preset<Widget? Function(BuildContext, int)> get itemBuilder =>
       itemBuilderArg.value;
@@ -367,15 +349,15 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
 
   Preset<ScrollFocusStyle> get scrollFocusStyle => scrollFocusStyleArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     scrollDirectionArg,
     reverseArg,
     controllerArg,
     physicsArg,
     pageSnappingArg,
-    onPageChangedArg,
     itemBuilderArg,
     findChildIndexCallbackArg,
     itemCountArg,
@@ -389,5 +371,6 @@ class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
     focusableArg,
     semanticsLabelArg,
     scrollFocusStyleArg,
+    styleArg,
   ];
 }

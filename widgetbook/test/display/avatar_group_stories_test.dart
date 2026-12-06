@@ -252,4 +252,30 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground gives the group a press action only while '
+      'pressable is on', (tester) async {
+    await openStory<StratumAvatarGroup>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    expect(
+      tester
+          .widget<StratumAvatarGroup>(find.byType(StratumAvatarGroup))
+          .onPressed,
+      isNull,
+    );
+
+    await pickKnob(tester, 'pressable', 'true');
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<StratumAvatarGroup>(find.byType(StratumAvatarGroup))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

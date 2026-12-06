@@ -32,8 +32,8 @@ class StratumStep extends StratumStatefulWidget {
     this.stateLabel,
     this.positionLabel,
     this.semanticsLabel,
-    super.loading,
     super.feedbackState,
+    super.loading,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.positive,

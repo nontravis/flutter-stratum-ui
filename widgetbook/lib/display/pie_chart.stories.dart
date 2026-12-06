@@ -114,6 +114,8 @@ PieChartKnobsArgs _knobs() => PieChartKnobsArgs(
   customSize: presetKnob('customSize', pieChartCustomSizePresets),
   loadingLabel: presetKnob('loadingLabel', pieChartLoadingLabelPresets),
   noDataLabel: presetKnob('noDataLabel', pieChartNoDataLabelPresets),
+  chartTypeLabel: presetKnob('chartTypeLabel', pieChartChartTypeLabelPresets),
+  semanticsLabel: presetKnob('semanticsLabel', pieChartSemanticsLabelPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -123,6 +125,8 @@ PieChartKnobsArgs _fixedKnobs() => PieChartKnobsArgs.fixed(
   customSize: pieChartCustomSizePresets.first,
   loadingLabel: pieChartLoadingLabelPresets.first,
   noDataLabel: pieChartNoDataLabelPresets.first,
+  chartTypeLabel: pieChartChartTypeLabelPresets.first,
+  semanticsLabel: pieChartSemanticsLabelPresets.first,
   customStyle: _styles.first,
 );
 
@@ -140,6 +144,8 @@ final $Playground = _Story(
     loading: args.loading,
     loadingLabel: args.loadingLabel.build(context),
     noDataLabel: args.noDataLabel.build(context),
+    chartTypeLabel: args.chartTypeLabel.build(context),
+    semanticsLabel: args.semanticsLabel.build(context),
     customStyle: args.customStyle.build(context),
   ),
 );

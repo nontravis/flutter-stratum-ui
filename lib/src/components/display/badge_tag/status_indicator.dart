@@ -34,16 +34,16 @@ class StratumStatusIndicator extends StratumStatelessWidget {
   const new({
     super.key,
     required this.label,
+    this.dotPosition = StratumDotPosition.start,
+    this.maxLines,
     this.variant = StratumStatusIndicatorVariant.outline,
     super.color = ColorEnum.green,
-    this.dotPosition = StratumDotPosition.start,
     super.size,
     super.customWidth,
     super.customHeight,
-    this.maxLines,
+    this.customStyle,
     this.metrics,
     this.statusDotMetrics,
-    this.customStyle,
   }) : assert(label != '', 'StratumStatusIndicator.label must not be empty.');
 
   /// The status in one or two words of sentence case, such as "Online".

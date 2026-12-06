@@ -84,11 +84,6 @@ final _labels = <RequiredPreset<String>>[
   RequiredPreset('Done', (context) => _done.of(context)),
 ];
 
-final _onRemoves = <Preset<VoidCallback>>[
-  const Preset.none(),
-  Preset('Report', (context) => reportCallback(context, 'onRemove')),
-];
-
 final _removeLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Sample', (context) => _clearFilter.of(context)),
@@ -127,7 +122,6 @@ BadgeKnobsArgs _knobs() => BadgeKnobsArgs(
   ),
   customHeight: presetKnob('customHeight', badgeCustomHeightPresets),
   customWidth: presetKnob('customWidth', badgeCustomWidthPresets),
-  onRemove: presetKnob('onRemove', _onRemoves),
   removeLabel: presetKnob('removeLabel', _removeLabels),
   metrics: presetKnob('metrics', badgeMetricsPresets),
   closeButtonMetrics: presetKnob(
@@ -142,7 +136,6 @@ BadgeKnobsArgs _fixedKnobs() => BadgeKnobsArgs.fixed(
   label: _labels.first,
   customHeight: badgeCustomHeightPresets.first,
   customWidth: badgeCustomWidthPresets.first,
-  onRemove: _onRemoves.first,
   removeLabel: _removeLabels.first,
   metrics: badgeMetricsPresets.first,
   closeButtonMetrics: badgeCloseButtonMetricsPresets.first,
@@ -272,7 +265,7 @@ final $Playground = _Story(
     disabled: args.disabled,
     icon: slotFor(context, args.icon, name: 'icon'),
     maxLines: args.maxLines,
-    onRemove: args.onRemove.build(context),
+    onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
     metrics: args.metrics.build(context),
     closeButtonMetrics: args.closeButtonMetrics.build(context),

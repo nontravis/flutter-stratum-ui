@@ -61,7 +61,6 @@ class GridViewLayoutBuilderStory
 
 class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
   GridViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     required Arg<RequiredPreset<SliverGridDelegate>> gridDelegate,
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
@@ -85,8 +84,8 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
     Arg<bool?>? focusable,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<ScrollFocusStyle>> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.gridDelegateArg = $initArg('gridDelegate', gridDelegate, null)!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.gridDelegateArg = $initArg('gridDelegate', gridDelegate, null)!,
        this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
@@ -174,10 +173,10 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
          'scrollFocusStyle',
          scrollFocusStyle,
          null,
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   GridViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     required RequiredPreset<SliverGridDelegate> gridDelegate,
     Axis scrollDirection = Axis.vertical,
     bool reverse = false,
@@ -201,8 +200,8 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
     bool? focusable = null,
     required Preset<String> semanticsLabel,
     required Preset<ScrollFocusStyle> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.gridDelegateArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.gridDelegateArg = $initArg(
          'gridDelegate',
          Arg.fixed(gridDelegate),
          null,
@@ -306,9 +305,8 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
          'scrollFocusStyle',
          Arg.fixed(scrollFocusStyle),
          null,
-       )!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<RequiredPreset<SliverGridDelegate>> gridDelegateArg;
 
@@ -356,7 +354,7 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
 
   final Arg<Preset<ScrollFocusStyle>> scrollFocusStyleArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   RequiredPreset<SliverGridDelegate> get gridDelegate => gridDelegateArg.value;
 
@@ -407,9 +405,10 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
 
   Preset<ScrollFocusStyle> get scrollFocusStyle => scrollFocusStyleArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     gridDelegateArg,
     scrollDirectionArg,
     reverseArg,
@@ -433,5 +432,6 @@ class GridViewLayoutKnobsArgs extends StoryArgs<GridViewLayout> {
     focusableArg,
     semanticsLabelArg,
     scrollFocusStyleArg,
+    styleArg,
   ];
 }

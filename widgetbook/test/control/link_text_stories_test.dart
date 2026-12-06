@@ -40,8 +40,8 @@ void main() {
           'state',
           'disabled',
           'themeMode',
-          'metrics',
           'customStyle',
+          'metrics',
         ],
       );
     },

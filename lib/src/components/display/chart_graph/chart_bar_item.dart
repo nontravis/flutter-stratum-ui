@@ -34,9 +34,9 @@ class StratumChartBarItem extends StratumStatelessWidget {
   const new({
     super.key,
     required this.percent,
-    super.color = ColorEnum.brand,
     this.showBackground = true,
     this.selected = false,
+    super.color = ColorEnum.brand,
     super.loading,
     this.customStyle,
   }) : assert(

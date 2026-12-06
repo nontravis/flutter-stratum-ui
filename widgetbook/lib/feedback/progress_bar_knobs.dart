@@ -9,11 +9,6 @@ import '../kit/preset.dart';
 /// catalog's preset guard, which settles every story, never sees end.
 class ProgressBarKnobs {
   const ProgressBarKnobs({
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.themeMode,
-    required this.metrics,
     this.value = 0.4,
     this.label = 'Uploading',
     this.showLabel = false,
@@ -24,13 +19,13 @@ class ProgressBarKnobs {
     this.showSuccessText = true,
     this.colored = false,
     this.feedbackState,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.themeMode,
+    required this.metrics,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final ThemeMode? themeMode;
-  final Preset<StratumProgressBarMetrics> metrics;
   final double? value;
   final String? label;
   final bool showLabel;
@@ -41,4 +36,9 @@ class ProgressBarKnobs {
   final bool showSuccessText;
   final bool colored;
   final FeedbackState? feedbackState;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
 }
