@@ -441,6 +441,27 @@ void main() {
       expect(_effectiveOpacity(tester, _words), closeTo(dim, 0.001));
     });
 
+    for (final (name, ancestor) in <(String, Widget Function(Widget))>[
+      (
+        'opacity: 1',
+        (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
+      ),
+      (
+        'dims: false',
+        (child) => StratumDisabled(disabled: true, dims: false, child: child),
+      ),
+    ]) {
+      testWidgets('disabled: true under a StratumDisabled ancestor with $name '
+          'draws its own disabled colour at full opacity', (tester) async {
+        await tester.pumpWidget(themedHost(ancestor(_widget(disabled: true))));
+        expect(
+          _foreground(tester),
+          isSameColorAs(_colors(tester).text.defaults.tertiary),
+        );
+        expect(_effectiveOpacity(tester, _words), 1);
+      });
+    }
+
     testWidgets('disabled: true with no ancestor still draws the disabled '
         'colour', (tester) async {
       await tester.pumpWidget(themedHost(_widget(disabled: true)));

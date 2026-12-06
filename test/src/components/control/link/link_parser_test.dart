@@ -86,6 +86,33 @@ void main() {
     }
   });
 
+  group('text touching a bare address', () {
+    final cases = <String, (String, List<LinkRun>)>{
+      'letters before https stay text with no link': (
+        'abchttps://example.com',
+        [const LinkRun.text('abchttps://example.com')],
+      ),
+      'Thai letters before https stay text with no link': (
+        'ดูที่https://example.com',
+        [const LinkRun.text('ดูที่https://example.com')],
+      ),
+      'Thai letters after an address join its label': (
+        'https://example.comต่อ',
+        [_link('https://example.comต่อ', 'https://example.comต่อ')],
+      ),
+      'a semicolon after an address joins its label': (
+        'https://example.com;',
+        [_link('https://example.com;', 'https://example.com;')],
+      ),
+    };
+    for (final entry in cases.entries) {
+      test(
+        entry.key,
+        () => expect(parseLinkRuns(entry.value.$1), entry.value.$2),
+      );
+    }
+  });
+
   group('text that is not a link', () {
     const literals = <String, String>{
       'emphasis, backslash, and code marks show as written':

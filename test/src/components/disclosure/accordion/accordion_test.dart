@@ -1902,6 +1902,44 @@ void main() {
         }
       });
 
+      for (final (name, ancestor) in <(String, Widget Function(Widget))>[
+        (
+          'opacity: 1',
+          (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
+        ),
+        (
+          'dims: false',
+          (child) => StratumDisabled(disabled: true, dims: false, child: child),
+        ),
+      ]) {
+        testWidgets('disabled: true under a StratumDisabled ancestor with '
+            '$name still dims the label, caret, and icon to 0.4', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            themedHost(
+              ancestor(
+                const StratumAccordion(
+                  label: label,
+                  icon: Icon(Icons.local_shipping),
+                  body: SizedBox(key: _bodyKey, width: 40, height: 48),
+                  initiallyExpanded: true,
+                  disabled: true,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (final finder in [
+            find.text(label),
+            find.byType(StratumCaret),
+            find.byIcon(Icons.local_shipping),
+          ]) {
+            expect(effective(finder), closeTo(0.4, 0.001));
+          }
+        });
+      }
+
       testWidgets('an enabled section dims no part', (tester) async {
         await tester.pumpWidget(
           themedHost(section(helperText: 'Hint', initiallyExpanded: true)),
