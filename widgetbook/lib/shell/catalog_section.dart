@@ -3,8 +3,8 @@ const _feedbackLabel = '─── Feedback ────────────�
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
-  /// The Display folder holding the Circle avatar and Squared avatar pages, as
-  /// the Figma file groups them on its Avatar page.
+  /// The Display folder holding the Circle avatar and Squared avatar pages,
+  /// as the Figma file groups them on its Avatar page.
   static const avatar = '$_displayLabel/Avatar';
 
   /// The Display folder holding the icon, country flag, and payment pages.

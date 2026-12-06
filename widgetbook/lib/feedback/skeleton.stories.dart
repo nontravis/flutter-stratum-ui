@@ -206,7 +206,11 @@ const _receiptLine = SampleText(
   en: '฿1,250 to Somsri Jaidee',
 );
 
-Widget _socialScene(BuildContext context) => _card(enabled: true);
+Widget _socialScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: _card(enabled: true),
+);
 
 /// [lines] of text with a leading [icon], inside the skeleton mode.
 Widget _loadingTile(

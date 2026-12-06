@@ -1,22 +1,17 @@
 import 'package:flutter/rendering.dart'
     show
-        BoxHitTestResult,
-        BoxParentData,
-        ChildLayoutHelper,
-        ChildLayouter,
         ContainerRenderObjectMixin,
         PipelineOwner,
-        RenderBox,
         RenderObject,
         RenderObjectVisitor,
         RenderObjectWithChildMixin,
         RenderProxyBox,
-        RenderSemanticsAnnotations,
-        RenderShiftedBox;
+        RenderSemanticsAnnotations;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusStyleOver;
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -1052,8 +1047,8 @@ class _StratumInkWellState extends State<StratumInkWell>
       );
     }
     if (widget.tapTargetSize != TapTargetSize.shrinkWrap) {
-      result = _TapTargetPadding(
-        minimumSize: TapTargetSize.currentMinimum,
+      result = TapTargetPadding(
+        minSize: TapTargetSize.currentMinimum,
         child: result,
       );
     }
@@ -2187,131 +2182,6 @@ class _RenderItemNode extends RenderSemanticsAnnotations {
           if (identical(_exposedRoot(), surface)) value();
         },
     };
-  }
-}
-
-/// Pads [child]'s layout footprint to [minimumSize] and redirects a hit
-/// outside it, but inside the padded box, to its center.
-///
-/// Ported from the SDK's `_InputPadding` (`material/button.dart`): only the
-/// hit area and the reserved space grow, never the painted child.
-class _TapTargetPadding extends SingleChildRenderObjectWidget {
-  const new({required this.minimumSize, super.child});
-
-  final Size minimumSize;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderTapTargetPadding(minimumSize);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    covariant _RenderTapTargetPadding renderObject,
-  ) {
-    renderObject.minimumSize = minimumSize;
-  }
-}
-
-/// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,
-/// centers it, and falls a hit outside it through to its center.
-class _RenderTapTargetPadding extends RenderShiftedBox {
-  new(this._minimumSize, [RenderBox? child]) : super(child);
-
-  Size get minimumSize => _minimumSize;
-  Size _minimumSize;
-  set minimumSize(Size value) {
-    if (_minimumSize == value) return;
-    _minimumSize = value;
-    markNeedsLayout();
-  }
-
-  @override
-  double computeMinIntrinsicWidth(double height) {
-    final child = this.child;
-    if (child == null) return 0;
-    return max(child.getMinIntrinsicWidth(height), minimumSize.width);
-  }
-
-  @override
-  double computeMinIntrinsicHeight(double width) {
-    final child = this.child;
-    if (child == null) return 0;
-    return max(child.getMinIntrinsicHeight(width), minimumSize.height);
-  }
-
-  @override
-  double computeMaxIntrinsicWidth(double height) {
-    final child = this.child;
-    if (child == null) return 0;
-    return max(child.getMaxIntrinsicWidth(height), minimumSize.width);
-  }
-
-  @override
-  double computeMaxIntrinsicHeight(double width) {
-    final child = this.child;
-    if (child == null) return 0;
-    return max(child.getMaxIntrinsicHeight(width), minimumSize.height);
-  }
-
-  Size _computeSize({
-    required BoxConstraints constraints,
-    required ChildLayouter layoutChild,
-  }) {
-    final child = this.child;
-    if (child == null) return Size.zero;
-    final childSize = layoutChild(child, constraints);
-    final width = max(childSize.width, minimumSize.width);
-    final height = max(childSize.height, minimumSize.height);
-    return constraints.constrain(Size(width, height));
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) => _computeSize(
-    constraints: constraints,
-    layoutChild: ChildLayoutHelper.dryLayoutChild,
-  );
-
-  @override
-  double? computeDryBaseline(
-    covariant BoxConstraints constraints,
-    TextBaseline baseline,
-  ) {
-    final child = this.child;
-    if (child == null) return null;
-    final result = child.getDryBaseline(constraints, baseline);
-    if (result == null) return null;
-    final childSize = child.getDryLayout(constraints);
-    return result +
-        Alignment.center
-            .alongOffset(getDryLayout(constraints) - childSize as Offset)
-            .dy;
-  }
-
-  @override
-  void performLayout() {
-    size = _computeSize(
-      constraints: constraints,
-      layoutChild: ChildLayoutHelper.layoutChild,
-    );
-    final child = this.child;
-    if (child == null) return;
-    (child.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
-      size - child.size as Offset,
-    );
-  }
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (super.hitTest(result, position: position)) return true;
-    final child = this.child;
-    if (child == null) return false;
-    final center = child.size.center(Offset.zero);
-    return result.addWithRawTransform(
-      transform: MatrixUtils.forceToPoint(center),
-      position: center,
-      hitTest: (result, position) => child.hitTest(result, position: center),
-    );
   }
 }
 

@@ -596,6 +596,18 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Series {index}'**
   String chartSeriesNumbered(int index);
+
+  /// Avatar group label: the name a screen reader reads for a group of avatars, with the number of people in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String avatarGroupLabel(int count);
+
+  /// Avatar group overflow label: the name a screen reader reads for the button or text that counts the people an avatar group does not show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 more person} other{{count} more people}}'**
+  String avatarGroupOverflowLabel(int count);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

@@ -1,17 +1,12 @@
-// Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/layout/box_layout.dart. Do not edit; run
+// Frozen by tools/perf_freeze.dart from 34feb93a:lib/src/components/common/layout/box_layout.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
-// Doc citations in comments are dropped; code is unchanged.
-// The live names Interaction and Scroll are patched in for StratumInteraction
-// and StratumScroll, and the debug line that wrapped the removed
-// WidgetPerformanceMonitor is dropped; everything else stays verbatim from
-// 7a50510.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
 import 'baseline.dart';
 
 import 'dart:math' as math;
 
-import 'ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -21,16 +16,16 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// A subclass declares its own parameters and overrides [buildContent].
 /// When [style], [ratio], [rotate], [transform], [interaction], and
 /// [scroll] are null, the layout builds the bare tier: the content with
-/// only the [semantics], [repaintBoundary], [debug], and [keepAlive]
-/// wrappers, and no [BaselineAnimatedStyledBox]. Otherwise it builds the box tier
-/// around an [BaselineAnimatedStyledBox].
+/// only the [semantics], [repaintBoundary], and [keepAlive] wrappers, and
+/// no [BaselineAnimatedStyledBox]. Otherwise it builds the box tier around an
+/// [BaselineAnimatedStyledBox].
 ///
 /// The tier depends on whether a parameter is null, never on its content.
 /// Content remounts when the tier changes (switching [scroll] between null
 /// and a value on an otherwise bare layout counts), when [rotate] switches
-/// between null and a value, when [repaintBoundary], [debug], or
-/// [keepAlive] changes, or, on a bare layout, when [semantics] switches
-/// between null and a value. Pass `const WidgetStyle()` or
+/// between null and a value, when [repaintBoundary] or [keepAlive] changes,
+/// or, on a bare layout, when [semantics] switches between null and a
+/// value. Pass `const WidgetStyle()` or
 /// `const Interaction()` up front when a value can appear later; a
 /// layout that toggles [scroll] passes `const WidgetStyle()` so the toggle
 /// stays inside the box tier.
@@ -49,7 +44,6 @@ abstract class BaselineBoxLayout extends StatelessWidget {
     this.transformAlignment,
     this.keepAlive = false,
     this.repaintBoundary = false,
-    this.debug = false,
     this.semantics,
     this.onEndAnimate,
     this.interaction,
@@ -73,11 +67,10 @@ abstract class BaselineBoxLayout extends StatelessWidget {
   /// Keeps this layout alive when a lazy list scrolls it away.
   final bool keepAlive;
   final bool repaintBoundary;
-  final bool debug;
 
   /// Semantics of the box, inside its margin. With a tap surface they keep
   /// the surface's button role unless they set `button` or a field naming
-  /// another control; see [BaselineStratumInkWell.semantics].
+  /// another control; see [StratumInkWell.semantics].
   final SemanticsProperties? semantics;
 
   /// Called when a style animation completes; an instant change does not
@@ -168,11 +161,15 @@ abstract class BaselineBoxLayout extends StatelessWidget {
     return current;
   }
 
-  /// The style, with the theme's `fast` level when an interaction is set
-  /// and the style has no animation of its own; the package default's
-  /// `fast` level with no theme above.
+  /// The style resolved for the nearest window size scope's size when it
+  /// carries `.at()` overrides, then the theme's `fast` level when an
+  /// interaction is set and the style has no animation of its own; the
+  /// package default's `fast` level with no theme above.
+  ///
+  /// A style with no override reads no window size, so it builds with no
+  /// [WindowSizeScope] above and never throws its error.
   WidgetStyle? _effectiveStyle(BuildContext context) {
-    final style = this.style;
+    final style = this.style?.resolvedIn(context);
     if (style == null || interaction == null) return style;
     if (style.animationStyle != null) return style;
     final animation =
@@ -183,7 +180,7 @@ abstract class BaselineBoxLayout extends StatelessWidget {
 
   BaselineStyledBoxBuilder? get _boxBuilder {
     final interaction = this.interaction;
-    if (interaction != null && _needsTapSurface(interaction)) {
+    if (interaction != null && interactionNeedsTapSurface(interaction)) {
       return (style, box) => _buildInkWell(interaction, style, box);
     }
     if (semantics != null) return _buildSemantics;
@@ -219,30 +216,17 @@ abstract class BaselineBoxLayout extends StatelessWidget {
       primary: scroll.primary,
       borderRadius: style.borderRadius,
       ownsFocus: !surfaceFocus,
+      customStyle: scroll.scrollFocusStyle,
       child: inner == null ? box : inner(style, box),
     );
   }
-
-  static bool _needsTapSurface(Interaction interaction) =>
-      interaction.onTap != null ||
-      interaction.onDoubleTap != null ||
-      interaction.onLongPress != null ||
-      interaction.onSecondaryTap != null ||
-      interaction.onHover != null ||
-      interaction.onHighlightChanged != null ||
-      interaction.onFocusChange != null ||
-      interaction.shortcuts.isNotEmpty;
 
   Widget _buildSemantics(WidgetStyle style, Widget box) {
     return Semantics.fromProperties(properties: semantics!, child: box);
   }
 
-  Widget _buildInkWell(
-    Interaction interaction,
-    WidgetStyle style,
-    Widget box,
-  ) {
-    return BaselineStratumInkWell(
+  Widget _buildInkWell(Interaction interaction, WidgetStyle style, Widget box) {
+    return StratumInkWell(
       borderRadius: style.borderRadius,
       onTap: interaction.onTap,
       onDoubleTap: interaction.onDoubleTap,
@@ -252,6 +236,7 @@ abstract class BaselineBoxLayout extends StatelessWidget {
       onHighlightChanged: interaction.onHighlightChanged,
       mouseCursor: interaction.mouseCursor,
       enableFeedback: interaction.enableFeedback,
+      tapTargetSize: interaction.tapTargetSize,
       disabledPressAnimation: interaction.disabledPressAnimation,
       focusNode: interaction.focusNode,
       focusType: interaction.focusType,
@@ -264,6 +249,8 @@ abstract class BaselineBoxLayout extends StatelessWidget {
       excludeFromSemantics: interaction.excludeFromSemantics,
       secondaryTapSemanticsLabel: interaction.secondaryTapSemanticsLabel,
       shortcuts: interaction.shortcuts,
+      customStyle: interaction.customStyle,
+      themeMode: interaction.themeMode,
       semantics: semantics,
       child: box,
     );
@@ -274,11 +261,7 @@ abstract class BaselineBoxLayout extends StatelessWidget {
   /// from the [ScrollFocus] that [_focusBuilder] builds, and is one
   /// traversal group, so its items follow the box's Tab stop (see
   /// [ScrollFocus]).
-  Widget _buildScroll(
-    Scroll scroll,
-    Widget content, {
-    required bool linked,
-  }) {
+  Widget _buildScroll(Scroll scroll, Widget content, {required bool linked}) {
     final view = ScrollFrame(
       showScrollbar: scroll.showScrollbar,
       child: _BoxScrollView(

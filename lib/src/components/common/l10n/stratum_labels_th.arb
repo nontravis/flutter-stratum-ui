@@ -79,5 +79,7 @@
   "chartBucket": "{from} ถึง {to}, ต่ำสุด {low}, สูงสุด {high}, ล่าสุด {last}",
   "chartSeriesBucket": "{series}, {from} ถึง {to}, ต่ำสุด {low}, สูงสุด {high}, ล่าสุด {last}",
   "chartSeriesSummary": "{series}, {count} จุด, ต่ำสุด {low}, สูงสุด {high}, ล่าสุด {latest}",
-  "chartSeriesNumbered": "ชุดที่ {index}"
+  "chartSeriesNumbered": "ชุดที่ {index}",
+  "avatarGroupLabel": "{count} คน",
+  "avatarGroupOverflowLabel": "แสดงอีก {count} คน"
 }

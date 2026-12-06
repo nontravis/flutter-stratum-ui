@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_body.dart'
+    show AvatarStateScope;
 import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_marks.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -1421,6 +1423,28 @@ void main() {
         _expectOverlay(tester, _light, color, reason: state.name);
         await tester.pumpWidget(_host(_circle(state: state)));
         _expectOverlay(tester, _light, null, reason: '${state.name} inert');
+      }
+    });
+
+    testWidgets('an inert avatar draws the state a scope above hands it, and '
+        'a pressable one keeps its own', (tester) async {
+      for (final (state, color) in [
+        (FullWidgetState.hovered, _tokens.state.hoverLight),
+        (FullWidgetState.pressed, _tokens.state.pressLight),
+      ]) {
+        await tester.pumpWidget(
+          _host(AvatarStateScope(state: state, child: _circle())),
+        );
+        _expectOverlay(tester, _light, color, reason: '${state.name} inert');
+        await tester.pumpWidget(
+          _host(
+            AvatarStateScope(
+              state: state,
+              child: _circle(onPressed: () {}),
+            ),
+          ),
+        );
+        _expectOverlay(tester, _light, null, reason: '${state.name} pressable');
       }
     });
 

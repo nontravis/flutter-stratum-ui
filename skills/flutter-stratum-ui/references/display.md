@@ -1018,10 +1018,87 @@ parts of one whole, `StratumChartBarItem` for one share.
 
 **Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item
 
+## Avatar group
+
+**When to use and not:** Show the people who share one item, such as the assignees of a task or the people in a shared
+file, as an overlapping row of circle avatars with a button counting the rest. Not for one person (use
+`StratumCircleAvatar`), nor where the viewer must scan each person by name or rank.
+
+**Short example:** `StratumAvatarGroup(members: [StratumAvatarGroupMember(name: 'Jane Cooper'),
+StratumAvatarGroupMember(name: 'Wipa Rattanakorn')], total: 12, size: WidgetSize.small, label: '12 assignees',
+onPressed: openTeam)`.
+
+**Key props:**
+
+- **`members`** — required; the people to draw, in reading order, each a `StratumAvatarGroupMember` with the circle
+  avatar's `name`, `initials`, `image`, `style`, and `color` (same meaning and defaults) and its own `onPressed`.
+- **`maxAvatars`** — the most avatars the row shows; null by default, which fills the parent's width with as many members
+  as fit, building only the members the window's width holds, so a parent wider than the window shows what the window
+  holds (a parent of unbounded width asserts in debug and, in release, lays the row out the width of 5 members and the
+  button: fewer show when the window holds fewer, and 6 when there are exactly 6). Set, it is at least 1 (a debug
+  build asserts otherwise). Fewer show when the parent's width runs out; the row never wraps and never overflows its
+  parent.
+- **`total`** — the number of people in the group, `members` included; null counts `members` alone, and a value below
+  `members.length` asserts in debug (a release build counts `members`). Use it when you load only the first page of
+  people.
+- **Overflow count** — every person the row does not draw: `total` (else `members.length`, and never fewer than
+  `members.length`) minus the avatars shown, so a cut by `maxAvatars` or by width counts too. It reads `+N`, `99+` above 99, and dots at the tiny sizes, where a number
+  does not fit. With `members` empty and `total` null or 0 the group draws nothing and adds no node.
+- **`showOverflow`** — default true; false draws no count button but still reads the hidden count to a screen reader.
+- **`label`** — the group's name, such as `'5 assignees'`; null reads the built-in "N people", or "1 person" for one (counting `total`,
+  else `members`). **`overflowLabel`** — the count button's name, such as `'Show 9 more people'`; null reads the built-in
+  "Show N more people", or "Show 1 more person" for one. The built-in names follow the app's locale; an empty string asserts in debug: pass null.
+- **`onPressed`** — the group's press, for opening the full list of people. Where a member's own tap area would fall
+  under 24 px (its side, or the strip of it the next avatar leaves uncovered) it makes the whole row one button named
+  by the group's name, one Tab stop with a focus ring hugging the row: at `extraTiny`, `tiny`, and `small`, and at any
+  size whose `metrics` or `customHeight` leaves the avatars that small or that overlapped. Elsewhere it makes the count
+  button pressable. Null leaves the count as plain text that takes no press and no focus.
+- **`StratumAvatarGroupMember.onPressed`** — a press on one avatar, only where the row is not one target (from `medium`
+  up at the default steps); where it is, the avatars overlap too tightly for a tap target of their own, so a member's
+  `onPressed` draws no press and the group's `onPressed` is the one target. Each pressable member takes Tab.
+- **`size`** — `extraTiny` (drawn as `tiny`), `tiny`, `small`, `medium`, `large`, `huge`, or `extraHuge` (null takes the
+  theme default); the row's height is its avatars' box plus both rings.
+- **`disabled`** — dims each avatar and the count button once, takes no press and no focus, and reads each
+  avatar as disabled.
+- **`customHeight`** — the group's height in logical px, rings included; wins over `size`, and must be above twice the
+  ring width (a debug build asserts otherwise). The avatars and the count button take what the rings leave, and the
+  inner parts keep the largest step whose box, with the ring `metrics` sets, fits.
+- **`customWidth`** — the group's box width in logical px; the row cuts its members to it as it does to a parent's
+  width. A parent with a tight width, such as a list, wins over it.
+- **`metrics`** — a `StratumAvatarGroupMetrics` (from `StratumAvatarGroupMetrics.of(size)` and `copyWith`) that sets this
+  group's `ringWidth` and `gap` over its step's; `gap` is negative, so each avatar overlaps the one before (a debug
+  build asserts `gap` below 0 and `ringWidth` at least 0). Null draws the step.
+- **`customStyle`** — a `StratumAvatarGroupStyle` laid over the app-wide group style, field by field, then the theme's;
+  its one field, `overflowTextColor`, sets the count's text color.
+- **App-wide style** — register one under `componentPartDefaults`, keyed by `StratumAvatarGroup`:
+  `{StratumAvatarGroup: StratumAvatarGroupStyle(overflowTextColor: ...)}`. The group reads no entry of the `styles`
+  map, so one registered there throws in a debug build.
+
+**Variants:** `size` the six steps above; with or without the count button; pressable or plain; disabled. Each avatar
+and the count button sit in a ring of the theme's white border color, and each later one paints over the one before.
+
+**Slots:** —
+
+**Responsive props:** The row cuts by its parent's width, and by `maxAvatars` when set, and the count follows in the same
+frame. In right to left the row mirrors: the first member sits at the right and each later one overlaps it leftward,
+and a one-button row's focus ring and tap area sit at its leading edge.
+
+**Accessibility:** The group reads as one node named by `label`, else "N people"; each shown avatar reads its member's
+name, and the count button reads `overflowLabel`, else "Show N more people", as a button when `onPressed` is set. At
+the one-target sizes the row is one button and its avatars add no node of their own. The count's secondary text on its
+surface fill is under 4.5:1 in the default theme, a look, not a contrast pass: set `customStyle`'s `overflowTextColor`
+to a color that passes. The count button is pressable only at a side of 24 px or more, so its own box is its tap area,
+and the one-button row keeps a tap area of at least 24 by 24 px: a declared exception to the platform tap-target
+minimums.
+
+**Related:** `StratumCircleAvatar` is the single avatar the group draws; `StratumAvatarGroupMember` and
+`StratumAvatarGroupMetrics` are public models.
+
+**Catalog path:** Display / Avatar group
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumAvatarGroup` (Avatar group): planned
 - `StratumCodeSnippet` (Code snippet): planned
 - `StratumTable` (Table): planned

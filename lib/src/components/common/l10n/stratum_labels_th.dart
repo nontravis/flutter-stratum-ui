@@ -301,4 +301,14 @@ class StratumLabelsTh extends StratumLabels {
   String chartSeriesNumbered(int index) {
     return 'ชุดที่ $index';
   }
+
+  @override
+  String avatarGroupLabel(int count) {
+    return '$count คน';
+  }
+
+  @override
+  String avatarGroupOverflowLabel(int count) {
+    return 'แสดงอีก $count คน';
+  }
 }

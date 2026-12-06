@@ -94,6 +94,15 @@ void main() {
     );
   });
 
+  test('the Avatar group page is one page directly under Display', () {
+    expect(
+      components
+          .singleWhere((component) => component.name == 'Avatar group')
+          .fullPath,
+      '${CatalogSection.display.label}/Avatar group',
+    );
+  });
+
   test('no page sits at the old icon and flag paths', () {
     expect([
       for (final component in components)

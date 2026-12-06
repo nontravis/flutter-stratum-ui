@@ -1,3 +1,5 @@
+import 'package:stratum_ui_widgetbook/display/avatar_group.stories.dart'
+    show StratumAvatarGroupComponent;
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart'
     show StratumBadgeComponent;
 import 'package:stratum_ui_widgetbook/display/bar_chart.stories.dart'
@@ -56,6 +58,7 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Display pages of the catalog, in catalog order.
 final List<Component> displayPages = [
+  StratumAvatarGroupComponent,
   StratumBadgeComponent,
   StratumBarChartComponent,
   StratumChartArrowDiffComponent,

@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// width, wraps into runs, and scrolls vertically.
 ///
 /// [maxRuns], [maxChildren], and [overflowBuilder] cut the wrap and count
-/// what they hide. With all three null the wrap builds
+/// what they hide, plus [extraHiddenCount]. With all three null the wrap builds
 /// Flutter's [Wrap], unchanged; otherwise it lays out by [Wrap]'s run rules
 /// and cuts its children. A limit or [overflowBuilder] cannot go with
 /// `scroll`.
@@ -39,6 +39,7 @@ class WrapLayout extends BoxLayout {
     this.focusGroup,
     this.maxRuns,
     this.maxChildren,
+    this.extraHiddenCount = 0,
     this.overflowBuilder,
     required this.children,
   }) : assert(
@@ -49,6 +50,11 @@ class WrapLayout extends BoxLayout {
        assert(
          maxChildren == null || maxChildren >= 0,
          'maxChildren is at least 0: 0 shows the overflowBuilder child alone',
+       ),
+       assert(
+         extraHiddenCount >= 0,
+         'extraHiddenCount is at least 0: it counts hidden items the children '
+         'do not hold',
        ),
        assert(
          scroll == null ||
@@ -93,14 +99,21 @@ class WrapLayout extends BoxLayout {
   /// [Hero], and its tickers stop until a limit change shows it again. A
   /// child whose size changes as it shows or hides, and that does not fit
   /// shown but fits hidden, stays hidden until the children change in
-  /// number, order, key, or type, or the limits, [gap], [runGap], or the
-  /// constraints change; a rebuild that builds the same children anew
-  /// keeps it hidden, and debug builds report it once.
+  /// number, order, key, or type, or the limits, [gap], [runGap],
+  /// [extraHiddenCount], or the constraints change; a rebuild that builds
+  /// the same children anew keeps it hidden, and debug builds report it
+  /// once.
   final int? maxRuns;
 
   /// Shows only the first [maxChildren] children; null sets no child
   /// limit. At least 0: 0 shows the [overflowBuilder] child alone.
   final int? maxChildren;
+
+  /// Adds hidden items [children] do not hold to the [overflowBuilder]
+  /// count; above 0 it builds the "+N" child even when every child shows.
+  /// At least 0. Alone it does not cut the wrap: a limit or
+  /// [overflowBuilder] still turns the cut on.
+  final int extraHiddenCount;
 
   /// Builds the "+N" child from the number of hidden children, during
   /// layout, so the first frame shows the right count; null hides the
@@ -108,7 +121,8 @@ class WrapLayout extends BoxLayout {
   ///
   /// The child follows the last shown child in the last allowed run; when
   /// it does not fit within [maxRuns] runs, more children hide from the
-  /// end until it fits. No child hidden builds none. With it set,
+  /// end until it fits. No child hidden and an [extraHiddenCount] of 0
+  /// builds none. With it set,
   /// switching both limits between null and a value keeps the children's
   /// State; with it null, that switch remounts them, as a [focusGroup]
   /// switch does.
@@ -152,6 +166,7 @@ class WrapLayout extends BoxLayout {
             clipBehavior: clipBehavior,
             maxRuns: maxRuns,
             maxChildren: maxChildren,
+            extraHiddenCount: extraHiddenCount,
             overflowBuilder: overflowBuilder,
             children: children,
           )

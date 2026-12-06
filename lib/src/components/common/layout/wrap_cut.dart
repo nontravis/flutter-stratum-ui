@@ -44,12 +44,16 @@ final class WrapCut {
 /// [maxRuns], and at the cap hides shown children from the end, one at a
 /// time, asking [overflowExtent] again for each new count, until it fits
 /// or sits alone in the last allowed run.
+///
+/// [extraHiddenCount] adds hidden items the [extents] do not hold to every
+/// count; above 0 it builds the overflow child even when every child shows.
 WrapCut cutWrap({
   required List<double> extents,
   required double limit,
   required double spacing,
   int? maxRuns,
   int? maxChildren,
+  int extraHiddenCount = 0,
   double Function(int hiddenCount)? overflowExtent,
 }) {
   final runOf = <int>[];
@@ -68,12 +72,13 @@ WrapCut cutWrap({
     if (maxRuns != null && run >= maxRuns) break;
     runOf.add(run);
   }
-  if (runOf.length == extents.length || overflowExtent == null) {
+  final hidesNone = runOf.length == extents.length && extraHiddenCount == 0;
+  if (hidesNone || overflowExtent == null) {
     return WrapCut(runOf: runOf);
   }
   var shown = runOf.length;
   while (true) {
-    final extent = overflowExtent(extents.length - shown);
+    final extent = overflowExtent(extents.length - shown + extraHiddenCount);
     if (shown == 0) return const WrapCut(runOf: [], overflowRun: 0);
     final last = runOf[shown - 1];
     final kept = runOf.sublist(0, shown);

@@ -88,7 +88,7 @@ Open only the reference your task needs.
 |---------------------------------------|-----------------------------|-------------------------------------------|
 | `StratumCircleAvatar`                 | Avatar                      | built                                     |
 | `StratumSquaredAvatar`                | Avatar                      | built                                     |
-| `StratumAvatarGroup`                  | Avatar group                | planned                                   |
+| `StratumAvatarGroup`                  | Avatar group                | built                                     |
 | `StratumBadge`                        | Badge                       | built                                     |
 | `StratumCounter`                      | Counter                     | built                                     |
 | `StratumTag`                          | Tag                         | built                                     |

@@ -43,6 +43,7 @@ class WrapOverflowFrame extends StatefulWidget {
     this.clipBehavior = Clip.none,
     this.maxRuns,
     this.maxChildren,
+    this.extraHiddenCount = 0,
     this.overflowBuilder,
     required this.children,
   });
@@ -62,6 +63,9 @@ class WrapOverflowFrame extends StatefulWidget {
   final Clip clipBehavior;
   final int? maxRuns;
   final int? maxChildren;
+
+  /// Hidden items [children] do not hold, added to every hidden count.
+  final int extraHiddenCount;
 
   /// Builds the overflow child from the number of hidden children, during
   /// layout; null hides them with no indicator.
@@ -840,8 +844,8 @@ class _RenderWrapOverflow extends RenderBox
   /// hiding resizes, and that does not fit shown, stays hidden though it fits
   /// hidden. Caps every cut under the child
   /// constraints [_settledConstraints] until the children change in
-  /// number, order, key, or type, or the limits or the gaps change
-  /// ([configure]); null caps none.
+  /// number, order, key, or type, or the limits, the gaps, or the extra
+  /// hidden count change ([configure]); null caps none.
   int? _settledShown;
   BoxConstraints? _settledConstraints;
 
@@ -876,6 +880,7 @@ class _RenderWrapOverflow extends RenderBox
     }
     if (frame.spacing != _frame.spacing ||
         frame.runSpacing != _frame.runSpacing ||
+        frame.extraHiddenCount != _frame.extraHiddenCount ||
         !_sameChildren(frame.children, _frame.children)) {
       _settledShown = null;
     }
@@ -1180,6 +1185,7 @@ class _RenderWrapOverflow extends RenderBox
       (final maxChildren, null) => maxChildren,
       (null, final cap) => cap,
     },
+    extraHiddenCount: _frame.extraHiddenCount,
     overflowExtent: overflowExtent,
   );
 
@@ -1307,7 +1313,10 @@ class _RenderWrapOverflow extends RenderBox
       if (cut.overflowRun == null) {
         element.buildOverflow(0, null);
       } else {
-        element.buildOverflow(count - cut.shown, element._probeWidget);
+        element.buildOverflow(
+          count - cut.shown + _frame.extraHiddenCount,
+          element._probeWidget,
+        );
       }
       // A flip in the layout a post-frame mark asked for follows from the
       // parent's new read; recording it could flip a child back and forth
@@ -1324,7 +1333,8 @@ class _RenderWrapOverflow extends RenderBox
   /// Caps every later cut under [childConstraints] at [shown], so a child
   /// that showing or hiding resizes stays where this cut left it, and the
   /// layout flips nothing and schedules no frame; reports the misuse,
-  /// debug-only, once until the children, the limits, or the gaps change.
+  /// debug-only, once until the children, the limits, the gaps, or the
+  /// extra hidden count change.
   void _settle(int shown, BoxConstraints childConstraints) {
     if (_settledShown == null) _debugReportUnsettledCut();
     _settledShown = shown;
@@ -1677,10 +1687,11 @@ class _RenderWrapOverflow extends RenderBox
 
   /// The main-axis extent of the "+N" child when [shown] children show:
   /// the one a layout under an unbounded main axis measured, as the
-  /// main-axis intrinsics measure the children unbounded; null when no child
-  /// hides or no layout measured that count.
+  /// main-axis intrinsics measure the children unbounded; null when no item
+  /// hides, counting the extra hidden count, or no layout measured that
+  /// count.
   double? _unboundedOverflow(int shown) {
-    final count = childCount - shown;
+    final count = childCount - shown + _frame.extraHiddenCount;
     if (count <= 0 || _frame.overflowBuilder == null) return null;
     final measure =
         _overflowSizes[(count, _childConstraints(const BoxConstraints()))];
@@ -1697,7 +1708,8 @@ class _RenderWrapOverflow extends RenderBox
     final kept = math.min(_oneRunEach ?? childCount, childCount);
     final maxRuns = _frame.maxRuns;
     final atCap = maxRuns != null && kept >= maxRuns;
-    final besideOverflow = atCap && kept < childCount ? kept - 1 : kept;
+    final hides = kept < childCount || _frame.extraHiddenCount > 0;
+    final besideOverflow = atCap && hides ? kept - 1 : kept;
     final overflow = _unboundedOverflow(besideOverflow);
     return _first(
       overflow == null ? kept : besideOverflow,

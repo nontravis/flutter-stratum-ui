@@ -417,8 +417,7 @@ List<Widget> _surfaceChain(WidgetTester tester) {
       Focus(:final child) => child,
       Material(:final child) => child,
       InkWell(:final child) => child,
-      // Matches the private `_TapTargetPadding` by its public supertype,
-      // since a private type is unreachable from this library.
+      // Matches the private `TapTargetPadding` by its public supertype.
       SingleChildRenderObjectWidget(:final child) => child,
       _ => null,
     };
@@ -458,7 +457,7 @@ const _plainTapPathTypes = [
   'Listener',
   'Focus',
   'Focus',
-  '_TapTargetPadding',
+  'TapTargetPadding',
   'StratumFocusBorder',
   'Material',
   'InkWell',

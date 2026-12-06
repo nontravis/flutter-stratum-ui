@@ -1,9 +1,6 @@
-// Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/layout/flex_layout.dart. Do not edit; run
+// Frozen by tools/perf_freeze.dart from 34feb93a:lib/src/components/common/layout/flex_layout.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
-// Doc citations in comments are dropped; code is unchanged.
-// The live name FocusGroup is patched in for StratumFocusGroup; everything
-// else stays verbatim from 7a50510.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
 import 'baseline.dart';
 
@@ -33,7 +30,6 @@ class BaselineFlexLayout extends BaselineBoxLayout {
     super.transformAlignment,
     super.keepAlive,
     super.repaintBoundary,
-    super.debug,
     super.semantics,
     super.onEndAnimate,
     super.interaction,
@@ -81,24 +77,27 @@ class BaselineFlexLayout extends BaselineBoxLayout {
 
   bool get _vertical => direction == Axis.vertical;
 
-  MainAxisSize get _mainAxisSize {
-    final style = this.style;
+  /// [mainAxisSize], or max when [style], resolved for the window size,
+  /// sets the size along [direction].
+  MainAxisSize _mainAxisSize(WidgetStyle? style) {
     final fills = _vertical
         ? style?.height != null || style?.maxHeight != null
         : style?.width != null || style?.maxWidth != null;
     return fills ? MainAxisSize.max : mainAxisSize;
   }
 
-  /// Whether [style] sets the size across [direction].
-  bool get _hasCrossSize =>
+  /// Whether [style], resolved for the window size, sets the size across
+  /// [direction].
+  bool _hasCrossSize(WidgetStyle? style) =>
       _vertical ? style?.width != null : style?.height != null;
 
   @override
   Widget buildContent(BuildContext context) {
+    final style = this.style?.resolvedIn(context);
     Widget content = Flex(
       direction: direction,
       mainAxisAlignment: mainAxisAlignment,
-      mainAxisSize: _mainAxisSize,
+      mainAxisSize: _mainAxisSize(style),
       crossAxisAlignment: crossAxisAlignment,
       textDirection: textDirection,
       verticalDirection: verticalDirection,
@@ -109,7 +108,7 @@ class BaselineFlexLayout extends BaselineBoxLayout {
     if (crossAxisIntrinsic) {
       content = _CrossIntrinsic(
         direction: direction,
-        sizesCross: !_hasCrossSize,
+        sizesCross: !_hasCrossSize(style),
         child: content,
       );
     }

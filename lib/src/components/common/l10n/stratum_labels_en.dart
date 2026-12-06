@@ -301,4 +301,26 @@ class StratumLabelsEn extends StratumLabels {
   String chartSeriesNumbered(int index) {
     return 'Series $index';
   }
+
+  @override
+  String avatarGroupLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String avatarGroupOverflowLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more people',
+      one: '1 more person',
+    );
+    return 'Show $_temp0';
+  }
 }

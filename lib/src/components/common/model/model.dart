@@ -1,5 +1,9 @@
 export 'avatar/stratum_avatar_metrics.dart';
 export 'avatar/stratum_avatar_style.dart';
+export 'avatar_group/stratum_avatar_group_member.dart';
+export 'avatar_group/stratum_avatar_group_metrics.dart';
+export 'avatar_group/stratum_avatar_group_style.dart';
+export 'avatar_overflow_button/stratum_avatar_overflow_button_metrics.dart';
 export 'badge/stratum_badge_color.dart';
 export 'badge/stratum_badge_metrics.dart';
 export 'badge/stratum_badge_variant.dart';

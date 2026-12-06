@@ -390,5 +390,19 @@
     "placeholders": {
       "index": {"type": "int"}
     }
+  },
+  "avatarGroupLabel": "{count, plural, =1{1 person} other{{count} people}}",
+  "@avatarGroupLabel": {
+    "description": "Avatar group label: the name a screen reader reads for a group of avatars, with the number of people in it.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "avatarGroupOverflowLabel": "Show {count, plural, =1{1 more person} other{{count} more people}}",
+  "@avatarGroupOverflowLabel": {
+    "description": "Avatar group overflow label: the name a screen reader reads for the button or text that counts the people an avatar group does not show.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
   }
 }

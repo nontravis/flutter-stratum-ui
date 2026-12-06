@@ -35,6 +35,28 @@ abstract interface class PerfKit {
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
   });
+
+  /// A wrap in overflow mode: [children] cut by [maxRuns] and [maxChildren],
+  /// with [overflowBuilder] building the "+N" child.
+  Widget wrap({
+    required double gap,
+    required int maxRuns,
+    required int maxChildren,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  });
+
+  /// A wrap of [children] whose "+N" child also counts [extraHiddenCount]
+  /// items it was not given, at least 1; [maxRuns] cuts it.
+  Widget extraCountWrap({
+    required double gap,
+    required int maxRuns,
+    required int extraHiddenCount,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  });
 }
 
 /// The layouts of the code under test.
@@ -87,18 +109,55 @@ class CurrentKit implements PerfKit {
       itemBuilder: itemBuilder,
     );
   }
+
+  @override
+  Widget wrap({
+    required double gap,
+    required int maxRuns,
+    required int maxChildren,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) {
+    return WrapLayout(
+      gap: gap,
+      maxRuns: maxRuns,
+      maxChildren: maxChildren,
+      overflowBuilder: overflowBuilder,
+      children: children,
+    );
+  }
+
+  @override
+  Widget extraCountWrap({
+    required double gap,
+    required int maxRuns,
+    required int extraHiddenCount,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) {
+    return WrapLayout(
+      gap: gap,
+      maxRuns: maxRuns,
+      extraHiddenCount: extraHiddenCount,
+      overflowBuilder: overflowBuilder,
+      children: children,
+    );
+  }
 }
 
-/// The layouts of the frozen baseline.
+/// The layouts of the frozen baseline: the branch's base commit, so the
+/// comparison covers the changes on top of it.
 ///
-/// The baseline is the pre-batch commit `7a50510`; the comparison covers
-/// the perf batch, InkWell `280d77c`, BoxLayout `8a0d26d`, and the
-/// item-root fixes up to this HEAD. A tappable row is a `BaselineRowLayout`
-/// on `BaselineFlexLayout`, whose tap surface is `BaselineStratumInkWell`
-/// with the live `StratumFocusBorder` ring, and the shared `Interaction`.
-/// The reorder list is a `BaselineReorderableListViewLayout`, the list as
-/// of `7a50510`, so S7 covers every reorder change since that commit.
+/// A tappable row is a `BaselineRowLayout` on `BaselineFlexLayout`, with
+/// the live `StratumInkWell` tap surface and the shared `Interaction`. The
+/// wrap is a `BaselineWrapLayout` on the frozen cut and overflow frame.
 class BaselineKit implements PerfKit {
+  // WORKAROUND: perf_freeze renames the ink well's types that the live
+  // Interaction still takes, so the frozen layouts build the live
+  // StratumInkWell; remove when perf_freeze can freeze the ink well beside
+  // the layouts.
   const new();
 
   @override
@@ -136,15 +195,58 @@ class BaselineKit implements PerfKit {
     return BaselineContainerLayout(style: style, child: child);
   }
 
+  // WORKAROUND: perf_freeze refuses a source with part directives, so the
+  // reorder list scene builds the live layout; remove when perf_freeze
+  // freezes part files.
   @override
   Widget reorderList({
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
   }) {
-    return BaselineReorderableListViewLayout.builder(
+    return ReorderableListViewLayout.builder(
       itemCount: itemCount,
       onReorderItem: (from, to) {},
       itemBuilder: itemBuilder,
+    );
+  }
+
+  @override
+  Widget wrap({
+    required double gap,
+    required int maxRuns,
+    required int maxChildren,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) {
+    return BaselineWrapLayout(
+      gap: gap,
+      maxRuns: maxRuns,
+      maxChildren: maxChildren,
+      overflowBuilder: overflowBuilder,
+      children: children,
+    );
+  }
+
+  /// The baseline has no extra hidden count, so it hides one more child
+  /// behind `maxChildren` and adds the rest of the count in the builder:
+  /// both sides show the same "+N".
+  @override
+  Widget extraCountWrap({
+    required double gap,
+    required int maxRuns,
+    required int extraHiddenCount,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) {
+    return BaselineWrapLayout(
+      gap: gap,
+      maxRuns: maxRuns,
+      maxChildren: children.length,
+      overflowBuilder: (context, hiddenCount) =>
+          overflowBuilder(context, hiddenCount + extraHiddenCount - 1),
+      children: [...children, const SizedBox.shrink()],
     );
   }
 }

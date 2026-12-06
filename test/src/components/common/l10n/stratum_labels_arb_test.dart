@@ -157,6 +157,10 @@ final _getters = <String, String Function(StratumLabels)>{
   ),
   'chartSeriesNumbered': (labels) =>
       labels.chartSeriesNumbered(_placeholders['index']! as int),
+  'avatarGroupLabel': (labels) =>
+      labels.avatarGroupLabel(_placeholders['count']! as int),
+  'avatarGroupOverflowLabel': (labels) =>
+      labels.avatarGroupOverflowLabel(_placeholders['count']! as int),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -185,9 +189,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 80 built-in string kinds', () {
+  test('the table holds exactly the 82 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(80));
+    expect(_getters, hasLength(82));
   });
 
   test('the retry label stays in both tables', () {
@@ -202,6 +206,14 @@ void main() {
     expect(en.removedItemLabel('Design'), 'Removed Design');
     expect(th.removeItemLabel('Design'), 'ลบ Design');
     expect(th.removedItemLabel('Design'), 'ลบ Design แล้ว');
+  });
+
+  test('the English avatar group names read one person and many people', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    expect(en.avatarGroupLabel(1), '1 person');
+    expect(en.avatarGroupLabel(5), '5 people');
+    expect(en.avatarGroupOverflowLabel(1), 'Show 1 more person');
+    expect(en.avatarGroupOverflowLabel(5), 'Show 5 more people');
   });
 
   test('every English entry is non-empty', () {
@@ -231,6 +243,8 @@ void main() {
     test('the generated $language table matches its ARB file', () {
       final labels = lookupStratumLabels(Locale(language));
       for (final MapEntry(:key, value: read) in _getters.entries) {
+        // A plural entry has its own test: its forms are not one filled text.
+        if ('${entries[key]}'.contains(', plural,')) continue;
         expect(read(labels), _filled(entries[key]), reason: key);
       }
     });

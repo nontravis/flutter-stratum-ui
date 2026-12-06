@@ -35,6 +35,26 @@ class _RefusingKit implements PerfKit {
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
   }) => throw StateError('reorderList called');
+
+  @override
+  Widget wrap({
+    required double gap,
+    required int maxRuns,
+    required int maxChildren,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) => throw StateError('wrap called');
+
+  @override
+  Widget extraCountWrap({
+    required double gap,
+    required int maxRuns,
+    required int extraHiddenCount,
+    required Widget Function(BuildContext context, int hiddenCount)
+    overflowBuilder,
+    required List<Widget> children,
+  }) => throw StateError('extraCountWrap called');
 }
 
 void main() {
@@ -58,6 +78,7 @@ void main() {
           'S6-intrinsic',
           'S7',
           'S8-loading',
+          'S9-wrap',
         ],
       );
     });

@@ -260,5 +260,53 @@ void main() {
       expect(cut.overflowRun, isNull);
       expect(cut.runCount, 0);
     });
+
+    test('an extra hidden count builds the overflow child when every '
+        'child fits', () {
+      final counts = <int>[];
+      final cut = cutWrap(
+        extents: List<double>.filled(3, 40),
+        limit: 230,
+        spacing: 10,
+        maxRuns: 1,
+        extraHiddenCount: 4,
+        overflowExtent: (count) {
+          counts.add(count);
+          return 30;
+        },
+      );
+
+      expect(cut.shown, 3);
+      expect(cut.overflowRun, 0);
+      expect(counts, [4]);
+    });
+
+    test('an extra hidden count adds to the count the cut hides', () {
+      final counts = <int>[];
+      cutWrap(
+        extents: List<double>.filled(6, 40),
+        limit: 230,
+        spacing: 10,
+        maxChildren: 2,
+        extraHiddenCount: 5,
+        overflowExtent: (count) {
+          counts.add(count);
+          return 30;
+        },
+      );
+
+      expect(counts.last, 9);
+    });
+
+    test('a negative spacing cuts by the overlapped extent', () {
+      final cut = cutWrap(
+        extents: List<double>.filled(6, 24),
+        limit: 72,
+        spacing: -8,
+        maxRuns: 1,
+      );
+
+      expect(cut.shown, 4);
+    });
   });
 }

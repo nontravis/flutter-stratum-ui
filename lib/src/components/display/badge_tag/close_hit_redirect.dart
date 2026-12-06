@@ -1,5 +1,5 @@
 import 'package:flutter/rendering.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart'
+import 'package:flutter_stratum_ui/src/components/common/close_target_box.dart'
     show RenderCloseTarget;
 import 'package:flutter_stratum_ui/src/src.dart';
 

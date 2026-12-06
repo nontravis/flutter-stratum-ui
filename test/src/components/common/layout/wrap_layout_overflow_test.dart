@@ -315,6 +315,22 @@ Future<List<FlutterErrorDetails>> _settleReporting(
   return reports;
 }
 
+/// Pumps [widget] for one frame; the errors reported meanwhile.
+Future<List<FlutterErrorDetails>> _frameReporting(
+  WidgetTester tester,
+  Widget widget,
+) async {
+  final reports = <FlutterErrorDetails>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = reports.add;
+  try {
+    await tester.pumpWidget(widget);
+  } finally {
+    FlutterError.onError = previous;
+  }
+  return reports;
+}
+
 void main() {
   group('WrapLayout overflow', () {
     testWidgets('a wrap of 12 tags cut to two runs shows 8 tags and "+4" '
@@ -350,6 +366,73 @@ void main() {
 
       expect(_shownTags(), [0, 1, 2, 3]);
       expect(find.byKey(const ValueKey('more')), findsNothing);
+    });
+
+    testWidgets('an extra hidden count shows the overflow child with the '
+        'sum', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          WrapLayout(
+            gap: 10,
+            maxRuns: 1,
+            extraHiddenCount: 4,
+            overflowBuilder: _more,
+            children: _tags(3),
+          ),
+        ),
+      );
+
+      expect(_shownTags(), [0, 1, 2]);
+      expect(find.text('+4'), findsOneWidget);
+    });
+
+    testWidgets('an extra hidden count reserves its width in the cut', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          width: 140,
+          WrapLayout(
+            gap: 10,
+            maxRuns: 1,
+            extraHiddenCount: 4,
+            overflowBuilder: _more,
+            children: _tags(3),
+          ),
+        ),
+      );
+
+      expect(_shownTags(), [0, 1]);
+      expect(find.text('+5'), findsOneWidget);
+    });
+
+    testWidgets('a negative extra hidden count fails a debug assertion '
+        'naming it', (tester) async {
+      expect(
+        () => WrapLayout(extraHiddenCount: -1, children: const []),
+        _assertionNaming(['extraHiddenCount is at least 0']),
+      );
+    });
+
+    testWidgets('a negative gap in overflow mode lays out overlapped '
+        'children', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          WrapLayout(
+            gap: -8,
+            maxChildren: 3,
+            overflowBuilder: _more,
+            children: _tags(5),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final firstRight = tester.getTopRight(
+        find.byKey(const ValueKey('tag 0')),
+      );
+      final secondLeft = tester.getTopLeft(find.byKey(const ValueKey('tag 1')));
+      expect(secondLeft.dx, firstRight.dx - 8);
     });
 
     testWidgets('a limit or an overflowBuilder '
@@ -469,6 +552,7 @@ void main() {
               clipBehavior: Clip.hardEdge,
               maxRuns: 3,
               maxChildren: 7,
+              extraHiddenCount: 2,
               overflowBuilder: more,
               children: _tags(12),
             ),
@@ -490,6 +574,7 @@ void main() {
       expect(frame.clipBehavior, Clip.hardEdge);
       expect(frame.maxRuns, 3);
       expect(frame.maxChildren, 7);
+      expect(frame.extraHiddenCount, 2);
       expect(frame.overflowBuilder, same(more));
       expect(frame.children, hasLength(12));
     });
@@ -1092,6 +1177,60 @@ void main() {
       reports = await _settleReporting(tester, [build(width: 240)]);
       expect(_shownTags(), [0, 1]);
       expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('an extra hidden count that drops or rises lays out the cut '
+        'a fresh wrap with the new count lays out, in the same frame', (
+      tester,
+    ) async {
+      // The same widgets in every build, so only the extra count changes.
+      final children = [_tag(0), _swapTag(1, on: 150, off: 40)];
+      Widget build(int extraHiddenCount, {required Key key}) => _host(
+        WrapLayout(
+          key: key,
+          gap: 10,
+          maxRuns: 1,
+          extraHiddenCount: extraHiddenCount,
+          overflowBuilder: _more,
+          children: children,
+        ),
+      );
+      bool showsMore() =>
+          find.byKey(const ValueKey('more')).evaluate().isNotEmpty;
+      // The shown tags after the count changes from 3 to each key: at 0,
+      // 40 + 10 + 150 = 200 fits with no "+N"; at 7, tag 1 stays hidden.
+      const shownAfter = {
+        0: [0, 1],
+        7: [0],
+      };
+      for (final MapEntry(key: count, value: expected) in shownAfter.entries) {
+        final key = ValueKey('wrap $count');
+        // 40 + 10 + 150 + 10 + 30 = 240 does not fit 230 shown with "+N":
+        // pinned hidden.
+        final reports = await _settleReporting(tester, [build(3, key: key)]);
+        expect(_shownTags(), [0], reason: 'count $count');
+        expect(find.text('+4'), findsOneWidget, reason: 'count $count');
+        expect(reports, hasLength(1), reason: 'count $count');
+
+        // Each frame below reports what a fresh wrap reports: a re-cut finds
+        // the child that fits only while hidden again.
+        final changed = await _frameReporting(tester, build(count, key: key));
+        final shown = _shownTags();
+        final hasMore = showsMore();
+        final label = count == 0 ? null : '+${count + 1}';
+        if (label != null) {
+          expect(find.text(label), findsOneWidget, reason: 'count $count');
+        }
+        final fresh = await _frameReporting(
+          tester,
+          build(count, key: ValueKey('fresh $count')),
+        );
+
+        expect(shown, _shownTags(), reason: 'count $count');
+        expect(hasMore, showsMore(), reason: 'count $count');
+        expect(shown, expected, reason: 'count $count');
+        expect(changed.length, fresh.length, reason: 'count $count');
+      }
     });
 
     testWidgets('a hot reload re-measures a child that fits only while '

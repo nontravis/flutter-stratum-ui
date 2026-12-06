@@ -90,6 +90,7 @@ class _OwnNodeMoreState extends State<_OwnNodeMore> {
 WrapOverflowFrame _frame({
   int? maxRuns,
   int? maxChildren,
+  int extraHiddenCount = 0,
   bool counted = true,
   Widget Function(BuildContext, int)? builder,
   Clip clipBehavior = Clip.none,
@@ -101,6 +102,7 @@ WrapOverflowFrame _frame({
     clipBehavior: clipBehavior,
     maxRuns: maxRuns,
     maxChildren: maxChildren,
+    extraHiddenCount: extraHiddenCount,
     overflowBuilder: counted ? builder ?? _more : null,
     children: children,
   );
@@ -693,6 +695,73 @@ void main() {
       expect(box.getMaxIntrinsicWidth(double.infinity), 3 * 40 + 50);
       // A tag a run each, then "+9" in a run of its own.
       expect(box.getMinIntrinsicWidth(double.infinity), 50);
+    });
+
+    testWidgets('with every child shown, the main-axis intrinsics count the '
+        '"+N" child an extra hidden count builds', (tester) async {
+      Widget wideMore(BuildContext context, int count) => SizedBox(
+        key: const ValueKey('more'),
+        width: 50,
+        height: 20,
+        child: Text('+$count'),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: UnconstrainedBox(
+            alignment: Alignment.topLeft,
+            constrainedAxis: Axis.vertical,
+            child: _frame(
+              maxChildren: 3,
+              extraHiddenCount: 4,
+              builder: wideMore,
+              children: _tags(3),
+            ),
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      expect(find.text('+4'), findsOneWidget);
+      expect(box.size.width, 3 * 40 + 3 * 10 + 50);
+
+      expect(box.getMaxIntrinsicWidth(double.infinity), 3 * 40 + 50);
+      expect(box.getMinIntrinsicWidth(double.infinity), 50);
+    });
+
+    testWidgets('at the maxRuns cap with every child shown, the min '
+        'intrinsic width leaves out the "+N" child an extra hidden count '
+        'would need one more child hidden for', (tester) async {
+      Widget wideMore(BuildContext context, int count) => SizedBox(
+        key: const ValueKey('more'),
+        width: 50,
+        height: 20,
+        child: Text('+$count'),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: UnconstrainedBox(
+            alignment: Alignment.topLeft,
+            constrainedAxis: Axis.vertical,
+            child: _frame(
+              maxRuns: 3,
+              extraHiddenCount: 4,
+              builder: wideMore,
+              children: _tags(3),
+            ),
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byType(WrapOverflowFrame),
+      );
+      expect(find.text('+4'), findsOneWidget);
+
+      // A tag a run each fills the three runs, so "+N" would hide one more
+      // and count 5, which no layout measured: left out.
+      expect(box.getMinIntrinsicWidth(double.infinity), 40);
     });
 
     testWidgets('after a layout, the dry baseline counts the baseline '

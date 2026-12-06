@@ -1,4 +1,5 @@
 export 'avatar/avatar.dart';
+export 'avatar_group/avatar_group.dart';
 export 'badge_tag/badge_tag.dart';
 export 'chart_graph/chart_graph.dart';
 export 'divider/divider.dart';
