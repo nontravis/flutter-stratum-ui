@@ -170,6 +170,27 @@ class StratumLabelsTh extends StratumLabels {
   String get avatarLabel => 'รูปโปรไฟล์';
 
   @override
+  String get breadcrumbLabel => 'เส้นทางนำทาง';
+
+  @override
+  String get currentPageMarker => 'หน้าปัจจุบัน';
+
+  @override
+  String tabPositionLabel(int n, int count) {
+    return 'แท็บที่ $n จาก $count';
+  }
+
+  @override
+  String treeLevelLabel(int n) {
+    return 'ระดับ $n';
+  }
+
+  @override
+  String treePositionLabel(int n, int count) {
+    return '$n จาก $count';
+  }
+
+  @override
   String get externalLinkLabel => 'เปิดในแท็บใหม่';
 
   @override

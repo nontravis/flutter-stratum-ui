@@ -218,6 +218,37 @@
   "@avatarLabel": {
     "description": "Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own."
   },
+  "breadcrumbLabel": "Breadcrumb",
+  "@breadcrumbLabel": {
+    "description": "Breadcrumb label: the name a screen reader reads for the navigation region of a breadcrumb."
+  },
+  "currentPageMarker": "current page",
+  "@currentPageMarker": {
+    "description": "Current page marker: what a screen reader adds to the last breadcrumb section, which is the page shown."
+  },
+  "tabPositionLabel": "tab {n} of {count}",
+  "@tabPositionLabel": {
+    "description": "Tab position label: what a screen reader reads for a tab's place among the tabs.",
+    "placeholders": {
+      "n": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "treeLevelLabel": "level {n}",
+  "@treeLevelLabel": {
+    "description": "Tree level label: what a screen reader reads for the depth of a tree row.",
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "treePositionLabel": "{n} of {count}",
+  "@treePositionLabel": {
+    "description": "Tree position label: what a screen reader reads for a tree row's place among its siblings.",
+    "placeholders": {
+      "n": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
   "externalLinkLabel": "opens in a new tab",
   "@externalLinkLabel": {
     "description": "External link label: what a screen reader reads after a link's text when the link opens outside the app."

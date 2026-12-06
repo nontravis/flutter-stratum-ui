@@ -28,6 +28,8 @@ import 'form/inline_editable_text.dart';
 import 'form/number_input.dart';
 import 'form/stepper.dart';
 import 'form/text_area.dart';
+import 'navigation/tabs.dart';
+import 'navigation/tree_view.dart';
 import 'smoke/semantics_id.dart';
 import 'themes/system_style.dart';
 
@@ -147,6 +149,10 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   ),
   'form/stepper': FixtureEntry(builder: (context) => const StepperFixture()),
   'form/text_area': FixtureEntry(builder: (context) => const TextAreaFixture()),
+  'navigation/tabs': FixtureEntry(builder: (context) => const TabsFixture()),
+  'navigation/tree_view': FixtureEntry(
+    builder: (context) => const TreeViewFixture(),
+  ),
   'smoke/semantics_id': FixtureEntry(
     builder: (context) => const SmokeSemanticsIdFixture(),
   ),

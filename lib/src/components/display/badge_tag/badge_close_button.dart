@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/components/common/close_target_box.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 const _normalOpacity = 0.6;
@@ -132,8 +132,8 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
     final padding =
         style.padding?.resolve(Directionality.of(context)) ?? EdgeInsets.zero;
     return CloseTargetBox(
-      footprint: footprint,
-      target: math.max(footprint, _minimumTarget),
+      footprint: Size.square(footprint),
+      target: Size.square(math.max(footprint, _minimumTarget)),
       glyphOffset: Offset(
         (padding.left - padding.right) / 2,
         (padding.top - padding.bottom) / 2,

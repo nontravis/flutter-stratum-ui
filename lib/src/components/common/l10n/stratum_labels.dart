@@ -386,6 +386,36 @@ abstract class StratumLabels {
   /// **'Avatar'**
   String get avatarLabel;
 
+  /// Breadcrumb label: the name a screen reader reads for the navigation region of a breadcrumb.
+  ///
+  /// In en, this message translates to:
+  /// **'Breadcrumb'**
+  String get breadcrumbLabel;
+
+  /// Current page marker: what a screen reader adds to the last breadcrumb section, which is the page shown.
+  ///
+  /// In en, this message translates to:
+  /// **'current page'**
+  String get currentPageMarker;
+
+  /// Tab position label: what a screen reader reads for a tab's place among the tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'tab {n} of {count}'**
+  String tabPositionLabel(int n, int count);
+
+  /// Tree level label: what a screen reader reads for the depth of a tree row.
+  ///
+  /// In en, this message translates to:
+  /// **'level {n}'**
+  String treeLevelLabel(int n);
+
+  /// Tree position label: what a screen reader reads for a tree row's place among its siblings.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {count}'**
+  String treePositionLabel(int n, int count);
+
   /// External link label: what a screen reader reads after a link's text when the link opens outside the app.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,5 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumTopAndBottomNavigation` (Top and bottom navigation): planned
 - `StratumTopNavigation` (TopNavigation): planned
 - `StratumPagination` (Pagination): planned
-- `StratumHorizontalTabs` (Horizontal tabs): planned
-- `StratumVerticalTabs` (Vertical tabs): planned
+- `StratumTabs` (Tabs): planned
 - `StratumTreeView` (Tree view): planned

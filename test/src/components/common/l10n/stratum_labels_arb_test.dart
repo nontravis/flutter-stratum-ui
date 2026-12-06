@@ -12,6 +12,7 @@ const _dir = 'lib/src/components/common/l10n';
 /// it, and the ARB text is filled with it before the generated compare.
 const _placeholders = <String, Object>{
   'position': 2,
+  'n': 2,
   'count': 5,
   'key': 'F8',
   'completed': 3,
@@ -93,6 +94,18 @@ final _getters = <String, String Function(StratumLabels)>{
   'avatarNewCountLabel': (labels) =>
       labels.avatarNewCountLabel(_placeholders['count']! as int),
   'avatarLabel': (labels) => labels.avatarLabel,
+  'breadcrumbLabel': (labels) => labels.breadcrumbLabel,
+  'currentPageMarker': (labels) => labels.currentPageMarker,
+  'tabPositionLabel': (labels) => labels.tabPositionLabel(
+    _placeholders['n']! as int,
+    _placeholders['count']! as int,
+  ),
+  'treeLevelLabel': (labels) =>
+      labels.treeLevelLabel(_placeholders['n']! as int),
+  'treePositionLabel': (labels) => labels.treePositionLabel(
+    _placeholders['n']! as int,
+    _placeholders['count']! as int,
+  ),
   'fileKindImage': (labels) => labels.fileKindImage,
   'fileKindVectorImage': (labels) => labels.fileKindVectorImage,
   'fileKindVideo': (labels) => labels.fileKindVideo,
@@ -222,9 +235,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 91 built-in string kinds', () {
+  test('the table holds exactly the 96 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(91));
+    expect(_getters, hasLength(96));
   });
 
   test('the retry label stays in both tables', () {

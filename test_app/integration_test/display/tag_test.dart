@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../common/support/physical_key.dart';
+
 const _name = 'Jane Cooper';
 
 /// A real `MaterialApp`, so the platform's default shortcuts and actions
@@ -78,9 +80,9 @@ void main() {
     await tester.pumpWidget(_app(controller, () => events.add('onRemove')));
     await tester.pump();
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendPhysicalKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.sendPhysicalKeyEvent(LogicalKeyboardKey.delete);
     await tester.pump();
 
     expect(events, ['announce: Removed $_name', 'onRemove']);

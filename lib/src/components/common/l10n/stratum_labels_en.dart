@@ -170,6 +170,27 @@ class StratumLabelsEn extends StratumLabels {
   String get avatarLabel => 'Avatar';
 
   @override
+  String get breadcrumbLabel => 'Breadcrumb';
+
+  @override
+  String get currentPageMarker => 'current page';
+
+  @override
+  String tabPositionLabel(int n, int count) {
+    return 'tab $n of $count';
+  }
+
+  @override
+  String treeLevelLabel(int n) {
+    return 'level $n';
+  }
+
+  @override
+  String treePositionLabel(int n, int count) {
+    return '$n of $count';
+  }
+
+  @override
   String get externalLinkLabel => 'opens in a new tab';
 
   @override

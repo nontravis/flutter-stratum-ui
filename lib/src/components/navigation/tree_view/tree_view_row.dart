@@ -1,0 +1,643 @@
+import 'dart:math' as math;
+
+import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// One row of a tree view: the level space, then one top-aligned flow of the
+/// chevron, an icon, the label with its bottom caption, and a trailing
+/// caption.
+///
+/// Library-internal: the barrel never exports it; tests read it.
+class TreeViewRow extends StatelessWidget {
+  const new({
+    super.key,
+    required this.label,
+    required this.depth,
+    required this.step,
+    required this.height,
+    this.levelCap = double.infinity,
+    this.showGuideLines = false,
+    this.expandable = false,
+    this.expanded = false,
+    this.selected = false,
+    this.focused = false,
+    this.inList = false,
+    this.loadingLabel,
+    this.levelLabel,
+    this.positionLabel,
+    this.stateLabel,
+    this.icon,
+    this.trailingCaption,
+    this.bottomCaption,
+    this.state = FullWidgetState.normal,
+    this.loading = false,
+    this.onTap,
+    this.onExpandTap,
+    required this.metrics,
+  });
+
+  /// The text of the row.
+  final String label;
+
+  /// How many levels the row sits below the top of the tree.
+  final int depth;
+
+  /// The size step whose text, padding, gap, and radius the row draws.
+  final WidgetSize step;
+
+  /// The lengths of [step], unless the tree overrides them.
+  final StratumTreeViewMetrics metrics;
+
+  /// The height in px the row draws at.
+  final double height;
+
+  /// The widest the level space grows, the same for every row of a tree; see
+  /// [levelCapOf].
+  final double levelCap;
+
+  /// Whether a guide line paints in each level of the level space.
+  final bool showGuideLines;
+
+  /// Whether the row shows a chevron.
+  final bool expandable;
+
+  /// Whether the row is open.
+  final bool expanded;
+
+  /// Whether the row is the selected one.
+  final bool selected;
+
+  /// Whether the row is the one the keyboard tracks while the tree holds
+  /// focus; it draws the focus ring.
+  final bool focused;
+
+  /// Whether the row shows a spinner at its end.
+  final bool loading;
+
+  /// Whether the row sits directly in a semantics list and reads as one of
+  /// its items.
+  final bool inList;
+
+  /// What a screen reader reads for a [loading] row besides [label].
+  final String? loadingLabel;
+
+  /// What a screen reader reads for the row's level, after the captions.
+  final String? levelLabel;
+
+  /// What a screen reader reads for the row's place among its siblings.
+  final String? positionLabel;
+
+  /// What a screen reader reads for an [expandable] row's open state.
+  final String? stateLabel;
+
+  /// Called when the user taps the row; null leaves the row with no tap
+  /// surface of its own.
+  final VoidCallback? onTap;
+
+  /// Called when the user taps the chevron, or asks a screen reader to open
+  /// or close the row; null leaves the chevron with no tap surface of its
+  /// own and the row with no open or close action.
+  final VoidCallback? onExpandTap;
+
+  /// The state the row is held in; while it is `normal`, the pointer over
+  /// the row sets the fill, eased on the theme's `fast` level.
+  final FullWidgetState state;
+
+  /// The icon drawn before [label], sized to `metrics.icon`.
+  final Widget? icon;
+
+  /// The caption at the end of the row.
+  final String? trailingCaption;
+
+  /// The caption under [label].
+  final String? bottomCaption;
+
+  /// The gap between the flow's children at small, where the design binds
+  /// no token.
+  static const _smallContentGap = 6.0;
+
+  /// The opacity of a disabled row, icon and text together.
+  static const _disabledOpacity = 0.4;
+
+  /// The style of a row at [step]: its height, radius, the fill of [state]
+  /// over the selected fill, and the dim of a disabled row.
+  static WidgetStyle styleOf(
+    StratumTheme theme, {
+    required WidgetSize step,
+    required double height,
+    bool selected = false,
+    FullWidgetState state = FullWidgetState.normal,
+  }) => WidgetStyle(
+    height: height,
+    borderRadius: BorderRadius.circular(_radiusOf(theme, step)),
+    opacity: state == FullWidgetState.disabled ? _disabledOpacity : null,
+    backgroundColor: _fillOf(theme, selected: selected, state: state),
+  );
+
+  static Color? _fillOf(
+    StratumTheme theme, {
+    required bool selected,
+    required FullWidgetState state,
+  }) {
+    final hover = theme.color.state.hoverLight;
+    final press = theme.color.state.pressLight;
+    return switch (state) {
+      FullWidgetState.hovered when selected => Color.alphaBlend(hover, press),
+      FullWidgetState.hovered => hover,
+      FullWidgetState.pressed when selected => Color.alphaBlend(press, press),
+      FullWidgetState.pressed => press,
+      _ => selected ? press : null,
+    };
+  }
+
+  /// The corner radius of [step]: the theme's `radius.md` at large and
+  /// medium, `radius.sm` at small.
+  static double _radiusOf(StratumTheme theme, WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.small ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => theme.radius.sm,
+        WidgetSize.medium ||
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => theme.radius.md,
+      };
+
+  /// The label type of [step]: 16 px regular at large, 14 px at medium, 12 px
+  /// at small.
+  static StratumTextStyle _labelOf(WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => StratumTextStyle.body.s16,
+        WidgetSize.medium => StratumTextStyle.body.s14,
+        WidgetSize.small ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => StratumTextStyle.body.s12,
+      };
+
+  /// The trailing caption type of [step]: 14 px table at large and medium,
+  /// 12 px at small.
+  static StratumTextStyle _trailingOf(WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.small ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => StratumTextStyle.table.s12,
+        WidgetSize.medium ||
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => StratumTextStyle.table.s14,
+      };
+
+  /// The step Figma draws for [step]; the undrawn sizes take the nearest.
+  static WidgetSize _drawnStep(WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => WidgetSize.small,
+    WidgetSize.medium => WidgetSize.medium,
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => WidgetSize.large,
+  };
+
+  /// The content's padding above and below: the theme's `space.sm` at large,
+  /// `space.2xs` at medium and small.
+  static double _contentPaddingOf(StratumTheme theme, WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => theme.space.sm,
+        WidgetSize.small ||
+        WidgetSize.medium ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => theme.space.xs2,
+      };
+
+  /// The inset at the end of the row: `space.sm` at large, `space.2xs` at
+  /// medium, `space.3xs` at small.
+  static double _endInsetOf(StratumTheme theme, WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => theme.space.sm,
+        WidgetSize.medium => theme.space.xs2,
+        WidgetSize.small ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => theme.space.xs3,
+      };
+
+  /// The gap between the flow's children: `space.2xs` at large and medium, a
+  /// constant at small.
+  static double _gapOf(StratumTheme theme, WidgetSize step) =>
+      switch (_drawnStep(step)) {
+        WidgetSize.small ||
+        WidgetSize.tiny ||
+        WidgetSize.extraTiny => _smallContentGap,
+        WidgetSize.medium ||
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => theme.space.xs2,
+      };
+
+  /// The extent a row at [step] takes: [height], or its content when that is
+  /// taller, which is twice the content padding plus the label line, never
+  /// shorter than the chevron slot, and, with [hasBottomCaption], the caption
+  /// line. Both lines grow with the ambient text scale.
+  static double extentOf(
+    BuildContext context, {
+    required WidgetSize step,
+    required StratumTreeViewMetrics metrics,
+    required double height,
+    required bool hasBottomCaption,
+  }) {
+    final theme = StratumTheme.of(context);
+    final label = math.max(
+      metrics.chevronSlotSize.height,
+      _lineOf(context, _labelOf(step)),
+    );
+    final caption = hasBottomCaption
+        ? _lineOf(context, StratumTextStyle.body.s12)
+        : 0.0;
+    return math.max(
+      height,
+      2 * _contentPaddingOf(theme, step) + label + caption,
+    );
+  }
+
+  /// The line height of [text] under the ambient text scale.
+  static double _lineOf(BuildContext context, StratumTextStyle text) {
+    final style = text.build(context);
+    return MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+        (style.height ?? 1);
+  }
+
+  /// The characters of reference text a row keeps in view before its level
+  /// space stops growing.
+  static const _levelCapReference = 'mmm';
+
+  /// The widest a row's level space may grow in a tree [rowWidth] wide, one for
+  /// every row: what is left once the chevron slot, the icon slot when
+  /// [hasIcon], the spinner, the widest of [trailingCaptions] measured in the
+  /// caption style, the gaps, the end inset, and three reference characters
+  /// are taken out, snapped down to a level boundary, never below the base.
+  /// Unbounded when [rowWidth] is.
+  static double levelCapOf(
+    BuildContext context, {
+    required WidgetSize step,
+    required StratumTreeViewMetrics metrics,
+    required double rowWidth,
+    required bool hasIcon,
+    Set<String> trailingCaptions = const {},
+  }) {
+    if (!rowWidth.isFinite) return double.infinity;
+    final theme = StratumTheme.of(context);
+    final gap = _gapOf(theme, step);
+    double widthOf(String text, StratumTextStyle type) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: type.build(context)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final captionType = _trailingOf(step);
+    final widest = trailingCaptions
+        .map((caption) => widthOf(caption, captionType))
+        .fold(0.0, math.max);
+    final trailingPart = trailingCaptions.isEmpty ? 0.0 : gap + widest;
+    final parts =
+        metrics.chevronSlotSize.width +
+        (hasIcon ? gap + metrics.icon : 0) +
+        gap +
+        widthOf(_levelCapReference, _labelOf(step)) +
+        gap +
+        metrics.spinner +
+        trailingPart +
+        _endInsetOf(theme, step);
+    final levels =
+        ((rowWidth - parts - metrics.levelSpaceBase) / metrics.levelSpaceStep)
+            .floor();
+    return metrics.levelSpaceBase +
+        math.max(0, levels) * metrics.levelSpaceStep;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    final animation = itemFillAnimationOf(context);
+    final radius = BorderRadius.circular(_radiusOf(theme, step));
+    return CloseHitRedirect(
+      child: StackLayout(
+        clipBehavior: Clip.none,
+        children: [
+          // The surface paints at the row's own height and sits centered in
+          // the footprint the tap size pads the row to.
+          Align(child: _surface(context, theme, animation, radius)),
+          // Guide lines span the footprint, so the lines of two rows join.
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: TreeLevelSpace(
+                depth: depth,
+                base: metrics.levelSpaceBase,
+                step: metrics.levelSpaceStep,
+                guideOffset: metrics.chevronSlotSize.width / 2,
+                maxWidth: levelCap,
+                showGuideLines: showGuideLines,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What a screen reader reads: the text, the captions, the level, the
+  /// position, the open state, then the loading label.
+  String get _announcement => [
+    label,
+    trailingCaption,
+    bottomCaption,
+    levelLabel,
+    positionLabel,
+    if (expandable) stateLabel,
+    if (loading) loadingLabel,
+  ].nonNulls.join(', ');
+
+  SemanticsProperties get _semantics {
+    final toggle = expandable && state != FullWidgetState.disabled
+        ? onExpandTap
+        : null;
+    return SemanticsProperties(
+      label: _announcement,
+      role: inList ? SemanticsRole.listItem : null,
+      selected: selected ? true : null,
+      focused: focused ? true : null,
+      onExpand: expanded ? null : toggle,
+      onCollapse: expanded ? toggle : null,
+    );
+  }
+
+  Widget _surface(
+    BuildContext context,
+    StratumTheme theme,
+    AnimationStyle? animation,
+    BorderRadius radius,
+  ) {
+    return ContainerLayout(
+      style: WidgetStyle(borderRadius: radius),
+      interaction: itemInteractionOf(
+        state,
+        onTap: onTap,
+        canRequestFocus: false,
+      ),
+      semantics: _semantics,
+      builder: (context, surface) {
+        final fillState = itemFillStateOf(state, surface);
+        final style = styleOf(
+          theme,
+          step: step,
+          height: height,
+          selected: selected,
+          state: fillState,
+        );
+        // Held tight, so a change of height lands at once and does not
+        // animate through a height that is too short for the content.
+        return SizedBox(
+          height: height,
+          child: StratumFocusBorder(
+            state: focused ? FullWidgetState.focused : FullWidgetState.normal,
+            insideEdge: true,
+            borderRadius: radius,
+            child: ContainerLayout(
+              style: animation == null
+                  ? style
+                  : style.copyWith(animationStyle: animation),
+              // The row's node reads the whole announcement; the parts add
+              // none.
+              child: ExcludeSemantics(
+                child: _content(context, theme, fillState),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// How far down the chevron's hit area moves to stay inside the row's
+  /// footprint: the amount by which it would start above the row's top, or
+  /// less, negative, the amount by which it would end below the row's bottom.
+  double _spillShiftOf(BuildContext context, StratumTheme theme) {
+    final minimum = TapTargetSize.currentMinimum.height;
+    final footprint = math.max(height, minimum);
+    final slot = metrics.chevronSlotSize.height;
+    final content = extentOf(
+      context,
+      step: step,
+      metrics: metrics,
+      height: 0,
+      hasBottomCaption: bottomCaption != null,
+    );
+    final center =
+        (footprint - height) / 2 +
+        (height - content) / 2 +
+        _contentPaddingOf(theme, step) +
+        slot / 2;
+    final reach = math.max(metrics.chevron, minimum) / 2;
+    if (center - reach < 0) return reach - center;
+    if (center + reach > footprint) return footprint - center - reach;
+    return 0;
+  }
+
+  Widget _content(
+    BuildContext context,
+    StratumTheme theme,
+    FullWidgetState fillState,
+  ) {
+    final padding = _contentPaddingOf(theme, step);
+    final gap = _gapOf(theme, step);
+    final slot = metrics.chevronSlotSize;
+    final icon = this.icon;
+    final trailing = trailingCaption;
+    final bottom = bottomCaption;
+    final secondary = theme.color.text.defaults.secondary;
+    final iconWidth = icon == null ? 0.0 : metrics.icon;
+    final spinnerWidth = loading ? metrics.spinner : 0.0;
+    final childCount =
+        2 +
+        (icon == null ? 0 : 1) +
+        (trailing == null ? 0 : 1) +
+        (loading ? 1 : 0);
+    return RowLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ContainerLayout(
+          style: WidgetStyle(
+            width: TreeLevelSpace.widthAt(
+              depth,
+              base: metrics.levelSpaceBase,
+              step: metrics.levelSpaceStep,
+              maxWidth: levelCap,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsetsDirectional.only(
+                top: padding,
+                bottom: padding,
+                end: _endInsetOf(theme, step),
+              ),
+              alignment: AlignmentDirectional.centerStart,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => RowLayout(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                gap: gap,
+                children: [
+                  TreeRowSlot(
+                    width: slot.width,
+                    height: slot.height,
+                    child: expandable
+                        ? TreeExpandButton(
+                            expanded: expanded,
+                            metrics: metrics,
+                            onTap: onExpandTap,
+                            state: fillState,
+                            spillShift: _spillShiftOf(context, theme),
+                          )
+                        : null,
+                  ),
+                  if (icon != null)
+                    TreeRowSlot(
+                      width: metrics.icon,
+                      height: slot.height,
+                      child: IconTheme(
+                        data: IconThemeData(
+                          size: metrics.icon,
+                          color: theme.color.icon.defaults.primary,
+                        ),
+                        child: icon,
+                      ),
+                    ),
+                  Expanded(
+                    child: ColumnLayout(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _labelOf(step)
+                              .color(theme.color.text.defaults.primary)
+                              .build(context),
+                        ),
+                        if (bottom != null)
+                          Text(
+                            bottom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: StratumTextStyle.body.s12
+                                .color(secondary)
+                                .build(context),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (trailing != null)
+                    // The label shrinks to nothing before the caption
+                    // loses width.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          constraints.maxWidth -
+                              slot.width -
+                              iconWidth -
+                              spinnerWidth -
+                              gap * (childCount - 1),
+                        ),
+                      ),
+                      child: TreeRowSlot(
+                        height: slot.height,
+                        grows: true,
+                        child: Text(
+                          trailing,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _trailingOf(step)
+                              .color(secondary)
+                              .build(context),
+                        ),
+                      ),
+                    ),
+                  if (loading)
+                    TreeRowSlot(
+                      width: metrics.spinner,
+                      height: slot.height,
+                      // The row's own label carries the loading state; the
+                      // standalone spinner would announce itself again each
+                      // time a lazy row scrolls back in.
+                      child: StratumSpinnerIndeterminate(
+                        customSize: metrics.spinner,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A box of one content line of a tree row that centers its [child]; with no
+/// [width] it hugs the child.
+///
+/// Library-internal: the barrel never exports it; tests read it.
+class TreeRowSlot extends StatelessWidget {
+  const new({
+    super.key,
+    this.width,
+    required this.height,
+    this.grows = false,
+    this.child,
+  });
+
+  /// The width in px, or null to hug [child].
+  final double? width;
+
+  /// The height in px.
+  final double height;
+
+  /// Whether [height] is a minimum that scaled text may outgrow, rather than
+  /// a fixed box for an icon or chevron.
+  final bool grows;
+
+  /// The content, centered in the slot.
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => ContainerLayout(
+    style: WidgetStyle(
+      width: width,
+      height: grows ? null : height,
+      minHeight: grows ? height : null,
+      alignment: grows ? null : Alignment.center,
+    ),
+    child: grows ? Align(heightFactor: 1, widthFactor: 1, child: child) : child,
+  );
+}

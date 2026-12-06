@@ -1,8 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_shadow.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_style_of.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/close_hit_redirect.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Labels a record's status or category, such as "In review" or "Archived",
