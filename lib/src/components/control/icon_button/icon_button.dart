@@ -27,10 +27,10 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// ## Don't use when
 ///
 /// - The glyph could be misread, or the action is the main one on the
-///   screen; use the planned Button instead
+///   screen; use [StratumButton] instead
 /// - The action needs a glyph above a short label, or the tap opens a menu
-///   for the element beside it; use the planned VerticalButton or
-///   DropdownButton instead
+///   for the element beside it; use [StratumVerticalButton] or the
+///   planned DropdownButton instead
 /// - A single emoji carries the action, as in reactions; use the planned
 ///   EmojiButton instead
 ///
@@ -323,11 +323,20 @@ class _StratumIconButtonState extends State<StratumIconButton> {
   }
 
   /// The arc at [glyphSide]; none while that side is not positive, since the
-  /// spinner takes only a positive side.
+  /// spinner takes only a positive side. The destructive style draws its arc
+  /// in the on-color red at half opacity.
   Widget _spinner(double glyphSide) => glyphSide > 0
       ? StratumSpinnerIndeterminate(
           customSize: glyphSide,
           metrics: widget.spinnerMetrics,
+          customStyle: widget.style == StratumButtonStyle.destructive
+              ? WidgetStyle(
+                  foregroundColor: StratumTheme.of(
+                    context,
+                    themeMode: widget.themeMode,
+                  ).color.icon.color.negativeOnColor.withValues(alpha: 0.5),
+                )
+              : null,
           themeMode: widget.themeMode,
         )
       : const SizedBox.shrink();

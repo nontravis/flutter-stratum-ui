@@ -7,7 +7,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
+import 'package:stratum_ui_widgetbook/control/button.stories.dart' as _stratum_ui_widgetbook_control_button_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
+import 'package:stratum_ui_widgetbook/control/split_button.stories.dart' as _stratum_ui_widgetbook_control_split_button_stories;
+import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart' as _stratum_ui_widgetbook_control_vertical_button_stories;
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as _stratum_ui_widgetbook_display_badge_stories;
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart' as _stratum_ui_widgetbook_display_circle_avatar_stories;
 import 'package:stratum_ui_widgetbook/display/counter.stories.dart' as _stratum_ui_widgetbook_display_counter_stories;
@@ -65,7 +68,10 @@ import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart' as _stratum
 import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart' as _stratum_ui_widgetbook_utility_web_zoom_stories;
 
 final components = <_widgetbook.Component>[
+  _stratum_ui_widgetbook_control_button_stories.StratumButtonComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
+  _stratum_ui_widgetbook_control_split_button_stories.StratumSplitButtonComponent,
+  _stratum_ui_widgetbook_control_vertical_button_stories.StratumVerticalButtonComponent,
   _stratum_ui_widgetbook_display_badge_stories.StratumBadgeComponent,
   _stratum_ui_widgetbook_display_circle_avatar_stories.StratumCircleAvatarComponent,
   _stratum_ui_widgetbook_display_counter_stories.StratumCounterComponent,

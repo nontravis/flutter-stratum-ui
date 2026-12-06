@@ -1,0 +1,585 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Performs one action named by a short text label, with an optional icon
+/// before or after it, a badge count, and a keyboard shortcut hint.
+///
+/// Draws the Figma Button: one of six [StratumButtonStyle]s at the four sizes
+/// [StratumButtonMetrics] holds. A widget size the four lack takes the
+/// nearest step, the smaller on a tie. The button is as wide as its content
+/// in a parent that gives no tight width, and fills a tight width with its
+/// content centered. A [label] that does not fit, or a larger text scale,
+/// wraps onto more lines and grows the button taller; it is never cut with an
+/// ellipsis. A [customWidth] sets the box width, and a [customHeight] sets
+/// its least height with the label and icon of the largest step that fits,
+/// each over the size step. A hovered button draws its style's hover fill and
+/// the inner bevel of the theme's hover shadow level that its Figma frame
+/// binds. A tap, Enter, or Space runs [onPressed] through the tap surface of
+/// [StratumInkWell], which brings the focus ring, the hover and press overlay
+/// where the style paints no fill of its own, and a target grown to the
+/// platform minimum around the drawn size.
+///
+/// ## Use when
+///
+/// - An action has a clear, nameable outcome, such as "Save", "Continue", or
+///   "Delete", and the label states what will happen
+///
+/// ## Don't use when
+///
+/// - One recognizable glyph names the action; use [StratumIconButton] instead
+/// - The action needs an icon above a short label, as in a tab bar or an
+///   action grid; use [StratumVerticalButton] instead
+/// - One main action has related alternatives in a menu beside it; use
+///   [StratumSplitButton] instead
+///
+/// ## Accessibility
+///
+/// - Reads [semanticLabel] when set, else [label], as the name of its one
+///   button node, followed by [badgeText], with its enabled, disabled, and
+///   focused states; add the object to the name when one label repeats on a
+///   screen, such as "Edit address"
+/// - Hides the label, icons, badge, and shortcut keys from the screen reader
+///   so the name is read once; the shortcut keys are a visual hint and bind no
+///   key
+/// - While [loading], keeps its size, focus, and Tab stop but runs nothing on
+///   a tap, Enter, or Space; reads the name, then [loadingLabel] or the
+///   built-in loading label, or the percent once [progress] shows
+/// - Scales the label with the text size and wraps it; the button grows taller
+/// - Honors reduced motion by jumping the hover and press change and stopping
+///   the spinner on a still frame
+class StratumButton extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.label,
+    this.semanticLabel,
+    this.style = StratumButtonStyle.filledBrand,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.badgeText,
+    this.shortcutKeys,
+    super.state,
+    super.disabled,
+    super.loading,
+    this.loadingLabel,
+    this.progress,
+    super.themeMode,
+    this.onPressed,
+    this.customStyle,
+    this.metrics,
+    this.spinnerMetrics,
+    this.progressBarMetrics,
+  }) : assert(label != '', 'StratumButton.label must not be empty.'),
+       assert(
+         semanticLabel != '',
+         'StratumButton.semanticLabel must not be empty; pass null to name '
+         'the button by its label.',
+       ),
+       assert(
+         loadingLabel != '',
+         'StratumButton.loadingLabel must not be empty; pass null for the '
+         'built-in loading label.',
+       );
+
+  /// The text that names the action, in sentence case; one to three words.
+  /// Must not be empty: a debug build asserts.
+  final String label;
+
+  /// What a screen reader reads as the button's name in place of [label];
+  /// null names the button by [label]. Must not be empty: a debug build
+  /// asserts.
+  final String? semanticLabel;
+
+  /// The Figma look of the fill, border, label, and icon colors.
+  final StratumButtonStyle style;
+
+  /// A glyph before the label, a `StratumIcons` member; null draws none.
+  final IconData? leadingIcon;
+
+  /// A glyph after the label, a `StratumIcons` member; null draws none.
+  final IconData? trailingIcon;
+
+  /// A short count or word in a small badge after the label; a screen reader
+  /// reads it after the name. Null draws no badge.
+  final String? badgeText;
+
+  /// The keys of a shortcut hint drawn after the label as a subtle small
+  /// group; the button binds no key to them. Null or empty draws none.
+  final List<StratumKey>? shortcutKeys;
+
+  /// What a screen reader reads after the name while [loading] shows no
+  /// progress; null stands for the built-in loading label. Never shows on
+  /// screen. Must not be empty: a debug build asserts.
+  final String? loadingLabel;
+
+  /// The fraction the busy bar fills while [loading] is true, drawn clamped
+  /// to 0 to 1; null or not a number keeps the spinner.
+  final double? progress;
+
+  /// Runs on a tap, Enter, or Space; null leaves the button inert.
+  final VoidCallback? onPressed;
+
+  /// This button's own height, icon side, padding, radius, and colors, over
+  /// the theme's; null draws the step.
+  final StratumButtonCustomStyle? customStyle;
+
+  /// This button's own lengths over the step's; null draws the step. A
+  /// [customHeight] or [customStyle] value wins over its height, and a
+  /// [customStyle] value over the rest.
+  final StratumButtonMetrics? metrics;
+
+  /// The stroke and inset of the busy spinner, whose box stays the step's
+  /// spinner side; null draws the spinner's step of that side.
+  final StratumSpinnerMetrics? spinnerMetrics;
+
+  /// The thickness of the busy bar; null draws the small progress bar step.
+  final StratumProgressBarMetrics? progressBarMetrics;
+
+  @override
+  State<StratumButton> createState() => _StratumButtonState();
+}
+
+class _StratumButtonState extends State<StratumButton> {
+  /// The steps [StratumButtonMetrics] draws, ascending.
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.huge,
+  ];
+
+  /// The side from which the spinner's own step already insets 4 px.
+  static const double _spinnerSmallSide = 24;
+
+  /// The space between the busy arc and the edge of its box.
+  static const double _spinnerInset = 4;
+
+  late final WidgetStatesController _states = WidgetStatesController(
+    _forcedStates,
+  );
+
+  bool _hovered = false;
+  bool _pressed = false;
+
+  /// The states the `state` prop forces: the tap surface shows them as its
+  /// overlay until the pointer's own value of one changes.
+  Set<WidgetState> get _forcedStates => {
+    if (widget.state == FullWidgetState.hovered) WidgetState.hovered,
+    if (widget.state == FullWidgetState.pressed) WidgetState.pressed,
+  };
+
+  @override
+  void didUpdateWidget(StratumButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final (forced, state) in [
+      (FullWidgetState.hovered, WidgetState.hovered),
+      (FullWidgetState.pressed, WidgetState.pressed),
+    ]) {
+      final was = oldWidget.state == forced;
+      final now = widget.state == forced;
+      if (was != now) _states.update(state, now);
+    }
+  }
+
+  /// Records the pointer's hover and press and rebuilds on a change, so the
+  /// hover fill and bevel follow the pointer.
+  void _track({bool? hovered, bool? pressed}) {
+    final nextHovered = hovered ?? _hovered;
+    final nextPressed = pressed ?? _pressed;
+    if (nextHovered == _hovered && nextPressed == _pressed) return;
+    setState(() {
+      _hovered = nextHovered;
+      _pressed = nextPressed;
+    });
+  }
+
+  /// The fraction the busy bar draws: [StratumButton.progress] clamped to 0
+  /// to 1, or null, the spinner, for none or a value that is not a number.
+  double? get _drawnProgress => loadingFraction(widget.progress);
+
+  /// The tap of a busy button: the tap surface keeps its focus, Tab stop, and
+  /// button role only while an activation callback is set, so this stays set
+  /// and runs nothing.
+  void _ignoreTap() {}
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.resolveTheme(context);
+    final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: (step) => StratumButtonMetrics.of(step).height,
+      steps: _steps,
+    );
+    final step = fit.step;
+    final stepMetrics = StratumButtonMetrics.of(step);
+    final metrics = widget.metrics ?? stepMetrics;
+    final custom = widget.customStyle;
+    final look = _lookOf(widget.style, tokens);
+    final borderColor = custom?.borderColor ?? look.border;
+    final foreground = custom?.foreground;
+    final loading = widget.loading;
+    final active = !widget.disabled && !loading && widget.onPressed != null;
+    final pressed =
+        active && (_pressed || widget.state == FullWidgetState.pressed);
+    final hovered =
+        active &&
+        !pressed &&
+        (_hovered || widget.state == FullWidgetState.hovered);
+    final ownFill = look.hoverFill != null && custom?.background == null;
+    final idleFill = loading ? look.busyFill : look.fill;
+    final tierFill = pressed
+        ? look.pressFill
+        : (hovered ? look.hoverFill : null);
+    final iconSide = custom?.iconSide ?? metrics.iconSide;
+    final belowSmallestStep =
+        (fit.height ?? double.infinity) < stepMetrics.height;
+    return ContainerLayout(
+      style: WidgetStyle(
+        width: fit.width,
+        minHeight: custom?.height ?? fit.height ?? metrics.height,
+        padding:
+            custom?.padding ??
+            EdgeInsets.symmetric(
+              horizontal:
+                  metrics.horizontalPadding ??
+                  stepMetrics.horizontalPadding ??
+                  _horizontalSpaceOf(tokens, step),
+              vertical: belowSmallestStep
+                  ? 0
+                  : metrics.verticalPadding ??
+                        stepMetrics.verticalPadding ??
+                        _verticalSpaceOf(tokens, step),
+            ),
+        borderRadius:
+            custom?.borderRadius ??
+            BorderRadius.circular(_radiusOf(tokens, step)),
+        backgroundColor:
+            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
+        backgroundBlur: widget.style == StratumButtonStyle.ghost
+            ? theme.blur.level3
+            : null,
+        dropShadow: hovered ? look.hoverBevel : const [],
+        border: borderColor == null
+            ? null
+            : Border.all(color: borderColor, width: theme.border.md),
+        animationStyle: context.reducesMotion
+            ? AnimationStyle.noAnimation
+            : tokens.animation.fast.copyWith(
+                curve: Curves.easeInOutSine,
+                reverseCurve: Curves.easeInOutSine,
+              ),
+      ),
+      interaction: Interaction(
+        onTap: loading && widget.onPressed != null
+            ? _ignoreTap
+            : widget.onPressed,
+        disabled: widget.disabled,
+        statesController: _states,
+        themeMode: widget.themeMode,
+        // A style that paints its own hover and press fill needs no overlay,
+        // which would darken it twice, and a busy button shows neither.
+        disabledPressAnimation: ownFill || loading,
+        enableFeedback: !loading,
+        mouseCursor: loading ? SystemMouseCursors.basic : null,
+        onHover: (hovered) => _track(hovered: hovered),
+        onHighlightChanged: (pressed) => _track(pressed: pressed),
+      ),
+      semantics: SemanticsProperties(label: _nameOf(widget)),
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: StackLayout(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            ExcludeSemantics(
+              child: Opacity(
+                opacity: loading ? 0 : 1,
+                child: _parts(
+                  context,
+                  metrics: metrics,
+                  iconSide: iconSide,
+                  labelColor: foreground ?? _labelColorOf(tokens),
+                  iconColor: foreground ?? _iconColorOf(tokens, look),
+                  shadows: _labelShadowsOf(theme),
+                ),
+              ),
+            ),
+            if (loading)
+              Positioned.fill(
+                child: _busy(context, metrics.spinnerSide, metrics),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What a screen reader reads as the button's name: the semantic label,
+  /// else the label, then the badge text.
+  static String _nameOf(StratumButton button) =>
+      [button.semanticLabel ?? button.label, ?button.badgeText].join(' ');
+
+  /// The look of [style], with the strong hover and press tiers the Figma
+  /// Button binds on its brand fill where the icon button binds the plain
+  /// ones.
+  StratumButtonLook _lookOf(StratumButtonStyle style, StratumTheme tokens) {
+    final look = buttonLookOf(style, tokens);
+    final fill = look.fill;
+    if (style != StratumButtonStyle.filledBrand || fill == null) return look;
+    final state = tokens.color.state;
+    return (
+      fill: fill,
+      border: look.border,
+      foreground: look.foreground,
+      hoverFill: Color.alphaBlend(state.hoverStrong, fill),
+      pressFill: Color.alphaBlend(state.pressStrong, fill),
+      hoverBevel: look.hoverBevel,
+      busyFill: look.busyFill,
+    );
+  }
+
+  /// The label color the Figma frame of the style binds.
+  Color _labelColorOf(StratumTheme tokens) {
+    final text = tokens.color.text;
+    return switch (widget.style) {
+      StratumButtonStyle.filledBrand => text.defaults.primaryOnColor,
+      StratumButtonStyle.outline ||
+      StratumButtonStyle.ghost ||
+      StratumButtonStyle.shaded => text.defaults.primary,
+      StratumButtonStyle.filled => text.defaults.primaryInverse,
+      StratumButtonStyle.destructive => text.color.negativeOnColor,
+    };
+  }
+
+  /// The icon color the Figma frame of the style binds: the shared look's,
+  /// except the destructive style, whose frame binds `icon.color.negative`.
+  Color _iconColorOf(StratumTheme tokens, StratumButtonLook look) =>
+      widget.style == StratumButtonStyle.destructive
+      ? tokens.color.icon.color.negative
+      : look.foreground;
+
+  /// The theme text shadow, drawn under the label of the destructive style
+  /// only, as its Figma frames do.
+  List<Shadow>? _labelShadowsOf(StratumThemeData theme) =>
+      widget.style == StratumButtonStyle.destructive ? theme.shadow.text : null;
+
+  /// The horizontal padding of [step]: the theme's `space.lg` at the huge
+  /// step, `md` at large, `sm` at medium, and `xs` at small.
+  double _horizontalSpaceOf(StratumTheme theme, WidgetSize step) =>
+      switch (step) {
+        WidgetSize.extraTiny => theme.space.xs,
+        WidgetSize.tiny => theme.space.xs,
+        WidgetSize.small => theme.space.xs,
+        WidgetSize.medium => theme.space.sm,
+        WidgetSize.large => theme.space.md,
+        WidgetSize.huge => theme.space.lg,
+        WidgetSize.extraHuge => theme.space.lg,
+      };
+
+  /// The vertical padding of [step]: the theme's `space.sm` at the large
+  /// step and `2xs` at the small and medium ones. The huge arms only complete
+  /// the switch; the huge step's metrics hold its 14 px.
+  double _verticalSpaceOf(StratumTheme theme, WidgetSize step) =>
+      switch (step) {
+        WidgetSize.extraTiny => theme.space.xs2,
+        WidgetSize.tiny => theme.space.xs2,
+        WidgetSize.small => theme.space.xs2,
+        WidgetSize.medium => theme.space.xs2,
+        WidgetSize.large => theme.space.sm,
+        WidgetSize.huge => theme.space.sm,
+        WidgetSize.extraHuge => theme.space.sm,
+      };
+
+  /// The corner radius of [step]: the theme's `radius.sm` at the small step,
+  /// its `radius.md` at every larger one.
+  double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny => theme.radius.sm,
+    WidgetSize.tiny => theme.radius.sm,
+    WidgetSize.small => theme.radius.sm,
+    WidgetSize.medium => theme.radius.md,
+    WidgetSize.large => theme.radius.md,
+    WidgetSize.huge => theme.radius.md,
+    WidgetSize.extraHuge => theme.radius.md,
+  };
+
+  /// The idle content: the icons, the label, the badge, and the shortcut keys
+  /// in one row. The label shrinks to the width it is given, so it wraps in a
+  /// bounded width and takes the width it asks for in an unbounded one; a
+  /// width narrower than the other parts clips the row at its edge.
+  Widget _parts(
+    BuildContext context, {
+    required StratumButtonMetrics metrics,
+    required double iconSide,
+    required Color labelColor,
+    required Color iconColor,
+    required List<Shadow>? shadows,
+  }) {
+    final spacing = EdgeInsetsDirectional.symmetric(
+      horizontal: metrics.labelPadding,
+    );
+    final tail = EdgeInsetsDirectional.only(end: metrics.labelPadding);
+    final label = Padding(
+      padding: spacing,
+      child: ButtonLabel(
+        text: widget.label,
+        style: StratumTextStyle.body
+            .size(metrics.labelSize.value)
+            .semiBold
+            .color(labelColor)
+            .copyWith(textShadows: shadows)
+            .build(context),
+      ),
+    );
+    final keys = widget.shortcutKeys;
+    return ButtonContentBox(
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ?_icon(widget.leadingIcon, iconSide, iconColor),
+          Flexible(child: label),
+          if (widget.badgeText != null)
+            Padding(
+              padding: tail,
+              child: StratumBadge(
+                label: widget.badgeText!,
+                variant: _badgeVariantOf(widget.style),
+                color: _badgeColorOf(widget.style),
+                size: WidgetSize.small,
+              ),
+            ),
+          if (keys != null && keys.isNotEmpty)
+            Padding(
+              padding: tail,
+              child: StratumShortcutGroup(
+                keys: keys,
+                style: StratumShortcutStyle.subtle,
+                size: WidgetSize.small,
+                onColor: _shortcutOnColorOf(widget.style),
+              ),
+            ),
+          ?_icon(widget.trailingIcon, iconSide, iconColor),
+        ],
+      ),
+    );
+  }
+
+  Widget? _icon(IconData? icon, double side, Color color) =>
+      icon == null ? null : Icon(icon, size: side, color: color);
+
+  /// The badge look the Figma frame of [style] binds: tinted on the neutral
+  /// and brand fills, solid on the filled and destructive ones.
+  StratumBadgeVariant _badgeVariantOf(StratumButtonStyle style) =>
+      switch (style) {
+        StratumButtonStyle.filledBrand ||
+        StratumButtonStyle.outline ||
+        StratumButtonStyle.ghost ||
+        StratumButtonStyle.shaded => StratumBadgeVariant.subtle,
+        StratumButtonStyle.filled ||
+        StratumButtonStyle.destructive => StratumBadgeVariant.filled,
+      };
+
+  StratumBadgeColor _badgeColorOf(StratumButtonStyle style) => switch (style) {
+    StratumButtonStyle.filledBrand => StratumBadgeColor.brand,
+    StratumButtonStyle.destructive => StratumBadgeColor.red,
+    StratumButtonStyle.outline ||
+    StratumButtonStyle.ghost ||
+    StratumButtonStyle.shaded ||
+    StratumButtonStyle.filled => StratumBadgeColor.black,
+  };
+
+  /// Whether the shortcut keys draw for a dark or colored surface: on the
+  /// brand and filled fills.
+  bool _shortcutOnColorOf(StratumButtonStyle style) =>
+      style == StratumButtonStyle.filledBrand ||
+      style == StratumButtonStyle.filled;
+
+  /// The busy mark, centered over the hidden idle content: the bar at
+  /// [_drawnProgress], else the spinner, under one busy node that reads the
+  /// percent, or [StratumButton.loadingLabel] else the built-in loading
+  /// label.
+  Widget _busy(
+    BuildContext context,
+    double spinnerSide,
+    StratumButtonMetrics metrics,
+  ) {
+    final fraction = _drawnProgress;
+    return Semantics(
+      container: true,
+      role: SemanticsRole.loadingSpinner,
+      label: fraction == null
+          ? (widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel)
+          : null,
+      value: loadingPercent(fraction),
+      child: Center(
+        child: fraction == null
+            ? _spinner(spinnerSide)
+            : Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: metrics.labelPadding,
+                ),
+                child: _bar(context, fraction),
+              ),
+      ),
+    );
+  }
+
+  /// The arc at [side]; none while that side is not positive, since the
+  /// spinner takes only a positive side. Its inset is 4 px at every step, as
+  /// the Figma Button draws it, so the arc is 8 px in the 16 px box of the
+  /// small step, where the spinner's own step of that side insets 2 px. The
+  /// destructive style draws its arc in the on-color red at half opacity.
+  Widget _spinner(double side) => side > 0
+      ? StratumSpinnerIndeterminate(
+          customSize: side,
+          metrics:
+              widget.spinnerMetrics ??
+              (side < _spinnerSmallSide
+                  ? StratumSpinnerMetrics.of(WidgetSize.tiny)
+                        .copyWith(inset: _spinnerInset)
+                  : null),
+          customStyle: widget.style == StratumButtonStyle.destructive
+              ? WidgetStyle(
+                  foregroundColor: StratumTheme.of(
+                    context,
+                    themeMode: widget.themeMode,
+                  ).color.icon.color.negativeOnColor.withValues(alpha: 0.5),
+                )
+              : null,
+          themeMode: widget.themeMode,
+        )
+      : const SizedBox.shrink();
+
+  /// The bar at [fraction], the small bar step high unless
+  /// [StratumButton.progressBarMetrics] names another, on the default border
+  /// track; the destructive style fills it half-opaque in its on-color red.
+  Widget _bar(BuildContext context, double fraction) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final destructive = widget.style == StratumButtonStyle.destructive;
+    return linearBarFill(
+      context: context,
+      theme: theme,
+      size: WidgetSize.small,
+      metrics: widget.progressBarMetrics,
+      color: destructive
+          ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
+          : barFillColor(theme, null, colored: false),
+      trackColor: theme.color.border.defaults.normal,
+      value: fraction,
+    );
+  }
+}

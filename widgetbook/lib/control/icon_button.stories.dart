@@ -39,8 +39,8 @@ final _docs = CatalogDocs(
         'or a card.',
   ],
   donts: [
-    'Use it for the main action of a screen; that takes the planned Button.',
-    'Use it when the glyph could be misread; add a label with the planned '
+    'Use it for the main action of a screen; that takes the Button.',
+    'Use it when the glyph could be misread; add a label with the '
         'Button instead.',
   ],
   accessibility: [
@@ -63,7 +63,7 @@ const meta = Meta(StratumIconButton.new, argsType: IconButtonKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Icon button',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.buttons,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

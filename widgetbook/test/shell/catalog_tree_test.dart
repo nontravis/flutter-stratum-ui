@@ -94,6 +94,19 @@ void main() {
     );
   });
 
+  test('the Buttons folder lists Button, Split button, Vertical button, then '
+      'Icon button', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.buttons) component.name,
+      ],
+      ['Button', 'Split button', 'Vertical button', 'Icon button'],
+    );
+  });
+
   test('no page sits at the old icon and flag paths', () {
     expect([
       for (final component in components)

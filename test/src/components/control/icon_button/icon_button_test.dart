@@ -1090,6 +1090,26 @@ void main() {
   });
 
   group('StratumIconButton busy and progress', () {
+    for (final style in StratumButtonStyle.values) {
+      testWidgets('the busy ${style.name} spinner draws the Figma arc color', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(style: style, loading: true)),
+        );
+        final indicator = tester.widget<CircularProgressIndicator>(
+          find.descendant(
+            of: _spinner,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+        );
+        final icon = fakeTheme.color.icon;
+        final expected = style == StratumButtonStyle.destructive
+            ? icon.color.negativeOnColor.withValues(alpha: 0.5)
+            : icon.defaults.tertiary;
+        expect(indicator.valueColor!.value, isSameColorAs(expected));
+      });
+    }
     testWidgets('a busy button runs nothing on a tap, Enter, or Space and '
         'shows no press overlay', (tester) async {
       var presses = 0;

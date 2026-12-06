@@ -42,10 +42,10 @@ size.
 ## Don't use when
 
 - The glyph could be misread, or the action is the main one on the
-  screen; use the planned Button instead
+  screen; use [StratumButton] instead
 - The action needs a glyph above a short label, or the tap opens a menu
-  for the element beside it; use the planned VerticalButton or
-  DropdownButton instead
+  for the element beside it; use [StratumVerticalButton] or the
+  planned DropdownButton instead
 - A single emoji carries the action, as in reactions; use the planned
   EmojiButton instead
 

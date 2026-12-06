@@ -4,6 +4,12 @@ import 'catalog_section.dart';
 
 /// The page order of each folder that is not sorted by name.
 const _folderPageOrder = <String, List<String>>{
+  CatalogFolder.buttons: [
+    'Button',
+    'Split button',
+    'Vertical button',
+    'Icon button',
+  ],
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
   CatalogFolder.iconsAndLogos: ['Icons', 'Country flags', 'Payment'],
 };

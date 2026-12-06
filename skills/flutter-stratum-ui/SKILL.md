@@ -57,8 +57,10 @@ Open only the reference your task needs.
 | Class                   | Figma name       | Status  |
 |-------------------------|------------------|---------|
 | `StratumAudioPlayer`    | Audio player     | planned |
-| `StratumButton`         | Button           | planned |
+| `StratumButton`         | Button           | built   |
 | `StratumIconButton`     | IconButton       | built   |
+| `StratumSplitButton`    | SplitButton      | built   |
+| `StratumVerticalButton` | VerticalButton   | built   |
 | `StratumSearchButton`   | SearchButton     | planned |
 | `StratumInfoButton`     | InfoButton       | planned |
 | `StratumMoreButton`     | MoreButton       | planned |

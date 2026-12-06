@@ -26,7 +26,7 @@ final _squarePagePaths = {
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogSection.utility.label}/Caret',
-  '${CatalogSection.control.label}/Icon button',
+  '${CatalogFolder.buttons}/Icon button',
 };
 
 /// Whether [playground] is the Playground of a sized page: one with a `size`

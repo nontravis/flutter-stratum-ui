@@ -23,7 +23,10 @@ final _loopingPages = <String>{
   '${CatalogFolder.loading}/Square skeleton',
   '${CatalogFolder.loading}/Oval skeleton',
   '${CatalogFolder.loading}/List skeleton',
-  '${CatalogSection.control.label}/Icon button',
+  '${CatalogFolder.buttons}/Button',
+  '${CatalogFolder.buttons}/Icon button',
+  '${CatalogFolder.buttons}/Split button',
+  '${CatalogFolder.buttons}/Vertical button',
 };
 
 /// Whether the component of the catalog page at [path] animates without end
