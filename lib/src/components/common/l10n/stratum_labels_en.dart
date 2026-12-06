@@ -160,6 +160,9 @@ class StratumLabelsEn extends StratumLabels {
   String get avatarLabel => 'Avatar';
 
   @override
+  String get externalLinkLabel => 'opens in a new tab';
+
+  @override
   String get fileKindImage => 'image';
 
   @override

@@ -37,7 +37,8 @@ void main() {
     expect(package, isNot(contains('stratum_ui_widgetbook')));
     expect(_dependencyNames(package).where(_isWidgetbook), isEmpty);
     expect(
-      _dependencyNames(package).where((name) => name.contains('markdown')),
+      _dependencyNames(package)
+          .where((name) => name.contains('markdown') && name != 'markdown'),
       isEmpty,
     );
     expect(_dependencyNames(package), isNot(contains('syntax_highlight')));

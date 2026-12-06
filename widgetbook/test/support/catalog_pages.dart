@@ -24,6 +24,8 @@ final _loopingPages = <String>{
   '${CatalogFolder.loading}/Oval skeleton',
   '${CatalogFolder.loading}/List skeleton',
   '${CatalogSection.control.label}/Icon button',
+  '${CatalogFolder.accordion}/Accordion',
+  '${CatalogFolder.accordion}/Text accordion',
   '${CatalogFolder.chartAndGraphs}/Bar chart',
   '${CatalogFolder.chartAndGraphs}/Chart bar item',
   '${CatalogFolder.chartAndGraphs}/Chart legend',

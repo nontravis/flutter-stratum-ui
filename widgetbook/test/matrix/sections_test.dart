@@ -13,6 +13,7 @@ import '../support/matrix/playground_frame_matrix.dart';
 import '../support/matrix/preset_guard.dart';
 import '../support/matrix/variants_matrix.dart';
 import '../support/sections/control_pages.dart';
+import '../support/sections/disclosure_pages.dart';
 import '../support/sections/display_pages.dart';
 import '../support/sections/feedback_pages.dart';
 import '../support/sections/layout_pages.dart';
@@ -21,6 +22,7 @@ import '../support/sections/utility_pages.dart';
 /// The pages of each catalog section that holds pages outside Foundation.
 final Map<CatalogSection, List<Component>> _sections = {
   CatalogSection.control: controlPages,
+  CatalogSection.disclosure: disclosurePages,
   CatalogSection.display: displayPages,
   CatalogSection.feedback: feedbackPages,
   CatalogSection.layout: layoutPages,
@@ -90,6 +92,7 @@ void main() {
     expect([
       for (final pages in [
         controlPages,
+        disclosurePages,
         displayPages,
         feedbackPages,
         utilityPages,

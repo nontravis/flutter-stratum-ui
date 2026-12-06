@@ -11,59 +11,69 @@ import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The disabled look and behavior the component bases wrap around every
-/// component.
+/// Fades its subtree as disabled, blocks input to it, and reports it disabled.
 ///
-/// It stays in the tree whether [disabled] is true or false: a toggle
-/// changes only its values, so the component keeps its elements and its
-/// `State`. While [disabled] and [contributesSemantics] are both true, it
-/// reports the component disabled on one container node of its own; it
-/// forms no node while either is false. It decides that node from these
-/// two values alone, never from what the component builds, so the node
-/// is right in every frame, outside a reorder item root. At a
-/// `ReorderableListViewLayout` item root the item's marker joins this
-/// node to the item's node instead, whether or not a `StratumInkWell`
-/// sits below it.
-///
-/// It extends no component base, so the bases never wrap it in itself.
-///
-/// While [disabled] is true it paints the component at the theme's
-/// `opacity.disabled` unless [dims] is false, lets no pointer event reach
-/// the component, and keeps the component and every node inside it out of
-/// focus and Tab order. It sets no cursor itself: a mouse over a part that
-/// takes no input, such as a badge's label, shows the normal cursor, and
-/// over a tap surface inside, which asks for `SystemMouseCursors.forbidden`
-/// while disabled, the forbidden one. A tap on the component then reaches an
-/// ancestor's gesture detector, as a tap on a Flutter button with no
-/// `onPressed` does; enabled,
-/// it reports exactly the hit its child reports. It also gives the component a
-/// [StratumDisabledScope], so a tap surface inside cancels a press already
-/// down through its own recognizers, while a gesture an ancestor already
-/// won, such as an enclosing scroll, goes on. A gesture detector the
-/// app writes inside the component finishes a gesture already under way.
+/// Wrap any subtree to disable it as one; the component bases wrap every
+/// component in it, driven by the component's own `disabled` prop. Toggling
+/// [disabled] keeps the subtree's elements and `State`. Inside it, read
+/// [StratumDisabled.fadesOf] to skip a custom disabled look.
 class StratumDisabled extends StatelessWidget {
   const new({
     super.key,
     required this.disabled,
     this.dims = true,
+    this.opacity,
     this.contributesSemantics = true,
     required this.child,
-  });
+  }) : assert(
+         opacity == null || (opacity >= 0 && opacity <= 1),
+         'opacity must be between 0 and 1.',
+       );
 
-  /// The component's `disabled` prop.
+  /// Whether the subtree is disabled: true fades it, refuses pointer input,
+  /// and removes it from focus and Tab order.
   final bool disabled;
 
-  /// The component's `dimsWhenDisabled` hook: false keeps full opacity
-  /// while every other disabled rule holds.
+  /// Whether a disabled subtree fades (to [opacity] or the theme's
+  /// `opacity.disabled`); defaults to true. False keeps full opacity while
+  /// every other rule holds.
   final bool dims;
 
-  /// The component's `contributesSemantics` declaration: false, as a
-  /// caret declares, forms no disabled node while every other disabled
-  /// rule holds.
+  /// The opacity of a disabled subtree, from 0 to 1; null takes the theme's
+  /// `opacity.disabled`. Ignored while [dims] is false; a value outside the
+  /// range fails a debug assertion.
+  final double? opacity;
+
+  /// Whether a disabled subtree adds a disabled node for a screen reader;
+  /// defaults to true. False adds none while every other rule holds.
   final bool contributesSemantics;
 
+  /// The subtree this widget disables.
   final Widget child;
 
+  /// Whether a disabled [StratumDisabled] above [context] fades its subtree.
+  ///
+  /// Returns false with none above, or when its opacity is 1. A component
+  /// with `dimsWhenDisabled` false reads it to skip its own disabled look, so
+  /// only the ancestor's fade shows. Rebuilds [context] when the answer
+  /// changes.
+  static bool fadesOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<StratumDisabledScope>()
+          ?.fades ??
+      false;
+
+  /// Reports the disabled node from [disabled] and [contributesSemantics]
+  /// alone, never from what the child builds, so the node is right in every
+  /// frame; at a `ReorderableListViewLayout` item root the item's marker joins
+  /// it to the item's node. It sets no cursor itself: a tap surface inside asks
+  /// for `SystemMouseCursors.forbidden` while disabled, and a tap on a disabled
+  /// part reaches an ancestor's gesture detector, as on a Flutter button with
+  /// no `onPressed`. Its `StratumDisabledScope` lets a tap surface cancel a
+  /// press already down, while a gesture an ancestor already won, such as an
+  /// enclosing scroll, goes on. It extends no component base, so the bases
+  /// never wrap it in itself.
+  ///
   /// The same layers in every build: the pass node ([ItemRootPassSemantics],
   /// a `Semantics` subclass), which while it reports is a container node
   /// with `enabled` false and otherwise adds no node and no flag, then the
@@ -74,8 +84,8 @@ class StratumDisabled extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reports = disabled && contributesSemantics;
-    final opacity = disabled && dims
-        ? StratumThemeApplication.of(context).opacity.disabled
+    final shown = disabled && dims
+        ? opacity ?? StratumThemeApplication.of(context).opacity.disabled
         : 1.0;
     final style =
         (StratumThemeApplication.maybeOf(context)?.animation ??
@@ -99,10 +109,12 @@ class StratumDisabled extends StatelessWidget {
           child: StratumDisabledScope(
             // An enabled component inside a disabled one is disabled too.
             disabled: disabled || StratumDisabledScope.of(context),
+            // A component draws no disabled look of its own under a fade.
+            fades: shown < 1 || StratumDisabled.fadesOf(context),
             child: ExcludeFocus(
               excluding: disabled,
               child: AnimatedOpacity(
-                opacity: opacity,
+                opacity: shown,
                 duration: durationOf(style),
                 curve: curveOf(style),
                 alwaysIncludeSemantics: true,
@@ -123,7 +135,7 @@ class StratumDisabled extends StatelessWidget {
 /// hover handler inside see the pointer; only the cursor reaches the mouse
 /// tracker.
 ///
-/// Not exported: `base.dart` does not export this file.
+/// Not exported: `base.dart` exports only [StratumDisabled] from this file.
 class StratumPointerBlock extends IgnorePointer {
   const new({super.key, required super.ignoring, super.child});
 
@@ -173,14 +185,23 @@ final class _ForbiddenCursor extends MouseTrackerAnnotation
 /// scope turns its handlers off when it reads true, so Flutter disposes its
 /// recognizers and the press already down on it runs no action.
 ///
-/// Not exported: `base.dart` does not export this file, and the tap
-/// surface imports it by path.
+/// Not exported: `base.dart` exports only [StratumDisabled] from this file,
+/// and the tap surface imports it by path.
 class StratumDisabledScope extends InheritedWidget {
-  const new({super.key, required this.disabled, required super.child});
+  const new({
+    super.key,
+    required this.disabled,
+    this.fades = false,
+    required super.child,
+  });
 
   /// True inside a disabled component, also inside an enabled one nested
   /// in a disabled one.
   final bool disabled;
+
+  /// True inside a disabled component that dims its subtree, so the
+  /// subtree already shows one disabled look.
+  final bool fades;
 
   /// Whether [context] sits inside a disabled component; false outside
   /// every component. Rebuilds [context] when the answer changes.
@@ -192,15 +213,15 @@ class StratumDisabledScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(StratumDisabledScope oldWidget) =>
-      disabled != oldWidget.disabled;
+      disabled != oldWidget.disabled || fades != oldWidget.fades;
 }
 
 /// The message a base element's debug assertion raises when [built], what
 /// [component] built at its root, is a `ParentDataWidget`.
 ///
 /// Public, not private, so both base elements' libraries can call it;
-/// `base.dart` does not export this file, so it stays out of the package's
-/// public API.
+/// `base.dart` exports only [StratumDisabled] from this file, so it stays
+/// out of the package's public API.
 String boxRootAssertionMessage(Type component, Widget built) =>
     'Incorrect use of ParentDataWidget: $component builds a '
     '${built.runtimeType} at its root.\n'

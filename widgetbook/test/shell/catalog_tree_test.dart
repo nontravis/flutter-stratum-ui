@@ -94,6 +94,31 @@ void main() {
     );
   });
 
+  test('the Link folder lists Link text, then Linkified text', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.link) component.name,
+      ],
+      ['Link text', 'Linkified text'],
+    );
+  });
+
+  test('the Accordion folder lists Accordion, Text accordion, then Accordion '
+      'group', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.accordion) component.name,
+      ],
+      ['Accordion', 'Text accordion', 'Accordion group'],
+    );
+  });
+
   test('the Avatar group page is one page directly under Display', () {
     expect(
       components

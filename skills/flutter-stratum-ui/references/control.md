@@ -60,6 +60,73 @@ still frame.
 
 **Catalog path:** Control / Icon button
 
+## Link
+
+**When to use and not:** Point from running text to a related page or an outside resource, such as "terms &
+conditions" in a consent line, as a standalone link. The main call to action, or a tap that submits, saves, or deletes,
+takes a button; a move between top-level sections takes the navigation.
+
+- **`StratumLinkText`** — add `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`. It
+  draws the Figma LinkText: the words in the theme's link color with an underline at 20% opacity that rises to 60% on
+  hover and full on press, and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
+  runs `onPressed` once; the package never opens an address, so the app does. A null `onPressed` disables the link.
+  `text` is required; an empty `text` or an empty `externalLabel` asserts in debug builds. `isExternal` (default
+  `false`) shows the icon and makes a screen reader read the text, then the built-in "opens in a new tab" (Thai
+  "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `underlined` (default `true`) false draws no underline in
+  any state. `size` takes `WidgetSize.medium` (14 px text, 16 px icon) or `WidgetSize.small` (12 px text, 12 px icon);
+  any other explicit size asserts, and a theme default size the link lacks takes its nearest step. `customHeight` (logical
+  px, finite and above 0) picks the larger of the two sizes whose line of words fits it, the small one when none does;
+  `customWidth` (the same range) sets the width the words wrap inside, never narrower than the icon and its gap on an
+  external link; the tap area still grows to the platform minimum around it, so the box is never smaller than that. `disabled`, `state`
+  (forces the hovered or pressed look for a preview), `themeMode`, `metrics`, and `customStyle` are its other
+  parameters. The gap between the words and the icon follows the theme's `space.5xs` token. The link draws its disabled color only for
+  its own `disabled` or a null `onPressed`; under a disabled `StratumDisabled` ancestor it keeps its normal color and the
+  ancestor's fade is the one dim. `metrics` (a
+  `StratumLinkTextMetrics`, from `StratumLinkTextMetrics.of(size)` and `copyWith`) sets this link's own `textSize` and
+  `iconSize`. Space does not run the link: it passes to the page, which scrolls a page where the platform's shortcuts
+  bind Space to scrolling (the web default), and does nothing where they bind it only to activation.
+- **`LinkifiedText`** — add `LinkifiedText(text: 'Read the [terms](https://example.com/terms).', onLinkPressed:
+  (uri) { <check uri.scheme against an allowlist, then open it> })` for running text that holds links. Each
+  `[text](address)`, bare `http://` or `https://` address, `www.` address (read as `http://www.…`), and email address
+  (read as `mailto:`) becomes an inline link; `[](address)` is labelled by its address, and every other character
+  (`*`, `_`, backticks, an unclosed `[text](`, a `[text]()` with no address) shows as written. `text` and `onLinkPressed` are required, and an empty
+  `text` or `externalLabel` asserts in debug builds. A tap, a click, or Enter on a link calls `onLinkPressed` once with
+  its parsed `Uri`; the package never opens an address. The `Uri` comes from the text as written, with any scheme, and a
+  link's label is author-controlled and may differ from its address, so the handler must allowlist the scheme (for
+  example `http`, `https`, and `mailto`) before it launches anything. `isExternal` (a `bool Function(Uri)`) replaces
+  the default rule, which counts `http` and `https` as external (the outside icon and the built-in or `externalLabel`
+  reading); `style` is the surrounding `TextStyle`, which each link takes except for its color and underline, and
+  `disabled` and `themeMode` are its other parameters. Each link is its own Tab stop and link node, in reading order, and
+  is exempt from the 24 px target size as an inline link. A link that does not fit the rest of a line moves whole to the
+  next one; a link wider than a line wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running under the icon too. Under right to left text the icon mirrors.
+- **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
+  icon while enabled) and `disabledColor` (text and icon while disabled; the underline draws it at half opacity); each
+  field left null keeps the themed value, and the same type registered under `StratumLinkText` in
+  `componentPartDefaults` recolors every link.
+
+**Short example:** `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`
+
+**Key props:** `text`, `onPressed`, `isExternal`, `externalLabel`, `underlined`, `size`, `customWidth`, `customHeight`, `disabled`,
+`state`, `customStyle`, each described above; for `LinkifiedText`: `text`, `onLinkPressed`, `isExternal`, `externalLabel`,
+`style`, `disabled`.
+
+**Variants:** `size` medium and small; normal, hovered, pressed, and disabled; with and without the icon; underlined or
+plain.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads as a link labelled by `text`, with the external label after it on an external link.
+Tab reaches it in reading order and Enter runs it; a disabled link, or one with a null `onPressed`, is no Tab stop and
+reads disabled. The underline and the icon keep the link recognizable without color. The target grows to the platform
+minimum around the drawn row. The color and underline change takes the theme's `fast` duration, and keeps it under reduced
+motion, since it moves nothing.
+
+**Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring.
+
+**Catalog path:** Control / Link / Link text and Linkified text
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
@@ -73,7 +140,6 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumCheckbox` (Checkbox): planned
 - `StratumColorPicker` (Color picker): planned
 - `StratumComment` (Comment): planned
-- `StratumLink` (Link): planned
 - `StratumMenu` (Menu): planned
 - `StratumRadio` (Radio): planned
 - `StratumRating` (Rating): planned

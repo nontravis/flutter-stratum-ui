@@ -46,6 +46,7 @@
   "backspaceKeyName": "Backspace",
   "avatarNewCountLabel": "{count} รายการใหม่",
   "avatarLabel": "รูปโปรไฟล์",
+  "externalLinkLabel": "เปิดในแท็บใหม่",
   "fileKindImage": "รูปภาพ",
   "fileKindVectorImage": "ภาพเวกเตอร์",
   "fileKindVideo": "วิดีโอ",

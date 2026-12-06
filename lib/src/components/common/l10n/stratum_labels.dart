@@ -374,6 +374,12 @@ abstract class StratumLabels {
   /// **'Avatar'**
   String get avatarLabel;
 
+  /// External link label: what a screen reader reads after a link's text when the link opens outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'opens in a new tab'**
+  String get externalLinkLabel;
+
   /// File kind image: the word a screen reader reads for a raster image file.
   ///
   /// In en, this message translates to:

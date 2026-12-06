@@ -67,7 +67,7 @@ Open only the reference your task needs.
 | `StratumCheckbox`       | Checkbox         | planned |
 | `StratumColorPicker`    | Color picker     | planned |
 | `StratumComment`        | Comment          | planned |
-| `StratumLink`           | Link             | planned |
+| `StratumLinkText`       | Link             | built   |
 | `StratumMenu`           | Menu             | planned |
 | `StratumRadio`          | Radio            | planned |
 | `StratumRating`         | Rating           | planned |
@@ -80,7 +80,7 @@ Open only the reference your task needs.
 
 | Class              | Figma name | Status  |
 |--------------------|------------|---------|
-| `StratumAccordion` | Accordion  | planned |
+| `StratumAccordion` | Accordion  | built   |
 
 ### Display: [references/display.md](references/display.md)
 

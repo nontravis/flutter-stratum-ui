@@ -160,6 +160,9 @@ class StratumLabelsTh extends StratumLabels {
   String get avatarLabel => 'รูปโปรไฟล์';
 
   @override
+  String get externalLinkLabel => 'เปิดในแท็บใหม่';
+
+  @override
   String get fileKindImage => 'รูปภาพ';
 
   @override

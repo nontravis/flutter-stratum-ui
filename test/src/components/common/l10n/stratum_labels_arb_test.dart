@@ -33,6 +33,7 @@ const _placeholders = <String, Object>{
 /// reads it.
 final _getters = <String, String Function(StratumLabels)>{
   'closeButtonLabel': (labels) => labels.closeButtonLabel,
+  'externalLinkLabel': (labels) => labels.externalLinkLabel,
   'expanded': (labels) => labels.expanded,
   'collapsed': (labels) => labels.collapsed,
   'removeItemLabel': (labels) =>
@@ -189,9 +190,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 82 built-in string kinds', () {
+  test('the table holds exactly the 83 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(82));
+    expect(_getters, hasLength(83));
   });
 
   test('the retry label stays in both tables', () {

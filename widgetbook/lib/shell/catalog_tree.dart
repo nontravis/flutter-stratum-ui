@@ -4,8 +4,10 @@ import 'catalog_section.dart';
 
 /// The page order of each folder that is not sorted by name.
 const _folderPageOrder = <String, List<String>>{
+  CatalogFolder.accordion: ['Accordion', 'Text accordion', 'Accordion group'],
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
   CatalogFolder.iconsAndLogos: ['Icons', 'Country flags', 'Payment'],
+  CatalogFolder.link: ['Link text', 'Linkified text'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.chartAndGraphs: [
     'Line chart',

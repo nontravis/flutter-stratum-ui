@@ -1,8 +1,18 @@
+const _controlLabel = '─── Control ─────────────────';
+const _disclosureLabel = '─── Disclosure ──────────────';
 const _displayLabel = '─── Display ─────────────────';
 const _feedbackLabel = '─── Feedback ────────────────';
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
+  /// The Control folder holding the Link text and Linkified text pages, as the
+  /// Figma file groups them on its Link page.
+  static const link = '$_controlLabel/Link';
+
+  /// The Disclosure folder holding the Accordion and Accordion group pages,
+  /// as the Figma file groups them on its Accordion page.
+  static const accordion = '$_disclosureLabel/Accordion';
+
   /// The Display folder holding the Circle avatar and Squared avatar pages,
   /// as the Figma file groups them on its Avatar page.
   static const avatar = '$_displayLabel/Avatar';
@@ -33,8 +43,8 @@ enum CatalogSection {
   foundation('Foundation'),
   layout('Layout'),
   utility('Utility'),
-  control('─── Control ─────────────────'),
-  disclosure('─── Disclosure ──────────────'),
+  control(_controlLabel),
+  disclosure(_disclosureLabel),
   display(_displayLabel),
   feedback(_feedbackLabel),
   form('─── Form ────────────────────'),

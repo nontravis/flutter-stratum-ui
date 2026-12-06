@@ -204,6 +204,10 @@
   "@avatarLabel": {
     "description": "Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own."
   },
+  "externalLinkLabel": "opens in a new tab",
+  "@externalLinkLabel": {
+    "description": "External link label: what a screen reader reads after a link's text when the link opens outside the app."
+  },
   "fileKindImage": "image",
   "@fileKindImage": {
     "description": "File kind image: the word a screen reader reads for a raster image file."

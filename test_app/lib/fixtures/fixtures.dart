@@ -13,6 +13,7 @@ import 'common/select_background.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
+import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
@@ -93,6 +94,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const SplitLayoutFixture(),
   ),
   'common/web_view': FixtureEntry(builder: (context) => const WebViewFixture()),
+  'disclosure/accordion': FixtureEntry(
+    builder: (context) => const AccordionFixture(),
+  ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
   'display/shortcut': FixtureEntry(
     builder: (context) => const ShortcutFixture(),

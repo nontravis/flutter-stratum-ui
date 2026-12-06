@@ -1,6 +1,14 @@
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart'
     show StratumIconButtonComponent;
+import 'package:stratum_ui_widgetbook/control/link_text.stories.dart'
+    show StratumLinkTextComponent;
+import 'package:stratum_ui_widgetbook/control/linkified_text.stories.dart'
+    show LinkifiedTextComponent;
 import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Control pages of the catalog, in catalog order.
-final List<Component> controlPages = [StratumIconButtonComponent];
+final List<Component> controlPages = [
+  StratumIconButtonComponent,
+  StratumLinkTextComponent,
+  LinkifiedTextComponent,
+];

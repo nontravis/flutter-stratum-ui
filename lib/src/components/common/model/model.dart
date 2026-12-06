@@ -1,3 +1,7 @@
+export 'accordion/stratum_accordion_caret_side.dart';
+export 'accordion/stratum_accordion_custom_style.dart';
+export 'accordion/stratum_accordion_metrics.dart';
+export 'accordion/stratum_accordion_style.dart';
 export 'avatar/stratum_avatar_metrics.dart';
 export 'avatar/stratum_avatar_style.dart';
 export 'avatar_group/stratum_avatar_group_member.dart';
@@ -37,6 +41,9 @@ export 'ink_well/stratum_ink_well_style.dart';
 export 'interaction.dart';
 export 'interaction_state.dart';
 export 'large_shortcut/stratum_large_shortcut_metrics.dart';
+export 'link_text/stratum_link_text_metrics.dart';
+export 'link_text/stratum_link_text_style.dart';
+export 'linkified_text/link_run.dart';
 export 'media/stratum_media_loading_look.dart';
 export 'media/stratum_media_metrics.dart';
 export 'media/stratum_media_ratio.dart';
