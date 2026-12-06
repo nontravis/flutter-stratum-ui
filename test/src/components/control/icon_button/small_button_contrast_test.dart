@@ -53,6 +53,23 @@ void main() {
   };
 
   for (final entry in themes.entries) {
+    testWidgets('the ${entry.key} small glyph is the icon tokens as they are', (
+      tester,
+    ) async {
+      final data = entry.value;
+      if (data == null) fail('The default theme ships no ${entry.key}.');
+      final theme = await _themeOf(tester, data);
+      final icon = theme.color.icon;
+      for (final style in _styles) {
+        final glyph = smallGlyphOf(style, theme);
+        expect(glyph.rest, icon.defaults.secondary);
+        expect(glyph.active, icon.defaults.primary);
+      }
+      final destructive = smallGlyphOf(StratumButtonStyle.destructive, theme);
+      expect(destructive.rest, icon.color.negative);
+      expect(destructive.active, icon.color.negative);
+    });
+
     for (final style in _styles) {
       final pair = '${entry.key}/${style.name}';
       testWidgets(
