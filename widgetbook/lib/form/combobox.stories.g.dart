@@ -106,9 +106,7 @@ class ComboboxKnobsArgs<T extends Object>
     required Arg<RequiredPreset<FutureOr<Iterable<String>> Function(String)>>
     optionsBuilder,
     required Arg<Preset<String>> value,
-    required Arg<Preset<void Function()>> onCleared,
     Arg<SlotPreset>? icon,
-    Arg<WidgetSize?>? size,
     required Arg<Preset<String>> placeholder,
     required Arg<Preset<String>> label,
     required Arg<Preset<String>> helperText,
@@ -116,25 +114,21 @@ class ComboboxKnobsArgs<T extends Object>
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
     Arg<StratumFieldStyle>? style,
-    Arg<bool>? disabled,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
+    Arg<bool>? clearable,
   }) : this.optionsBuilderArg = $initArg(
          'optionsBuilder',
          optionsBuilder,
          null,
        )!,
        this.valueArg = $initArg('value', value, null)!,
-       this.onClearedArg = $initArg('onCleared', onCleared, null)!,
        this.iconArg = $initArg(
          'icon',
          icon,
          EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
-       )!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.placeholderArg = $initArg('placeholder', placeholder, null)!,
        this.labelArg = $initArg('label', label, null)!,
@@ -150,17 +144,21 @@ class ComboboxKnobsArgs<T extends Object>
            values: StratumFieldStyle.values,
          ),
        )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.clearableArg = $initArg('clearable', clearable, BoolArg(false))!;
 
   ComboboxKnobsArgs.fixed({
     required RequiredPreset<FutureOr<Iterable<String>> Function(String)>
     optionsBuilder,
     required Preset<String> value,
-    required Preset<void Function()> onCleared,
     SlotPreset icon = SlotPreset.none,
-    WidgetSize? size = null,
     required Preset<String> placeholder,
     required Preset<String> label,
     required Preset<String> helperText,
@@ -168,22 +166,18 @@ class ComboboxKnobsArgs<T extends Object>
     required Preset<String> warningText,
     required Preset<String> successText,
     StratumFieldStyle style = StratumFieldStyle.outline,
-    bool disabled = false,
+    WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
+    bool clearable = false,
   }) : this.optionsBuilderArg = $initArg(
          'optionsBuilder',
          Arg.fixed(optionsBuilder),
          null,
        )!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
-       this.onClearedArg = $initArg('onCleared', Arg.fixed(onCleared), null)!,
        this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
        this.placeholderArg = $initArg(
          'placeholder',
          Arg.fixed(placeholder),
@@ -207,7 +201,11 @@ class ComboboxKnobsArgs<T extends Object>
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -217,18 +215,16 @@ class ComboboxKnobsArgs<T extends Object>
          'customHeight',
          Arg.fixed(customHeight),
          null,
-       )!;
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.clearableArg = $initArg('clearable', Arg.fixed(clearable), null)!;
 
   final Arg<RequiredPreset<FutureOr<Iterable<String>> Function(String)>>
   optionsBuilderArg;
 
   final Arg<Preset<String>> valueArg;
 
-  final Arg<Preset<void Function()>> onClearedArg;
-
   final Arg<SlotPreset> iconArg;
-
-  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<String>> placeholderArg;
 
@@ -244,22 +240,22 @@ class ComboboxKnobsArgs<T extends Object>
 
   final Arg<StratumFieldStyle> styleArg;
 
-  final Arg<bool> disabledArg;
+  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> disabledArg;
+
+  final Arg<bool> clearableArg;
 
   RequiredPreset<FutureOr<Iterable<String>> Function(String)>
   get optionsBuilder => optionsBuilderArg.value;
 
   Preset<String> get value => valueArg.value;
 
-  Preset<void Function()> get onCleared => onClearedArg.value;
-
   SlotPreset get icon => iconArg.value;
-
-  WidgetSize? get size => sizeArg?.value;
 
   Preset<String> get placeholder => placeholderArg.value;
 
@@ -275,19 +271,21 @@ class ComboboxKnobsArgs<T extends Object>
 
   StratumFieldStyle get style => styleArg.value;
 
-  bool get disabled => disabledArg.value;
+  WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
 
+  bool get disabled => disabledArg.value;
+
+  bool get clearable => clearableArg.value;
+
   @override
   List<Arg?> get list => [
     optionsBuilderArg,
     valueArg,
-    onClearedArg,
     iconArg,
-    sizeArg,
     placeholderArg,
     labelArg,
     helperTextArg,
@@ -295,8 +293,10 @@ class ComboboxKnobsArgs<T extends Object>
     warningTextArg,
     successTextArg,
     styleArg,
-    disabledArg,
+    sizeArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
+    clearableArg,
   ];
 }

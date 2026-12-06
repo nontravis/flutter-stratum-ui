@@ -20,18 +20,18 @@ class NumberEditor extends StatefulWidget {
   const new({
     super.key,
     required this.value,
-    required this.onChanged,
     required this.min,
     required this.max,
     required this.step,
-    required this.style,
     required this.textAlign,
     required this.semanticsLabel,
     required this.builder,
     this.unit,
     this.forceLine = true,
-    this.onDeleteWhenEmpty,
     this.customSemanticsActions,
+    required this.style,
+    required this.onChanged,
+    this.onDeleteWhenEmpty,
   });
 
   /// The number the parent holds; a number outside [min]..[max] shows the

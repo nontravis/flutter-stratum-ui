@@ -39,9 +39,9 @@ void main() {
         'warningText',
         'successText',
         'style',
-        'disabled',
         'customWidth',
         'customHeight',
+        'disabled',
       ],
     );
   });

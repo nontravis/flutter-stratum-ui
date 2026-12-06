@@ -29,15 +29,13 @@ void main() {
   });
 
   test('the Playground has one knob per constructor param but the display '
-      'function and the change callbacks', () {
+      'function and the callbacks, then a switch for the clear callback', () {
     expect(
       [for (final arg in _story(StoryNames.playground).args.safeList) arg.name],
       [
         'optionsBuilder',
         'value',
-        'onCleared',
         'icon',
-        'size',
         'placeholder',
         'label',
         'helperText',
@@ -45,9 +43,11 @@ void main() {
         'warningText',
         'successText',
         'style',
-        'disabled',
+        'size',
         'customWidth',
         'customHeight',
+        'disabled',
+        'clearable',
       ],
     );
   });

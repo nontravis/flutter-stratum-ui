@@ -86,17 +86,22 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
-    Arg<StratumFieldStyle>? style,
     Arg<bool>? isResizable,
-    Arg<bool>? disabled,
+    Arg<StratumFieldStyle>? style,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
   }) : this.placeholderArg = $initArg('placeholder', placeholder, null)!,
        this.labelArg = $initArg('label', label, null)!,
        this.helperTextArg = $initArg('helperText', helperText, null)!,
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.isResizableArg = $initArg(
+         'isResizable',
+         isResizable,
+         BoolArg(true),
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -105,14 +110,9 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
            values: StratumFieldStyle.values,
          ),
        )!,
-       this.isResizableArg = $initArg(
-         'isResizable',
-         isResizable,
-         BoolArg(true),
-       )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!;
 
   TextAreaKnobsArgs.fixed({
     required Preset<String> placeholder,
@@ -121,11 +121,11 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
-    StratumFieldStyle style = StratumFieldStyle.outline,
     bool isResizable = true,
-    bool disabled = false,
+    StratumFieldStyle style = StratumFieldStyle.outline,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
   }) : this.placeholderArg = $initArg(
          'placeholder',
          Arg.fixed(placeholder),
@@ -148,13 +148,12 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
          Arg.fixed(successText),
          null,
        )!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.isResizableArg = $initArg(
          'isResizable',
          Arg.fixed(isResizable),
          null,
        )!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -164,7 +163,8 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
          'customHeight',
          Arg.fixed(customHeight),
          null,
-       )!;
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!;
 
   final Arg<Preset<String>> placeholderArg;
 
@@ -178,15 +178,15 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   final Arg<Preset<String>> successTextArg;
 
-  final Arg<StratumFieldStyle> styleArg;
-
   final Arg<bool> isResizableArg;
 
-  final Arg<bool> disabledArg;
+  final Arg<StratumFieldStyle> styleArg;
 
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> disabledArg;
 
   Preset<String> get placeholder => placeholderArg.value;
 
@@ -200,15 +200,15 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   Preset<String> get successText => successTextArg.value;
 
-  StratumFieldStyle get style => styleArg.value;
-
   bool get isResizable => isResizableArg.value;
 
-  bool get disabled => disabledArg.value;
+  StratumFieldStyle get style => styleArg.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get disabled => disabledArg.value;
 
   @override
   List<Arg?> get list => [
@@ -218,10 +218,10 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     errorTextArg,
     warningTextArg,
     successTextArg,
-    styleArg,
     isResizableArg,
-    disabledArg,
+    styleArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
   ];
 }

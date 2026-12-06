@@ -12,18 +12,17 @@ typedef ComboboxOptions = FutureOr<Iterable<String>> Function(String query);
 /// One field per `StratumCombobox` constructor param, the `argsType` of its
 /// stories.
 ///
-/// `displayStringForOption`, `onSelected`, and `onChanged` have no field: the
-/// options are plain city names, and the story passes callbacks that keep the
-/// pick and report `onSelected called` and `onChanged called`. `value` is the
-/// city the field shows; the Playground keeps the city the user picks until a
-/// knob changes `value`.
+/// `displayStringForOption`, `onSelected`, `onChanged`, and `onCleared` have no
+/// field: the options are plain city names, and the story passes callbacks that
+/// keep the pick and report `onSelected called`, `onChanged called`, and
+/// `onCleared called`; `clearable` decides whether the story passes
+/// `onCleared`. `value` is the city the field shows; the Playground keeps the
+/// city the user picks until a knob changes `value`.
 class ComboboxKnobs {
   const ComboboxKnobs({
     required this.optionsBuilder,
     required this.value,
-    required this.onCleared,
     this.icon = SlotPreset.none,
-    this.size,
     required this.placeholder,
     required this.label,
     required this.helperText,
@@ -31,16 +30,16 @@ class ComboboxKnobs {
     required this.warningText,
     required this.successText,
     this.style = StratumFieldStyle.outline,
-    this.disabled = false,
+    this.size,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
+    this.clearable = false,
   });
 
   final RequiredPreset<ComboboxOptions> optionsBuilder;
   final Preset<String> value;
-  final Preset<VoidCallback> onCleared;
   final SlotPreset icon;
-  final WidgetSize? size;
   final Preset<String> placeholder;
   final Preset<String> label;
   final Preset<String> helperText;
@@ -48,9 +47,11 @@ class ComboboxKnobs {
   final Preset<String> warningText;
   final Preset<String> successText;
   final StratumFieldStyle style;
-  final bool disabled;
+  final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
+  final bool clearable;
 }
 
 /// The `customWidth` presets of the combobox: `None`, then 200 and 360 px of

@@ -118,6 +118,7 @@ const Set<String> _nonWidgetBases = <String>{
   'ImageStreamCompleter',
   'PopupRoute',
   'ScrollPhysics',
+  'ScrollBehavior',
   'BytesLoader',
 };
 
@@ -392,6 +393,8 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumTag': ('removable', 'onRemove'),
       'StratumImage': ('removable', 'onRemove'),
       'StratumVideo': ('removable', 'onRemove'),
+      'StratumCombobox': ('clearable', 'onCleared'),
+      'StratumStepper': ('removable', 'onRemovePressed'),
     };
 
 /// The catalog pages under [widgetbookLib]: each story file outside the
@@ -457,7 +460,12 @@ List<String> helperKnobProblems(CatalogPage page, List<String> knobs) {
 
 /// The constructor params no knob kind can hold, by `<Class>.<param>`, each
 /// with the plain-words reason.
-const Map<String, String> cannotOffer = <String, String>{};
+const Map<String, String> cannotOffer = <String, String>{
+  'StratumScrollbar.controller': 'a controller object the story owns',
+  'StratumCombobox.displayStringForOption': 'a function of the option type',
+  'StratumTextArea.controller': 'a controller object the story owns',
+  'StratumTextArea.focusNode': 'a focus node object the story owns',
+};
 
 /// One problem per page whose component is no class of [index], naming its
 /// story file, and one per [wrappers] entry no page uses.

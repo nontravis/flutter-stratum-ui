@@ -32,10 +32,10 @@ class StratumFieldFrame extends StatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
-    this.style = StratumFieldStyle.outline,
-    this.size,
     this.drawsFocusRing = true,
     required this.builder,
+    this.style = StratumFieldStyle.outline,
+    this.size,
   });
 
   /// The name shown above the box and read as the field's name; null shows

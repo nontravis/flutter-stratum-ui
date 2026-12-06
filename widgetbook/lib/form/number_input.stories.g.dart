@@ -94,26 +94,21 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
     required Arg<Preset<num>> max,
     required Arg<RequiredPreset<num>> step,
     Arg<bool>? isLoading,
-    Arg<WidgetSize?>? size,
     required Arg<Preset<String>> label,
     required Arg<Preset<String>> helperText,
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
     Arg<StratumFieldStyle>? style,
-    Arg<bool>? disabled,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
   }) : this.valueArg = $initArg('value', value, IntArg(5))!,
        this.minArg = $initArg('min', min, null)!,
        this.maxArg = $initArg('max', max, null)!,
        this.stepArg = $initArg('step', step, null)!,
        this.isLoadingArg = $initArg('isLoading', isLoading, BoolArg(false))!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
        this.labelArg = $initArg('label', label, null)!,
        this.helperTextArg = $initArg('helperText', helperText, null)!,
        this.errorTextArg = $initArg('errorText', errorText, null)!,
@@ -127,9 +122,14 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
            values: StratumFieldStyle.values,
          ),
        )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!;
 
   NumberInputKnobsArgs.fixed({
     int value = 5,
@@ -137,26 +137,21 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
     required Preset<num> max,
     required RequiredPreset<num> step,
     bool isLoading = false,
-    WidgetSize? size = null,
     required Preset<String> label,
     required Preset<String> helperText,
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
     StratumFieldStyle style = StratumFieldStyle.outline,
-    bool disabled = false,
+    WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
   }) : this.valueArg = $initArg('value', Arg.fixed(value), null)!,
        this.minArg = $initArg('min', Arg.fixed(min), null)!,
        this.maxArg = $initArg('max', Arg.fixed(max), null)!,
        this.stepArg = $initArg('step', Arg.fixed(step), null)!,
        this.isLoadingArg = $initArg('isLoading', Arg.fixed(isLoading), null)!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.helperTextArg = $initArg(
          'helperText',
@@ -175,7 +170,11 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -185,7 +184,8 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
          'customHeight',
          Arg.fixed(customHeight),
          null,
-       )!;
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!;
 
   final Arg<int> valueArg;
 
@@ -196,8 +196,6 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
   final Arg<RequiredPreset<num>> stepArg;
 
   final Arg<bool> isLoadingArg;
-
-  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<String>> labelArg;
 
@@ -211,11 +209,13 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
 
   final Arg<StratumFieldStyle> styleArg;
 
-  final Arg<bool> disabledArg;
+  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> disabledArg;
 
   int get value => valueArg.value;
 
@@ -226,8 +226,6 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
   RequiredPreset<num> get step => stepArg.value;
 
   bool get isLoading => isLoadingArg.value;
-
-  WidgetSize? get size => sizeArg?.value;
 
   Preset<String> get label => labelArg.value;
 
@@ -241,11 +239,13 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
 
   StratumFieldStyle get style => styleArg.value;
 
-  bool get disabled => disabledArg.value;
+  WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get disabled => disabledArg.value;
 
   @override
   List<Arg?> get list => [
@@ -254,15 +254,15 @@ class NumberInputKnobsArgs extends StoryArgs<StratumNumberInput> {
     maxArg,
     stepArg,
     isLoadingArg,
-    sizeArg,
     labelArg,
     helperTextArg,
     errorTextArg,
     warningTextArg,
     successTextArg,
     styleArg,
-    disabledArg,
+    sizeArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
   ];
 }

@@ -44,18 +44,18 @@ class StratumTextArea extends StratumStatefulWidget {
     super.key,
     this.controller,
     this.focusNode,
-    this.onChanged,
     this.placeholder,
     this.label,
     this.helperText,
     this.errorText,
     this.warningText,
     this.successText,
-    this.style = StratumFieldStyle.outline,
     this.isResizable = true,
-    super.disabled,
+    this.style = StratumFieldStyle.outline,
     super.customWidth,
     super.customHeight,
+    super.disabled,
+    this.onChanged,
   });
 
   /// The text the field holds; null makes the field keep its own.

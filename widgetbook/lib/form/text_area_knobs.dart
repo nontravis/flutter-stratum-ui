@@ -17,11 +17,11 @@ class TextAreaKnobs {
     required this.errorText,
     required this.warningText,
     required this.successText,
-    this.style = StratumFieldStyle.outline,
     this.isResizable = true,
-    this.disabled = false,
+    this.style = StratumFieldStyle.outline,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
   });
 
   final Preset<String> placeholder;
@@ -30,11 +30,11 @@ class TextAreaKnobs {
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
-  final StratumFieldStyle style;
   final bool isResizable;
-  final bool disabled;
+  final StratumFieldStyle style;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
 }
 
 /// The `customWidth` presets of the text area: `None`, then 200 and 360 px of

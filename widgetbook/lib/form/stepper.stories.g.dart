@@ -96,27 +96,21 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     required Arg<RequiredPreset<num>> step,
     required Arg<Preset<String>> unit,
     required Arg<Preset<String>> label,
-    Arg<bool>? deleteMode,
-    Arg<WidgetSize?>? size,
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
     Arg<StratumFieldStyle>? style,
-    Arg<bool>? disabled,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
+    Arg<bool>? removable,
   }) : this.valueArg = $initArg('value', value, IntArg(3))!,
        this.minArg = $initArg('min', min, null)!,
        this.maxArg = $initArg('max', max, null)!,
        this.stepArg = $initArg('step', step, null)!,
        this.unitArg = $initArg('unit', unit, null)!,
        this.labelArg = $initArg('label', label, null)!,
-       this.deleteModeArg = $initArg('deleteMode', deleteMode, BoolArg(false))!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
@@ -128,9 +122,15 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
            values: StratumFieldStyle.values,
          ),
        )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.removableArg = $initArg('removable', removable, BoolArg(false))!;
 
   StepperKnobsArgs.fixed({
     int value = 3,
@@ -139,31 +139,21 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     required RequiredPreset<num> step,
     required Preset<String> unit,
     required Preset<String> label,
-    bool deleteMode = false,
-    WidgetSize? size = null,
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
     StratumFieldStyle style = StratumFieldStyle.outline,
-    bool disabled = false,
+    WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
+    bool removable = false,
   }) : this.valueArg = $initArg('value', Arg.fixed(value), null)!,
        this.minArg = $initArg('min', Arg.fixed(min), null)!,
        this.maxArg = $initArg('max', Arg.fixed(max), null)!,
        this.stepArg = $initArg('step', Arg.fixed(step), null)!,
        this.unitArg = $initArg('unit', Arg.fixed(unit), null)!,
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
-       this.deleteModeArg = $initArg(
-         'deleteMode',
-         Arg.fixed(deleteMode),
-         null,
-       )!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
        this.errorTextArg = $initArg('errorText', Arg.fixed(errorText), null)!,
        this.warningTextArg = $initArg(
          'warningText',
@@ -176,7 +166,11 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -186,7 +180,9 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
          'customHeight',
          Arg.fixed(customHeight),
          null,
-       )!;
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.removableArg = $initArg('removable', Arg.fixed(removable), null)!;
 
   final Arg<int> valueArg;
 
@@ -200,10 +196,6 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   final Arg<Preset<String>> labelArg;
 
-  final Arg<bool> deleteModeArg;
-
-  final Arg<WidgetSize?>? sizeArg;
-
   final Arg<Preset<String>> errorTextArg;
 
   final Arg<Preset<String>> warningTextArg;
@@ -212,11 +204,15 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   final Arg<StratumFieldStyle> styleArg;
 
-  final Arg<bool> disabledArg;
+  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> disabledArg;
+
+  final Arg<bool> removableArg;
 
   int get value => valueArg.value;
 
@@ -230,10 +226,6 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   Preset<String> get label => labelArg.value;
 
-  bool get deleteMode => deleteModeArg.value;
-
-  WidgetSize? get size => sizeArg?.value;
-
   Preset<String> get errorText => errorTextArg.value;
 
   Preset<String> get warningText => warningTextArg.value;
@@ -242,11 +234,15 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   StratumFieldStyle get style => styleArg.value;
 
-  bool get disabled => disabledArg.value;
+  WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get disabled => disabledArg.value;
+
+  bool get removable => removableArg.value;
 
   @override
   List<Arg?> get list => [
@@ -256,14 +252,14 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     stepArg,
     unitArg,
     labelArg,
-    deleteModeArg,
-    sizeArg,
     errorTextArg,
     warningTextArg,
     successTextArg,
     styleArg,
-    disabledArg,
+    sizeArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
+    removableArg,
   ];
 }

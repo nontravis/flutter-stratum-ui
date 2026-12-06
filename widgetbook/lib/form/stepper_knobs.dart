@@ -9,8 +9,8 @@ import '../kit/preset.dart';
 /// `onChanged` has no field: the story passes a callback that keeps the
 /// number and reports `onChanged called`. `value` is the number the stepper
 /// shows, held inside `min` and `max`; the Playground keeps the number the
-/// user steps to until a knob changes `value`. `onRemovePressed` has the
-/// `deleteMode` switch: on, the story passes a callback that reports
+/// user steps to until a knob changes `value`. `onRemovePressed` has no field:
+/// `removable` decides whether the story passes a callback that reports
 /// `onRemovePressed called`.
 class StepperKnobs {
   const StepperKnobs({
@@ -20,15 +20,15 @@ class StepperKnobs {
     required this.step,
     required this.unit,
     required this.label,
-    this.deleteMode = false,
-    this.size,
     required this.errorText,
     required this.warningText,
     required this.successText,
     this.style = StratumFieldStyle.outline,
-    this.disabled = false,
+    this.size,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
+    this.removable = false,
   });
 
   final int value;
@@ -37,15 +37,15 @@ class StepperKnobs {
   final RequiredPreset<num> step;
   final Preset<String> unit;
   final Preset<String> label;
-  final bool deleteMode;
-  final WidgetSize? size;
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
   final StratumFieldStyle style;
-  final bool disabled;
+  final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
+  final bool removable;
 }
 
 /// The `min` presets of the stepper: `None`, then 0 and 1.

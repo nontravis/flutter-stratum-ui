@@ -72,11 +72,7 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     required this.optionsBuilder,
     this.displayStringForOption = _defaultString,
     this.value,
-    this.onSelected,
-    this.onChanged,
-    this.onCleared,
     this.icon,
-    super.size,
     this.placeholder,
     this.label,
     this.helperText,
@@ -84,9 +80,13 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     this.warningText,
     this.successText,
     this.style = StratumFieldStyle.outline,
-    super.disabled,
+    super.size,
     super.customWidth,
     super.customHeight,
+    super.disabled,
+    this.onSelected,
+    this.onChanged,
+    this.onCleared,
   });
 
   /// The options that match the typed text, now or later; the empty text

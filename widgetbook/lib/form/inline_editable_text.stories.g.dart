@@ -109,9 +109,9 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
     Arg<StratumFieldStyle>? style,
-    Arg<bool>? disabled,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<bool>? disabled,
   }) : this.textArg = $initArg('text', text, null)!,
        this.placeholderArg = $initArg('placeholder', placeholder, null)!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
@@ -126,9 +126,9 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
            values: StratumFieldStyle.values,
          ),
        )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!;
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!;
 
   InlineEditableTextKnobsArgs.fixed({
     required RequiredPreset<String> text,
@@ -138,9 +138,9 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     required Preset<String> warningText,
     required Preset<String> successText,
     StratumFieldStyle style = StratumFieldStyle.outline,
-    bool disabled = false,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    bool disabled = false,
   }) : this.textArg = $initArg('text', Arg.fixed(text), null)!,
        this.placeholderArg = $initArg(
          'placeholder',
@@ -164,7 +164,6 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -174,7 +173,8 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
          'customHeight',
          Arg.fixed(customHeight),
          null,
-       )!;
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!;
 
   final Arg<RequiredPreset<String>> textArg;
 
@@ -190,11 +190,11 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
 
   final Arg<StratumFieldStyle> styleArg;
 
-  final Arg<bool> disabledArg;
-
   final Arg<Preset<double>> customWidthArg;
 
   final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> disabledArg;
 
   RequiredPreset<String> get text => textArg.value;
 
@@ -210,11 +210,11 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
 
   StratumFieldStyle get style => styleArg.value;
 
-  bool get disabled => disabledArg.value;
-
   Preset<double> get customWidth => customWidthArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
+
+  bool get disabled => disabledArg.value;
 
   @override
   List<Arg?> get list => [
@@ -225,8 +225,8 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     warningTextArg,
     successTextArg,
     styleArg,
-    disabledArg,
     customWidthArg,
     customHeightArg,
+    disabledArg,
   ];
 }

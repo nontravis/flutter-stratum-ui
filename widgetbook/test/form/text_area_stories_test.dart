@@ -36,11 +36,11 @@ void main() {
         'errorText',
         'warningText',
         'successText',
-        'style',
         'isResizable',
-        'disabled',
+        'style',
         'customWidth',
         'customHeight',
+        'disabled',
       ],
     );
   });

@@ -405,7 +405,7 @@ StratumStepper _playgroundField(
   step: args.step.valueOf(context),
   unit: args.unit.build(context),
   label: args.label.build(context),
-  onRemovePressed: args.deleteMode ? onRemovePressed : null,
+  onRemovePressed: args.removable ? onRemovePressed : null,
   size: args.size,
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),

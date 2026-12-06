@@ -72,16 +72,16 @@ class StratumInlineEditableText extends StratumStatefulWidget {
   const new({
     super.key,
     required this.text,
-    this.onSubmitted,
     this.placeholder,
     required this.semanticLabel,
     this.errorText,
     this.warningText,
     this.successText,
     this.style = StratumFieldStyle.outline,
-    super.disabled,
     super.customWidth,
     super.customHeight,
+    super.disabled,
+    this.onSubmitted,
   }) : assert(semanticLabel != '', 'semanticLabel must not be empty.');
 
   /// The text shown; a text the user commits becomes it only when the parent

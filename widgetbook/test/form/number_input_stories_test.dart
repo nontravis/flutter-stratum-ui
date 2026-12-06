@@ -35,16 +35,16 @@ void main() {
         'max',
         'step',
         'isLoading',
-        'size',
         'label',
         'helperText',
         'errorText',
         'warningText',
         'successText',
         'style',
-        'disabled',
+        'size',
         'customWidth',
         'customHeight',
+        'disabled',
       ],
     );
   });

@@ -34,15 +34,15 @@ void main() {
         'step',
         'unit',
         'label',
-        'deleteMode',
-        'size',
         'errorText',
         'warningText',
         'successText',
         'style',
-        'disabled',
+        'size',
         'customWidth',
         'customHeight',
+        'disabled',
+        'removable',
       ],
     );
   });
@@ -136,7 +136,7 @@ void main() {
     await openStory<StratumStepper>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'value': '1', 'min': '1', 'deleteMode': 'true'},
+      knobs: {'value': '1', 'min': '1', 'removable': 'true'},
       catalog: _catalog,
     );
 

@@ -154,11 +154,6 @@ final _optionsPresets = <RequiredPreset<ComboboxOptions>>[
   RequiredPreset('No options', (context) => _noOptions),
 ];
 
-final _onCleared = <Preset<VoidCallback>>[
-  const Preset.none(),
-  Preset('Report', (context) => reportCallback(context, 'onCleared')),
-];
-
 /// Keeps the city a combobox shows, as an app does, and hands it to
 /// [builder]; a changed [initial] replaces the city.
 class _Picker extends StatefulWidget {
@@ -234,11 +229,10 @@ Widget _field({
 );
 
 /// A fresh set of knobs: one per constructor param but the display function
-/// and the two change callbacks.
+/// and the three callbacks, then the `clearable` helper.
 ComboboxKnobsArgs<String> _knobs() => ComboboxKnobsArgs<String>(
   optionsBuilder: requiredPresetKnob('optionsBuilder', _optionsPresets),
   value: presetKnob('value', _values),
-  onCleared: presetKnob('onCleared', _onCleared),
   placeholder: presetKnob('placeholder', _placeholders),
   label: presetKnob('label', _labels),
   helperText: presetKnob('helperText', _helpers),
@@ -253,7 +247,6 @@ ComboboxKnobsArgs<String> _knobs() => ComboboxKnobsArgs<String>(
 ComboboxKnobsArgs<String> _fixedKnobs() => ComboboxKnobsArgs<String>.fixed(
   optionsBuilder: _optionsPresets.first,
   value: _values.first,
-  onCleared: _onCleared.first,
   placeholder: _placeholders.first,
   label: _labels.first,
   helperText: _helpers.first,
@@ -413,9 +406,8 @@ StratumCombobox<String> _playgroundField(
   value: value,
   onSelected: onSelected,
   onChanged: reportValue<String>(context, 'onChanged'),
-  onCleared: args.onCleared.build(context) == null ? null : onCleared,
+  onCleared: args.clearable ? onCleared : null,
   icon: slotFor(context, args.icon, name: 'icon'),
-  size: args.size,
   placeholder: args.placeholder.build(context),
   label: args.label.build(context),
   helperText: args.helperText.build(context),
@@ -423,9 +415,10 @@ StratumCombobox<String> _playgroundField(
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
   style: args.style,
-  disabled: args.disabled,
+  size: args.size,
   customWidth: args.customWidth.build(context),
   customHeight: args.customHeight.build(context),
+  disabled: args.disabled,
 );
 
 /// The Playground's stage: a host that keeps the city the user picks until a
@@ -441,7 +434,7 @@ Widget _playgroundSetup(
     initial: args.value.build(context),
     builder: (context, value, onSelected, onCleared) {
       final reportSelected = reportValue<String>(context, 'onSelected');
-      final reportCleared = args.onCleared.build(context);
+      final reportCleared = reportCallback(context, 'onCleared');
       return _playgroundField(
         context,
         args,
@@ -452,7 +445,7 @@ Widget _playgroundSetup(
         },
         onCleared: () {
           onCleared();
-          reportCleared?.call();
+          reportCleared();
         },
       );
     },

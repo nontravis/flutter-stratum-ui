@@ -19,9 +19,9 @@ class InlineEditableTextKnobs {
     required this.warningText,
     required this.successText,
     this.style = StratumFieldStyle.outline,
-    this.disabled = false,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
   });
 
   final RequiredPreset<String> text;
@@ -31,9 +31,9 @@ class InlineEditableTextKnobs {
   final Preset<String> warningText;
   final Preset<String> successText;
   final StratumFieldStyle style;
-  final bool disabled;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
 }
 
 /// The `customWidth` presets of the inline editable text: `None`, then 160

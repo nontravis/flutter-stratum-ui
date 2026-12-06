@@ -12,10 +12,10 @@ class ClearButton extends StatelessWidget {
   const new({
     super.key,
     required this.label,
-    required this.onPressed,
-    required this.size,
     required this.side,
     required this.glyphSize,
+    required this.size,
+    required this.onPressed,
   });
 
   final String label;

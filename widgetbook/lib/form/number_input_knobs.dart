@@ -17,16 +17,16 @@ class NumberInputKnobs {
     required this.max,
     required this.step,
     this.isLoading = false,
-    this.size,
     required this.label,
     required this.helperText,
     required this.errorText,
     required this.warningText,
     required this.successText,
     this.style = StratumFieldStyle.outline,
-    this.disabled = false,
+    this.size,
     required this.customWidth,
     required this.customHeight,
+    this.disabled = false,
   });
 
   final int value;
@@ -34,16 +34,16 @@ class NumberInputKnobs {
   final Preset<num> max;
   final RequiredPreset<num> step;
   final bool isLoading;
-  final WidgetSize? size;
   final Preset<String> label;
   final Preset<String> helperText;
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
   final StratumFieldStyle style;
-  final bool disabled;
+  final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
+  final bool disabled;
 }
 
 /// The `min` presets of the number input: `None`, then 0, 1, and -10.
