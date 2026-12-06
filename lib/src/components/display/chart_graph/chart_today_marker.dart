@@ -22,7 +22,8 @@ const double _labelOpacity = 0.8;
 /// today with a time on the period's last day is still inside it. When
 /// [slots] equals the number of days in the period, today sits at the center
 /// of its day's slot, as a bar chart with one bar a day draws it; else it sits
-/// at its date's place along the period.
+/// at its date's place along the period. With a [drawnSpan], as the line chart
+/// sets, today sits at the start of its day over that span instead.
 ///
 /// Internal: no barrel exports this file.
 class ChartToday {
@@ -30,6 +31,7 @@ class ChartToday {
     required this.date,
     required this.from,
     required this.to,
+    this.drawnSpan,
     this.label,
     this.slots,
     this.themeMode,
@@ -38,6 +40,9 @@ class ChartToday {
   final DateTime date;
   final DateTime from;
   final DateTime to;
+
+  /// The span a line chart draws, when it is not the days from [from] to [to].
+  final LineChartSpan? drawnSpan;
   final String? label;
   final int? slots;
   final ThemeMode? themeMode;
@@ -48,6 +53,8 @@ class ChartToday {
 
   /// Where [date] sits from 0 at the start to 1 at the end of the period.
   double get position {
+    final span = drawnSpan;
+    if (span != null) return span.dayPosition(date);
     final days = _days(_day(from), _day(to)) + 1;
     if (slots == days) return (_days(_day(from), _day(date)) + 0.5) / days;
     return xOf(_day(date), _day(from), _day(to));

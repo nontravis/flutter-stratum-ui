@@ -17,7 +17,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Each [StratumLineSeries] draws in its `color` and, when its `showArea` is
 /// true, fills the area under it with that color fading out. Points sit at
-/// their date between [from] and [to]; a point outside the period is dropped
+/// their date and time over the whole days from [from] to [to], so a point at
+/// any hour of the [to] day is inside; a point outside the period is dropped
 /// (a debug assert reports it). Series share one value range that spans
 /// every value and zero, rounded out to the y ticks; a chart whose values
 /// are all equal draws a flat line. Value rows at the ticks run under the
@@ -122,11 +123,12 @@ class StratumLineChart extends StratumStatefulWidget {
   /// The lines to draw, first one first.
   final List<StratumLineSeries> series;
 
-  /// The date at the left end of the period, or the right end in
-  /// right-to-left text.
+  /// The first day of the period, at the left end, or the right end in
+  /// right-to-left text; the period opens at the start of this day.
   final DateTime from;
 
-  /// The date at the opposite end of the period.
+  /// The last day of the period, at the opposite end; the period runs to the
+  /// midnight that closes this day.
   final DateTime to;
 
   /// The word read while [loading], instead of the built-in one.
@@ -156,8 +158,8 @@ class StratumLineChart extends StratumStatefulWidget {
   /// The day to mark inside the period, or null for no marker.
   ///
   /// A dashed line runs along the zero row from the start edge to a node
-  /// above it at this day's place, reading the today word and the weekday and
-  /// day; a day outside [from] to [to] draws nothing, and the time of day
+  /// above it at the start of this day, reading the today word and the weekday
+  /// and day; a day outside [from] to [to] draws nothing, and the time of day
   /// counts for nothing.
   final DateTime? today;
 
@@ -207,7 +209,8 @@ class _StratumLineChartState extends State<StratumLineChart> {
       context,
       StratumTheme.of(context, themeMode: widget.themeMode).animation,
     );
-    final dated = [for (final line in widget.series) _dated(line)];
+    final span = _span;
+    final dated = [for (final line in widget.series) _dated(line, span)];
     final range = _ValueRange.of(dated);
     final grid = ChartGrid(
       low: range.min,
@@ -224,7 +227,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
         [
           for (final point in points)
             Offset(
-              xOf(point.date, widget.from, widget.to),
+              xOf(point.date, span.start, span.end),
               point.value.toDouble(),
             ),
         ],
@@ -251,11 +254,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
           loading: widget.loading,
           motion: motion,
           grid: grid,
-          overlay: _overlay(format, dated),
+          overlay: _overlay(format, dated, span),
           dates: widget.showDates
               ? ChartDates(from: widget.from, to: widget.to)
               : null,
-          today: _today(),
+          today: _today(span),
           compare: _compare(grid, placed),
           plot: _directed(context, _plot(motion, series, grid)),
         ),
@@ -297,7 +300,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
 
   /// The series and point nodes over the plot, none while loading or with no
   /// point to draw.
-  Widget? _overlay(ChartReadFormat format, List<List<StratumLinePoint>> dated) {
+  Widget? _overlay(
+    ChartReadFormat format,
+    List<List<StratumLinePoint>> dated,
+    LineChartSpan span,
+  ) {
     if (widget.loading || !dated.any((points) => points.isNotEmpty)) {
       return null;
     }
@@ -306,19 +313,20 @@ class _StratumLineChartState extends State<StratumLineChart> {
         format,
         seriesLabels: [for (final line in widget.series) line.label],
         dated: dated,
-        from: widget.from,
-        to: widget.to,
+        from: span.start,
+        to: span.end,
       ),
     );
   }
 
-  ChartToday? _today() {
+  ChartToday? _today(LineChartSpan span) {
     final today = widget.today;
     if (today == null) return null;
     return ChartToday(
       date: today,
       from: widget.from,
       to: widget.to,
+      drawnSpan: span,
       label: widget.todayLabel,
       themeMode: widget.themeMode,
     );
@@ -372,14 +380,12 @@ class _StratumLineChartState extends State<StratumLineChart> {
     curve: motion.curve,
   );
 
-  /// The finite points of [line] in the period, earliest first, whatever
-  /// order they came in.
-  List<StratumLinePoint> _dated(StratumLineSeries line) => [
-    for (final point in placePointsInPeriod(
-      line.points,
-      widget.from,
-      widget.to,
-    ))
+  LineChartSpan get _span => LineChartSpan.ofDays(widget.from, widget.to);
+
+  /// The finite points of [line] in [span], earliest first, whatever order
+  /// they came in.
+  List<StratumLinePoint> _dated(StratumLineSeries line, LineChartSpan span) => [
+    for (final point in placePointsInSpan(line.points, span))
       if (point.value.isFinite) point,
   ]..sort((a, b) => a.date.compareTo(b.date));
 }

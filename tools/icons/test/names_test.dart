@@ -128,8 +128,8 @@ void main() {
   group('every set name of svg/', () {
     final sets = _setNames();
 
-    test('counts 1,255 sets', () {
-      expect(sets, hasLength(1255));
+    test('counts 1,256 sets', () {
+      expect(sets, hasLength(1256));
     });
 
     test('is no Dart reserved word, with or without a weight suffix', () {

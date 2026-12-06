@@ -20,17 +20,24 @@ part 'line_chart.stories.usage.g.dart';
 final _start = DateTime(2026, 1, 1);
 final _end = DateTime(2026, 1, 8);
 
-/// One series of [values], a day apart from [_start].
+/// One series of [values], a day apart from [_start], plus a point of
+/// [lateValue] at 20:00 on the day of [_end] when it is not null.
 StratumLineSeries _line(
   List<num> values, {
   ColorEnum color = ColorEnum.brand,
   bool showArea = false,
+  num? lateValue,
 }) => StratumLineSeries(
   points: [
     for (var day = 0; day < values.length; day++)
       StratumLinePoint(
         date: _start.add(Duration(days: day)),
         value: values[day],
+      ),
+    if (lateValue != null)
+      StratumLinePoint(
+        date: DateTime(_end.year, _end.month, _end.day, 20),
+        value: lateValue,
       ),
   ],
   color: color,
@@ -106,7 +113,7 @@ final _seriesPresets = <RequiredPreset<List<StratumLineSeries>>>[
   RequiredPreset(
     'One line',
     (context) => [
-      _line([12, 30, 24, 40, 36, 52, 48], showArea: true),
+      _line([12, 30, 24, 40, 36, 52, 48], showArea: true, lateValue: 44),
     ],
   ),
   RequiredPreset(

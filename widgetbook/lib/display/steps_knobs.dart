@@ -26,6 +26,7 @@ class StepsKnobs {
     this.loading = false,
     this.feedbackState,
     this.showContent = false,
+    this.pressable = false,
   });
 
   final Axis axis;
@@ -55,6 +56,9 @@ class StepsKnobs {
   /// The feedback state of the current step.
   final FeedbackState? feedbackState;
   final bool showContent;
+
+  /// Whether the completed steps take a press.
+  final bool pressable;
 }
 
 /// The `customSize` presets of the steps page: `None`, then 12, 30, 56 px.

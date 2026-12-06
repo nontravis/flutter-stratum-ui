@@ -19,6 +19,9 @@ final _to = DateTime(2026, 1, 11);
 StratumLinePoint _point(int day, num value) =>
     StratumLinePoint(date: DateTime(2026, 1, 1 + day), value: value);
 
+StratumLinePoint _lastDayPoint(num value) =>
+    StratumLinePoint(date: DateTime(2026, 1, 11, 23, 59), value: value);
+
 StratumLineSeries _series(
   List<num> values, {
   ColorEnum color = ColorEnum.brand,
@@ -42,6 +45,8 @@ Widget _chart(
   String? upLabel,
   String? downLabel,
   String Function(num value)? formatValue,
+  DateTime? from,
+  DateTime? to,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
@@ -51,8 +56,8 @@ Widget _chart(
     downLabel: downLabel,
     formatValue: formatValue,
     series: series,
-    from: _from,
-    to: _to,
+    from: from ?? _from,
+    to: to ?? _to,
     compareValue: compareValue,
     customHeight: customHeight,
     customStyle: customStyle,
@@ -134,7 +139,7 @@ void main() {
 
       expect(
         [for (final spot in data.lineBarsData.single.spots) spot.x],
-        [0, 0.1, 0.2, 0.3],
+        [0, 1 / 11, 2 / 11, 3 / 11],
       );
     });
 
@@ -294,6 +299,75 @@ void main() {
       expect(tester.getSize(find.byType(StratumLineChart)), plain);
     });
 
+    testWidgets('a point late on the final day draws at its time of day', (
+      tester,
+    ) async {
+      final data = await _data(tester, [
+        StratumLineSeries(
+          points: [
+            StratumLinePoint(date: DateTime(2026, 1, 1), value: 1),
+            StratumLinePoint(date: DateTime(2026, 1, 11, 10), value: 2),
+          ],
+          color: ColorEnum.brand,
+        ),
+      ]);
+      final spots = data.lineBarsData.single.spots;
+
+      expect(tester.takeException(), isNull);
+      expect(spots, hasLength(2));
+      expect(spots.last.x, closeTo((10 + 10 / 24) / 11, 1e-9));
+    });
+
+    testWidgets('a point at midnight after the last day asserts and is left '
+        'out', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            StratumLineSeries(
+              points: [
+                _point(0, 1),
+                StratumLinePoint(date: DateTime(2026, 1, 12), value: 2),
+              ],
+              color: ColorEnum.brand,
+            ),
+          ]),
+        ),
+      );
+
+      expect(tester.takeException(), isA<AssertionError>());
+    });
+
+    testWidgets('a one-day period places its points by time of day', (
+      tester,
+    ) async {
+      final day = DateTime(2026, 1, 2);
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              StratumLineSeries(
+                points: [
+                  StratumLinePoint(date: DateTime(2026, 1, 2, 6), value: 1),
+                  StratumLinePoint(date: DateTime(2026, 1, 2, 18), value: 2),
+                ],
+                color: ColorEnum.brand,
+              ),
+            ],
+            from: day,
+            to: day,
+          ),
+        ),
+      );
+      final spots = tester
+          .widget<LineChart>(find.byType(LineChart))
+          .data
+          .lineBarsData
+          .single
+          .spots;
+
+      expect([for (final spot in spots) spot.x], [0.25, 0.75]);
+    });
+
     testWidgets('points given newest first still draw left to right', (
       tester,
     ) async {
@@ -304,7 +378,7 @@ void main() {
       final data = await _data(tester, [reversed]);
       final spots = data.lineBarsData.single.spots;
 
-      expect([for (final spot in spots) spot.x], [0, 0.1, 0.2, 0.3]);
+      expect([for (final spot in spots) spot.x], [0, 1 / 11, 2 / 11, 3 / 11]);
       expect([for (final spot in spots) spot.y], [1, 2, 3, 4]);
     });
 
@@ -353,8 +427,8 @@ void main() {
     testWidgets('compare marker shows the change at the last point', (
       tester,
     ) async {
-      // Last value 15 against 12.5 is a rise of 20%; day 2 of 10 is a fifth
-      // of the way across the plot.
+      // Last value 15 against 12.5 is a rise of 20%; day 2 of an 11-day span is
+      // 2 / 11 of the way across the plot.
       await tester.pumpWidget(
         themedHost(
           _chart([
@@ -368,7 +442,7 @@ void main() {
       expect(tester.widget<StratumChartArrowDiff>(diff).percent, 20);
       expect(
         tester.getCenter(diff).dx,
-        closeTo(plot.left + plot.width * 0.2, 0.5),
+        closeTo(plot.left + plot.width * (2 / 11), 0.5),
       );
 
       await tester.pumpWidget(
@@ -428,13 +502,13 @@ void main() {
     testWidgets('compare marker stays inside the plot at the period end, the '
         'top tick, and the base', (tester) async {
       final cases = <(String, List<StratumLinePoint>, num)>[
-        ('end rise', [_point(0, 1), _point(10, 8)], 4),
-        ('end fall', [_point(0, 1), _point(10, 8)], 12),
+        ('end rise', [_point(0, 1), _lastDayPoint(8)], 4),
+        ('end fall', [_point(0, 1), _lastDayPoint(8)], 12),
         ('top rise', [_point(0, 1), _point(5, 10)], 4),
         ('top fall', [_point(0, 1), _point(5, 10)], 12),
         ('base rise', [_point(0, 10), _point(5, -5)], -9),
         ('base fall', [_point(0, 10), _point(5, -5)], 4),
-        ('zero change at the end', [_point(0, 1), _point(10, 8)], 8),
+        ('zero change at the end', [_point(0, 1), _lastDayPoint(8)], 8),
       ];
       for (final direction in TextDirection.values) {
         for (final (name, points, compare) in cases) {
@@ -507,7 +581,7 @@ void main() {
 
       expect(
         tester.getCenter(find.byType(StratumChartArrowDiff)).dx,
-        closeTo(plot.right - plot.width * 0.2, 0.5),
+        closeTo(plot.right - plot.width * (2 / 11), 0.5),
       );
     });
 
@@ -961,8 +1035,9 @@ void main() {
       final aEnd = chartReadingRect(tester, 'A, Jan 11, 2026, 3');
       final bStart = chartReadingRect(tester, 'B, Jan 1, 2026, 2');
       expect(aStart.left, closeTo(plot.left, 1));
-      expect(aStart.right, closeTo(plot.center.dx, 1));
-      expect(aEnd.left, closeTo(plot.center.dx, 1));
+      final middle = plot.left + plot.width * (5 / 11);
+      expect(aStart.right, closeTo(middle, 1));
+      expect(aEnd.left, closeTo(middle, 1));
       expect(aEnd.right, closeTo(plot.right, 1));
       expect(aStart.bottom, lessThanOrEqualTo(bStart.top + 0.5));
       expect(bStart.height, closeTo(plot.height / 2, 1));

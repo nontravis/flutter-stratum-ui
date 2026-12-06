@@ -931,8 +931,20 @@ status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
 - **`StratumStep.status`** — a `StratumStepStatus`: `incomplete` (default), `current`, `completed` (a check, and a
   colored connector after it), or `disabled` (faded).
 - **`StratumStep.icon`** — what the icon style shows; null shows a chat bubble. **`loading`** swaps the mark for a
-  spinner, and **`feedbackState`** takes only `FeedbackState.warning` or `negative` (a "!" or an "×" mark); loading
-  wins over feedback, and feedback over status.
+  spinner, and **`feedbackState`** takes only `FeedbackState.warning` or `negative`: the icon style shows its own icon
+  in the feedback color, the number and dot styles draw a circle icon (`StratumIcons.warningCircleFill`,
+  `xCircleFill`, and `checkCircleFill` for a completed step), never a text glyph, so a theme font cannot change it: 16 px
+  on the number style, 14 px on the dot style. A dot step's spinner is 16 px. On the horizontal axis a dot step with a
+  sign or a spinner takes a 14 px mark slot, so its connector starts 16 px in (a plain dot's starts 10 px in); the sign
+  is drawn past the 8 px dot and the row height stays 8. Loading wins over feedback, and feedback
+  over status. The icon style with a warning or negative state needs a `description` naming the problem; a debug build
+  asserts without one.
+- **`StratumStep.onPressed`** — null (default) keeps a display-only step; set, the step's mark and text are one press
+  target that moves the user to that step. A disabled or loading step takes no press even with it set, and `content`
+  stays outside the target. A pressable step grows to the platform touch target (48 px tall on Android, 44 on iOS, 24 on
+  desktop and web), as `StratumFile` does, so make every step of one list pressable, or none, when even spacing matters.
+  On the horizontal axis each pressable step also needs a column as wide as that touch target, so a list of 8 steps
+  wants at least 384 px on Android; a narrower column is still one target at its own width, so keep each column at 24 px or more.
 - **`statusLabel`**, **`stateLabel`**, **`positionLabel`**, **`semanticsLabel`** — replace the built-in status word,
   loading or feedback word, position phrase, and whole-step reading.
 - **`StratumStepsMetrics`** — the lengths of one size and style step (`markSide`, `connectorThickness`, gaps, title
@@ -946,9 +958,12 @@ status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
 **Responsive props:** —
 
 **Accessibility:** The steps read as a list and each step as one item, such as "Step 2 of 4, Shipping, current"; the
-mark and connectors are hidden. The steps take no focus and no tap. A status change crossfades the mark and recolors
-the connector, at once under reduced motion; a loading step holds a still arc. Warning, error, completed, and loading
-show a glyph or a word besides color.
+mark and connectors are hidden. A step with `onPressed` reads as one button with that label and takes focus in step
+order, a tap, Enter, and Space (a disabled or loading one reads as a disabled button with no focus); a step without it
+adds no Tab stop. A status change crossfades the mark and recolors
+the connector, at once under reduced motion; a loading step holds a still arc. Completed and loading show a glyph or a
+word besides color; under the number and dot styles warning and error do too, and under the icon style the description
+states the problem.
 
 **Related:** `StratumSpinner` for a standalone waiting mark.
 
@@ -971,7 +986,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`StratumLineChart.series`** — the `StratumLineSeries` to draw: its `points` (each a `StratumLinePoint` with a `date`
   inside the period and a `value`), `color`, `showArea` (a fading fill under the line), and `label`, which names the
   line to a screen reader when the chart has two or more (null reads "Series 1", "Series 2"; an empty label asserts).
-  **`from`** and **`to`** — the period; a point outside it fails a debug assert and is left out in release. Series
+  **`from`** and **`to`** — the first and last day of the period, which runs from the start of `from` to the end of `to`: a
+  point at any hour of the `to` day is inside and sits by its time of day; a point outside the period fails a debug
+  assert and is left out in release. Series
   share one value range that spans every value and zero.
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars

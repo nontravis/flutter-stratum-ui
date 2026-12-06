@@ -25,13 +25,13 @@ void main() {
     ], StoryNames.accessibilityScenarios);
   });
 
-  test('the Steps Example story holds three scenarios of different app '
+  test('the Steps Example story holds five scenarios of different app '
       'types', () {
     final story = _page.stories.singleWhere(
       (story) => story.name == StoryNames.example,
     );
 
-    expect(story.scenarios, hasLength(3));
+    expect(story.scenarios, hasLength(5));
   });
 
   testWidgets('every Steps Example scenario draws steps', (tester) async {
@@ -49,6 +49,148 @@ void main() {
       expect(find.byType(StratumSteps), findsOneWidget, reason: scenario.name);
       expect(tester.takeException(), isNull, reason: scenario.name);
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Steps Accessibility scenarios draw steps that take a press '
+      'and one disabled step', (tester) async {
+    await openAccessibilityScenario<StratumSteps>(
+      tester,
+      _page,
+      StoryNames.accessibilityScenarios.first,
+    );
+
+    final steps = tester.widgetList<StratumStep>(find.byType(StratumStep));
+    expect(
+      [for (final step in steps) step.onPressed != null],
+      [true, true, true],
+    );
+    expect(
+      [for (final step in steps) step.status],
+      [
+        StratumStepStatus.completed,
+        StratumStepStatus.current,
+        StratumStepStatus.disabled,
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('pressing a finished step in the Example returns the flow to '
+      'it, and its Continue control moves the flow on', (tester) async {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+    await openScenario<StratumSteps>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      story.scenarios.last.name,
+      catalog: _catalog,
+    );
+    List<StratumStepStatus> statuses() => [
+      for (final step in tester.widgetList<StratumStep>(
+        find.byType(StratumStep),
+      ))
+        step.status,
+    ];
+
+    expect(statuses(), [
+      StratumStepStatus.completed,
+      StratumStepStatus.completed,
+      StratumStepStatus.current,
+      StratumStepStatus.incomplete,
+    ]);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(StratumSteps),
+        matching: find.text('Search'),
+      ),
+    );
+    await tester.pump();
+    expect(statuses(), [
+      StratumStepStatus.current,
+      StratumStepStatus.incomplete,
+      StratumStepStatus.incomplete,
+      StratumStepStatus.incomplete,
+    ]);
+
+    await tester.tap(find.byType(StratumIconButton));
+    await tester.pump();
+    expect(statuses(), [
+      StratumStepStatus.completed,
+      StratumStepStatus.current,
+      StratumStepStatus.incomplete,
+      StratumStepStatus.incomplete,
+    ]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('pressing a finished step or Continue in the Example moves '
+      'keyboard focus to the new current step\'s Continue button', (
+    tester,
+  ) async {
+    final story = _page.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+    await openScenario<StratumSteps>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      story.scenarios.last.name,
+      catalog: _catalog,
+    );
+    StratumStep? ownerOfFocus() {
+      StratumStep? owner;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+        element,
+      ) {
+        final widget = element.widget;
+        if (widget is StratumStep) owner = widget;
+        return owner == null;
+      });
+      return owner;
+    }
+
+    StratumStep? focusedStep() {
+      var inButton = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+        element,
+      ) {
+        if (element.widget is StratumIconButton) inButton = true;
+        return !inButton;
+      });
+      return inButton ? ownerOfFocus() : null;
+    }
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(StratumSteps),
+        matching: find.text('Search'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(focusedStep()?.title, 'Search');
+
+    await tester.tap(find.byType(StratumIconButton));
+    await tester.pump();
+    await tester.pump();
+    expect(focusedStep()?.title, 'Seats');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(focusedStep(), isNull);
+    expect(FocusManager.instance.primaryFocus?.context, isNotNull);
+    expect(ownerOfFocus()?.title, 'Search');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focusedStep()?.title, 'Seats');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focusedStep(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -252,6 +394,83 @@ void main() {
       expect(step.icon, isNull);
       expect(step.content, isNull);
     }
+  });
+
+  testWidgets('the Playground treats a blank description knob as empty, so '
+      'the feedback step under the icon style keeps its sample problem', (
+    tester,
+  ) async {
+    for (final blank in ['', '   ']) {
+      final steps = await playgroundSteps(tester, {
+        'steps': '3',
+        'currentStep': '2',
+        'style': 'icon',
+        'description': blank,
+        'feedbackState': 'warning',
+      });
+
+      expect(
+        [for (final step in steps) step.description?.trim().isNotEmpty],
+        [null, true, null],
+        reason: '"$blank"',
+      );
+    }
+  });
+
+  testWidgets('the Playground names the problem on a feedback step under the '
+      'icon style even with the description knob off', (tester) async {
+    for (final state in [FeedbackState.warning, FeedbackState.negative]) {
+      final steps = await playgroundSteps(tester, {
+        'steps': '3',
+        'currentStep': '2',
+        'style': 'icon',
+        'showDescription': 'false',
+        'feedbackState': state.name,
+      });
+
+      expect(
+        [for (final step in steps) step.description?.trim().isNotEmpty],
+        [null, true, null],
+        reason: '$state',
+      );
+    }
+
+    final numbered = await playgroundSteps(tester, {
+      'size': 'large',
+      'style': 'number',
+      'showDescription': 'false',
+      'feedbackState': 'negative',
+    });
+    expect([
+      for (final step in numbered) step.description,
+    ], everyElement(isNull));
+
+    for (final size in ['large', 'small']) {
+      final unset = await playgroundSteps(tester, {
+        'size': size,
+        'showDescription': 'false',
+        'feedbackState': 'warning',
+      });
+      expect(
+        [for (final step in unset) step.description],
+        everyElement(isNull),
+        reason: size,
+      );
+    }
+  });
+
+  testWidgets('the Playground gives the completed steps onPressed only when '
+      'the pressable knob is on', (tester) async {
+    const knobs = {'steps': '4', 'currentStep': '3'};
+
+    final off = await playgroundSteps(tester, knobs);
+    expect([for (final step in off) step.onPressed], everyElement(isNull));
+
+    final on = await playgroundSteps(tester, {...knobs, 'pressable': 'true'});
+    expect(
+      [for (final step in on) step.onPressed != null],
+      [true, true, false, false],
+    );
   });
 
   testWidgets('the Playground puts loading and the feedback state on the '

@@ -15,7 +15,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// the last step has none after it.
 ///
 /// A screen reader reads the steps as a list and each step as one item, such
-/// as "Step 2 of 4, Shipping, current".
+/// as "Step 2 of 4, Shipping, current"; a step with `onPressed` reads as a
+/// button with that label and takes focus, and one without adds no tab stop.
 ///
 /// [customSize] sets the side of every mark; the title text, connector, and
 /// gaps take the size step that side picks, as for any custom size, and a

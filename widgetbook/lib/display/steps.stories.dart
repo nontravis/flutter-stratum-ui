@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -62,7 +63,11 @@ final _docs = CatalogDocs(
     'A completed mark shows a check, and a disabled mark is faded, so no '
         'status rests on color alone.',
     'The connectors add no node to the semantics tree.',
-    'The steps take no focus and no tap, so they add no Tab stop.',
+    'A step with onPressed reads as a button, takes focus in step order, and '
+        'takes a tap, Enter, or Space; a step without it adds no Tab stop.',
+    'The icon style carries a warning or error as description text, so no '
+        'reader has to tell colors apart; the number and dot styles show a '
+        'distinct mark.',
     'A change of status crossfades the mark and recolors the connector, and '
         'shows at once under reduced motion; a loading mark holds a still '
         'arc.',
@@ -114,19 +119,48 @@ StratumStepStatus _statusAt(int index, int current, {required bool disable}) {
   return disable ? StratumStepStatus.disabled : StratumStepStatus.incomplete;
 }
 
+/// The sample description that names the problem of a feedback step, so the
+/// icon style never draws a warning or error without text.
+const _feedbackProblem = 'The street is missing from the address';
+
+/// Whether the Playground may draw the icon style: the style knob when set,
+/// else the first style the size knob draws, and when neither is set the size
+/// is not known here, so it may.
+bool _mayDrawIconStyle(StepsKnobsArgs args) {
+  final style = args.style;
+  if (style != null) return style == StratumStepStyle.icon;
+  final size = args.size;
+  return size == null ||
+      StratumStepsMetrics.stylesOf(size).first == StratumStepStyle.icon;
+}
+
+/// The description of the step at [index]: the knob's when it holds text, or
+/// the sample problem on the feedback step when the Playground may draw the
+/// icon style.
+String? _descriptionAt(StepsKnobsArgs args, int index, int current) {
+  if (args.showDescription && args.description.trim().isNotEmpty) {
+    return args.description;
+  }
+  final isFeedback = index == current - 1 && args.feedbackState != null;
+  return isFeedback && _mayDrawIconStyle(args) ? _feedbackProblem : null;
+}
+
 /// The steps the Playground knobs describe: the earlier ones completed, the
 /// current one carrying `loading` and `feedbackState`, the later ones
-/// incomplete or disabled.
-List<StratumStep> _knobSteps(StepsKnobsArgs args) {
+/// incomplete or disabled; the completed ones take a press when the
+/// `pressable` knob is on.
+List<StratumStep> _knobSteps(BuildContext context, StepsKnobsArgs args) {
   final count = args.steps;
   final current = args.currentStep.clamp(1, count);
+  final press = reportCallback(context, 'onPressed');
   return [
     for (var index = 0; index < count; index++)
       StratumStep(
         title: '${args.title} ${index + 1}',
         status: _statusAt(index, current, disable: args.disableAfterCurrent),
+        onPressed: args.pressable && index < current - 1 ? press : null,
         subtitle: args.showSubtitle ? args.subtitle : null,
-        description: args.showDescription ? args.description : null,
+        description: _descriptionAt(args, index, current),
         icon: args.showIcon ? Icon(_stepIcons[index]) : null,
         loading: index == current - 1 && args.loading,
         feedbackState: index == current - 1 ? args.feedbackState : null,
@@ -176,9 +210,31 @@ const double _stageWidth = 360;
 /// vertical one stacks inside it.
 Widget _inStage(Widget steps) => SizedBox(width: _stageWidth, child: steps);
 
-/// The steps of an Accessibility scenario: three steps in a stage.
+void _noop() {}
+
+/// The steps of an Accessibility scenario: three steps in a stage that each
+/// take a press, the last of them disabled, so the scenarios show a focus stop
+/// and a hit rect on the first two and an inert disabled step.
 Widget _staged(BuildContext context) => _inStage(
-  StratumSteps(steps: _stepsOf(context, const [_cart, _address, _payment])),
+  StratumSteps(
+    steps: [
+      StratumStep(
+        title: _cart.of(context),
+        status: StratumStepStatus.completed,
+        onPressed: _noop,
+      ),
+      StratumStep(
+        title: _address.of(context),
+        status: StratumStepStatus.current,
+        onPressed: _noop,
+      ),
+      StratumStep(
+        title: _payment.of(context),
+        status: StratumStepStatus.disabled,
+        onPressed: _noop,
+      ),
+    ],
+  ),
 );
 
 final $Playground = _Story(
@@ -191,7 +247,7 @@ final $Playground = _Story(
     customSize: args.customSize.build(context),
     style: args.style,
     colored: args.colored,
-    steps: _knobSteps(args),
+    steps: _knobSteps(context, args),
     customStyle: args.customStyle.build(context),
   ),
 );
@@ -267,6 +323,14 @@ final $Accessibility = _Story(
 const _checkoutScenario = 'Shop: checkout progress';
 const _trackingScenario = 'Delivery: parcel tracking';
 const _signupScenario = 'Onboarding: sign-up flow';
+const _addressScenario = 'Marketplace: address needs a fix';
+const _revisitScenario = 'Booking: go back to a finished step';
+
+const _search = SampleText(th: 'ค้นหาเที่ยวบิน', en: 'Search');
+const _seats = SampleText(th: 'เลือกที่นั่ง', en: 'Seats');
+const _passengers = SampleText(th: 'ผู้โดยสาร', en: 'Passengers');
+const _ticket = SampleText(th: 'ออกตั๋ว', en: 'Ticket');
+const _continue = SampleText(th: 'ต่อไป', en: 'Continue');
 
 /// A surface the scene draws its content on.
 Widget _card(BuildContext context, {required Widget child}) => ContainerLayout(
@@ -301,11 +365,96 @@ Widget _signupScene(BuildContext context) => _card(
   ),
 );
 
+Widget _addressScene(BuildContext context) => _card(
+  context,
+  child: StratumSteps(
+    style: StratumStepStyle.icon,
+    steps: [
+      StratumStep(
+        title: _cart.of(context),
+        icon: const Icon(StratumIcons.shoppingCart),
+        status: StratumStepStatus.completed,
+      ),
+      StratumStep(
+        title: _address.of(context),
+        description: _feedbackProblem,
+        icon: const Icon(StratumIcons.mapPin),
+        status: StratumStepStatus.current,
+        feedbackState: FeedbackState.warning,
+      ),
+      StratumStep(
+        title: _payment.of(context),
+        icon: const Icon(StratumIcons.creditCard),
+      ),
+    ],
+  ),
+);
+
+/// A flight booking whose finished steps take a press that returns the flow to
+/// them; the current step holds a control that moves it on.
+class _RevisitFlow extends StatefulWidget {
+  const _RevisitFlow();
+
+  @override
+  State<_RevisitFlow> createState() => _RevisitFlowState();
+}
+
+class _RevisitFlowState extends State<_RevisitFlow> {
+  static const _titles = [_search, _seats, _passengers, _ticket];
+
+  final _continueFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  int _current = 2;
+
+  @override
+  void dispose() {
+    _continueFocus.dispose();
+    super.dispose();
+  }
+
+  /// Makes step [index] current and moves keyboard focus to its Continue
+  /// button, since the control that took the press leaves the tree.
+  void _moveTo(int index) {
+    setState(() => _current = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _continueFocus.traversalDescendants.firstOrNull?.requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => StratumSteps(
+    steps: [
+      for (var index = 0; index < _titles.length; index++)
+        StratumStep(
+          title: _titles[index].of(context),
+          status: _statusAt(index, _current + 1, disable: false),
+          onPressed: index < _current ? () => _moveTo(index) : null,
+          content: index == _current && index < _titles.length - 1
+              ? Focus(
+                  focusNode: _continueFocus,
+                  child: StratumIconButton(
+                    icon: StratumIcons.arrowRight,
+                    semanticLabel: _continue.of(context),
+                    onPressed: () => _moveTo(_current + 1),
+                  ),
+                )
+              : null,
+        ),
+    ],
+  );
+}
+
+Widget _revisitScene(BuildContext context) =>
+    _card(context, child: const _RevisitFlow());
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
     ExampleScenario(name: _trackingScenario, scene: _trackingScene),
     ExampleScenario(name: _signupScenario, scene: _signupScene),
+    ExampleScenario(name: _addressScenario, scene: _addressScene),
+    ExampleScenario(name: _revisitScenario, scene: _revisitScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

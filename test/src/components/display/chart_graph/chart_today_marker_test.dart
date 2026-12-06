@@ -14,10 +14,10 @@ final _to = DateTime(2026, 1, 11);
 /// Reaches the middle of the period, a Tuesday.
 final _middle = DateTime(2026, 1, 6);
 
-/// Reaches a fifth of the way along the period.
+/// Reaches the start of the third day of the period.
 final _early = DateTime(2026, 1, 3);
 
-/// Reaches four fifths of the way along the period.
+/// Reaches the start of the ninth day of the period.
 final _late = DateTime(2026, 1, 9);
 
 typedef _ChartBuilder = Widget Function({
@@ -133,6 +133,11 @@ void main() {
 
   for (final MapEntry(key: name, value: chart) in _charts.entries) {
     group('the $name today marker', () {
+      /// The share of the plot [day] days after the start of the period
+      /// reaches: a line chart counts whole days, a bar chart counts from the
+      /// first day to the last.
+      double share(int day) => day / (name == 'line chart' ? 11 : 10);
+
       Future<(Rect, Rect, Rect)> pump(
         WidgetTester tester,
         Widget widget, {
@@ -156,7 +161,7 @@ void main() {
         final (plot, line, node) = await pump(tester, chart(today: _middle));
 
         expect(line.left, closeTo(plot.left, 1));
-        expect(line.width, closeTo(plot.width * 0.5, 1));
+        expect(line.width, closeTo(plot.width * share(5), 1));
         expect(line.center.dy, closeTo(plot.center.dy, 1));
         expect(node.center.dx, closeTo(line.right, 1));
         expect(node.bottom, lessThan(line.top));
@@ -214,11 +219,11 @@ void main() {
           chart(today: DateTime(2026, 1, 11, 15, 30)),
         );
 
-        expect(line.width, closeTo(plot.width, 1));
+        expect(line.width, closeTo(plot.width * share(10), 1));
       });
 
       testWidgets('today marker mirrors in right-to-left', (tester) async {
-        for (final (today, share) in [(_early, 0.2), (_late, 0.8)]) {
+        for (final (today, share) in [(_early, share(2)), (_late, share(8))]) {
           final (plot, line, node) = await pump(
             tester,
             chart(today: today),
@@ -235,7 +240,7 @@ void main() {
         tester,
       ) async {
         for (final direction in TextDirection.values) {
-          for (final (today, share) in [(_from, 0.0), (_to, 1.0)]) {
+          for (final (today, share) in [(_from, share(0)), (_to, share(10))]) {
             final (plot, line, node) = await pump(
               tester,
               chart(today: today),
@@ -249,18 +254,64 @@ void main() {
         }
       });
 
-      testWidgets('node of a one-day period is centered in the plot', (
+      testWidgets('node of a one-day period stays inside the plot', (
         tester,
       ) async {
-        final (plot, _, node) = await pump(
+        final (plot, line, node) = await pump(
           tester,
           chart(today: _middle, from: _middle, to: _middle),
         );
 
-        expect(node.center.dx, closeTo(plot.center.dx, 1));
+        if (name == 'line chart') {
+          expect(line.width, closeTo(0, 1));
+          expect(node.left, greaterThanOrEqualTo(plot.left - 0.5));
+          expect(node.right, lessThanOrEqualTo(plot.right + 0.5));
+        } else {
+          expect(node.center.dx, closeTo(plot.center.dx, 1));
+        }
       });
     });
   }
+
+  testWidgets(
+    'today line ends on the spot at the start of its day, last day included',
+    (tester) async {
+      for (var day = 1; day <= 11; day++) {
+        final date = DateTime(2026, 1, day);
+        await tester.pumpWidget(
+          _host(
+            SizedBox(
+              width: 400,
+              child: StratumLineChart(
+                series: [
+                  StratumLineSeries(
+                    points: [StratumLinePoint(date: date, value: 5)],
+                    color: ColorEnum.brand,
+                  ),
+                ],
+                from: _from,
+                to: _to,
+                today: date,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final plot = tester.getRect(find.byType(LineChart));
+        final spot = tester
+            .widget<LineChart>(find.byType(LineChart))
+            .data
+            .lineBarsData
+            .single
+            .spots
+            .single;
+        final line = tester.getRect(find.byType(ChartTodayLine));
+
+        expect(line.right, closeTo(plot.left + spot.x * plot.width, 1));
+      }
+    },
+  );
 
   testWidgets('node stays inside a short chart whose zero row is at the top', (
     tester,

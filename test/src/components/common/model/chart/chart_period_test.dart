@@ -16,17 +16,16 @@ void main() {
       expect(xOf(to, from, to), 1);
     });
 
-    test('out-of-period point asserts and drops', () {
+    test('out-of-span point asserts', () {
+      final span = LineChartSpan.ofDays(from, to);
       final inside = at(DateTime(2026, 1, 5));
       final outside = at(DateTime(2026, 2, 1));
-      final before = at(DateTime(2025, 12, 31));
 
-      expect(pointsInPeriod([before, inside, outside], from, to), [inside]);
       expect(
-        () => placePointsInPeriod([inside, outside], from, to),
+        () => placePointsInSpan([inside, outside], span),
         throwsAssertionError,
       );
-      expect(placePointsInPeriod([inside], from, to), [inside]);
+      expect(placePointsInSpan([inside], span), [inside]);
     });
 
     test('bars spread evenly in order', () {
@@ -39,11 +38,9 @@ void main() {
       expect(xOf(from, from, from), 0.5);
       expect(xOf(DateTime(2026, 1, 2), from, from), 0.5);
       expect(xOf(from, to, from), 0.5);
-      expect(pointsInPeriod([at(from)], from, from), [at(from)]);
     });
 
-    test('reversed period holds no point and places every date mid-way', () {
-      expect(pointsInPeriod([at(DateTime(2026, 1, 5))], to, from), isEmpty);
+    test('reversed period places every date mid-way', () {
       expect(xOf(DateTime(2026, 1, 5), to, from), 0.5);
     });
   });
@@ -65,6 +62,42 @@ void main() {
         ).color,
         ColorEnum.red,
       );
+    });
+  });
+
+  group('line chart span', () {
+    for (final last in [
+      DateTime(2026, 1, 31),
+      DateTime(2026, 12, 31),
+      DateTime(2026, 3, 8),
+      DateTime(2026, 3, 29),
+      DateTime(2026, 10, 25),
+      DateTime(2026, 11, 1),
+    ]) {
+      test('span ends at the calendar midnight after $last', () {
+        final span = LineChartSpan.ofDays(DateTime(2026, 1, 1), last);
+
+        expect(span.start, DateTime(2026, 1, 1));
+        expect(span.end, DateTime(last.year, last.month, last.day + 1));
+        expect(span.dayPosition(span.end), 1);
+        expect(span.dayPosition(DateTime(2026, 1, 1, 15)), 0);
+        expect(
+          span.contains(DateTime(last.year, last.month, last.day, 23)),
+          isTrue,
+        );
+        expect(span.contains(span.end), isFalse);
+      });
+    }
+
+    test('a utc period builds its ends in utc', () {
+      final span = LineChartSpan.ofDays(
+        DateTime.utc(2026, 12, 30),
+        DateTime.utc(2026, 12, 31),
+      );
+
+      expect(span.start, DateTime.utc(2026, 12, 30));
+      expect(span.end, DateTime.utc(2027, 1, 1));
+      expect(span.end.isUtc, isTrue);
     });
   });
 }

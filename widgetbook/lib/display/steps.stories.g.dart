@@ -34,7 +34,8 @@ scroll view or directly in a row child. A connector joins two marks only:
 the last step has none after it.
 
 A screen reader reads the steps as a list and each step as one item, such
-as "Step 2 of 4, Shipping, current".
+as "Step 2 of 4, Shipping, current"; a step with `onPressed` reads as a
+button with that label and takes focus, and one without adds no tab stop.
 
 [customSize] sets the side of every mark; the title text, connector, and
 gaps take the size step that side picks, as for any custom size, and a
@@ -95,6 +96,7 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
     Arg<bool>? loading,
     Arg<FeedbackState?>? feedbackState,
     Arg<bool>? showContent,
+    Arg<bool>? pressable,
   }) : this.axisArg = $initArg(
          'axis',
          axis,
@@ -155,7 +157,8 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
          'showContent',
          showContent,
          BoolArg(false),
-       )!;
+       )!,
+       this.pressableArg = $initArg('pressable', pressable, BoolArg(false))!;
 
   StepsKnobsArgs.fixed({
     Axis axis = Axis.horizontal,
@@ -176,6 +179,7 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
     bool loading = false,
     FeedbackState? feedbackState = null,
     bool showContent = false,
+    bool pressable = false,
   }) : this.axisArg = $initArg('axis', Arg.fixed(axis), null)!,
        this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
        this.stepsArg = $initArg('steps', Arg.fixed(steps), null)!,
@@ -237,7 +241,8 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
          'showContent',
          Arg.fixed(showContent),
          null,
-       )!;
+       )!,
+       this.pressableArg = $initArg('pressable', Arg.fixed(pressable), null)!;
 
   final Arg<Axis> axisArg;
 
@@ -275,6 +280,8 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
 
   final Arg<bool> showContentArg;
 
+  final Arg<bool> pressableArg;
+
   Axis get axis => axisArg.value;
 
   bool get colored => coloredArg.value;
@@ -311,6 +318,8 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
 
   bool get showContent => showContentArg.value;
 
+  bool get pressable => pressableArg.value;
+
   @override
   List<Arg?> get list => [
     axisArg,
@@ -331,5 +340,6 @@ class StepsKnobsArgs extends StoryArgs<StratumSteps> {
     loadingArg,
     feedbackStateArg,
     showContentArg,
+    pressableArg,
   ];
 }

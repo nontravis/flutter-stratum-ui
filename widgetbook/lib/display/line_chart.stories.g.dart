@@ -28,7 +28,8 @@ Also called: Line Graph, Trend Chart.
 
 Each [StratumLineSeries] draws in its `color` and, when its `showArea` is
 true, fills the area under it with that color fading out. Points sit at
-their date between [from] and [to]; a point outside the period is dropped
+their date and time over the whole days from [from] to [to], so a point at
+any hour of the [to] day is inside; a point outside the period is dropped
 (a debug assert reports it). Series share one value range that spans
 every value and zero, rounded out to the y ticks; a chart whose values
 are all equal draws a flat line. Value rows at the ticks run under the

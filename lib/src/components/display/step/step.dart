@@ -11,14 +11,20 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// A step reads its axis, size, and position from the [StratumSteps] above
 /// it, so it only draws inside one.
 ///
-/// The mark shows `loading` first, then a warning or negative `feedbackState`
-/// with its own glyph, then the [status]; the connector follows the [status]
-/// alone. `feedbackState` supports only warning and negative: a debug build
-/// asserts on info and positive.
+/// The mark shows `loading` first, then a warning or negative `feedbackState`,
+/// then the [status]; the connector follows the [status] alone. A warning or
+/// negative step shows its own [icon] in the feedback color under the icon
+/// style and a `!` or `✗` glyph under the number and dot styles.
+/// `feedbackState` supports only warning and negative: a debug build asserts
+/// on info and positive.
 ///
 /// A change of [status], `loading`, or `feedbackState` crossfades the mark and
 /// recolors the connector over the theme's `normal` duration, and shows at
 /// once while `context.reducesMotion` is true.
+///
+/// A step with [onPressed] reads as one button with the step's label, takes
+/// focus in step order, and takes a tap, Enter, or Space; a step without it
+/// adds no tab stop and reads as a list item only.
 class StratumStep extends StratumStatefulWidget {
   const new({
     super.key,
@@ -34,6 +40,7 @@ class StratumStep extends StratumStatefulWidget {
     this.semanticsLabel,
     super.feedbackState,
     super.loading,
+    this.onPressed,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.positive,
@@ -59,10 +66,14 @@ class StratumStep extends StratumStatefulWidget {
   final String? subtitle;
 
   /// Longer text under the [title]; null draws no row.
+  ///
+  /// Required under the icon style with a warning or negative `feedbackState`,
+  /// to name the problem: a debug build asserts without it.
   final String? description;
 
   /// A widget shown under the text, as wide as the text column; null draws
-  /// nothing.
+  /// nothing. It sits outside the press target, so a control in it takes its
+  /// own press.
   final Widget? content;
 
   /// The status word a screen reader reads, such as `current`; null reads the
@@ -82,6 +93,13 @@ class StratumStep extends StratumStatefulWidget {
   /// by commas.
   final String? semanticsLabel;
 
+  /// Called when the step is pressed; null makes a display-only step.
+  ///
+  /// The step takes a tap, focus, Enter, and Space only when this is set, and
+  /// a disabled or loading step stays inert. The press covers the mark and
+  /// text, not [content], and a screen reader reads the step as one button.
+  final VoidCallback? onPressed;
+
   @override
   State<StratumStep> createState() => _StratumStepState();
 }
@@ -90,6 +108,13 @@ class _StratumStepState extends State<StratumStep> {
   @override
   Widget build(BuildContext context) {
     final scope = StepsScope.of(context);
+    assert(
+      scope.style != StratumStepStyle.icon ||
+          _feedback == null ||
+          (widget.description?.trim().isNotEmpty ?? false),
+      'StratumStep.description must name the problem of an icon-style step '
+      'with a warning or negative feedbackState.',
+    );
     final theme = StratumTheme.of(context);
     final markSide = scope.markSide;
     final stepMetrics = StratumStepsMetrics.of(scope.size, scope.style);
@@ -101,14 +126,34 @@ class _StratumStepState extends State<StratumStep> {
         ? null
         : _connector(context, theme, scope, metrics);
     final texts = _texts(context, metrics);
+    final isPressable = widget.onPressed != null;
+    final label = _semanticsLabel(context, scope);
     return Semantics(
       container: true,
       explicitChildNodes: true,
       role: SemanticsRole.listItem,
-      label: _semanticsLabel(context, scope),
-      child: _body(theme, scope, metrics, mark, connector, texts),
+      label: isPressable ? null : label,
+      child: _body(
+        theme,
+        scope,
+        metrics,
+        mark,
+        connector,
+        texts,
+        isPressable ? SemanticsProperties(label: label) : null,
+      ),
     );
   }
+
+  /// The press of the step's own parts; null while [StratumStep.onPressed]
+  /// is null, so a display-only step builds no tap surface.
+  Interaction? get _interaction => widget.onPressed == null
+      ? null
+      : Interaction(
+          onTap: widget.onPressed,
+          disabled:
+              widget.status == StratumStepStatus.disabled || widget.loading,
+        );
 
   Widget _body(
     StratumTheme theme,
@@ -117,35 +162,71 @@ class _StratumStepState extends State<StratumStep> {
     Widget mark,
     Widget? connector,
     Widget texts,
+    SemanticsProperties? buttonSemantics,
   ) {
+    final content = widget.content;
+    // The surface styles never animate: their size and padding follow the
+    // mark, which resizes at once.
+    // The surface's own box meets the platform's tap target, so the tap
+    // surface has no growth left to center the text and the mark with.
+    final target = widget.onPressed == null
+        ? null
+        : TapTargetSize.currentMinimum.height;
+    final contentBox = content == null
+        ? null
+        : ContainerLayout(
+            style: const WidgetStyle(width: double.infinity),
+            child: content,
+          );
     if (scope.axis == Axis.horizontal) {
       return ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: metrics.rowGap,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RowLayout(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          ColumnLayout(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            gap: metrics.rowGap,
+            style: WidgetStyle(
+              minHeight: target,
+              animationStyle: AnimationStyle.noAnimation,
+            ),
+            interaction: _interaction,
+            semantics: buttonSemantics,
             children: [
-              mark,
-              if (connector != null)
-                Expanded(
-                  child: ContainerLayout(
-                    style: WidgetStyle(
-                      padding: SpaceDirectional.insetSymmetric(
-                        horizontal: theme.space.xs5,
+              RowLayout(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  mark,
+                  if (connector != null)
+                    Expanded(
+                      child: ContainerLayout(
+                        style: WidgetStyle(
+                          padding: SpaceDirectional.insetSymmetric(
+                            horizontal: theme.space.xs5,
+                          ),
+                        ),
+                        child: connector,
                       ),
                     ),
-                    child: connector,
-                  ),
+                ],
+              ),
+              ContainerLayout(
+                style: WidgetStyle(
+                  padding: SpaceDirectional.insetOnly(end: theme.space.lg),
                 ),
+                child: texts,
+              ),
             ],
           ),
-          ContainerLayout(
-            style: WidgetStyle(
-              padding: SpaceDirectional.insetOnly(end: theme.space.lg),
+          if (contentBox != null)
+            ContainerLayout(
+              style: WidgetStyle(
+                padding: SpaceDirectional.insetOnly(
+                  top: metrics.textGap,
+                  end: theme.space.lg,
+                ),
+              ),
+              child: contentBox,
             ),
-            child: texts,
-          ),
         ],
       );
     }
@@ -160,26 +241,52 @@ class _StratumStepState extends State<StratumStep> {
         if (connector != null) Expanded(child: connector),
       ],
     );
+    final textStart = metrics.markSide + metrics.markGap;
     return StackLayout(
       clipBehavior: Clip.none,
       children: [
-        ContainerLayout(
-          style: WidgetStyle(
-            minHeight: metrics.markSide + theme.space.xs5,
-            padding: SpaceDirectional.insetOnly(
-              start: metrics.markSide + metrics.markGap,
-              top: metrics.textInset,
-              bottom: scope.isLast ? 0 : theme.space.lg,
-            ),
-          ),
-          child: texts,
-        ),
         PositionedDirectional(
           top: 0,
           bottom: 0,
           start: 0,
           width: metrics.markSide,
           child: markColumn,
+        ),
+        ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          style: WidgetStyle(
+            minHeight: metrics.markSide + theme.space.xs5,
+            padding: SpaceDirectional.insetOnly(
+              bottom: scope.isLast ? 0 : theme.space.lg,
+            ),
+          ),
+          children: [
+            ContainerLayout(
+              style: WidgetStyle(
+                minHeight: target == null
+                    ? null
+                    : math.max(metrics.markSide, target),
+                padding: SpaceDirectional.insetOnly(
+                  start: textStart,
+                  top: metrics.textInset,
+                ),
+                animationStyle: AnimationStyle.noAnimation,
+              ),
+              interaction: _interaction,
+              semantics: buttonSemantics,
+              child: texts,
+            ),
+            if (contentBox != null)
+              ContainerLayout(
+                style: WidgetStyle(
+                  padding: SpaceDirectional.insetOnly(
+                    start: textStart,
+                    top: metrics.textGap,
+                  ),
+                ),
+                child: contentBox,
+              ),
+          ],
         ),
       ],
     );
@@ -214,7 +321,6 @@ class _StratumStepState extends State<StratumStep> {
   Widget _texts(BuildContext context, StratumStepsMetrics metrics) {
     final subtitle = widget.subtitle;
     final description = widget.description;
-    final content = widget.content;
     return ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: metrics.textGap,
@@ -249,11 +355,6 @@ class _StratumStepState extends State<StratumStep> {
                   .build(context),
             ),
           ),
-        if (content != null)
-          ContainerLayout(
-            style: const WidgetStyle(width: double.infinity),
-            child: content,
-          ),
       ],
     );
   }
@@ -272,7 +373,7 @@ class _StratumStepState extends State<StratumStep> {
             framed: isFramed && scope.style == StratumStepStyle.icon,
           )
         : feedback != null
-        ? _MarkLook.feedback(theme, scope.size, feedback)
+        ? _MarkLook.feedback(theme, scope.size, scope.style, feedback)
         : _MarkLook.of(
             theme,
             scope.style,
@@ -281,13 +382,17 @@ class _StratumStepState extends State<StratumStep> {
             isFramed: isFramed,
           );
     final side = metrics.markSide;
+    final hasSlot =
+        scope.style == StratumStepStyle.dot &&
+        scope.axis == Axis.horizontal &&
+        _showsSign;
     final mark = ContainerLayout(
       key: const ValueKey('step-mark'),
       style: WidgetStyle(
         opacity: widget.status == StratumStepStatus.disabled
             ? _disabledOpacity
             : null,
-        width: side,
+        width: hasSlot ? math.max(side, _dotSignSize) : side,
         height: side,
         alignment: Alignment.center,
         backgroundColor: look.fill,
@@ -330,33 +435,33 @@ class _StratumStepState extends State<StratumStep> {
   ) {
     final style = scope.style;
     if (widget.loading) {
-      return StratumSpinnerIndeterminate(
-        customSize: math.min(metrics.markSide, _iconSide),
+      final side = style == StratumStepStyle.dot
+          ? _dotSpinnerSize
+          : math.min(metrics.markSide, _iconSide);
+      return OverflowBox(
+        maxWidth: side,
+        maxHeight: side,
+        child: StratumSpinnerIndeterminate(customSize: side),
       );
     }
     final feedback = _feedback;
     if (feedback != null) {
-      return ExcludeSemantics(
-        child: _unclipped(
-          context,
-          feedback.isWarning ? _warningGlyph : _negativeGlyph,
-          look.ink,
-          fontSize: math.min(metrics.markSide, _glyphSize),
-        ),
-      );
+      return style == StratumStepStyle.icon
+          ? _iconMark(metrics, look)
+          : _sign(
+              feedback.isWarning
+                  ? StratumIcons.warningCircleFill
+                  : StratumIcons.xCircleFill,
+              look.ink,
+              size: _signSize(style),
+            );
     }
     final keepsIcon = style == StratumStepStyle.icon;
     if (widget.status == StratumStepStatus.completed && !keepsIcon) {
-      return OverflowBox(
-        maxWidth: _checkSize(style),
-        maxHeight: _checkSize(style),
-        child: ExcludeSemantics(
-          child: Icon(
-            StratumIcons.check,
-            size: _checkSize(style),
-            color: look.ink,
-          ),
-        ),
+      return _sign(
+        StratumIcons.checkCircleFill,
+        look.ink,
+        size: _signSize(style),
       );
     }
     return switch (style) {
@@ -367,7 +472,12 @@ class _StratumStepState extends State<StratumStep> {
         look.ink,
         fontSize: _glyphSize,
       ),
-      StratumStepStyle.icon => ExcludeSemantics(
+      StratumStepStyle.icon => _iconMark(metrics, look),
+    };
+  }
+
+  Widget _iconMark(StratumStepsMetrics metrics, _MarkLook look) =>
+      ExcludeSemantics(
         child: IconTheme(
           data: IconThemeData(
             color: look.ink,
@@ -375,9 +485,17 @@ class _StratumStepState extends State<StratumStep> {
           ),
           child: widget.icon ?? const Icon(StratumIcons.chatCircleText),
         ),
-      ),
-    };
-  }
+      );
+
+  /// Draws [sign] centered on the mark at [size], never clipped by the mark
+  /// box; an icon, so the theme font cannot change it.
+  Widget _sign(IconData sign, Color ink, {required double size}) => OverflowBox(
+    maxWidth: size,
+    maxHeight: size,
+    child: ExcludeSemantics(
+      child: Icon(sign, size: size, color: ink),
+    ),
+  );
 
   /// Draws [text] centered on the mark at a fixed [fontSize], whatever the
   /// mark's side or the text scale, so the glyph is never cut by the mark box.
@@ -399,8 +517,15 @@ class _StratumStepState extends State<StratumStep> {
     ),
   );
 
-  double _checkSize(StratumStepStyle style) =>
-      style == StratumStepStyle.number ? _numberCheckSize : _dotCheckSize;
+  double _signSize(StratumStepStyle style) =>
+      style == StratumStepStyle.number ? _numberSignSize : _dotSignSize;
+
+  /// Whether the mark draws a sign or the spinner rather than a plain dot,
+  /// number, or icon.
+  bool get _showsSign =>
+      widget.loading ||
+      _feedback != null ||
+      widget.status == StratumStepStatus.completed;
 
   Widget _connector(
     BuildContext context,
@@ -445,16 +570,18 @@ const double _ringWidth = 2;
 /// The side of the icon a mark shows, at most.
 const double _iconSide = 24;
 
-/// The font size of a number or feedback glyph, at most.
+/// The font size of a number, at most.
 const double _glyphSize = 14;
 
-const String _warningGlyph = '!';
+/// The side of a completed, warning, or negative sign on the number style.
+const double _numberSignSize = 16;
 
-const String _negativeGlyph = '\u2717';
+/// The side of a sign on the dot style, and of the slot a horizontal dot step
+/// with a sign or spinner takes.
+const double _dotSignSize = 14;
 
-const double _numberCheckSize = 16;
-
-const double _dotCheckSize = 14;
+/// The side of a dot step's spinner, drawn past the dot.
+const double _dotSpinnerSize = 16;
 
 /// The colors one mark draws: its [fill], its ring [stroke] of [strokeWidth],
 /// and the [ink] of its number, icon, or check.
@@ -485,27 +612,35 @@ class _MarkLook {
         ink: theme.color.icon.defaults.primary,
       );
 
-  /// The look of a mark that shows a warning or negative [feedback]: the
-  /// glyph in the feedback text color, or from the large size up on a disc of
-  /// the feedback background color.
+  /// The look of a mark of [style] that shows a warning or negative
+  /// [feedback]: from the large size up, on a disc of the feedback background
+  /// color with the on-color ink; below it, bare in the feedback color of the
+  /// icon under the icon style and of the text under the other styles.
   static _MarkLook feedback(
     StratumTheme theme,
     WidgetSize size,
+    StratumStepStyle style,
     FeedbackState feedback,
   ) {
     final color = theme.color;
+    final isIcon = style == StratumStepStyle.icon;
     if (size >= WidgetSize.large) {
       return _MarkLook(
         fill: feedback.isWarning
             ? color.background.color.warning
             : color.background.color.negative,
-        ink: color.text.defaults.primaryOnColor,
+        ink: isIcon
+            ? color.icon.defaults.primaryOnColor
+            : color.text.defaults.primaryOnColor,
       );
     }
     return _MarkLook(
-      ink: feedback.isWarning
-          ? color.text.color.warning
-          : color.text.color.negative,
+      ink: switch ((isIcon, feedback.isWarning)) {
+        (true, true) => color.icon.color.warning,
+        (true, false) => color.icon.color.negative,
+        (false, true) => color.text.color.warning,
+        (false, false) => color.text.color.negative,
+      },
     );
   }
 

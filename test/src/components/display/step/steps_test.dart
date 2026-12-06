@@ -67,15 +67,18 @@ class _Drawn {
   final Color? connector;
 }
 
-_Drawn _drawnBy(WidgetTester tester) {
+_Drawn _drawnBy(WidgetTester tester, [int index = 0]) {
   final marks = find.descendant(
-    of: _marks.first,
+    of: _marks.at(index),
     matching: find.byType(DecoratedBox),
   );
   final decorations = tester
       .widgetList<DecoratedBox>(marks)
       .map((box) => box.decoration);
-  final icons = find.descendant(of: _marks.first, matching: find.byType(Icon));
+  final icons = find.descendant(
+    of: _marks.at(index),
+    matching: find.byType(Icon),
+  );
   final Color? ink;
   if (icons.evaluate().isNotEmpty) {
     ink =
@@ -83,17 +86,21 @@ _Drawn _drawnBy(WidgetTester tester) {
         IconTheme.of(tester.element(icons.first)).color;
   } else {
     final texts = find.descendant(
-      of: _marks.first,
+      of: _marks.at(index),
       matching: find.byType(Text),
     );
     ink = texts.evaluate().isEmpty
         ? null
         : tester.widget<Text>(texts.first).style?.color;
   }
-  final connectors = find.descendant(
-    of: _connectors.first,
-    matching: find.byType(DecoratedBox),
-  );
+  final connectors = index < _connectors.evaluate().length
+      ? tester.widgetList<DecoratedBox>(
+          find.descendant(
+            of: _connectors.at(index),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+      : const <DecoratedBox>[];
   return _Drawn(
     fill: decorations
         .whereType<StyleDecoration>()
@@ -106,8 +113,7 @@ _Drawn _drawnBy(WidgetTester tester) {
         .map((border) => (border as Border).top.color)
         .firstOrNull,
     ink: ink,
-    connector: tester
-        .widgetList<DecoratedBox>(connectors)
+    connector: connectors
         .map((box) => box.decoration)
         .whereType<StyleDecoration>()
         .map((decoration) => decoration.color)
@@ -133,6 +139,29 @@ class _StepChange {
   final StratumStep before;
   final StratumStep after;
 }
+
+void _press() {}
+
+const _pressChanges = <_StepChange>[
+  _StepChange(
+    'gains onPressed',
+    StratumStep(title: 'Step 1'),
+    StratumStep(
+      title: 'Step 1',
+      status: StratumStepStatus.completed,
+      onPressed: _press,
+    ),
+  ),
+  _StepChange(
+    'loses onPressed',
+    StratumStep(
+      title: 'Step 1',
+      status: StratumStepStatus.completed,
+      onPressed: _press,
+    ),
+    StratumStep(title: 'Step 1'),
+  ),
+];
 
 const _stepChanges = <_StepChange>[
   _StepChange(
@@ -260,6 +289,129 @@ Finder _itemNode(int index) => find
           widget.properties.role == SemanticsRole.listItem,
     )
     .at(index);
+
+/// The contrast ratio of [ink] over the opaque [under].
+double _contrast(Color ink, Color under) {
+  final a = Color.alphaBlend(ink, under).computeLuminance();
+  final b = under.computeLuminance();
+  return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05);
+}
+
+const _textMinimum = 4.5;
+
+const _markMinimum = 3.0;
+
+/// The pairs each bundled theme keeps below their minimum, for now, in Figma's
+/// colors, keyed by the part and its token pair:
+///
+/// - `warning disc ink`: the on-color ink on the warning disc of the large
+///   size, in the icon and number styles.
+/// - `subtitle text`: `text.defaults.secondary` on the page.
+/// - `incomplete ring` and `incomplete dot fill`: `border.defaults.normal`.
+/// - `incomplete bare icon`: `icon.defaults.tertiary` at the medium and small
+///   sizes.
+/// - `completed disc ink`: `icon.defaults.primaryOnColor` on
+///   `icon.color.brand`.
+///
+/// A pair that now passes fails the test until it leaves this list.
+const _acceptedGaps = <String, Set<String>>{
+  'light': {
+    'warning disc ink',
+    'subtitle text',
+    'incomplete ring',
+    'incomplete dot fill',
+    'incomplete bare icon',
+  },
+  'dark': {
+    'warning disc ink',
+    'incomplete ring',
+    'incomplete dot fill',
+    'incomplete bare icon',
+    'completed disc ink',
+  },
+  'high contrast light': {
+    'warning disc ink',
+    'subtitle text',
+    'incomplete ring',
+    'incomplete dot fill',
+    'incomplete bare icon',
+  },
+  'high contrast dark': {
+    'warning disc ink',
+    'incomplete ring',
+    'incomplete dot fill',
+    'incomplete bare icon',
+    'completed disc ink',
+  },
+};
+
+/// Presses nothing; gives a step a tap surface.
+void _pressed() {}
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+/// The painted pairs of the pumped steps that fall below their minimum, as
+/// the part and its token pair mapped to the first ratio seen.
+///
+/// Text is read against [page] at the text minimum; a mark's ink against its
+/// disc, else [page]; its ring and a dot's fill against [page], at the mark
+/// minimum. A text with no color is a pair of its own. A disabled or loading
+/// step is inactive and skipped.
+Map<String, String> _lowContrast(
+  WidgetTester tester,
+  List<StratumStep> steps, {
+  required WidgetSize size,
+  required StratumStepStyle style,
+  required Color page,
+}) {
+  final low = <String, String>{};
+  void check(String part, Color? ink, Color under, double minimum) {
+    if (ink == null) return;
+    final ratio = _contrast(ink, Color.alphaBlend(under, page));
+    if (ratio < minimum) low.putIfAbsent(part, () => '$ratio');
+  }
+
+  for (var i = 0; i < steps.length; i++) {
+    final step = steps[i];
+    if (step.status == StratumStepStatus.disabled || step.loading) continue;
+    for (final text in [step.subtitle, step.title, step.description].nonNulls) {
+      final color = tester.widget<Text>(find.text(text)).style?.color;
+      final part = text == step.subtitle ? 'subtitle text' : 'title text';
+      if (color == null) low.putIfAbsent('$part with no color', () => text);
+      check(part, color, page, _textMinimum);
+    }
+    final drawn = _drawnBy(tester, i);
+    final isIncomplete = step.status == StratumStepStatus.incomplete;
+    final inkPart =
+        step.feedbackState == FeedbackState.warning && size >= WidgetSize.large
+        ? 'warning disc ink'
+        : step.status == StratumStepStatus.completed && drawn.fill != null
+        ? 'completed disc ink'
+        : isIncomplete && drawn.fill == null
+        ? 'incomplete bare icon'
+        : 'mark ink';
+    check(inkPart, drawn.ink, drawn.fill ?? page, _markMinimum);
+    check(
+      isIncomplete ? 'incomplete ring' : 'mark ring',
+      drawn.ring,
+      page,
+      _markMinimum,
+    );
+    if (style == StratumStepStyle.dot) {
+      check('incomplete dot fill', drawn.fill, page, _markMinimum);
+    }
+  }
+  return low;
+}
 
 void main() {
   group('StratumSteps', () {
@@ -902,7 +1054,10 @@ void main() {
                 .firstOrNull;
 
         bool hasCheck(WidgetTester tester) => find
-            .descendant(of: _marks, matching: find.byIcon(StratumIcons.check))
+            .descendant(
+              of: _marks,
+              matching: find.byIcon(StratumIcons.checkCircleFill),
+            )
             .evaluate()
             .isNotEmpty;
 
@@ -1151,8 +1306,8 @@ void main() {
 
         Finder spinner() => inMark(find.byType(StratumSpinnerIndeterminate));
 
-        Color? glyphInk(WidgetTester tester, String glyph) =>
-            tester.widget<Text>(inMark(find.text(glyph))).style?.color;
+        Color? signInk(WidgetTester tester, IconData sign) =>
+            tester.widget<Icon>(inMark(find.byIcon(sign))).color;
 
         Color? connectorColor(WidgetTester tester) => tester
             .widgetList<DecoratedBox>(
@@ -1182,7 +1337,7 @@ void main() {
 
             expect(spinner(), findsOneWidget, reason: '$size $style');
             expect(
-              inMark(find.byIcon(StratumIcons.check)),
+              inMark(find.byIcon(StratumIcons.checkCircleFill)),
               findsNothing,
               reason: '$size $style',
             );
@@ -1195,10 +1350,12 @@ void main() {
         });
 
         testWidgets('feedback step shows its mark and color', (tester) async {
-          for (final (size, style) in _everyDrawnPair) {
-            for (final (feedback, glyph) in [
-              (FeedbackState.warning, '!'),
-              (FeedbackState.negative, '\u2717'),
+          for (final (size, style) in _everyDrawnPair.where(
+            (pair) => pair.$2 != StratumStepStyle.icon,
+          )) {
+            for (final (feedback, sign) in [
+              (FeedbackState.warning, StratumIcons.warningCircleFill),
+              (FeedbackState.negative, StratumIcons.xCircleFill),
             ]) {
               await _show(
                 tester,
@@ -1218,9 +1375,15 @@ void main() {
                   : color.text.color.negative;
               final reason = '$size $style $feedback';
 
-              expect(inMark(find.text(glyph)), findsOneWidget, reason: reason);
+              expect(inMark(find.byIcon(sign)), findsOneWidget, reason: reason);
+              expect(inMark(find.byType(Text)), findsNothing, reason: reason);
               expect(
-                glyphInk(tester, glyph),
+                tester.widget<Icon>(inMark(find.byIcon(sign))).size,
+                style == StratumStepStyle.dot ? 14 : 16,
+                reason: reason,
+              );
+              expect(
+                signInk(tester, sign),
                 isLarge ? color.text.defaults.primaryOnColor : ink,
                 reason: reason,
               );
@@ -1230,6 +1393,265 @@ void main() {
                 reason: reason,
               );
               expect(spinner(), findsNothing, reason: reason);
+            }
+          }
+        });
+
+        testWidgets('a dot loading spinner paints 16 px past the 8 px dot, '
+            'leaving the row height', (tester) async {
+          for (final size in [WidgetSize.medium, WidgetSize.small]) {
+            await _show(
+              tester,
+              host(
+                const StratumStep(title: 'One'),
+                size: size,
+                style: StratumStepStyle.dot,
+              ),
+            );
+            final plainRow = tester.getSize(find.byType(StratumSteps)).height;
+
+            await _show(
+              tester,
+              host(
+                const StratumStep(title: 'One', loading: true),
+                size: size,
+                style: StratumStepStyle.dot,
+              ),
+            );
+
+            expect(
+              tester.getSize(spinner()),
+              const Size.square(16),
+              reason: '$size',
+            );
+            expect(_rect(tester, _marks).size, const Size(14, 8));
+            expect(
+              tester.getCenter(spinner()),
+              _rect(tester, _marks).center,
+              reason: '$size',
+            );
+            expect(
+              tester.getSize(find.byType(StratumSteps)).height,
+              plainRow,
+              reason: '$size',
+            );
+          }
+        });
+
+        testWidgets('a horizontal dot step with a sign or a spinner takes a '
+            '14 px slot, a plain dot 8 px', (tester) async {
+          const states = <(String, StratumStep, double)>[
+            ('incomplete', StratumStep(title: 'One'), 10),
+            (
+              'current',
+              StratumStep(title: 'One', status: StratumStepStatus.current),
+              10,
+            ),
+            (
+              'disabled',
+              StratumStep(title: 'One', status: StratumStepStatus.disabled),
+              10,
+            ),
+            (
+              'completed',
+              StratumStep(title: 'One', status: StratumStepStatus.completed),
+              16,
+            ),
+            (
+              'warning',
+              StratumStep(title: 'One', feedbackState: FeedbackState.warning),
+              16,
+            ),
+            (
+              'negative',
+              StratumStep(title: 'One', feedbackState: FeedbackState.negative),
+              16,
+            ),
+            ('loading', StratumStep(title: 'One', loading: true), 16),
+          ];
+          for (final size in [WidgetSize.medium, WidgetSize.small]) {
+            for (final (name, step, start) in states) {
+              await _show(
+                tester,
+                host(step, size: size, style: StratumStepStyle.dot),
+              );
+              final mark = _rect(tester, _marks);
+              final connector = _rect(tester, _connectors);
+
+              expect(
+                connector.left - mark.left,
+                closeTo(start, 0.01),
+                reason: '$size $name',
+              );
+              expect(mark.height, 8, reason: '$size $name');
+            }
+          }
+        });
+
+        testWidgets('a completed sign draws an icon, never text, so a theme '
+            'font cannot change it', (tester) async {
+          for (final (size, style) in _everyDrawnPair.where(
+            (pair) => pair.$2 != StratumStepStyle.icon,
+          )) {
+            await _show(
+              tester,
+              host(
+                const StratumStep(
+                  title: 'One',
+                  status: StratumStepStatus.completed,
+                ),
+                size: size,
+                style: style,
+              ),
+            );
+
+            expect(
+              inMark(find.byIcon(StratumIcons.checkCircleFill)),
+              findsOneWidget,
+              reason: '$size $style',
+            );
+            expect(
+              tester
+                  .widget<Icon>(
+                    inMark(find.byIcon(StratumIcons.checkCircleFill)),
+                  )
+                  .size,
+              style == StratumStepStyle.dot ? 14 : 16,
+              reason: '$size $style',
+            );
+            expect(
+              inMark(find.byType(Text)),
+              findsNothing,
+              reason: '$size $style',
+            );
+          }
+        });
+
+        testWidgets(
+          'feedback step under the icon style shows its icon in the feedback '
+          'color',
+          (tester) async {
+            for (final (size, style) in _everyDrawnPair.where(
+              (pair) => pair.$2 == StratumStepStyle.icon,
+            )) {
+              for (final feedback in [
+                FeedbackState.warning,
+                FeedbackState.negative,
+              ]) {
+                await _show(
+                  tester,
+                  host(
+                    StratumStep(
+                      title: 'One',
+                      description: 'Needs a fix',
+                      icon: const Icon(StratumIcons.mapPin),
+                      feedbackState: feedback,
+                    ),
+                    size: size,
+                    style: style,
+                  ),
+                );
+                final color = StratumTheme.of(tester.element(_marks.first))
+                    .color;
+                final isLarge = size == WidgetSize.large;
+                final disc = feedback.isWarning
+                    ? color.background.color.warning
+                    : color.background.color.negative;
+                final ink = feedback.isWarning
+                    ? color.icon.color.warning
+                    : color.icon.color.negative;
+                final reason = '$size $style $feedback';
+
+                expect(
+                  inMark(find.byIcon(StratumIcons.mapPin)),
+                  findsOneWidget,
+                  reason: reason,
+                );
+                expect(
+                  inMark(find.byIcon(StratumIcons.warningCircleFill)),
+                  findsNothing,
+                  reason: reason,
+                );
+                expect(
+                  inMark(find.byIcon(StratumIcons.xCircleFill)),
+                  findsNothing,
+                  reason: reason,
+                );
+                expect(
+                  _drawnBy(tester).ink,
+                  isLarge ? color.icon.defaults.primaryOnColor : ink,
+                  reason: reason,
+                );
+                expect(
+                  _drawnBy(tester).fill,
+                  isLarge ? disc : isNull,
+                  reason: reason,
+                );
+              }
+            }
+          },
+        );
+
+        testWidgets(
+          'an icon-style feedback step without a description asserts',
+          (tester) async {
+            for (final (size, style) in _everyDrawnPair.where(
+              (pair) => pair.$2 == StratumStepStyle.icon,
+            )) {
+              for (final feedback in [
+                FeedbackState.warning,
+                FeedbackState.negative,
+              ]) {
+                for (final description in [null, '  ']) {
+                  await tester.pumpWidget(
+                    host(
+                      StratumStep(
+                        title: 'One',
+                        description: description,
+                        feedbackState: feedback,
+                      ),
+                      size: size,
+                      style: style,
+                    ),
+                  );
+
+                  final reason = '$size $feedback "$description"';
+                  final error = tester.takeException();
+                  expect(error, isA<AssertionError>(), reason: reason);
+                  expect(
+                    (error! as AssertionError).message.toString(),
+                    contains('description'),
+                    reason: reason,
+                  );
+                }
+              }
+            }
+          },
+        );
+
+        testWidgets('a number or dot feedback step needs no description', (
+          tester,
+        ) async {
+          for (final (size, style) in _everyDrawnPair.where(
+            (pair) => pair.$2 != StratumStepStyle.icon,
+          )) {
+            for (final feedback in [
+              FeedbackState.warning,
+              FeedbackState.negative,
+            ]) {
+              await tester.pumpWidget(
+                host(
+                  StratumStep(title: 'One', feedbackState: feedback),
+                  size: size,
+                  style: style,
+                ),
+              );
+
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '$size $style $feedback',
+              );
             }
           }
         });
@@ -1262,8 +1684,11 @@ void main() {
             ),
           );
           expect(spinner(), findsOneWidget);
-          expect(inMark(find.text('\u2717')), findsNothing);
-          expect(inMark(find.byIcon(StratumIcons.check)), findsNothing);
+          expect(inMark(find.byIcon(StratumIcons.xCircleFill)), findsNothing);
+          expect(
+            inMark(find.byIcon(StratumIcons.checkCircleFill)),
+            findsNothing,
+          );
 
           await _show(
             tester,
@@ -1275,8 +1700,11 @@ void main() {
               ),
             ),
           );
-          expect(inMark(find.text('\u2717')), findsOneWidget);
-          expect(inMark(find.byIcon(StratumIcons.check)), findsNothing);
+          expect(inMark(find.byIcon(StratumIcons.xCircleFill)), findsOneWidget);
+          expect(
+            inMark(find.byIcon(StratumIcons.checkCircleFill)),
+            findsNothing,
+          );
         });
 
         testWidgets('connector ignores loading and feedback', (tester) async {
@@ -1960,6 +2388,656 @@ void main() {
       }
     });
 
+    group('pressable steps', () {
+      final presses = <String>[];
+      const contentKey = ValueKey('step-content');
+      final content = SizedBox(
+        key: contentKey,
+        height: 40,
+        child: TextButton(
+          onPressed: () => presses.add('content'),
+          child: const Text('Extra'),
+        ),
+      );
+
+      setUp(presses.clear);
+
+      StratumStep step(
+        String title,
+        StratumStepStatus status, {
+        bool pressable = true,
+        bool loading = false,
+        Widget? content,
+      }) => StratumStep(
+        title: title,
+        status: status,
+        loading: loading,
+        content: content,
+        onPressed: pressable ? () => presses.add(title) : null,
+      );
+
+      Widget listOf(
+        Axis axis, {
+        Widget? cartContent,
+        bool cartPressable = true,
+        bool paymentLoads = false,
+        WidgetSize size = WidgetSize.large,
+        StratumStepStyle style = StratumStepStyle.number,
+      }) => StratumSteps(
+        axis: axis,
+        size: size,
+        style: style,
+        steps: [
+          step(
+            'Cart',
+            StratumStepStatus.completed,
+            pressable: cartPressable,
+            content: cartContent,
+          ),
+          step('Address', StratumStepStatus.current, pressable: false),
+          step('Payment', StratumStepStatus.incomplete, loading: paymentLoads),
+          step('Review', StratumStepStatus.disabled),
+          step('Upload', StratumStepStatus.incomplete, loading: true),
+        ],
+      );
+
+      Widget host(
+        Axis axis,
+        Widget list, {
+        double? width,
+        TextDirection textDirection = TextDirection.ltr,
+      }) => themedHost(
+        textDirection: textDirection,
+        Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: FocusScope(
+              autofocus: true,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width:
+                      width ??
+                      (axis == Axis.horizontal
+                          ? _horizontalWidth
+                          : _verticalWidth),
+                  child: FocusTraversalGroup(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Focus(
+                          key: ValueKey('before'),
+                          child: SizedBox(width: 10, height: 10),
+                        ),
+                        list,
+                        const Focus(
+                          key: ValueKey('after'),
+                          child: SizedBox(width: 10, height: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Finder stepOf(String title) => find.byWidgetPredicate(
+        (widget) => widget is StratumStep && widget.title == title,
+      );
+
+      Finder inStep(String title, Finder matching) =>
+          find.descendant(of: stepOf(title), matching: matching);
+
+      FocusNode nodeOf(WidgetTester tester, String key) => Focus.of(
+        tester.element(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(SizedBox),
+          ),
+        ),
+      );
+
+      bool focusIn(String title) {
+        final context = FocusManager.instance.primaryFocus?.context;
+        var found = false;
+        context?.visitAncestorElements((element) {
+          final widget = element.widget;
+          found = widget is StratumStep && widget.title == title;
+          return !found;
+        });
+        return found;
+      }
+
+      Future<void> tabFrom(WidgetTester tester, String key) async {
+        nodeOf(tester, key).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      double ringAlpha(WidgetTester tester, String title) {
+        var strongest = 0.0;
+        expect(
+          tester.renderObject(
+            find
+                .descendant(
+                  of: inStep(title, find.byType(StratumFocusBorder)).first,
+                  matching: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is DecoratedBox &&
+                        widget.position == DecorationPosition.foreground,
+                  ),
+                )
+                .first,
+          ),
+          paints..everything((method, arguments) {
+            if (method == #drawDRRect) {
+              final alpha = arguments.whereType<Paint>().single.color.a;
+              if (alpha > strongest) strongest = alpha;
+            }
+            return true;
+          }),
+        );
+        return strongest;
+      }
+
+      for (final axis in Axis.values) {
+        testWidgets('a press on a pressable step calls onPressed: '
+            '${axis.name}', (tester) async {
+          await tester.pumpWidget(host(axis, listOf(axis)));
+
+          await tester.tap(inStep('Cart', find.text('Cart')));
+          expect(presses, ['Cart']);
+
+          await tester.tap(inStep('Cart', find.byKey(_markKey)));
+          expect(presses, ['Cart', 'Cart']);
+
+          await tester.tap(find.text('Address'));
+          expect(presses, ['Cart', 'Cart']);
+        });
+
+        testWidgets("a tap on a pressable step's content calls nothing: "
+            '${axis.name}', (tester) async {
+          await tester.pumpWidget(
+            host(axis, listOf(axis, cartContent: content)),
+          );
+
+          await tester.tap(find.text('Extra'));
+
+          expect(presses, ['content']);
+        });
+
+        testWidgets("a pressable step's surface covers its mark and text "
+            'and stops above its content: ${axis.name}', (tester) async {
+          await tester.pumpWidget(
+            host(axis, listOf(axis, cartContent: content)),
+          );
+
+          final step = tester.getRect(stepOf('Cart'));
+          final surface = tester.getRect(
+            inStep('Cart', find.byType(StratumInkWell)),
+          );
+          final contentRect = tester.getRect(find.byKey(contentKey));
+          expect(surface.top, step.top);
+          expect(surface.left, step.left);
+          expect(surface.width, step.width);
+          expect(surface.bottom, lessThanOrEqualTo(contentRect.top + 0.01));
+
+          final connector = tester.getRect(_connectors.first);
+          final besideTitle = axis == Axis.horizontal
+              ? connector.center
+              : Offset(
+                  connector.center.dx,
+                  tester.getCenter(find.text('Cart')).dy,
+                );
+          await tester.tapAt(besideTitle);
+          expect(presses, ['Cart']);
+
+          if (axis == Axis.vertical) {
+            presses.clear();
+            await tester.tapAt(
+              Offset(connector.center.dx, contentRect.center.dy),
+            );
+            expect(presses, isEmpty);
+          }
+        });
+
+        testWidgets('a disabled or loading step takes no press even with '
+            'onPressed: ${axis.name}', (tester) async {
+          await tester.pumpWidget(host(axis, listOf(axis)));
+
+          await tester.tap(find.text('Review'));
+          await tester.tap(find.text('Upload'));
+
+          expect(presses, isEmpty);
+        });
+
+        testWidgets('keyboard and focus: Tab stops on pressable steps only '
+            'and the keyboard activates them: ${axis.name}', (tester) async {
+          await tester.pumpWidget(host(axis, listOf(axis)));
+          final idle = ringAlpha(tester, 'Cart');
+
+          await tabFrom(tester, 'before');
+          expect(focusIn('Cart'), isTrue);
+          expect(ringAlpha(tester, 'Cart'), greaterThan(idle));
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          expect(presses, ['Cart']);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(focusIn('Payment'), isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          expect(presses, ['Cart', 'Payment']);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(nodeOf(tester, 'after').hasPrimaryFocus, isTrue);
+        });
+      }
+
+      for (final axis in Axis.values) {
+        testWidgets('a pressable step that starts loading drops focus and '
+            'presses: ${axis.name}', (tester) async {
+          await tester.pumpWidget(host(axis, listOf(axis)));
+          await tabFrom(tester, 'before');
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(focusIn('Payment'), isTrue);
+
+          await tester.pumpWidget(host(axis, listOf(axis, paymentLoads: true)));
+          await tester.pump();
+
+          expect(focusIn('Payment'), isFalse);
+          await tester.tap(find.text('Payment'));
+          expect(presses, isEmpty);
+        });
+
+        testWidgets('a pressable step whose onPressed turns null drops focus '
+            'and Tab skips it: ${axis.name}', (tester) async {
+          await tester.pumpWidget(host(axis, listOf(axis)));
+          await tabFrom(tester, 'before');
+          expect(focusIn('Cart'), isTrue);
+
+          await tester.pumpWidget(
+            host(axis, listOf(axis, cartPressable: false)),
+          );
+          await tester.pump();
+
+          expect(focusIn('Cart'), isFalse);
+          await tabFrom(tester, 'before');
+          expect(focusIn('Cart'), isFalse);
+          expect(focusIn('Payment'), isTrue);
+        });
+
+        testWidgets('a pressable step in right-to-left text keeps its surface '
+            'over its mark and presses on a tap on the mark: ${axis.name}', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            host(axis, listOf(axis), textDirection: TextDirection.rtl),
+          );
+
+          final surface = tester.getRect(
+            inStep('Cart', find.byType(StratumInkWell)),
+          );
+          final mark = tester.getRect(inStep('Cart', find.byKey(_markKey)));
+          expect(surface.left, lessThanOrEqualTo(mark.left));
+          expect(surface.right, greaterThanOrEqualTo(mark.right));
+          expect(surface.top, lessThanOrEqualTo(mark.top));
+          expect(surface.bottom, greaterThanOrEqualTo(mark.bottom));
+
+          await tester.tap(inStep('Cart', find.byKey(_markKey)));
+          expect(presses, ['Cart']);
+        });
+      }
+
+      for (final axis in Axis.values) {
+        testWidgets(
+          'keyboard and focus: Tab reaches a pressable step, then the '
+          'button in its content, then the next pressable step: ${axis.name}',
+          (tester) async {
+            await tester.pumpWidget(
+              host(axis, listOf(axis, cartContent: content)),
+            );
+            bool focusInContent() {
+              var found = false;
+              FocusManager.instance.primaryFocus?.context
+                  ?.visitAncestorElements((element) {
+                    found = element.widget.key == contentKey;
+                    return !found;
+                  });
+              return found;
+            }
+
+            await tabFrom(tester, 'before');
+            expect(focusIn('Cart'), isTrue);
+            expect(focusInContent(), isFalse);
+
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(focusInContent(), isTrue);
+
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(focusIn('Payment'), isTrue);
+            expect(focusInContent(), isFalse);
+          },
+        );
+      }
+
+      testWidgets('target size: a pressable step meets the tap target '
+          'guideline', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          host(
+            Axis.horizontal,
+            listOf(
+              Axis.horizontal,
+              size: WidgetSize.small,
+              style: StratumStepStyle.dot,
+            ),
+          ),
+        );
+
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(
+          tester,
+          meetsGuideline(
+            const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          ),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('target size: a narrow list of pressable steps keeps every '
+          'step at the 24 px floor', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          host(
+            Axis.horizontal,
+            StratumSteps(
+              axis: Axis.horizontal,
+              size: WidgetSize.small,
+              style: StratumStepStyle.dot,
+              steps: [
+                for (var i = 1; i <= 8; i++)
+                  StratumStep(title: '$i', onPressed: () {}),
+              ],
+            ),
+            width: 240,
+          ),
+        );
+
+        await expectLater(
+          tester,
+          meetsGuideline(
+            const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          ),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('a pressable step keeps its mark in line with display-only '
+          'steps: horizontal', (tester) async {
+        await tester.pumpWidget(
+          host(
+            Axis.horizontal,
+            listOf(
+              Axis.horizontal,
+              size: WidgetSize.small,
+              style: StratumStepStyle.dot,
+            ),
+          ),
+        );
+
+        final tops = {
+          for (final title in ['Cart', 'Address', 'Payment', 'Review'])
+            tester.getTopLeft(inStep(title, find.byKey(_markKey))).dy,
+        };
+        expect(tops, hasLength(1));
+      });
+
+      testWidgets('a pressable step keeps its text in line with its mark like '
+          'a display-only step: vertical', (tester) async {
+        await tester.pumpWidget(host(Axis.vertical, listOf(Axis.vertical)));
+
+        double offsetOf(String title) =>
+            tester.getTopLeft(find.text(title)).dy -
+            tester.getTopLeft(inStep(title, find.byKey(_markKey))).dy;
+        expect(offsetOf('Cart'), offsetOf('Address'));
+        expect(offsetOf('Payment'), offsetOf('Address'));
+      });
+
+      testWidgets('a display-only step keeps its content right under its '
+          'text: vertical', (tester) async {
+        await tester.pumpWidget(
+          host(
+            Axis.vertical,
+            StratumSteps(
+              size: WidgetSize.large,
+              style: StratumStepStyle.icon,
+              axis: Axis.vertical,
+              steps: [StratumStep(title: 'Cart', content: content)],
+            ),
+          ),
+        );
+
+        final gap =
+            tester.getRect(find.byKey(contentKey)).top -
+            tester.getRect(find.text('Cart')).bottom;
+        expect(
+          gap,
+          StratumStepsMetrics.of(
+            WidgetSize.large,
+            StratumStepStyle.icon,
+          ).textGap,
+        );
+      });
+
+      testWidgets("a pressable step's content keeps its own semantics node: "
+          'vertical', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          host(Axis.vertical, listOf(Axis.vertical, cartContent: content)),
+        );
+
+        final button = tester.getSemantics(
+          find.bySemanticsLabel('Step 1 of 5, Cart, completed'),
+        );
+        final own = tester.getSemantics(find.bySemanticsLabel('Extra'));
+        expect(own.id, isNot(button.id));
+        expect(own.flagsCollection.isButton, isTrue);
+        handle.dispose();
+      });
+
+      testWidgets('pointer and drag: a single tap presses a step', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(Axis.vertical, listOf(Axis.vertical)));
+
+        await tester.tap(find.text('Payment'));
+
+        expect(presses, ['Payment']);
+      });
+
+      testWidgets('screen reader: a pressable step is one labeled button '
+          'node', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(host(Axis.vertical, listOf(Axis.vertical)));
+
+        const cart = 'Step 1 of 5, Cart, completed';
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(cart)),
+          matchesSemantics(
+            label: cart,
+            isButton: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+          ),
+        );
+        expect(find.bySemanticsLabel(cart), findsOneWidget);
+
+        final review = tester.getSemantics(
+          find.bySemanticsLabel('Step 4 of 5, Review, unavailable'),
+        );
+        final data = review.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.flagsCollection.isEnabled, Tristate.isFalse);
+        expect(data.hasAction(SemanticsAction.tap), isFalse);
+        expect(data.hasAction(SemanticsAction.focus), isFalse);
+
+        final list = tester.getSemantics(_listNode);
+        expect(list.getSemanticsData().role, SemanticsRole.list);
+        var items = 0;
+        list.visitChildren((child) {
+          if (child.getSemanticsData().role == SemanticsRole.listItem) items++;
+          return true;
+        });
+        expect(items, 5);
+        handle.dispose();
+      });
+
+      testWidgets('a pressable vertical step grows to the platform tap target '
+          'while a display-only neighbour keeps its drawn height', (
+        tester,
+      ) async {
+        Widget list({required bool pressable}) => host(
+          Axis.vertical,
+          StratumSteps(
+            axis: Axis.vertical,
+            size: WidgetSize.large,
+            style: StratumStepStyle.number,
+            steps: [
+              StratumStep(title: 'Cart', onPressed: pressable ? () {} : null),
+              const StratumStep(title: 'Address'),
+              const StratumStep(title: 'Payment'),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(list(pressable: false));
+        final drawn = tester.getSize(stepOf('Address')).height;
+        await tester.pumpWidget(list(pressable: true));
+
+        expect(defaultTargetPlatform, TargetPlatform.android);
+        expect(
+          tester.getSize(inStep('Cart', find.byType(StratumInkWell))).height,
+          TapTargetSize.minimumFor(TargetPlatform.android).height,
+        );
+        expect(tester.getSize(stepOf('Address')).height, drawn);
+      });
+
+      for (final axis in Axis.values) {
+        testWidgets('text scale: twice the text size keeps the press surface '
+            'over the whole wrapped text and above the content: '
+            '${axis.name}', (tester) async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: host(
+                axis,
+                StratumSteps(
+                  axis: axis,
+                  size: WidgetSize.large,
+                  style: StratumStepStyle.number,
+                  steps: [
+                    StratumStep(
+                      title: 'A long title that wraps over lines',
+                      description: 'A long description that wraps as well',
+                      content: content,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+          final surface = tester.getRect(find.byType(StratumInkWell));
+          final contentTop = tester.getRect(find.byKey(contentKey)).top;
+          for (final text in [
+            find.text('A long title that wraps over lines'),
+            find.text('A long description that wraps as well'),
+          ]) {
+            final rect = tester.getRect(text);
+            expect(rect.height, greaterThan(40));
+            expect(surface.top, lessThanOrEqualTo(rect.top));
+            expect(surface.bottom, greaterThanOrEqualTo(rect.bottom - 0.01));
+            expect(surface.left, lessThanOrEqualTo(rect.left));
+            expect(surface.right, greaterThanOrEqualTo(rect.right - 0.01));
+          }
+          expect(surface.bottom, lessThanOrEqualTo(contentTop + 0.01));
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('a pressable disabled step keeps its look', (tester) async {
+        Widget disabled({required bool pressable}) => themedHost(
+          SizedBox(
+            width: _verticalWidth,
+            child: StratumSteps(
+              size: WidgetSize.large,
+              style: StratumStepStyle.number,
+              steps: [
+                StratumStep(
+                  title: 'Review',
+                  status: StratumStepStatus.disabled,
+                  onPressed: pressable ? () {} : null,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        List<double> titleFadeOf() => [
+          for (final fade in tester.widgetList<Opacity>(
+            find.ancestor(
+              of: find.text('Review'),
+              matching: find.byType(Opacity),
+            ),
+          ))
+            fade.opacity,
+        ];
+
+        (double, Color?) lookOf() => (
+          tester
+              .widget<Opacity>(
+                find.descendant(of: _marks, matching: find.byType(Opacity)),
+              )
+              .opacity,
+          tester
+              .widgetList<DecoratedBox>(
+                find.descendant(
+                  of: _marks,
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .map((box) => box.decoration)
+              .whereType<StyleDecoration>()
+              .map((decoration) => decoration.color)
+              .firstOrNull,
+        );
+
+        await tester.pumpWidget(disabled(pressable: false));
+        final display = lookOf();
+        final displayTitleFade = titleFadeOf();
+        await tester.pumpWidget(disabled(pressable: true));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(lookOf(), display);
+        expect(titleFadeOf(), displayTitleFade);
+      });
+    });
+
     group('change motion', () {
       for (final change in _stepChanges) {
         testWidgets('status change crossfades the mark: ${change.name}', (
@@ -2071,6 +3149,72 @@ void main() {
         final color = StratumTheme.of(tester.element(_marks.first)).color;
         expect(_drawnBy(tester).connector, color.icon.color.brand);
       });
+
+      for (final change in _pressChanges) {
+        testWidgets('status change crossfades the mark and recolors the '
+            'connector when a step ${change.name}: horizontal', (tester) async {
+          const next = StratumStep(title: 'Step 2');
+          await tester.pumpWidget(
+            _changing([change.before, next], axis: Axis.horizontal),
+          );
+          final rest = _rect(tester, _firstMarks);
+          final color = StratumTheme.of(tester.element(_marks.first)).color;
+          await tester.pumpWidget(
+            _changing([change.after, next], axis: Axis.horizontal),
+          );
+          await tester.pump(_normalDuration - _oneMillisecond);
+
+          expect(_firstMarks, findsNWidgets(2));
+          expect(_fadeOf(tester, 1), inExclusiveRange(0, 1));
+          expect(_rect(tester, _firstMarks, 0), rest);
+          expect(_rect(tester, _firstMarks, 1), rest);
+          final midway = _drawnBy(tester).connector;
+          expect(midway, isNot(color.border.defaults.normal));
+          expect(midway, isNot(color.icon.color.brand));
+
+          await tester.pump(_oneMillisecond + _outgoingSlack);
+          expect(_firstMarks, findsOneWidget);
+        });
+      }
+
+      for (final pressable in [false, true]) {
+        testWidgets('a runtime size change moves the text with the mark at '
+            'once: ${pressable ? 'pressable' : 'display-only'}', (
+          tester,
+        ) async {
+          Widget list(WidgetSize size, StratumStepStyle style) => themedHost(
+            theme: motionTheme(),
+            SizedBox(
+              width: _verticalWidth,
+              child: StratumSteps(
+                axis: Axis.vertical,
+                size: size,
+                style: style,
+                steps: [
+                  StratumStep(
+                    title: 'Step 1',
+                    onPressed: pressable ? () {} : null,
+                  ),
+                  const StratumStep(title: 'Step 2'),
+                ],
+              ),
+            ),
+          );
+          Offset textFromMark() =>
+              tester.getTopLeft(_title(1)) - tester.getTopLeft(_marks.first);
+
+          await tester.pumpWidget(
+            list(WidgetSize.large, StratumStepStyle.number),
+          );
+          final before = textFromMark();
+          await tester.pumpWidget(list(WidgetSize.small, StratumStepStyle.dot));
+          final jumped = textFromMark();
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(textFromMark(), isNot(before));
+          expect(jumped, textFromMark());
+        });
+      }
 
       testWidgets('step list can shrink mid-crossfade', (tester) async {
         await tester.pumpWidget(
@@ -2228,16 +3372,19 @@ void main() {
         StratumStep(title: 'Pack', loading: true),
         StratumStep(
           title: 'Ship',
+          description: 'No address',
           status: StratumStepStatus.current,
           feedbackState: FeedbackState.negative,
         ),
         StratumStep(
           title: 'Bill',
+          description: 'Old card',
           status: StratumStepStatus.completed,
           feedbackState: FeedbackState.warning,
         ),
         StratumStep(
           title: 'Done',
+          description: 'Saving',
           loading: true,
           feedbackState: FeedbackState.negative,
         ),
@@ -2247,18 +3394,18 @@ void main() {
           const Locale('en'),
           [
             'Step 1 of 4, Pack, not started, Loading',
-            'Step 2 of 4, Ship, current, error',
-            'Step 3 of 4, Bill, completed, warning',
-            'Step 4 of 4, Done, not started, Loading',
+            'Step 2 of 4, Ship, current, error, No address',
+            'Step 3 of 4, Bill, completed, warning, Old card',
+            'Step 4 of 4, Done, not started, Loading, Saving',
           ],
         ),
         (
           const Locale('th'),
           [
             'ขั้นที่ 1 จาก 4, Pack, ยังไม่เริ่ม, กำลังโหลด',
-            'ขั้นที่ 2 จาก 4, Ship, ปัจจุบัน, ผิดพลาด',
-            'ขั้นที่ 3 จาก 4, Bill, เสร็จแล้ว, คำเตือน',
-            'ขั้นที่ 4 จาก 4, Done, ยังไม่เริ่ม, กำลังโหลด',
+            'ขั้นที่ 2 จาก 4, Ship, ปัจจุบัน, ผิดพลาด, No address',
+            'ขั้นที่ 3 จาก 4, Bill, เสร็จแล้ว, คำเตือน, Old card',
+            'ขั้นที่ 4 จาก 4, Done, ยังไม่เริ่ม, กำลังโหลด, Saving',
           ],
         ),
       ]) {
@@ -2273,6 +3420,40 @@ void main() {
             reason: '$locale $label',
           );
         }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('feedback word reads under the icon style', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        localized(
+          const StratumSteps(
+            size: WidgetSize.medium,
+            style: StratumStepStyle.icon,
+            steps: [
+              StratumStep(
+                title: 'Address',
+                description: 'Street is missing',
+                feedbackState: FeedbackState.warning,
+              ),
+              StratumStep(
+                title: 'Payment',
+                description: 'Card was declined',
+                feedbackState: FeedbackState.negative,
+              ),
+            ],
+          ),
+          const Locale('en'),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      for (final label in [
+        'Step 1 of 2, Address, not started, warning, Street is missing',
+        'Step 2 of 2, Payment, not started, error, Card was declined',
+      ]) {
+        expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
       }
       handle.dispose();
     });
@@ -2320,6 +3501,7 @@ void main() {
               StratumStep(title: 'A', statusLabel: 'Now'),
               StratumStep(
                 title: 'B',
+                description: 'Cut off',
                 feedbackState: FeedbackState.negative,
                 stateLabel: 'Broken',
               ),
@@ -2332,7 +3514,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       for (final label in [
         'Step 1 of 4, A, Now',
-        'Step 2 of 4, B, not started, Broken',
+        'Step 2 of 4, B, not started, Broken, Cut off',
         'Third, C, not started',
         'Step 4 of 4, D, not started, Busy',
       ]) {
@@ -2417,6 +3599,32 @@ void main() {
       StratumStep(title: 'Review', status: StratumStepStatus.disabled),
     ];
 
+    const pressableSteps = [
+      StratumStep(
+        title: 'Cart',
+        subtitle: 'First',
+        description: 'Check what you picked',
+        status: StratumStepStatus.completed,
+        onPressed: _pressed,
+      ),
+      StratumStep(
+        title: 'Shipping',
+        description: 'Where it goes',
+        status: StratumStepStatus.current,
+        onPressed: _pressed,
+      ),
+      StratumStep(
+        title: 'Payment',
+        description: 'How you pay',
+        feedbackState: FeedbackState.negative,
+      ),
+      StratumStep(
+        title: 'Review',
+        status: StratumStepStatus.disabled,
+        onPressed: _pressed,
+      ),
+    ];
+
     Widget pageHost(Widget child, {StratumThemeData? theme}) {
       final data = theme ?? fakeTheme;
       return themedHost(
@@ -2443,15 +3651,39 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('contrast and labels: the steps pass the text contrast and '
-        'labeled tap target checks', (tester) async {
+    testWidgets('contrast and labels: the pressable steps pass the labeled '
+        'tap target check and paint every text and mark above its minimum', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       for (final axis in Axis.values) {
         await tester.pumpWidget(
-          pageHost(StratumSteps(axis: axis, steps: longSteps)),
+          pageHost(
+            StratumSteps(
+              axis: axis,
+              size: WidgetSize.large,
+              style: StratumStepStyle.number,
+              steps: pressableSteps,
+            ),
+          ),
         );
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expect(
+          find.semantics.byAction(SemanticsAction.tap),
+          findsNWidgets(2),
+          reason: '$axis',
+        );
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        expect(
+          _lowContrast(
+            tester,
+            pressableSteps,
+            size: WidgetSize.large,
+            style: StratumStepStyle.number,
+            page: fakeTheme.color.background.defaults.normal,
+          ),
+          isEmpty,
+          reason: '$axis',
+        );
       }
       handle.dispose();
     });
@@ -2462,24 +3694,72 @@ void main() {
       'high contrast light': defaultThemeSet.highContrastLight!,
       'high contrast dark': defaultThemeSet.highContrastDark!,
     };
+    final shown = [
+      for (final status in [
+        StratumStepStatus.completed,
+        StratumStepStatus.current,
+        StratumStepStatus.incomplete,
+      ])
+        StratumStep(
+          title: status.name,
+          subtitle: '${status.name} subtitle',
+          description: '${status.name} description',
+          status: status,
+        ),
+      for (final feedback in [FeedbackState.warning, FeedbackState.negative])
+        StratumStep(
+          title: feedback.name,
+          description: '${feedback.name} description',
+          feedbackState: feedback,
+        ),
+    ];
     for (final MapEntry(:key, :value) in themes.entries) {
       testWidgets(
-        'contrast in every theme: the titles, descriptions, and mark text '
-        'pass in the $key theme',
+        'contrast in every theme: every text and mark of each size, style, and '
+        'colored look paints above its minimum in the $key theme, except the '
+        'accepted gaps',
         (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            pageHost(
-              const StratumSteps(
-                size: WidgetSize.large,
-                style: StratumStepStyle.number,
-                steps: longSteps,
-              ),
-              theme: value,
-            ),
+          final page = value.color.background.defaults.normal;
+          final low = <String, String>{};
+          for (final (size, style) in _everyDrawnPair) {
+            for (final colored in [true, false]) {
+              await tester.pumpWidget(
+                pageHost(
+                  StratumSteps(
+                    size: size,
+                    style: style,
+                    colored: colored,
+                    steps: shown,
+                  ),
+                  theme: value,
+                ),
+              );
+              await tester.pump(const Duration(seconds: 1));
+              for (final MapEntry(key: part, value: ratio) in _lowContrast(
+                tester,
+                shown,
+                size: size,
+                style: style,
+                page: page,
+              ).entries) {
+                low.putIfAbsent(part, () => '$ratio at $size $style');
+              }
+            }
+          }
+          final accepted = _acceptedGaps[key]!;
+          expect(
+            {
+              for (final MapEntry(:key, :value) in low.entries)
+                if (!accepted.contains(key)) key: value,
+            },
+            isEmpty,
+            reason: 'a pair is under its minimum',
           );
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
-          handle.dispose();
+          expect(
+            accepted.difference(low.keys.toSet()),
+            isEmpty,
+            reason: 'an accepted gap now passes; drop it from _acceptedGaps',
+          );
         },
       );
     }
@@ -2506,7 +3786,7 @@ void main() {
         await tester.pump();
 
         expect(_marks, findsOneWidget);
-        expect(find.byIcon(StratumIcons.check), findsOneWidget);
+        expect(find.byIcon(StratumIcons.checkCircleFill), findsOneWidget);
       });
     }
 
@@ -2580,10 +3860,12 @@ void main() {
       }
     }
 
-    testWidgets('color-only meaning: warning, error, completed, and loading '
-        'steps show a glyph or a word besides color', (tester) async {
+    testWidgets('color-only meaning: under high contrast the warning, error, '
+        'completed, and loading steps show a glyph or a word besides color', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        themedHost(
+        _highContrastHost(
           const StratumSteps(
             size: WidgetSize.large,
             style: StratumStepStyle.number,
@@ -2598,10 +3880,40 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byIcon(StratumIcons.check), findsOneWidget);
-      expect(find.text('!'), findsOneWidget);
-      expect(find.text('\u2717'), findsOneWidget);
+      expect(find.byIcon(StratumIcons.checkCircleFill), findsOneWidget);
+      expect(find.byIcon(StratumIcons.warningCircleFill), findsOneWidget);
+      expect(find.byIcon(StratumIcons.xCircleFill), findsOneWidget);
       expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+
+      for (final size in [WidgetSize.medium, WidgetSize.large]) {
+        await tester.pumpWidget(
+          _highContrastHost(
+            SizedBox(
+              width: _horizontalWidth,
+              child: StratumSteps(
+                size: size,
+                style: StratumStepStyle.icon,
+                steps: const [
+                  StratumStep(
+                    title: 'B',
+                    description: 'Street is missing',
+                    feedbackState: FeedbackState.warning,
+                  ),
+                  StratumStep(
+                    title: 'C',
+                    description: 'Card was declined',
+                    feedbackState: FeedbackState.negative,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.text('Street is missing'), findsOneWidget, reason: '$size');
+        expect(find.text('Card was declined'), findsOneWidget, reason: '$size');
+      }
     });
 
     testWidgets('theme look: the mark and connector colors follow the theme', (
@@ -2679,9 +3991,8 @@ void main() {
       child: themedHost(Align(alignment: Alignment.topLeft, child: child)),
     );
 
-    testWidgets('the warning glyph sits unclipped inside the small dot mark', (
-      tester,
-    ) async {
+    testWidgets('the warning sign is centered on the small dot mark and fills '
+        'its 14 px slot', (tester) async {
       await tester.pumpWidget(
         scaled(
           1,
@@ -2700,12 +4011,11 @@ void main() {
       );
 
       final mark = _rect(tester, _marks);
-      final glyph = tester.getRect(find.text('!'));
+      final glyph = tester.getRect(find.byIcon(StratumIcons.warningCircleFill));
       expect(glyph.center.dx, closeTo(mark.center.dx, 0.5));
       expect(glyph.center.dy, closeTo(mark.center.dy, 0.5));
-      final roomy = mark.inflate(0.01);
-      expect(roomy.contains(glyph.topLeft), isTrue);
-      expect(roomy.contains(glyph.bottomRight), isTrue);
+      expect(glyph.size, const Size.square(14));
+      expect(mark.size, const Size(14, 8));
     });
 
     testWidgets('the number mark holds one centered line at twice the text '
