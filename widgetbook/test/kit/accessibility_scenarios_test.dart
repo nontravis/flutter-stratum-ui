@@ -657,6 +657,22 @@ class _FillPainter extends CustomPainter {
   bool shouldRepaint(_FillPainter oldDelegate) => false;
 }
 
+const _outsideInk = Color(0xFFFF0000);
+
+/// Paints a square that reaches 20 px past the top-left of its own box.
+class _OutsidePainter extends CustomPainter {
+  const _OutsidePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    const Rect.fromLTWH(-20, -20, 40, 40),
+    Paint()..color = _outsideInk,
+  );
+
+  @override
+  bool shouldRepaint(_OutsidePainter oldDelegate) => false;
+}
+
 /// The color of the pixel at [local] in the layer found by [layer], read from
 /// what the nearest repaint boundary last drew.
 Future<Color> _pixelAt(WidgetTester tester, Finder layer, Offset local) async {
@@ -818,6 +834,35 @@ void main() {
     expect(stage.top - frame.top, border + 12);
     expect(frame.right - stage.right, border + 12);
     expect(frame.bottom - stage.bottom, border + 12);
+  });
+
+  testWidgets('a stage shows what a component paints within its padding and '
+      'cuts it at the stage border', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpScene(
+      tester,
+      StoryNames.contrastAndLabels,
+      const SizedBox(
+        width: 100,
+        height: 120,
+        child: CustomPaint(painter: _OutsidePainter()),
+      ),
+    );
+    final frame = _stageFrame();
+    final corner =
+        tester.getTopLeft(find.byKey(accessibilityStageKey)) -
+        tester.getTopLeft(frame);
+
+    expect(
+      await _pixelAt(tester, frame, corner + const Offset(-6, -6)),
+      _outsideInk,
+    );
+    expect(
+      await _pixelAt(tester, frame, corner + const Offset(-16, -16)),
+      isNot(_outsideInk),
+    );
   });
 
   testWidgets('the card title draws at a size the default theme defines', (

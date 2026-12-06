@@ -1081,6 +1081,7 @@ class _Stage extends StatelessWidget {
     final focus = parts?.focus;
     final overlay = Overlay.wrap(
       alwaysSizeToContent: true,
+      clipBehavior: Clip.none,
       child: Align(
         alignment: AlignmentDirectional.topStart,
         child: _HugContent(child: Builder(builder: builder)),
@@ -1096,7 +1097,7 @@ class _Stage extends StatelessWidget {
     final badges = parts?.badges ?? const <_Badge>[];
     final fitted = ContainerLayout(
       fit: BoxFit.contain,
-      style: WidgetStyle(width: _stageWidth, clipBehavior: Clip.hardEdge),
+      style: WidgetStyle(width: _stageWidth),
       child: KeyedSubtree(
         key: parts?.stageKey ?? stageKey,
         child: _HugStage(
@@ -1113,7 +1114,10 @@ class _Stage extends StatelessWidget {
     );
     final paintKey = this.paintKey;
     final padded = ContainerLayout(
-      style: WidgetStyle(padding: const EdgeInsets.all(_stagePadding)),
+      style: WidgetStyle(
+        padding: const EdgeInsets.all(_stagePadding),
+        clipBehavior: Clip.hardEdge,
+      ),
       child: paintKey == null
           ? fitted
           : _PaintWatch(key: paintKey, child: fitted),
@@ -1150,8 +1154,9 @@ class _Stage extends StatelessWidget {
 /// A stage box 390 wide that lays [child], the stage's overlay, out at 390
 /// by 480 and takes the height of what it draws: the larger of the bottom of
 /// the component under its [_HugContent] and the bottom of every box of an
-/// entry the component opened, at most 480. It clips, hit tests, and reports
-/// semantics within that height.
+/// entry the component opened, at most 480. It hit tests and reports
+/// semantics within that height but does not clip: the stage's padded box
+/// does, so paint just outside the component shows inside the padding.
 ///
 /// The overlay reaches the box with no relayout boundary between, so a
 /// component that resizes, or an entry it inserts or removes, resizes the
@@ -1167,7 +1172,6 @@ class _HugStage extends SingleChildRenderObjectWidget {
 
 class _RenderHugStage extends RenderProxyBox {
   _RenderHugContent? _content;
-  final _clip = LayerHandle<ClipRectLayer>();
 
   @override
   void performLayout() {
@@ -1238,25 +1242,7 @@ class _RenderHugStage extends RenderProxyBox {
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    if (child == null) return;
-    _clip.layer = context.pushClipRect(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      super.paint,
-      oldLayer: _clip.layer,
-    );
-  }
-
-  @override
   Rect? describeApproximatePaintClip(RenderObject child) => Offset.zero & size;
-
-  @override
-  void dispose() {
-    _clip.layer = null;
-    super.dispose();
-  }
 }
 
 /// Marks the component inside its stage's overlay, so the [_HugStage] above
