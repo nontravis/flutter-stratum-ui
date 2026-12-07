@@ -112,7 +112,9 @@ class StratumDisabled extends StatelessWidget {
     final ownGray =
         disabled &&
         dims &&
-        (grayscale ?? StratumThemeApplication.of(context).disabledGrayscale);
+        (grayscale ??
+            StratumThemeApplication.maybeOf(context)?.disabledGrayscale ??
+            false);
     final grays = ownGray && !ancestorGrays;
     final style =
         (StratumThemeApplication.maybeOf(context)?.animation ??

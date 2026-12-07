@@ -203,6 +203,23 @@ void main() {
       expect(_count<ColorFilterLayer>(tester), 0);
     });
 
+    testWidgets('a disabled wrapper with an opacity and no theme above builds '
+        'with no gray', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: StratumDisabled(
+            disabled: true,
+            opacity: 0.4,
+            child: SizedBox(width: 40, height: 20),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(_count<ColorFilterLayer>(tester), 0);
+    });
+
     testWidgets('grayscale false wins over a theme flag true, and grayscale '
         'true over a theme flag false', (tester) async {
       await tester.pumpWidget(
