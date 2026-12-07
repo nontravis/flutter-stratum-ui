@@ -301,6 +301,52 @@ void main() {
       );
     });
 
+    test('reports unknown_font_key at a family entry that names a font key '
+        'refused as reserved_char', () {
+      final node = _typography(
+        fonts: '{ inter: { family: Inter }, "brand.bold": { family: Brand } }',
+        families:
+            '{ default: { header: "brand.bold", paragraph: inter, '
+            'number: inter, code: inter, body: inter, table: inter } }',
+      );
+
+      final errors = <(StratumThemeErrorCode, String)>[];
+      try {
+        StratumTypography.fromYaml(node);
+      } on StratumThemeFormatException catch (exception) {
+        errors.addAll([
+          for (final error in exception.errors) (error.code, error.path),
+        ]);
+      }
+
+      expect(errors, [
+        (StratumThemeErrorCode.reservedChar, 'typography.fonts.brand.bold'),
+        (
+          StratumThemeErrorCode.unknownFontKey,
+          'typography.families.default.header',
+        ),
+      ]);
+    });
+
+    test('reports empty_fonts when the refused font key was the only '
+        'typography.fonts entry', () {
+      final node = _typography(fonts: '{ "brand.bold": { family: Brand } }');
+
+      final errors = <(StratumThemeErrorCode, String)>[];
+      try {
+        StratumTypography.fromYaml(node);
+      } on StratumThemeFormatException catch (exception) {
+        errors.addAll([
+          for (final error in exception.errors) (error.code, error.path),
+        ]);
+      }
+
+      expect(
+        errors,
+        contains((StratumThemeErrorCode.emptyFonts, 'typography.fonts')),
+      );
+    });
+
     final cases = <(String, YamlMap, String)>[
       (
         'reports no fonts',
