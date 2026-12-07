@@ -139,7 +139,7 @@ final _reservedChars = RegExp('[.{}]');
 /// A [ThemeKeyRefusal] that reports a name of an open map holding a
 /// reserved character as `reserved_char` at its path, in the file at index
 /// [source], and refuses it so no other stage reads it.
-ThemeKeyRefusal _refuseReservedChars(ThemeErrors errors, int source) =>
+ThemeKeyRefusal refuseReservedChars(ThemeErrors errors, int source) =>
     (path, key) {
       final parent = path.isEmpty ? const <String>[] : path.split('.');
       if (!ThemeSchema.namesAuthorKeys(parent)) return false;
@@ -172,7 +172,7 @@ CheckedThemes checkThemeKeys(List<YamlMap> roots, ThemeErrors errors) {
             path: '',
             source: 0,
             origins: baseOrigins,
-            refuse: _refuseReservedChars(errors, 0),
+            refuse: refuseReservedChars(errors, 0),
           )!
           as Map<String, Object?>;
   final baseTree = {
@@ -351,7 +351,7 @@ final class _LayerCheck {
                 source: _source,
                 origins: _origins,
                 key: positionOf(key),
-                refuse: _refuseReservedChars(_errors, _source),
+                refuse: refuseReservedChars(_errors, _source),
               )!
               as Map<String, Object?>;
       if (dotted == 'illustrations.files') _checkPairKeys(node, plain);
