@@ -356,6 +356,54 @@ void main() {
       expect(_oceanSet().light.opacity.disabled, 0.5);
     });
 
+    StratumThemeSet graySet(List<String> bodies) => StratumThemeSet.fromConfig(
+      StratumThemeConfig.parse(
+        base: const StratumThemeSource(
+          id: 'stratum-default',
+          folder: 'packages/flutter_stratum_ui/assets/themes/default',
+          yaml: defaultThemeSource,
+        ),
+        layers: [
+          for (final (index, body) in bodies.indexed)
+            StratumThemeSource(
+              id: 'gray$index',
+              folder: 'themes/gray$index',
+              yaml: layerV26(body),
+            ),
+        ],
+      ),
+    );
+
+    test('an app theme that sets component.disabled-grayscale to true gives '
+        'every data true', () {
+      final set = graySet(['component:\n  disabled-grayscale: true']);
+
+      expect(set.light.disabledGrayscale, isTrue);
+      expect(set.dark!.disabledGrayscale, isTrue);
+      expect(set.highContrastLight!.disabledGrayscale, isTrue);
+      expect(set.highContrastDark!.disabledGrayscale, isTrue);
+    });
+
+    test('an app theme that leaves component.disabled-grayscale out gives '
+        'false', () {
+      expect(_oceanSet().light.disabledGrayscale, isFalse);
+    });
+
+    test('a later layer sets component.disabled-grayscale over the default '
+        'and over an earlier layer', () {
+      final later = graySet([
+        'component:\n  default-size: small',
+        'component:\n  disabled-grayscale: true',
+      ]);
+      expect(later.light.disabledGrayscale, isTrue);
+
+      final back = graySet([
+        'component:\n  disabled-grayscale: true',
+        'component:\n  disabled-grayscale: false',
+      ]);
+      expect(back.light.disabledGrayscale, isFalse);
+    });
+
     test('border, shadow, and blur come from the theme file at '
         'the Figma values', () {
       final light = defaultThemeSet.light;

@@ -235,6 +235,30 @@ void main() {
       expect(_count<ColorFilterLayer>(tester), 1);
     });
 
+    testWidgets('a theme flag true grays a disabled wrapper with no grayscale '
+        'of its own, and flipping the flag while disabled moves the gray', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_blueBox(theme: _themeGray(value: false)));
+      await tester.pumpAndSettle();
+      expect(_look(tester).gray, 0);
+
+      await tester.pumpWidget(_blueBox(theme: _themeGray(value: true)));
+      await tester.pump(_fadeDuration(tester) ~/ 2);
+      expect(_look(tester).gray, inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(_look(tester).gray, 1);
+      expect(_count<ColorFilterLayer>(tester), 1);
+
+      await tester.pumpWidget(_blueBox(theme: _themeGray(value: false)));
+      await tester.pump(_fadeDuration(tester) ~/ 2);
+      expect(_look(tester).gray, inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(_look(tester).gray, 0);
+    });
+
     testWidgets('an enabled wrapper with a theme flag true pushes no color '
         'filter layer', (tester) async {
       await tester.pumpWidget(
