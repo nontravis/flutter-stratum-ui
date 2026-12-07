@@ -278,10 +278,10 @@ rounded percent as its value; the arc and the on-screen text add no node of thei
 it has no outcome to show. A wait on a screen that a screen reader must hear takes `StratumSpinner`, above.
 
 - **`StratumSpinnerIndeterminate`** — put `StratumSpinnerIndeterminate(size: WidgetSize.small)` inside the control that waits. It spins the
-  Figma arc at the `StratumSpinnerMetrics` side, stroke, and inset steps for its widget size, `small` 24 px and `medium` 40 px;
-  the undrawn `huge` takes the `large` step. `size` (a `WidgetSize`, default `medium`), `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; wins over `size` when set, on the stroke and inset of the
+  Figma arc at the `StratumSpinnerMetrics` side and stroke steps for its widget size, `small` 24 px and `medium` 40 px;
+  the undrawn `huge` takes the `large` step. `size` (a `WidgetSize`, default `medium`), `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; wins over `size` when set, on the stroke of the
   largest step that fits), `metrics` (a `StratumSpinnerMetrics`: retunes this arc's side, stroke, and inset in place of its step's; a `customSize` still sets the box
-  and picks the step; a null `inset` takes the theme's `space.4xs` at `small` and up, `space.5xs` at `tiny`, and 0 at `extraTiny`, and an inset or stroke too big for the drawn
+  and picks the step; a null `inset` takes the theme's `space.5xs` at every size, and an inset or stroke too big for the drawn
   side is cut to what it holds), `themeMode`, and `colored` (false draws the arc in `icon.default.tertiary`,
   true in `icon.color.brand`) and `customStyle` (its `foregroundColor` paints the arc in place of either) are its
   parameters. `StratumSpinnerIndeterminate.fill()` fills the shorter side of the parent, square, on the

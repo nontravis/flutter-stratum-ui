@@ -128,12 +128,12 @@ void main() {
     });
 
     for (final (size, side, inset, stroke) in [
-      (WidgetSize.extraTiny, 8.0, 0.0, 1.5),
+      (WidgetSize.extraTiny, 8.0, 2.0, 1.5),
       (WidgetSize.tiny, 16.0, 2.0, 2.0),
-      (WidgetSize.small, 24.0, 4.0, 2.0),
-      (WidgetSize.medium, 40.0, 4.0, 3.0),
-      (WidgetSize.large, 48.0, 4.0, 4.0),
-      (WidgetSize.extraHuge, 96.0, 4.0, 5.0),
+      (WidgetSize.small, 24.0, 2.0, 2.0),
+      (WidgetSize.medium, 40.0, 2.0, 3.0),
+      (WidgetSize.large, 48.0, 2.0, 4.0),
+      (WidgetSize.extraHuge, 96.0, 2.0, 5.0),
     ]) {
       testWidgets('geometry: the ${size.name} arc takes its stroke and inset '
           'from its step', (tester) async {
@@ -159,36 +159,46 @@ void main() {
       expect(_look(tester)[3], 5.0);
     });
 
-    // The Figma set binds `space.5xs` at tiny and `space.4xs` above it, and no
-    // inset at extra-tiny; the theme here holds 6 and 3, not the defaults.
-    for (final (size, side, inset, stroke) in [
-      (WidgetSize.extraTiny, 8.0, 0.0, 1.5),
-      (WidgetSize.tiny, 16.0, 3.0, 2.0),
-      (WidgetSize.small, 24.0, 6.0, 2.0),
-      (WidgetSize.medium, 40.0, 6.0, 3.0),
-      (WidgetSize.large, 48.0, 6.0, 4.0),
-      (WidgetSize.huge, 48.0, 6.0, 4.0),
-      (WidgetSize.extraHuge, 96.0, 6.0, 5.0),
+    // The free-size Figma set binds `space.5xs` at every size, extra-tiny
+    // included; the theme here holds 6 and 3, not the defaults.
+    for (final (size, side, stroke) in [
+      (WidgetSize.extraTiny, 8.0, 1.5),
+      (WidgetSize.tiny, 16.0, 2.0),
+      (WidgetSize.small, 24.0, 2.0),
+      (WidgetSize.medium, 40.0, 3.0),
+      (WidgetSize.large, 48.0, 4.0),
+      (WidgetSize.huge, 48.0, 4.0),
+      (WidgetSize.extraHuge, 96.0, 5.0),
     ]) {
-      testWidgets('the ${size.name} arc reads its inset from the theme space '
-          'token of its step', (tester) async {
+      testWidgets('the ${size.name} arc on its own reads its inset from the '
+          'theme space.5xs token', (tester) async {
         await tester.pumpWidget(
           _defaultThemeHost(_widget(size: size), themes: _spaces()),
         );
-        expect((_look(tester)[5] as Rect).width + stroke, side - 2 * inset);
+        expect((_look(tester)[5] as Rect).width + stroke, side - 2 * 3);
       });
     }
 
-    testWidgets('a custom size takes the inset token of the step it picks', (
-      tester,
-    ) async {
+    testWidgets('a custom size arc on its own reads its inset from the theme '
+        'space.5xs token', (tester) async {
       await tester.pumpWidget(
         _defaultThemeHost(
-          _widget(size: WidgetSize.extraHuge, customSize: 20),
+          _widget(size: WidgetSize.extraHuge, customSize: 30),
           themes: _spaces(),
         ),
       );
-      expect((_look(tester)[5] as Rect).width + 2, 20 - 2 * 3);
+      expect((_look(tester)[5] as Rect).width + 2, 30 - 2 * 3);
+    });
+
+    testWidgets('a filling arc reads its inset from the theme space.5xs '
+        'token', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          SizedBox.square(dimension: 100, child: _fill()),
+          themes: _spaces(),
+        ),
+      );
+      expect((_look(tester)[5] as Rect).width + 5, 100 - 2 * 3);
     });
 
     testWidgets('a metrics inset replaces the design inset of its step', (
@@ -276,9 +286,9 @@ void main() {
           _defaultThemeHost(SizedBox.square(dimension: 100, child: _fill())),
         );
         final look = _look(tester);
-        // The extra-huge step (96) fits 100: its stroke 5 and inset 4.
+        // The extra-huge step (96) fits 100: its stroke 5, inset space.5xs.
         expect(look[3], 5.0);
-        expect((look[5] as Rect).width + 5, 100 - 2 * 4);
+        expect((look[5] as Rect).width + 5, 100 - 2 * 2);
       },
     );
 
@@ -290,7 +300,7 @@ void main() {
       final look = _look(tester);
       // The extra-huge step (96) is the largest that fits 100.
       expect(look[3], 5.0);
-      expect((look[5] as Rect).width + 5, 100 - 2 * 4);
+      expect((look[5] as Rect).width + 5, 100 - 2 * 2);
     });
 
     test('customSize refuses zero, a negative side, and infinity', () {

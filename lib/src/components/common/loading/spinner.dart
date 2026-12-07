@@ -236,9 +236,11 @@ class _StratumSpinnerState extends State<StratumSpinner> {
       side,
     );
     final inset = fittedSpinnerInset(
-      theme: StratumTheme.of(context, themeMode: widget.themeMode),
-      step: fit.step,
       inset: lengths.inset,
+      design: spinnerStepInset(
+        StratumTheme.of(context, themeMode: widget.themeMode),
+        fit.step,
+      ),
       side: side,
       line: stroke,
     );
@@ -351,7 +353,8 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     return success ? StratumIcons.check : StratumIcons.warning;
   }
 
-  /// The arc of an indeterminate spinner, else the ring or pie of [fraction].
+  /// The arc of an indeterminate spinner, else the ring or pie of [fraction];
+  /// the arc takes the inset of the step, not the standalone arc's `space.5xs`.
   Widget _wait(
     double? fraction,
     StratumBoxSize fit,
@@ -360,7 +363,14 @@ class _StratumSpinnerState extends State<StratumSpinner> {
       ? StratumSpinnerIndeterminate(
           size: fit.step,
           customSize: fit.height,
-          metrics: widget.metrics,
+          metrics: lengths.copyWith(
+            inset:
+                lengths.inset ??
+                spinnerStepInset(
+                  StratumTheme.of(context, themeMode: widget.themeMode),
+                  fit.step,
+                ),
+          ),
           themeMode: widget.themeMode,
           colored: widget.colored,
           customStyle: widget.customStyle,

@@ -5,22 +5,18 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// The line width [line] limited to what a box of [side] holds.
 double fittedSpinnerLine(double line, double side) => math.min(line, side);
 
-/// The inset of the arc, ring, or pie of a spinner of [step] drawn in a box of
-/// [side].
+/// The inset of an arc, ring, or pie drawn in a box of [side].
 ///
-/// [inset] wins when set, else the theme space token the design binds to
-/// [step]; the result leaves a diameter of at least [line], so the drawn shape
-/// never inverts.
+/// [inset] wins when set, else [design]; the result leaves a diameter of at
+/// least [line], so the drawn shape never inverts.
 double fittedSpinnerInset({
-  required StratumTheme theme,
-  required WidgetSize step,
   required double? inset,
+  required double design,
   required double side,
   required double line,
 }) {
-  final wanted = inset ?? _designInset(theme, step);
   final room = (side - fittedSpinnerLine(line, side)) / 2;
-  return math.min(wanted, room);
+  return math.min(inset ?? design, room);
 }
 
 /// The inset of the outcome disc in a box of [side]: always the theme's
@@ -30,9 +26,9 @@ double fittedSpinnerDiscInset({
   required double side,
 }) => math.min(theme.space.xs5, side / 2);
 
-/// The theme space token the design binds to the inset of [step]: none at
-/// extra-tiny, `space.5xs` at tiny, `space.4xs` above.
-double _designInset(StratumTheme theme, WidgetSize step) => switch (step) {
+/// The theme space token the Figma Spinner set binds to the inset of [step]:
+/// none at extra-tiny, `space.5xs` at tiny, `space.4xs` above.
+double spinnerStepInset(StratumTheme theme, WidgetSize step) => switch (step) {
   WidgetSize.extraTiny => 0,
   WidgetSize.tiny => theme.space.xs5,
   WidgetSize.small ||
