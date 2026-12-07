@@ -257,6 +257,29 @@ void main() {
     expect(calls, 1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('refresh shows a key the framework skipped', (tester) async {
+    expect(FocusVisibility.instance.value, isFalse);
+    var calls = 0;
+    FocusVisibility.instance.addListener(() => calls++);
+    _useStrategy(FocusHighlightStrategy.alwaysTouch);
+    // Only the keyboard's own handlers see it, as a key the framework skips.
+    HardwareKeyboard.instance.handleKeyEvent(
+      const KeyDownEvent(
+        physicalKey: PhysicalKeyboardKey.keyA,
+        logicalKey: LogicalKeyboardKey.keyA,
+        timeStamp: Duration.zero,
+      ),
+    );
+    _useStrategy(FocusHighlightStrategy.automatic);
+    expect(calls, 0);
+
+    FocusVisibility.instance.refresh();
+
+    expect(FocusVisibility.instance.value, isTrue);
+    expect(calls, 1);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   group('a screen reader action keeps the state', () {
     Future<void> act(WidgetTester tester) async {
       final owner = tester.binding.rootPipelineOwner.semanticsOwner!;

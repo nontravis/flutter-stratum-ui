@@ -172,13 +172,13 @@ class _StratumTabsState extends State<StratumTabs>
   }
 
   /// The slide of the indicator and of the scroll to the selected tab: the
-  /// theme's `normal` level, a jump under reduced motion.
+  /// theme's `fast` level, a jump under reduced motion.
   AnimationStyle _motionOf(BuildContext context) {
     if (context.reducesMotion) return AnimationStyle.noAnimation;
-    final normal = context.theme.animation.normal;
+    final fast = context.theme.animation.fast;
     return AnimationStyle(
-      duration: normal.duration ?? Duration.zero,
-      curve: normal.curve ?? Curves.easeInOutSine,
+      duration: fast.duration ?? Duration.zero,
+      curve: fast.curve ?? Curves.easeInOutSine,
     );
   }
 

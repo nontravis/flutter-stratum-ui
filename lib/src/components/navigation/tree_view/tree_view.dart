@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show TreeSliverIndentationType;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_keys.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -17,12 +18,14 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// [selectedId], so fresh node objects with the same ids keep both. A change
 /// of [expandedIds] opens and closes rows with a slide on the theme's
 /// `normal` level, a jump under reduced motion. [onSelected] reports
-/// the id of a tapped row.
+/// the id of a tapped row; a tap on the body of an expandable row also opens
+/// or closes it, while a tap on its chevron only does that.
 ///
 /// The tree is one Tab stop that tracks one row: the up and down arrows move
 /// to the previous and next enabled row, the right arrow opens a closed row
 /// or enters an open one, the left arrow closes an open row or returns to its
-/// parent (both swap under right-to-left), and Enter selects the tracked row.
+/// parent (both swap under right-to-left), and Enter acts on the tracked row
+/// as a tap on its body does.
 ///
 /// The tree takes the full width its parent gives, or [customWidth] in px
 /// when set, and scrolls its own rows, so its parent must bound its height: a
@@ -97,10 +100,12 @@ class StratumTreeView extends StratumStatefulWidget {
   /// The `id` of the selected node, or null for none.
   final String? selectedId;
 
-  /// Called with the `id` of the row the user taps.
+  /// Called with the `id` of the row the user taps, or Enter acts on.
   final ValueChanged<String>? onSelected;
 
-  /// Called with the `id` of a row and whether the user asks it to be open.
+  /// Called with the `id` of a row and whether the user asks it to be open;
+  /// a tap on the row body or Enter on an expandable row asks too, after
+  /// [onSelected].
   final void Function(String id, bool expanded)? onExpandChanged;
 
   /// Whether a guide line paints in each level of the indent.
@@ -167,12 +172,20 @@ class _StratumTreeViewState extends State<StratumTreeView> {
   bool _toggleScheduled = false;
   bool _hasFocus = false;
   String? _trackedId;
-  String? _ringId;
+  String? _focusedId;
+  bool _ringShows = false;
   double _plainPitch = 0;
   double _captionedPitch = 0;
 
   @override
+  void initState() {
+    super.initState();
+    FocusVisibility.instance.addListener(_onFocusVisibility);
+  }
+
+  @override
   void dispose() {
+    FocusVisibility.instance.removeListener(_onFocusVisibility);
     _windowTimer?.cancel();
     _scroll.dispose();
     _focusNode.dispose();
@@ -307,7 +320,8 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       hasBottomCaption: true,
     );
     final rows = _visibleRows();
-    _ringId = _hasFocus ? _effectiveTrackedId(rows) : null;
+    _focusedId = _hasFocus ? _effectiveTrackedId(rows) : null;
+    _ringShows = FocusVisibility.instance.value;
     _plainPitch = _pitchOf(plainExtent);
     _captionedPitch = _pitchOf(captionedExtent);
     final empty = widget.nodes.isEmpty;
@@ -450,6 +464,10 @@ class _StratumTreeViewState extends State<StratumTreeView> {
     return treeEntryId(rows, widget.selectedId);
   }
 
+  void _onFocusVisibility() {
+    if (mounted && _hasFocus) setState(() {});
+  }
+
   void _onFocusChange(bool hasFocus) {
     final rows = _visibleRows();
     final entry = hasFocus ? _effectiveTrackedId(rows) : null;
@@ -503,14 +521,31 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       case TreeExpandChange(:final id, :final expand):
         widget.onExpandChanged?.call(id, expand);
       case TreeSelect(:final id):
-        widget.onSelected?.call(id);
+        _activate(id);
     }
     return KeyEventResult.handled;
   }
 
-  void _onRowTap(String id) {
+  bool _isExpandable(String id) {
+    final model = _byId[id]!;
+    return model.expandable || model.children.isNotEmpty;
+  }
+
+  /// Whether a tap or Enter on the row [id] does anything: it selects when
+  /// [StratumTreeView.onSelected] is set, and opens or closes an expandable
+  /// row when [StratumTreeView.onExpandChanged] is set.
+  bool _canActivate(String id) =>
+      widget.onSelected != null ||
+      (widget.onExpandChanged != null && _isExpandable(id));
+
+  /// What a tap on the row body or Enter does: selects the row and, when it is
+  /// expandable, opens or closes it as its chevron would.
+  void _activate(String id) {
     setState(() => _trackedId = id);
-    widget.onSelected!(id);
+    widget.onSelected?.call(id);
+    if (_isExpandable(id)) {
+      widget.onExpandChanged?.call(id, !widget.expandedIds.contains(id));
+    }
   }
 
   /// The distance between two rows of painted height [extent]: the row's own
@@ -598,8 +633,9 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       expandable: expandable,
       expanded: expanded,
       selected: id == widget.selectedId,
-      focused: id == _ringId,
-      onTap: widget.onSelected == null ? null : () => _onRowTap(id),
+      focused: id == _focusedId,
+      showsRing: _ringShows,
+      onTap: _canActivate(id) ? () => _activate(id) : null,
       onExpandTap: widget.onExpandChanged == null
           ? null
           : () => widget.onExpandChanged!(id, !widget.expandedIds.contains(id)),

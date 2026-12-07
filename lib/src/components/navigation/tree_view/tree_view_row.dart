@@ -24,6 +24,7 @@ class TreeViewRow extends StatelessWidget {
     this.expanded = false,
     this.selected = false,
     this.focused = false,
+    this.showsRing = true,
     this.inList = false,
     this.loadingLabel,
     this.levelLabel,
@@ -71,8 +72,12 @@ class TreeViewRow extends StatelessWidget {
   final bool selected;
 
   /// Whether the row is the one the keyboard tracks while the tree holds
-  /// focus; it draws the focus ring.
+  /// focus; a screen reader reads it focused, and it draws the focus ring
+  /// while [showsRing] holds.
   final bool focused;
+
+  /// Whether a focused row draws its ring; false after a pointer press.
+  final bool showsRing;
 
   /// Whether the row shows a spinner at its end.
   final bool loading;
@@ -415,7 +420,9 @@ class TreeViewRow extends StatelessWidget {
         return SizedBox(
           height: height,
           child: StratumFocusBorder(
-            state: focused ? FullWidgetState.focused : FullWidgetState.normal,
+            state: focused && showsRing
+                ? FullWidgetState.focused
+                : FullWidgetState.normal,
             insideEdge: true,
             borderRadius: radius,
             child: ContainerLayout(

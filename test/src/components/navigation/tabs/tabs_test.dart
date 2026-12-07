@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_trailing_flow.dart';
@@ -155,9 +156,11 @@ class _ClosableBar extends StatefulWidget {
     this.selected = 0,
     this.closeButtonLabel,
     this.size,
+    this.style = StratumTabsStyle.filled,
   });
 
   final WidgetSize? size;
+  final StratumTabsStyle style;
   final List<String> events;
   final int count;
   final int selected;
@@ -178,6 +181,7 @@ class _ClosableBarState extends State<_ClosableBar> {
     ],
     selectedIndex: selected,
     size: widget.size,
+    style: widget.style,
     closeButtonLabel: widget.closeButtonLabel,
     onSelected: (index) => setState(() {
       widget.events.add('selected $index');
@@ -195,8 +199,12 @@ Finder _closeButton(int tab) =>
 
 /// The glyph inside a close button, whose nearest semantics node is the
 /// button's own.
-Finder _closeGlyph(int tab) =>
-    find.descendant(of: _closeButton(tab), matching: find.byType(Icon));
+Finder _closeGlyph(int tab) => find.descendant(
+  of: _closeButton(tab),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is CloseGlyphPainter,
+  ),
+);
 
 /// Whether the bar holds primary focus.
 bool _barHasFocus() {
@@ -896,27 +904,29 @@ void _closeAndBadge() {
 
     for (final style in StratumTabsStyle.values) {
       for (final step in _steps) {
-        testWidgets('a closable ${style.name} ${step.name} tab draws its close '
-            'glyph in the close box', (tester) async {
+        testWidgets('a closable ${style.name} ${step.name} tab draws a 7 px '
+            'close cross centered in its close box', (tester) async {
           await tester.pumpWidget(
             _tabs(2, style: style, size: step, closable: true),
           );
 
           final theme = _tokens(tester);
-          final metrics = StratumTabsMetrics.of(
-            step,
-            style,
-            StratumTabIconPosition.start,
-          );
+          final box = step == WidgetSize.small ? 16.0 : 24.0;
           final close = find.byType(TabCloseButton);
           expect(close, findsNWidgets(2));
-          expect(tester.getSize(close.first), Size.square(metrics.closeBox));
-          expect(
-            tester.getSize(find.byIcon(StratumIcons.x).first),
-            Size.square(metrics.closeBox - 2 * theme.space.xs4),
+          expect(tester.getSize(close.first), Size.square(box));
+          final glyph = find.descendant(
+            of: close.first,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint && widget.painter is CloseGlyphPainter,
+            ),
           );
+          expect(tester.getSize(glyph), const Size.square(7));
+          expect(tester.getCenter(glyph), tester.getCenter(close.first));
           expect(
-            tester.widget<Icon>(find.byIcon(StratumIcons.x).first).color,
+            (tester.widget<CustomPaint>(glyph).painter! as CloseGlyphPainter)
+                .color,
             theme.color.icon.defaults.primary,
           );
         });
@@ -975,6 +985,32 @@ void _closeAndBadge() {
         theme.space.xs4,
       );
     });
+
+    for (final style in StratumTabsStyle.values) {
+      for (final step in _steps) {
+        testWidgets('a ${style.name} ${step.name} tab puts its close glyph '
+            'the close gap after the label', (tester) async {
+          await tester.pumpWidget(
+            _tabs(1, style: style, size: step, closable: true),
+          );
+
+          final theme = _tokens(tester);
+          final small = step == WidgetSize.small;
+          final underline = style == StratumTabsStyle.underline;
+          final gap = small
+              ? 2.0
+              : underline
+              ? theme.space.xs4
+              : 0.0;
+          final labelInset = underline ? 0.0 : theme.space.xs4;
+          expect(
+            tester.getRect(find.byType(TabCloseButton)).left -
+                tester.getRect(find.text('Tab 0')).right,
+            gap + labelInset,
+          );
+        });
+      }
+    }
 
     for (final style in StratumTabsStyle.values) {
       testWidgets('a ${style.name} tab draws its badge a gap after the label', (
@@ -1665,6 +1701,38 @@ void _itemIcons() {
       expect(rtl[1].top, greaterThan(rtl[0].top));
       expect(rtl[2].top, greaterThan(rtl[1].top));
     });
+
+    for (final textDirection in TextDirection.values) {
+      testWidgets('a vertical tab wider than its content starts the content '
+          'at its start edge under $textDirection', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            const Align(
+              alignment: Alignment.topLeft,
+              child: StratumTabs(
+                items: [
+                  StratumTabItem(label: 'A much longer tab label'),
+                  StratumTabItem(label: 'Hi'),
+                ],
+                selectedIndex: 0,
+                direction: StratumTabsDirection.vertical,
+              ),
+            ),
+            textDirection: textDirection,
+          ),
+        );
+
+        double inset(int index, String label) {
+          final tab = tester.getRect(_parts.at(index));
+          final text = tester.getRect(find.text(label));
+          return textDirection == TextDirection.ltr
+              ? text.left - tab.left
+              : tab.right - text.right;
+        }
+
+        expect(inset(1, 'Hi'), inset(0, 'A much longer tab label'));
+      });
+    }
 
     testWidgets('a horizontal bar keeps its tabs in one row', (tester) async {
       await tester.pumpWidget(barOf());
@@ -2366,8 +2434,11 @@ void _tapTargets() {
             final close = tester.getSemantics(_closeButton(index)).rect.size;
             expect(close.width, greaterThanOrEqualTo(minimum.width));
             expect(close.height, greaterThanOrEqualTo(minimum.height));
-            expect(tester.getSize(_closeButton(index)), const Size.square(16));
-            expect(tester.getSize(_closeGlyph(index)), const Size.square(8));
+            expect(
+              tester.getSize(_closeButton(index)),
+              Size.square(step == WidgetSize.small ? 16 : 24),
+            );
+            expect(tester.getSize(_closeGlyph(index)), const Size.square(7));
           }
           expect(
             _trackRect(tester).size.height,
@@ -2441,23 +2512,36 @@ void _tapTargets() {
       variant: _tapSizePlatforms,
     );
 
-    testWidgets(
-      'a tap just inside the next tab selects it, not the close button '
-      'whose hit area reaches it',
-      (tester) async {
-        final events = <String>[];
-        await tester.pumpWidget(
-          themedHost(_ClosableBar(events: events, selected: 2)),
-        );
-        final next = tester.getRect(_parts.at(1));
-        expect(_closeHitRect(tester, 0).right, greaterThan(next.left + 1));
+    for (final (style, size) in [
+      (StratumTabsStyle.filled, WidgetSize.small),
+      (StratumTabsStyle.outline, WidgetSize.small),
+      (StratumTabsStyle.shaded, WidgetSize.small),
+    ]) {
+      testWidgets(
+        'a tap just inside the next ${style.name} ${size.name} tab selects '
+        'it, not the close button whose hit area reaches it',
+        (tester) async {
+          final events = <String>[];
+          await tester.pumpWidget(
+            themedHost(
+              _ClosableBar(
+                events: events,
+                selected: 2,
+                size: size,
+                style: style,
+              ),
+            ),
+          );
+          final next = tester.getRect(_parts.at(1));
+          expect(_closeHitRect(tester, 0).right, greaterThan(next.left + 1));
 
-        await tester.tapAt(Offset(next.left + 1, next.center.dy));
+          await tester.tapAt(Offset(next.left + 1, next.center.dy));
 
-        expect(events, ['selected 1']);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.android),
-    );
+          expect(events, ['selected 1']);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
+      );
+    }
 
     testWidgets(
       'a tap inside a tab belongs to that tab before the hit area a later '
@@ -2516,7 +2600,7 @@ void _tapTargets() {
 
     testWidgets('a frame of the indicator slide lays out no tab strip, and '
         'the indicator still sits between two tabs halfway', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       await tester.pumpWidget(_tabs(3, selectedIndex: 0, theme: theme));
       await tester.pumpWidget(_tabs(3, selectedIndex: 2, theme: theme));
       await tester.pump();
@@ -3024,7 +3108,7 @@ void _overflowAndSlide() {
 
     testWidgets('an outline indicator rounds the corners the slide gives it, '
         'with no jump halfway', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       Widget bar(int selected) => _tabs(
         3,
         style: StratumTabsStyle.outline,
@@ -3065,6 +3149,26 @@ void _overflowAndSlide() {
 
       expect(last.right, lessThanOrEqualTo(viewport.right + 0.01));
       expect(last.left, greaterThanOrEqualTo(viewport.left));
+    });
+
+    testWidgets('the scroll to the selected tab runs on the theme fast '
+        'duration', (tester) async {
+      final theme = motionTheme(
+        fast: const Duration(milliseconds: 1000),
+        normal: const Duration(milliseconds: 100),
+      );
+      await tester.pumpWidget(themedHost(const _NarrowBar(), theme: theme));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(selected: 9), theme: theme),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final halfway = _scrollPosition(tester).pixels;
+
+      await tester.pumpAndSettle();
+
+      expect(halfway, greaterThan(0));
+      expect(halfway, lessThan(_scrollPosition(tester).pixels));
     });
 
     testWidgets('a bar built with an off-screen selection starts with it in '
@@ -3260,10 +3364,8 @@ void _overflowAndSlide() {
     }, variant: TargetPlatformVariant.all());
 
     testWidgets('the indicator is between two tabs halfway through the '
-        'theme normal duration and under the new one at the end', (
-      tester,
-    ) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+        'theme fast duration and under the new one at the end', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       await tester.pumpWidget(_tabs(3, selectedIndex: 0, theme: theme));
 
       await tester.pumpWidget(_tabs(3, selectedIndex: 2, theme: theme));
@@ -3289,7 +3391,7 @@ void _overflowAndSlide() {
         child: _tabs(
           3,
           selectedIndex: selected,
-          theme: motionTheme(normal: const Duration(milliseconds: 400)),
+          theme: motionTheme(fast: const Duration(milliseconds: 400)),
         ),
       );
       await tester.pumpWidget(host(0));
@@ -3305,7 +3407,7 @@ void _overflowAndSlide() {
     testWidgets('a vertical bar slides its indicator down the column', (
       tester,
     ) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       Widget bar(int selected) => themedHost(
         StratumTabs(
           items: [for (var i = 0; i < 3; i++) StratumTabItem(label: 'Tab $i')],
@@ -5362,6 +5464,70 @@ void _outlineCornersEitherAxis() {
           });
         }
       }
+    }
+
+    final drawnBars =
+        <(String, WidgetSize, StratumTabIconPosition, int, List<List<bool>>)>[
+          (
+            'a small bar of 2 tabs with the icon before the label',
+            WidgetSize.small,
+            StratumTabIconPosition.start,
+            2,
+            [
+              [true, false, false, true],
+              [false, true, true, false],
+            ],
+          ),
+          (
+            'a large bar of 9 tabs with the icon above the label',
+            WidgetSize.large,
+            StratumTabIconPosition.top,
+            9,
+            [
+              [true, false, false, true],
+              for (var i = 1; i < 8; i++) [false, false, false, false],
+              [false, true, true, false],
+            ],
+          ),
+        ];
+
+    for (final (name, step, iconPosition, count, rounded) in drawnBars) {
+      testWidgets('$name rounds exactly the corners the design draws', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            Align(
+              alignment: Alignment.topLeft,
+              child: StratumTabs(
+                iconPosition: iconPosition,
+                items: [
+                  for (var i = 0; i < count; i++)
+                    StratumTabItem(label: 'Tab $i'),
+                ],
+                selectedIndex: 0,
+                style: StratumTabsStyle.outline,
+                size: step,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final corner = Radius.circular(_outlineCornerPx[step]!);
+        for (var index = 0; index < count; index++) {
+          final cells = rounded[index];
+          expect(
+            _faceStyleOf(tester, _parts.at(index)).borderRadius,
+            BorderRadiusDirectional.only(
+              topStart: cells[0] ? corner : Radius.zero,
+              topEnd: cells[1] ? corner : Radius.zero,
+              bottomEnd: cells[2] ? corner : Radius.zero,
+              bottomStart: cells[3] ? corner : Radius.zero,
+            ),
+          );
+        }
+      });
     }
   });
 }

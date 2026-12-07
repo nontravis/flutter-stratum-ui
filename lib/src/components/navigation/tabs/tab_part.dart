@@ -438,7 +438,7 @@ class TabPart extends StatelessWidget {
                   ? style
                   : style.copyWith(animationStyle: animation),
               child: itemAlignedInMinHeight(
-                alignment: AlignmentDirectional.center,
+                alignment: _contentAlignment,
                 child: _content(context, theme, fillState),
               ),
             ),
@@ -447,6 +447,14 @@ class TabPart extends StatelessWidget {
       },
     );
   }
+
+  /// A vertical tab starts its content at the start edge, except with the
+  /// icon on top, which stays centered; a horizontal tab hugs its content.
+  AlignmentGeometry get _contentAlignment =>
+      direction == StratumTabsDirection.vertical &&
+          iconPosition != StratumTabIconPosition.top
+      ? AlignmentDirectional.centerStart
+      : AlignmentDirectional.center;
 
   Widget _content(
     BuildContext context,

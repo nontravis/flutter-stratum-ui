@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -33,6 +34,9 @@ class TabCloseButton extends StatelessWidget {
 
   /// The state whose opacity the glyph shows.
   final FullWidgetState state;
+
+  /// The side of the square the glyph's two strokes cross in, at every size.
+  static const double glyph = 7;
 
   /// The opacity of the glyph in [state]: 0.6 at rest, 0.8 hovered, 1 pressed,
   /// and 0.5 disabled.
@@ -67,10 +71,13 @@ class TabCloseButton extends StatelessWidget {
           tapTargetSize: TapTargetSize.shrinkWrap,
         ),
         semantics: onTap == null ? null : SemanticsProperties(label: label),
-        child: Icon(
-          StratumIcons.x,
-          size: metrics.closeBox - 2 * padding,
-          color: theme.color.icon.defaults.primary,
+        child: CustomPaint(
+          size: const Size.square(glyph),
+          painter: CloseGlyphPainter(
+            color: theme.color.icon.defaults.primary,
+            shadows: const [],
+            opacity: 1,
+          ),
         ),
       ),
     );

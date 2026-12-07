@@ -159,13 +159,13 @@ Open only the reference your task needs.
 
 | Class                           | Figma name                | Status  |
 |---------------------------------|---------------------------|---------|
-| `StratumBreadcrumb`             | Breadcrumb                | planned |
+| `StratumBreadcrumb`             | Breadcrumb                | built   |
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
 | `StratumTopNavigation`          | TopNavigation             | planned |
 | `StratumPagination`             | Pagination                | planned |
-| `StratumTabs`                   | Tabs                      | planned |
-| `StratumTreeView`               | Tree view                 | planned |
+| `StratumTabs`                   | Tabs                      | built   |
+| `StratumTreeView`               | Tree view                 | built   |
 
 ### Overlay: [references/overlay.md](references/overlay.md)
 

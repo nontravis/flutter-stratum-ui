@@ -19,17 +19,17 @@ mixin _$StratumTabsMetrics {
  double get height;/// The least width of a tab, 0 for none.
  double get minWidth;/// The space between two tabs of an underline or outline bar; a filled or
 /// shaded bar reads its gap from the theme's space tokens instead.
- double get tabGap;/// The space between a tab's label and its close glyph at small underline
-/// and in every other style; an underline tab at medium or large reads
-/// its gap from the theme's space tokens instead.
+ double get tabGap;/// The space between a tab's label and its close glyph: 2 at small and 0
+/// at medium and large in every style, except that an underline tab at
+/// medium or large reads its gap from the theme's space tokens instead.
  double get closeGap;/// The side of the box of a tab's icon.
  double get icon;/// The side of the box of a tab's close glyph, padding included.
  double get closeBox;/// The thickness of the line under the selected underline tab.
  double get underlineThickness;/// The width of a vertical bar's column, bar padding included.
  double? get verticalColumnWidth;/// The height of a tab of a vertical bar at the text scale of 1, which
 /// replaces `height` there.
- double? get verticalTabHeight;/// The space between two tabs of a vertical bar, or null to read it from
-/// the theme's space tokens.
+ double? get verticalTabHeight;/// The space between two tabs of a vertical bar, which replaces `tabGap`
+/// there; null reads the theme's space tokens.
  double? get verticalTabGap;
 /// Create a copy of StratumTabsMetrics
 /// with the given fields replaced by the non-null parameter values.
@@ -117,9 +117,9 @@ class _StratumTabsMetrics extends StratumTabsMetrics {
 /// The space between two tabs of an underline or outline bar; a filled or
 /// shaded bar reads its gap from the theme's space tokens instead.
 @override final  double tabGap;
-/// The space between a tab's label and its close glyph at small underline
-/// and in every other style; an underline tab at medium or large reads
-/// its gap from the theme's space tokens instead.
+/// The space between a tab's label and its close glyph: 2 at small and 0
+/// at medium and large in every style, except that an underline tab at
+/// medium or large reads its gap from the theme's space tokens instead.
 @override final  double closeGap;
 /// The side of the box of a tab's icon.
 @override final  double icon;
@@ -132,8 +132,8 @@ class _StratumTabsMetrics extends StratumTabsMetrics {
 /// The height of a tab of a vertical bar at the text scale of 1, which
 /// replaces `height` there.
 @override final  double? verticalTabHeight;
-/// The space between two tabs of a vertical bar, or null to read it from
-/// the theme's space tokens.
+/// The space between two tabs of a vertical bar, which replaces `tabGap`
+/// there; null reads the theme's space tokens.
 @override final  double? verticalTabGap;
 
 /// Create a copy of StratumTabsMetrics

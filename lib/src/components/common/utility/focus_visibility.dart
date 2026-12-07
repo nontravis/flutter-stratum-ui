@@ -117,13 +117,25 @@ final class FocusVisibility extends ChangeNotifier
   /// Counts a down or a repeat, as a browser keydown does; returns false, so
   /// the event goes on as if nothing listened.
   bool _onKey(KeyEvent event) {
-    final isPress = event is KeyDownEvent || event is KeyRepeatEvent;
-    if (isPress && !event.synthesized && _isTyping(event)) {
+    if (countsAsKeyInput(event)) {
       _lastInputWasKey = true;
       _refresh();
     }
     return false;
   }
+
+  /// Whether [event] is a key press the rule counts as keyboard input.
+  @internal
+  bool countsAsKeyInput(KeyEvent event) {
+    final isPress = event is KeyDownEvent || event is KeyRepeatEvent;
+    return isPress && !event.synthesized && _isTyping(event);
+  }
+
+  /// Re-reads the ring state and notifies a change, for a caller that changed
+  /// what [value] reads where the framework sends no event, such as a key it
+  /// skips or a strategy change that keeps the highlight mode.
+  @internal
+  void refresh() => _refresh();
 
   /// Whether the key is neither a modifier nor part of a Control or Meta chord.
   bool _isTyping(KeyEvent event) {

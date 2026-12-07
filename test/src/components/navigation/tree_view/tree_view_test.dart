@@ -1198,9 +1198,8 @@ void main() {
       expect(selected, isEmpty);
     });
 
-    testWidgets('a label tap calls onSelected and not onExpandChanged', (
-      tester,
-    ) async {
+    testWidgets('a label tap on an expandable row calls onSelected and opens '
+        'or closes the row', (tester) async {
       final selected = <String>[];
       final changes = <(String, bool)>[];
       await tester.pumpWidget(
@@ -1214,7 +1213,51 @@ void main() {
       await tester.pump();
 
       expect(selected, ['docs']);
+      expect(changes, [('docs', false)]);
+
+      await tester.pumpWidget(
+        _tree(
+          expandedIds: const {},
+          onSelected: selected.add,
+          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+        ),
+      );
+      await tester.tap(find.text('Documents'));
+      await tester.pump();
+
+      expect(selected, ['docs', 'docs']);
+      expect(changes.last, ('docs', true));
+    });
+
+    testWidgets('a label tap on a leaf row calls onSelected and not '
+        'onExpandChanged', (tester) async {
+      final selected = <String>[];
+      final changes = <(String, bool)>[];
+      await tester.pumpWidget(
+        _tree(
+          onSelected: selected.add,
+          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+        ),
+      );
+
+      await tester.tap(find.text('Pictures'));
+      await tester.pump();
+
+      expect(selected, ['pics']);
       expect(changes, isEmpty);
+    });
+
+    testWidgets('a label tap on an expandable row with no onSelected still '
+        'opens or closes it', (tester) async {
+      final changes = <(String, bool)>[];
+      await tester.pumpWidget(
+        _tree(onExpandChanged: (id, expanded) => changes.add((id, expanded))),
+      );
+
+      await tester.tap(find.text('Documents'));
+      await tester.pump();
+
+      expect(changes, [('docs', false)]);
     });
 
     testWidgets('the empty chevron slot of a leaf row taps as the row', (
@@ -1792,7 +1835,7 @@ void main() {
       );
       await tester.pump();
       expect(selected, ['on']);
-      expect(changes, [('on', true)]);
+      expect(changes, [('on', true), ('on', true)]);
     });
 
     testWidgets('a disabled row draws dim and an enabled row draws at full '
@@ -2761,6 +2804,38 @@ void main() {
         expect(ringOf(tester, 'Invoices'), FullWidgetState.focused);
       });
 
+      testWidgets('keyboard and focus: focus parked on the scope by a blur '
+          'after a tap on the row body that opened it comes back', (
+        tester,
+      ) async {
+        var open = <String>{};
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return keyed(
+                expandedIds: open,
+                onSelected: (_) {},
+                onExpandChanged: (id, expanded) => rebuild(
+                  () => open = expanded
+                      ? {...open, id}
+                      : (open.toSet()..remove(id)),
+                ),
+              );
+            },
+          ),
+        );
+        await press(tester, LogicalKeyboardKey.tab);
+
+        await tester.tap(find.text('Documents'));
+        await tester.pump();
+        await blurAfterNextFrame(tester);
+
+        expect(open, {'docs'});
+        expect(focusedLabel(), 'StratumTreeView');
+      });
+
       testWidgets('keyboard and focus: focus another widget took is not '
           'taken back', (tester) async {
         await openDocs(tester, focusFirst: true);
@@ -2969,6 +3044,30 @@ void main() {
       expect(selected, ['receipts']);
     });
 
+    testWidgets('keyboard and focus: Enter on an expandable row selects it '
+        'and opens or closes it, and on a leaf row only selects', (
+      tester,
+    ) async {
+      final selected = <String>[];
+      final calls = <(String, bool)>[];
+      await tester.pumpWidget(
+        keyed(
+          onSelected: selected.add,
+          onExpandChanged: (id, expanded) => calls.add((id, expanded)),
+        ),
+      );
+      await press(tester, LogicalKeyboardKey.tab);
+
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(selected, ['docs']);
+      expect(calls, [('docs', false)]);
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(selected, ['docs', 'invoices']);
+      expect(calls, [('docs', false)]);
+    });
+
     testWidgets('keyboard and focus: Tab enters on a selected row far below '
         'the viewport and scrolls it into view', (tester) async {
       final many = [
@@ -3085,7 +3184,8 @@ void main() {
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
 
-      expect(calls, [('docs', true)]);
+      // One ask from the arrow and one from Enter, however long each is held.
+      expect(calls, [('docs', true), ('docs', true)]);
       expect(selected, ['docs']);
 
       await tester.pumpWidget(keyed());
@@ -3861,9 +3961,8 @@ void main() {
       }),
     );
 
-    testWidgets('a tap beside the hit area of a chevron selects the row', (
-      tester,
-    ) async {
+    testWidgets('a tap beside the hit area of a chevron selects the row and '
+        'opens or closes it', (tester) async {
       final selected = <String>[];
       final toggled = <String>[];
       await tester.pumpWidget(
@@ -3878,7 +3977,7 @@ void main() {
       await tester.tapAt(glyph.center + Offset(minimum.width / 2 + 6, 0));
 
       expect(selected, ['docs']);
-      expect(toggled, isEmpty);
+      expect(toggled, ['docs']);
     });
 
     testWidgets('a tap in the padding of a row, away from the chevron, '

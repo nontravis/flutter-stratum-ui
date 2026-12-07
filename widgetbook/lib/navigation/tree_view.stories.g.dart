@@ -29,12 +29,14 @@ open when its id is in [expandedIds] and selected when its id is
 [selectedId], so fresh node objects with the same ids keep both. A change
 of [expandedIds] opens and closes rows with a slide on the theme's
 `normal` level, a jump under reduced motion. [onSelected] reports
-the id of a tapped row.
+the id of a tapped row; a tap on the body of an expandable row also opens
+or closes it, while a tap on its chevron only does that.
 
 The tree is one Tab stop that tracks one row: the up and down arrows move
 to the previous and next enabled row, the right arrow opens a closed row
 or enters an open one, the left arrow closes an open row or returns to its
-parent (both swap under right-to-left), and Enter selects the tracked row.
+parent (both swap under right-to-left), and Enter acts on the tracked row
+as a tap on its body does.
 
 The tree takes the full width its parent gives, or [customWidth] in px
 when set, and scrolls its own rows, so its parent must bound its height: a

@@ -13,8 +13,8 @@ part 'generated/stratum_tabs_metrics.freezed.dart';
 /// `copyWith` of it passed as one bar's `metrics` retunes that bar alone.
 /// What Figma binds to a theme token is not here: the corner radius, the
 /// padding, the fills, the borders, and the text follow the theme's tokens;
-/// a gap the design binds to a space token holds 0 here and is read from the
-/// theme.
+/// a gap the design binds to a space token is read from the theme and holds
+/// its small-step value or 0 here.
 ///
 /// A `metrics:` override ignores a slot that a style reads from a theme token:
 /// `tabGap` of a filled or shaded bar, and `closeGap` of an underline tab at
@@ -37,9 +37,9 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     /// shaded bar reads its gap from the theme's space tokens instead.
     required double tabGap,
 
-    /// The space between a tab's label and its close glyph at small underline
-    /// and in every other style; an underline tab at medium or large reads
-    /// its gap from the theme's space tokens instead.
+    /// The space between a tab's label and its close glyph: 2 at small and 0
+    /// at medium and large in every style, except that an underline tab at
+    /// medium or large reads its gap from the theme's space tokens instead.
     required double closeGap,
 
     /// The side of the box of a tab's icon.
@@ -114,9 +114,9 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     },
     minWidth: 0,
     tabGap: 0,
-    closeGap: 0,
+    closeGap: _closeGapOf(step),
     icon: _iconOf(step),
-    closeBox: _closeBox,
+    closeBox: _closeBoxOf(step),
     underlineThickness: _underlineThickness,
     verticalColumnWidth: _columnWidth,
     verticalTabHeight: switch (step) {
@@ -134,9 +134,9 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
       WidgetSize.medium => 20,
       WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => 24,
     },
-    closeGap: 0,
+    closeGap: _closeGapOf(step),
     icon: _iconOf(step),
-    closeBox: _closeBox,
+    closeBox: _closeBoxOf(step),
     underlineThickness: _underlineThickness,
   );
 
@@ -144,9 +144,9 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     height: _barHeight(step),
     minWidth: 0,
     tabGap: 1,
-    closeGap: 0,
+    closeGap: _closeGapOf(step),
     icon: _iconOf(step),
-    closeBox: _closeBox,
+    closeBox: _closeBoxOf(step),
     underlineThickness: _underlineThickness,
     verticalColumnWidth: _columnWidth,
     verticalTabHeight: _barHeight(step),
@@ -157,9 +157,9 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     height: _barHeight(step),
     minWidth: 0,
     tabGap: 0,
-    closeGap: 0,
+    closeGap: _closeGapOf(step),
     icon: _iconOf(step),
-    closeBox: _closeBox,
+    closeBox: _closeBoxOf(step),
     underlineThickness: _underlineThickness,
     verticalColumnWidth: _columnWidth,
     verticalTabHeight: _barHeight(step),
@@ -196,7 +196,21 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
 
   static const _iconColumnWidth = 88.0;
 
-  static const _closeBox = 16.0;
+  static double _closeBoxOf(WidgetSize step) => switch (step) {
+    WidgetSize.small || WidgetSize.tiny || WidgetSize.extraTiny => 16,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => 24,
+  };
+
+  static double _closeGapOf(WidgetSize step) => switch (step) {
+    WidgetSize.small || WidgetSize.tiny || WidgetSize.extraTiny => 2,
+    WidgetSize.medium ||
+    WidgetSize.large ||
+    WidgetSize.huge ||
+    WidgetSize.extraHuge => 0,
+  };
 
   static const _underlineThickness = 1.5;
 }
