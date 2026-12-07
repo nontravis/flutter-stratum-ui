@@ -294,6 +294,53 @@ void main() {
       expect(_fadeNow(tester), 1);
     });
 
+    testWidgets('an enabled wrapper holds no color filter layer after a '
+        'disabled round trip and after a mid-fade reversal', (tester) async {
+      await tester.pumpWidget(_blueBox(grayscale: true));
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 1);
+      await tester.pumpWidget(_blueBox(disabled: false, grayscale: true));
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 0);
+
+      await tester.pumpWidget(_blueBox(grayscale: true));
+      await tester.pump(_fadeDuration(tester) ~/ 2);
+      expect(_look(tester).gray, inExclusiveRange(0, 1));
+      await tester.pumpWidget(_blueBox(disabled: false, grayscale: true));
+      await tester.pumpAndSettle();
+      expect(_look(tester).gray, 0);
+      expect(_count<ColorFilterLayer>(tester), 0);
+    });
+
+    testWidgets('grayscale with opacity 1 draws gray with no fade, and a '
+        'disabled gray child nested in it adds no second gray', (tester) async {
+      await tester.pumpWidget(_blueBox(grayscale: true, opacity: 1));
+      expect(_look(tester).gray, 1);
+      expect(_fadeNow(tester), 1);
+      expect(_count<ColorFilterLayer>(tester), 1);
+
+      await tester.pumpWidget(
+        _page(
+          const StratumDisabled(
+            disabled: true,
+            grayscale: true,
+            opacity: 1,
+            child: StratumDisabled(
+              disabled: true,
+              grayscale: true,
+              child: SizedBox(width: 40, height: 20),
+            ),
+          ),
+        ),
+      );
+      final grayLooks = tester.allRenderObjects
+          .whereType<RenderGrayLook>()
+          .toSet()
+          .where((look) => look.gray > 0);
+      expect(grayLooks, hasLength(1));
+      expect(_count<ColorFilterLayer>(tester), 1);
+    });
+
     testWidgets('flipping grayscale while disabled keeps the fade at the '
         'disabled opacity and moves only the gray', (tester) async {
       await tester.pumpWidget(_blueBox(grayscale: false));
