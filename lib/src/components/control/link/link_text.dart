@@ -148,7 +148,6 @@ class StratumLinkText extends StratumStatelessWidget {
         style: customStyle?.over(appWide) ?? appWide,
         forcedState: state,
         themeMode: themeMode,
-        disabled: disabled,
       ),
     );
   }

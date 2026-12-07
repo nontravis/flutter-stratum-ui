@@ -128,15 +128,21 @@ class LinkifiedText extends StratumStatelessWidget {
     alignment: PlaceholderAlignment.baseline,
     baseline: TextBaseline.alphabetic,
     child: MediaQuery.withNoTextScaling(
-      child: LinkSurface(
-        text: label,
-        onPressed: () => onLinkPressed(uri),
-        isExternal: isExternal,
-        externalLabel: externalLabel,
-        inlineStyle: style,
-        style: linkStyle,
-        themeMode: themeMode,
+      // The base wrapper dims nothing (see [dimsWhenDisabled]), so the
+      // running text stays untouched; each link's own wrapper draws its
+      // normal look faded in gray and reports the disabled node.
+      child: StratumDisabled(
         disabled: disabled,
+        grayscale: true,
+        child: LinkSurface(
+          text: label,
+          onPressed: () => onLinkPressed(uri),
+          isExternal: isExternal,
+          externalLabel: externalLabel,
+          inlineStyle: style,
+          style: linkStyle,
+          themeMode: themeMode,
+        ),
       ),
     ),
   );

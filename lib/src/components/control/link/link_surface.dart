@@ -36,7 +36,6 @@ class LinkSurface extends StatefulWidget {
     this.forcedState = FullWidgetState.normal,
     this.style,
     this.size = WidgetSize.medium,
-    this.disabled = false,
     this.themeMode,
     required this.onPressed,
     this.metrics,
@@ -81,11 +80,6 @@ class LinkSurface extends StatefulWidget {
 
   /// The theme mode of the link's colors; null follows the app's.
   final ThemeMode? themeMode;
-
-  /// Whether the owner's own `disabled` prop is set. The surface draws the
-  /// same look either way: a disabled wrapper around it draws the disabled
-  /// look.
-  final bool disabled;
 
   @override
   State<LinkSurface> createState() => _LinkSurfaceState();

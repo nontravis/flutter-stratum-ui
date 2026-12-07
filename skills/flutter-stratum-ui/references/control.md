@@ -100,7 +100,10 @@ takes a button; a move between top-level sections takes the navigation.
   the default rule, which counts `http` and `https` as external (the outside icon and the built-in or `externalLabel`
   reading); `style` is the surrounding `TextStyle`, which each link takes except for its color and underline, and
   `disabled` and `themeMode` are its other parameters. Each link is its own Tab stop and link node, in reading order, and
-  is exempt from the 24 px target size as an inline link. A link that does not fit the rest of a line moves whole to the
+  is exempt from the 24 px target size as an inline link. A disabled `LinkifiedText` draws only its links in grayscale,
+  faded to the theme's disabled opacity, each through a `StratumDisabled` it builds around the link; the running text
+  keeps its color and full opacity, and no link takes a Tab stop. Under a fading disabled ancestor the links add no
+  second fade, and under a disabled ancestor that does not fade they keep their normal look while still refusing input. A link that does not fit the rest of a line moves whole to the
   next one; a link wider than a line wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running under the icon too. Under right to left text the icon mirrors.
 - **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
   icon); a field left null keeps the themed value, and the same type registered under `StratumLinkText` in

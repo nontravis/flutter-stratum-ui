@@ -1,3 +1,7 @@
+import 'package:flutter/rendering.dart'
+    show ColorFilterLayer, RenderRepaintBoundary;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show RenderGrayLook;
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +13,46 @@ const _terms = 'terms';
 const _mail = 'help@example.com';
 const _source =
     'Read the [$_terms](https://example.com/terms) and write to $_mail now.';
+const _privacy = 'privacy';
+const _threeLinks =
+    'Read the [$_terms](https://example.com/terms) and the '
+    '[$_privacy](https://example.com/privacy) or write to $_mail now.';
+const _boundaryKey = ValueKey<String>('boundary');
 const _termsUri = 'https://example.com/terms';
 const _mailUri = 'mailto:help@example.com';
 const _builtIn = 'opens in a new tab';
+
+/// The gray amount of every grayscale look that draws one now.
+List<double> _grays(WidgetTester tester) => [
+  for (final look
+      in tester.allRenderObjects.whereType<RenderGrayLook>().toSet())
+    if (look.gray > 0) look.gray,
+];
+
+int _filterLayers(WidgetTester tester) =>
+    tester.layers.whereType<ColorFilterLayer>().length;
+
+/// How many labelled nodes of the tree read disabled; the base wrapper's
+/// unlabelled container node is no node a screen reader stops on.
+int _disabledLabelledNodes(WidgetTester tester) {
+  var count = 0;
+  void visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    if (data.label.isNotEmpty &&
+        data.flagsCollection.isEnabled == Tristate.isFalse) {
+      count++;
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return count;
+}
 
 Finder get _links => find.byType(LinkSurface);
 Finder _link(int index) => _links.at(index);
@@ -531,79 +572,203 @@ void main() {
   });
 
   group('LinkifiedText disabled', () {
-    for (final (name, build, ownCause)
-        in <(String, Widget Function(ValueChanged<Uri>), bool)>[
-          (
-            'disabled: true',
-            (onLinkPressed) =>
-                _widget(onLinkPressed: onLinkPressed, disabled: true),
-            true,
+    testWidgets('disabled: true grays each link and leaves the running text '
+        'at full color and opacity', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _keyboardHost(_widget(text: _threeLinks, disabled: true)),
+      );
+      final colors = StratumTheme.of(tester.element(_link(0))).color;
+      final dim = StratumThemeApplication.of(tester.element(_link(0)))
+          .opacity
+          .disabled;
+      expect(_links, findsNWidgets(3));
+      expect(_grays(tester), [1.0, 1.0, 1.0]);
+      expect(_filterLayers(tester), 3);
+      for (var index = 0; index < 3; index++) {
+        expect(
+          _linkStyle(tester, index).color,
+          isSameColorAs(colors.text.color.blue),
+        );
+        expect(_effectiveOpacity(tester, _link(index)), closeTo(dim, 0.001));
+      }
+      final running = find.textContaining('Read the', findRichText: true);
+      expect(
+        tester.widget<RichText>(running).text.style!.color,
+        isSameColorAs(colors.text.defaults.primary),
+      );
+      expect(_effectiveOpacity(tester, running), 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      expect(_focusedLink(), isNull);
+      for (var index = 0; index < 3; index++) {
+        expect(
+          _ringStates(tester, index),
+          everyElement(isNot(FullWidgetState.focused)),
+        );
+      }
+      for (final (words, label) in [
+        (_terms, '$_terms\n$_builtIn'),
+        (_privacy, '$_privacy\n$_builtIn'),
+        (_mail, _mail),
+      ]) {
+        expect(
+          _node(tester, words),
+          matchesSemantics(
+            label: label,
+            isLink: true,
+            hasEnabledState: true,
+            isEnabled: false,
           ),
-          (
-            'a StratumDisabled ancestor',
-            (onLinkPressed) => StratumDisabled(
-              disabled: true,
-              child: _widget(onLinkPressed: onLinkPressed),
+        );
+      }
+      // The paragraph's own node plus one per link: no link reads twice.
+      expect(_disabledLabelledNodes(tester), 4);
+      handle.dispose();
+    });
+
+    testWidgets('disabled: true refuses a tap on every link', (tester) async {
+      final calls = <Uri>[];
+      await tester.pumpWidget(
+        themedHost(
+          _widget(text: _threeLinks, onLinkPressed: calls.add, disabled: true),
+        ),
+      );
+      await tester.tap(find.textContaining(_terms), warnIfMissed: false);
+      await tester.tap(find.text(_privacy), warnIfMissed: false);
+      await tester.tap(find.text(_mail), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a disabled link paints the luminance gray of the link color '
+        'at the disabled opacity', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          RepaintBoundary(
+            key: _boundaryKey,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: SizedBox(
+                width: 200,
+                height: 60,
+                child: Center(
+                  child: _widget(
+                    text: '[MMMMMM](mailto:a@b.c)',
+                    disabled: true,
+                  ),
+                ),
+              ),
             ),
-            false,
           ),
-        ]) {
-      testWidgets('$name disables every inline link: no Tab stop, no call on '
-          'a tap, node flagged disabled, and one dim ${ownCause ? 'by the '
-                    'disabled color' : 'by the ancestor fade'}', (
-        tester,
-      ) async {
-        final handle = tester.ensureSemantics();
+        ),
+      );
+      final blue = StratumTheme.of(tester.element(_link(0)))
+          .color
+          .text
+          .color
+          .blue;
+      final luminance =
+          0.3 * (blue.r * 255) + 0.59 * (blue.g * 255) + 0.11 * (blue.b * 255);
+      final dim = StratumThemeApplication.of(tester.element(_link(0)))
+          .opacity
+          .disabled;
+      final expected = (luminance * dim + 255 * (1 - dim)).round();
+      late List<int> channels;
+      await tester.runAsync(() async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(_boundaryKey),
+        );
+        final image = await boundary.toImage();
+        final data = (await image.toByteData())!;
+        final index = (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
+        channels = [for (var i = 0; i < 3; i++) data.getUint8(index + i)];
+      });
+      for (final channel in channels) {
+        expect((channel - expected).abs(), lessThanOrEqualTo(2));
+      }
+    });
+
+    testWidgets('an enabled paragraph pushes no color filter layer and no '
+        'gray look', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(text: _threeLinks)));
+      expect(_filterLayers(tester), 0);
+      expect(_grays(tester), isEmpty);
+    });
+
+    testWidgets('a StratumDisabled ancestor fades the paragraph once, adds no '
+        'gray, and refuses every link', (tester) async {
+      final handle = tester.ensureSemantics();
+      final calls = <Uri>[];
+      await tester.pumpWidget(
+        _keyboardHost(
+          StratumDisabled(
+            disabled: true,
+            child: _widget(onLinkPressed: calls.add),
+          ),
+        ),
+      );
+      final colors = StratumTheme.of(tester.element(_link(0))).color;
+      final dim = StratumThemeApplication.of(tester.element(_link(0)))
+          .opacity
+          .disabled;
+      for (var index = 0; index < 2; index++) {
+        expect(
+          _linkStyle(tester, index).color,
+          isSameColorAs(colors.text.color.blue),
+        );
+        expect(_effectiveOpacity(tester, _link(index)), closeTo(dim, 0.001));
+      }
+      expect(_grays(tester), isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      expect(_focusedLink(), isNull);
+      await tester.tap(find.textContaining(_terms), warnIfMissed: false);
+      await tester.tap(find.text(_mail), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(
+        _node(tester, _terms),
+        matchesSemantics(
+          label: '$_terms\n$_builtIn',
+          isLink: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    for (final (name, ancestor) in <(String, Widget Function(Widget))>[
+      (
+        'opacity: 1',
+        (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
+      ),
+      (
+        'dims: false',
+        (child) => StratumDisabled(disabled: true, dims: false, child: child),
+      ),
+    ]) {
+      testWidgets('an enabled paragraph under a StratumDisabled ancestor with '
+          '$name draws its links in the normal look and still refuses a '
+          'press', (tester) async {
         final calls = <Uri>[];
-        await tester.pumpWidget(_keyboardHost(build(calls.add)));
-        final colors = StratumTheme.of(tester.element(_link(0))).color;
-        final tertiary = colors.text.defaults.tertiary;
-        final dim = StratumThemeApplication.of(tester.element(_link(0)))
-            .opacity
-            .disabled;
+        await tester.pumpWidget(
+          themedHost(ancestor(_widget(onLinkPressed: calls.add))),
+        );
+        final blue = StratumTheme.of(tester.element(_link(0)))
+            .color
+            .text
+            .color
+            .blue;
         for (var index = 0; index < 2; index++) {
-          final words = find.descendant(
-            of: _link(index),
-            matching: find.byType(Text),
-          );
-          if (ownCause) {
-            expect(_linkStyle(tester, index).color, isSameColorAs(tertiary));
-            expect(_effectiveOpacity(tester, words), 1);
-          } else {
-            expect(
-              _linkStyle(tester, index).color,
-              isSameColorAs(colors.text.color.blue),
-            );
-            expect(_effectiveOpacity(tester, words), closeTo(dim, 0.001));
-          }
+          expect(_linkStyle(tester, index).color, isSameColorAs(blue));
+          expect(_effectiveOpacity(tester, _link(index)), 1);
         }
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        expect(_focusedLink(), isNull);
-        for (var index = 0; index < 2; index++) {
-          expect(
-            _ringStates(tester, index),
-            everyElement(isNot(FullWidgetState.focused)),
-          );
-        }
+        expect(_grays(tester), isEmpty);
+        expect(_filterLayers(tester), 0);
         await tester.tap(find.textContaining(_terms), warnIfMissed: false);
         await tester.tap(find.text(_mail), warnIfMissed: false);
         await tester.pumpAndSettle();
         expect(calls, isEmpty);
-        for (final (words, label) in [
-          (_terms, '$_terms\n$_builtIn'),
-          (_mail, _mail),
-        ]) {
-          expect(
-            _node(tester, words),
-            matchesSemantics(
-              label: label,
-              isLink: true,
-              hasEnabledState: true,
-              isEnabled: false,
-            ),
-          );
-        }
-        handle.dispose();
       });
     }
   });
@@ -780,7 +945,7 @@ void main() {
     });
 
     testWidgets('custom style: the app-wide link style recolors every inline '
-        'link and keeps the unset disabled color', (tester) async {
+        'link, a disabled one included', (tester) async {
       const mine = Color(0xFF123456);
       Widget host(Widget child) => themedHost(
         StratumComponentDefaults(
@@ -799,12 +964,8 @@ void main() {
       }
       await tester.pumpWidget(host(_widget(disabled: true)));
       await tester.pumpAndSettle();
-      final tertiary = StratumTheme.of(tester.element(_link(0)))
-          .color
-          .text
-          .defaults
-          .tertiary;
-      expect(_linkStyle(tester, 0).color, isSameColorAs(tertiary));
+      expect(_linkStyle(tester, 0).color, isSameColorAs(mine));
+      expect(_grays(tester), [1.0, 1.0]);
     });
 
     testWidgets('theme mode: a dark themeMode paints the plain text in the '
