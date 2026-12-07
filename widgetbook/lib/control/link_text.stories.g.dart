@@ -55,7 +55,8 @@ box is never smaller than that minimum.
 - Reads as a link labelled by [text]; an external link adds the built-in
   "opens in a new tab", or [externalLabel], to that label
 - Is a Tab stop in reading order while enabled; a disabled link, or one
-  with a null [onPressed], is none and reads disabled
+  with a null [onPressed], is none and reads disabled, drawn in its normal
+  look in grayscale at the theme's disabled opacity
 - Keeps the link recognizable without color by the underline and the icon
 - Keeps the hover and press color fade under reduced motion, since only
   movement is cut and this link moves nothing''',
