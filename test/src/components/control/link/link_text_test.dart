@@ -705,6 +705,20 @@ void main() {
     });
   });
 
+  group('StratumLinkText disabled state', () {
+    for (final state in [FullWidgetState.hovered, FullWidgetState.pressed]) {
+      testWidgets('a forced ${state.name} state on a disabled link keeps the '
+          'idle underline', (tester) async {
+        await tester.pumpWidget(
+          themedHost(_widget(disabled: true, state: state)),
+        );
+        await tester.pumpAndSettle();
+        final blue = _colors(tester).text.color.blue;
+        expect(_underline(tester), isSameColorAs(blue.withValues(alpha: 0.2)));
+      });
+    }
+  });
+
   group('StratumLinkText underline', () {
     testWidgets('underlined false paints no underline in any state and the '
         'default paints one', (tester) async {

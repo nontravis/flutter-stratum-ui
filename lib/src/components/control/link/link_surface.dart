@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -132,6 +134,7 @@ class _LinkSurfaceState extends State<LinkSurface> {
     final duration = durationOf(motion);
     final curve = curveOf(motion);
     final wordsStyle = _wordsStyle(context, metrics);
+    final disabled = StratumDisabledScope.of(context);
     return StratumInkWell(
       onTap: widget.onPressed,
       disabled: widget.onPressed == null,
@@ -153,7 +156,7 @@ class _LinkSurfaceState extends State<LinkSurface> {
           child: ListenableBuilder(
             listenable: _states,
             builder: (context, _) {
-              final look = _look(_states.value, colors);
+              final look = _look(_states.value, colors, disabled: disabled);
               return TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: look.text),
                 duration: duration,
@@ -294,9 +297,15 @@ class _LinkSurfaceState extends State<LinkSurface> {
     return '${widget.text}\n$external';
   }
 
-  _Look _look(Set<WidgetState> states, StratumColorTokens colors) {
+  /// A disabled link keeps the idle underline, whatever state is forced.
+  _Look _look(
+    Set<WidgetState> states,
+    StratumColorTokens colors, {
+    required bool disabled,
+  }) {
     final text = widget.style?.color ?? colors.text.color.blue;
     final opacity = switch (states) {
+      _ when disabled => _idleUnderline,
       _ when states.contains(WidgetState.pressed) => _pressedUnderline,
       _ when states.contains(WidgetState.hovered) => _hoveredUnderline,
       _ => _idleUnderline,
