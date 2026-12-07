@@ -1055,6 +1055,76 @@ void main() {
       expect(blocks, hasLength(2));
     });
 
+    testWidgets('the inner component still excludes focus and reports a '
+        'disabled node under a fading ancestor', (tester) async {
+      final handle = tester.ensureSemantics();
+      final node = FocusNode(debugLabel: 'inner');
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: StratumDisabled(
+              disabled: true,
+              child: Focus(
+                focusNode: node,
+                child: Semantics(button: true, label: 'Save', child: leaf),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isFalse);
+      final excludes = tester.widgetList<ExcludeFocus>(
+        find.ancestor(
+          of: find.byType(Focus).last,
+          matching: find.byType(ExcludeFocus),
+        ),
+      );
+      expect(excludes.where((exclude) => exclude.excluding), hasLength(2));
+      final inner = tester.getSemantics(find.byType(StratumDisabled).last);
+      expect(
+        inner,
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('an outer grayscale that turns on later makes an unchanged '
+        'inner gray wrapper drop its own gray', (tester) async {
+      const inner = StratumDisabled(
+        disabled: true,
+        grayscale: true,
+        child: leaf,
+      );
+      Widget host({required bool outerGray}) => themedHost(
+        StratumDisabled(disabled: true, grayscale: outerGray, child: inner),
+      );
+      Iterable<RenderGrayLook> looks() =>
+          tester.allRenderObjects.whereType<RenderGrayLook>().toSet();
+
+      await tester.pumpWidget(host(outerGray: false));
+      await tester.pumpAndSettle();
+      expect(filterLayers(tester), 1);
+
+      await tester.pumpWidget(host(outerGray: true));
+      await tester.pumpAndSettle();
+
+      final deepest = looks().reduce((a, b) => a.depth >= b.depth ? a : b);
+      expect(deepest.gray, 0);
+      expect(looks().where((look) => look.gray > 0), hasLength(1));
+      expect(filterLayers(tester), 1);
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
     testWidgets('under an ancestor with dims false the inner component fades '
         'itself', (tester) async {
       await tester.pumpWidget(nested(outerDims: false));
