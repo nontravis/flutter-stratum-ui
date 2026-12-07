@@ -198,18 +198,9 @@ class StratumAccordion extends StratumStatefulWidget {
   WidgetSize resolveDefaultSize(BuildContext context) =>
       size ?? WidgetSize.large;
 
-  /// False: the section draws its own disabled look, part by part.
-  @override
-  bool get dimsWhenDisabled => false;
-
   @override
   State<StratumAccordion> createState() => _StratumAccordionState();
 }
-
-/// The opacity of the section's body slot while it is disabled, and of the
-/// text of a text section.
-const double _disabledBody = 0.5;
-const double _disabledText = 0.4;
 
 class _StratumAccordionState extends State<StratumAccordion> {
   /// The open state while [StratumAccordion.expanded] is null.
@@ -272,12 +263,6 @@ class _StratumAccordionState extends State<StratumAccordion> {
     final metrics = StratumAccordionMetrics.of(look, step);
     final colors = _colorsOf(theme, look);
     final open = _shown;
-    // An ancestor's StratumDisabled fades its whole subtree itself, so the
-    // per-part look is only for this section's own prop and a disabled group,
-    // which fade nothing, and only when no ancestor fades the subtree.
-    final disabled =
-        (widget.disabled || AccordionGroupScope.disabledOf(context)) &&
-        !StratumDisabled.fadesOf(context);
     final inset = metrics.headerInset;
     final radius = joined
         ? 0.0
@@ -335,7 +320,6 @@ class _StratumAccordionState extends State<StratumAccordion> {
           labelColor: colors.label,
           iconColor: colors.icon,
           helperColor: colors.helper,
-          disabled: disabled,
           hoverColor: look == StratumAccordionStyle.simple
               ? null
               : theme.color.state.hoverLight,
@@ -345,7 +329,7 @@ class _StratumAccordionState extends State<StratumAccordion> {
         ),
         Show(
           visible: open,
-          child: _bodyOf(context, theme, look, metrics, inset, disabled),
+          child: _bodyOf(context, theme, look, metrics, inset),
         ),
       ],
     );
@@ -357,14 +341,11 @@ class _StratumAccordionState extends State<StratumAccordion> {
     StratumAccordionStyle look,
     StratumAccordionMetrics metrics,
     double inset,
-    bool disabled,
   ) {
     final text = widget.content;
-    final child = text == null
+    final shown = text == null
         ? AccordionGroupScope.none(child: widget.body!)
         : _contentOf(context, text, metrics, theme.color.text.defaults.primary);
-    final dimmed = text == null ? _disabledBody : _disabledText;
-    final shown = Opacity(opacity: disabled ? dimmed : 1, child: child);
     final panel = look == StratumAccordionStyle.shaded
         ? ContainerLayout(
             style: WidgetStyle(

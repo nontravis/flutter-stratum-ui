@@ -65,11 +65,6 @@ class StratumAccordionGroup extends StratumStatelessWidget {
   WidgetSize resolveDefaultSize(BuildContext context) =>
       size ?? WidgetSize.large;
 
-  /// False: each row draws the disabled look part by part, so the group
-  /// does not dim its rows a second time.
-  @override
-  bool get dimsWhenDisabled => false;
-
   @override
   Widget build(BuildContext context) {
     assert(
@@ -93,7 +88,6 @@ class StratumAccordionGroup extends StratumStatelessWidget {
       style: look,
       size: step,
       joined: joined,
-      disabled: disabled,
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,18 +161,13 @@ class AccordionGroupScope extends InheritedWidget {
     required super.child,
     required this.style,
     required this.size,
-    required this.disabled,
   }) : active = true;
 
   /// Ends the group above [child], so a section inside it stands alone.
-  ///
-  /// It carries no disabled state: the row's body already fades once under a
-  /// disabled group, and a section inside it adds no dim of its own.
   const new none({super.key, required super.child})
     : style = StratumAccordionStyle.simple,
       size = WidgetSize.medium,
       joined = false,
-      disabled = false,
       active = false;
 
   /// The look every row draws.
@@ -189,10 +178,6 @@ class AccordionGroupScope extends InheritedWidget {
 
   /// Whether the rows share the group's one border, so a row draws none.
   final bool joined;
-
-  /// Whether the group is disabled; its rows then draw the disabled look
-  /// part by part, since the group fades nothing itself.
-  final bool disabled;
 
   /// Whether this scope hands a group to the rows below; false for the scope
   /// a row puts around its body so a section inside it stands alone.
@@ -206,19 +191,10 @@ class AccordionGroupScope extends InheritedWidget {
     return scope != null && scope.active ? scope : null;
   }
 
-  /// Whether the group above [context] is disabled; false with no group and
-  /// inside a section that stands alone in a row's body.
-  static bool disabledOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<AccordionGroupScope>()
-          ?.disabled ??
-      false;
-
   @override
   bool updateShouldNotify(AccordionGroupScope oldWidget) =>
       style != oldWidget.style ||
       size != oldWidget.size ||
       joined != oldWidget.joined ||
-      active != oldWidget.active ||
-      disabled != oldWidget.disabled;
+      active != oldWidget.active;
 }

@@ -542,8 +542,8 @@ void main() {
       expect(_focusedHeader(tester), isNull);
     });
 
-    desktopTest('a disabled group draws each row part to its own dim and '
-        'dims the rows only once', (tester) async {
+    desktopTest('a disabled group fades once at the group, and each row shows '
+        'the theme disabled opacity, not its square', (tester) async {
       await tester.pumpWidget(
         themedHost(
           StratumAccordionGroup(
@@ -552,21 +552,31 @@ void main() {
           ),
         ),
       );
-      double opacityOf(Finder of) => tester
-          .widget<Opacity>(
-            find.ancestor(of: of, matching: find.byType(Opacity)).first,
-          )
-          .opacity;
-      expect(opacityOf(find.text('Question 1')), 0.4);
-      expect(opacityOf(find.text('Answer 1')), 0.4);
-      final faded = find
-          .ancestor(
-            of: find.text('Question 1'),
-            matching: find.byType(AnimatedOpacity),
-          )
-          .evaluate()
-          .map((element) => (element.widget as AnimatedOpacity).opacity);
-      expect(faded, everyElement(1.0));
+      await tester.pumpAndSettle();
+      final dim = StratumThemeApplication.of(tester.element(_group))
+          .opacity
+          .disabled;
+      for (final finder in [
+        find.text('Question 1'),
+        find.text('Help 1'),
+        find.byType(StratumCaret),
+        find.text('Answer 1'),
+      ]) {
+        var product = 1.0;
+        for (final element
+            in find
+                .ancestor(of: finder, matching: find.byType(Opacity))
+                .evaluate()) {
+          product *= (element.widget as Opacity).opacity;
+        }
+        for (final element
+            in find
+                .ancestor(of: finder, matching: find.byType(AnimatedOpacity))
+                .evaluate()) {
+          product *= (element.widget as AnimatedOpacity).opacity;
+        }
+        expect(product, closeTo(dim, 0.001));
+      }
     });
 
     desktopTest('a disabled group under a StratumDisabled ancestor draws each '
@@ -609,8 +619,8 @@ void main() {
       }
     });
 
-    desktopTest('a section in the body of a disabled group row dims once, to '
-        'the row body fade', (tester) async {
+    desktopTest('a section in the body of a disabled group row shows the '
+        'theme disabled opacity once', (tester) async {
       await tester.pumpWidget(
         themedHost(
           const StratumAccordionGroup(
@@ -625,6 +635,10 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      final dim = StratumThemeApplication.of(tester.element(_group))
+          .opacity
+          .disabled;
       var product = 1.0;
       for (final element
           in find
@@ -632,7 +646,16 @@ void main() {
               .evaluate()) {
         product *= (element.widget as Opacity).opacity;
       }
-      expect(product, 0.5);
+      for (final element
+          in find
+              .ancestor(
+                of: find.text('Inner'),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .evaluate()) {
+        product *= (element.widget as AnimatedOpacity).opacity;
+      }
+      expect(product, closeTo(dim, 0.001));
     });
 
     desktopTest('a group row body holding an accordion leaves that accordion '

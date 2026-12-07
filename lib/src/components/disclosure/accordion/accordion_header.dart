@@ -1,13 +1,9 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, reverseDurationOf;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
-
-/// The opacity of the label, caret, and icon while the section is disabled.
-const double _disabledHeader = 0.4;
-
-/// The opacity of both helper texts while the section is disabled.
-const double _disabledHelper = 0.7;
 
 /// The turn of the closed caret, a quarter turn from pointing down toward the
 /// end of the text.
@@ -40,7 +36,6 @@ class AccordionHeader extends StatefulWidget {
     this.helperText,
     this.helperEndText,
     this.icon,
-    this.disabled = false,
     this.loading = false,
     this.themeMode,
     required this.onToggle,
@@ -70,9 +65,6 @@ class AccordionHeader extends StatefulWidget {
 
   /// The corner radius of the hover overlay and the focus ring.
   final double radius;
-
-  /// Whether the section draws its disabled look, part by part.
-  final bool disabled;
 
   /// The overlay while the pointer rests on the header; null draws none.
   final Color? hoverColor;
@@ -189,6 +181,7 @@ class _AccordionHeaderState extends State<AccordionHeader>
     final leading = widget.caretSide == StratumAccordionCaretSide.start;
     final caret = _caret(context);
     final busy = widget.loadingLabel ?? labels.loadingLabel;
+    final disabled = StratumDisabledScope.of(context);
     final shape = BorderRadius.vertical(
       top: Radius.circular(widget.radius),
       bottom: Radius.circular(widget.expanded ? 0 : widget.radius),
@@ -207,7 +200,7 @@ class _AccordionHeaderState extends State<AccordionHeader>
       child: ListenableBuilder(
         listenable: _states,
         builder: (context, child) => TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: _overlay(_states.value)),
+          tween: ColorTween(end: _overlay(_states.value, disabled)),
           duration: durationOf(_fast),
           curve: curveOf(_fast),
           builder: (context, color, child) => DecoratedBox(
@@ -241,17 +234,13 @@ class _AccordionHeaderState extends State<AccordionHeader>
   }
 
   /// The overlay the header draws in [states]: none while disabled.
-  Color _overlay(Set<WidgetState> states) {
+  Color _overlay(Set<WidgetState> states, bool disabled) {
     const none = Color(0x00000000);
-    if (widget.disabled) return none;
+    if (disabled) return none;
     if (states.contains(WidgetState.pressed)) return widget.pressColor ?? none;
     if (states.contains(WidgetState.hovered)) return widget.hoverColor ?? none;
     return none;
   }
-
-  /// [child] at [opacity] while the section is disabled, else as it is.
-  Widget _dim(double opacity, Widget child) =>
-      Opacity(opacity: widget.disabled ? opacity : 1, child: child);
 
   /// A caret that always points down, turned a quarter toward the end of the
   /// text while closed; it mirrors with the text direction.
@@ -260,18 +249,15 @@ class _AccordionHeaderState extends State<AccordionHeader>
         ? -_closedTurns
         : _closedTurns;
     return ExcludeSemantics(
-      child: _dim(
-        _disabledHeader,
-        SizedBox(
-          width: widget.metrics.caretBox,
-          height: widget.metrics.caretFrame,
-          child: Center(
-            child: RotationTransition(
-              turns: _progress.drive(Tween<double>(begin: closed, end: 0)),
-              child: StratumCaret(
-                customSize: widget.metrics.caretBox,
-                customColor: widget.iconColor,
-              ),
+      child: SizedBox(
+        width: widget.metrics.caretBox,
+        height: widget.metrics.caretFrame,
+        child: Center(
+          child: RotationTransition(
+            turns: _progress.drive(Tween<double>(begin: closed, end: 0)),
+            child: StratumCaret(
+              customSize: widget.metrics.caretBox,
+              customColor: widget.iconColor,
             ),
           ),
         ),
@@ -292,17 +278,14 @@ class _AccordionHeaderState extends State<AccordionHeader>
   );
 
   Widget _icon() => ExcludeSemantics(
-    child: _dim(
-      _disabledHeader,
-      SizedBox.square(
-        dimension: widget.metrics.iconSide,
-        child: IconTheme.merge(
-          data: IconThemeData(
-            color: widget.iconColor,
-            size: widget.metrics.iconSide,
-          ),
-          child: widget.icon!,
+    child: SizedBox.square(
+      dimension: widget.metrics.iconSide,
+      child: IconTheme.merge(
+        data: IconThemeData(
+          color: widget.iconColor,
+          size: widget.metrics.iconSide,
         ),
+        child: widget.icon!,
       ),
     ),
   );
@@ -334,15 +317,9 @@ class _AccordionHeaderState extends State<AccordionHeader>
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: widget.metrics.labelHelperGap,
       children: [
-        _dim(
-          _disabledHeader,
-          Text(widget.label, style: labelStyle.build(context)),
-        ),
+        Text(widget.label, style: labelStyle.build(context)),
         if (widget.helperText != null)
-          _dim(
-            _disabledHelper,
-            Text(widget.helperText!, style: helperStyle.build(context)),
-          ),
+          Text(widget.helperText!, style: helperStyle.build(context)),
       ],
     );
   }
@@ -352,9 +329,6 @@ class _AccordionHeaderState extends State<AccordionHeader>
         .copyWith(fontSize: widget.metrics.helperEndSize)
         .regular
         .color(widget.helperColor);
-    return _dim(
-      _disabledHelper,
-      Text(widget.helperEndText!, style: style.build(context)),
-    );
+    return Text(widget.helperEndText!, style: style.build(context));
   }
 }

@@ -32,9 +32,9 @@ way to finish a task inside a closed section is a mistake.
   (`StratumAccordionCaretSide.start`, the default, or `end`) places the caret, and both mirror under right-to-left text.
   `loading: true` draws a spinner before a caret at the end, or as the last part with the caret at the start, while the header
   still toggles; `disabled: true`, or a `StratumDisabled` above, ignores a tap, takes no Tab stop, and keeps the open
-  state. `disabled: true` dims the label, caret, and icon to 0.4, the helper texts to 0.7, and the body to 0.5 (a text
-  body 0.4). Under a disabled `StratumDisabled` ancestor the section keeps full per-part opacity and the ancestor's fade
-  is the one dim. On an outline or shaded header a hover or press draws a light overlay, rounded at the top corners only
+  state. `disabled: true` draws the normal look faded as one to the theme's disabled opacity. Under a disabled
+  `StratumDisabled` ancestor that fades, the ancestor's fade is the one dim; under one that does not fade (`dims: false`
+  or `opacity: 1`) the section draws its normal look and still ignores input. On an outline or shaded header a hover or press draws a light overlay, rounded at the top corners only
   while the section is open; a simple header draws none. `state` (forces the hovered or pressed look for a preview;
   a look only, it takes no input) draws that overlay without a pointer. A parent that stops passing `expanded` leaves the section
   in the state it last showed.
@@ -90,8 +90,8 @@ section that collapses takes a single `StratumAccordion`; a multi-level hierarch
 - **Width and height** — the group fills the width its parent gives; `customWidth` sets another. `customHeight` picks
   the largest size whose header fits it, for every row.
 - **Keyboard** — Tab reaches each header in row order and enters an open row's body before the next header; Enter or
-  Space toggles the focused row. `disabled: true` takes every row out of the Tab order and draws each part at its own
-  disabled value, once, unless a disabled `StratumDisabled` ancestor already fades the group: then its fade is the one dim.
+  Space toggles the focused row. `disabled: true` takes every row out of the Tab order and fades the whole group once to
+  the theme's disabled opacity, unless a disabled `StratumDisabled` ancestor already fades it: then its fade is the one dim.
   A `StratumAccordion` placed inside a row's body stands alone: it keeps its own style and size.
   `themeMode` picks the theme of the group's border, corners, and gaps.
 

@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion_header.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1603,11 +1605,7 @@ void main() {
               .ancestor(of: _header, matching: find.byType(AnimatedOpacity))
               .evaluate()
               .map((element) => (element.widget as AnimatedOpacity).opacity);
-          if (through) {
-            expect(opacities, contains(dim));
-          } else {
-            expect(opacities, everyElement(1.0));
-          }
+          expect(opacities, contains(dim));
           await tester.tap(find.text(label), warnIfMissed: false);
           await tester.pumpAndSettle();
           expect(requests, isEmpty);
@@ -1773,12 +1771,6 @@ void main() {
     });
 
     group('disabled look', () {
-      double opacityOf(WidgetTester tester, Finder of) => tester
-          .widget<Opacity>(
-            find.ancestor(of: of, matching: find.byType(Opacity)).first,
-          )
-          .opacity;
-
       double effective(Finder of) {
         var product = 1.0;
         for (final element
@@ -1796,8 +1788,22 @@ void main() {
         return product;
       }
 
-      testWidgets('disabled: true dims each part to its own value, not the '
-          'theme disabled opacity', (tester) async {
+      double lowestOpacity(Finder of) {
+        var lowest = 1.0;
+        for (final element
+            in find
+                .ancestor(of: of, matching: find.byType(Opacity))
+                .evaluate()) {
+          final value = (element.widget as Opacity).opacity;
+          if (value < lowest) lowest = value;
+        }
+        return lowest;
+      }
+
+      testWidgets('disabled: true fades the label, helper texts, caret, icon, '
+          'and widget body as one at the theme disabled opacity', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           themedHost(
             const StratumAccordion(
@@ -1811,17 +1817,25 @@ void main() {
             ),
           ),
         );
-        expect(opacityOf(tester, find.text(label)), 0.4);
-        expect(opacityOf(tester, find.byType(StratumCaret)), 0.4);
-        expect(opacityOf(tester, find.byIcon(Icons.local_shipping)), 0.4);
-        expect(opacityOf(tester, find.text('Choose how it arrives')), 0.7);
-        expect(opacityOf(tester, find.text('3 selected')), 0.7);
-        expect(opacityOf(tester, body), 0.5);
+        await tester.pumpAndSettle();
+        final dim = StratumThemeApplication.of(tester.element(_subject))
+            .opacity
+            .disabled;
+        for (final finder in [
+          find.text(label),
+          find.byType(StratumCaret),
+          find.byIcon(Icons.local_shipping),
+          find.text('Choose how it arrives'),
+          find.text('3 selected'),
+          body,
+        ]) {
+          expect(effective(finder), closeTo(dim, 0.001));
+          expect(lowestOpacity(finder), 1);
+        }
       });
 
-      testWidgets('disabled: true dims the text of a text section to 0.4', (
-        tester,
-      ) async {
+      testWidgets('disabled: true fades the text of a text section as one at '
+          'the theme disabled opacity', (tester) async {
         await tester.pumpWidget(
           themedHost(
             const StratumAccordion.text(
@@ -1832,7 +1846,14 @@ void main() {
             ),
           ),
         );
-        expect(opacityOf(tester, find.text('The answer.')), 0.4);
+        await tester.pumpAndSettle();
+        final dim = StratumThemeApplication.of(tester.element(_subject))
+            .opacity
+            .disabled;
+        for (final finder in [find.text(label), find.text('The answer.')]) {
+          expect(effective(finder), closeTo(dim, 0.001));
+          expect(lowestOpacity(finder), 1);
+        }
       });
 
       testWidgets('a StratumDisabled ancestor with disabled: true fades each '
@@ -1912,10 +1933,8 @@ void main() {
           (child) => StratumDisabled(disabled: true, dims: false, child: child),
         ),
       ]) {
-        testWidgets('disabled: true under a StratumDisabled ancestor with '
-            '$name still dims the label, caret, and icon to 0.4', (
-          tester,
-        ) async {
+        testWidgets('an enabled section under a StratumDisabled ancestor with '
+            '$name draws its normal look and refuses a toggle', (tester) async {
           await tester.pumpWidget(
             themedHost(
               ancestor(
@@ -1923,8 +1942,6 @@ void main() {
                   label: label,
                   icon: Icon(Icons.local_shipping),
                   body: SizedBox(key: _bodyKey, width: 40, height: 48),
-                  initiallyExpanded: true,
-                  disabled: true,
                 ),
               ),
             ),
@@ -1935,8 +1952,16 @@ void main() {
             find.byType(StratumCaret),
             find.byIcon(Icons.local_shipping),
           ]) {
-            expect(effective(finder), closeTo(0.4, 0.001));
+            expect(effective(finder), closeTo(1, 0.001));
+            expect(lowestOpacity(finder), 1);
           }
+          await tester.tap(find.text(label), warnIfMissed: false);
+          await tester.pumpAndSettle();
+          expect(body, findsNothing);
+          expect(
+            StratumDisabledScope.of(tester.element(find.text(label))),
+            isTrue,
+          );
         });
       }
 
@@ -1945,7 +1970,8 @@ void main() {
           themedHost(section(helperText: 'Hint', initiallyExpanded: true)),
         );
         for (final finder in [find.text(label), find.text('Hint'), body]) {
-          expect(opacityOf(tester, finder), 1);
+          expect(effective(finder), 1);
+          expect(lowestOpacity(finder), 1);
         }
       });
     });
