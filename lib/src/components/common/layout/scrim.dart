@@ -7,6 +7,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// fading with [animation], over a [ModalBarrier] that blocks what sits under
 /// it for taps and screen readers, reads the dismiss label, and calls
 /// [onDismiss] on a tap; with [showBackground] false only the barrier stays.
+/// With [dismissible] false the barrier turns silent: it still blocks the
+/// same taps and screen readers, but a tap does nothing, plays no system
+/// sound, and adds no dismiss node.
 ///
 /// It reads the theme from its own context, so a theme switch restyles an open
 /// scrim. It declares the color it paints at this frame for the automatic bar
@@ -18,6 +21,7 @@ class Scrim extends StatelessWidget {
     required this.animation,
     this.showBackground = true,
     this.inverse = false,
+    this.dismissible = true,
     this.onDismiss,
   });
 
@@ -30,6 +34,9 @@ class Scrim extends StatelessWidget {
   /// Whether the scrim paints the light `normal` color in place of the dark
   /// `normal-inverse` one.
   final bool inverse;
+
+  /// Whether a tap on the scrim dismisses; false swallows the tap.
+  final bool dismissible;
 
   /// Dismisses what the scrim sits under; null pops the nearest
   /// navigator's top route.
@@ -72,10 +79,15 @@ class Scrim extends StatelessWidget {
               ),
             ),
           ),
-        ModalBarrier(
-          semanticsLabel: builtInLabelsOf(context).dismissLabel,
-          onDismiss: onDismiss,
-        ),
+        if (dismissible)
+          ModalBarrier(
+            semanticsLabel: builtInLabelsOf(context).dismissLabel,
+            onDismiss: onDismiss,
+          )
+        else
+          // ModalBarrier(dismissible: false) plays the system alert sound
+          // on every tap; this blocker absorbs the tap in silence.
+          const BlockSemantics(child: ExcludeSemantics(child: AbsorbPointer())),
       ],
     );
   }

@@ -20,6 +20,8 @@ class ModalLayoutKnobs {
     required this.customStyle,
     this.closable = true,
     this.inverseBackground = false,
+    this.dismissOnDrag = true,
+    this.dismissOnTapOutside = true,
   });
 
   final SlotPreset top;
@@ -44,4 +46,12 @@ class ModalLayoutKnobs {
   /// The `showModalLayout` knob of the same name: the scrim behind the
   /// Playground's modal is light with it.
   final bool inverseBackground;
+
+  /// The `showModalLayout` knob of the same name: with it false a sheet's
+  /// handle takes no tap in the Playground.
+  final bool dismissOnDrag;
+
+  /// The `showModalLayout` knob of the same name: with it false a tap on the
+  /// Playground's scrim does nothing.
+  final bool dismissOnTapOutside;
 }

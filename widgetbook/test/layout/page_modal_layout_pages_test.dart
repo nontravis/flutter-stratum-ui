@@ -179,6 +179,8 @@ final _pages = <_Page>[
       'customStyle',
       'closable',
       'inverseBackground',
+      'dismissOnDrag',
+      'dismissOnTapOutside',
     ],
     slots: ['top', 'tab', 'body'],
     knobChange: const MapEntry('showClose', 'false'),
@@ -660,6 +662,66 @@ void main() {
         expect(fill.withValues(alpha: 1), wash.withValues(alpha: 1));
       });
     }
+
+    testWidgets('the dismissOnTapOutside knob false leaves the Playground '
+        'scrim with no dismiss label', (tester) async {
+      final handle = tester.ensureSemantics();
+      final dismiss = find.bySemanticsLabel(RegExp(r'^(Dismiss|ปิด)$'));
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'closable': 'false'},
+      );
+      expect(dismiss, findsOneWidget, reason: 'the default scrim dismisses');
+
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'closable': 'false', 'dismissOnTapOutside': 'false'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(dismiss, findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the dismissOnDrag knob false leaves the Playground sheet '
+        'handle with no tap node', (tester) async {
+      final handle = tester.ensureSemantics();
+      final dismiss = find.descendant(
+        of: find.byType(ModalLayout),
+        matching: find.bySemanticsLabel(RegExp(r'^(Dismiss|ปิด)$')),
+      );
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'bottomSheet'},
+      );
+      expect(dismiss, findsOneWidget, reason: 'the default handle taps');
+
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'bottomSheet', 'dismissOnDrag': 'false'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(dismiss, findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the dismissOnDrag knob false with closable false shows no '
+        'close button on the modal type', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'modal', 'closable': 'false', 'dismissOnDrag': 'false'},
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(find.byIcon(StratumIcons.x), findsNothing);
+    });
 
     for (final (window, knob, drawn) in cases) {
       testWidgets('the ${knob ?? 'unset'} type draws as a ${drawn.name} on '

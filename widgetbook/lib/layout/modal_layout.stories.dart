@@ -1,9 +1,9 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-// The library's own resolution of a null type; it is not public API, and a
-// copy here could drift from it.
+// The library's own resolution of a null type, and the scope that carries a
+// route's dismissOnDrag; neither is public API, and a copy here could drift.
 // ignore: implementation_imports
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
-    show resolveModalLayoutType;
+    show ModalLayoutScope, resolveModalLayoutType;
 // The route's own scrim, drawn behind the Playground's modal as an app shows
 // it; not public API either.
 // ignore: implementation_imports
@@ -48,6 +48,9 @@ const _docs = CatalogDocs(
     'Leave type null so the window picks: a bottom sheet below the tablet '
         'window size, a modal at tablet and above.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
+    'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
+        'false its own closing action in the body: an iPhone has no back '
+        'button and a sheet has no close button.',
     recipeWindowDo,
   ],
   donts: [
@@ -58,10 +61,12 @@ const _docs = CatalogDocs(
   ],
   accessibility: [
     'Tab visits the top, tab, and body slots, then the handle on a sheet or '
-        'the close button on the centered modal.',
+        'the close button on the centered modal; with dismissOnDrag off the '
+        'handle is skipped.',
     'The close button reads as a button labeled by the built-in close '
-        'label; a sheet closes by its handle, which reads as a button '
-        'labeled by the built-in dismiss label.',
+        'label; by default a sheet closes by its handle, which reads as a '
+        'button labeled by the built-in dismiss label.',
+    'Esc and the back button still close the sheet with either switch off.',
     'Large text scrolls the body inside the sheet rather than clipping it.',
   ],
 );
@@ -138,24 +143,46 @@ Alignment _alignmentOf(ModalLayoutType type) => switch (type) {
   ModalLayoutType.floating => Alignment.bottomCenter,
 };
 
+/// [child] under a scope that takes the sheet's handle tap away, when the
+/// knob asks for it and [type] is a sheet. A modal keeps no scope: with one,
+/// its close button would show with `closable` false.
+Widget _withoutHandleTap(
+  Widget child,
+  ModalLayoutKnobsArgs args,
+  ModalLayoutType type,
+) => args.dismissOnDrag || type == ModalLayoutType.modal
+    ? child
+    : Builder(
+        builder: (context) => ModalLayoutScope(
+          type: type,
+          onDismiss: reportCallback(context, 'onClose'),
+          dismissOnDrag: false,
+          child: child,
+        ),
+      );
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) => StackLayout(
-    fit: StackFit.expand,
-    children: [
-      Scrim(
-        animation: kAlwaysCompleteAnimation,
-        inverse: args.inverseBackground,
-        onDismiss: () {},
-      ),
-      alignedPlaygroundSetup(
-        context,
-        child,
-        args,
-        _alignmentOf(resolveModalLayoutType(args.type, context.windowSize)),
-      ),
-    ],
-  ),
+  setup: (context, child, args) {
+    final type = resolveModalLayoutType(args.type, context.windowSize);
+    return StackLayout(
+      fit: StackFit.expand,
+      children: [
+        Scrim(
+          animation: kAlwaysCompleteAnimation,
+          inverse: args.inverseBackground,
+          dismissible: args.dismissOnTapOutside,
+          onDismiss: () {},
+        ),
+        alignedPlaygroundSetup(
+          context,
+          _withoutHandleTap(child, args, type),
+          args,
+          _alignmentOf(type),
+        ),
+      ],
+    );
+  },
   builder: (context, args) => ModalLayout(
     top: slotFor(context, args.top, name: 'top'),
     tab: slotFor(context, args.tab, name: 'tab'),
@@ -211,8 +238,8 @@ final $RecipePageWithDrawer = _Story(
 const _sheetDrag = GestureAlternative(
   gesture: SampleText(th: 'ลากแผ่นขึ้นหรือลง', en: 'Drag the sheet up or down'),
   alternative: SampleText(
-    th: 'แตะที่จับของแผ่น แตะนอกแผ่น หรือกด Esc',
-    en: 'tap the sheet handle, tap outside it, or press Esc',
+    th: 'แตะที่จับของแผ่นหรือแตะนอกแผ่น (เมื่อเปิดไว้ตามค่าเริ่มต้น) หรือกด Esc',
+    en: 'tap the sheet handle or outside it (on by default), or press Esc',
   ),
 );
 

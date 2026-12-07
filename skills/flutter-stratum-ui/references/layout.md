@@ -423,8 +423,14 @@ beside `style`, which draws the box.
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
   and a tap on it closes the modal; `inverseBackground: true` paints the scrim in the light `normal` background in
-  place of `normal-inverse`. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label; an
-  empty one asserts in debug builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
+  place of `normal-inverse`. `dismissOnDrag: false` (default true) stops a sheet closing by a drag down or a tap on
+  its handle: the drag still moves it between half and full, and it settles back at half instead of hidden; a
+  centered modal ignores it. `dismissOnTapOutside: false` (default true) makes a tap on the scrim, on the page behind
+  with no background, or beside a narrower sheet do nothing, and drops the scrim's dismiss label. Esc, back, the close
+  button, and the app's own `Navigator.pop` still close it with either switch off. With both false, give the sheet its
+  own closing action in the body, since an iPhone has no back button and a sheet has no close button.
+  `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label; an empty one asserts in debug
+  builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
   focus returns to the opener on close. It enters over the theme's `normal` level and fades with no slide under
   reduced motion. It opens on the root navigator, so it also covers a tab bar
   outside a nested navigator; `useRootNavigator: false` keeps it in the nearest one. After every drag a sheet
@@ -464,6 +470,8 @@ beside `style`, which draws the box.
   modal's close button does. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
   decoration that screen readers and Tab skip, so pass `onClose` to let the EndUser close an inline layout. Tab visits
   `top`, `tab`, and `body`, then the handle on a sheet or the close button on the modal.
+  With `dismissOnDrag: false` in `showModalLayout` the handle takes no tap, and screen readers and Tab skip it, even
+  with `onClose`; with `dismissOnTapOutside: false` a tap outside the sheet does nothing.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
   indicator, and below the status bar once `fullHeight`; on a modal it keeps clear of every inset, though in the
   `showModalLayout` route the route already keeps the modal clear of the top and bottom ones.

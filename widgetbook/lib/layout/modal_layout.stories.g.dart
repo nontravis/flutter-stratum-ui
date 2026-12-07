@@ -28,7 +28,9 @@ A bottom sheet and a floating sheet show a drag handle above the slots,
 and the centered modal shows a close button at the surface's top end
 corner unless [showClose] is false. The handle's tap target is the
 platform's minimum tap size centered on the pill, above the slots, so it
-takes a tap on the top center of the first slot.
+takes a tap on the top center of the first slot. A route that turns drag
+dismissal off leaves the handle as decoration with no tap, node, or Tab
+stop.
 Place it inline in a page, where it draws no scrim and no route, or show
 it through `showModalLayout`, whose route state it reads where its own
 fields are null. Inline with no [onClose], nothing closes: no close
@@ -87,6 +89,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     required Arg<Preset<ModalLayoutStyle>> customStyle,
     Arg<bool>? closable,
     Arg<bool>? inverseBackground,
+    Arg<bool>? dismissOnDrag,
+    Arg<bool>? dismissOnTapOutside,
   }) : this.topArg = $initArg(
          'top',
          top,
@@ -134,6 +138,16 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          'inverseBackground',
          inverseBackground,
          BoolArg(false),
+       )!,
+       this.dismissOnDragArg = $initArg(
+         'dismissOnDrag',
+         dismissOnDrag,
+         BoolArg(true),
+       )!,
+       this.dismissOnTapOutsideArg = $initArg(
+         'dismissOnTapOutside',
+         dismissOnTapOutside,
+         BoolArg(true),
        )!;
 
   ModalLayoutKnobsArgs.fixed({
@@ -150,6 +164,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     required Preset<ModalLayoutStyle> customStyle,
     bool closable = true,
     bool inverseBackground = false,
+    bool dismissOnDrag = true,
+    bool dismissOnTapOutside = true,
   }) : this.topArg = $initArg('top', Arg.fixed(top), null)!,
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
@@ -190,6 +206,16 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          'inverseBackground',
          Arg.fixed(inverseBackground),
          null,
+       )!,
+       this.dismissOnDragArg = $initArg(
+         'dismissOnDrag',
+         Arg.fixed(dismissOnDrag),
+         null,
+       )!,
+       this.dismissOnTapOutsideArg = $initArg(
+         'dismissOnTapOutside',
+         Arg.fixed(dismissOnTapOutside),
+         null,
        )!;
 
   final Arg<SlotPreset> topArg;
@@ -218,6 +244,10 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> inverseBackgroundArg;
 
+  final Arg<bool> dismissOnDragArg;
+
+  final Arg<bool> dismissOnTapOutsideArg;
+
   SlotPreset get top => topArg.value;
 
   SlotPreset get tab => tabArg.value;
@@ -244,6 +274,10 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get inverseBackground => inverseBackgroundArg.value;
 
+  bool get dismissOnDrag => dismissOnDragArg.value;
+
+  bool get dismissOnTapOutside => dismissOnTapOutsideArg.value;
+
   @override
   List<Arg?> get list => [
     topArg,
@@ -259,5 +293,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     customStyleArg,
     closableArg,
     inverseBackgroundArg,
+    dismissOnDragArg,
+    dismissOnTapOutsideArg,
   ];
 }
