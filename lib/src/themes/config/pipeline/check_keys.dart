@@ -65,6 +65,21 @@ final class ThemeSchema {
     _ => false,
   };
 
+  /// Whether each key of the map at [path] is a name an author picks inside
+  /// an open map: an `illustrations.files` name, a `palette.app` ramp name
+  /// or shade key, a `color.<set>.app` name, a `typography.fonts` or
+  /// `typography.families` key, or any key at any depth of `extensions`.
+  static bool namesAuthorKeys(List<String> path) => switch (path) {
+    ['illustrations', 'files'] ||
+    ['palette', 'app'] ||
+    ['palette', 'app', _] ||
+    ['typography', 'fonts'] ||
+    ['typography', 'families'] ||
+    ['extensions', ...] => true,
+    ['color', final colorSet, 'app'] => colorSets.containsKey(colorSet),
+    _ => false,
+  };
+
   /// Whether [path] holds one value, which a layer replaces whole: a token
   /// of `space`, `radius`, or `layouts` (a window-size map included), the
   /// `component.default-size` value, an `illustrations.files` entry (a path
@@ -117,15 +132,48 @@ final class ThemeSchema {
   }
 }
 
+/// The characters no name inside an open map holds: a `.` would read as a
+/// path to a nested value, and a brace as part of an alias.
+final _reservedChars = RegExp('[.{}]');
+
+/// A [ThemeKeyRefusal] that reports a name of an open map holding a
+/// reserved character as `reserved_char` at its path, in the file at index
+/// [source], and refuses it so no other stage reads it.
+ThemeKeyRefusal refuseReservedChars(ThemeErrors errors, int source) =>
+    (path, key) {
+      final parent = path.isEmpty ? const <String>[] : path.split('.');
+      if (!ThemeSchema.namesAuthorKeys(parent)) return false;
+      final name = '${key.value}';
+      final char = _reservedChars.firstMatch(name)?[0];
+      if (char == null) return false;
+      errors.add(
+        StratumThemeErrorCode.reservedChar,
+        childPath(path, name),
+        'key ${ThemeReader.show(name)} holds the reserved character '
+        '${ThemeReader.show(char)}',
+        source: source,
+        at: positionOf(key),
+      );
+      return true;
+    };
+
 /// Stage 2: turns each root into a plain tree and checks
 /// the keys of each layer against the package default, `roots.first`.
 ///
 /// A refused node is reported to [errors] and left out of its tree, so the
-/// lower layers' value stays in its place.
+/// lower layers' value stays in its place. A name of an open map that holds
+/// a reserved character is refused in every file, the package default
+/// included, before the merge.
 CheckedThemes checkThemeKeys(List<YamlMap> roots, ThemeErrors errors) {
   final baseOrigins = <String, ThemeOrigin>{};
   final plain =
-      plainOf(roots.first, path: '', source: 0, origins: baseOrigins)!
+      plainOf(
+            roots.first,
+            path: '',
+            source: 0,
+            origins: baseOrigins,
+            refuse: refuseReservedChars(errors, 0),
+          )!
           as Map<String, Object?>;
   final baseTree = {
     for (final MapEntry(:key, :value) in plain.entries)
@@ -303,6 +351,7 @@ final class _LayerCheck {
                 source: _source,
                 origins: _origins,
                 key: positionOf(key),
+                refuse: refuseReservedChars(_errors, _source),
               )!
               as Map<String, Object?>;
       if (dotted == 'illustrations.files') _checkPairKeys(node, plain);

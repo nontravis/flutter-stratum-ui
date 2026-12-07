@@ -15,6 +15,7 @@ enum StratumThemeErrorCode {
   expectedDimension,
   expectedColor,
   unknownKey,
+  reservedChar,
   unknownAlias,
   aliasCycle,
   aliasNotToken,

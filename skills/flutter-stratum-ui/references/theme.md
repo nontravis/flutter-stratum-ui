@@ -231,7 +231,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
 - **Illustration files** — `illustrations` in `theme.yaml` (format `stratum-theme/v2.2.0`; a `v2.0` or `v2.1` file that
   sets it gets `unknown_key`) holds `files`, an open map of any illustration name to an svg path inside the theme
   folder, or to a `{light: ..., dark: ...}` pair of such paths, and `roles`, the three role colors `ink`, `accent`, and
-  `fill`. A path follows the rule of an `assets` slot (no leading `/`, no `..` segment) and ends in `.svg`, in any
+  `fill`. A name holds none of `.`, `{`, or `}`: one that does is `reserved_char` at its path, as is such a name in
+  any other open map of a theme (`palette.app`, `color.<set>.app`, `typography.fonts`, `typography.families`, and
+  `extensions` at any depth), so `team.light` is renamed `team-light`. A path follows the rule of an `assets` slot (no leading `/`, no `..` segment) and ends in `.svg`, in any
   case; a path that breaks it, or a value that is neither a path nor a map, is `invalid_asset`. A pair holds exactly
   `light` and `dark`: a third key is `unknown_key`, and a missing half is `required`. The package default's `files`
   is empty. An entry from a higher layer replaces the lower layer's entry of the same name whole, so a pair never
