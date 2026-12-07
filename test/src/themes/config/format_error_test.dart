@@ -88,7 +88,7 @@ void main() {
     expect(a, isNot(const StratumThemeFormatException([])));
   });
 
-  test('each of the 34 codes has its snake_case catalog key', () {
+  test('each of the 37 codes has its snake_case catalog key', () {
     expect(
       {for (final code in StratumThemeErrorCode.values) code: code.key},
       {
@@ -100,6 +100,7 @@ void main() {
         StratumThemeErrorCode.expectedDimension: 'expected_dimension',
         StratumThemeErrorCode.expectedColor: 'expected_color',
         StratumThemeErrorCode.unknownKey: 'unknown_key',
+        StratumThemeErrorCode.reservedChar: 'reserved_char',
         StratumThemeErrorCode.unknownAlias: 'unknown_alias',
         StratumThemeErrorCode.aliasCycle: 'alias_cycle',
         StratumThemeErrorCode.aliasNotToken: 'alias_not_token',

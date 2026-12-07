@@ -25,15 +25,21 @@ bool isAlias(Object? value) => value is String && _alias.hasMatch(value);
 
 final _alias = RegExp(r'^\{[^{}]+\}$');
 
+/// Whether the [key] of a map at the dotted [path] is refused: [plainOf]
+/// leaves a refused key, its value, and their origins out.
+typedef ThemeKeyRefusal = bool Function(String path, YamlNode key);
+
 /// Converts [node] to plain Dart values: a `Map<String, Object?>` with
 /// every key in its string form, a `List<Object?>`, or the scalar's value.
 /// Records the origin of [path] and of every path below it in [origins].
+/// Leaves out each key that [refuse] refuses, and reads none of its value.
 Object? plainOf(
   YamlNode node, {
   required String path,
   required int source,
   required Map<String, ThemeOrigin> origins,
   ThemePosition? key,
+  ThemeKeyRefusal? refuse,
 }) {
   origins[path] = (source: source, key: key, value: positionOf(node));
   if (node is YamlMap) {
@@ -41,6 +47,7 @@ Object? plainOf(
     for (final MapEntry(key: Object? keyNode, value: child)
         in node.nodes.entries) {
       final keyYaml = keyNode! as YamlNode;
+      if (refuse != null && refuse(path, keyYaml)) continue;
       final name = '${keyYaml.value}';
       map[name] = plainOf(
         child,
@@ -48,6 +55,7 @@ Object? plainOf(
         source: source,
         origins: origins,
         key: positionOf(keyYaml),
+        refuse: refuse,
       );
     }
     return map;
@@ -60,6 +68,7 @@ Object? plainOf(
           path: childPath(path, '$index'),
           source: source,
           origins: origins,
+          refuse: refuse,
         ),
     ];
   }
