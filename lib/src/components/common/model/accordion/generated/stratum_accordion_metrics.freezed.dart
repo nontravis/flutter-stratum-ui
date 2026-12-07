@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumAccordionMetrics {
 
-/// The least height of the header; its text can grow it.
+/// The height of the header with a helper text under its label. It picks
+/// the step of a custom height and floors that height; a header hugs its
+/// content, so one without helper text is shorter.
  double get headerHeight;/// The space above and below the header's parts; the header hugs them, so
 /// a header with only a label is this twice plus the label line.
  double get headerPadding;/// The space before the first and after the last part of the header: the
@@ -131,7 +133,9 @@ class _StratumAccordionMetrics extends StratumAccordionMetrics {
   const _StratumAccordionMetrics({required this.headerHeight, required this.headerPadding, required this.headerInset, required this.headerGap, required this.caretFrame, required this.labelHelperGap, required this.spinnerBox, required this.iconSide, required this.caretBox, required this.labelSize, required this.helperSize, required this.helperEndSize, required this.contentSize, required this.boxInset, required this.expandedBottomInset, required this.textExpandedBottomInset, required this.textPanelInset, required this.textPanelSide, required this.textBodyEnd, required this.borderWidth}): super._();
   
 
-/// The least height of the header; its text can grow it.
+/// The height of the header with a helper text under its label. It picks
+/// the step of a custom height and floors that height; a header hugs its
+/// content, so one without helper text is shorter.
 @override final  double headerHeight;
 /// The space above and below the header's parts; the header hugs them, so
 /// a header with only a label is this twice plus the label line.
