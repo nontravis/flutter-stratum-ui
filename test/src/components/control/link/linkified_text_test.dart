@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart'
     show ColorFilterLayer, RenderRepaintBoundary;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -673,19 +675,19 @@ void main() {
           .opacity
           .disabled;
       final expected = (luminance * dim + 255 * (1 - dim)).round();
-      late List<int> channels;
+      // The darkest pixel of the box is a glyph core, never a gap.
+      var darkest = 255;
       await tester.runAsync(() async {
         final boundary = tester.renderObject<RenderRepaintBoundary>(
           find.byKey(_boundaryKey),
         );
         final image = await boundary.toImage();
         final data = (await image.toByteData())!;
-        final index = (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
-        channels = [for (var i = 0; i < 3; i++) data.getUint8(index + i)];
+        for (var index = 0; index < data.lengthInBytes; index += 4) {
+          darkest = math.min(darkest, data.getUint8(index));
+        }
       });
-      for (final channel in channels) {
-        expect((channel - expected).abs(), lessThanOrEqualTo(2));
-      }
+      expect((darkest - expected).abs(), lessThanOrEqualTo(2));
     });
 
     testWidgets('an enabled paragraph pushes no color filter layer and no '
