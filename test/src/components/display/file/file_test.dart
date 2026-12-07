@@ -576,7 +576,7 @@ final _looks = <String, _Looks>{
     ),
     StratumFileStyle.accent: _Look(
       tile: c.background.color.warning,
-      label: t.transparent.black.p80,
+      label: t.transparent.black.p90,
     ),
   },
   'a.avi': (c, t) => {
@@ -587,7 +587,7 @@ final _looks = <String, _Looks>{
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.blue,
       label: c.text.defaults.primaryInverse,
-      chip: c.text.color.brand,
+      chip: c.text.color.blue,
     ),
     StratumFileStyle.accent: _Look(
       tile: c.background.color.blue,
@@ -1416,25 +1416,33 @@ void _gateRows() {
   }
 
   for (final MapEntry(:key, :value) in themes.entries) {
-    testWidgets('contrast in every theme: the shaded bitmap and vector format '
-        'label reads on its chip in the $key theme', (tester) async {
-      for (final name in ['a.jpg', 'a.svg']) {
+    testWidgets('contrast in every theme: the format label reads on its chip '
+        'or tile in the $key theme', (tester) async {
+      for (final (name, style) in [
+        ('a.jpg', StratumFileStyle.shaded),
+        ('a.svg', StratumFileStyle.shaded),
+        ('a.avi', StratumFileStyle.shaded),
+        ('a.jpg', StratumFileStyle.accent),
+        ('a.svg', StratumFileStyle.accent),
+      ]) {
         await tester.pumpWidget(
           _pageHost(
-            StratumFile(name: name, style: StratumFileStyle.shaded),
+            StratumFile(name: name, style: style),
             theme: value,
           ),
         );
         final label = find.text(name.split('.').last.toUpperCase());
-        final chip = _boxFill(tester, label, 0)!;
+        final ground = style == StratumFileStyle.shaded
+            ? _boxFill(tester, label, 0)!
+            : _tileFill(tester, label)!;
         final text = tester.widget<Text>(label).style!.color!;
 
         expect(
-          contrastRatio(Color.alphaBlend(text, chip), chip),
+          contrastRatio(Color.alphaBlend(text, ground), ground),
           greaterThanOrEqualTo(
             MinimumTextContrastGuideline.kMinimumRatioNormalText,
           ),
-          reason: name,
+          reason: '$name $style',
         );
       }
     });
