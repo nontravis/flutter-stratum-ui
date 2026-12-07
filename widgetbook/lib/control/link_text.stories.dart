@@ -101,12 +101,6 @@ final _customStyles = <Preset<StratumLinkTextStyle>>[
     (context) =>
         StratumLinkTextStyle(color: context.theme.color.text.color.brand),
   ),
-  Preset(
-    'Dim when disabled',
-    (context) => StratumLinkTextStyle(
-      disabledColor: context.theme.color.text.defaults.secondary,
-    ),
-  ),
 ];
 
 /// A fresh set of knobs: one per constructor param, in constructor order.

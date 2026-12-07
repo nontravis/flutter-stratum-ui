@@ -79,9 +79,12 @@ takes a button; a move between top-level sections takes the navigation.
   `customWidth` (the same range) sets the width the words wrap inside, never narrower than the icon and its gap on an
   external link; the tap area still grows to the platform minimum around it, so the box is never smaller than that. `disabled`, `state`
   (forces the hovered or pressed look for a preview), `themeMode`, `metrics`, and `customStyle` are its other
-  parameters. The gap between the words and the icon follows the theme's `space.5xs` token. The link draws its disabled color only for
-  its own `disabled` or a null `onPressed`; under a disabled `StratumDisabled` ancestor it keeps its normal color and the
-  ancestor's fade is the one dim. `metrics` (a
+  parameters. The gap between the words and the icon follows the theme's `space.5xs` token. A link with its own `disabled` or a null
+  `onPressed` draws its normal look in grayscale, faded to the theme's disabled opacity, through a `StratumDisabled`
+  it builds around itself; under a fading disabled ancestor it adds no second fade and stays gray, and under an ancestor
+  that does not fade (`dims: false` or `opacity: 1`) an enabled link draws its normal look and still refuses a press.
+  To draw a disabled link without the gray, disable it through a wrapping `StratumDisabled(grayscale: false)` instead of
+  its own `disabled`. `metrics` (a
   `StratumLinkTextMetrics`, from `StratumLinkTextMetrics.of(size)` and `copyWith`) sets this link's own `textSize` and
   `iconSize`. Space does not run the link: it passes to the page, which scrolls a page where the platform's shortcuts
   bind Space to scrolling (the web default), and does nothing where they bind it only to activation.
@@ -100,8 +103,7 @@ takes a button; a move between top-level sections takes the navigation.
   is exempt from the 24 px target size as an inline link. A link that does not fit the rest of a line moves whole to the
   next one; a link wider than a line wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running under the icon too. Under right to left text the icon mirrors.
 - **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
-  icon while enabled) and `disabledColor` (text and icon while disabled; the underline draws it at half opacity); each
-  field left null keeps the themed value, and the same type registered under `StratumLinkText` in
+  icon); a field left null keeps the themed value, and the same type registered under `StratumLinkText` in
   `componentPartDefaults` recolors every link.
 
 **Short example:** `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`

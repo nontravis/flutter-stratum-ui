@@ -12,20 +12,13 @@ part 'generated/stratum_link_text_style.freezed.dart';
 @valueModel
 abstract class StratumLinkTextStyle with _$StratumLinkTextStyle {
   const factory({
-    /// The color of the text, the underline, and the icon while the link is
-    /// enabled, in every state but disabled.
+    /// The color of the text, the underline, and the icon in every state.
     Color? color,
-
-    /// The color of the text, the underline, and the icon while the link is
-    /// disabled, before the underline's own opacity.
-    Color? disabledColor,
   }) = _StratumLinkTextStyle;
 
   const new _();
 
   /// This style with every field it leaves null taken from [base].
-  StratumLinkTextStyle over(StratumLinkTextStyle? base) => StratumLinkTextStyle(
-    color: color ?? base?.color,
-    disabledColor: disabledColor ?? base?.disabledColor,
-  );
+  StratumLinkTextStyle over(StratumLinkTextStyle? base) =>
+      StratumLinkTextStyle(color: color ?? base?.color);
 }

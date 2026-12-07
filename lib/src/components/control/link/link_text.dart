@@ -39,7 +39,8 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
 /// - Reads as a link labelled by [text]; an external link adds the built-in
 ///   "opens in a new tab", or [externalLabel], to that label
 /// - Is a Tab stop in reading order while enabled; a disabled link, or one
-///   with a null [onPressed], is none and reads disabled
+///   with a null [onPressed], is none and reads disabled, drawn in its normal
+///   look in grayscale at the theme's disabled opacity
 /// - Keeps the link recognizable without color by the underline and the icon
 /// - Keeps the hover and press color fade under reduced motion, since only
 ///   movement is cut and this link moves nothing
@@ -126,21 +127,29 @@ class StratumLinkText extends StratumStatelessWidget {
     );
     final width = fit.width;
     final iconSide = (metrics ?? StratumLinkTextMetrics.of(fit.step)).iconSize;
-    return LinkSurface(
-      text: text,
-      onPressed: onPressed,
-      isExternal: isExternal,
-      externalLabel: externalLabel,
-      underlined: underlined,
-      width: width == null || !isExternal
-          ? width
-          : math.max(width, iconSide + theme.space.xs5),
-      size: fit.step,
-      metrics: metrics,
-      style: customStyle?.over(appWide) ?? appWide,
-      forcedState: state,
-      themeMode: themeMode,
-      disabled: disabled,
+    // The base wrapper dims nothing (see [dimsWhenDisabled]); this one draws
+    // the normal look faded in gray, and the surface reports the disabled
+    // node of a null `onPressed`, so it adds none.
+    return StratumDisabled(
+      disabled: disabled || onPressed == null,
+      grayscale: true,
+      contributesSemantics: false,
+      child: LinkSurface(
+        text: text,
+        onPressed: onPressed,
+        isExternal: isExternal,
+        externalLabel: externalLabel,
+        underlined: underlined,
+        width: width == null || !isExternal
+            ? width
+            : math.max(width, iconSide + theme.space.xs5),
+        size: fit.step,
+        metrics: metrics,
+        style: customStyle?.over(appWide) ?? appWide,
+        forcedState: state,
+        themeMode: themeMode,
+        disabled: disabled,
+      ),
     );
   }
 

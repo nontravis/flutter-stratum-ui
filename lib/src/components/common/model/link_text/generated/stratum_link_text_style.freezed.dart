@@ -15,11 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumLinkTextStyle {
 
-/// The color of the text, the underline, and the icon while the link is
-/// enabled, in every state but disabled.
- Color? get color;/// The color of the text, the underline, and the icon while the link is
-/// disabled, before the underline's own opacity.
- Color? get disabledColor;
+/// The color of the text, the underline, and the icon in every state.
+ Color? get color;
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +28,20 @@ $StratumLinkTextStyleCopyWith<StratumLinkTextStyle> get copyWith => _$StratumLin
 @override
 bool operator ==(Object other) {
   final _this = this as StratumLinkTextStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinkTextStyle&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.disabledColor, _this.disabledColor) || other.disabledColor == _this.disabledColor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinkTextStyle&&(identical(other.color, _this.color) || other.color == _this.color));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumLinkTextStyle;
-  return Object.hash(runtimeType,_this.color,_this.disabledColor);
+  return Object.hash(runtimeType,_this.color);
 }
 
 @override
 String toString() {
   final _this = this as StratumLinkTextStyle;
-  return 'StratumLinkTextStyle(color: ${_this.color}, disabledColor: ${_this.disabledColor})';
+  return 'StratumLinkTextStyle(color: ${_this.color})';
 }
 
 
@@ -55,7 +52,7 @@ abstract mixin class $StratumLinkTextStyleCopyWith<$Res>  {
   factory $StratumLinkTextStyleCopyWith(StratumLinkTextStyle value, $Res Function(StratumLinkTextStyle) _then) = _$StratumLinkTextStyleCopyWithImpl;
 @useResult
 $Res call({
- Color? color, Color? disabledColor
+ Color? color
 });
 
 
@@ -72,10 +69,9 @@ class _$StratumLinkTextStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? color = freezed,Object? disabledColor = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? color = freezed,}) {
   return _then(StratumLinkTextStyle(
 color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
-as Color?,disabledColor: freezed == disabledColor ? _self.disabledColor : disabledColor // ignore: cast_nullable_to_non_nullable
 as Color?,
   ));
 }
@@ -88,15 +84,11 @@ as Color?,
 
 
 class _StratumLinkTextStyle extends StratumLinkTextStyle {
-  const _StratumLinkTextStyle({this.color, this.disabledColor}): super._();
+  const _StratumLinkTextStyle({this.color}): super._();
   
 
-/// The color of the text, the underline, and the icon while the link is
-/// enabled, in every state but disabled.
+/// The color of the text, the underline, and the icon in every state.
 @override final  Color? color;
-/// The color of the text, the underline, and the icon while the link is
-/// disabled, before the underline's own opacity.
-@override final  Color? disabledColor;
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -108,18 +100,18 @@ _$StratumLinkTextStyleCopyWith<_StratumLinkTextStyle> get copyWith => __$Stratum
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumLinkTextStyle&&(identical(other.color, color) || other.color == color)&&(identical(other.disabledColor, disabledColor) || other.disabledColor == disabledColor));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumLinkTextStyle&&(identical(other.color, color) || other.color == color));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,color,disabledColor);
+    return Object.hash(runtimeType,color);
 }
 
 @override
 String toString() {
-    return 'StratumLinkTextStyle(color: $color, disabledColor: $disabledColor)';
+    return 'StratumLinkTextStyle(color: $color)';
 }
 
 
@@ -130,7 +122,7 @@ abstract mixin class _$StratumLinkTextStyleCopyWith<$Res> implements $StratumLin
   factory _$StratumLinkTextStyleCopyWith(_StratumLinkTextStyle value, $Res Function(_StratumLinkTextStyle) _then) = __$StratumLinkTextStyleCopyWithImpl;
 @override @useResult
 $Res call({
- Color? color, Color? disabledColor
+ Color? color
 });
 
 
@@ -147,10 +139,9 @@ class __$StratumLinkTextStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? color = freezed,Object? disabledColor = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? color = freezed,}) {
   return _then(_StratumLinkTextStyle(
 color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
-as Color?,disabledColor: freezed == disabledColor ? _self.disabledColor : disabledColor // ignore: cast_nullable_to_non_nullable
 as Color?,
   ));
 }

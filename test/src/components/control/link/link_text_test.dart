@@ -1,3 +1,7 @@
+import 'package:flutter/rendering.dart'
+    show ColorFilterLayer, RenderAnimatedOpacity, RenderRepaintBoundary;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show RenderGrayLook;
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,20 +133,72 @@ Color _ringColor(WidgetTester tester) {
   return color;
 }
 
-/// The opacity [of] paints at, every fade above it multiplied.
-double _effectiveOpacity(WidgetTester tester, Finder of) {
-  var product = 1.0;
-  for (final element
-      in find.ancestor(of: of, matching: find.byType(Opacity)).evaluate()) {
-    product *= (element.widget as Opacity).opacity;
+/// The fade the subtree shows now: the product of every animated opacity.
+double _fadeNow(WidgetTester tester) => tester.allRenderObjects
+    .whereType<RenderAnimatedOpacity>()
+    .toSet()
+    .fold(1.0, (product, render) => product * render.opacity.value);
+
+/// The gray amount of every grayscale look that draws one now.
+List<double> _grays(WidgetTester tester) => [
+  for (final look
+      in tester.allRenderObjects.whereType<RenderGrayLook>().toSet())
+    if (look.gray > 0) look.gray,
+];
+
+int _filterLayers(WidgetTester tester) =>
+    tester.layers.whereType<ColorFilterLayer>().length;
+
+/// How many labelled nodes of the tree read disabled; the base wrapper's
+/// unlabelled container node is no node a screen reader stops on.
+int _disabledLabelledNodes(WidgetTester tester) {
+  var count = 0;
+  void visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    if (data.label.isNotEmpty &&
+        data.flagsCollection.isEnabled == Tristate.isFalse) {
+      count++;
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
   }
-  for (final element
-      in find
-          .ancestor(of: of, matching: find.byType(AnimatedOpacity))
-          .evaluate()) {
-    product *= (element.widget as AnimatedOpacity).opacity;
+
+  var root = tester.getSemantics(_subject);
+  while (root.parent != null) {
+    root = root.parent!;
   }
-  return product;
+  visit(root);
+  return count;
+}
+
+const _boundaryKey = ValueKey<String>('boundary');
+
+/// [child] centred on a white page inside a boundary the pixel test reads.
+Widget _pixelHost(Widget child) => themedHost(
+  RepaintBoundary(
+    key: _boundaryKey,
+    child: ColoredBox(
+      color: const Color(0xFFFFFFFF),
+      child: SizedBox(width: 200, height: 60, child: Center(child: child)),
+    ),
+  ),
+);
+
+/// The channels of the pixel at the middle of the boundary.
+Future<List<int>> _centerPixel(WidgetTester tester) async {
+  late List<int> channels;
+  await tester.runAsync(() async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(_boundaryKey),
+    );
+    final image = await boundary.toImage();
+    final data = (await image.toByteData())!;
+    final index = (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
+    channels = [for (var i = 0; i < 3; i++) data.getUint8(index + i)];
+  });
+  return channels;
 }
 
 /// The state of every focus ring inside the link.
@@ -350,24 +406,21 @@ void main() {
           ),
         ]) {
       testWidgets(
-        '$name ${ownCause ? 'draws the disabled look' : 'fades once'}, '
+        '$name ${ownCause ? 'draws the normal look in gray' : 'fades once'}, '
         'takes no Tab stop, ignores a tap, and reads disabled',
         (tester) async {
           final handle = tester.ensureSemantics();
           final calls = <int>[];
           await tester.pumpWidget(_keyboardHost(build(_count(calls))));
-          final colors = _colors(tester);
-          final tertiary = colors.text.defaults.tertiary;
           final dim = StratumThemeApplication.of(tester.element(_subject))
               .opacity
               .disabled;
-          if (ownCause) {
-            expect(_foreground(tester), isSameColorAs(tertiary));
-            expect(_effectiveOpacity(tester, _words), 1);
-          } else {
-            expect(_foreground(tester), isSameColorAs(colors.text.color.blue));
-            expect(_effectiveOpacity(tester, _words), closeTo(dim, 0.001));
-          }
+          expect(
+            _foreground(tester),
+            isSameColorAs(_colors(tester).text.color.blue),
+          );
+          expect(_fadeNow(tester), closeTo(dim, 0.001));
+          expect(_grays(tester), ownCause ? [1.0] : isEmpty);
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           expect(
             _ringStates(tester),
@@ -394,15 +447,111 @@ void main() {
         },
       );
     }
-  });
 
-  group('StratumLinkText under a disabled ancestor with its own cause', () {
+    for (final (name, link) in <(String, Widget)>[
+      ('disabled: true', _widget(isExternal: true, disabled: true)),
+      ('a null onPressed', _widget(isExternal: true, onPressed: null)),
+    ]) {
+      testWidgets('$name paints the words, the icon, and the underline in the '
+          'normal look, in one gray color filter layer at the disabled '
+          'opacity', (tester) async {
+        await tester.pumpWidget(themedHost(link));
+        final blue = _colors(tester).text.color.blue;
+        final dim = StratumThemeApplication.of(tester.element(_subject))
+            .opacity
+            .disabled;
+        expect(_foreground(tester), isSameColorAs(blue));
+        expect(_iconColor(tester), isSameColorAs(blue));
+        expect(_underline(tester), isSameColorAs(blue.withValues(alpha: 0.2)));
+        expect(_grays(tester), [1.0]);
+        expect(_filterLayers(tester), 1);
+        expect(_fadeNow(tester), closeTo(dim, 0.001));
+      });
+    }
+
+    testWidgets('a disabled link paints the luminance gray of the link color '
+        'at the disabled opacity', (tester) async {
+      await tester.pumpWidget(
+        _pixelHost(_widget(text: 'MMMMMM', disabled: true)),
+      );
+      final blue = _colors(tester).text.color.blue;
+      final luminance =
+          0.3 * (blue.r * 255) + 0.59 * (blue.g * 255) + 0.11 * (blue.b * 255);
+      final dim = StratumThemeApplication.of(tester.element(_subject))
+          .opacity
+          .disabled;
+      final expected = (luminance * dim + 255 * (1 - dim)).round();
+      for (final channel in await _centerPixel(tester)) {
+        expect((channel - expected).abs(), lessThanOrEqualTo(2));
+      }
+    });
+
+    testWidgets('an enabled link pushes no color filter layer and no opacity '
+        'layer', (tester) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      expect(_filterLayers(tester), 0);
+      expect(_grays(tester), isEmpty);
+      expect(_fadeNow(tester), 1);
+    });
+
     for (final (name, link) in <(String, Widget)>[
       ('disabled: true', _widget(disabled: true)),
       ('a null onPressed', _widget(onPressed: null)),
     ]) {
-      testWidgets('$name draws the enabled colour and underline under the '
-          "ancestor's one fade", (tester) async {
+      testWidgets(
+        '$name exposes exactly one labelled node that reads disabled',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(themedHost(link));
+          expect(_disabledLabelledNodes(tester), 1);
+          handle.dispose();
+        },
+      );
+    }
+
+    testWidgets('reduced motion: a link that turns disabled still moves its '
+        'gray with its fade', (tester) async {
+      Widget host({required bool disabled}) => MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: themedHost(_widget(disabled: disabled)),
+      );
+      await tester.pumpWidget(host(disabled: false));
+      await tester.pumpWidget(host(disabled: true));
+      await tester.pump(const Duration(milliseconds: 1));
+      final midway = _grays(tester);
+      expect(midway, hasLength(1));
+      expect(midway.single, inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(_grays(tester), [1.0]);
+    });
+  });
+
+  group('StratumLinkText under a disabled ancestor', () {
+    testWidgets('an enabled link under a StratumDisabled with no gray draws '
+        'its normal color faded once with no gray', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(disabled: true, grayscale: false, child: _widget()),
+        ),
+      );
+      final dim = StratumThemeApplication.of(tester.element(_subject))
+          .opacity
+          .disabled;
+      expect(
+        _foreground(tester),
+        isSameColorAs(_colors(tester).text.color.blue),
+      );
+      expect(_fadeNow(tester), closeTo(dim, 0.001));
+      expect(_grays(tester), isEmpty);
+      expect(_filterLayers(tester), 0);
+    });
+
+    for (final (name, link) in <(String, Widget)>[
+      ('disabled: true', _widget(disabled: true)),
+      ('a null onPressed', _widget(onPressed: null)),
+    ]) {
+      testWidgets('$name under a fading ancestor with no gray shows one fade '
+          'and its own gray at full opacity', (tester) async {
         await tester.pumpWidget(
           themedHost(StratumDisabled(disabled: true, child: link)),
         );
@@ -412,14 +561,69 @@ void main() {
             .disabled;
         expect(_foreground(tester), isSameColorAs(blue));
         expect(_underline(tester), isSameColorAs(blue.withValues(alpha: 0.2)));
-        expect(_effectiveOpacity(tester, _words), closeTo(dim, 0.001));
+        expect(_fadeNow(tester), closeTo(dim, 0.001));
+        expect(_grays(tester), [1.0]);
       });
     }
 
-    testWidgets('an enabled StratumDisabled between the ancestor and the link '
-        "keeps the enabled colour under the ancestor's one fade", (
-      tester,
-    ) async {
+    testWidgets('a disabled link under a fading ancestor that grays too adds '
+        'no second gray', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            grayscale: true,
+            child: _widget(disabled: true),
+          ),
+        ),
+      );
+      expect(_grays(tester), [1.0]);
+      expect(_filterLayers(tester), 1);
+    });
+
+    for (final (name, ancestor) in <(String, Widget Function(Widget))>[
+      (
+        'opacity: 1',
+        (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
+      ),
+      (
+        'dims: false',
+        (child) => StratumDisabled(disabled: true, dims: false, child: child),
+      ),
+    ]) {
+      testWidgets('an enabled link under a StratumDisabled ancestor with '
+          '$name draws its normal look, still refuses a press, and reads '
+          'disabled', (tester) async {
+        final handle = tester.ensureSemantics();
+        final calls = <int>[];
+        await tester.pumpWidget(
+          themedHost(ancestor(_widget(onPressed: _count(calls)))),
+        );
+        expect(
+          _foreground(tester),
+          isSameColorAs(_colors(tester).text.color.blue),
+        );
+        expect(_grays(tester), isEmpty);
+        expect(_filterLayers(tester), 0);
+        expect(_fadeNow(tester), 1);
+        await tester.tap(_words, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_text)),
+          matchesSemantics(
+            label: _text,
+            isLink: true,
+            hasEnabledState: true,
+            isEnabled: false,
+          ),
+        );
+        handle.dispose();
+      });
+    }
+
+    testWidgets('an enabled StratumDisabled between the ancestor and a '
+        "disabled link keeps the ancestor's one fade", (tester) async {
       await tester.pumpWidget(
         themedHost(
           StratumDisabled(
@@ -438,37 +642,7 @@ void main() {
         _foreground(tester),
         isSameColorAs(_colors(tester).text.color.blue),
       );
-      expect(_effectiveOpacity(tester, _words), closeTo(dim, 0.001));
-    });
-
-    for (final (name, ancestor) in <(String, Widget Function(Widget))>[
-      (
-        'opacity: 1',
-        (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
-      ),
-      (
-        'dims: false',
-        (child) => StratumDisabled(disabled: true, dims: false, child: child),
-      ),
-    ]) {
-      testWidgets('disabled: true under a StratumDisabled ancestor with $name '
-          'draws its own disabled colour at full opacity', (tester) async {
-        await tester.pumpWidget(themedHost(ancestor(_widget(disabled: true))));
-        expect(
-          _foreground(tester),
-          isSameColorAs(_colors(tester).text.defaults.tertiary),
-        );
-        expect(_effectiveOpacity(tester, _words), 1);
-      });
-    }
-
-    testWidgets('disabled: true with no ancestor still draws the disabled '
-        'colour', (tester) async {
-      await tester.pumpWidget(themedHost(_widget(disabled: true)));
-      expect(
-        _foreground(tester),
-        isSameColorAs(_colors(tester).text.defaults.tertiary),
-      );
+      expect(_fadeNow(tester), closeTo(dim, 0.001));
     });
   });
 
@@ -937,8 +1111,8 @@ void main() {
       expect(_foreground(tester), isNot(isSameColorAs(light)));
     });
 
-    testWidgets('custom style: a set color shows and the unset disabled color '
-        'keeps the theme default', (tester) async {
+    testWidgets('custom style: a set color shows in every state, the disabled '
+        'one gray', (tester) async {
       const mine = Color(0xFF123456);
       await tester.pumpWidget(
         themedHost(
@@ -961,8 +1135,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final tertiary = _colors(tester).text.defaults.tertiary;
-      expect(_foreground(tester), isSameColorAs(tertiary));
+      expect(_foreground(tester), isSameColorAs(mine));
+      expect(_grays(tester), [1.0]);
     });
   });
 

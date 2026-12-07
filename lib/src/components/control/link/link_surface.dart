@@ -8,11 +8,6 @@ const double _idleUnderline = 0.2;
 const double _hoveredUnderline = 0.6;
 const double _pressedUnderline = 1;
 
-/// The opacity of a disabled link's underline over the disabled text color,
-/// which is the `text.default.tertiary` token as it is: the token carries its
-/// own alpha, so none is multiplied on it.
-const double _disabledUnderline = 0.5;
-
 /// The key of the underline under an external link's icon and its gap.
 const linkIconUnderlineKey = ValueKey<String>('LinkSurface.iconUnderline');
 
@@ -87,9 +82,9 @@ class LinkSurface extends StatefulWidget {
   /// The theme mode of the link's colors; null follows the app's.
   final ThemeMode? themeMode;
 
-  /// Whether the owner's own `disabled` prop is set. The link draws its
-  /// disabled color only for this and a null [onPressed]; a disabled
-  /// ancestor fades the link itself, so the color would stack a second dim.
+  /// Whether the owner's own `disabled` prop is set. The surface draws the
+  /// same look either way: a disabled wrapper around it draws the disabled
+  /// look.
   final bool disabled;
 
   @override
@@ -164,7 +159,7 @@ class _LinkSurfaceState extends State<LinkSurface> {
           child: ListenableBuilder(
             listenable: _states,
             builder: (context, _) {
-              final look = _look(context, _states.value, colors);
+              final look = _look(_states.value, colors);
               return TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: look.text),
                 duration: duration,
@@ -305,21 +300,8 @@ class _LinkSurfaceState extends State<LinkSurface> {
     return '${widget.text}\n$external';
   }
 
-  _Look _look(
-    BuildContext context,
-    Set<WidgetState> states,
-    StratumColorTokens colors,
-  ) {
-    final style = widget.style;
-    final ownCause = widget.disabled || widget.onPressed == null;
-    if (ownCause && !StratumDisabled.fadesOf(context)) {
-      final text = style?.disabledColor ?? colors.text.defaults.tertiary;
-      return (
-        text: text,
-        underline: text.withValues(alpha: text.a * _disabledUnderline),
-      );
-    }
-    final text = style?.color ?? colors.text.color.blue;
+  _Look _look(Set<WidgetState> states, StratumColorTokens colors) {
+    final text = widget.style?.color ?? colors.text.color.blue;
     final opacity = switch (states) {
       _ when states.contains(WidgetState.pressed) => _pressedUnderline,
       _ when states.contains(WidgetState.hovered) => _hoveredUnderline,
