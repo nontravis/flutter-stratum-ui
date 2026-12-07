@@ -22,7 +22,7 @@ import 'package:material_ui/material_ui.dart';
 /// nesting shows one fade; it still blocks input and reports disabled.
 ///
 /// With [grayscale] true it also draws the disabled subtree desaturated by
-/// luminance, in the same layer as the fade.
+/// luminance, moving with the fade.
 ///
 /// Wrap any subtree to disable it as one; the component bases wrap every
 /// component in it, driven by the component's own `disabled` prop. Toggling
@@ -95,9 +95,9 @@ class StratumDisabled extends StatelessWidget {
   /// with `enabled` false and otherwise adds no node and no flag, then the
   /// cursor, pointer, disabled scope, focus, opacity, and grayscale layers.
   /// The opacity and the grayscale move together on the theme's default
-  /// animation level, never on a first build; while the grayscale shows, one
-  /// color filter layer carries the opacity too, and while it is off the
-  /// grayscale layer pushes none.
+  /// animation level, never on a first build; the opacity is one animated
+  /// value whether or not the grayscale shows, and while the grayscale is off
+  /// its layer pushes none.
   /// It reads the opacity value only while it dims, so a widget on either
   /// base with no theme above it builds while enabled.
   @override
@@ -139,13 +139,12 @@ class StratumDisabled extends StatelessWidget {
             child: ExcludeFocus(
               excluding: disabled,
               child: AnimatedOpacity(
-                opacity: grays ? 1.0 : shown,
+                opacity: shown,
                 duration: durationOf(style),
                 curve: curveOf(style),
                 alwaysIncludeSemantics: true,
                 child: _DisabledGray(
                   gray: grays ? 1.0 : 0.0,
-                  opacity: grays ? shown : 1.0,
                   duration: durationOf(style),
                   curve: curveOf(style),
                   child: child,
@@ -159,20 +158,18 @@ class StratumDisabled extends StatelessWidget {
   }
 }
 
-/// Tweens the grayscale and, while it shows, the fade of its child together.
+/// Tweens the grayscale of its child.
 ///
 /// Always in the tree, so the child's `State` survives a toggle.
 class _DisabledGray extends ImplicitlyAnimatedWidget {
   const new({
     required this.gray,
-    required this.opacity,
     required super.duration,
     super.curve,
     required this.child,
   });
 
   final double gray;
-  final double opacity;
   final Widget child;
 
   @override
@@ -182,7 +179,6 @@ class _DisabledGray extends ImplicitlyAnimatedWidget {
 
 class _DisabledGrayState extends AnimatedWidgetBaseState<_DisabledGray> {
   Tween<double>? _gray;
-  Tween<double>? _opacity;
 
   @override
   void forEachTween(TweenVisitor<dynamic> visitor) {
@@ -191,54 +187,40 @@ class _DisabledGrayState extends AnimatedWidgetBaseState<_DisabledGray> {
       widget.gray,
       (value) => Tween<double>(begin: value as double),
     ) as Tween<double>?;
-    _opacity = visitor(
-      _opacity,
-      widget.opacity,
-      (value) => Tween<double>(begin: value as double),
-    ) as Tween<double>?;
   }
 
   @override
-  Widget build(BuildContext context) => _GrayLook(
-    gray: _gray!.evaluate(animation),
-    opacity: _opacity!.evaluate(animation),
-    child: widget.child,
-  );
+  Widget build(BuildContext context) =>
+      _GrayLook(gray: _gray!.evaluate(animation), child: widget.child);
 }
 
 class _GrayLook extends SingleChildRenderObjectWidget {
-  const new({required this.gray, required this.opacity, super.child});
+  const new({required this.gray, super.child});
 
   final double gray;
-  final double opacity;
 
   @override
   RenderGrayLook createRenderObject(BuildContext context) =>
-      RenderGrayLook(gray: gray, opacity: opacity);
+      RenderGrayLook(gray: gray);
 
   @override
   void updateRenderObject(BuildContext context, RenderGrayLook renderObject) {
-    renderObject
-      ..gray = gray
-      ..opacity = opacity;
+    renderObject.gray = gray;
   }
 }
 
-/// Paints its child in grayscale by luminance at [opacity] in one color
-/// filter layer, and pushes no layer while [gray] is 0.
+/// Paints its child in grayscale by luminance in one color filter layer, and
+/// pushes no layer while [gray] is 0.
 ///
 /// Not exported: `base.dart` exports only [StratumDisabled] from this file.
 class RenderGrayLook extends RenderProxyBox {
-  new({required double gray, required double opacity})
-    : _gray = gray,
-      _opacity = opacity;
+  new({required double gray}) : _gray = gray;
 
   static const _redWeight = 0.3;
   static const _greenWeight = 0.59;
   static const _blueWeight = 0.11;
 
   double _gray;
-  double _opacity;
 
   /// How far the child is desaturated, from 0 to 1.
   double get gray => _gray;
@@ -248,15 +230,6 @@ class RenderGrayLook extends RenderProxyBox {
     final flips = (value > 0) != (_gray > 0);
     _gray = value;
     if (flips) markNeedsCompositingBitsUpdate();
-    markNeedsPaint();
-  }
-
-  /// The opacity the filter layer carries while [gray] is above 0.
-  double get opacity => _opacity;
-
-  set opacity(double value) {
-    if (value == _opacity) return;
-    _opacity = value;
     markNeedsPaint();
   }
 
@@ -289,7 +262,7 @@ class RenderGrayLook extends RenderProxyBox {
       keep + r, gr, b, 0, 0, //
       r, keep + gr, b, 0, 0, //
       r, gr, keep + b, 0, 0, //
-      0, 0, 0, _opacity, 0,
+      0, 0, 0, 1, 0,
     ]);
   }
 }

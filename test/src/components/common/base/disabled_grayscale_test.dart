@@ -1,5 +1,10 @@
 import 'package:flutter/rendering.dart'
-    show ColorFilterLayer, Layer, OpacityLayer, RenderRepaintBoundary;
+    show
+        ColorFilterLayer,
+        Layer,
+        OpacityLayer,
+        RenderAnimatedOpacity,
+        RenderRepaintBoundary;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
@@ -71,6 +76,12 @@ List<Type> _layerTypes(WidgetTester tester) => [
 RenderGrayLook _look(WidgetTester tester) =>
     tester.allRenderObjects.whereType<RenderGrayLook>().first;
 
+/// The fade the subtree shows now: the product of every animated opacity.
+double _fadeNow(WidgetTester tester) => tester.allRenderObjects
+    .whereType<RenderAnimatedOpacity>()
+    .toSet()
+    .fold(1.0, (product, render) => product * render.opacity.value);
+
 Duration _fadeDuration(WidgetTester tester) => durationOf(
   StratumThemeApplication.of(tester.element(find.byType(StratumDisabled)))
       .animation
@@ -136,6 +147,18 @@ void main() {
       expect(_count<ColorFilterLayer>(tester), 1);
     });
 
+    testWidgets('the color filter layer sits inside the layer that carries '
+        'the fade', (tester) async {
+      await tester.pumpWidget(_blueBox(grayscale: true));
+
+      final filter = tester.layers.whereType<ColorFilterLayer>().single;
+      Layer? parent = filter.parent;
+      while (parent != null && parent is! OpacityLayer) {
+        parent = parent.parent;
+      }
+      expect(parent, isA<OpacityLayer>());
+    });
+
     testWidgets('an enabled subtree pushes no color filter layer and the '
         'layers of a wrapper with grayscale off', (tester) async {
       await tester.pumpWidget(_blueBox(disabled: false, grayscale: false));
@@ -189,11 +212,11 @@ void main() {
 
       final dim = fakeTheme.opacity.disabled;
       expect(_look(tester).gray, inExclusiveRange(0, 1));
-      expect(_look(tester).opacity, inExclusiveRange(dim, 1));
+      expect(_fadeNow(tester), inExclusiveRange(dim, 1));
 
       await tester.pumpAndSettle();
       expect(_look(tester).gray, 1);
-      expect(_look(tester).opacity, dim);
+      expect(_fadeNow(tester), dim);
 
       await tester.pumpWidget(_blueBox(grayscale: true, opacity: 0.2));
       await tester.pumpAndSettle();
@@ -202,7 +225,26 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(_look(tester).gray, 0);
-      expect(_look(tester).opacity, 1);
+      expect(_fadeNow(tester), 1);
+    });
+
+    testWidgets('flipping grayscale while disabled keeps the fade at the '
+        'disabled opacity and moves only the gray', (tester) async {
+      await tester.pumpWidget(_blueBox(grayscale: false));
+      await tester.pumpAndSettle();
+      final dim = fakeTheme.opacity.disabled;
+      expect(_fadeNow(tester), dim);
+
+      await tester.pumpWidget(_blueBox(grayscale: true));
+      await tester.pump(_fadeDuration(tester) ~/ 2);
+      expect(_look(tester).gray, inExclusiveRange(0, 1));
+      expect(_fadeNow(tester), closeTo(dim, 0.0001));
+
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_blueBox(grayscale: false));
+      await tester.pump(_fadeDuration(tester) ~/ 2);
+      expect(_look(tester).gray, inExclusiveRange(0, 1));
+      expect(_fadeNow(tester), closeTo(dim, 0.0001));
     });
 
     testWidgets('a first build shows the end value with no animation', (
@@ -211,7 +253,7 @@ void main() {
       await tester.pumpWidget(_blueBox(grayscale: true));
 
       expect(_look(tester).gray, 1);
-      expect(_look(tester).opacity, fakeTheme.opacity.disabled);
+      expect(_fadeNow(tester), fakeTheme.opacity.disabled);
       expect(tester.hasRunningAnimations, isFalse);
     });
 
@@ -228,6 +270,7 @@ void main() {
       await tester.pump(_fadeDuration(tester) ~/ 2);
 
       expect(_look(tester).gray, inExclusiveRange(0, 1));
+      expect(_fadeNow(tester), inExclusiveRange(fakeTheme.opacity.disabled, 1));
     });
 
     testWidgets('reduced motion: an app that disables animations still moves '
@@ -241,6 +284,7 @@ void main() {
       await tester.pump(_fadeDuration(tester) ~/ 2);
 
       expect(_look(tester).gray, inExclusiveRange(0, 1));
+      expect(_fadeNow(tester), inExclusiveRange(fakeTheme.opacity.disabled, 1));
     });
 
     testWidgets('a stateful child keeps its State across disabled toggles '

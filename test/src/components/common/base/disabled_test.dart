@@ -958,8 +958,7 @@ void main() {
     const leafKey = Key('leaf');
     const leaf = SizedBox(key: leafKey, width: 40, height: 20);
 
-    /// The product of every opacity on the path above [leafKey]: each
-    /// `AnimatedOpacity` and each gray look that carries one.
+    /// The product of every `AnimatedOpacity` above [leafKey].
     double pathOpacity(WidgetTester tester) {
       var product = 1.0;
       for (final element
@@ -970,11 +969,6 @@ void main() {
               )
               .evaluate()) {
         product *= (element.widget as AnimatedOpacity).opacity;
-      }
-      var node = tester.renderObject(find.byKey(leafKey)).parent;
-      while (node != null) {
-        if (node is RenderGrayLook && node.gray > 0) product *= node.opacity;
-        node = node.parent;
       }
       return product;
     }
@@ -1031,7 +1025,6 @@ void main() {
           .toSet()
           .where((look) => look.gray > 0);
       expect(looks, hasLength(1));
-      expect(looks.single.opacity, 1);
       expect(filterLayers(tester), 1);
       expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
     });
