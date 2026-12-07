@@ -1225,10 +1225,10 @@ void main() {
           ),
         );
       },
-      // WORKAROUND: Figma's ring track is background.control.progress, 1.1:1
-      // in the light theme, kept as drawn by the Owner's ruling, under the
-      // 3:1 non-text line; remove when that token reaches 3:1 or the ruling
-      // changes.
+      // WORKAROUND: Figma's ring track is background.control.progress, 1.09:1
+      // in the light theme and 1.32:1 in the dark theme, kept as drawn by the
+      // Owner's ruling, under the 3:1 non-text line; remove when that token
+      // reaches 3:1 or the ruling changes.
       skip: true,
     );
 
@@ -1259,25 +1259,22 @@ void main() {
       skip: true,
     );
 
-    testWidgets(
-      'contrast in every theme: the green glyph alone meets 3:1 against the '
-      'page',
-      (tester) async {
-        await _eachTheme(
-          tester,
-          _widget(size: WidgetSize.tiny, feedbackState: FeedbackState.positive),
-          (page) => expect(
-            _contrast(_glyphColor(tester), page),
-            greaterThanOrEqualTo(3),
-          ),
-        );
-      },
-      // WORKAROUND: Figma's green glyph is icon.color.positive, 2.3:1 in the
-      // light theme, kept as drawn by the Owner's ruling, under the 3:1
-      // non-text line; remove when that token reaches 3:1 or the ruling
-      // changes.
-      skip: true,
-    );
+    for (final state in [FeedbackState.positive, FeedbackState.negative]) {
+      testWidgets(
+        'contrast in every theme: the ${state.name} glyph alone meets 3:1 '
+        'against the page',
+        (tester) async {
+          await _eachTheme(
+            tester,
+            _widget(size: WidgetSize.tiny, feedbackState: state),
+            (page) => expect(
+              _contrast(_glyphColor(tester), page),
+              greaterThanOrEqualTo(3),
+            ),
+          );
+        },
+      );
+    }
 
     testWidgets('color-only meaning: the label and the moving arc show the '
         'wait under high contrast', (tester) async {
