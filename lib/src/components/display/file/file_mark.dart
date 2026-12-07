@@ -235,7 +235,6 @@ class FileMark extends StratumStatelessWidget {
   /// style, except gray, which takes the inverse page color.
   Color _chipColor(StratumTheme theme, ColorEnum hue) => switch (hue) {
     ColorEnum.gray => theme.color.background.defaults.normalInverse,
-    ColorEnum.amber => theme.palette.amber.c600,
     _ => _hueText(theme, hue),
   };
 

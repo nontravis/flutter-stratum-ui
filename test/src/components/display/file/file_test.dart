@@ -570,7 +570,7 @@ final _looks = <String, _Looks>{
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.warning,
       label: c.text.defaults.primaryInverse,
-      chip: t.palette.amber.c600,
+      chip: c.text.color.warning,
     ),
     StratumFileStyle.accent: _Look(
       tile: c.background.color.warning,
