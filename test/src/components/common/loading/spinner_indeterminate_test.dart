@@ -459,9 +459,8 @@ void main() {
       },
     );
 
-    testWidgets('text scale: twice the text size keeps the size step', (
-      tester,
-    ) async {
+    testWidgets('text scale: twice the text size keeps the size step and the '
+        'custom size', (tester) async {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -470,7 +469,28 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_arc), const Size(24, 24));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _defaultThemeHost(
+            _widget(size: WidgetSize.small, customSize: 44),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_arc), const Size(44, 44));
     });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('contrast and labels: text contrast and labeled tap targets '
+          'pass in the ${mode.name} theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_defaultThemeHost(_widget(), mode: mode));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
 
     testWidgets('does not mirror the arc under right-to-left text', (
       tester,
@@ -545,33 +565,30 @@ void main() {
       );
     });
 
-    testWidgets('customStyle foreground color paints the arc over both looks', (
-      tester,
-    ) async {
+    testWidgets('custom style: a foreground color paints the arc over both '
+        'looks, while the side and stroke keep the theme step', (tester) async {
       const red = Color(0xFFFF0000);
       const style = WidgetStyle(foregroundColor: red);
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          const StratumSpinnerIndeterminate(customStyle: style),
-        ),
-      );
-      expect(_arcColor(tester), isSameColorAs(red));
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          const StratumSpinnerIndeterminate(colored: true, customStyle: style),
-        ),
-      );
-      expect(_arcColor(tester), isSameColorAs(red));
+      for (final spinner in const [
+        StratumSpinnerIndeterminate(customStyle: style),
+        StratumSpinnerIndeterminate(colored: true, customStyle: style),
+      ]) {
+        await tester.pumpWidget(_defaultThemeHost(spinner));
+        expect(_arcColor(tester), isSameColorAs(red));
+        expect(tester.getSize(_arc), const Size(40, 40));
+        expect(_look(tester)[3], 3.0);
+      }
       await tester.pumpWidget(
         _defaultThemeHost(
           const StratumSpinnerIndeterminate.fill(customStyle: style),
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(_look(tester)[3], 5.0);
     });
 
-    testWidgets('customStyle foreground color set for desktop paints the arc '
-        'on a desktop window', (tester) async {
+    testWidgets('custom style: a foreground color set for desktop paints the '
+        'arc on a desktop window and keeps the theme step', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
         ..devicePixelRatio = 1;
@@ -587,6 +604,7 @@ void main() {
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(tester.getSize(_arc), const Size(40, 40));
     });
 
     testWidgets(

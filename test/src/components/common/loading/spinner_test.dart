@@ -594,9 +594,8 @@ void main() {
       );
     });
 
-    testWidgets('customStyle foreground color paints the arc and the pie', (
-      tester,
-    ) async {
+    testWidgets('custom style: a foreground color paints the arc and the pie, '
+        'while the side and stroke keep the theme step', (tester) async {
       const red = Color(0xFFFF0000);
       const style = WidgetStyle(foregroundColor: red);
       await tester.pumpWidget(
@@ -605,6 +604,8 @@ void main() {
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(_look(tester)[3], 3.0);
       await tester.pumpWidget(
         _defaultThemeHost(
           const StratumSpinner(
@@ -616,10 +617,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(_pieColor(tester), isSameColorAs(red));
+      expect(tester.getSize(_pie), const Size(40, 40));
+      expect(_pieShapes(tester).circles.single.$2, 2.0);
     });
 
-    testWidgets('customStyle foreground color set for desktop paints the arc '
-        'and the pie on a desktop window', (tester) async {
+    testWidgets('custom style: a foreground color set for desktop paints the '
+        'arc and the pie on a desktop window and keeps the theme step', (
+      tester,
+    ) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
         ..devicePixelRatio = 1;
@@ -632,6 +637,7 @@ void main() {
         _defaultThemeHost(StratumSpinner(customStyle: style, showLabel: false)),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(tester.getSize(_arc), const Size(40, 40));
       await tester.pumpWidget(
         _defaultThemeHost(
           StratumSpinner(
