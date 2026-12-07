@@ -15,7 +15,8 @@
   one, at the theme's `opacity.disabled` or at your `opacity` from 0 to 1; `grayscale: true` also draws it
   desaturated by luminance, moving with the fade (null draws no gray); `dims: false` and
   `contributesSemantics: false` are the opt-outs. A component that wants gray builds its own
-  `StratumDisabled(grayscale: true)`; the bases add none.
+  `StratumDisabled(grayscale: true)`; the bases add none. Nested disabled subtrees show one fade: inside a fading
+  `StratumDisabled` an inner one adds no fade of its own, and adds no gray when the outer one already draws gray.
 - **Your own disabled look** — a component overrides `@protected bool get dimsWhenDisabled => false` to draw its
   own; the cursor, input, focus, and screen-reader rules still hold. Under a disabled `StratumDisabled` ancestor,
   read `StratumDisabled.fadesOf(context)` in `build` and skip your own look when it is true, so only the ancestor's

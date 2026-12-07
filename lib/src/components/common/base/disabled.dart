@@ -18,6 +18,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Fades its subtree as disabled, blocks input to it, and reports it disabled.
 ///
+/// Inside another fading [StratumDisabled] it adds no fade of its own, so
+/// nesting shows one fade; it still blocks input and reports disabled.
+///
 /// With [grayscale] true it also draws the disabled subtree desaturated by
 /// luminance, in the same layer as the fade.
 ///
@@ -100,11 +103,14 @@ class StratumDisabled extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reports = disabled && contributesSemantics;
-    final shown = disabled && dims
+    final ancestorFades = StratumDisabled.fadesOf(context);
+    final ancestorGrays = StratumDisabledScope.graysOf(context);
+    final shown = disabled && dims && !ancestorFades
         ? opacity ?? StratumThemeApplication.of(context).opacity.disabled
         : 1.0;
     // A null `grayscale` resolves false until the theme carries the flag.
-    final grays = disabled && dims && (grayscale ?? false);
+    final ownGray = disabled && dims && (grayscale ?? false);
+    final grays = ownGray && !ancestorGrays;
     final style =
         (StratumThemeApplication.maybeOf(context)?.animation ??
                 StratumAnimation.packageDefault)
@@ -128,7 +134,8 @@ class StratumDisabled extends StatelessWidget {
             // An enabled component inside a disabled one is disabled too.
             disabled: disabled || StratumDisabledScope.of(context),
             // A component draws no disabled look of its own under a fade.
-            fades: shown < 1 || StratumDisabled.fadesOf(context),
+            fades: shown < 1 || ancestorFades,
+            grays: ownGray || ancestorGrays,
             child: ExcludeFocus(
               excluding: disabled,
               child: AnimatedOpacity(
@@ -350,6 +357,7 @@ class StratumDisabledScope extends InheritedWidget {
   const new({
     super.key,
     this.fades = false,
+    this.grays = false,
     required super.child,
     required this.disabled,
   });
@@ -362,6 +370,10 @@ class StratumDisabledScope extends InheritedWidget {
   /// subtree already shows one disabled look.
   final bool fades;
 
+  /// True inside a disabled component that draws its subtree in grayscale,
+  /// so a nested one owes no second gray.
+  final bool grays;
+
   /// Whether [context] sits inside a disabled component; false outside
   /// every component. Rebuilds [context] when the answer changes.
   static bool of(BuildContext context) =>
@@ -370,9 +382,20 @@ class StratumDisabledScope extends InheritedWidget {
           ?.disabled ??
       false;
 
+  /// Whether a disabled component above [context] draws its subtree in
+  /// grayscale; false with none above. Rebuilds [context] when the answer
+  /// changes.
+  static bool graysOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<StratumDisabledScope>()
+          ?.grays ??
+      false;
+
   @override
   bool updateShouldNotify(StratumDisabledScope oldWidget) =>
-      disabled != oldWidget.disabled || fades != oldWidget.fades;
+      disabled != oldWidget.disabled ||
+      fades != oldWidget.fades ||
+      grays != oldWidget.grays;
 }
 
 /// The message a base element's debug assertion raises when [built], what
