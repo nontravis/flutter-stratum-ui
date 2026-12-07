@@ -9,5 +9,5 @@
 - A disabled component nested in another disabled one now fades once instead of twice.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
-- Breaking: `StratumLinkTextStyle.disabledColor` is removed; wrap a link in `StratumDisabled(grayscale: false)` to
-  keep its color.
+- Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
+  wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
