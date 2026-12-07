@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -1410,6 +1412,31 @@ void _gateRows() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();
+    });
+  }
+
+  for (final MapEntry(:key, :value) in themes.entries) {
+    testWidgets('contrast in every theme: the shaded bitmap and vector format '
+        'label reads on its chip in the $key theme', (tester) async {
+      for (final name in ['a.jpg', 'a.svg']) {
+        await tester.pumpWidget(
+          _pageHost(
+            StratumFile(name: name, style: StratumFileStyle.shaded),
+            theme: value,
+          ),
+        );
+        final label = find.text(name.split('.').last.toUpperCase());
+        final chip = _boxFill(tester, label, 0)!;
+        final text = tester.widget<Text>(label).style!.color!;
+
+        expect(
+          contrastRatio(Color.alphaBlend(text, chip), chip),
+          greaterThanOrEqualTo(
+            MinimumTextContrastGuideline.kMinimumRatioNormalText,
+          ),
+          reason: name,
+        );
+      }
     });
   }
 
