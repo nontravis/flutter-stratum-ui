@@ -13,7 +13,8 @@
   underway. Turning `disabled` on or off fades the dimming on the theme's default animation style.
 - **A disabled subtree** — wrap any subtree in `StratumDisabled(disabled: true, child: ...)` to fade and block it as
   one, at the theme's `opacity.disabled` or at your `opacity` from 0 to 1; `grayscale: true` also draws it
-  desaturated by luminance, moving with the fade (null draws no gray); `dims: false` and
+  desaturated by luminance, moving with the fade (null takes the theme's `component.disabled-grayscale`, `false` in
+  the package default, so `true` there turns the gray on app-wide for every `StratumDisabled` that sets none); `dims: false` and
   `contributesSemantics: false` are the opt-outs. A component that wants gray builds its own
   `StratumDisabled(grayscale: true)`; the bases add none. Nested disabled subtrees show one fade: inside a fading
   `StratumDisabled` an inner one adds no fade of its own, and adds no gray when the outer one already draws gray.

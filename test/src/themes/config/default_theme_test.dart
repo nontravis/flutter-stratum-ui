@@ -59,9 +59,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.5.0, an empty illustrations.files, and '
+  test('the default theme declares v2.6.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.5.0';
+    const declared = 'stratum-theme/v2.6.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -74,6 +74,10 @@ void main() {
       'fill': '{color.background.default.surface}',
     });
     expect(config.illustrationFiles, isEmpty);
+  });
+
+  test('the default theme leaves the disabled grayscale off', () {
+    expect(config.disabledGrayscale, isFalse);
   });
 
   group('each key dropped from the default theme is refused at its path', () {
@@ -659,12 +663,13 @@ void main() {
     }
   });
 
-  test('the default theme component group holds the default size and the '
-      'four timing values alone', () {
+  test('the default theme component group holds the default size, the '
+      'disabled grayscale flag, and the four timing values alone', () {
     final component = (loadYaml(text) as YamlMap)['component'] as YamlMap;
 
     expect(component.keys, [
       'default-size',
+      'disabled-grayscale',
       'skeleton',
       'indeterminate-progress-bar',
       'buffering-bar',

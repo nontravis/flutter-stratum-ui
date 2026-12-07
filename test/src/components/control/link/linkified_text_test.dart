@@ -628,6 +628,21 @@ void main() {
       handle.dispose();
     });
 
+    for (final flag in [false, true]) {
+      testWidgets('disabled: true grays each link once under a theme whose '
+          'flag is $flag', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(text: _threeLinks, disabled: true),
+            theme: fakeTheme.copyWith(disabledGrayscale: flag),
+          ),
+        );
+
+        expect(_grays(tester), [1.0, 1.0, 1.0]);
+        expect(_filterLayers(tester), 3);
+      });
+    }
+
     testWidgets('disabled: true refuses a tap on every link', (tester) async {
       final calls = <Uri>[];
       await tester.pumpWidget(

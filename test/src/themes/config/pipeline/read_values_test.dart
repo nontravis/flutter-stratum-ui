@@ -2593,6 +2593,41 @@ shadow:
       expect(config.componentFractions, {'skeleton.shimmer-band': 0.8});
     });
 
+    test('a v2.6 file reads component.disabled-grayscale true and false', () {
+      for (final value in [true, false]) {
+        final (config, errors) = _read([
+          layerV26('component:\n  disabled-grayscale: $value'),
+        ], base: componentBaseYaml);
+
+        expect(problems(errors), isEmpty, reason: '$value');
+        expect(config.disabledGrayscale, value);
+      }
+    });
+
+    test('a file without component.disabled-grayscale reads false', () {
+      final (config, errors) = _read([
+        layerV26('component:\n  default-size: small'),
+      ], base: componentBaseYaml);
+
+      expect(problems(errors), isEmpty);
+      expect(config.disabledGrayscale, isFalse);
+    });
+
+    test('component.disabled-grayscale refuses a number and a word with '
+        'expected_boolean', () {
+      const refused =
+          'layer1 component.disabled-grayscale: expected true or false, got ';
+      for (final (value, shown) in [('1', '1'), ('"yes"', '"yes"')]) {
+        final (_, errors) = _read([
+          layerV26('component:\n  disabled-grayscale: $value'),
+        ], base: componentBaseYaml);
+
+        expect(problems(errors), [
+          '$refused$shown [expected_boolean]',
+        ], reason: value);
+      }
+    });
+
     test('a theme without a component group still loads', () {
       final (config, errors) = _read([]);
 

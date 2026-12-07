@@ -494,6 +494,21 @@ void main() {
       expect(_fadeNow(tester), 1);
     });
 
+    for (final flag in [false, true]) {
+      testWidgets('a disabled link grays once under a theme whose flag is '
+          '$flag', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(disabled: true),
+            theme: fakeTheme.copyWith(disabledGrayscale: flag),
+          ),
+        );
+
+        expect(_grays(tester), [1.0]);
+        expect(_filterLayers(tester), 1);
+      });
+    }
+
     for (final (name, link) in <(String, Widget)>[
       ('disabled: true', _widget(disabled: true)),
       ('a null onPressed', _widget(onPressed: null)),

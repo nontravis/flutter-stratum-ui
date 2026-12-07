@@ -492,11 +492,13 @@ void _dimensions(StringBuffer out, String group, Iterable<String> keys) {
 /// per property: a number of milliseconds read as a `Duration`, or a percent
 /// string read as a fraction from 0.0 to 1.0. A component of size ladders gets
 /// no getter and no class, since a component's sizes are its own constants.
-/// `default-size` is a scalar, not a component, so it gets no getter.
+/// `default-size` and `disabled-grayscale` are scalars, not components, so
+/// they get no getter.
 void _components(StringBuffer out, Map<String, Object?> group) {
   final components = {
     for (final MapEntry(:key, :value) in group.entries)
-      if (key != 'default-size') key: _map(value, 'component.$key'),
+      if (key != 'default-size' && key != 'disabled-grayscale')
+        key: _map(value, 'component.$key'),
   };
   final scalars = {
     for (final MapEntry(:key, :value) in components.entries)

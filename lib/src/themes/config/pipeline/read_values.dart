@@ -104,6 +104,7 @@ final class _Read {
       illustrationFiles: _illustrationFiles(tree['illustrations']),
       illustrationRoles: _illustrationRoles(tree['illustrations']),
       defaultWidgetSize: component.defaultSize,
+      disabledGrayscale: component.disabledGrayscale,
       componentDurations: component.durations,
       componentFractions: component.fractions,
       extensions: _extensions(tree['extensions']),
@@ -316,10 +317,11 @@ final class _Read {
     );
   }
 
-  /// The `component` group: the default widget size and the scalar timing
-  /// values. A theme without the group reads `medium` on every window size
-  /// and no timing; the package default always holds it. A `default-size`
-  /// that failed reads `medium` too, since its error already stops the parse.
+  /// The `component` group: the default widget size, the disabled grayscale
+  /// flag, and the scalar timing values. A theme without the group reads
+  /// `medium` on every window size, no gray, and no timing; the package
+  /// default always holds it. A `default-size` that failed reads `medium`
+  /// too, since its error already stops the parse.
   _ComponentValues _component(Object? value) {
     final group = value is Map<String, Object?>
         ? value
@@ -341,6 +343,7 @@ final class _Read {
               ? _defaultSize(group['default-size'])
               : null) ??
           const PlainByWindowSize<WidgetSize>.all(WidgetSize.medium),
+      disabledGrayscale: _disabledGrayscale(group['disabled-grayscale']),
       durations: frozenMap({
         for (final MapEntry(key: path, :value) in scalars.entries)
           if (!isPercentScalar(path))
@@ -403,6 +406,13 @@ final class _Read {
       '${ThemeReader.show(value)}',
     );
     return null;
+  }
+
+  /// The `component.disabled-grayscale` flag; false when absent or when it
+  /// is no boolean, which reports `expected_boolean`.
+  bool _disabledGrayscale(Object? value) {
+    if (value == null) return false;
+    return _flag(_reader, 'component.disabled-grayscale', value) ?? false;
   }
 
   PlainByWindowSize<WidgetSize>? _defaultSize(Object? value) {
@@ -1197,11 +1207,13 @@ final class _Read {
 final class _ComponentValues {
   const new({
     required this.defaultSize,
+    required this.disabledGrayscale,
     required this.durations,
     required this.fractions,
   });
 
   final PlainByWindowSize<WidgetSize> defaultSize;
+  final bool disabledGrayscale;
   final Map<String, Duration> durations;
   final Map<String, double> fractions;
 }

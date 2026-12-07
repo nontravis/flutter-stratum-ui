@@ -34,6 +34,7 @@ final class PlainThemeConfig {
     required this.illustrationFiles,
     required this.illustrationRoles,
     required this.defaultWidgetSize,
+    required this.disabledGrayscale,
     required this.componentDurations,
     required this.componentFractions,
     required this.extensions,
@@ -85,6 +86,10 @@ final class PlainThemeConfig {
   /// The `component.default-size` value: the widget size every window size
   /// reads.
   final PlainByWindowSize<WidgetSize> defaultWidgetSize;
+
+  /// The `component.disabled-grayscale` flag: whether a disabled component
+  /// whose own grayscale is null draws in grayscale.
+  final bool disabledGrayscale;
 
   /// Each scalar `component.<component>.<property>` duration by its
   /// `<component>.<property>` key, such as `skeleton.shimmer-duration`;

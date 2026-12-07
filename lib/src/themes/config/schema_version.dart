@@ -10,8 +10,9 @@ part 'generated/schema_version.freezed.dart';
 class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
-  /// The newest version this package reads: `stratum-theme/v2.5.0`, the
-  /// version that keeps only `component.default-size` and the four timing
+  /// The newest version this package reads: `stratum-theme/v2.6.0`, the
+  /// version that adds `component.disabled-grayscale` to `v2.5`, which keeps
+  /// only `component.default-size` and the four timing
   /// values in the `component` group of `v2.4`, which adds
   /// `animation.duration.macro` and
   /// `animation.duration.transition` to `v2.3`, which adds the
@@ -19,7 +20,7 @@ class StratumSchemaVersion with _$StratumSchemaVersion {
   /// `illustrations` group to `v2.1`, which adds `animation.presence` and
   /// `animation.swap` to `v2.0`, which spells the fifth window size
   /// `big-desktop`; every `v1` file is unsupported.
-  static const current = StratumSchemaVersion(2, 5, 0);
+  static const current = StratumSchemaVersion(2, 6, 0);
 
   static final _pattern = RegExp(r'^stratum-theme/v(\d+)\.(\d+)\.(\d+)$');
 

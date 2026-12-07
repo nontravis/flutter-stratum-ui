@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.5.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.6.0
 name: stratum-default
 
 assets:
@@ -1255,8 +1255,9 @@ focus:                       # the focus ring's level 0, the Figma FocusBorder l
   highContrastLight: {}      # partial overlays on light and dark, as in color
   highContrastDark: {}
 
-component:                   # the theme's default widget size and the loop timing of its animated components
+component:                   # the theme's default widget size, the disabled gray, and the loop timing of its animated components
   default-size: medium
+  disabled-grayscale: false  # whether a disabled component that sets no gray of its own draws in grayscale
   skeleton:
     shimmer-duration: 1250   # milliseconds one shimmer sweep takes
     shimmer-band: 80%        # the share of the sweep the dark band of the shimmer covers

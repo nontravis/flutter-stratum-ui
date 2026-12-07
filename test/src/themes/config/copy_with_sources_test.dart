@@ -48,10 +48,10 @@ void main() {
     test('StratumSchemaVersion gains copyWith and keeps its text', () {
       final next = StratumSchemaVersion.current.copyWith(patch: 7);
 
-      expect(next.toString(), 'stratum-theme/v2.5.7');
+      expect(next.toString(), 'stratum-theme/v2.6.7');
       expect(next.isSupported, isTrue);
       expect(
-        StratumSchemaVersion.current.copyWith(minor: 6).isSupported,
+        StratumSchemaVersion.current.copyWith(minor: 7).isSupported,
         isFalse,
       );
     });

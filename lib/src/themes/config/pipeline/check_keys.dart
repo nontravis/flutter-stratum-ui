@@ -220,6 +220,7 @@ final class _LayerCheck {
     'shadow.text': 3,
     'animation.duration.macro': 4,
     'animation.duration.transition': 4,
+    'component.disabled-grayscale': 6,
   };
 
   /// The first `$schema` minor that no longer takes the per-hue `on-color`

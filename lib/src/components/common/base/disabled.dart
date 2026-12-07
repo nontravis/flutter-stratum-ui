@@ -57,7 +57,8 @@ class StratumDisabled extends StatelessWidget {
   final double? opacity;
 
   /// Whether a disabled subtree draws in grayscale, by luminance, together
-  /// with its fade; null draws none. Ignored while [dims] is false.
+  /// with its fade; null takes the theme's `component.disabled-grayscale`.
+  /// Ignored while [dims] is false.
   final bool? grayscale;
 
   /// Whether a disabled subtree adds a disabled node for a screen reader;
@@ -108,8 +109,10 @@ class StratumDisabled extends StatelessWidget {
     final shown = disabled && dims && !ancestorFades
         ? opacity ?? StratumThemeApplication.of(context).opacity.disabled
         : 1.0;
-    // A null `grayscale` resolves false until the theme carries the flag.
-    final ownGray = disabled && dims && (grayscale ?? false);
+    final ownGray =
+        disabled &&
+        dims &&
+        (grayscale ?? StratumThemeApplication.of(context).disabledGrayscale);
     final grays = ownGray && !ancestorGrays;
     final style =
         (StratumThemeApplication.maybeOf(context)?.animation ??

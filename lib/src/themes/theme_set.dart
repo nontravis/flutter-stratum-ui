@@ -93,6 +93,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       componentDurations: config.componentDurations,
       componentFractions: config.componentFractions,
       defaultWidgetSize: config.defaultWidgetSize,
+      disabledGrayscale: config.disabledGrayscale,
       appColors: _appColors(setColors),
       appPalettes: appPalettes,
       assets: assets,

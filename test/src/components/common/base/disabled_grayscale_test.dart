@@ -23,7 +23,7 @@ const _figmaSample = 172;
 const _boundaryKey = ValueKey<String>('boundary');
 
 /// A white page with [child] in a boundary the pixel tests read back.
-Widget _page(Widget child) => themedHost(
+Widget _page(Widget child, {StratumThemeData? theme}) => themedHost(
   RepaintBoundary(
     key: _boundaryKey,
     child: ColoredBox(
@@ -31,14 +31,21 @@ Widget _page(Widget child) => themedHost(
       child: SizedBox(width: 40, height: 20, child: child),
     ),
   ),
+  theme: theme,
 );
+
+/// [fakeTheme] with its disabled grayscale flag at [value].
+StratumThemeData _themeGray({required bool value}) =>
+    fakeTheme.copyWith(disabledGrayscale: value);
 
 Widget _blueBox({
   bool disabled = true,
   bool dims = true,
   bool? grayscale,
   double? opacity,
+  StratumThemeData? theme,
 }) => _page(
+  theme: theme,
   StratumDisabled(
     disabled: disabled,
     dims: dims,
@@ -186,10 +193,52 @@ void main() {
       expect(_count<OpacityLayer>(tester), 1);
     });
 
-    testWidgets('grayscale null resolves false', (tester) async {
-      await tester.pumpWidget(_blueBox());
+    testWidgets('grayscale null follows the theme flag', (tester) async {
+      await tester.pumpWidget(_blueBox(theme: _themeGray(value: true)));
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 1);
+
+      await tester.pumpWidget(_blueBox(theme: _themeGray(value: false)));
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 0);
+    });
+
+    testWidgets('grayscale false wins over a theme flag true, and grayscale '
+        'true over a theme flag false', (tester) async {
+      await tester.pumpWidget(
+        _blueBox(grayscale: false, theme: _themeGray(value: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 0);
+
+      await tester.pumpWidget(
+        _blueBox(grayscale: true, theme: _themeGray(value: false)),
+      );
+      await tester.pumpAndSettle();
+      expect(_count<ColorFilterLayer>(tester), 1);
+    });
+
+    testWidgets('an enabled wrapper with a theme flag true pushes no color '
+        'filter layer', (tester) async {
+      await tester.pumpWidget(
+        _blueBox(disabled: false, theme: _themeGray(value: true)),
+      );
 
       expect(_count<ColorFilterLayer>(tester), 0);
+    });
+
+    testWidgets('a component on either base, disabled, shows the theme '
+        'flag gray through its base wrapper', (tester) async {
+      final theme = _themeGray(value: true);
+      await tester.pumpWidget(
+        themedHost(const _Button(disabled: true), theme: theme),
+      );
+      expect(_count<ColorFilterLayer>(tester), 1);
+
+      await tester.pumpWidget(
+        themedHost(const _StatefulButton(disabled: true), theme: theme),
+      );
+      expect(_count<ColorFilterLayer>(tester), 1);
     });
 
     testWidgets('a disabled component on either base shows no gray through '

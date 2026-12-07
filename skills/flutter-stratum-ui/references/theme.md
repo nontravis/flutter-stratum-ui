@@ -182,7 +182,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.5.0`; this package reads `v2.0` to `v2.5`
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.6.0`; this package reads `v2.0` to `v2.6`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Border, shadow, and blur tokens** — `border`, `shadow`, and `blur` in `theme.yaml` (format
   `stratum-theme/v2.0.0`) set every border width, drop shadow, and background blur, and the package default carries
@@ -244,10 +244,13 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   color set lacks is an error (`alias_not_token` or `unknown_alias`). Roles merge key by key. Read the parsed paths,
   each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
   `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
-- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.5.0`) holds `default-size`, a widget size name
+- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.6.0`) holds `default-size`, a widget size name
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
-  sizes to names, and four timing values. A component's sizes are its own metrics in code, not theme keys: a v2.5 file
-  that sets any other `component` group is `unknown_key` at the group, and an older file's size groups are dropped
+  sizes to names, `disabled-grayscale`, and four timing values. `disabled-grayscale` is a boolean, `false` in the package
+  default and when absent: `true` draws every disabled `StratumDisabled` that sets no `grayscale` of its own in
+  grayscale (read as `StratumThemeData.disabledGrayscale`), a value that is no boolean is `expected_boolean`, and a
+  `v2.5` or older file that sets it is `unknown_key`. A component's sizes are its own metrics in code, not theme keys: a
+  v2.6 file that sets any other `component` group is `unknown_key` at the group, and an older file's size groups are dropped
   without an error. Three scalars set the length of one looping motion in milliseconds: `skeleton.shimmer-duration`
   (1250 in the default theme, one skeleton shimmer sweep), `indeterminate-progress-bar.cycle` (1800, one cycle of the
   bar's two segments), and `buffering-bar.cycle` (400, one stripe period); read them as

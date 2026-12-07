@@ -682,5 +682,29 @@ shadow:
         'buffering-bar',
       ]);
     });
+
+    test('a v2.5 file setting component.disabled-grayscale is unknown_key', () {
+      const refused =
+          'layer1 component.disabled-grayscale: unknown key '
+          '"disabled-grayscale" [unknown_key]';
+      expect(
+        problems(
+          _checkComponent([layerV25('component:\n  disabled-grayscale: true')])
+              .$2,
+        ),
+        [refused],
+      );
+    });
+
+    test('a v2.6 file takes component.disabled-grayscale', () {
+      final (checked, errors) = _checkComponent([
+        layerV26('component:\n  disabled-grayscale: true'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      final component =
+          checked.files.last.tree['component']! as Map<String, Object?>;
+      expect(component['disabled-grayscale'], isTrue);
+    });
   });
 }
