@@ -486,6 +486,16 @@ void main() {
       }
     });
 
+    testWidgets('a link enabled again after being disabled holds no color '
+        'filter layer', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(disabled: true)));
+      expect(_filterLayers(tester), 1);
+      await tester.pumpWidget(themedHost(_widget()));
+      await tester.pumpAndSettle();
+      expect(_filterLayers(tester), 0);
+      expect(_grays(tester), isEmpty);
+    });
+
     testWidgets('an enabled link pushes no color filter layer and no opacity '
         'layer', (tester) async {
       await tester.pumpWidget(themedHost(_widget()));

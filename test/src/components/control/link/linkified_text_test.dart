@@ -19,6 +19,11 @@ const _privacy = 'privacy';
 const _threeLinks =
     'Read the [$_terms](https://example.com/terms) and the '
     '[$_privacy](https://example.com/privacy) or write to $_mail now.';
+
+/// The channel value Figma paints for the blue text token at the disabled
+/// opacity in luminosity blend over white, sampled by hand.
+const _figmaSample = 172;
+
 const _boundaryKey = ValueKey<String>('boundary');
 const _termsUri = 'https://example.com/terms';
 const _mailUri = 'mailto:help@example.com';
@@ -679,17 +684,6 @@ void main() {
           ),
         ),
       );
-      final blue = StratumTheme.of(tester.element(_link(0)))
-          .color
-          .text
-          .color
-          .blue;
-      final luminance =
-          0.3 * (blue.r * 255) + 0.59 * (blue.g * 255) + 0.11 * (blue.b * 255);
-      final dim = StratumThemeApplication.of(tester.element(_link(0)))
-          .opacity
-          .disabled;
-      final expected = (luminance * dim + 255 * (1 - dim)).round();
       // The darkest pixel of the box is a glyph core, never a gap.
       var darkest = 255;
       await tester.runAsync(() async {
@@ -702,7 +696,48 @@ void main() {
           darkest = math.min(darkest, data.getUint8(index));
         }
       });
-      expect((darkest - expected).abs(), lessThanOrEqualTo(2));
+      expect((darkest - _figmaSample).abs(), lessThanOrEqualTo(2));
+    });
+
+    testWidgets('a paragraph enabled again after being disabled holds no color '
+        'filter layer', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_widget(text: _threeLinks, disabled: true)),
+      );
+      expect(_filterLayers(tester), 3);
+      await tester.pumpWidget(themedHost(_widget(text: _threeLinks)));
+      await tester.pumpAndSettle();
+      expect(_filterLayers(tester), 0);
+      expect(_grays(tester), isEmpty);
+    });
+
+    testWidgets('a disabled paragraph under a fading ancestor shows one fade, '
+        'grays each link, and leaves the running text unchanged', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: _widget(text: _threeLinks, disabled: true),
+          ),
+        ),
+      );
+      final colors = StratumTheme.of(tester.element(_link(0))).color;
+      final dim = StratumThemeApplication.of(tester.element(_link(0)))
+          .opacity
+          .disabled;
+      expect(_grays(tester), [1.0, 1.0, 1.0]);
+      expect(_filterLayers(tester), 3);
+      for (var index = 0; index < 3; index++) {
+        expect(_effectiveOpacity(tester, _link(index)), closeTo(dim, 0.001));
+      }
+      final running = find.textContaining('Read the', findRichText: true);
+      expect(
+        tester.widget<RichText>(running).text.style!.color,
+        isSameColorAs(colors.text.defaults.primary),
+      );
+      expect(_effectiveOpacity(tester, running), closeTo(dim, 0.001));
     });
 
     testWidgets('an enabled paragraph pushes no color filter layer and no '
