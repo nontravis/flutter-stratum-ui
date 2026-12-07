@@ -542,6 +542,53 @@ void main() {
       expect(_focusedHeader(tester), isNull);
     });
 
+    for (final (name, ancestor) in <(String, Widget Function(Widget))>[
+      (
+        'opacity: 1',
+        (child) => StratumDisabled(disabled: true, opacity: 1, child: child),
+      ),
+      (
+        'dims: false',
+        (child) => StratumDisabled(disabled: true, dims: false, child: child),
+      ),
+    ]) {
+      desktopTest('an enabled group under a StratumDisabled ancestor with '
+          '$name draws its normal look and refuses a toggle', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            ancestor(
+              StratumAccordionGroup(children: [_row(1), _row(2, open: true)]),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final finder in [
+          find.text('Question 1'),
+          find.text('Question 2'),
+          find.text('Answer 2'),
+          find.byType(StratumCaret).first,
+        ]) {
+          var product = 1.0;
+          for (final element
+              in find
+                  .ancestor(of: finder, matching: find.byType(Opacity))
+                  .evaluate()) {
+            product *= (element.widget as Opacity).opacity;
+          }
+          for (final element
+              in find
+                  .ancestor(of: finder, matching: find.byType(AnimatedOpacity))
+                  .evaluate()) {
+            product *= (element.widget as AnimatedOpacity).opacity;
+          }
+          expect(product, closeTo(1, 0.001));
+        }
+        await tester.tap(find.text('Question 1'), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.text('Answer 1'), findsNothing);
+      });
+    }
+
     desktopTest('a disabled group fades once at the group, and each row shows '
         'the theme disabled opacity, not its square', (tester) async {
       await tester.pumpWidget(

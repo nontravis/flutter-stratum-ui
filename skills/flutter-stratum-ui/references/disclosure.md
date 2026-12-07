@@ -34,10 +34,10 @@ way to finish a task inside a closed section is a mistake.
   still toggles; `disabled: true`, or a `StratumDisabled` above, ignores a tap, takes no Tab stop, and keeps the open
   state. `disabled: true` draws the normal look faded as one to the theme's disabled opacity. Under a disabled
   `StratumDisabled` ancestor that fades, the ancestor's fade is the one dim; under one that does not fade (`dims: false`
-  or `opacity: 1`) the section draws its normal look and still ignores input. On an outline or shaded header a hover or press draws a light overlay, rounded at the top corners only
-  while the section is open; a simple header draws none. `state` (forces the hovered or pressed look for a preview;
-  a look only, it takes no input) draws that overlay without a pointer. A parent that stops passing `expanded` leaves the section
-  in the state it last showed.
+  or `opacity: 1`) the section draws its normal look and still ignores input. On an outline or shaded header a hover
+  or press draws a light overlay, rounded at the top corners only while the section is open; a simple header draws
+  none. `state` (forces the hovered or pressed look for a preview; a look only, it takes no input) draws that overlay
+  without a pointer. A parent that stops passing `expanded` leaves the section in the state it last showed.
 - **Screen reader** — the header reads as a button named by `label`, with the helper texts as its hint and
   "Expanded" or "Collapsed" as its value; `expandedLabel` and `collapsedLabel` replace those built-in words. While
   `loading`, a live region announces the built-in loading label, or `loadingLabel`.
