@@ -2004,6 +2004,50 @@ void main() {
       expect(_opacityOf(tester, _avatars.at(0)), lone);
     });
 
+    testWidgets('a disabled group fades each avatar and the overflow button '
+        'once at the theme opacity, and its own box not at all', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_group(_members(8), onPressed: () {}, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+
+      final dim = _light.opacity.disabled;
+      expect(dim, lessThan(1));
+      for (var i = 0; i < _avatars.evaluate().length; i++) {
+        expect(_fadesAround(_avatars.at(i)), [dim]);
+      }
+      expect(_fadesAround(_overflowButton), [dim]);
+      final groupBox = find.byType(StratumAvatarGroup);
+      final aboveMembers = find
+          .descendant(of: groupBox, matching: find.byType(AnimatedOpacity))
+          .evaluate()
+          .map((element) => (element.widget as AnimatedOpacity).opacity)
+          .where((opacity) => opacity < 1);
+      expect(aboveMembers, everyElement(dim));
+      expect(_fadesAbove(groupBox), isEmpty);
+    });
+
+    testWidgets('a group inside a disabled fading wrapper shows that opacity '
+        'once on each member', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _group(_members(8), onPressed: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dim = _light.opacity.disabled;
+      for (var i = 0; i < _avatars.evaluate().length; i++) {
+        expect(_fadesAround(_avatars.at(i)), [dim]);
+      }
+      expect(_fadesAround(_overflowButton), [dim]);
+    });
+
     testWidgets('a disabled group takes no press and no focus', (tester) async {
       final log = <String>[];
       await tester.pumpWidget(
@@ -2761,3 +2805,23 @@ double _opacityOf(WidgetTester tester, Finder part) {
   }
   return opacity;
 }
+
+/// Every opacity below 1 that [part] paints under: its own fades and every
+/// fade above it.
+List<double> _fadesAround(Finder part) => [
+  ..._fadesAbove(part),
+  for (final element
+      in find
+          .descendant(of: part, matching: find.byType(AnimatedOpacity))
+          .evaluate())
+    (element.widget as AnimatedOpacity).opacity,
+].where((opacity) => opacity < 1).toList();
+
+/// Every opacity below 1 among the fades above [part].
+List<double> _fadesAbove(Finder part) => [
+  for (final element
+      in find
+          .ancestor(of: part, matching: find.byType(AnimatedOpacity))
+          .evaluate())
+    (element.widget as AnimatedOpacity).opacity,
+].where((opacity) => opacity < 1).toList();
