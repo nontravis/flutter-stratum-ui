@@ -9,6 +9,34 @@ import '../support/open_story.dart';
 
 final _page = stories.StratumStepsComponent;
 final _catalog = [_page];
+const _badgeKey = ValueKey('step-badge');
+
+Future<void> _pumpVariants(WidgetTester tester) async {
+  final set = await loadDefaultThemeSet();
+  await tester.pumpWidget(
+    StratumThemeApplication(
+      themes: set,
+      themeMode: ThemeMode.light,
+      child: Localizations(
+        locale: const Locale('en'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1200, 4000)),
+            child: Builder(
+              builder: (context) => stories.$Variants.setup(
+                context,
+                const SizedBox.shrink(),
+                stories.$Variants.args,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 void main() {
   test('the Steps page sits directly under Display', () {
@@ -203,30 +231,7 @@ void main() {
   });
 
   testWidgets('the Variants story draws steps on each axis', (tester) async {
-    final set = await loadDefaultThemeSet();
-    await tester.pumpWidget(
-      StratumThemeApplication(
-        themes: set,
-        themeMode: ThemeMode.light,
-        child: Localizations(
-          locale: const Locale('en'),
-          delegates: const [DefaultWidgetsLocalizations.delegate],
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(size: Size(1200, 4000)),
-              child: Builder(
-                builder: (context) => stories.$Variants.setup(
-                  context,
-                  const SizedBox.shrink(),
-                  stories.$Variants.args,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    await _pumpVariants(tester);
 
     expect({
       for (final steps in tester.widgetList<StratumSteps>(
@@ -239,30 +244,7 @@ void main() {
 
   testWidgets('the Variants story draws every size and style on each axis '
       'with descriptions', (tester) async {
-    final set = await loadDefaultThemeSet();
-    await tester.pumpWidget(
-      StratumThemeApplication(
-        themes: set,
-        themeMode: ThemeMode.light,
-        child: Localizations(
-          locale: const Locale('en'),
-          delegates: const [DefaultWidgetsLocalizations.delegate],
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: const MediaQueryData(size: Size(1200, 4000)),
-              child: Builder(
-                builder: (context) => stories.$Variants.setup(
-                  context,
-                  const SizedBox.shrink(),
-                  stories.$Variants.args,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    await _pumpVariants(tester);
 
     final drawn = {
       for (final steps in tester.widgetList<StratumSteps>(
@@ -288,6 +270,28 @@ void main() {
       findsWidgets,
     );
     expect(find.text('Where the parcel goes'), findsWidgets);
+  });
+
+  testWidgets('the Variants story draws the completed badge on icon steps at '
+      'medium and small', (tester) async {
+    await _pumpVariants(tester);
+
+    for (final axis in Axis.values) {
+      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+        final steps = find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumSteps &&
+              widget.axis == axis &&
+              widget.size == size &&
+              widget.style == StratumStepStyle.icon,
+        );
+        expect(
+          find.descendant(of: steps, matching: find.byKey(_badgeKey)),
+          findsWidgets,
+          reason: '$axis $size',
+        );
+      }
+    }
   });
 
   testWidgets('the Playground passes its axis knob to the steps', (

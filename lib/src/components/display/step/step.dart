@@ -402,7 +402,7 @@ class _StratumStepState extends State<StratumStep> {
             : Border.all(color: look.stroke!, width: look.strokeWidth),
         borderRadius: BorderRadius.circular(theme.radius.full),
       ),
-      child: _markContent(context, scope, metrics, look),
+      child: _markContent(context, theme, scope, metrics, look),
     );
     return AnimatedSwitcher(
       duration: _motionDuration(context, theme),
@@ -430,6 +430,7 @@ class _StratumStepState extends State<StratumStep> {
 
   Widget? _markContent(
     BuildContext context,
+    StratumTheme theme,
     StepsScope scope,
     StratumStepsMetrics metrics,
     _MarkLook look,
@@ -473,8 +474,58 @@ class _StratumStepState extends State<StratumStep> {
         look.ink,
         fontSize: _glyphSize,
       ),
-      StratumStepStyle.icon => _iconMark(metrics, look),
+      StratumStepStyle.icon => _completedIconMark(theme, scope, metrics, look),
     };
+  }
+
+  /// The icon mark, with the completed badge on a completed step whose icon
+  /// is not framed in a disc.
+  Widget _completedIconMark(
+    StratumTheme theme,
+    StepsScope scope,
+    StratumStepsMetrics metrics,
+    _MarkLook look,
+  ) {
+    final icon = _iconMark(metrics, look);
+    final isFramed = metrics.markSide > _iconSide;
+    return widget.status == StratumStepStatus.completed && !isFramed
+        ? _withBadge(icon, theme, scope)
+        : icon;
+  }
+
+  /// Puts a check badge on the bottom-end corner of [icon]; its ring takes
+  /// the background color, so it cuts the badge out of the icon.
+  Widget _withBadge(Widget icon, StratumTheme theme, StepsScope scope) {
+    final isMedium = scope.size >= WidgetSize.medium;
+    final checkSize = isMedium ? _mediumBadgeCheck : _smallBadgeCheck;
+    final ink = scope.colored
+        ? theme.color.icon.color.positive
+        : theme.color.text.defaults.primary;
+    return StackLayout(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        PositionedDirectional(
+          end: 0,
+          bottom: 0,
+          child: ContainerLayout(
+            key: const ValueKey('step-badge'),
+            style: WidgetStyle(
+              width: isMedium ? _mediumBadgeSide : _smallBadgeSide,
+              height: isMedium ? _mediumBadgeSide : _smallBadgeSide,
+              alignment: Alignment.center,
+              backgroundColor: theme.color.background.defaults.normal,
+              borderRadius: BorderRadius.circular(theme.radius.full),
+            ),
+            child: Icon(
+              StratumIcons.checkCircleFill,
+              size: checkSize,
+              color: ink,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _iconMark(StratumStepsMetrics metrics, _MarkLook look) =>
@@ -573,6 +624,16 @@ const double _iconSide = 24;
 
 /// The font size of a number, at most.
 const double _glyphSize = 14;
+
+/// The side of the completed badge's ring on a medium icon step, and of the
+/// check inside it.
+const double _mediumBadgeSide = 12;
+const double _mediumBadgeCheck = 8;
+
+/// The side of the completed badge's ring on a small icon step, and of the
+/// check inside it.
+const double _smallBadgeSide = 8;
+const double _smallBadgeCheck = 6;
 
 /// The side of a completed, warning, or negative sign on the number style.
 const double _numberSignSize = 16;

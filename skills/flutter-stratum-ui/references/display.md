@@ -929,7 +929,8 @@ status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
 - **`StratumStep.title`** — the step's name; **`subtitle`** above it and **`description`** under it are optional;
   **`content`** is a widget under the text, as wide as the text column.
 - **`StratumStep.status`** — a `StratumStepStatus`: `incomplete` (default), `current`, `completed` (a check, and a
-  colored connector after it), or `disabled` (faded).
+  colored connector after it; under the icon style at the medium and small sizes, a check badge on the icon's
+  bottom-end corner instead), or `disabled` (faded).
 - **`StratumStep.icon`** — what the icon style shows; null shows a chat bubble. **`loading`** swaps the mark for a
   spinner, and **`feedbackState`** takes only `FeedbackState.warning` or `negative`: the icon style shows its own icon
   in the feedback color, the number and dot styles draw a circle icon (`StratumIcons.warningCircleFill`,
@@ -960,10 +961,10 @@ status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
 **Accessibility:** The steps read as a list and each step as one item, such as "Step 2 of 4, Shipping, current"; the
 mark and connectors are hidden. A step with `onPressed` reads as one button with that label and takes focus in step
 order, a tap, Enter, and Space (a disabled or loading one reads as a disabled button with no focus); a step without it
-adds no Tab stop. A status change crossfades the mark and recolors
-the connector, at once under reduced motion; a loading step holds a still arc. Completed and loading show a glyph or a
-word besides color; under the number and dot styles warning and error do too, and under the icon style the description
-states the problem.
+adds no Tab stop. A status change crossfades the mark and recolors the connector, at once under reduced motion; a
+loading step holds a still arc. Completed and loading show a glyph or a word besides color: a completed medium or small icon step
+adds the check badge on its icon. Under the number and dot styles warning and error do too, and under the icon style
+the description states the problem.
 
 **Related:** `StratumSpinner` for a standalone waiting mark.
 

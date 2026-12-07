@@ -72,8 +72,23 @@ _Drawn _drawnBy(WidgetTester tester, [int index = 0]) {
     of: _marks.at(index),
     matching: find.byType(DecoratedBox),
   );
+  final badged = tester
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.descendant(
+            of: _marks.at(index),
+            matching: find.byKey(const ValueKey('step-badge')),
+          ),
+          matching: find.byType(DecoratedBox),
+        ),
+      )
+      .toSet();
   final decorations = tester
       .widgetList<DecoratedBox>(marks)
+      .map((box) => box.decoration);
+  final markDecorations = tester
+      .widgetList<DecoratedBox>(marks)
+      .where((box) => !badged.contains(box))
       .map((box) => box.decoration);
   final icons = find.descendant(
     of: _marks.at(index),
@@ -102,7 +117,7 @@ _Drawn _drawnBy(WidgetTester tester, [int index = 0]) {
         )
       : const <DecoratedBox>[];
   return _Drawn(
-    fill: decorations
+    fill: markDecorations
         .whereType<StyleDecoration>()
         .map((decoration) => decoration.color)
         .firstOrNull,
@@ -301,8 +316,8 @@ const _textMinimum = 4.5;
 
 const _markMinimum = 3.0;
 
-/// The pairs each bundled theme keeps below their minimum, for now, in Figma's
-/// colors, keyed by the part and its token pair:
+/// The pairs each bundled theme keeps below their minimum, as they stand in
+/// Figma's colors, keyed by the part and its token pair:
 ///
 /// - `warning disc ink`: the on-color ink on the warning disc of the large
 ///   size, in the icon and number styles.
@@ -408,6 +423,25 @@ Map<String, String> _lowContrast(
     );
     if (style == StratumStepStyle.dot) {
       check('incomplete dot fill', drawn.fill, page, _markMinimum);
+    }
+    final badge = find.descendant(
+      of: find.byType(StratumStep).at(i),
+      matching: find.byKey(const ValueKey('step-badge')),
+    );
+    if (style == StratumStepStyle.icon && badge.evaluate().isNotEmpty) {
+      final ring = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: badge, matching: find.byType(DecoratedBox)),
+          )
+          .map((box) => box.decoration)
+          .whereType<StyleDecoration>()
+          .map((decoration) => decoration.color)
+          .firstOrNull;
+      final checkInk = tester
+          .widget<Icon>(find.descendant(of: badge, matching: find.byType(Icon)))
+          .color;
+      expect(ring, isNotNull, reason: 'the badge ring paints a style color');
+      check('badge check', checkInk, ring!, _markMinimum);
     }
   }
   return low;
@@ -2266,6 +2300,198 @@ void main() {
       });
     });
 
+    group('completed badge', () {
+      const badgeKey = ValueKey('step-badge');
+      final badge = find.byKey(badgeKey);
+
+      Widget host({
+        WidgetSize size = WidgetSize.medium,
+        StratumStepStyle style = StratumStepStyle.icon,
+        Axis axis = Axis.horizontal,
+        bool colored = true,
+        StratumStepStatus status = StratumStepStatus.completed,
+        bool loading = false,
+        FeedbackState? feedbackState,
+        Widget? icon,
+        double? customSize,
+        TextDirection textDirection = TextDirection.ltr,
+      }) => themedHost(
+        textDirection: textDirection,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: _horizontalWidth,
+            child: StratumSteps(
+              axis: axis,
+              size: size,
+              style: style,
+              colored: colored,
+              customSize: customSize,
+              steps: [
+                StratumStep(
+                  title: 'Step 1',
+                  status: status,
+                  loading: loading,
+                  feedbackState: feedbackState,
+                  description: feedbackState == null ? null : 'Needs a fix',
+                  icon: icon,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      Icon checkOf(WidgetTester tester) => tester.widget<Icon>(
+        find.descendant(of: badge, matching: find.byType(Icon)),
+      );
+
+      const mediumAndSmall = <(WidgetSize, double, double)>[
+        // (size, badge side, check size)
+        (WidgetSize.medium, 12, 8),
+        (WidgetSize.small, 8, 6),
+      ];
+
+      for (final (size, side, check) in mediumAndSmall) {
+        for (final axis in Axis.values) {
+          for (final colored in [true, false]) {
+            testWidgets(
+              'a completed icon step draws the badge at medium and small on '
+              'each axis: ${size.name} ${axis.name} colored $colored',
+              (tester) async {
+                await tester.pumpWidget(
+                  host(size: size, axis: axis, colored: colored),
+                );
+                expect(badge, findsOneWidget);
+                expect(tester.getSize(badge), Size.square(side));
+                expect(checkOf(tester).icon, StratumIcons.checkCircleFill);
+                expect(checkOf(tester).size, check);
+              },
+            );
+          }
+        }
+      }
+
+      for (final colored in [true, false]) {
+        testWidgets(
+          'the badge check takes the positive icon color when colored and the '
+          'primary text color when not: colored $colored',
+          (tester) async {
+            await tester.pumpWidget(host(colored: colored));
+            final color = StratumTheme.of(tester.element(badge)).color;
+            expect(
+              checkOf(tester).color,
+              colored ? color.icon.color.positive : color.text.defaults.primary,
+            );
+            final ring = tester
+                .widgetList<DecoratedBox>(
+                  find.descendant(
+                    of: badge,
+                    matching: find.byType(DecoratedBox),
+                  ),
+                )
+                .map((box) => box.decoration)
+                .whereType<StyleDecoration>()
+                .map((decoration) => decoration.color)
+                .first;
+            expect(ring, color.background.defaults.normal);
+          },
+        );
+      }
+
+      const notCompleted = [
+        StratumStepStatus.incomplete,
+        StratumStepStatus.current,
+        StratumStepStatus.disabled,
+      ];
+      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+        for (final status in notCompleted) {
+          testWidgets(
+            'only a completed icon step draws the badge: ${size.name} '
+            '${status.name}',
+            (tester) async {
+              await tester.pumpWidget(host(size: size, status: status));
+              expect(badge, findsNothing);
+            },
+          );
+        }
+      }
+
+      testWidgets('only a completed icon step draws the badge: large icon', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(size: WidgetSize.large));
+        expect(badge, findsNothing);
+      });
+
+      testWidgets('only a completed icon step draws the badge: number', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(size: WidgetSize.large, style: StratumStepStyle.number),
+        );
+        expect(badge, findsNothing);
+      });
+
+      testWidgets('only a completed icon step draws the badge: dot', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host(style: StratumStepStyle.dot));
+        expect(badge, findsNothing);
+      });
+
+      testWidgets('no badge on a loading or feedback step', (tester) async {
+        await tester.pumpWidget(host(loading: true));
+        expect(badge, findsNothing);
+        for (final feedback in [
+          FeedbackState.warning,
+          FeedbackState.negative,
+        ]) {
+          await tester.pumpWidget(host(feedbackState: feedback));
+          await tester.pumpAndSettle();
+          expect(badge, findsNothing, reason: feedback.name);
+        }
+      });
+
+      const callerIcon = Icon(StratumIcons.shoppingCart);
+      for (final icon in <Widget?>[null, callerIcon]) {
+        for (final direction in TextDirection.values) {
+          testWidgets("the badge sits on the icon's bottom-end corner: "
+              '${direction.name} ${icon == null ? 'default' : 'caller'} icon', (
+            tester,
+          ) async {
+            await tester.pumpWidget(host(icon: icon, textDirection: direction));
+            final glyph = find.descendant(
+              of: _marks,
+              matching: find.byIcon(
+                icon == null
+                    ? StratumIcons.chatCircleText
+                    : StratumIcons.shoppingCart,
+              ),
+            );
+            final box = tester.getRect(glyph);
+            final corner = tester.getRect(badge);
+            if (direction == TextDirection.ltr) {
+              expect(corner.bottomRight, box.bottomRight);
+            } else {
+              expect(corner.bottomLeft, box.bottomLeft);
+            }
+          });
+        }
+      }
+
+      testWidgets(
+        'a custom-size icon step draws the badge of the step it picks',
+        (tester) async {
+          // A custom size of 20 picks the small step, as the custom size
+          // cases above show.
+          await tester.pumpWidget(host(customSize: 20));
+          expect(tester.getSize(badge), const Size.square(8));
+          expect(checkOf(tester).size, 6);
+        },
+      );
+    });
+
     group('inert steps', () {
       const inertSteps = [
         StratumStep(title: 'Step 1', status: StratumStepStatus.completed),
@@ -3790,6 +4016,147 @@ void main() {
       });
     }
 
+    Widget badgeHost(
+      StratumStepStatus status, {
+      bool app = false,
+      bool platform = false,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: app, reduceMotion: platform),
+      child: themedHost(
+        theme: motionTheme(normal: _normalDuration),
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: _horizontalWidth,
+            child: StratumSteps(
+              style: StratumStepStyle.icon,
+              steps: [StratumStep(title: 'A', status: status)],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final (source, app, platform) in [
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      testWidgets('reduced motion: with $source reduced motion a completed '
+          'icon step shows its badge in one frame', (tester) async {
+        final badge = find.byKey(const ValueKey('step-badge'));
+        await tester.pumpWidget(
+          badgeHost(StratumStepStatus.current, app: app, platform: platform),
+        );
+        await tester.pumpWidget(
+          badgeHost(StratumStepStatus.completed, app: app, platform: platform),
+        );
+        await tester.pump();
+
+        expect(_marks, findsOneWidget);
+        expect(badge, findsOneWidget);
+        final rect = tester.getRect(badge);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(badge), rect);
+      });
+    }
+
+    testWidgets('reduced motion: without it the old mark still fades out '
+        'after one frame', (tester) async {
+      await tester.pumpWidget(badgeHost(StratumStepStatus.current));
+      await tester.pumpWidget(badgeHost(StratumStepStatus.completed));
+      await tester.pump();
+
+      expect(_marks, findsNWidgets(2));
+    });
+
+    testWidgets('text scale: twice the text size keeps the badge size', (
+      tester,
+    ) async {
+      for (final (size, side, check) in [
+        (WidgetSize.medium, 12.0, 8.0),
+        (WidgetSize.small, 8.0, 6.0),
+      ]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: _horizontalWidth,
+                  child: StratumSteps(
+                    size: size,
+                    style: StratumStepStyle.icon,
+                    steps: const [
+                      StratumStep(
+                        title: 'A',
+                        status: StratumStepStatus.completed,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        final badge = find.byKey(const ValueKey('step-badge'));
+        expect(tester.takeException(), isNull, reason: '$size');
+        expect(tester.getSize(badge), Size.square(side), reason: '$size');
+        expect(
+          tester
+              .widget<Icon>(
+                find.descendant(of: badge, matching: find.byType(Icon)),
+              )
+              .size,
+          check,
+          reason: '$size',
+        );
+      }
+    });
+
+    testWidgets('screen reader: a completed icon step with its badge adds no '
+        'semantics node', (tester) async {
+      final handle = tester.ensureSemantics();
+      Future<int> nodesOf(StratumStepStatus status, WidgetSize size) async {
+        await tester.pumpWidget(
+          themedHost(
+            Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: _horizontalWidth,
+                child: StratumSteps(
+                  size: size,
+                  style: StratumStepStyle.icon,
+                  steps: [StratumStep(title: 'A', status: status)],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        var count = 0;
+        tester.getSemantics(_itemNode(0)).visitChildren((_) {
+          count++;
+          return true;
+        });
+        return count;
+      }
+
+      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+        final withBadge = await nodesOf(StratumStepStatus.completed, size);
+        expect(
+          find.byKey(const ValueKey('step-badge')),
+          findsOneWidget,
+          reason: '$size',
+        );
+        final without = await nodesOf(StratumStepStatus.current, size);
+        expect(withBadge, without, reason: '$size');
+      }
+      handle.dispose();
+    });
+
     testWidgets('text scale: twice the text size grows the titles and '
         'descriptions without overflow', (tester) async {
       Future<double> textHeightAt(double scale, Axis axis) async {
@@ -3915,6 +4282,51 @@ void main() {
         expect(find.text('Card was declined'), findsOneWidget, reason: '$size');
       }
     });
+
+    for (final size in [WidgetSize.medium, WidgetSize.small]) {
+      for (final colored in [true, false]) {
+        testWidgets('color-only meaning: under high contrast a completed icon '
+            'step shows the badge and a current one does not: ${size.name} '
+            'colored $colored', (tester) async {
+          await tester.pumpWidget(
+            _highContrastHost(
+              SizedBox(
+                width: _horizontalWidth,
+                child: StratumSteps(
+                  size: size,
+                  style: StratumStepStyle.icon,
+                  colored: colored,
+                  steps: const [
+                    StratumStep(
+                      title: 'A',
+                      status: StratumStepStatus.completed,
+                    ),
+                    StratumStep(title: 'B', status: StratumStepStatus.current),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+
+          final badge = find.byKey(const ValueKey('step-badge'));
+          expect(
+            find.descendant(
+              of: find.byType(StratumStep).at(0),
+              matching: badge,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(StratumStep).at(1),
+              matching: badge,
+            ),
+            findsNothing,
+          );
+        });
+      }
+    }
 
     testWidgets('theme look: the mark and connector colors follow the theme', (
       tester,
