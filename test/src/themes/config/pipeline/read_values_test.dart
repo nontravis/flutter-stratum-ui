@@ -2604,6 +2604,18 @@ shadow:
       }
     });
 
+    test('component.disabled-grayscale set to nothing is refused with '
+        'expected_boolean', () {
+      final (_, errors) = _read([
+        layerV26('component:\n  disabled-grayscale:'),
+      ], base: componentBaseYaml);
+
+      const refused =
+          'layer1 component.disabled-grayscale: expected true or false, got '
+          'null [expected_boolean]';
+      expect(problems(errors), [refused]);
+    });
+
     test('a file without component.disabled-grayscale reads false', () {
       final (config, errors) = _read([
         layerV26('component:\n  default-size: small'),

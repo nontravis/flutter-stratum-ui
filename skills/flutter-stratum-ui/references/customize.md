@@ -14,9 +14,9 @@
 - **A disabled subtree** — wrap any subtree in `StratumDisabled(disabled: true, child: ...)` to fade and block it as
   one, at the theme's `opacity.disabled` or at your `opacity` from 0 to 1; `grayscale: true` also draws it
   desaturated by luminance, moving with the fade (null takes the theme's `component.disabled-grayscale`, `false` in
-  the package default, so `true` there turns the gray on app-wide for every `StratumDisabled` that sets none); `dims: false` and
-  `contributesSemantics: false` are the opt-outs. A component that wants gray builds its own
-  `StratumDisabled(grayscale: true)`; the bases add none. Nested disabled subtrees show one fade: inside a fading
+  the package default); `dims: false` and `contributesSemantics: false` are the opt-outs. A component that wants gray
+  builds its own `StratumDisabled(grayscale: true)`. The bases set no grayscale of their own, so the theme's
+  `component.disabled-grayscale` decides for every base component: `true` there grays each disabled one app-wide. Nested disabled subtrees show one fade: inside a fading
   `StratumDisabled` an inner one adds no fade of its own, and adds no gray when the outer one already draws gray.
 - **Your own disabled look** — a component overrides `@protected bool get dimsWhenDisabled => false` to draw its
   own; the cursor, input, focus, and screen-reader rules still hold. Under a disabled `StratumDisabled` ancestor,

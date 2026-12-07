@@ -343,7 +343,7 @@ final class _Read {
               ? _defaultSize(group['default-size'])
               : null) ??
           const PlainByWindowSize<WidgetSize>.all(WidgetSize.medium),
-      disabledGrayscale: _disabledGrayscale(group['disabled-grayscale']),
+      disabledGrayscale: _disabledGrayscale(group),
       durations: frozenMap({
         for (final MapEntry(key: path, :value) in scalars.entries)
           if (!isPercentScalar(path))
@@ -408,11 +408,20 @@ final class _Read {
     return null;
   }
 
-  /// The `component.disabled-grayscale` flag; false when absent or when it
-  /// is no boolean, which reports `expected_boolean`.
-  bool _disabledGrayscale(Object? value) {
-    if (value == null) return false;
-    return _flag(_reader, 'component.disabled-grayscale', value) ?? false;
+  /// The `component.disabled-grayscale` flag; false when [group] lacks the
+  /// key, or when its value is no boolean, a null included, which reports
+  /// `expected_boolean`.
+  bool _disabledGrayscale(Map<String, Object?> group) {
+    const key = 'disabled-grayscale';
+    if (!group.containsKey(key)) return false;
+    final value = group[key];
+    if (value is bool) return value;
+    _reader.report(
+      StratumThemeErrorCode.expectedBoolean,
+      'component.$key',
+      'expected true or false, got ${ThemeReader.show(value)}',
+    );
+    return false;
   }
 
   PlainByWindowSize<WidgetSize>? _defaultSize(Object? value) {
