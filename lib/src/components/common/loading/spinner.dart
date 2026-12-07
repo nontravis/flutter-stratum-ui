@@ -107,7 +107,8 @@ class StratumSpinner extends StratumStatefulWidget {
   final double? customSize;
 
   /// The lengths this spinner draws in place of its step's; null draws the
-  /// step.
+  /// step. Its inset replaces the arc, ring, and pie inset, never the outcome
+  /// disc's.
   final StratumSpinnerMetrics? metrics;
 
   /// Which look the spinner draws.
@@ -286,7 +287,8 @@ class _StratumSpinnerState extends State<StratumSpinner> {
 
   /// The success or error look: a disc with its glyph from the medium step
   /// up, the glyph alone in its icon color below it; every px comes from
-  /// [lengths], except the side, which a custom box replaces.
+  /// [lengths], except the side, which a custom box replaces, and the disc
+  /// inset, which is always the theme's `space.5xs`.
   Widget _feedbackLook(
     BuildContext context,
     StratumBoxSize fit,
@@ -301,10 +303,8 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     final disc =
         side -
         2 *
-            fittedSpinnerInset(
+            fittedSpinnerDiscInset(
               theme: StratumTheme.of(context, themeMode: widget.themeMode),
-              step: size,
-              inset: lengths.inset,
               side: side,
             );
     final glyph = Icon(

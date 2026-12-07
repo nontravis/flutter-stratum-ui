@@ -18,10 +18,9 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
     /// The line width of the arc and the progress ring.
     required double stroke,
 
-    /// The space between the box and the arc, ring, pie, or outcome disc;
-    /// null takes the design's inset for the step, a theme space token at
-    /// the large step and a fixed length below and above it, and 0 draws
-    /// none.
+    /// The space between the box and the arc, ring, or pie; null takes the
+    /// theme space token the design binds to the step, and 0 draws none. The
+    /// outcome disc ignores it.
     double? inset,
 
     /// The line width of the pie's outline ring.
@@ -39,7 +38,8 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
 
   const new _();
 
-  /// The step of [size]; the undrawn `huge` takes the `large` step.
+  /// The step of [size], its inset null; the undrawn `huge` takes the `large`
+  /// step.
   static StratumSpinnerMetrics of(WidgetSize size) => switch (size) {
     WidgetSize.extraTiny => _extraTiny,
     WidgetSize.tiny => _tiny,
@@ -52,8 +52,7 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
 
   static const _extraTiny = StratumSpinnerMetrics(
     side: 8,
-    stroke: 1,
-    inset: 0,
+    stroke: 1.5,
     pieOutline: 1,
     pieSegment: 6,
     glyph: 8,
@@ -63,7 +62,6 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
   static const _tiny = StratumSpinnerMetrics(
     side: 16,
     stroke: 2,
-    inset: 2,
     pieOutline: 1,
     pieSegment: 8,
     glyph: 16,
@@ -73,7 +71,6 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
   static const _small = StratumSpinnerMetrics(
     side: 24,
     stroke: 2,
-    inset: 4,
     pieOutline: 1,
     pieSegment: 12,
     glyph: 24,
@@ -83,7 +80,6 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
   static const _medium = StratumSpinnerMetrics(
     side: 40,
     stroke: 3,
-    inset: 4,
     pieOutline: 2,
     pieSegment: 24,
     glyph: 20,
@@ -102,7 +98,6 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
   static const _extraHuge = StratumSpinnerMetrics(
     side: 96,
     stroke: 5,
-    inset: 4,
     pieOutline: 3,
     pieSegment: 76,
     glyph: 24,

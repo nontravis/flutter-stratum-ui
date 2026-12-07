@@ -81,15 +81,18 @@ Widget _defaultThemeHost(
   );
 }
 
-/// The package default theme set with its `space.4xs` token set to [value].
-StratumThemeSet _space4xs(double value) => StratumThemeSet(
-  light: defaultThemeSet.light.copyWith(
-    space: {
-      ...defaultThemeSet.light.space,
-      '4xs': StratumByWindowSize.all(StratumDimension.fixed(value)),
-    },
-  ),
-);
+/// The package default theme set with its `space.4xs` and `space.5xs` tokens
+/// set to [fourXs] and [fiveXs], neither of them a default value.
+StratumThemeSet _spaces({double fourXs = 6, double fiveXs = 3}) =>
+    StratumThemeSet(
+      light: defaultThemeSet.light.copyWith(
+        space: {
+          ...defaultThemeSet.light.space,
+          '4xs': StratumByWindowSize.all(StratumDimension.fixed(fourXs)),
+          '5xs': StratumByWindowSize.all(StratumDimension.fixed(fiveXs)),
+        },
+      ),
+    );
 
 /// The start angle, sweep angle, color, stroke width, stroke cap, and bounds
 /// of every arc the spinner draws now, in paint order.
@@ -197,7 +200,7 @@ double _pieFraction(WidgetTester tester) {
 /// The widget size, spinner side, inset, stroke, pie outline, and pie
 /// segment of each step of the spinner metrics, in px.
 const List<(WidgetSize, double, double, double, double, double)> _steps = [
-  (WidgetSize.extraTiny, 8.0, 0.0, 1.0, 1.0, 6.0),
+  (WidgetSize.extraTiny, 8.0, 0.0, 1.5, 1.0, 6.0),
   (WidgetSize.tiny, 16.0, 2.0, 2.0, 1.0, 8.0),
   (WidgetSize.small, 24.0, 4.0, 2.0, 1.0, 12.0),
   (WidgetSize.medium, 40.0, 4.0, 3.0, 2.0, 24.0),
@@ -758,15 +761,119 @@ void main() {
       expect(_pieShapes(tester).circles, [((44 - 2 * 4 - 2) / 2, 2.0)]);
     });
 
-    testWidgets('draws the outcome disc across the custom box less the inset '
-        'of the picked step', (tester) async {
+    testWidgets(
+      'draws the outcome disc across the custom box less the space.5xs '
+      'inset',
+      (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(
+            _widget(
+              customSize: 44,
+              showLabel: false,
+              feedbackState: FeedbackState.positive,
+            ),
+          ),
+        );
+        final disc = find.descendant(
+          of: _subject,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is ContainerLayout &&
+                widget.style?.backgroundColor != null,
+          ),
+        );
+        expect(tester.getSize(_subject), const Size.square(44));
+        expect(tester.getSize(disc), const Size.square(44 - 2 * 2));
+        expect(tester.widget<Icon>(find.byType(Icon)).size, 20);
+      },
+    );
+
+    // The Figma set binds `space.5xs` at tiny and `space.4xs` above it, and no
+    // inset at extra-tiny; the theme here holds 6 and 3, not the defaults.
+    for (final (size, side, inset, stroke, outline) in [
+      (WidgetSize.extraTiny, 8.0, 0.0, 1.5, 1.0),
+      (WidgetSize.tiny, 16.0, 3.0, 2.0, 1.0),
+      (WidgetSize.small, 24.0, 6.0, 2.0, 1.0),
+      (WidgetSize.medium, 40.0, 6.0, 3.0, 2.0),
+      (WidgetSize.large, 48.0, 6.0, 4.0, 2.0),
+      (WidgetSize.huge, 48.0, 6.0, 4.0, 2.0),
+      (WidgetSize.extraHuge, 96.0, 6.0, 5.0, 3.0),
+    ]) {
+      for (final type in StratumSpinnerType.values) {
+        testWidgets('a ${size.name} ${type.name} spinner reads its inset from '
+            'the theme space token of its step', (tester) async {
+          await tester.pumpWidget(
+            _defaultThemeHost(
+              _widget(type: type, value: 0.4, size: size, showLabel: false),
+              themes: _spaces(),
+            ),
+          );
+          switch (type) {
+            case StratumSpinnerType.pieFill:
+              expect(_pieShapes(tester).circles, [
+                ((side - 2 * inset - outline) / 2, outline),
+              ]);
+            case StratumSpinnerType.progress ||
+                StratumSpinnerType.indeterminate:
+              expect(
+                (_look(tester)[5] as Rect).width + stroke,
+                side - 2 * inset,
+              );
+          }
+        });
+      }
+    }
+
+    // The outcome disc insets by `space.5xs` at every step from medium up,
+    // whatever the arc inset is.
+    for (final (size, side) in [
+      (WidgetSize.medium, 40.0),
+      (WidgetSize.large, 48.0),
+      (WidgetSize.extraHuge, 96.0),
+    ]) {
+      for (final inset in <double?>[null, 12]) {
+        testWidgets('the ${size.name} outcome disc insets by space.5xs with '
+            'a metrics inset of $inset', (tester) async {
+          await tester.pumpWidget(
+            _defaultThemeHost(
+              _widget(
+                size: size,
+                showLabel: false,
+                feedbackState: FeedbackState.positive,
+                metrics: inset == null
+                    ? null
+                    : StratumSpinnerMetrics.of(size).copyWith(inset: inset),
+              ),
+              themes: _spaces(),
+            ),
+          );
+          final disc = find.descendant(
+            of: _subject,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is ContainerLayout &&
+                  widget.style?.backgroundColor != null,
+            ),
+          );
+          expect(tester.getSize(disc), Size.square(side - 2 * 3));
+        });
+      }
+    }
+
+    testWidgets('a custom size outcome disc insets by space.5xs', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _defaultThemeHost(
           _widget(
-            customSize: 44,
+            size: WidgetSize.tiny,
+            customSize: 60,
             showLabel: false,
-            feedbackState: FeedbackState.positive,
+            feedbackState: FeedbackState.negative,
+            metrics: StratumSpinnerMetrics.of(WidgetSize.large)
+                .copyWith(inset: 12),
           ),
+          themes: _spaces(),
         ),
       );
       final disc = find.descendant(
@@ -777,56 +884,26 @@ void main() {
               widget.style?.backgroundColor != null,
         ),
       );
-      expect(tester.getSize(_subject), const Size.square(44));
-      expect(tester.getSize(disc), const Size.square(44 - 2 * 4));
-      expect(tester.widget<Icon>(find.byType(Icon)).size, 20);
+      expect(tester.getSize(disc), const Size.square(60 - 2 * 3));
     });
 
-    testWidgets("the large ring and disc take their inset from the theme's "
-        'space.4xs token', (tester) async {
+    testWidgets('a metrics inset replaces the ring inset of its step', (
+      tester,
+    ) async {
+      final metrics = StratumSpinnerMetrics.of(WidgetSize.large)
+          .copyWith(inset: 10);
       await tester.pumpWidget(
         _defaultThemeHost(
           _widget(
             type: StratumSpinnerType.progress,
             value: 0.4,
             size: WidgetSize.large,
+            metrics: metrics,
           ),
-          themes: _space4xs(6),
+          themes: _spaces(),
         ),
       );
-      expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 6);
-
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(
-            type: StratumSpinnerType.pieFill,
-            value: 0.5,
-            size: WidgetSize.large,
-          ),
-          themes: _space4xs(6),
-        ),
-      );
-      expect(_pieCircleRadii(tester), [(48 - 2 * 6 - 2) / 2]);
-
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(
-            size: WidgetSize.large,
-            showLabel: false,
-            feedbackState: FeedbackState.positive,
-          ),
-          themes: _space4xs(6),
-        ),
-      );
-      final disc = find.descendant(
-        of: _subject,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is ContainerLayout &&
-              widget.style?.backgroundColor != null,
-        ),
-      );
-      expect(tester.getSize(disc), const Size.square(48 - 2 * 6));
+      expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 10);
     });
 
     for (final type in [
@@ -1767,7 +1844,7 @@ void main() {
       );
       expect(_arc, findsNothing);
       expect(discColor(tester), light.color.background.color.positive);
-      expect(tester.getSize(discs()), const Size(32, 32));
+      expect(tester.getSize(discs()), const Size(36, 36));
       expect(
         glyphColor(tester, StratumIcons.check),
         light.color.icon.defaults.primaryOnColor,
@@ -1784,7 +1861,7 @@ void main() {
       );
       expect(_arc, findsNothing);
       expect(discColor(tester), light.color.background.color.negative);
-      expect(tester.getSize(discs()), const Size(40, 40));
+      expect(tester.getSize(discs()), const Size(44, 44));
       expect(
         glyphColor(tester, StratumIcons.warningFill),
         light.color.icon.defaults.primaryOnColor,
@@ -1979,7 +2056,7 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(discs()), const Size(32, 32));
+      expect(tester.getSize(discs()), const Size(36, 36));
     });
 
     testWidgets('screen reader: the outcome reads as its message with no '

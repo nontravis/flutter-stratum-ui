@@ -46,15 +46,18 @@ Widget _defaultThemeHost(
   ),
 );
 
-/// The package default theme set with its `space.4xs` token set to [value].
-StratumThemeSet _space4xs(double value) => StratumThemeSet(
-  light: defaultThemeSet.light.copyWith(
-    space: {
-      ...defaultThemeSet.light.space,
-      '4xs': StratumByWindowSize.all(StratumDimension.fixed(value)),
-    },
-  ),
-);
+/// The package default theme set with its `space.4xs` and `space.5xs` tokens
+/// set to [fourXs] and [fiveXs], neither of them a default value.
+StratumThemeSet _spaces({double fourXs = 6, double fiveXs = 3}) =>
+    StratumThemeSet(
+      light: defaultThemeSet.light.copyWith(
+        space: {
+          ...defaultThemeSet.light.space,
+          '4xs': StratumByWindowSize.all(StratumDimension.fixed(fourXs)),
+          '5xs': StratumByWindowSize.all(StratumDimension.fixed(fiveXs)),
+        },
+      ),
+    );
 
 /// The start angle, sweep angle, color, stroke width, stroke cap, and bounds
 /// of the arc the spinner draws now.
@@ -125,7 +128,7 @@ void main() {
     });
 
     for (final (size, side, inset, stroke) in [
-      (WidgetSize.extraTiny, 8.0, 0.0, 1.0),
+      (WidgetSize.extraTiny, 8.0, 0.0, 1.5),
       (WidgetSize.tiny, 16.0, 2.0, 2.0),
       (WidgetSize.small, 24.0, 4.0, 2.0),
       (WidgetSize.medium, 40.0, 4.0, 3.0),
@@ -156,25 +159,36 @@ void main() {
       expect(_look(tester)[3], 5.0);
     });
 
-    testWidgets("the large arc takes its inset from the theme's space.4xs "
-        'token and the other steps keep theirs', (tester) async {
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(size: WidgetSize.large),
-          themes: _space4xs(6),
-        ),
-      );
-      final large = _look(tester);
-      expect((large[5] as Rect).width + 4, 48 - 2 * 6);
+    // The Figma set binds `space.5xs` at tiny and `space.4xs` above it, and no
+    // inset at extra-tiny; the theme here holds 6 and 3, not the defaults.
+    for (final (size, side, inset, stroke) in [
+      (WidgetSize.extraTiny, 8.0, 0.0, 1.5),
+      (WidgetSize.tiny, 16.0, 3.0, 2.0),
+      (WidgetSize.small, 24.0, 6.0, 2.0),
+      (WidgetSize.medium, 40.0, 6.0, 3.0),
+      (WidgetSize.large, 48.0, 6.0, 4.0),
+      (WidgetSize.huge, 48.0, 6.0, 4.0),
+      (WidgetSize.extraHuge, 96.0, 6.0, 5.0),
+    ]) {
+      testWidgets('the ${size.name} arc reads its inset from the theme space '
+          'token of its step', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(_widget(size: size), themes: _spaces()),
+        );
+        expect((_look(tester)[5] as Rect).width + stroke, side - 2 * inset);
+      });
+    }
 
+    testWidgets('a custom size takes the inset token of the step it picks', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _defaultThemeHost(
-          _widget(size: WidgetSize.medium),
-          themes: _space4xs(6),
+          _widget(size: WidgetSize.extraHuge, customSize: 20),
+          themes: _spaces(),
         ),
       );
-      final medium = _look(tester);
-      expect((medium[5] as Rect).width + 3, 40 - 2 * 4);
+      expect((_look(tester)[5] as Rect).width + 2, 20 - 2 * 3);
     });
 
     testWidgets('a metrics inset replaces the design inset of its step', (
@@ -185,7 +199,7 @@ void main() {
       await tester.pumpWidget(
         _defaultThemeHost(
           _widget(size: WidgetSize.large, metrics: metrics),
-          themes: _space4xs(6),
+          themes: _spaces(),
         ),
       );
       expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 10);
