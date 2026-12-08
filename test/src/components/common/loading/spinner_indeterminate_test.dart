@@ -46,15 +46,18 @@ Widget _defaultThemeHost(
   ),
 );
 
-/// The package default theme set with its `space.4xs` token set to [value].
-StratumThemeSet _space4xs(double value) => StratumThemeSet(
-  light: defaultThemeSet.light.copyWith(
-    space: {
-      ...defaultThemeSet.light.space,
-      '4xs': StratumByWindowSize.all(StratumDimension.fixed(value)),
-    },
-  ),
-);
+/// The package default theme set with its `space.4xs` and `space.5xs` tokens
+/// set to [fourXs] and [fiveXs], neither of them a default value.
+StratumThemeSet _spaces({double fourXs = 6, double fiveXs = 3}) =>
+    StratumThemeSet(
+      light: defaultThemeSet.light.copyWith(
+        space: {
+          ...defaultThemeSet.light.space,
+          '4xs': StratumByWindowSize.all(StratumDimension.fixed(fourXs)),
+          '5xs': StratumByWindowSize.all(StratumDimension.fixed(fiveXs)),
+        },
+      ),
+    );
 
 /// The start angle, sweep angle, color, stroke width, stroke cap, and bounds
 /// of the arc the spinner draws now.
@@ -125,12 +128,12 @@ void main() {
     });
 
     for (final (size, side, inset, stroke) in [
-      (WidgetSize.extraTiny, 8.0, 0.0, 1.0),
+      (WidgetSize.extraTiny, 8.0, 2.0, 1.5),
       (WidgetSize.tiny, 16.0, 2.0, 2.0),
-      (WidgetSize.small, 24.0, 4.0, 2.0),
-      (WidgetSize.medium, 40.0, 4.0, 3.0),
-      (WidgetSize.large, 48.0, 4.0, 4.0),
-      (WidgetSize.extraHuge, 96.0, 4.0, 5.0),
+      (WidgetSize.small, 24.0, 2.0, 2.0),
+      (WidgetSize.medium, 40.0, 2.0, 3.0),
+      (WidgetSize.large, 48.0, 2.0, 4.0),
+      (WidgetSize.extraHuge, 96.0, 2.0, 5.0),
     ]) {
       testWidgets('geometry: the ${size.name} arc takes its stroke and inset '
           'from its step', (tester) async {
@@ -156,25 +159,46 @@ void main() {
       expect(_look(tester)[3], 5.0);
     });
 
-    testWidgets("the large arc takes its inset from the theme's space.4xs "
-        'token and the other steps keep theirs', (tester) async {
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          _widget(size: WidgetSize.large),
-          themes: _space4xs(6),
-        ),
-      );
-      final large = _look(tester);
-      expect((large[5] as Rect).width + 4, 48 - 2 * 6);
+    // The free-size Figma set binds `space.5xs` at every size, extra-tiny
+    // included; the theme here holds 6 and 3, not the defaults.
+    for (final (size, side, stroke) in [
+      (WidgetSize.extraTiny, 8.0, 1.5),
+      (WidgetSize.tiny, 16.0, 2.0),
+      (WidgetSize.small, 24.0, 2.0),
+      (WidgetSize.medium, 40.0, 3.0),
+      (WidgetSize.large, 48.0, 4.0),
+      (WidgetSize.huge, 48.0, 4.0),
+      (WidgetSize.extraHuge, 96.0, 5.0),
+    ]) {
+      testWidgets('the ${size.name} arc on its own reads its inset from the '
+          'theme space.5xs token', (tester) async {
+        await tester.pumpWidget(
+          _defaultThemeHost(_widget(size: size), themes: _spaces()),
+        );
+        expect((_look(tester)[5] as Rect).width + stroke, side - 2 * 3);
+      });
+    }
 
+    testWidgets('a custom size arc on its own reads its inset from the theme '
+        'space.5xs token', (tester) async {
       await tester.pumpWidget(
         _defaultThemeHost(
-          _widget(size: WidgetSize.medium),
-          themes: _space4xs(6),
+          _widget(size: WidgetSize.extraHuge, customSize: 30),
+          themes: _spaces(),
         ),
       );
-      final medium = _look(tester);
-      expect((medium[5] as Rect).width + 3, 40 - 2 * 4);
+      expect((_look(tester)[5] as Rect).width + 2, 30 - 2 * 3);
+    });
+
+    testWidgets('a filling arc reads its inset from the theme space.5xs '
+        'token', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(
+          SizedBox.square(dimension: 100, child: _fill()),
+          themes: _spaces(),
+        ),
+      );
+      expect((_look(tester)[5] as Rect).width + 5, 100 - 2 * 3);
     });
 
     testWidgets('a metrics inset replaces the design inset of its step', (
@@ -185,7 +209,7 @@ void main() {
       await tester.pumpWidget(
         _defaultThemeHost(
           _widget(size: WidgetSize.large, metrics: metrics),
-          themes: _space4xs(6),
+          themes: _spaces(),
         ),
       );
       expect((_look(tester)[5] as Rect).width + 4, 48 - 2 * 10);
@@ -262,9 +286,9 @@ void main() {
           _defaultThemeHost(SizedBox.square(dimension: 100, child: _fill())),
         );
         final look = _look(tester);
-        // The extra-huge step (96) fits 100: its stroke 5 and inset 4.
+        // The extra-huge step (96) fits 100: its stroke 5, inset space.5xs.
         expect(look[3], 5.0);
-        expect((look[5] as Rect).width + 5, 100 - 2 * 4);
+        expect((look[5] as Rect).width + 5, 100 - 2 * 2);
       },
     );
 
@@ -276,7 +300,7 @@ void main() {
       final look = _look(tester);
       // The extra-huge step (96) is the largest that fits 100.
       expect(look[3], 5.0);
-      expect((look[5] as Rect).width + 5, 100 - 2 * 4);
+      expect((look[5] as Rect).width + 5, 100 - 2 * 2);
     });
 
     test('customSize refuses zero, a negative side, and infinity', () {
@@ -435,9 +459,8 @@ void main() {
       },
     );
 
-    testWidgets('text scale: twice the text size keeps the size step', (
-      tester,
-    ) async {
+    testWidgets('text scale: twice the text size keeps the size step and the '
+        'custom size', (tester) async {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -446,7 +469,28 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_arc), const Size(24, 24));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _defaultThemeHost(
+            _widget(size: WidgetSize.small, customSize: 44),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_arc), const Size(44, 44));
     });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('contrast and labels: text contrast and labeled tap targets '
+          'pass in the ${mode.name} theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_defaultThemeHost(_widget(), mode: mode));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
 
     testWidgets('does not mirror the arc under right-to-left text', (
       tester,
@@ -521,33 +565,30 @@ void main() {
       );
     });
 
-    testWidgets('customStyle foreground color paints the arc over both looks', (
-      tester,
-    ) async {
+    testWidgets('custom style: a foreground color paints the arc over both '
+        'looks, while the side and stroke keep the theme step', (tester) async {
       const red = Color(0xFFFF0000);
       const style = WidgetStyle(foregroundColor: red);
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          const StratumSpinnerIndeterminate(customStyle: style),
-        ),
-      );
-      expect(_arcColor(tester), isSameColorAs(red));
-      await tester.pumpWidget(
-        _defaultThemeHost(
-          const StratumSpinnerIndeterminate(colored: true, customStyle: style),
-        ),
-      );
-      expect(_arcColor(tester), isSameColorAs(red));
+      for (final spinner in const [
+        StratumSpinnerIndeterminate(customStyle: style),
+        StratumSpinnerIndeterminate(colored: true, customStyle: style),
+      ]) {
+        await tester.pumpWidget(_defaultThemeHost(spinner));
+        expect(_arcColor(tester), isSameColorAs(red));
+        expect(tester.getSize(_arc), const Size(40, 40));
+        expect(_look(tester)[3], 3.0);
+      }
       await tester.pumpWidget(
         _defaultThemeHost(
           const StratumSpinnerIndeterminate.fill(customStyle: style),
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(_look(tester)[3], 5.0);
     });
 
-    testWidgets('customStyle foreground color set for desktop paints the arc '
-        'on a desktop window', (tester) async {
+    testWidgets('custom style: a foreground color set for desktop paints the '
+        'arc on a desktop window and keeps the theme step', (tester) async {
       tester.view
         ..physicalSize = const Size(1300, 800)
         ..devicePixelRatio = 1;
@@ -563,6 +604,7 @@ void main() {
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
+      expect(tester.getSize(_arc), const Size(40, 40));
     });
 
     testWidgets(

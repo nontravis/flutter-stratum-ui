@@ -33,12 +33,12 @@ and the planned Button nest it as their waiting mark.
 
 Also called: Activity Indicator, Loader.
 
-Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
-for its widget size, `medium` when none is passed; [metrics] replaces them
-for this arc, [customSize] sets another side in logical px, and
-[StratumSpinnerIndeterminate.fill] takes the shorter side of its parent,
-square, and asks intrinsic queries for no size. The stroke and inset of
-both come from the largest step that fits.
+Spins the Figma arc at the [StratumSpinnerMetrics] side and stroke for its
+widget size, `medium` when none is passed, inset by the theme's `space.5xs`
+at every size; [metrics] replaces them for this arc, [customSize] sets
+another side in logical px, and [StratumSpinnerIndeterminate.fill] takes
+the shorter side of its parent, square, and asks intrinsic queries for no
+size. The stroke of both comes from the largest step that fits.
 Holds a still quarter arc while `context.reducesMotion` is true, and stays
 out of the semantics tree: the control that holds it reports the busy
 state.
