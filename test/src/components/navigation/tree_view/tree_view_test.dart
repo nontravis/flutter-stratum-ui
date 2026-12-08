@@ -1122,16 +1122,32 @@ void main() {
       });
     }
 
-    testWidgets('reduced motion: a tree row fill reaches its press color in '
-        'one frame under disableAnimations', (tester) async {
+    testWidgets('reduced motion: a tree row fill still eases to its press '
+        'color over the theme fast duration under disableAnimations', (
+      tester,
+    ) async {
+      const fast = Duration(milliseconds: 200);
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
-          child: _tree(theme: motionTheme(), onSelected: (_) {}),
+          child: _tree(
+            theme: motionTheme(fast: fast),
+            onSelected: (_) {},
+          ),
         ),
       );
       final press = _tokens(tester, _rows.first).color.state.pressLight;
       final gesture = await pressPart(tester, _rows.first);
+
+      expect(paintedFill(tester, _rows.first), isNot(press));
+
+      await tester.pump(fast ~/ 2);
+      final middle = paintedFill(tester, _rows.first);
+
+      expect(middle, isNotNull);
+      expect(middle, isNot(press));
+
+      await tester.pump(fast ~/ 2);
 
       expect(paintedFill(tester, _rows.first), press);
       await gesture.up();

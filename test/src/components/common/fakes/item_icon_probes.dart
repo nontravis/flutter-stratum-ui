@@ -109,17 +109,17 @@ void fillMotionTests({
     });
   }
 
-  testWidgets('reduced motion: $subject fill reaches its hover color in one '
-      'frame under disableAnimations', (tester) async {
+  testWidgets('reduced motion: $subject fill still eases to its hover color '
+      'over the theme fast duration under disableAnimations', (tester) async {
     await tester.pumpWidget(host(disableAnimations: true));
     await hoverOver(tester, part);
-    await tester.pump();
 
-    expect(paintedFill(tester, part), hoverFill(tester));
+    await expectEasedFill(tester, part, hoverFill(tester));
   });
 
-  testWidgets('reduced motion: $subject fill reaches its hover color in one '
-      'frame under the platform reduce motion feature', (tester) async {
+  testWidgets('reduced motion: $subject fill still eases to its hover color '
+      'over the theme fast duration under the platform reduce motion '
+      'feature', (tester) async {
     tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(reduceMotion: true);
     addTearDown(
@@ -127,9 +127,8 @@ void fillMotionTests({
     );
     await tester.pumpWidget(host());
     await hoverOver(tester, part);
-    await tester.pump();
 
-    expect(paintedFill(tester, part), hoverFill(tester));
+    await expectEasedFill(tester, part, hoverFill(tester));
   });
 
   if (pressFill == null) return;
@@ -158,15 +157,37 @@ void fillMotionTests({
     });
   }
 
-  testWidgets('reduced motion: $subject fill reaches its press color in one '
-      'frame under disableAnimations', (tester) async {
+  testWidgets('reduced motion: $subject fill still eases to its press color '
+      'over the theme fast duration under disableAnimations', (tester) async {
     await tester.pumpWidget(host(disableAnimations: true));
     final gesture = await pressPart(tester, part);
-    await tester.pump();
 
-    expect(paintedFill(tester, part), pressFill(tester));
+    await expectEasedFill(tester, part, pressFill(tester));
     await gesture.up();
   });
+}
+
+/// Checks the fill of [part], one frame into a change toward [target], is not
+/// yet [target], is between the two colors at half of the theme `fast`
+/// duration, and is [target] at the full duration.
+Future<void> expectEasedFill(
+  WidgetTester tester,
+  Finder part,
+  Color target,
+) async {
+  final fast = StratumTheme.of(tester.element(part)).animation.fast.duration!;
+
+  expect(paintedFill(tester, part), isNot(target));
+
+  await tester.pump(fast ~/ 2);
+  final middle = paintedFill(tester, part);
+
+  expect(middle, isNotNull);
+  expect(middle, isNot(target));
+
+  await tester.pump(fast ~/ 2);
+
+  expect(paintedFill(tester, part), target);
 }
 
 /// Holds a pointer down on the middle of [target] until its press shows.

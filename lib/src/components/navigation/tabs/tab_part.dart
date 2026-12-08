@@ -434,9 +434,7 @@ class TabPart extends StatelessWidget {
             ),
             state: focused ? FullWidgetState.focused : FullWidgetState.normal,
             child: ContainerLayout(
-              style: animation == null
-                  ? style
-                  : style.copyWith(animationStyle: animation),
+              style: style.copyWith(animationStyle: animation),
               child: itemAlignedInMinHeight(
                 alignment: _contentAlignment,
                 child: _content(context, theme, fillState),
