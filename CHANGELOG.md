@@ -8,6 +8,18 @@
   as illustration files; a file that breaks one fails the install with `unsafe_svg`. A slot SVG holding `<style>`,
   `<image>`, or `<script>` is now refused.
 - `showModalLayout` gains `dismissOnDrag` and `dismissOnTapOutside`, both default `true`.
+- A mouse now drags a `showModalLayout` sheet, on its handle and body, and drag-scrolls the scroll views in its body.
+  A mouse press that moves 2 px or more on a control in the sheet becomes a drag, not a click, and a vertical mouse
+  drag over a `SelectableText` or a multiline `TextField` in the body moves the sheet instead of selecting text; wrap
+  the body in a `SelectionArea` to let a mouse select it, though a slow, purely vertical drag still moves the
+  sheet. A route sheet's handle shows a grab cursor.
+- A pointer tap on a `showModalLayout` sheet's handle no longer closes it while `dismissOnTapOutside` is true; the
+  handle is for dragging. Enter or Space on the focused handle and the screen reader's dismiss action still close it,
+  and with `dismissOnTapOutside: false`, or when no scrim is left to tap (a full-width sheet at the top), a tap on
+  the handle closes the sheet.
+- While a route bottom sheet is pulled up past its height, its surface color fills the band under its bottom edge
+  (solid surfaces only).
+- `ModalLayout.fullHeight` is renamed `reachesTop`: it states that a bottom sheet's top edge reaches the status bar.
 - `StratumDisabled` gains `grayscale`: true draws a disabled subtree in gray as well as faded; null follows the theme.
 - The theme schema moves to v2.6 and adds `component.disabled-grayscale` (default `false`) to gray every disabled
   component app-wide.

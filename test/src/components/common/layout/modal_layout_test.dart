@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart'
+    show RenderRepaintBoundary, RendererBinding, SelectedContent;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show
         ModalLayoutScope,
@@ -27,7 +29,7 @@ Widget _modal({
   Widget body = const Text('Body'),
   BorderRadiusGeometry? radius,
   bool? safeArea,
-  bool? fullHeight,
+  bool? reachesTop,
   bool scrollBody = true,
 }) => ModalLayout(
   type: type,
@@ -39,7 +41,7 @@ Widget _modal({
   onClose: onClose,
   borderRadius: radius,
   safeArea: safeArea,
-  fullHeight: fullHeight,
+  reachesTop: reachesTop,
   scrollBody: scrollBody,
   customStyle: style,
 );
@@ -49,14 +51,16 @@ Widget _scoped(
   Widget child, {
   ModalLayoutType type = ModalLayoutType.floating,
   bool showBackground = true,
-  bool fullHeight = false,
+  bool reachesTop = false,
   bool dismissOnDrag = true,
+  bool dragsSheet = false,
   VoidCallback onDismiss = _noop,
 }) => ModalLayoutScope(
   type: type,
   showBackground: showBackground,
-  fullHeight: fullHeight,
+  reachesTop: reachesTop,
   dismissOnDrag: dismissOnDrag,
+  dragsSheet: dragsSheet,
   onDismiss: onDismiss,
   child: child,
 );
@@ -397,6 +401,7 @@ class _Opener extends StatefulWidget {
     this.scrollBody = true,
     this.useRootNavigator = true,
     this.safeArea,
+    this.customStyle,
   });
 
   final ModalLayoutType? type;
@@ -413,6 +418,7 @@ class _Opener extends StatefulWidget {
   final bool scrollBody;
   final bool useRootNavigator;
   final bool? safeArea;
+  final ModalLayoutStyle? customStyle;
 
   @override
   State<_Opener> createState() => _OpenerState();
@@ -435,6 +441,7 @@ class _OpenerState extends State<_Opener> {
       builder: (c) => ModalLayout(
         scrollBody: widget.scrollBody,
         safeArea: widget.safeArea,
+        customStyle: widget.customStyle,
         body:
             widget.body ??
             TextButton(
@@ -697,7 +704,7 @@ void main() {
       screen: s,
       sheetTop: 40,
       cardLarge: 24,
-      fullHeight: full,
+      reachesTop: full,
     );
     test('a sheet takes a 40 px screen radius as its corners', () {
       expect(corners(ModalLayoutType.bottomSheet, r40), r40);
@@ -1448,14 +1455,14 @@ void main() {
     });
 
     testWidgets('a bottom sheet keeps its content above the '
-        'home indicator, and at full height below the status bar', (
+        'home indicator, and once its top reaches the status bar below it', (
       tester,
     ) async {
       _view(tester, _phone);
       const insets = EdgeInsets.only(top: 47, bottom: 34);
-      Widget sheet({bool? fullHeight}) => themedHost(
+      Widget sheet({bool? reachesTop}) => themedHost(
         _media(
-          _modal(type: ModalLayoutType.bottomSheet, fullHeight: fullHeight),
+          _modal(type: ModalLayoutType.bottomSheet, reachesTop: reachesTop),
           (data) => data.copyWith(padding: insets),
         ),
       );
@@ -1464,7 +1471,7 @@ void main() {
         _surfaceStyle(tester).padding,
         const EdgeInsets.only(top: 20, bottom: 54),
       );
-      await tester.pumpWidget(sheet(fullHeight: true));
+      await tester.pumpWidget(sheet(reachesTop: true));
       expect(
         _surfaceStyle(tester).padding,
         const EdgeInsets.only(top: 67, bottom: 54),
@@ -1643,22 +1650,22 @@ void main() {
         expect(_surfaceStyle(tester).borderRadius, BorderRadius.circular(24));
       });
 
-      testWidgets('the scope full height gives a sheet the '
+      testWidgets('a scope whose sheet reaches the top gives it the '
           'screen radius on top; an own false wins', (tester) async {
         const r46 = BorderRadius.all(Radius.circular(46));
-        Widget sheet({bool? fullHeight}) => themedHost(
+        Widget sheet({bool? reachesTop}) => themedHost(
           _media(
             _scoped(
-              _modal(type: null, fullHeight: fullHeight),
+              _modal(type: null, reachesTop: reachesTop),
               type: ModalLayoutType.bottomSheet,
-              fullHeight: true,
+              reachesTop: true,
             ),
             (data) => data.applyDisplayCornerRadii(r46),
           ),
         );
         await tester.pumpWidget(sheet());
         expect(_surfaceStyle(tester).borderRadius, r46);
-        await tester.pumpWidget(sheet(fullHeight: false));
+        await tester.pumpWidget(sheet(reachesTop: false));
         expect(
           (_surfaceStyle(tester).borderRadius! as BorderRadius).topLeft,
           const Radius.circular(40),
@@ -1735,19 +1742,19 @@ void main() {
       ]) {
         testWidgets(
           "target size: a ${type.name} handle's tap target is the platform "
-          'minimum, centered on the pill, inline and at full height, and its '
+          'minimum, centered on the pill, inline and reaching the top, and its '
           'screen-reader rect is that rect',
           (tester) async {
             final handle = tester.ensureSemantics();
             var closed = 0;
-            for (final fullHeight in [false, true]) {
+            for (final reachesTop in [false, true]) {
               await tester.pumpWidget(
                 themedHost(
                   _media(
                     _scoped(
                       _modal(type: null, onClose: () => closed++),
                       type: type,
-                      fullHeight: fullHeight,
+                      reachesTop: reachesTop,
                     ),
                     (data) =>
                         data.copyWith(padding: const EdgeInsets.only(top: 47)),
@@ -1755,7 +1762,7 @@ void main() {
                 ),
               );
               final target = _expectedHandleTarget(tester);
-              final reason = 'full height $fullHeight';
+              final reason = 'reachesTop $reachesTop';
               expect(tester.getRect(_handle), target, reason: reason);
               expect(_semanticsRect(tester, _handle), target, reason: reason);
               for (final corner in _innerCorners(target)) {
@@ -2571,6 +2578,937 @@ void main() {
       });
     });
 
+    group('mouse drag', () {
+      Future<void> mouseDrag(
+        WidgetTester tester,
+        Offset from,
+        double dy,
+      ) async {
+        final mouse = await tester.startGesture(
+          from,
+          kind: PointerDeviceKind.mouse,
+        );
+        const steps = 20;
+        for (var i = 0; i < steps; i++) {
+          await mouse.moveBy(Offset(0, dy / steps));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+        await mouse.up();
+        await tester.pump();
+      }
+
+      for (final type in [
+        ModalLayoutType.bottomSheet,
+        ModalLayoutType.floating,
+      ]) {
+        testWidgets('a mouse drag on a sheet handle moves the sheet '
+            '(${type.name})', (tester) async {
+          await _pumpApp(tester, _Opener(type: type, body: _tall(400)));
+          await _open(tester);
+          final top = _top(tester);
+          final mouse = await tester.startGesture(
+            tester.getCenter(_pill),
+            kind: PointerDeviceKind.mouse,
+          );
+          for (var i = 0; i < 6; i++) {
+            await mouse.moveBy(const Offset(0, 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(_top(tester), greaterThan(top));
+          await mouse.cancel();
+        });
+      }
+
+      testWidgets('a mouse drag on the sheet body moves the sheet', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        );
+        await _open(tester);
+        final top = _top(tester);
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.byType(ModalLayout)),
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < 6; i++) {
+          await mouse.moveBy(const Offset(0, 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(_top(tester), greaterThan(top));
+        await mouse.cancel();
+      });
+
+      testWidgets('a mouse drag far down dismisses the sheet with null', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        );
+        await _open(tester);
+        await mouseDrag(tester, tester.getCenter(_pill), 400);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        for (final scrollsList in [true, false]) {
+          testWidgets(
+            'a ${kind.name} drag ${scrollsList ? 'up' : 'down'} inside a body '
+            'list ${scrollsList ? 'scrolls the list' : 'moves the sheet'}',
+            (tester) async {
+              await _pumpApp(
+                tester,
+                _Opener(
+                  type: ModalLayoutType.bottomSheet,
+                  scrollBody: false,
+                  body: SizedBox(
+                    height: 400,
+                    child: ListView(
+                      children: [
+                        for (var i = 0; i < 30; i++)
+                          SizedBox(height: 40, child: Text('Row $i')),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await _open(tester);
+              final top = _top(tester);
+              final list = tester.state<ScrollableState>(
+                find.descendant(
+                  of: find.byType(ModalLayout),
+                  matching: find.byType(Scrollable),
+                ),
+              );
+              final gesture = await tester.startGesture(
+                tester.getCenter(find.text('Row 3')),
+                kind: kind,
+              );
+              for (var i = 0; i < 10; i++) {
+                await gesture.moveBy(Offset(0, scrollsList ? -10 : 10));
+                await tester.pump(const Duration(milliseconds: 16));
+              }
+              if (scrollsList) {
+                expect(list.position.pixels, greaterThan(0));
+              } else {
+                expect(list.position.pixels, 0);
+                expect(_top(tester), greaterThan(top));
+              }
+              await gesture.cancel();
+            },
+          );
+        }
+      }
+
+      testWidgets('a mouse click on a body button still fires it', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.bottomSheet),
+        );
+        await _open(tester);
+        await tester.tapAt(
+          tester.getCenter(find.text('Choose A')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        expect(_opener(tester).result, 'เลือก A');
+      });
+
+      Future<({SelectedContent? selected, double moved})> dragOverText(
+        WidgetTester tester,
+        Offset step,
+        int steps,
+      ) async {
+        SelectedContent? selected;
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.bottomSheet,
+            body: SelectionArea(
+              onSelectionChanged: (value) => selected = value,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [Text('First line'), Text('Second line')],
+              ),
+            ),
+          ),
+        );
+        await _open(tester);
+        final top = _top(tester);
+        final mouse = await tester.startGesture(
+          tester.getTopLeft(find.text('First line')) + const Offset(2, 6),
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < steps; i++) {
+          await mouse.moveBy(step);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await mouse.up();
+        await tester.pump();
+        return (selected: selected, moved: _top(tester) - top);
+      }
+
+      testWidgets('a mouse drag that also moves sideways over text in a '
+          'SelectionArea inside the body selects it and leaves the sheet', (
+        tester,
+      ) async {
+        final result = await dragOverText(tester, const Offset(4, 4), 8);
+        expect(result.selected?.plainText, isNotEmpty);
+        expect(result.moved, 0);
+      });
+
+      testWidgets('a slow purely vertical mouse drag over text in a '
+          'SelectionArea inside the body moves the sheet and selects '
+          'nothing', (tester) async {
+        final result = await dragOverText(tester, const Offset(0, 1), 30);
+        expect(result.selected, isNull);
+        expect(result.moved, greaterThan(0));
+      });
+
+      testWidgets('a rebuild under the same scroll behavior keeps the '
+          'behavior the sheet content reads', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        );
+        await _open(tester);
+        ScrollBehavior behavior() =>
+            ScrollConfiguration.of(tester.element(find.byType(ModalLayout)));
+        final before = behavior();
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          media: (data) =>
+              data.copyWith(textScaler: const TextScaler.linear(1.2)),
+        );
+        await tester.pump();
+        expect(identical(behavior(), before), isTrue);
+      });
+    });
+
+    group('bottom sheet pulled up', () {
+      const rows = SizedBox(height: 168);
+
+      /// The color of the pixel at [at] in the route's painted image.
+      Future<Color> pixelAt(WidgetTester tester, Offset at) async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find
+              .ancestor(
+                of: find.byType(ModalLayout),
+                matching: find.byType(RepaintBoundary),
+              )
+              .first,
+        );
+        final image = (await tester.runAsync(boundary.toImage))!;
+        final data = (await tester.runAsync(image.toByteData))!;
+        final i = (at.dy.floor() * image.width + at.dx.floor()) * 4;
+        return Color.fromARGB(
+          data.getUint8(i + 3),
+          data.getUint8(i),
+          data.getUint8(i + 1),
+          data.getUint8(i + 2),
+        );
+      }
+
+      /// Drags the handle up by [dy] in 10 px steps and holds.
+      Future<TestGesture> pullUp(
+        WidgetTester tester,
+        PointerDeviceKind kind,
+        double dy,
+      ) async {
+        final gesture = await tester.startGesture(
+          tester.getCenter(_pill),
+          kind: kind,
+        );
+        for (var i = 0; i < dy / 10; i++) {
+          await gesture.moveBy(const Offset(0, -10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        return gesture;
+      }
+
+      /// The boxes under [ModalLayout] that paint [color] past its bottom edge.
+      Finder fillBelow(WidgetTester tester, Color color) {
+        final layout = tester.getRect(find.byType(ModalLayout));
+        return find.byWidgetPredicate((widget) {
+          if (widget is! ColoredBox || widget.color != color) return false;
+          final rect = tester.getRect(find.byWidget(widget));
+          return rect.top <= layout.bottom && rect.bottom > layout.bottom;
+        });
+      }
+
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        testWidgets('a bottom sheet dragged up past its height leaves no gap '
+            'under it with a ${kind.name} drag', (tester) async {
+          await _pumpApp(
+            tester,
+            const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+          );
+          await _open(tester);
+          final color = _surfaceStyle(tester).backgroundColor!;
+          final rest = tester.getRect(find.byType(ModalLayout));
+          final gesture = await pullUp(tester, kind, 150);
+          final lifted = tester.getRect(find.byType(ModalLayout));
+          expect(lifted.bottom, lessThan(rest.bottom - 5), reason: 'lifted');
+          final fill = fillBelow(tester, color);
+          expect(fill, findsOneWidget);
+          expect(
+            tester.getRect(fill).bottom,
+            greaterThanOrEqualTo(_phone.height),
+          );
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(tester.getRect(find.byType(ModalLayout)), rest);
+        });
+      }
+
+      testWidgets('a bottom sheet pulled up fills under it in the custom '
+          'surface color', (tester) async {
+        const custom = Color(0xFF123456);
+        await _pumpApp(
+          tester,
+          const _Opener(
+            type: ModalLayoutType.bottomSheet,
+            body: rows,
+            customStyle: ModalLayoutStyle(
+              surface: WidgetStyle(backgroundColor: custom),
+            ),
+          ),
+        );
+        await _open(tester);
+        await pullUp(tester, PointerDeviceKind.touch, 150);
+        expect(fillBelow(tester, custom), findsOneWidget);
+      });
+
+      testWidgets('the fill under a pulled-up bottom sheet takes no node and '
+          'no tap', (tester) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+        );
+        await _open(tester);
+        final color = _surfaceStyle(tester).backgroundColor!;
+        await pullUp(tester, PointerDeviceKind.touch, 150);
+        final fill = fillBelow(tester, color);
+        expect(
+          tester
+              .widget<ExcludeSemantics>(
+                find
+                    .ancestor(of: fill, matching: find.byType(ExcludeSemantics))
+                    .first,
+              )
+              .excluding,
+          isTrue,
+        );
+        expect(
+          tester
+              .widget<IgnorePointer>(
+                find
+                    .ancestor(of: fill, matching: find.byType(IgnorePointer))
+                    .first,
+              )
+              .ignoring,
+          isTrue,
+        );
+      });
+
+      testWidgets('the fill under a pulled-up bottom sheet is not clipped and '
+          'spans the surface', (tester) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+        );
+        await _open(tester);
+        final color = _surfaceStyle(tester).backgroundColor!;
+        await pullUp(tester, PointerDeviceKind.touch, 150);
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final band = Rect.fromLTRB(
+          layout.left,
+          layout.bottom,
+          layout.right,
+          _phone.height,
+        );
+        final fill = fillBelow(tester, color);
+        final fillRect = tester.getRect(fill);
+        expect(fillRect.left, layout.left);
+        expect(fillRect.right, layout.right);
+        var child = tester.renderObject(fill);
+        while (child.parent != null) {
+          final parent = child.parent!;
+          final clip = parent.describeApproximatePaintClip(child);
+          if (clip != null && parent is RenderBox) {
+            final global = MatrixUtils.transformRect(
+              parent.getTransformTo(null),
+              clip,
+            );
+            expect(
+              global.inflate(0.5).contains(band.topLeft) &&
+                  global.inflate(0.5).contains(band.bottomRight),
+              isTrue,
+              reason: '${parent.runtimeType} clips to $global, band $band',
+            );
+          }
+          child = parent;
+        }
+      });
+
+      testWidgets('with round bottom corners the fill never covers the body '
+          'or the corner notches at rest and fills both when pulled up', (
+        tester,
+      ) async {
+        const red = Color(0xFFFF0000);
+        const radius = 40.0;
+        await _pumpApp(
+          tester,
+          const _Opener(
+            type: ModalLayoutType.bottomSheet,
+            customStyle: ModalLayoutStyle(
+              surface: WidgetStyle(
+                borderRadius: BorderRadius.all(Radius.circular(radius)),
+              ),
+            ),
+            body: ContainerLayout(
+              key: Key('red'),
+              style: WidgetStyle(height: 168, backgroundColor: red),
+            ),
+          ),
+        );
+        await _open(tester);
+        final body = tester.getRect(find.byKey(const Key('red')));
+        final layout = tester.getRect(find.byType(ModalLayout));
+        expect(
+          layout.bottom - body.bottom,
+          lessThan(radius),
+          reason: 'overlap',
+        );
+        final probe = Offset(body.center.dx, body.bottom - 3);
+        expect(await pixelAt(tester, probe), red);
+        final surfaceColor = _surfaceStyle(tester).backgroundColor!;
+        expect(
+          await pixelAt(tester, Offset(layout.left + 2, layout.bottom - 2)),
+          isNot(surfaceColor),
+          reason: 'the notch beside a round bottom corner at rest',
+        );
+        await pullUp(tester, PointerDeviceKind.touch, 150);
+        final lifted = tester.getRect(find.byType(ModalLayout));
+        final notch = Offset(lifted.left + 2, lifted.bottom - 2);
+        expect(await pixelAt(tester, notch), surfaceColor);
+        expect(
+          await pixelAt(tester, Offset(lifted.center.dx, lifted.bottom + 10)),
+          surfaceColor,
+        );
+      });
+
+      for (final dy in [40.0, 70.0, 80.0, 90.0, 100.0, 110.0, 150.0]) {
+        testWidgets('a bottom sheet pulled up $dy px shows no seam where the '
+            'surface meets the fill', (tester) async {
+          await _pumpApp(
+            tester,
+            const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+          );
+          await _open(tester);
+          final color = _surfaceStyle(tester).backgroundColor!;
+          await pullUp(tester, PointerDeviceKind.touch, dy);
+          final layout = tester.getRect(find.byType(ModalLayout));
+          final edge = layout.bottom.floor();
+          for (var row = edge - 2; row <= edge + 2; row++) {
+            expect(
+              await pixelAt(tester, Offset(layout.left + 20, row + 0.5)),
+              color,
+              reason: 'row $row, the surface ends at ${layout.bottom}',
+            );
+          }
+        });
+      }
+
+      testWidgets('a floating sheet pulled up leaves the gap under it', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.floating, body: rows),
+        );
+        await _open(tester);
+        final color = _surfaceStyle(tester).backgroundColor!;
+        await pullUp(tester, PointerDeviceKind.touch, 150);
+        expect(
+          tester.getRect(find.byType(ModalLayout)).bottom,
+          lessThan(_phone.height - 5),
+        );
+        expect(fillBelow(tester, color), findsNothing);
+      });
+    });
+
+    group('handle tap', () {
+      const sheets = [ModalLayoutType.bottomSheet, ModalLayoutType.floating];
+
+      Future<void> openSheet(
+        WidgetTester tester,
+        ModalLayoutType type, {
+        bool dismissOnTapOutside = true,
+      }) async {
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: type,
+            dismissOnTapOutside: dismissOnTapOutside,
+            body: _tall(400),
+          ),
+        );
+        await _open(tester);
+      }
+
+      bool handleFocused(WidgetTester tester) =>
+          isSemantics(isFocused: true)
+              .matches(tester.getSemantics(_handle), <dynamic, dynamic>{});
+
+      /// Presses Tab until the handle holds focus.
+      Future<void> tabToHandle(WidgetTester tester) async {
+        for (var i = 0; i < 6 && !handleFocused(tester); i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(handleFocused(tester), isTrue);
+      }
+
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        testWidgets('pointer and drag: a ${kind.name} tap on the handle of a '
+            'sheet that reaches the top closes it with null', (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          );
+          await _open(tester);
+          expect(_top(tester), 0);
+          await tester.tapAt(_handleBand(tester), kind: kind);
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsNothing);
+          expect(_opener(tester).result, isNull);
+        });
+      }
+
+      testWidgets('pointer and drag: a sheet whose top sits 10 px under the '
+          'window top leaves no scrim to tap, so a handle tap closes it', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(800)),
+        );
+        await _open(tester);
+        final extra =
+            _phone.height -
+            10 -
+            tester.getSize(find.byType(ModalLayout)).height;
+        await tester.pumpWidget(const SizedBox());
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(800 + extra)),
+        );
+        await _open(tester);
+        expect(_top(tester), closeTo(10, 0.5));
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('pointer and drag: a full-height sheet narrower than a wide '
+          'window leaves scrim beside it, so a handle tap does nothing and a '
+          'side tap closes it', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          size: _desktop,
+        );
+        await _open(tester);
+        final rect = tester.getRect(find.byType(ModalLayout));
+        expect(_top(tester), 0);
+        expect(rect.width, lessThan(_desktop.width - 2 * 48));
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await tester.tapAt(Offset(10, _desktop.height / 2));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('pointer and drag: resizing the window to a phone width '
+          'under a full-height sheet leaves no scrim, so a handle tap closes '
+          'it', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          size: _desktop,
+        );
+        await _open(tester);
+        expect(_top(tester), 0);
+        tester.view.physicalSize = const Size(390, 900);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(find.byType(ModalLayout)).width, 390);
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('keyboard and focus: a focused handle keeps focus while the '
+          'tap rule flips, and Enter still closes the sheet', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+        );
+        await _open(tester);
+        await tabToHandle(tester);
+        await _slowDrag(tester, 300);
+        await tester.pumpAndSettle();
+        expect(_top(tester), greaterThan(100), reason: 'rule flipped');
+        expect(handleFocused(tester), isTrue, reason: 'after dragging down');
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(ModalLayout),
+          findsOneWidget,
+          reason: 'the rule flipped: a pointer tap no longer closes',
+        );
+        expect(handleFocused(tester), isTrue, reason: 'after the tap');
+        await _slowDrag(tester, -300);
+        await tester.pumpAndSettle();
+        expect(handleFocused(tester), isTrue, reason: 'after dragging up');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+        handle.dispose();
+      });
+
+      testWidgets('pointer and drag: dragged back down from the top, the '
+          'handle tap stops closing the sheet and a tap outside closes it', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+        );
+        await _open(tester);
+        await _slowDrag(tester, 300, from: _handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(_top(tester), greaterThan(100), reason: 'back below the top');
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('pointer and drag: with a tap on the handle doing nothing, a '
+          'tap outside the half-height sheet still closes it with null', (
+        tester,
+      ) async {
+        await openSheet(tester, ModalLayoutType.bottomSheet);
+        await tester.tapAt(_handleBand(tester));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      for (final type in sheets) {
+        for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+          testWidgets('a ${kind.name} tap on a ${type.name} handle leaves the '
+              'sheet open', (tester) async {
+            await openSheet(tester, type);
+            await tester.tapAt(_handleBand(tester), kind: kind);
+            await tester.pumpAndSettle();
+            expect(find.byType(ModalLayout), findsOneWidget);
+            expect(_opener(tester).result, 'none');
+          });
+        }
+
+        for (final (key, name) in [
+          (LogicalKeyboardKey.enter, 'Enter'),
+          (LogicalKeyboardKey.space, 'Space'),
+        ]) {
+          testWidgets('keyboard and focus: $name on the focused '
+              '${type.name} handle closes the sheet', (tester) async {
+            final handle = tester.ensureSemantics();
+            await openSheet(tester, type);
+            await tabToHandle(tester);
+            await tester.sendKeyEvent(key);
+            await tester.pumpAndSettle();
+            expect(find.byType(ModalLayout), findsNothing);
+            expect(_opener(tester).result, isNull);
+            handle.dispose();
+          });
+        }
+
+        testWidgets('screen reader: the dismiss action on a ${type.name} '
+            'handle closes the sheet', (tester) async {
+          final handle = tester.ensureSemantics();
+          await openSheet(tester, type);
+          final node = tester.getSemantics(_handle);
+          expect(
+            node,
+            matchesSemantics(
+              label: 'Dismiss',
+              isButton: true,
+              hasEnabledState: true,
+              isEnabled: true,
+              isFocusable: true,
+              hasTapAction: true,
+              hasFocusAction: true,
+            ),
+          );
+          node.owner!.performAction(node.id, SemanticsAction.tap);
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsNothing);
+          expect(_opener(tester).result, isNull);
+          handle.dispose();
+        });
+
+        for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+          testWidgets('with dismissOnTapOutside false a ${kind.name} tap on a '
+              '${type.name} handle closes the sheet', (tester) async {
+            await openSheet(tester, type, dismissOnTapOutside: false);
+            await tester.tapAt(_handleBand(tester), kind: kind);
+            await tester.pumpAndSettle();
+            expect(find.byType(ModalLayout), findsNothing);
+            expect(_opener(tester).result, isNull);
+          });
+        }
+      }
+    });
+
+    group('handle cursor', () {
+      const sheets = [ModalLayoutType.bottomSheet, ModalLayoutType.floating];
+
+      Future<TestGesture> mouseAt(WidgetTester tester, Offset at) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(at);
+        await tester.pump();
+        return mouse;
+      }
+
+      MouseCursor cursor() =>
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!;
+
+      for (final type in sheets) {
+        for (final dismissOnDrag in [true, false]) {
+          testWidgets('a mouse over a sheet handle shows the grab cursor '
+              'for $type with dismissOnDrag $dismissOnDrag', (tester) async {
+            await _pumpApp(
+              tester,
+              _Opener(
+                type: type,
+                dismissOnDrag: dismissOnDrag,
+                body: _tall(400),
+              ),
+            );
+            await _open(tester);
+            await mouseAt(tester, tester.getCenter(_pill));
+            expect(cursor(), SystemMouseCursors.grab);
+          });
+        }
+      }
+
+      testWidgets('a pressed handle shows the grabbing cursor while it drags', (
+        tester,
+      ) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        );
+        await _open(tester);
+        final top = _top(tester);
+        final at = tester.getCenter(_pill);
+        final mouse = await mouseAt(tester, at);
+        await mouse.down(at);
+        for (var i = 0; i < 4; i++) {
+          await mouse.moveBy(const Offset(0, 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(_top(tester), greaterThan(top), reason: 'the sheet follows');
+        expect(cursor(), SystemMouseCursors.grabbing);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await mouse.moveTo(tester.getCenter(_pill));
+        await tester.pump();
+        expect(cursor(), SystemMouseCursors.grab);
+      });
+
+      testWidgets('a secondary button press on the handle keeps the grab '
+          'cursor', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        );
+        await _open(tester);
+        final at = tester.getCenter(_pill);
+        final mouse = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await mouse.addPointer(location: at);
+        addTearDown(mouse.removePointer);
+        await tester.pump();
+        await mouse.down(at);
+        await tester.pump();
+        expect(cursor(), SystemMouseCursors.grab);
+        await mouse.up();
+      });
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        testWidgets('with dismissOnDrag false a ${kind.name} tap on a control '
+            'under the handle band still fires it', (tester) async {
+          var taps = 0;
+          await tester.pumpWidget(
+            _keyboardHost(
+              _scoped(
+                _modal(
+                  type: ModalLayoutType.bottomSheet,
+                  onClose: _noop,
+                  top: Align(
+                    alignment: Alignment.topCenter,
+                    child: ContainerLayout(
+                      style: const WidgetStyle(width: 48, height: 48),
+                      interaction: Interaction(onTap: () => taps++),
+                      semantics: const SemanticsProperties(label: 'Top'),
+                    ),
+                  ),
+                  body: const Text('Body'),
+                ),
+                type: ModalLayoutType.bottomSheet,
+                dismissOnDrag: false,
+                dragsSheet: true,
+              ),
+            ),
+          );
+          final band = tester.getRect(_pill).center + const Offset(0, 10);
+          final control = tester.getRect(find.bySemanticsLabel('Top'));
+          expect(control.contains(band), isTrue, reason: 'inside the band');
+          await tester.tapAt(band, kind: kind);
+          await tester.pump();
+          expect(taps, 1);
+        });
+      }
+
+      testWidgets('with dismissOnDrag false a touch drag that starts on the '
+          'handle moves the sheet', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.bottomSheet,
+            dismissOnDrag: false,
+            body: _tall(400),
+          ),
+        );
+        await _open(tester);
+        final top = _top(tester);
+        final touch = await tester.startGesture(tester.getCenter(_pill));
+        for (var i = 0; i < 8; i++) {
+          await touch.moveBy(const Offset(0, 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(_top(tester), greaterThan(top));
+        await touch.up();
+      });
+
+      for (final onClose in <VoidCallback?>[null, _noop]) {
+        testWidgets('an inline sheet handle keeps the basic cursor with '
+            '${onClose == null ? 'no' : 'an'} onClose', (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              _modal(
+                type: ModalLayoutType.bottomSheet,
+                onClose: onClose,
+                body: _tall(40),
+              ),
+            ),
+          );
+          await mouseAt(tester, tester.getCenter(_pill));
+          expect(cursor(), SystemMouseCursors.basic);
+        });
+      }
+
+      testWidgets('an inline sheet under a scope with no route keeps the '
+          'basic cursor', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            ModalLayoutScope(
+              type: ModalLayoutType.bottomSheet,
+              onDismiss: _noop,
+              dismissOnDrag: false,
+              child: _modal(type: ModalLayoutType.bottomSheet),
+            ),
+          ),
+        );
+        await mouseAt(tester, tester.getCenter(_pill));
+        expect(cursor(), SystemMouseCursors.basic);
+      });
+
+      testWidgets('a centered modal shows no grab cursor', (tester) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.modal),
+          size: _desktop,
+        );
+        await _open(tester);
+        final rect = tester.getRect(find.byType(ModalLayout));
+        await mouseAt(tester, rect.topCenter + const Offset(0, 10));
+        expect(cursor(), SystemMouseCursors.basic);
+      });
+
+      testWidgets('with dismissOnDrag false the handle cursor region adds no '
+          'semantics node and no focus stop', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(
+            _scoped(
+              _modal(
+                type: ModalLayoutType.bottomSheet,
+                onClose: _noop,
+                top: _button('Top'),
+                tab: _button('Tab'),
+                body: _button('Body'),
+              ),
+              type: ModalLayoutType.bottomSheet,
+              dismissOnDrag: false,
+              dragsSheet: true,
+            ),
+          ),
+        );
+        expect(_handle, findsNothing);
+        expect(find.bySemanticsLabel('Dismiss'), findsNothing);
+        await mouseAt(tester, tester.getCenter(_pill));
+        expect(cursor(), SystemMouseCursors.grab);
+        for (final label in ['Top', 'Tab', 'Body']) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(_focused(tester, label), isTrue, reason: label);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_focused(tester, 'Top'), isTrue, reason: 'Tab wraps');
+        handle.dispose();
+      });
+    });
+
     group('dismissOnDrag false', () {
       const sheets = [ModalLayoutType.bottomSheet, ModalLayoutType.floating];
 
@@ -3034,8 +3972,15 @@ void main() {
       expect(_top(tester), greaterThan(full));
     });
 
-    testWidgets('a tap on the handle dismisses the sheet', (tester) async {
-      await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
+    testWidgets('with dismissOnTapOutside false a tap on the handle dismisses '
+        'the sheet', (tester) async {
+      await _pumpApp(
+        tester,
+        const _Opener(
+          type: ModalLayoutType.bottomSheet,
+          dismissOnTapOutside: false,
+        ),
+      );
       await _open(tester);
       await _tapHandle(tester);
       await tester.pumpAndSettle();
@@ -3043,9 +3988,15 @@ void main() {
       expect(_opener(tester).result, isNull);
     });
 
-    testWidgets("pointer and drag: a tap on a floating sheet's handle "
-        'dismisses it with null', (tester) async {
-      await _pumpApp(tester, const _Opener(type: ModalLayoutType.floating));
+    testWidgets('pointer and drag: with dismissOnTapOutside false a tap on a '
+        "floating sheet's handle dismisses it with null", (tester) async {
+      await _pumpApp(
+        tester,
+        const _Opener(
+          type: ModalLayoutType.floating,
+          dismissOnTapOutside: false,
+        ),
+      );
       await _open(tester);
       await _tapHandle(tester);
       await tester.pumpAndSettle();
@@ -3053,23 +4004,24 @@ void main() {
       expect(_opener(tester).result, isNull);
     });
 
-    for (final fullHeight in [false, true]) {
+    for (final reachesTop in [false, true]) {
       testWidgets('pointer and drag: in a route'
-          '${fullHeight ? ' at full height' : ''}, a tap at the bottom of the '
-          "handle's platform-size target over the first slot dismisses the "
-          'sheet with null', (tester) async {
+          '${reachesTop ? ' reaching the top' : ''} with dismissOnTapOutside '
+          "false, a tap at the bottom of the handle's platform-size target "
+          'over the first slot dismisses the sheet with null', (tester) async {
         await _pumpApp(
           tester,
           _Opener(
             type: ModalLayoutType.bottomSheet,
-            body: fullHeight ? _tall(2000) : null,
+            dismissOnTapOutside: false,
+            body: reachesTop ? _tall(2000) : null,
           ),
         );
         tester.view
           ..padding = const FakeViewPadding(top: 47)
           ..viewPadding = const FakeViewPadding(top: 47);
         await _open(tester);
-        expect(_top(tester), fullHeight ? 0 : greaterThan(47));
+        expect(_top(tester), reachesTop ? 0 : greaterThan(47));
         final target = _expectedHandleTarget(tester);
         expect(tester.getRect(_handle), target);
         await tester.tapAt(target.bottomCenter - const Offset(0, 1));

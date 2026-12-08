@@ -196,6 +196,26 @@ void main() {
     expect(storySetProblems(variants), isNotEmpty);
   });
 
+  test('a route-shown layout page in Layout keeps Variants and fails with '
+      'Recipes', () {
+    final variants = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      path: 'Layout',
+      name: 'ModalLayout',
+    );
+    final recipes = _page(
+      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
+      path: 'Layout',
+      name: 'ModalLayout',
+    );
+
+    expect(storySetProblems(variants), isEmpty);
+    expect(
+      storySetProblems(recipes),
+      contains('Layout/ModalLayout: missing story "Variants"'),
+    );
+  });
+
   test('a component page in Layout that is no layout primitive keeps '
       'Variants', () {
     final variants = _page(

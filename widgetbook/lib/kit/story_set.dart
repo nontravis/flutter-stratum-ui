@@ -36,7 +36,7 @@ abstract final class StoryNames {
   ];
 
   /// The stories a layout primitive page (a `Layout` section page named
-  /// `...Layout`) shows in place of [variants].
+  /// `...Layout`, except a route-shown one) shows in place of [variants].
   static const recipes = [
     'Recipe: form row',
     'Recipe: card',
@@ -54,6 +54,12 @@ const _tileGridPagePaths = {
   '${CatalogFolder.iconsAndLogos}/Payment',
 };
 
+/// The full paths of the layout pages whose layout an app shows through a
+/// route: they keep [StoryNames.variants] in place of the recipes.
+final _routeShownLayoutPagePaths = {
+  '${CatalogSection.layout.label}/ModalLayout',
+};
+
 /// Whether [component] is a tile-grid page, whose tile grid and controls
 /// replace the story set.
 bool isTileGridPage(Component component) =>
@@ -65,7 +71,8 @@ const _exampleScenarioMinimum = (count: 3, word: 'three');
 
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants (the five recipes on a layout primitive page: a
-/// `Layout` section page whose name ends in `Layout`),
+/// `Layout` section page whose name ends in `Layout`, a route-shown one
+/// excepted),
 /// Accessibility (holding the nine [StoryNames.accessibilityScenarios] in that
 /// order), then one Example story that holds at least three local scenarios,
 /// and empty for a tile-grid page, which keeps no story set.
@@ -123,11 +130,13 @@ bool _sameList(List<String> a, List<String> b) =>
     Iterable.generate(a.length).every((i) => a[i] == b[i]);
 
 /// Whether [component] is a layout primitive: a page of the `Layout` section
-/// whose name ends in `Layout`. Other pages of that section are components
-/// drawn in Figma and keep [StoryNames.variants].
+/// whose name ends in `Layout`, except a route-shown layout page. Other pages
+/// of that section are components drawn in Figma and keep
+/// [StoryNames.variants].
 bool _isLayoutPage(Component component) =>
     component.path.split('/').first == CatalogSection.layout.label &&
-    component.name.endsWith('Layout');
+    component.name.endsWith('Layout') &&
+    !_routeShownLayoutPagePaths.contains(component.fullPath);
 
 /// [child] in a box of [height] (and [width] when set): the way to show a
 /// widget that fills its parent in a scrolling column, which leaves the height

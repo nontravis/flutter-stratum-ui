@@ -118,6 +118,7 @@ Future<T?> showModalLayout<T>(
         label: semanticsLabel,
         showBackground: showBackground,
         dismissOnDrag: dismissOnDrag,
+        dismissOnTapOutside: dismissOnTapOutside,
         builder: builder,
       ),
     ),
@@ -281,6 +282,7 @@ class _SheetContent extends StatefulWidget {
     required this.label,
     required this.showBackground,
     required this.dismissOnDrag,
+    required this.dismissOnTapOutside,
     required this.builder,
   });
 
@@ -294,6 +296,10 @@ class _SheetContent extends StatefulWidget {
   /// Whether a drag may settle the sheet hidden and so dismiss it.
   final bool dismissOnDrag;
 
+  /// Whether a tap on the scrim dismisses the route; when it does, a tap on
+  /// the handle does not.
+  final bool dismissOnTapOutside;
+
   final WidgetBuilder builder;
 
   @override
@@ -304,7 +310,21 @@ class _SheetContentState extends State<_SheetContent> {
   final _controller = SheetController();
 
   /// Whether the sheet's top has reached the status bar.
-  var _fullHeight = false;
+  var _reachesTop = false;
+
+  /// Whether no scrim is left for a pointer to tap: the strip above the
+  /// sheet and the strips beside it are each thinner than the platform's
+  /// minimum tap size.
+  var _noScrimLeft = false;
+
+  /// The window width at the last build.
+  var _windowWidth = 0.0;
+
+  /// The drawn modal layout's box, whose width is the sheet's.
+  final GlobalKey _contentKey = GlobalKey();
+
+  /// Whether the sheet is pulled up past its height.
+  var _pulledUp = false;
 
   /// The status bar height at the last build.
   var _statusBar = 0.0;
@@ -332,6 +352,12 @@ class _SheetContentState extends State<_SheetContent> {
   /// keeps back to full height.
   late _SnapPhysics _physics;
 
+  /// The app's scroll behavior the last build read, and the behavior built
+  /// from it; kept so a rebuild under the same ambient behavior hands the
+  /// body's scroll views the same one and notifies none of them.
+  ScrollBehavior? _ambientScroll;
+  late ScrollBehavior _sheetScroll;
+
   @override
   void initState() {
     super.initState();
@@ -357,7 +383,30 @@ class _SheetContentState extends State<_SheetContent> {
       unawaited(_settleHidden());
     }
     final reaches = metrics.rect.top <= _statusBar + tolerance;
-    if (reaches != _fullHeight) setState(() => _fullHeight = reaches);
+    if (reaches != _reachesTop) setState(() => _reachesTop = reaches);
+    _refreshScrim(metrics.rect.top);
+    final pulled = metrics.offset > metrics.maxOffset + tolerance;
+    if (pulled != _pulledUp) setState(() => _pulledUp = pulled);
+  }
+
+  /// Rereads whether no scrim is left, for a sheet whose top is at
+  /// [sheetTop]; rebuilds only when the answer changes.
+  void _refreshScrim(double sheetTop) {
+    final noScrim = _hasNoScrimLeft(sheetTop);
+    if (noScrim != _noScrimLeft) setState(() => _noScrimLeft = noScrim);
+  }
+
+  /// Whether the scrim leaves no strip a pointer can tap: the one above a
+  /// sheet whose top is at [sheetTop] (below the status bar inset), and the
+  /// ones beside it, are each thinner than the platform's minimum tap size.
+  bool _hasNoScrimLeft(double sheetTop) {
+    final minimum = TapTargetSize.currentMinimum;
+    final box = _contentKey.currentContext?.findRenderObject();
+    final width = box is RenderBox && box.hasSize
+        ? box.size.width
+        : _windowWidth;
+    return sheetTop - _statusBar < minimum.height &&
+        (_windowWidth - width) / 2 < minimum.width;
   }
 
   /// Pops the route with null once the sheet settles hidden.
@@ -413,48 +462,79 @@ class _SheetContentState extends State<_SheetContent> {
   Widget build(BuildContext context) {
     final window = context.deviceWindow;
     final snap = context.theme.animation.fast;
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final resized =
+        windowWidth != _windowWidth || window.safeArea.top != _statusBar;
     _statusBar = window.safeArea.top;
+    _windowWidth = windowWidth;
+    // A resize moves the scrim's strips without moving the sheet, so no
+    // offset change reports it.
+    if (resized) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final metrics = _controller.metrics;
+        if (mounted && metrics != null) _refreshScrim(metrics.rect.top);
+      });
+    }
     _physics = _SnapPhysics(
       duration: context.reducesMotion
           ? Duration.zero
           : snap.duration ?? Duration.zero,
       curve: snap.curve ?? Curves.easeInOutSine,
     );
-    return Sheet(
-      controller: _controller,
-      snapGrid: widget.dismissOnDrag ? _dismissibleGrid : _keptOpenGrid,
-      physics: _physics,
-      scrollConfiguration: const SheetScrollConfiguration(),
-      // Only the drawn modal layout takes a drag, so a press beside a
-      // narrower one reaches the scrim.
-      dragConfiguration: const SheetDragConfiguration(
-        hitTestBehavior: HitTestBehavior.deferToChild,
-      ),
-      padding: EdgeInsets.only(bottom: window.keyboardHeight),
-      // The sheet lays its child out at the viewport's full width; the
-      // align hands the modal layout its own content width, at its own
-      // height.
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        heightFactor: 1,
-        child: Listener(
-          onPointerDown: (_) => _pointers++,
-          onPointerUp: (_) => _pointers--,
-          onPointerCancel: (_) => _pointers--,
-          onPointerPanZoomStart: (_) => _pointers++,
-          onPointerPanZoomEnd: (_) => _pointers--,
-          child: Builder(
-            builder: (context) => PrimaryScrollController(
-              controller: PrimaryScrollController.of(context),
-              automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
-              child: _RouteScope(
-                type: widget.type,
-                label: widget.label,
-                showBackground: widget.showBackground,
-                fullHeight: _fullHeight,
-                dismissOnDrag: widget.dismissOnDrag,
-                onDismiss: _dismiss,
-                child: widget.builder(context),
+    // A mouse drags the sheet and its body's scroll views as touch does, on
+    // top of the devices the app's scroll behavior lets drag.
+    final scroll = ScrollConfiguration.of(context);
+    if (!identical(scroll, _ambientScroll)) {
+      _ambientScroll = scroll;
+      _sheetScroll = scroll.copyWith(
+        dragDevices: {...scroll.dragDevices, PointerDeviceKind.mouse},
+      );
+    }
+    return ScrollConfiguration(
+      behavior: _sheetScroll,
+      child: Sheet(
+        controller: _controller,
+        snapGrid: widget.dismissOnDrag ? _dismissibleGrid : _keptOpenGrid,
+        physics: _physics,
+        scrollConfiguration: const SheetScrollConfiguration(),
+        // Only the drawn modal layout takes a drag, so a press beside a
+        // narrower one reaches the scrim.
+        dragConfiguration: const SheetDragConfiguration(
+          hitTestBehavior: HitTestBehavior.deferToChild,
+        ),
+        padding: EdgeInsets.only(bottom: window.keyboardHeight),
+        // The sheet lays its child out at the viewport's full width; the
+        // align hands the modal layout its own content width, at its own
+        // height.
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: Listener(
+            key: _contentKey,
+            onPointerDown: (_) => _pointers++,
+            onPointerUp: (_) => _pointers--,
+            onPointerCancel: (_) => _pointers--,
+            onPointerPanZoomStart: (_) => _pointers++,
+            onPointerPanZoomEnd: (_) => _pointers--,
+            child: Builder(
+              builder: (context) => PrimaryScrollController(
+                controller: PrimaryScrollController.of(context),
+                automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
+                child: _RouteScope(
+                  type: widget.type,
+                  label: widget.label,
+                  showBackground: widget.showBackground,
+                  reachesTop: _reachesTop,
+                  pulledUp: _pulledUp,
+                  // With no scrim left to tap, a pointer user keeps a non-drag
+                  // way out through the handle.
+                  handleTapDismisses:
+                      !widget.dismissOnTapOutside || _noScrimLeft,
+                  dismissOnDrag: widget.dismissOnDrag,
+                  dragsSheet: true,
+                  onDismiss: _dismiss,
+                  child: widget.builder(context),
+                ),
               ),
             ),
           ),
@@ -534,8 +614,11 @@ class _RouteScope extends StatelessWidget {
     required this.label,
     required this.showBackground,
     required this.onDismiss,
-    this.fullHeight = false,
+    this.reachesTop = false,
+    this.pulledUp = false,
+    this.handleTapDismisses = true,
     this.dismissOnDrag = true,
+    this.dragsSheet = false,
     required this.child,
   });
 
@@ -547,8 +630,11 @@ class _RouteScope extends StatelessWidget {
 
   final bool showBackground;
   final VoidCallback onDismiss;
-  final bool fullHeight;
+  final bool reachesTop;
+  final bool pulledUp;
+  final bool handleTapDismisses;
   final bool dismissOnDrag;
+  final bool dragsSheet;
   final Widget child;
 
   @override
@@ -587,8 +673,11 @@ class _RouteScope extends StatelessWidget {
               type: type,
               onDismiss: onDismiss,
               showBackground: showBackground,
-              fullHeight: fullHeight,
+              reachesTop: reachesTop,
+              pulledUp: pulledUp,
+              handleTapDismisses: handleTapDismisses,
               dismissOnDrag: dismissOnDrag,
+              dragsSheet: dragsSheet,
               child: child,
             ),
           ),

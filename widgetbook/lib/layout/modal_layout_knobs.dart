@@ -13,7 +13,7 @@ class ModalLayoutKnobs {
     this.showClose = true,
     required this.borderRadius,
     this.safeArea,
-    this.fullHeight,
+    this.reachesTop,
     this.scrollBody = true,
     this.type,
     this.size = ModalLayoutSize.medium,
@@ -32,7 +32,7 @@ class ModalLayoutKnobs {
   final Preset<BorderRadiusGeometry> borderRadius;
   final bool? safeArea;
 
-  final bool? fullHeight;
+  final bool? reachesTop;
   final bool scrollBody;
 
   /// Null lets the window size pick the type.

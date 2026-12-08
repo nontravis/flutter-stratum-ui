@@ -30,7 +30,10 @@ corner unless [showClose] is false. The handle's tap target is the
 platform's minimum tap size centered on the pill, above the slots, so it
 takes a tap on the top center of the first slot. A route that turns drag
 dismissal off leaves the handle as decoration with no tap, node, or Tab
-stop.
+stop. A route whose scrim tap dismisses it keeps the handle for dragging
+while some scrim is left to tap: a pointer tap on the handle does nothing
+there, while Enter or Space on the focused handle and the
+screen reader's dismiss action still close it.
 Place it inline in a page, where it draws no scrim and no route, or show
 it through `showModalLayout`, whose route state it reads where its own
 fields are null. Inline with no [onClose], nothing closes: no close
@@ -49,11 +52,7 @@ The surface declares the solid color it paints wherever it covers a
 system bar's point.''',
   stories: [
     $Playground..$generatedName = 'Playground',
-    $RecipeFormRow..$generatedName = 'RecipeFormRow',
-    $RecipeCard..$generatedName = 'RecipeCard',
-    $RecipeListItem..$generatedName = 'RecipeListItem',
-    $RecipeToolbar..$generatedName = 'RecipeToolbar',
-    $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
+    $Variants..$generatedName = 'Variants',
     $Accessibility..$generatedName = 'Accessibility',
     $Example..$generatedName = 'Example',
   ],
@@ -82,7 +81,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     Arg<bool>? showClose,
     required Arg<Preset<BorderRadiusGeometry>> borderRadius,
     Arg<bool?>? safeArea,
-    Arg<bool?>? fullHeight,
+    Arg<bool?>? reachesTop,
     Arg<bool>? scrollBody,
     Arg<ModalLayoutType?>? type,
     Arg<ModalLayoutSize>? size,
@@ -113,9 +112,9 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          safeArea,
          NullableBoolArg(null),
        )!,
-       this.fullHeightArg = $initArg(
-         'fullHeight',
-         fullHeight,
+       this.reachesTopArg = $initArg(
+         'reachesTop',
+         reachesTop,
          NullableBoolArg(null),
        )!,
        this.scrollBodyArg = $initArg('scrollBody', scrollBody, BoolArg(true))!,
@@ -157,7 +156,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     bool showClose = true,
     required Preset<BorderRadiusGeometry> borderRadius,
     bool? safeArea = null,
-    bool? fullHeight = null,
+    bool? reachesTop = null,
     bool scrollBody = true,
     ModalLayoutType? type = null,
     ModalLayoutSize size = ModalLayoutSize.medium,
@@ -180,9 +179,9 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          safeArea == null ? null : Arg.fixed(safeArea),
          null,
        ),
-       this.fullHeightArg = $initArg(
-         'fullHeight',
-         fullHeight == null ? null : Arg.fixed(fullHeight),
+       this.reachesTopArg = $initArg(
+         'reachesTop',
+         reachesTop == null ? null : Arg.fixed(reachesTop),
          null,
        ),
        this.scrollBodyArg = $initArg(
@@ -230,7 +229,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool?>? safeAreaArg;
 
-  final Arg<bool?>? fullHeightArg;
+  final Arg<bool?>? reachesTopArg;
 
   final Arg<bool> scrollBodyArg;
 
@@ -260,7 +259,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool? get safeArea => safeAreaArg?.value;
 
-  bool? get fullHeight => fullHeightArg?.value;
+  bool? get reachesTop => reachesTopArg?.value;
 
   bool get scrollBody => scrollBodyArg.value;
 
@@ -286,7 +285,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     showCloseArg,
     borderRadiusArg,
     safeAreaArg,
-    fullHeightArg,
+    reachesTopArg,
     scrollBodyArg,
     typeArg,
     sizeArg,
