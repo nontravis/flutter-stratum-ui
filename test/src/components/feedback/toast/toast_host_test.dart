@@ -556,7 +556,10 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find
-            .ancestor(of: find.text('c'), matching: find.byType(RowLayout))
+            .ancestor(
+              of: find.text('c'),
+              matching: find.byType(StratumToastPlainLook),
+            )
             .first,
         matching: find.bySemanticsLabel('Close'),
       ),

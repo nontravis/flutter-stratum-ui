@@ -14,15 +14,6 @@ const exampleSettings = [
   ExampleSetting(label: 'English', locale: 'en', textScale: '2.00'),
 ];
 
-// WORKAROUND: the Toast notice's own row leaves its action label unflexed,
-// so at 200% text on the mobile window the label and icons take the whole
-// row and the row overflows; remove when the notice row flexes or wraps
-// its action label.
-const _toastActionOverflows = {
-  'Food delivery - rider is arriving',
-  'Banking - transfer failed, retry',
-};
-
 /// Any Thai letter, vowel, tone mark, or digit: the Thai block except the
 /// baht sign (U+0E3F), which English prices show too.
 final _thaiScript = RegExp('[฀-฾เ-๿]');
@@ -65,11 +56,6 @@ class ExampleCase {
       '${page.fullPath} Example "$scenario" '
       'opens without an error on mobile at ${setting.textScale}x text '
       'in ${setting.label}';
-
-  bool get isSkipped =>
-      page.name == 'Toast' &&
-      setting.textScale == '2.00' &&
-      _toastActionOverflows.contains(scenario);
 }
 
 /// Every Example scenario of each page of [pages] that needs no browser, at
@@ -100,9 +86,7 @@ List<String> _sceneTexts(WidgetTester tester) => [
 void exampleScenariosMatrix(List<Component> pages) {
   for (final exampleCase in exampleCases(pages)) {
     final setting = exampleCase.setting;
-    testWidgets(exampleCase.description, skip: exampleCase.isSkipped, (
-      tester,
-    ) async {
+    testWidgets(exampleCase.description, (tester) async {
       // The Loading widgets loop for ever and hold still only under
       // reduced motion, so the catalog's pumpAndSettle needs it to
       // settle; every other widget behaves the same either way.
