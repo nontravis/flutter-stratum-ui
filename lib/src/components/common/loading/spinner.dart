@@ -157,6 +157,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
+    WidgetSize.huge,
     WidgetSize.extraHuge,
   ];
 

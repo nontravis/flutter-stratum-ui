@@ -29,10 +29,10 @@ void main() {
         labelGap: 0.0,
       ),
       WidgetSize.medium: StratumSpinnerMetrics(
-        side: 40.0,
+        side: 32.0,
         stroke: 3.0,
         pieOutline: 2.0,
-        pieSegment: 24.0,
+        pieSegment: 16.0,
         glyph: 20.0,
         labelGap: 0.0,
       ),
@@ -45,10 +45,10 @@ void main() {
         labelGap: 2.0,
       ),
       WidgetSize.huge: StratumSpinnerMetrics(
-        side: 48.0,
+        side: 64.0,
         stroke: 4.0,
         pieOutline: 2.0,
-        pieSegment: 32.0,
+        pieSegment: 48.0,
         glyph: 24.0,
         labelGap: 2.0,
       ),
@@ -72,6 +72,13 @@ void main() {
         expect(metrics.labelGap, expected.labelGap);
       });
     }
+
+    test('huge takes its own step, apart from large', () {
+      expect(
+        StratumSpinnerMetrics.of(WidgetSize.huge),
+        isNot(StratumSpinnerMetrics.of(WidgetSize.large)),
+      );
+    });
 
     test('copyWith changes only the field it names', () {
       final base = StratumSpinnerMetrics.of(WidgetSize.medium);

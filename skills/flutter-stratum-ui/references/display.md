@@ -165,7 +165,7 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   it has; null draws that step, copy it with `StratumMediaMetrics.of(WidgetSize.medium).copyWith(...)`. A
   `customStyle`'s own `iconSize`, `gap`, or `closeInset` wins field by field. On a touch platform the close
   button still sits at least 12 px in, so its tap target stays inside the box.
-- **`spinnerMetrics`** — a `StratumSpinnerMetrics` the loading spinner draws in place of its medium step; null draws
+- **`spinnerMetrics`** — a `StratumSpinnerMetrics` the loading spinner draws in place of its large step; null draws
   the step.
 - **`label`** — the text under the placeholder icon. With no picture it shows the icon above `label`, or the icon alone
   when `label` is null. When the picture fails, the icon shows above `label`, else above the built-in "Image
@@ -184,15 +184,15 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   one. While the picture loads, with `loadingLook` `spinner`, the box shows the blurred preview the hash holds and no
   spinner. With a `placeholder` and no hash, or one that does not decode, the placeholder shows instead, with no
   spinner. Without a `placeholder`, null, empty, or a hash that does not decode shows the plain surface with the
-  medium spinner. One hash decodes once and is cached by its content, so list rows stay cheap.
+  large spinner. One hash decodes once and is cached by its content, so list rows stay cheap.
 - **`loadingLook`** — a `StratumMediaLoadingLook`, `spinner` by default: the preview above, else the `placeholder`, else
-  the plain surface with a centered, not colored, medium indeterminate spinner. `skeleton` fills the box with one
+  the plain surface with a centered, not colored, large indeterminate spinner. `skeleton` fills the box with one
   shimmer and ignores the hash. Inside an enabled skeleton mode the whole box is one skeleton shape on the mode's shared
   shimmer. Reduced motion stops the spinner on a still arc and the shimmer on its base color.
 - **`loading`** — true with no picture (`image` null) shows the loading look too. Over a shown picture, such as one your
   app uploads, it keeps the picture and blurs it, with no spinner in either `loadingLook`; the close button and any
   child stay sharp, and clearing the flag shows the picture sharp again. Over a failed picture the failed look, or the
-  `placeholder`, stays with the medium spinner centered on it. Nothing blurs while `loading` is false. A screen reader
+  `placeholder`, stays with the large spinner centered on it. Nothing blurs while `loading` is false. A screen reader
   reads the alt text alone while the picture loads or shows, or the flag is set over a shown picture; the spinner, the
   skeleton, and the preview add no node and make no announcement. Each busy Image pays for one blur layer, so put many
   of them in a lazy list (`ListView.builder` or `GridView.builder`), never a plain `Column` of every row.

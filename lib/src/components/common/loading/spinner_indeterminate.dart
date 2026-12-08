@@ -92,6 +92,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
+    WidgetSize.huge,
     WidgetSize.extraHuge,
   ];
 

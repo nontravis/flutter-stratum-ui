@@ -38,15 +38,14 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
 
   const new _();
 
-  /// The step of [size], its inset null; the undrawn `huge` takes the `large`
-  /// step.
+  /// The step of [size], its inset null.
   static StratumSpinnerMetrics of(WidgetSize size) => switch (size) {
     WidgetSize.extraTiny => _extraTiny,
     WidgetSize.tiny => _tiny,
     WidgetSize.small => _small,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
-    WidgetSize.huge => _large,
+    WidgetSize.huge => _huge,
     WidgetSize.extraHuge => _extraHuge,
   };
 
@@ -78,10 +77,10 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
   );
 
   static const _medium = StratumSpinnerMetrics(
-    side: 40,
+    side: 32,
     stroke: 3,
     pieOutline: 2,
-    pieSegment: 24,
+    pieSegment: 16,
     glyph: 20,
     labelGap: 0,
   );
@@ -91,6 +90,15 @@ abstract class StratumSpinnerMetrics with _$StratumSpinnerMetrics {
     stroke: 4,
     pieOutline: 2,
     pieSegment: 32,
+    glyph: 24,
+    labelGap: 2,
+  );
+
+  static const _huge = StratumSpinnerMetrics(
+    side: 64,
+    stroke: 4,
+    pieOutline: 2,
+    pieSegment: 48,
     glyph: 24,
     labelGap: 2,
   );

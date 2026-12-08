@@ -109,7 +109,7 @@ class MediaFrame extends StatelessWidget {
   final StratumMediaMetrics? metrics;
 
   /// The lengths of the spinner every loading phase draws; null draws the
-  /// spinner's medium step.
+  /// spinner's large step.
   final StratumSpinnerMetrics? spinnerMetrics;
 
   /// This box's own surface, radius, and spacing, over [metrics] and the
@@ -321,7 +321,7 @@ class MediaFrame extends StatelessWidget {
 
   Widget _spinner() => Center(
     child: StratumSpinnerIndeterminate(
-      size: WidgetSize.medium,
+      size: WidgetSize.large,
       colored: false,
       metrics: spinnerMetrics,
       themeMode: themeMode,

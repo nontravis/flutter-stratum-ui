@@ -203,8 +203,9 @@ const List<(WidgetSize, double, double, double, double, double)> _steps = [
   (WidgetSize.extraTiny, 8.0, 0.0, 1.5, 1.0, 6.0),
   (WidgetSize.tiny, 16.0, 2.0, 2.0, 1.0, 8.0),
   (WidgetSize.small, 24.0, 4.0, 2.0, 1.0, 12.0),
-  (WidgetSize.medium, 40.0, 4.0, 3.0, 2.0, 24.0),
+  (WidgetSize.medium, 32.0, 4.0, 3.0, 2.0, 16.0),
   (WidgetSize.large, 48.0, 4.0, 4.0, 2.0, 32.0),
+  (WidgetSize.huge, 64.0, 4.0, 4.0, 2.0, 48.0),
   (WidgetSize.extraHuge, 96.0, 4.0, 5.0, 3.0, 76.0),
 ];
 
@@ -503,7 +504,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_defaultThemeHost(_widget(label: _label)));
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
     });
 
     testWidgets('shows the arc alone by default, its label still read', (
@@ -604,7 +605,7 @@ void main() {
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
       expect(_look(tester)[3], 3.0);
       await tester.pumpWidget(
         _defaultThemeHost(
@@ -617,7 +618,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(_pieColor(tester), isSameColorAs(red));
-      expect(tester.getSize(_pie), const Size(40, 40));
+      expect(tester.getSize(_pie), const Size(32, 32));
       expect(_pieShapes(tester).circles.single.$2, 2.0);
     });
 
@@ -637,7 +638,7 @@ void main() {
         _defaultThemeHost(StratumSpinner(customStyle: style, showLabel: false)),
       );
       expect(_arcColor(tester), isSameColorAs(red));
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
       await tester.pumpWidget(
         _defaultThemeHost(
           StratumSpinner(
@@ -715,8 +716,17 @@ void main() {
     // The size step a custom box between two sides picks: the largest side
     // that fits it, with that step's stroke, outline, segment, and gap.
     for (final (custom, step, stroke, outline, segment, gap) in [
-      (44.0, WidgetSize.medium, 3.0, 2.0, 24.0, 0.0),
+      (31.0, WidgetSize.small, 2.0, 1.0, 12.0, 0.0),
+      (32.0, WidgetSize.medium, 3.0, 2.0, 16.0, 0.0),
+      (44.0, WidgetSize.medium, 3.0, 2.0, 16.0, 0.0),
+      (47.0, WidgetSize.medium, 3.0, 2.0, 16.0, 0.0),
+      (48.0, WidgetSize.large, 4.0, 2.0, 32.0, 2.0),
       (60.0, WidgetSize.large, 4.0, 2.0, 32.0, 2.0),
+      (63.0, WidgetSize.large, 4.0, 2.0, 32.0, 2.0),
+      (64.0, WidgetSize.huge, 4.0, 2.0, 48.0, 2.0),
+      (70.0, WidgetSize.huge, 4.0, 2.0, 48.0, 2.0),
+      (95.0, WidgetSize.huge, 4.0, 2.0, 48.0, 2.0),
+      (96.0, WidgetSize.extraHuge, 5.0, 3.0, 76.0, 4.0),
     ]) {
       for (final type in StratumSpinnerType.values) {
         testWidgets('draws a ${type.name} spinner in a $custom px box with '
@@ -800,9 +810,9 @@ void main() {
       (WidgetSize.extraTiny, 8.0, 0.0, 1.5, 1.0),
       (WidgetSize.tiny, 16.0, 3.0, 2.0, 1.0),
       (WidgetSize.small, 24.0, 6.0, 2.0, 1.0),
-      (WidgetSize.medium, 40.0, 6.0, 3.0, 2.0),
+      (WidgetSize.medium, 32.0, 6.0, 3.0, 2.0),
       (WidgetSize.large, 48.0, 6.0, 4.0, 2.0),
-      (WidgetSize.huge, 48.0, 6.0, 4.0, 2.0),
+      (WidgetSize.huge, 64.0, 6.0, 4.0, 2.0),
       (WidgetSize.extraHuge, 96.0, 6.0, 5.0, 3.0),
     ]) {
       for (final type in StratumSpinnerType.values) {
@@ -833,8 +843,9 @@ void main() {
     // The outcome disc insets by `space.5xs` at every step from medium up,
     // whatever the arc inset is.
     for (final (size, side) in [
-      (WidgetSize.medium, 40.0),
+      (WidgetSize.medium, 32.0),
       (WidgetSize.large, 48.0),
+      (WidgetSize.huge, 64.0),
       (WidgetSize.extraHuge, 96.0),
     ]) {
       for (final inset in <double?>[null, 12]) {
@@ -1847,7 +1858,7 @@ void main() {
       );
       expect(_arc, findsNothing);
       expect(discColor(tester), light.color.background.color.positive);
-      expect(tester.getSize(discs()), const Size(36, 36));
+      expect(tester.getSize(discs()), const Size(28, 28));
       expect(
         glyphColor(tester, StratumIcons.check),
         light.color.icon.defaults.primaryOnColor,
@@ -2059,7 +2070,7 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(discs()), const Size(36, 36));
+      expect(tester.getSize(discs()), const Size(28, 28));
     });
 
     testWidgets('screen reader: the outcome reads as its message with no '

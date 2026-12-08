@@ -121,8 +121,8 @@ final mediaMetricsPresets = <Preset<StratumMediaMetrics>>[
   ),
 ];
 
-/// `None`, which leaves the loading spinner on its medium step, then that step
-/// with a 24 px side and a 2 px stroke. Shared by Image and Video.
+/// `None`, which leaves the loading spinner on its large step, then
+/// a 24 px side and a 2 px stroke. Shared by Image and Video.
 final mediaSpinnerMetricsPresets = <Preset<StratumSpinnerMetrics>>[
   const Preset.none(),
   Preset(

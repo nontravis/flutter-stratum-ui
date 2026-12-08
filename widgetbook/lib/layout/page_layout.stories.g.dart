@@ -80,7 +80,7 @@ built-in loading label, dims and blurs the page with a wash (the `loading`
 part of [PageLayoutStyle], dark by default and light with
 [loadingInverse]) that it declares to the system bars, and shows
 [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
-when the theme sets one, else a medium [StratumSpinnerIndeterminate],
+when the theme sets one, else a large [StratumSpinnerIndeterminate],
 with [loadingLabel], else the built-in loading label, drawn under that
 default content while [showLoadingLabel] holds; [spinnerMetrics] replaces
 the default spinner's values; focus returns

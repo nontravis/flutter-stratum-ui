@@ -1444,7 +1444,7 @@ void main() {
         expect(tester.getSize(arc), const Size(24, 24));
 
         await tester.pumpWidget(_imageIn(200, build(image: PendingPicture())));
-        expect(tester.getSize(arc), const Size(40, 40));
+        expect(tester.getSize(arc), const Size(48, 48));
       });
     }
   });

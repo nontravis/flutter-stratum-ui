@@ -130,7 +130,7 @@ class StratumVideo extends StratumStatelessWidget {
   /// draws; null draws the medium step.
   final StratumMediaMetrics? metrics;
 
-  /// The lengths of the loading spinner; null draws the spinner's medium
+  /// The lengths of the loading spinner; null draws the spinner's large
   /// step.
   final StratumSpinnerMetrics? spinnerMetrics;
 

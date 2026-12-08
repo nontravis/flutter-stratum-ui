@@ -1225,7 +1225,7 @@ void main() {
     });
 
     testWidgets('the default loading content is the indeterminate spinner as '
-        'Figma draws it: medium, not colored, '
+        'Figma draws it: large, not colored, '
         'with no announcement of its own', (tester) async {
       final announced = announceRecorder(tester);
       await tester.pumpWidget(
@@ -1235,7 +1235,7 @@ void main() {
       final spinner = tester.widget<StratumSpinnerIndeterminate>(
         find.byType(StratumSpinnerIndeterminate),
       );
-      expect(spinner.size, WidgetSize.medium);
+      expect(spinner.size, WidgetSize.large);
       expect(spinner.colored, isFalse);
       expect(spinner.metrics, isNull);
       expect(find.byType(StratumSpinner), findsNothing);
@@ -1243,6 +1243,28 @@ void main() {
       // announcement beside it.
       expect(announced, isEmpty);
     });
+
+    for (final inverse in [false, true]) {
+      testWidgets('the default loading spinner draws 48 px with no '
+          'spinnerMetrics, ${inverse ? 'light' : 'dark'} wash', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              loadingInverse: inverse,
+              body: const Text('b'),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(
+          tester.getSize(find.byType(StratumSpinnerIndeterminate)),
+          const Size.square(48),
+        );
+      });
+    }
 
     testWidgets('spinnerMetrics reaches the loading spinner, alone and as a '
         "failed asset's stand-in", (tester) async {

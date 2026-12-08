@@ -144,8 +144,8 @@ final _spinnerMetrics = <Preset<StratumSpinnerMetrics>>[
   Preset(
     'Wide ring',
     (context) =>
-        StratumSpinnerMetrics.of(WidgetSize.medium)
-            .copyWith(side: 40, stroke: 4),
+        StratumSpinnerMetrics.of(WidgetSize.large)
+            .copyWith(side: 56, stroke: 5),
   ),
 ];
 

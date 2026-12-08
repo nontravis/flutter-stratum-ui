@@ -147,13 +147,14 @@ const _looks = <_SpinnerLook>[
   ),
 ];
 
-/// The six sizes the Figma spinner set draws; it has no `huge` step.
+/// The seven sizes the Figma spinner set draws.
 const _spinnerSizes = [
   WidgetSize.extraTiny,
   WidgetSize.tiny,
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
+  WidgetSize.huge,
   WidgetSize.extraHuge,
 ];
 

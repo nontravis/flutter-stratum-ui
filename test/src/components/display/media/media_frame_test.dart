@@ -1040,7 +1040,7 @@ void main() {
 
         await tester.pumpWidget(_inWidth(100, build(null)));
         await settle(tester);
-        expect(tester.getSize(arc), const Size(40, 40));
+        expect(tester.getSize(arc), const Size(48, 48));
       });
     }
   });
@@ -1653,7 +1653,7 @@ void main() {
           expect(_spinner, findsOneWidget);
           expect(
             tester.widget<StratumSpinnerIndeterminate>(_spinner).size,
-            WidgetSize.medium,
+            WidgetSize.large,
           );
           expect(tester.getCenter(_spinner), tester.getCenter(_frame));
         } else {

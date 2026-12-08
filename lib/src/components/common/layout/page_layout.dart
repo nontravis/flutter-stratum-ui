@@ -158,7 +158,7 @@ class PageLayoutController extends ChangeNotifier {
 /// part of [PageLayoutStyle], dark by default and light with
 /// [loadingInverse]) that it declares to the system bars, and shows
 /// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
-/// when the theme sets one, else a medium [StratumSpinnerIndeterminate],
+/// when the theme sets one, else a large [StratumSpinnerIndeterminate],
 /// with [loadingLabel], else the built-in loading label, drawn under that
 /// default content while [showLoadingLabel] holds; [spinnerMetrics] replaces
 /// the default spinner's values; focus returns
@@ -260,7 +260,7 @@ class PageLayout extends StatefulWidget {
 
   /// Builds what the loading layer shows; null shows the theme's `loading`
   /// asset when the theme sets one, centered and scaled to fit a box the
-  /// spinner's extra-huge side, else a medium [StratumSpinnerIndeterminate]
+  /// spinner's extra-huge side, else a large [StratumSpinnerIndeterminate]
   /// with its own sizes and a theme icon color. The
   /// widget sits over the layer's wash, which, with the blocking, the
   /// announcement, and the fade, stays whatever it builds.
@@ -1929,7 +1929,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
   }
 
   /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
-  /// side, else a medium [StratumSpinnerIndeterminate]; the spinner also
+  /// side, else a large [StratumSpinnerIndeterminate]; the spinner also
   /// stands in for an asset that fails to load, at its own size in the middle
   /// of the box. The box keeps that side whatever `spinnerMetrics`
   /// names, so a larger forwarded spinner is scaled down inside it. The
@@ -1939,6 +1939,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
   Widget _themeContent(StratumTheme theme) {
     final icon = theme.color.icon.defaults;
     final spinner = StratumSpinnerIndeterminate(
+      size: WidgetSize.large,
       metrics: widget.spinnerMetrics,
       customStyle: WidgetStyle(
         foregroundColor: widget.inverse ? icon.tertiary : icon.primaryInverse,

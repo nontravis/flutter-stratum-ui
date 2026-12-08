@@ -131,7 +131,7 @@ void main() {
       (WidgetSize.extraTiny, 8.0, 2.0, 1.5),
       (WidgetSize.tiny, 16.0, 2.0, 2.0),
       (WidgetSize.small, 24.0, 2.0, 2.0),
-      (WidgetSize.medium, 40.0, 2.0, 3.0),
+      (WidgetSize.medium, 32.0, 2.0, 3.0),
       (WidgetSize.large, 48.0, 2.0, 4.0),
       (WidgetSize.extraHuge, 96.0, 2.0, 5.0),
     ]) {
@@ -159,15 +159,23 @@ void main() {
       expect(_look(tester)[3], 5.0);
     });
 
+    testWidgets('a 36 px custom size takes the medium stroke', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.tiny, customSize: 36)),
+      );
+      expect(tester.getSize(_arc), const Size.square(36));
+      expect(_look(tester)[3], 3.0);
+    });
+
     // The free-size Figma set binds `space.5xs` at every size, extra-tiny
     // included; the theme here holds 6 and 3, not the defaults.
     for (final (size, side, stroke) in [
       (WidgetSize.extraTiny, 8.0, 1.5),
       (WidgetSize.tiny, 16.0, 2.0),
       (WidgetSize.small, 24.0, 2.0),
-      (WidgetSize.medium, 40.0, 3.0),
+      (WidgetSize.medium, 32.0, 3.0),
       (WidgetSize.large, 48.0, 4.0),
-      (WidgetSize.huge, 48.0, 4.0),
+      (WidgetSize.huge, 64.0, 4.0),
       (WidgetSize.extraHuge, 96.0, 5.0),
     ]) {
       testWidgets('the ${size.name} arc on its own reads its inset from the '
@@ -335,7 +343,7 @@ void main() {
           ),
         ),
       );
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
     });
 
     testWidgets('takes the theme default side when no axis is bounded', (
@@ -346,7 +354,7 @@ void main() {
           const UnconstrainedBox(child: StratumSpinnerIndeterminate.fill()),
         ),
       );
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
     });
 
     testWidgets('keeps the medium step when no size is passed', (tester) async {
@@ -359,7 +367,7 @@ void main() {
           ),
         ),
       );
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
     });
 
     testWidgets('fills without throwing under an intrinsic height query', (
@@ -449,15 +457,12 @@ void main() {
       expect(tester.getSize(_arc), const Size(24, 24));
     });
 
-    testWidgets(
-      'takes the nearest smaller step when the Figma steps lack the size',
-      (tester) async {
-        await tester.pumpWidget(
-          _defaultThemeHost(_widget(size: WidgetSize.huge)),
-        );
-        expect(tester.getSize(_arc), const Size(48, 48));
-      },
-    );
+    testWidgets('draws the huge size at its own 64 px step', (tester) async {
+      await tester.pumpWidget(
+        _defaultThemeHost(_widget(size: WidgetSize.huge)),
+      );
+      expect(tester.getSize(_arc), const Size(64, 64));
+    });
 
     testWidgets('text scale: twice the text size keeps the size step and the '
         'custom size', (tester) async {
@@ -575,7 +580,7 @@ void main() {
       ]) {
         await tester.pumpWidget(_defaultThemeHost(spinner));
         expect(_arcColor(tester), isSameColorAs(red));
-        expect(tester.getSize(_arc), const Size(40, 40));
+        expect(tester.getSize(_arc), const Size(32, 32));
         expect(_look(tester)[3], 3.0);
       }
       await tester.pumpWidget(
@@ -604,7 +609,7 @@ void main() {
         ),
       );
       expect(_arcColor(tester), isSameColorAs(red));
-      expect(tester.getSize(_arc), const Size(40, 40));
+      expect(tester.getSize(_arc), const Size(32, 32));
     });
 
     testWidgets(

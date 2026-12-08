@@ -617,9 +617,9 @@ beside `style`, which draws the box.
   returns to where it sat once `loading` turns false. The layer dims and blurs the page from the theme (the
   `normal-inverse` background at `opacity.scrim` under blur level 1, with a `paragraph` 18 regular label in
   `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
-  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a medium indeterminate spinner,
+  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a large indeterminate spinner,
   over the wash; `spinnerMetrics:` takes a `StratumSpinnerMetrics`, such as
-  `StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 40)`, and replaces the default spinner's values (the asset
+  `StratumSpinnerMetrics.of(WidgetSize.large).copyWith(side: 56)`, and replaces the default spinner's values (the asset
   box keeps the spinner's own extra-huge side); pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
   theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` is the text under
   the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or

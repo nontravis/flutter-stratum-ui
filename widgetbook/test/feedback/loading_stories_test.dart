@@ -89,6 +89,7 @@ const _figmaSizes = [
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
+  WidgetSize.huge,
   WidgetSize.extraHuge,
 ];
 
@@ -501,7 +502,7 @@ void main() {
   });
 
   group('Spinner Variants', () {
-    testWidgets('draws every look plain and colored at the six sizes, '
+    testWidgets('draws every look plain and colored at the seven sizes, '
         'then the label row', (tester) async {
       await _pumpVariants(tester, _spinnerVariants);
       final spinners = tester.widgetList<StratumSpinner>(
@@ -542,7 +543,7 @@ void main() {
     });
   });
 
-  testWidgets('Spinner indeterminate Variants draw the six sizes plain and '
+  testWidgets('Spinner indeterminate Variants draw the seven sizes plain and '
       'colored', (tester) async {
     await _pumpVariants(tester, _spinnerIndeterminateVariants);
     final finder = find.byType(StratumSpinnerIndeterminate);

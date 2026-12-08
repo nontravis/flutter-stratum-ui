@@ -87,13 +87,14 @@ StratumSpinnerIndeterminate _frameChild(
 Widget _arc(BuildContext context) =>
     const StratumSpinnerIndeterminate(size: WidgetSize.medium);
 
-/// The six sizes the Figma spinner pages draw; they have no `huge` step.
+/// The seven sizes the Figma spinner pages draw.
 const _spinnerSizes = [
   WidgetSize.extraTiny,
   WidgetSize.tiny,
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
+  WidgetSize.huge,
   WidgetSize.extraHuge,
 ];
 
