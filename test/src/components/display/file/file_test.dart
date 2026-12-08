@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -570,11 +572,11 @@ final _looks = <String, _Looks>{
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.warning,
       label: c.text.defaults.primaryInverse,
-      chip: t.palette.amber.c600,
+      chip: c.text.color.warning,
     ),
     StratumFileStyle.accent: _Look(
       tile: c.background.color.warning,
-      label: t.transparent.black.p80,
+      label: t.transparent.black.p90,
     ),
   },
   'a.avi': (c, t) => {
@@ -585,7 +587,7 @@ final _looks = <String, _Looks>{
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.blue,
       label: c.text.defaults.primaryInverse,
-      chip: c.text.color.brand,
+      chip: c.text.color.blue,
     ),
     StratumFileStyle.accent: _Look(
       tile: c.background.color.blue,
@@ -1410,6 +1412,39 @@ void _gateRows() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();
+    });
+  }
+
+  for (final MapEntry(:key, :value) in themes.entries) {
+    testWidgets('contrast in every theme: the format label reads on its chip '
+        'or tile in the $key theme', (tester) async {
+      for (final (name, style) in [
+        ('a.jpg', StratumFileStyle.shaded),
+        ('a.svg', StratumFileStyle.shaded),
+        ('a.avi', StratumFileStyle.shaded),
+        ('a.jpg', StratumFileStyle.accent),
+        ('a.svg', StratumFileStyle.accent),
+      ]) {
+        await tester.pumpWidget(
+          _pageHost(
+            StratumFile(name: name, style: style),
+            theme: value,
+          ),
+        );
+        final label = find.text(name.split('.').last.toUpperCase());
+        final ground = style == StratumFileStyle.shaded
+            ? _boxFill(tester, label, 0)!
+            : _tileFill(tester, label)!;
+        final text = tester.widget<Text>(label).style!.color!;
+
+        expect(
+          contrastRatio(Color.alphaBlend(text, ground), ground),
+          greaterThanOrEqualTo(
+            MinimumTextContrastGuideline.kMinimumRatioNormalText,
+          ),
+          reason: '$name $style',
+        );
+      }
     });
   }
 

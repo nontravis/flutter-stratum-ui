@@ -210,7 +210,7 @@ class FileMark extends StratumStatelessWidget {
         WidgetStyle(
           height: fileLabelHeight,
           padding: EdgeInsets.symmetric(horizontal: theme.space.xs3),
-          backgroundColor: _chipColor(theme, format.hue),
+          backgroundColor: _chipColor(theme, format),
           borderRadius: BorderRadius.circular(theme.radius.xs2),
         ),
         null,
@@ -232,12 +232,16 @@ class FileMark extends StratumStatelessWidget {
   }
 
   /// The solid chip behind a shaded label: the label color of the outline
-  /// style, except gray, which takes the inverse page color.
-  Color _chipColor(StratumTheme theme, ColorEnum hue) => switch (hue) {
-    ColorEnum.gray => theme.color.background.defaults.normalInverse,
-    ColorEnum.amber => theme.palette.amber.c600,
-    _ => _hueText(theme, hue),
-  };
+  /// style, except gray, which takes the inverse page color, and video, which
+  /// takes the blue text color.
+  Color _chipColor(StratumTheme theme, FileFormat format) {
+    final text = theme.color.text.color;
+    return switch (format.hue) {
+      ColorEnum.gray => theme.color.background.defaults.normalInverse,
+      ColorEnum.blue when format.kind == StratumFileKind.video => text.blue,
+      final hue => _hueText(theme, hue),
+    };
+  }
 
   /// The label color: [hue] itself for outline, the inverse text on the chip
   /// for shaded, and text that reads on the tile for accent.
@@ -248,7 +252,7 @@ class FileMark extends StratumStatelessWidget {
       StratumFileStyle.outline => _hueText(theme, hue),
       StratumFileStyle.shaded => text.primaryInverse,
       StratumFileStyle.accent when hue == ColorEnum.amber =>
-        theme.transparent.black.p80,
+        theme.transparent.black.p90,
       StratumFileStyle.accent => text.primaryOnColor,
     };
   }
