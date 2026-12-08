@@ -461,8 +461,8 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
   onPressed: <close the dialog>)`. It draws the Figma ModalCloseButton: a bare box with one look and no `style`, at one
   of two steps held in code by `StratumModalCloseButtonMetrics`: `small` 28 px with a 16 px glyph and `medium` 36 px
   with 20 px; a size the two lack takes its nearest step, and an unset `size` takes the theme's default widget size. The
-  glyph draws `icon.default.secondary` at rest, hovered, and pressed, over a light fill when hovered and a darker one
-  when pressed. The glyph is the X on iOS and Android and the text "ESC" on macOS, Windows, and Linux, chosen by the
+  glyph draws `icon.default.secondary` at rest and `icon.default.primary` when hovered and pressed, over a light fill
+  when hovered and a darker one when pressed. The glyph is the X on iOS and Android and the text "ESC" on macOS, Windows, and Linux, chosen by the
   host platform, a browser included.
   `escLabel` replaces the built-in "ESC" text, which reads "ESC" in English and Thai; a screen reader never reads it.
   A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert, and the dialog owns Escape, so

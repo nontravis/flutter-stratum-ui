@@ -164,8 +164,8 @@ Iterable<SemanticsNode> _buttonNodes(WidgetTester tester) =>
 /// The rest glyph color of [theme]: the secondary icon color.
 Color _rest(StratumThemeData theme) => theme.color.icon.defaults.secondary;
 
-/// The hovered and pressed glyph color of [theme].
-Color _active(StratumThemeData theme) => theme.color.icon.defaults.secondary;
+/// The hovered and pressed glyph color of [theme]: the primary icon color.
+Color _active(StratumThemeData theme) => theme.color.icon.defaults.primary;
 
 double _luminanceRatio(Color a, Color b) {
   final la = a.computeLuminance();

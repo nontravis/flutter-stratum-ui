@@ -8,11 +8,11 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Draws the Figma ModalCloseButton: a bare box in the small (28 px) or the
 /// medium (36 px) step, with one look and no style. The glyph keeps the
-/// secondary icon color; hovered, it sits on a light fill, and pressed, on a
-/// darker one. The glyph is the X on iOS and Android, and the "ESC" text on
-/// macOS, Windows, and Linux, by the host platform, a browser included. A
-/// tap, Enter, or Space runs [onPressed]; the dialog owns Escape, so the "ESC"
-/// text is a hint with no key binding.
+/// secondary icon color at rest and takes the primary one when hovered, on a
+/// light fill, and pressed, on a darker one. The glyph is the X on iOS and
+/// Android, and the "ESC" text on macOS, Windows, and Linux, by the host
+/// platform, a browser included. A tap, Enter, or Space runs [onPressed]; the
+/// dialog owns Escape, so the "ESC" text is a hint with no key binding.
 ///
 /// ## Use when
 ///
@@ -130,7 +130,7 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
       semanticLabel: widget.semanticLabel,
       look: look,
       restForeground: icon.secondary,
-      activeForeground: icon.secondary,
+      activeForeground: icon.primary,
       borderRadius: BorderRadius.circular(tokens.radius.md),
       content: _content,
       onPressed: widget.onPressed,
