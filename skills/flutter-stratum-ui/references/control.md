@@ -1,5 +1,100 @@
 # Control
 
+## Back button
+
+**When to use and not:** Move the user one step back in a flow or screen stack, as an arrow alone or as an arrow beside
+the previous page's title. A button that steps both ways takes `StratumBackForwardButton`, and a press that closes or
+dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
+
+- **`StratumBackButton`** — add
+  `StratumBackButton(semanticLabel: 'Back to cart', previousTitle: 'Cart', onPressed: <go back>)`.
+  It draws the Figma BackButton in one of three `StratumButtonStyle`s, `ghost` (the default), `outline`, or `shaded`;
+  any other style asserts in debug builds. On a watch or a mobile window it draws the back arrow alone in a 40 px box
+  (the `medium` step of `StratumIconButtonMetrics`); on a tablet, a desktop, or a big desktop window, with a
+  `previousTitle`, it draws the arrow and that title in a `StratumButton`. With no `previousTitle` it draws the arrow
+  alone at every window size; an empty one asserts in debug builds. The window size comes from the nearest
+  `WindowSizeScope`, and a window resized across the breakpoint swaps the layout and keeps the focus. The arrow is pale
+  at rest and darker while hovered or pressed in both layouts, and mirrors under right-to-left text; the title keeps the
+  button's own label color. A boxed style draws an 8 px space on the trailing side, `ghost` draws none, and it mirrors
+  under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert.
+  `semanticLabel` is required, names the one button node in both layouts, and an empty one asserts in debug builds. It
+  takes no `size`; `customSize` (logical px, finite and above 0) sets the side of the arrow-alone box and the height of
+  the other layout, whose width hugs the title and whose long title wraps at a larger text size and grows it taller.
+  `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`,
+  `customStyle` and `metrics` (a `StratumIconButtonCustomStyle` and `StratumIconButtonMetrics` of the arrow-alone
+  layout; its `foreground` replaces the arrow color), and `titleCustomStyle` and `titleMetrics` (a
+  `StratumButtonCustomStyle` and `StratumButtonMetrics` of the other layout; its `foreground` replaces the arrow and the
+  title color) are its other parameters.
+
+**Short example:**
+`StratumBackButton(semanticLabel: 'Back to cart', previousTitle: 'Cart', onPressed: <go back>)`
+
+**Key props:** `semanticLabel`, `previousTitle`, `style`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`,
+`customStyle`, and `titleCustomStyle`, each described above.
+
+**Variants:** `style` (three) in the arrow-alone and the arrow-and-title layouts.
+
+**Slots:** —
+
+**Responsive props:** The layout follows the window size from `WindowSizeScope`: the arrow alone on `watch` and
+`mobile`, the arrow and title from `tablet` up when `previousTitle` is set.
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states in both layouts:
+name the destination, such as "Back to cart". Tab reaches it, Enter and Space run it, and the focus ring draws outside
+the button. A long title wraps at a larger text size and never ends in an ellipsis; the arrow keeps its side. The target
+grows to the platform minimum around the drawn size. It shows no tooltip yet. The hover and press change jumps under
+reduced motion.
+
+**Related:** `StratumIconButton` shares its arrow-alone box and looks; `StratumButton` draws its arrow-and-title layout;
+`StratumCloseButton` exits a surface.
+
+**Catalog path:** Control / Buttons / Back button
+
+## Back forward button
+
+**When to use and not:** Step through ordered content one item at a time, backward and forward, as in a carousel, a
+paged view, or a calendar. A return to the previous step of a flow takes `StratumBackButton`.
+
+- **`StratumBackForwardButton`** — add `StratumBackForwardButton(previousSemanticLabel: 'Previous month',
+  nextSemanticLabel: 'Next month', onPreviousPressed: <show the previous month>, onNextPressed: <show the next month>)`.
+  It draws the Figma BackForwardButton: a previous part with a left caret and a next part with a right caret, joined as
+  one pair of two 40 px boxes (the `medium` step of `StratumIconButtonMetrics`), 80 px wide, in one of three
+  `StratumButtonStyle`s, `ghost` (the default), `outline`, or `shaded`; any other style asserts in debug builds. The
+  previous part rounds its start corners and the next part its end corners, and the `outline` style shows the two 1 px
+  borders meeting as a divider. Under right-to-left text the previous part sits on the right and both carets mirror.
+  Each glyph is pale at rest and darker while hovered or pressed, over the style's hover or press fill and the same
+  inner bevel as `StratumIconButton`. A boxed style draws an 8 px space on the end side; `ghost` draws none. Each part
+  has its own tap surface, focus ring, and Tab stop, previous first. A tap, Enter, or Space runs that part's
+  `onPreviousPressed` or `onNextPressed`; a null one, as at the first or last item, draws that part at half opacity in
+  its place and size, skips it on Tab, and reads as a disabled button. Both labels are required, and an empty one
+  asserts in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets each part's side,
+  `disabled` (half opacity on both parts, no input), `state` (forces the hovered or pressed look on both parts for a
+  preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`, applied to each part), and `metrics` (a
+  `StratumIconButtonMetrics`) are its other parameters.
+
+**Short example:** `StratumBackForwardButton(previousSemanticLabel: 'Previous month', nextSemanticLabel: 'Next month',
+onPreviousPressed: <show the previous month>, onNextPressed: <show the next month>)`
+
+**Key props:** `previousSemanticLabel`, `nextSemanticLabel`, `onPreviousPressed`, `onNextPressed`, `style`,
+`customSize`, `disabled`, `state`, `themeMode`, and `customStyle`, each described above.
+
+**Variants:** `style` (three) in the normal, hovered, and pressed states, and with each end blocked.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Two button nodes read their own label with enabled, disabled, and focused states: name where each
+goes, such as "Previous month", since no text shows. Tab reaches previous then next, Enter and Space run the focused
+part, and the focus ring draws outside it; a blocked part stays announced as unavailable and takes no Tab stop. Each
+part's target grows to the platform minimum away from the other part, so a tap in a drawn box always runs that part.
+The glyphs keep their side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced
+motion.
+
+**Related:** `StratumBackButton` returns one step; `StratumIconButton` shares each part's box and looks.
+
+**Catalog path:** Control / Buttons / Back forward button
+
 ## Button
 
 **When to use and not:** Run one action named by a short text label, such as "Save", "Continue", or "Delete", where the
@@ -75,6 +170,225 @@ The filled brand and destructive labels fall under 4.5:1 contrast in the light t
 
 **Catalog path:** Control / Buttons / Button
 
+## Close button
+
+**When to use and not:** Dismiss a floating surface, such as a bottom sheet, a toast, or a full-screen overlay, when the
+user chooses to exit; closing saves or confirms nothing. A side drawer takes `StratumCloseDrawerButton`; the press that
+removes an item and its data is a delete, not a close.
+
+- **`StratumCloseButton`** — add `StratumCloseButton(semanticLabel: 'Close filters', onPressed: <close the filters>)`. It
+  draws the Figma CloseButton: the X glyph in a 40 px box (the `medium` step of `StratumIconButtonMetrics`) in one of
+  four `StratumButtonStyle`s, `ghost` (the default), `outline`, `shaded`, or `destructive`; any other style asserts in
+  debug builds. The glyph is pale at rest and darker while hovered or pressed, over the style's hover or press fill, and a
+  hovered button draws the same inner bevel as `StratumIconButton`; `destructive` keeps its negative glyph in every
+  state. A boxed style draws an 8 px space on the leading side (`showLeadingSpace`, default true) and on the trailing
+  side when `showTrailingSpace` is true; `ghost` draws none, and both mirror under right-to-left text. A tap, Enter, or
+  Space runs `onPressed`; a null `onPressed` leaves the button inert, and the surface it sits in owns Escape.
+  `semanticLabel` is required, and an empty one asserts in debug builds. It takes no `size`; `customSize` (logical px,
+  finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
+  look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the
+  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters.
+
+**Short example:** `StratumCloseButton(semanticLabel: 'Close filters', onPressed: <close the filters>)`
+
+**Key props:** `semanticLabel`, `style`, `showLeadingSpace`, `showTrailingSpace`, `customSize`, `disabled`, `state`,
+`themeMode`, `onPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (four) in the normal, hovered, and pressed states.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name what it
+closes, such as "Close filters", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws
+outside the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph
+keeps its side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+
+**Related:** `StratumIconButton` shares its box and looks; `StratumCloseDrawerButton` collapses a side drawer.
+
+**Catalog path:** Control / Buttons / Close button
+
+## Close drawer button
+
+**When to use and not:** Collapse a side drawer back into the screen edge it came from. A floating panel, sheet, or
+overlay takes `StratumCloseButton`.
+
+- **`StratumCloseDrawerButton`** — add `StratumCloseDrawerButton(semanticLabel: 'Collapse filters',
+  onPressed: <collapse the drawer>)`. It draws the Figma CloseDrawerButton: a double caret in a 40 px box (the `medium`
+  step of `StratumIconButtonMetrics`) in one of three `StratumButtonStyle`s, `ghost` (the default), `outline`, or
+  `shaded`; any other style asserts in debug builds. `edge` (a `StratumDrawerEdge`, `start` or `end`, default `end`)
+  is the screen edge the drawer collapses into, and the caret points toward it: `end` draws `StratumIcons.caretDoubleRight`
+  and `start` `caretDoubleLeft`, and both mirror under right-to-left text, so `end` points left there. The glyph is pale at rest and
+  darker while hovered or pressed, over the style's hover or press fill and the same inner bevel as `StratumIconButton`. A
+  boxed style draws an 8 px space on the end side; `ghost` draws none. A tap, Enter, or Space runs `onPressed`; a null
+  `onPressed` leaves the button inert, and the drawer owns Escape. `semanticLabel` is required, and an empty one asserts
+  in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side, `disabled`
+  (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`, `customStyle` (a
+  `StratumIconButtonCustomStyle`), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters.
+
+**Short example:** `StratumCloseDrawerButton(semanticLabel: 'Collapse filters', onPressed: <collapse the drawer>)`
+
+**Key props:** `semanticLabel`, `edge`, `style`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`, and
+`customStyle`, each described above.
+
+**Variants:** `style` (three) and `edge` (two) in the normal, hovered, and pressed states.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the drawer,
+such as "Collapse filters", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws outside
+the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph keeps its
+side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+
+**Related:** `StratumCloseButton` closes a floating surface; `StratumIconButton` shares its box and looks.
+
+**Catalog path:** Control / Buttons / Close drawer button
+
+## Delete button
+
+**When to use and not:** Delete the one item it sits beside, such as a list row, an uploaded file, or a saved card, with
+a glyph alone; deleting removes data. A press that only exits or hides a surface takes `StratumCloseButton`, and a
+delete that is the main action of a screen or dialog takes `StratumButton`.
+
+- **`StratumDeleteButton`** — add
+  `StratumDeleteButton(semanticLabel: 'Delete comment', onPressed: <delete the comment>)`.
+  It draws the Figma DeleteButton: a glyph in a 40 px box (the `medium` step of
+  `StratumIconButtonMetrics`), the trash can or the cross by `type` (a `StratumDeleteButtonType`, `trash` by default,
+  `StratumIcons.trash` or `StratumIcons.x`), in one of four `StratumButtonStyle`s, `ghost` (the default), `outline`,
+  `shaded`, or `destructive`; any other style asserts in debug builds. The glyph is pale at rest, and `destructive`
+  keeps its negative glyph. While hovered or pressed every style turns destructive: the negative glyph over the
+  destructive hover or press fill, its border, and the destructive inner bevel on hover. A boxed style draws an 8 px
+  space on the leading side (`showLeadingSpace`, default true) and on the trailing side when `showTrailingSpace` is
+  true; `ghost` draws none, and both mirror under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null
+  `onPressed` leaves the button inert. The button moves no focus and announces nothing: the screen moves focus to the
+  next item, or to the list after the last one, and announces the removal. `semanticLabel` is required, and an empty
+  one asserts in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side,
+  `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`,
+  `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the glyph color), and `metrics` (a
+  `StratumIconButtonMetrics`) are its other parameters.
+
+**Short example:**
+`StratumDeleteButton(semanticLabel: 'Delete comment', onPressed: <delete the comment>)`
+
+**Key props:** `semanticLabel`, `type`, `style`, `showLeadingSpace`, `showTrailingSpace`, `customSize`, `disabled`,
+`state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+
+**Variants:** `type` (two) and `style` (four) in the normal, hovered, and pressed states.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the item
+it deletes, such as "Delete comment", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring
+draws outside the button. Follow the delete with an Undo or a confirmation when the item cannot be recreated easily.
+The target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. It
+shows no tooltip yet. The hover and press change jumps under reduced motion.
+
+**Related:** `StratumIconButton` shares its box and looks; `StratumCloseButton` exits a surface.
+
+**Catalog path:** Control / Buttons / Delete button
+
+## Emoji button
+
+**When to use and not:** Run one action shown by a single emoji, such as a reaction under a post or a message. A
+standard glyph action such as edit or share takes `StratumIconButton`, and an action that needs a text label takes
+`StratumButton`.
+
+- **`StratumEmojiButton`** — add
+  `StratumEmojiButton(emoji: '👍', semanticLabel: 'React with thumbs up', onPressed: <send the reaction>)`.
+  It draws the Figma EmojiButton: the `emoji` text centered in the box of `StratumIconButton`'s `small` (32 px, a 16 px
+  emoji), `medium` (40 px, 20 px), or `large` (48 px, 24 px) step, in `ghost`, `outline` (the default), or `shaded`
+  (`StratumButtonStyle`); any other style asserts in debug builds. A size the three lack takes its nearest step, the
+  smaller one on a tie, so `tiny` draws `small` and `huge` draws `large`. The emoji draws at the step's glyph side and
+  keeps it at any text scale, on one line with the Figma letter spacing and the theme's text color. A hovered button
+  draws the style's hover fill and bevel, a pressed one its press fill, and `disabled` dims the box to half opacity.
+  It draws no space beside the box. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button
+  inert. `emoji` and `semanticLabel` are required, and an empty one asserts in debug builds. `loading: true` swaps
+  the emoji for a centered spinner, or for a bar filled to `progress` (a fraction from 0 to 1, clamped; `double.nan`
+  draws the spinner); the box keeps its size and a tap, Enter, or Space runs nothing while the button stays in the Tab
+  order and keeps focus. `loadingLabel` is what a screen reader reads after the name while busy with no progress (the
+  built-in loading label when null; an empty one asserts in debug builds). `size` (a `WidgetSize`, default the
+  theme's), `customSize` (logical px, finite and above 0; sets the box side), `state` (forces the hovered or pressed
+  look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` does not
+  reach the emoji), `metrics` (a `StratumIconButtonMetrics`), `spinnerMetrics`, and `progressBarMetrics` are its other
+  parameters.
+
+**Short example:**
+`StratumEmojiButton(emoji: '👍', semanticLabel: 'React with thumbs up', onPressed: <send the reaction>)`
+
+**Key props:** `emoji`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
+`themeMode`, `onPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (three) at `size` small, medium, and large; normal, hovered, pressed, disabled, loading, and
+progress.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states, and the emoji
+adds no node: name the reaction, since the emoji is hidden from a screen reader. Tab reaches it, Enter and Space run it,
+and the focus ring draws outside the button. The target grows to the platform minimum around the drawn size. While
+`loading` it reads the name, then the loading label, or the percent while `progress` shows, and ignores taps and keys.
+It shows no tooltip yet. The hover and press change jumps under reduced motion, and the spinner stops on a still frame.
+
+**Related:** `StratumIconButton` shares its box, looks, and busy mark.
+
+**Catalog path:** Control / Buttons / Emoji button
+
+## Filter button
+
+**When to use and not:** Open the panel that narrows a list, grid, or feed, and show how many filters are on, so the
+applied criteria stay visible after the panel closes. An action that reorders the list takes `StratumSortButton`.
+
+- **`StratumFilterButton`** — add
+  `StratumFilterButton(semanticLabel: 'Filters', count: <how many are on>, onPressed: <show the filter panel>)`.
+  It draws the Figma FilterButton: a funnel in the box of `StratumIconButton`'s `small` (32 px, a 16 px glyph), `medium`
+  (40 px, 20 px), or `large` (48 px, 24 px) step, in `ghost` (the default), `outline`, or `shaded`
+  (`StratumButtonStyle`); any other style asserts in debug builds. A size the three lack takes its nearest step, the
+  smaller one on a tie, so `tiny` draws `small` and `huge` draws `large`. The glyph is pale at rest and darkens while
+  hovered, pressed, or while `count` is above 0. A `count` above 0 draws a small blue `StratumCounter` at the top end
+  corner of the box, mirrored under right-to-left text; the box and its target keep their size at any count and text
+  scale, and a count past the counter's maximum draws its capped text (`99+`). A `count` of 0 or less draws the rest
+  glyph and no counter. A boxed style draws an 8 px space on the leading side (`showLeadingSpace`, default true) and on
+  the trailing side when `showTrailingSpace` is true, swapped under right-to-left text; `ghost` draws none. A hovered
+  button draws the style's hover fill and bevel, a pressed one its press fill, and `disabled` dims the box to half
+  opacity. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert. `semanticLabel` is
+  required, and an empty one asserts in debug builds. `size` (a `WidgetSize`, default the theme's), `customSize`
+  (logical px; sets the box side), `state` (forces the hovered or pressed look for a preview), `themeMode`,
+  `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the rest, the active, and the hovered
+  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button opens nothing
+  itself: `onPressed` show the filter panel.
+
+**Short example:**
+`StratumFilterButton(semanticLabel: 'Filters', count: 3, onPressed: <show the filter panel>)`
+
+**Key props:** `semanticLabel`, `count`, `style`, `size`, `customSize`, `showLeadingSpace`, `showTrailingSpace`,
+`disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (three) at `size` small, medium, and large, with and without a count; normal, hovered, pressed,
+and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states, and a `count`
+above 0 as its value; the counter adds no node, and the glyph adds none. Name the panel, such as "Filters"; the number
+reaches the screen reader as the value, so leave it out of the label. Tab reaches it, Enter and Space run it, and the
+focus ring draws outside the button. The target grows to the platform minimum around the drawn size, and the glyph and
+counter keep their size at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced
+motion.
+
+**Related:** `StratumSortButton` shares its body; `StratumIconButton` shares its box and looks; `StratumCounter` draws
+the count.
+
+**Catalog path:** Control / Buttons / Filter button
+
 ## Icon button
 
 **When to use and not:** Run one action shown by a glyph alone, for a dense surface where text would crowd it, such as
@@ -136,6 +450,95 @@ still frame.
 **Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring.
 
 **Catalog path:** Control / Buttons / Icon button
+
+## Modal close button
+
+**When to use and not:** Close the modal dialog it sits in from the dialog header, so a user can leave without finishing
+the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`.
+
+- **`StratumModalCloseButton`** — add `StratumModalCloseButton(semanticLabel: 'Close settings',
+  onPressed: <close the dialog>)`. It draws the Figma ModalCloseButton: a bare box with one look and no `style`, at one
+  of two steps held in code by `StratumModalCloseButtonMetrics`: `small` 28 px with a 16 px glyph and `medium` 36 px
+  with 20 px; a size the two lack takes its nearest step, and an unset `size` takes the theme's default widget size. The
+  glyph draws `icon.default.secondary` at rest, hovered, and pressed, over a light fill when hovered and a darker one
+  when pressed. The glyph is the X on iOS and Android and the text "ESC" on macOS, Windows, and Linux, chosen by the
+  host platform, a browser included.
+  `escLabel` replaces the built-in "ESC" text, which reads "ESC" in English and Thai; a screen reader never reads it.
+  A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert, and the dialog owns Escape, so
+  the hint binds no key. `semanticLabel` is required, and an empty one, or an empty `escLabel`, asserts in debug builds.
+  `customSize` (logical px, finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces
+  the hovered or pressed look for a preview), `themeMode`, `customStyle` (a `StratumModalCloseButtonCustomStyle`; its
+  `foreground` replaces the glyph and the ESC text color), and `metrics` (a `StratumModalCloseButtonMetrics`) are its
+  other parameters.
+
+**Short example:** `StratumModalCloseButton(semanticLabel: 'Close settings', onPressed: <close the dialog>)`
+
+**Key props:** `semanticLabel`, `escLabel`, `size`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`, and
+`customStyle`, each described above.
+
+**Variants:** `size` (two) in the normal, hovered, and pressed states, with the X or the ESC text by platform.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the
+dialog, such as "Close settings", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws
+outside the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph
+and the ESC text keep their size at any text scale. The glyph meets 3:1 against the page in the four bundled themes.
+It shows no tooltip yet. The hover and press change jumps under reduced motion.
+
+**Related:** `StratumCloseButton` closes a sheet or an overlay; `StratumIconButton` shares its frame.
+
+**Catalog path:** Control / Buttons / Modal close button
+
+## Sort button
+
+**When to use and not:** Open the options that reorder a list or grid, and mark when its order differs from the default,
+so the chosen order stays visible after the options close. An action that narrows the results takes
+`StratumFilterButton`.
+
+- **`StratumSortButton`** — add `StratumSortButton(semanticLabel: 'Sort, newest first', count: <how many are on>,
+  onPressed: <show the sort options>)`. It draws the Figma SortButton: an ascending-sort glyph in the box of
+  `StratumIconButton`'s `small` (32 px, a 16 px glyph), `medium` (40 px, 20 px), or `large` (48 px, 24 px) step, in
+  `ghost` (the default), `outline`, or `shaded` (`StratumButtonStyle`); any other style asserts in debug builds. A size
+  the three lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `huge` draws `large`. The
+  glyph is pale at rest and darkens while hovered, pressed, or while `count` is above 0. A `count` above 0 draws a small
+  blue `StratumCounter` at the top end corner of the box, mirrored under right-to-left text; the box and its target keep
+  their size at any count and text scale, and a count past the counter's maximum draws its capped text (`99+`). A
+  `count` of 0 or less draws the rest glyph and no counter. A boxed style draws an 8 px space on the leading side
+  (`showLeadingSpace`, default true) and on the trailing side when `showTrailingSpace` is true, swapped under
+  right-to-left text; `ghost` draws none. A hovered button draws the style's hover fill and bevel, a pressed one its
+  press fill, and `disabled` dims the box to half opacity. A tap, Enter, or Space runs `onPressed`; a null `onPressed`
+  leaves the button inert. `semanticLabel` is required, and an empty one asserts in debug builds. `size` (a
+  `WidgetSize`, default the theme's), `customSize` (logical px; sets the box side), `state` (forces the hovered or
+  pressed look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces
+  the rest, the active, and the hovered glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other
+  parameters. The button opens nothing itself: `onPressed` show the sort options.
+
+**Short example:**
+`StratumSortButton(semanticLabel: 'Sort, newest first', count: 3, onPressed: <show the sort options>)`
+
+**Key props:** `semanticLabel`, `count`, `style`, `size`, `customSize`, `showLeadingSpace`, `showTrailingSpace`,
+`disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (three) at `size` small, medium, and large, with and without a count; normal, hovered, pressed,
+and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states, and a `count`
+above 0 as its value; the counter adds no node, and the glyph adds none. Name the current order, such as "Sort, newest
+first", since the marker alone does not say which order is on. Tab reaches it, Enter and Space run it, and the focus
+ring draws outside the button. The target grows to the platform minimum around the drawn size, and the glyph and counter
+keep their size at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+
+**Related:** `StratumFilterButton` shares its body; `StratumIconButton` shares its box and looks; `StratumCounter` draws
+the count.
+
+**Catalog path:** Control / Buttons / Sort button
 
 ## Split button
 

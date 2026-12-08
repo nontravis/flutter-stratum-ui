@@ -198,6 +198,7 @@ final $Playground = _Story(
     size: args.size,
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
+    themeMode: args.themeMode,
     semanticsLabel: args.semanticsLabel.build(context),
     metrics: args.metrics.build(context),
     customStyle: args.customStyle.build(context),

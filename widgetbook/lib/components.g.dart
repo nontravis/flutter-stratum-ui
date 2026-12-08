@@ -7,8 +7,17 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
+import 'package:stratum_ui_widgetbook/control/back_button.stories.dart' as _stratum_ui_widgetbook_control_back_button_stories;
+import 'package:stratum_ui_widgetbook/control/back_forward_button.stories.dart' as _stratum_ui_widgetbook_control_back_forward_button_stories;
 import 'package:stratum_ui_widgetbook/control/button.stories.dart' as _stratum_ui_widgetbook_control_button_stories;
+import 'package:stratum_ui_widgetbook/control/close_button.stories.dart' as _stratum_ui_widgetbook_control_close_button_stories;
+import 'package:stratum_ui_widgetbook/control/close_drawer_button.stories.dart' as _stratum_ui_widgetbook_control_close_drawer_button_stories;
+import 'package:stratum_ui_widgetbook/control/delete_button.stories.dart' as _stratum_ui_widgetbook_control_delete_button_stories;
+import 'package:stratum_ui_widgetbook/control/emoji_button.stories.dart' as _stratum_ui_widgetbook_control_emoji_button_stories;
+import 'package:stratum_ui_widgetbook/control/filter_button.stories.dart' as _stratum_ui_widgetbook_control_filter_button_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
+import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart' as _stratum_ui_widgetbook_control_modal_close_button_stories;
+import 'package:stratum_ui_widgetbook/control/sort_button.stories.dart' as _stratum_ui_widgetbook_control_sort_button_stories;
 import 'package:stratum_ui_widgetbook/control/split_button.stories.dart' as _stratum_ui_widgetbook_control_split_button_stories;
 import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart' as _stratum_ui_widgetbook_control_vertical_button_stories;
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as _stratum_ui_widgetbook_display_badge_stories;
@@ -68,8 +77,17 @@ import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart' as _stratum
 import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart' as _stratum_ui_widgetbook_utility_web_zoom_stories;
 
 final components = <_widgetbook.Component>[
+  _stratum_ui_widgetbook_control_back_button_stories.StratumBackButtonComponent,
+  _stratum_ui_widgetbook_control_back_forward_button_stories.StratumBackForwardButtonComponent,
   _stratum_ui_widgetbook_control_button_stories.StratumButtonComponent,
+  _stratum_ui_widgetbook_control_close_button_stories.StratumCloseButtonComponent,
+  _stratum_ui_widgetbook_control_close_drawer_button_stories.StratumCloseDrawerButtonComponent,
+  _stratum_ui_widgetbook_control_delete_button_stories.StratumDeleteButtonComponent,
+  _stratum_ui_widgetbook_control_emoji_button_stories.StratumEmojiButtonComponent,
+  _stratum_ui_widgetbook_control_filter_button_stories.StratumFilterButtonComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
+  _stratum_ui_widgetbook_control_modal_close_button_stories.StratumModalCloseButtonComponent,
+  _stratum_ui_widgetbook_control_sort_button_stories.StratumSortButtonComponent,
   _stratum_ui_widgetbook_control_split_button_stories.StratumSplitButtonComponent,
   _stratum_ui_widgetbook_control_vertical_button_stories.StratumVerticalButtonComponent,
   _stratum_ui_widgetbook_display_badge_stories.StratumBadgeComponent,

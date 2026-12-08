@@ -14,6 +14,7 @@ class CounterKnobs {
     this.size,
     required this.customHeight,
     required this.customWidth,
+    this.themeMode,
     required this.semanticsLabel,
     required this.metrics,
     required this.customStyle,
@@ -26,6 +27,7 @@ class CounterKnobs {
   final WidgetSize? size;
   final Preset<double> customHeight;
   final Preset<double> customWidth;
+  final ThemeMode? themeMode;
   final Preset<String> semanticsLabel;
   final Preset<StratumCounterMetrics> metrics;
   final Preset<StratumChipStyle> customStyle;

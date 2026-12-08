@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_glyph_colors.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -2367,6 +2369,92 @@ void main() {
         );
         expect(tester.getSize(_subject).height, 44);
       });
+    });
+  });
+
+  group('StratumButton glyph color scope', () {
+    const rest = Color(0xFF112233);
+    const active = Color(0xFF445566);
+    const own = Color(0xFF654321);
+
+    Widget scoped({
+      FullWidgetState state = FullWidgetState.normal,
+      StratumButtonCustomStyle? customStyle,
+    }) => themedHost(
+      ButtonGlyphColors(
+        rest: rest,
+        active: active,
+        child: _widget(
+          style: StratumButtonStyle.outline,
+          leadingIcon: StratumIcons.check,
+          trailingIcon: StratumIcons.arrowRight,
+          state: state,
+          customStyle: customStyle,
+        ),
+      ),
+    );
+
+    testWidgets(
+      'a glyph color scope sets the icon color at rest and while hovered or '
+      'pressed, and a custom foreground still wins',
+      (tester) async {
+        for (final (state, expected) in [
+          (FullWidgetState.normal, rest),
+          (FullWidgetState.hovered, active),
+          (FullWidgetState.pressed, active),
+        ]) {
+          await tester.pumpWidget(scoped(state: state));
+          await tester.pumpAndSettle();
+          expect(_iconColor(tester, _leading), isSameColorAs(expected));
+          expect(_iconColor(tester, _trailing), isSameColorAs(expected));
+          expect(
+            _labelColor(tester),
+            isSameColorAs(fakeTheme.color.text.defaults.primary),
+          );
+        }
+        for (final state in [FullWidgetState.normal, FullWidgetState.hovered]) {
+          await tester.pumpWidget(
+            scoped(
+              state: state,
+              customStyle: const StratumButtonCustomStyle(foreground: own),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_iconColor(tester, _leading), isSameColorAs(own));
+          expect(_labelColor(tester), isSameColorAs(own));
+        }
+      },
+    );
+
+    testWidgets('a glyph color scope follows a pointer hover', (tester) async {
+      await tester.pumpWidget(scoped());
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(_subject));
+      await tester.pumpAndSettle();
+      expect(_iconColor(tester, _leading), isSameColorAs(active));
+      await gesture.moveTo(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      expect(_iconColor(tester, _leading), isSameColorAs(rest));
+    });
+  });
+
+  group('StratumButton focus node scope', () {
+    testWidgets('a focus node scope gives the tap surface its node', (
+      tester,
+    ) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(ButtonFocusNode(focusNode: node, child: _widget())),
+      );
+      expect(node.hasFocus, isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(node.hasPrimaryFocus, isTrue);
     });
   });
 }

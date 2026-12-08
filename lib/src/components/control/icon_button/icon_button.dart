@@ -27,8 +27,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// - The action needs a glyph above a short label, or the tap opens a menu
 ///   for the element beside it; use [StratumVerticalButton] or the
 ///   planned DropdownButton instead
-/// - A single emoji carries the action, as in reactions; use the planned
-///   EmojiButton instead
+/// - A single emoji carries the action, as in reactions; use
+///   [StratumEmojiButton] instead
 ///
 /// ## Accessibility
 ///

@@ -86,6 +86,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<double>> customWidth,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<StratumCounterMetrics>> metrics,
     required Arg<Preset<StratumChipStyle>> customStyle,
@@ -114,6 +115,11 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
        )!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
          semanticsLabel,
@@ -130,6 +136,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     WidgetSize? size = null,
     required Preset<double> customHeight,
     required Preset<double> customWidth,
+    ThemeMode? themeMode = null,
     required Preset<String> semanticsLabel,
     required Preset<StratumCounterMetrics> metrics,
     required Preset<StratumChipStyle> customStyle,
@@ -152,6 +159,11 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          Arg.fixed(customWidth),
          null,
        )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
          Arg.fixed(semanticsLabel),
@@ -178,6 +190,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   final Arg<Preset<double>> customWidthArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<String>> semanticsLabelArg;
 
   final Arg<Preset<StratumCounterMetrics>> metricsArg;
@@ -198,6 +212,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   Preset<double> get customWidth => customWidthArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
   Preset<StratumCounterMetrics> get metrics => metricsArg.value;
@@ -213,6 +229,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     sizeArg,
     customHeightArg,
     customWidthArg,
+    themeModeArg,
     semanticsLabelArg,
     metricsArg,
     customStyleArg,

@@ -158,4 +158,7 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get avatarLabel => 'Avatar';
+
+  @override
+  String get escHintLabel => 'ESC';
 }

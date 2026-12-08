@@ -37,6 +37,7 @@ Widget _counter({
   String? semanticsLabel,
   StratumChipStyle? customStyle,
   StratumCounterMetrics? metrics,
+  ThemeMode? themeMode,
 }) => StratumCounter(
   count: count,
   max: max,
@@ -48,6 +49,7 @@ Widget _counter({
   semanticsLabel: semanticsLabel,
   customStyle: customStyle,
   metrics: metrics,
+  themeMode: themeMode,
 );
 
 /// [child] on the page background of [theme], else the light theme: text
@@ -838,6 +840,43 @@ void main() {
         final padding = tester.widget<ContainerLayout>(_box).style!.padding!;
         expect(padding.horizontal, 6, reason: size.name);
         expect(padding.vertical, vertical[size], reason: size.name);
+      }
+    });
+
+    testWidgets('a forced theme mode draws the fill and number over '
+        'the ambient one', (tester) async {
+      final light = defaultThemeSet.light.color;
+      final dark = defaultThemeSet.dark!.color;
+      expect(
+        dark.background.color.blue,
+        isNot(isSameColorAs(light.background.color.blue)),
+      );
+      for (final (forced, expected) in [
+        (ThemeMode.dark, dark),
+        (ThemeMode.light, light),
+      ]) {
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: forced == ThemeMode.dark
+                ? ThemeMode.light
+                : ThemeMode.dark,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: _counter(
+                  color: StratumBadgeColor.blue,
+                  themeMode: forced,
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.widget<ContainerLayout>(_box).style!.backgroundColor,
+          isSameColorAs(expected.background.color.blue),
+          reason: forced.name,
+        );
       }
     });
 

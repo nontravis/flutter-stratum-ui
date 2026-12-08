@@ -373,6 +373,12 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Avatar'**
   String get avatarLabel;
+
+  /// ESC hint label: the text a modal close button draws on a desktop host, shown only on screen and never read by a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'ESC'**
+  String get escHintLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

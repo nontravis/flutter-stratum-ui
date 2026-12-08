@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_glyph_colors.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
@@ -289,6 +291,7 @@ class _StratumButtonState extends State<StratumButton> {
         disabled: widget.disabled,
         statesController: _states,
         themeMode: widget.themeMode,
+        focusNode: ButtonFocusNode.maybeOf(context),
         // A style that paints its own hover and press fill needs no overlay,
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,
@@ -313,7 +316,14 @@ class _StratumButtonState extends State<StratumButton> {
                   metrics: metrics,
                   iconSide: iconSide,
                   labelColor: foreground ?? _labelColorOf(tokens),
-                  iconColor: foreground ?? _iconColorOf(tokens, look),
+                  iconColor:
+                      foreground ??
+                      _iconColorOf(
+                        context,
+                        tokens,
+                        look,
+                        highlighted: hovered || pressed,
+                      ),
                   shadows: _labelShadowsOf(theme),
                 ),
               ),
@@ -365,12 +375,22 @@ class _StratumButtonState extends State<StratumButton> {
     };
   }
 
-  /// The icon color the Figma frame of the style binds: the shared look's,
-  /// except the destructive style, whose frame binds `icon.color.negative`.
-  Color _iconColorOf(StratumTheme tokens, StratumButtonLook look) =>
-      widget.style == StratumButtonStyle.destructive
-      ? tokens.color.icon.color.negative
-      : look.foreground;
+  /// The icon color a [ButtonGlyphColors] above sets, `active` while
+  /// [highlighted] and `rest` otherwise; with none, the one the Figma frame
+  /// of the style binds: the shared look's, except the destructive style,
+  /// whose frame binds `icon.color.negative`.
+  Color _iconColorOf(
+    BuildContext context,
+    StratumTheme tokens,
+    StratumButtonLook look, {
+    required bool highlighted,
+  }) {
+    final glyphs = ButtonGlyphColors.maybeOf(context);
+    if (glyphs != null) return highlighted ? glyphs.active : glyphs.rest;
+    return widget.style == StratumButtonStyle.destructive
+        ? tokens.color.icon.color.negative
+        : look.foreground;
+  }
 
   /// The theme text shadow, drawn under the label of the destructive style
   /// only, as its Figma frames do.

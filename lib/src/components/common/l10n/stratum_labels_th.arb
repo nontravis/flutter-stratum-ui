@@ -45,5 +45,6 @@
   "returnKeyName": "Return",
   "backspaceKeyName": "Backspace",
   "avatarNewCountLabel": "{count} รายการใหม่",
-  "avatarLabel": "รูปโปรไฟล์"
+  "avatarLabel": "รูปโปรไฟล์",
+  "escHintLabel": "ESC"
 }

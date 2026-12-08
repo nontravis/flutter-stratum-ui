@@ -54,28 +54,37 @@ Open only the reference your task needs.
 
 ### Control: [references/control.md](references/control.md)
 
-| Class                   | Figma name       | Status  |
-|-------------------------|------------------|---------|
-| `StratumAudioPlayer`    | Audio player     | planned |
-| `StratumButton`         | Button           | built   |
-| `StratumIconButton`     | IconButton       | built   |
-| `StratumSplitButton`    | SplitButton      | built   |
-| `StratumVerticalButton` | VerticalButton   | built   |
-| `StratumSearchButton`   | SearchButton     | planned |
-| `StratumInfoButton`     | InfoButton       | planned |
-| `StratumMoreButton`     | MoreButton       | planned |
-| `StratumChat`           | Chat             | planned |
-| `StratumCheckbox`       | Checkbox         | planned |
-| `StratumColorPicker`    | Color picker     | planned |
-| `StratumComment`        | Comment          | planned |
-| `StratumLink`           | Link             | planned |
-| `StratumMenu`           | Menu             | planned |
-| `StratumRadio`          | Radio            | planned |
-| `StratumRating`         | Rating           | planned |
-| `StratumScrollbar`      | Scrollbar        | planned |
-| `StratumSliderAndRange` | Slider and range | planned |
-| `StratumToggle`         | Toggle           | planned |
-| `StratumVideoPlayer`    | Video player     | planned |
+| Class                      | Figma name        | Status  |
+|----------------------------|-------------------|---------|
+| `StratumAudioPlayer`       | Audio player      | planned |
+| `StratumBackButton`        | BackButton        | built   |
+| `StratumBackForwardButton` | BackForwardButton | built   |
+| `StratumButton`            | Button            | built   |
+| `StratumCloseButton`       | CloseButton       | built   |
+| `StratumCloseDrawerButton` | CloseDrawerButton | built   |
+| `StratumDeleteButton`      | DeleteButton      | built   |
+| `StratumEmojiButton`       | EmojiButton       | built   |
+| `StratumFilterButton`      | FilterButton      | built   |
+| `StratumIconButton`        | IconButton        | built   |
+| `StratumModalCloseButton`  | ModalCloseButton  | built   |
+| `StratumSortButton`        | SortButton        | built   |
+| `StratumSplitButton`       | SplitButton       | built   |
+| `StratumVerticalButton`    | VerticalButton    | built   |
+| `StratumSearchButton`      | SearchButton      | planned |
+| `StratumInfoButton`        | InfoButton        | planned |
+| `StratumMoreButton`        | MoreButton        | planned |
+| `StratumChat`              | Chat              | planned |
+| `StratumCheckbox`          | Checkbox          | planned |
+| `StratumColorPicker`       | Color picker      | planned |
+| `StratumComment`           | Comment           | planned |
+| `StratumLink`              | Link              | planned |
+| `StratumMenu`              | Menu              | planned |
+| `StratumRadio`             | Radio             | planned |
+| `StratumRating`            | Rating            | planned |
+| `StratumScrollbar`         | Scrollbar         | planned |
+| `StratumSliderAndRange`    | Slider and range  | planned |
+| `StratumToggle`            | Toggle            | planned |
+| `StratumVideoPlayer`       | Video player      | planned |
 
 ### Disclosure: [references/disclosure.md](references/disclosure.md)
 

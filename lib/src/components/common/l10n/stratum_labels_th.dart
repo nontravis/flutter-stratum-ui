@@ -158,4 +158,7 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get avatarLabel => 'รูปโปรไฟล์';
+
+  @override
+  String get escHintLabel => 'ESC';
 }

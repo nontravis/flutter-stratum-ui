@@ -194,6 +194,20 @@ void main() {
     });
   });
 
+  group('esc hint label', () {
+    test('en reads ESC', () {
+      expect(builtInLabelsFor(const Locale('en')).escHintLabel, 'ESC');
+    });
+
+    test('th reads ESC', () {
+      expect(builtInLabelsFor(const Locale('th')).escHintLabel, 'ESC');
+    });
+
+    test('ja, a language the table lacks, reads the English entry', () {
+      expect(builtInLabelsFor(const Locale('ja')).escHintLabel, 'ESC');
+    });
+  });
+
   group('key name labels', () {
     final names = <String, String Function(StratumLabels)>{
       'Shift': (labels) => labels.shiftKeyName,

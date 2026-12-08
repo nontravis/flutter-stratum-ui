@@ -10,6 +10,24 @@ const double _minimumRatio = 3;
 /// to two decimals; the pale rest glyph keeps its Figma color there.
 const Map<String, double> _acceptedPairs = {};
 
+/// The Owner-accepted busy arc pairs, each `<theme>/<style>` with its measured
+/// ratio to two decimals: the arc keeps the Figma `icon.default.tertiary`
+/// color over the busy fill, in every button drawn through `IconButtonFrame`.
+const Map<String, double> _acceptedBusyArcPairs = {
+  'light/ghost': 1.83,
+  'light/outline': 1.83,
+  'light/shaded': 1.82,
+  'dark/ghost': 2.25,
+  'dark/outline': 2.25,
+  'dark/shaded': 2.25,
+  'highContrastLight/ghost': 1.83,
+  'highContrastLight/outline': 1.83,
+  'highContrastLight/shaded': 1.82,
+  'highContrastDark/ghost': 2.25,
+  'highContrastDark/outline': 2.25,
+  'highContrastDark/shaded': 2.25,
+};
+
 /// The styles a small button draws its own pale rest glyph in.
 const List<StratumButtonStyle> _styles = [
   StratumButtonStyle.ghost,
@@ -91,6 +109,22 @@ void main() {
           } else {
             expect(ratio, greaterThanOrEqualTo(_minimumRatio));
           }
+        },
+      );
+
+      testWidgets(
+        'the busy arc on a $pair fill keeps its Owner-accepted ratio',
+        (tester) async {
+          final data = entry.value;
+          if (data == null) fail('The default theme ships no ${entry.key}.');
+          final theme = await _themeOf(tester, data);
+          final page = theme.color.background.defaults.normal;
+          final busy = buttonLookOf(style, theme).busyFill;
+          final fill = busy == null ? page : Color.alphaBlend(busy, page);
+          final arc = theme.color.icon.defaults.tertiary;
+          final ratio = _luminanceRatio(Color.alphaBlend(arc, fill), fill);
+          printOnFailure('$pair ${ratio.toStringAsFixed(2)}');
+          expect(ratio, closeTo(_acceptedBusyArcPairs[pair]!, 0.005));
         },
       );
     }

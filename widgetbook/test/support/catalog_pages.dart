@@ -25,6 +25,7 @@ final _loopingPages = <String>{
   '${CatalogFolder.loading}/List skeleton',
   '${CatalogFolder.buttons}/Button',
   '${CatalogFolder.buttons}/Icon button',
+  '${CatalogFolder.buttons}/Emoji button',
   '${CatalogFolder.buttons}/Split button',
   '${CatalogFolder.buttons}/Vertical button',
 };

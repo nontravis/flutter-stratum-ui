@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
@@ -87,7 +88,8 @@ class IconButtonFrame extends StatefulWidget {
   /// How far the tap surface grows toward the platform minimum.
   final TapTargetSize tapTargetSize;
 
-  /// Whether a null [onPressed] reads as a disabled button.
+  /// Whether a null [onPressed] reads as a disabled button: drawn at the
+  /// theme's disabled opacity, with one disabled button node and no input.
   final bool disabledNode;
 
   /// The focus node of the tap surface.
@@ -113,6 +115,18 @@ class IconButtonFrame extends StatefulWidget {
 
   /// The busy bar's thickness.
   final StratumProgressBarMetrics? progressBarMetrics;
+
+  /// The side of the box a frame draws: the custom style's own side, else the
+  /// fitted [box] height (never under the glyph), else the metrics' side.
+  static double boxSide(
+    StratumIconButtonMetrics metrics,
+    StratumIconButtonCustomStyle? custom,
+    double? box,
+  ) =>
+      custom?.side ??
+      (box == null
+          ? metrics.side
+          : math.max(box, custom?.glyphSide ?? metrics.glyphSide));
 
   @override
   State<IconButtonFrame> createState() => _IconButtonFrameState();
@@ -201,8 +215,7 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
     final borderColor = custom?.borderColor ?? shown.border;
     final glyphSide = custom?.glyphSide ?? metrics.glyphSide;
     final box = fit.height;
-    final side =
-        custom?.side ?? (box == null ? metrics.side : math.max(box, glyphSide));
+    final side = IconButtonFrame.boxSide(metrics, custom, box);
     final stepPadding = (box ?? double.infinity) < stepMetrics.side
         ? EdgeInsets.zero
         : EdgeInsets.all(
@@ -218,7 +231,7 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
         (isActive
             ? (widget.activeForeground ?? shown.foreground)
             : (widget.restForeground ?? shown.foreground));
-    return ContainerLayout(
+    final surface = ContainerLayout(
       style: WidgetStyle(
         width: side,
         height: side,
@@ -270,7 +283,28 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
           ? _busy(context, glyphSide)
           : widget.content(context, foreground, glyphSide),
     );
+    return _withBlockedNode(surface);
   }
+
+  /// Whether the frame stands for a disabled button of its own: it takes a
+  /// [IconButtonFrame.disabledNode] read and no callback, while the host is
+  /// not disabled itself, whose wrapper already dims and reads it.
+  bool get _blocked =>
+      widget.disabledNode && widget.onPressed == null && !widget.host.disabled;
+
+  /// [surface] under the wrapper every frame keeps, so the surface never
+  /// remounts: while [_blocked], at the theme's disabled opacity under one
+  /// disabled button node, since the tap surface drops the button role while
+  /// no callback is set; otherwise the wrapper adds nothing.
+  Widget _withBlockedNode(Widget surface) => StratumDisabled(
+    disabled: _blocked,
+    contributesSemantics: false,
+    child: Semantics(
+      button: _blocked ? true : null,
+      enabled: _blocked ? false : null,
+      child: surface,
+    ),
+  );
 
   /// The padding of [step] when neither the metrics nor the step's own metrics
   /// name one: the theme's `space` token the design binds. The huge arms only

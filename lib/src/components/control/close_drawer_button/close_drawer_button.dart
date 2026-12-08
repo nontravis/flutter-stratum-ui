@@ -1,0 +1,126 @@
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Collapses a side drawer back into the screen edge it came from.
+///
+/// Draws the Figma CloseDrawerButton: a double caret in the medium
+/// IconButton box, in one of three [StratumButtonStyle]s. The caret points
+/// toward [edge], so `end` draws it pointing right under left-to-right text,
+/// and the caret mirrors under right-to-left text. It is pale at rest and
+/// darker while hovered or pressed, over the style's hover or press fill and
+/// its bevel. A boxed style draws an 8 px space on the end side; the `ghost`
+/// style draws none. A tap, Enter, or Space runs [onPressed]; the drawer
+/// owns Escape.
+///
+/// ## Use when
+///
+/// - A side drawer collapses back to the screen edge and needs an
+///   always-visible control to do it
+///
+/// ## Don't use when
+///
+/// - The surface is a floating panel, sheet, or overlay; use
+///   [StratumCloseButton] instead
+/// - The surface is a modal dialog with a header; use the planned
+///   ModalCloseButton instead
+///
+/// ## Accessibility
+///
+/// - Reads [semanticLabel] as the name of its one button node, with its
+///   enabled, disabled, and focused states; name the drawer, such as
+///   "Collapse filters", since no text shows
+/// - Shows no tooltip while the Tooltip component is not built
+/// - Keeps its drawn size at any text scale, since it holds no text
+/// - Binds no key: the drawer returns focus to the control that opened it
+/// - Honors reduced motion by jumping the hover and press change
+class StratumCloseDrawerButton extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.semanticLabel,
+    this.edge = StratumDrawerEdge.end,
+    this.style = StratumButtonStyle.ghost,
+    double? customSize,
+    super.state,
+    super.disabled,
+    super.themeMode,
+    this.onPressed,
+    this.customStyle,
+    this.metrics,
+  }) : assert(
+         semanticLabel != '',
+         'StratumCloseDrawerButton.semanticLabel must not be empty.',
+       ),
+       assert(
+         style == StratumButtonStyle.ghost ||
+             style == StratumButtonStyle.outline ||
+             style == StratumButtonStyle.shaded,
+         'StratumCloseDrawerButton.style takes ghost, outline, or shaded, '
+         'the three styles its Figma set draws.',
+       ),
+       super(
+         size: WidgetSize.medium,
+         customWidth: customSize,
+         customHeight: customSize,
+       );
+
+  /// The drawer it collapses, read by a screen reader as the button's name.
+  /// Must not be empty: a debug build asserts.
+  final String semanticLabel;
+
+  /// The screen edge the drawer collapses into; the caret points toward it.
+  final StratumDrawerEdge edge;
+
+  /// The Figma look: `ghost`, `outline`, or `shaded`; any other style
+  /// asserts in a debug build.
+  final StratumButtonStyle style;
+
+  /// Runs on a tap, Enter, or Space; null leaves the button inert.
+  final VoidCallback? onPressed;
+
+  /// This button's own side, glyph side, padding, radius, and colors, over
+  /// the theme's; null draws the style.
+  final StratumIconButtonCustomStyle? customStyle;
+
+  /// This button's own side, glyph side, and padding, over the medium step's;
+  /// null draws the step. A custom size sets the box over it, and a
+  /// [customStyle] value wins over both.
+  final StratumIconButtonMetrics? metrics;
+
+  @override
+  State<StratumCloseDrawerButton> createState() =>
+      _StratumCloseDrawerButtonState();
+}
+
+class _StratumCloseDrawerButtonState extends State<StratumCloseDrawerButton> {
+  @override
+  Widget build(BuildContext context) {
+    final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
+    final glyph = smallGlyphOf(widget.style, tokens);
+    final caret = switch (widget.edge) {
+      StratumDrawerEdge.start => StratumIcons.caretDoubleLeft,
+      StratumDrawerEdge.end => StratumIcons.caretDoubleRight,
+    };
+    return spacedButton(
+      button: IconButtonFrame(
+        host: widget,
+        steps: const [WidgetSize.medium],
+        metricsOf: StratumIconButtonMetrics.of,
+        metrics: widget.metrics,
+        semanticLabel: widget.semanticLabel,
+        look: buttonLookOf(widget.style, tokens),
+        restForeground: glyph.rest,
+        activeForeground: glyph.active,
+        content: (context, foreground, glyphSide) =>
+            Icon(caret, size: glyphSide, color: foreground),
+        onPressed: widget.onPressed,
+        customStyle: widget.customStyle,
+      ),
+      style: widget.style,
+      theme: tokens,
+      start: false,
+      end: true,
+    );
+  }
+}

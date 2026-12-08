@@ -10,8 +10,10 @@ export 'button/stratum_button_style.dart';
 export 'caret/stratum_caret_metrics.dart';
 export 'caret/stratum_caret_style.dart';
 export 'chip_style/stratum_chip_style.dart';
+export 'close_drawer_button/stratum_drawer_edge.dart';
 export 'counter/stratum_counter_metrics.dart';
 export 'counter/stratum_counter_variant.dart';
+export 'delete_button/stratum_delete_button_type.dart';
 export 'focus_border/stratum_focus_border_style.dart';
 export 'focus_group.dart';
 export 'icon_button/stratum_icon_button_custom_style.dart';
@@ -27,6 +29,8 @@ export 'media/stratum_media_loading_look.dart';
 export 'media/stratum_media_metrics.dart';
 export 'media/stratum_media_ratio.dart';
 export 'media/stratum_media_style.dart';
+export 'modal_close_button/stratum_modal_close_button_custom_style.dart';
+export 'modal_close_button/stratum_modal_close_button_metrics.dart';
 export 'modal_layout/modal_layout_style.dart';
 // page_layout/page_areas.dart stays internal: page_areas.dart, page_layout.dart,
 // and toast_host.dart import it by path.
