@@ -26,6 +26,12 @@ const List<FullWidgetState> _states = [
   FullWidgetState.pressed,
 ];
 
+/// The counter number's ratio on its fill in the bundled light, dark,
+/// high-contrast light, and high-contrast dark themes. The light pair is the
+/// white on-color text on a filled hue that the design draws, kept as an
+/// accepted gap; pinning it makes a token change show up here.
+const List<double> _counterNumberRatios = [3.76, 5.25, 3.76, 5.25];
+
 /// The side of the box and of the glyph at each of the three drawn steps.
 const List<(WidgetSize, double, double)> _steps = [
   (WidgetSize.small, 32, 16),
@@ -1167,8 +1173,8 @@ void countedButtonSuite({
     );
 
     testWidgets(
-      'contrast in every theme: the counter number meets 3:1 on the counter '
-      'fill in every bundled theme',
+      'contrast in every theme: the counter number keeps its measured ratio '
+      'on the counter fill, the light pair being the accepted design look',
       (tester) async {
         final themes = [
           defaultThemeSet.light,
@@ -1176,7 +1182,7 @@ void countedButtonSuite({
           defaultThemeSet.highContrastLight,
           defaultThemeSet.highContrastDark,
         ].nonNulls;
-        for (final theme in themes) {
+        for (final (index, theme) in themes.indexed) {
           await tester.pumpWidget(_pageHost(widget(count: 3), theme: theme));
           await tester.pumpAndSettle();
           final number = tester
@@ -1196,8 +1202,8 @@ void countedButtonSuite({
           ].single;
           expect(
             _luminanceRatio(number, fill),
-            greaterThanOrEqualTo(3),
-            reason: 'the counter in ${theme.runtimeType}',
+            closeTo(_counterNumberRatios[index], 0.005),
+            reason: 'the counter in bundled theme $index',
           );
         }
       },
