@@ -154,42 +154,49 @@ void main() {
     expect(_colorsOf('pair_dark.svg').intersection(_keyColors), isEmpty);
   });
 
-  testWidgets('the Playground knobs set name, width, label, and theme mode', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    expect(
-      [for (final arg in $Playground.args.list) arg?.name],
-      ['name', 'width', 'semanticLabel', 'decorative'],
-    );
+  testWidgets(
+    'the Playground knobs set name, width, height, label, and theme mode',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      expect(
+        [for (final arg in $Playground.args.list) arg?.name],
+        ['name', 'width', 'height', 'semanticLabel', 'decorative'],
+      );
 
-    await _open(
-      tester,
-      '$_page/${StoryNames.playground}',
-      knobs: {'name': 'pair', 'width': '120', 'semanticLabel': 'Sample label'},
-      toolbar: {
-        'theme': {'name': 'default · Dark'},
-      },
-    );
+      await _open(
+        tester,
+        '$_page/${StoryNames.playground}',
+        knobs: {
+          'name': 'pair',
+          'width': '120',
+          'height': '120',
+          'semanticLabel': 'Sample label',
+        },
+        toolbar: {
+          'theme': {'name': 'default · Dark'},
+        },
+      );
 
-    final illustration = tester.widget<StratumIllustration>(
-      find.byType(StratumIllustration),
-    );
-    expect(illustration.name, IllustrationPlaceholders.pair);
-    expect(illustration.width, 120);
-    expect(illustration.semanticLabel, illustrationLabel.en);
-    expect(_boxSize(tester), const Size(120, 90));
-    expect(find.bySemanticsLabel(illustrationLabel.en), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    expect(
-      StratumThemeApplication.of(
-        tester.element(find.byType(StratumIllustration)),
-      ).themeMode,
-      ThemeMode.dark,
-    );
-    expect(await _artFrameColor(tester), const Color(0xFF1B2430));
-    semantics.dispose();
-  });
+      final illustration = tester.widget<StratumIllustration>(
+        find.byType(StratumIllustration),
+      );
+      expect(illustration.name, IllustrationPlaceholders.pair);
+      expect(illustration.width, 120);
+      expect(illustration.height, 120);
+      expect(illustration.semanticLabel, illustrationLabel.en);
+      expect(_boxSize(tester), const Size(120, 120));
+      expect(find.bySemanticsLabel(illustrationLabel.en), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        StratumThemeApplication.of(
+          tester.element(find.byType(StratumIllustration)),
+        ).themeMode,
+        ThemeMode.dark,
+      );
+      expect(await _artFrameColor(tester), const Color(0xFF1B2430));
+      semantics.dispose();
+    },
+  );
 
   testWidgets('an unset knob takes the widget\'s default', (tester) async {
     await _open(tester, '$_page/${StoryNames.playground}');

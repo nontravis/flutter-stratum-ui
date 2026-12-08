@@ -72,7 +72,6 @@ class IndexedStackLayoutStory
 
 class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
   IndexedStackLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<double?>? ratio,
     Arg<double?>? rotate,
     required Arg<Preset<Matrix4>> transform,
@@ -80,7 +79,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     Arg<bool>? keepAlive,
     Arg<bool>? repaintBoundary,
     required Arg<Preset<SemanticsProperties>> semantics,
-    Arg<bool>? onEndAnimate,
     required Arg<Preset<Interaction>> interaction,
     required Arg<Preset<Scroll>> scroll,
     Arg<int?>? index,
@@ -89,8 +87,8 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     Arg<TextDirection?>? textDirection,
     Arg<Clip>? clipBehavior,
     Arg<int>? children,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
        this.rotateArg = $initArg('rotate', rotate, NullableDoubleArg(null))!,
        this.transformArg = $initArg('transform', transform, null)!,
        this.transformAlignmentArg = $initArg(
@@ -105,11 +103,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
          BoolArg(false),
        )!,
        this.semanticsArg = $initArg('semantics', semantics, null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         onEndAnimate,
-         BoolArg(true),
-       )!,
        this.interactionArg = $initArg('interaction', interaction, null)!,
        this.scrollArg = $initArg('scroll', scroll, null)!,
        this.indexArg = $initArg('index', index, NullableIntArg(0))!,
@@ -129,10 +122,10 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
          clipBehavior,
          EnumArg<Clip>(Clip.hardEdge, values: Clip.values),
        )!,
-       this.childrenArg = $initArg('children', children, IntArg(3))!;
+       this.childrenArg = $initArg('children', children, IntArg(3))!,
+       this.styleArg = $initArg('style', style, null)!;
 
   IndexedStackLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     double? ratio = null,
     double? rotate = null,
     required Preset<Matrix4> transform,
@@ -140,7 +133,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     bool keepAlive = false,
     bool repaintBoundary = false,
     required Preset<SemanticsProperties> semantics,
-    bool onEndAnimate = true,
     required Preset<Interaction> interaction,
     required Preset<Scroll> scroll,
     int? index = 0,
@@ -149,8 +141,8 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     TextDirection? textDirection = null,
     Clip clipBehavior = Clip.hardEdge,
     int children = 3,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.ratioArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.ratioArg = $initArg(
          'ratio',
          ratio == null ? null : Arg.fixed(ratio),
          null,
@@ -173,11 +165,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
          null,
        )!,
        this.semanticsArg = $initArg('semantics', Arg.fixed(semantics), null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         Arg.fixed(onEndAnimate),
-         null,
-       )!,
        this.interactionArg = $initArg(
          'interaction',
          Arg.fixed(interaction),
@@ -201,9 +188,8 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
          Arg.fixed(clipBehavior),
          null,
        )!,
-       this.childrenArg = $initArg('children', Arg.fixed(children), null)!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       this.childrenArg = $initArg('children', Arg.fixed(children), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<double?>? ratioArg;
 
@@ -218,8 +204,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
   final Arg<bool> repaintBoundaryArg;
 
   final Arg<Preset<SemanticsProperties>> semanticsArg;
-
-  final Arg<bool> onEndAnimateArg;
 
   final Arg<Preset<Interaction>> interactionArg;
 
@@ -237,7 +221,7 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
 
   final Arg<int> childrenArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   double? get ratio => ratioArg?.value;
 
@@ -253,8 +237,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
   bool get repaintBoundary => repaintBoundaryArg.value;
 
   Preset<SemanticsProperties> get semantics => semanticsArg.value;
-
-  bool get onEndAnimate => onEndAnimateArg.value;
 
   Preset<Interaction> get interaction => interactionArg.value;
 
@@ -272,9 +254,10 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
 
   int get children => childrenArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     ratioArg,
     rotateArg,
     transformArg,
@@ -282,7 +265,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     keepAliveArg,
     repaintBoundaryArg,
     semanticsArg,
-    onEndAnimateArg,
     interactionArg,
     scrollArg,
     indexArg,
@@ -291,5 +273,6 @@ class IndexedStackLayoutKnobsArgs extends StoryArgs<IndexedStackLayout> {
     textDirectionArg,
     clipBehaviorArg,
     childrenArg,
+    styleArg,
   ];
 }

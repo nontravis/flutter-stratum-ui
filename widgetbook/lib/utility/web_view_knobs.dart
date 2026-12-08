@@ -5,28 +5,21 @@ import '../kit/preset.dart';
 /// One field per `StratumWebView` constructor param, the `argsType` of its
 /// stories.
 ///
-/// The callback fields are on/off switches; on reports the call under the
-/// view.
+/// `onNavigationRequest` has no field: `navigationPolicy` picks the decision
+/// the story's callback returns, and `None` passes no callback. Every other
+/// callback is always wired and reports its call under the view.
 class WebViewKnobs {
   const WebViewKnobs({
     required this.source,
     required this.controller,
     required this.allowedOrigins,
     this.javaScriptEnabled = true,
-    this.onMessage = true,
-    required this.onNavigationRequest,
-    this.onPageStarted = true,
-    this.onPageFinished = true,
-    this.onError = true,
+    required this.navigationPolicy,
   });
 
   final RequiredPreset<StratumWebViewSource> source;
   final Preset<StratumWebViewController> controller;
   final RequiredPreset<Set<Uri>> allowedOrigins;
   final bool javaScriptEnabled;
-  final bool onMessage;
-  final Preset<StratumNavigationDecision Function(Uri url)> onNavigationRequest;
-  final bool onPageStarted;
-  final bool onPageFinished;
-  final bool onError;
+  final Preset<StratumNavigationDecision Function(Uri url)> navigationPolicy;
 }

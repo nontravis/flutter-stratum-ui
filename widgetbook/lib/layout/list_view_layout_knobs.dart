@@ -8,7 +8,6 @@ import '../kit/slot_preset.dart';
 /// builds.
 class ListViewLayoutKnobs {
   const ListViewLayoutKnobs({
-    required this.style,
     this.gap,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -34,12 +33,12 @@ class ListViewLayoutKnobs {
     this.focusable,
     required this.semanticsLabel,
     required this.scrollFocusStyle,
+    required this.style,
   });
-
-  final Preset<WidgetStyle> style;
 
   /// Space between items along `scrollDirection`.
   final double? gap;
+
   final Axis scrollDirection;
   final bool reverse;
   final Preset<ScrollController> controller;
@@ -65,5 +64,7 @@ class ListViewLayoutKnobs {
 
   /// Names the list for a screen reader.
   final Preset<String> semanticsLabel;
+
   final Preset<ScrollFocusStyle> scrollFocusStyle;
+  final Preset<WidgetStyle> style;
 }

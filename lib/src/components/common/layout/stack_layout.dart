@@ -9,7 +9,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StackLayout extends BoxLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -17,7 +16,6 @@ class StackLayout extends BoxLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     this.alignment = AlignmentDirectional.topStart,
@@ -25,6 +23,8 @@ class StackLayout extends BoxLayout {
     this.textDirection,
     this.clipBehavior = Clip.hardEdge,
     required this.children,
+    super.style,
+    super.onEndAnimate,
   });
 
   /// Aligns each non-positioned child within the stack's own bounds;

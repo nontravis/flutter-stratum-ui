@@ -36,11 +36,11 @@ class Swap extends StatefulWidget {
   const new({
     super.key,
     required this.child,
-    this.style,
     this.transition,
     this.reverse = false,
     this.duration,
     this.curve,
+    this.style,
   });
 
   /// The content; a child of a new key or type starts a swap.

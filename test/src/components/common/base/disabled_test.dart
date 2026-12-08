@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show ColorFilterLayer;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show ItemRootPassSemantics;
@@ -951,5 +952,198 @@ void main() {
         expect(inner.hasPrimaryFocus, isTrue);
       },
     );
+  });
+
+  group('StratumDisabled nesting', () {
+    const leafKey = Key('leaf');
+    const leaf = SizedBox(key: leafKey, width: 40, height: 20);
+
+    /// The product of every `AnimatedOpacity` above [leafKey].
+    double pathOpacity(WidgetTester tester) {
+      var product = 1.0;
+      for (final element
+          in find
+              .ancestor(
+                of: find.byKey(leafKey),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .evaluate()) {
+        product *= (element.widget as AnimatedOpacity).opacity;
+      }
+      return product;
+    }
+
+    int filterLayers(WidgetTester tester) =>
+        tester.layers.whereType<ColorFilterLayer>().length;
+
+    Widget nested({
+      bool outerGray = false,
+      bool innerGray = false,
+      bool outerDims = true,
+      double? outerOpacity,
+      bool innerDisabled = true,
+    }) => themedHost(
+      StratumDisabled(
+        disabled: true,
+        dims: outerDims,
+        opacity: outerOpacity,
+        grayscale: outerGray,
+        child: StratumDisabled(
+          disabled: innerDisabled,
+          grayscale: innerGray,
+          child: leaf,
+        ),
+      ),
+    );
+
+    double dim(WidgetTester tester) =>
+        StratumThemeApplication.of(tester.element(find.byKey(leafKey)))
+            .opacity
+            .disabled;
+
+    testWidgets('a disabled component inside a disabled one shows its content '
+        'at the disabled opacity once, not its square', (tester) async {
+      await tester.pumpWidget(nested());
+
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('grayscale on at both levels holds one color filter layer and '
+        'one fade', (tester) async {
+      await tester.pumpWidget(nested(outerGray: true, innerGray: true));
+
+      expect(filterLayers(tester), 1);
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('a gray component under a plain-faded ancestor paints gray at '
+        'alpha 1 over the ancestor single fade', (tester) async {
+      await tester.pumpWidget(nested(innerGray: true));
+
+      final looks = tester.allRenderObjects
+          .whereType<RenderGrayLook>()
+          .toSet()
+          .where((look) => look.gray > 0);
+      expect(looks, hasLength(1));
+      expect(filterLayers(tester), 1);
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('a disabled component under a gray ancestor adds no second '
+        'gray', (tester) async {
+      await tester.pumpWidget(nested(outerGray: true, innerGray: true));
+
+      final looks = tester.allRenderObjects
+          .whereType<RenderGrayLook>()
+          .toSet()
+          .where((look) => look.gray > 0);
+      expect(looks, hasLength(1));
+    });
+
+    testWidgets('the inner component still reports disabled and blocks '
+        'pointer input under a fading ancestor', (tester) async {
+      await tester.pumpWidget(nested());
+
+      expect(
+        StratumDisabledScope.of(tester.element(find.byKey(leafKey))),
+        isTrue,
+      );
+      final blocks = tester.widgetList<StratumPointerBlock>(
+        find.byType(StratumPointerBlock),
+      );
+      expect(blocks.every((block) => block.ignoring), isTrue);
+      expect(blocks, hasLength(2));
+    });
+
+    testWidgets('the inner component still excludes focus and reports a '
+        'disabled node under a fading ancestor', (tester) async {
+      final handle = tester.ensureSemantics();
+      final node = FocusNode(debugLabel: 'inner');
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: StratumDisabled(
+              disabled: true,
+              child: Focus(
+                focusNode: node,
+                child: Semantics(button: true, label: 'Save', child: leaf),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isFalse);
+      final excludes = tester.widgetList<ExcludeFocus>(
+        find.ancestor(
+          of: find.byType(Focus).last,
+          matching: find.byType(ExcludeFocus),
+        ),
+      );
+      expect(excludes.where((exclude) => exclude.excluding), hasLength(2));
+      final inner = tester.getSemantics(find.byType(StratumDisabled).last);
+      expect(
+        inner,
+        isSemantics(
+          label: 'Save',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('an outer grayscale that turns on later makes an unchanged '
+        'inner gray wrapper drop its own gray', (tester) async {
+      const inner = StratumDisabled(
+        disabled: true,
+        grayscale: true,
+        child: leaf,
+      );
+      Widget host({required bool outerGray}) => themedHost(
+        StratumDisabled(disabled: true, grayscale: outerGray, child: inner),
+      );
+      Iterable<RenderGrayLook> looks() =>
+          tester.allRenderObjects.whereType<RenderGrayLook>().toSet();
+
+      await tester.pumpWidget(host(outerGray: false));
+      await tester.pumpAndSettle();
+      expect(filterLayers(tester), 1);
+
+      await tester.pumpWidget(host(outerGray: true));
+      await tester.pumpAndSettle();
+
+      final deepest = looks().reduce((a, b) => a.depth >= b.depth ? a : b);
+      expect(deepest.gray, 0);
+      expect(looks().where((look) => look.gray > 0), hasLength(1));
+      expect(filterLayers(tester), 1);
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('under an ancestor with dims false the inner component fades '
+        'itself', (tester) async {
+      await tester.pumpWidget(nested(outerDims: false));
+
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('under an ancestor with opacity 1 the inner component fades '
+        'itself', (tester) async {
+      await tester.pumpWidget(nested(outerOpacity: 1));
+
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
+
+    testWidgets('an enabled inner component under a fading ancestor shows '
+        'the ancestor fade once', (tester) async {
+      await tester.pumpWidget(nested(innerDisabled: false));
+
+      expect(pathOpacity(tester), closeTo(dim(tester), 0.001));
+    });
   });
 }

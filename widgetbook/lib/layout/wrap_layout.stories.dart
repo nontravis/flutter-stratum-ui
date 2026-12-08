@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -128,7 +129,7 @@ final $Playground = _Story(
       keepAlive: args.keepAlive,
       repaintBoundary: args.repaintBoundary,
       semantics: args.semantics.build(context),
-      onEndAnimate: endAnimateCallback(context, enabled: args.onEndAnimate),
+      onEndAnimate: reportCallback(context, 'onEndAnimate'),
       interaction: args.interaction.build(context),
       scroll: scroll,
       direction: args.direction,
@@ -143,6 +144,7 @@ final $Playground = _Story(
       focusGroup: args.focusGroup.build(context),
       maxRuns: cuts ? _atLeast(args.maxRuns, 1) : null,
       maxChildren: cuts ? _atLeast(args.maxChildren, 0) : null,
+      extraHiddenCount: args.extraHiddenCount < 0 ? 0 : args.extraHiddenCount,
       overflowBuilder: cuts ? args.overflowBuilder.build(context) : null,
       children: slotChildren(args.children),
     );
@@ -242,48 +244,56 @@ Widget _tag(BuildContext context, String label, {IconData? icon}) =>
       ),
     );
 
-Widget _hotelScene(BuildContext context) => SizedBox(
-  width: _sceneWidth,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.sm,
-    children: [
-      const StratumSlot(name: 'hotel photo', height: 64),
-      WrapLayout(
-        gap: context.theme.space.sm,
-        runGap: context.theme.space.sm,
-        children: [
-          _tag(context, _pool.of(context), icon: StratumIcons.swimmingPool),
-          _tag(context, _wifi.of(context), icon: StratumIcons.wifiHigh),
-          _tag(context, _breakfast.of(context), icon: StratumIcons.coffee),
-          _tag(context, _parking.of(context), icon: StratumIcons.car),
-        ],
-      ),
-    ],
+Widget _hotelScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: SizedBox(
+    width: _sceneWidth,
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: context.theme.space.sm,
+      children: [
+        const StratumSlot(name: 'hotel photo', height: 64),
+        WrapLayout(
+          gap: context.theme.space.sm,
+          runGap: context.theme.space.sm,
+          children: [
+            _tag(context, _pool.of(context), icon: StratumIcons.swimmingPool),
+            _tag(context, _wifi.of(context), icon: StratumIcons.wifiHigh),
+            _tag(context, _breakfast.of(context), icon: StratumIcons.coffee),
+            _tag(context, _parking.of(context), icon: StratumIcons.car),
+          ],
+        ),
+      ],
+    ),
   ),
 );
 
-Widget _jobScene(BuildContext context) => SizedBox(
-  width: _sceneWidth,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.sm,
-    children: [
-      const StratumSlot(name: 'company logo', height: 48),
-      Text(_skillsTitle.of(context)),
-      WrapLayout(
-        gap: context.theme.space.sm,
-        runGap: context.theme.space.sm,
-        maxRuns: 2,
-        overflowBuilder: (context, hiddenCount) => _tag(
-          context,
-          SampleText(th: '+$hiddenCount', en: '+$hiddenCount').of(context),
+Widget _jobScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: SizedBox(
+    width: _sceneWidth,
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: context.theme.space.sm,
+      children: [
+        const StratumSlot(name: 'company logo', height: 48),
+        Text(_skillsTitle.of(context)),
+        WrapLayout(
+          gap: context.theme.space.sm,
+          runGap: context.theme.space.sm,
+          maxRuns: 2,
+          overflowBuilder: (context, hiddenCount) => _tag(
+            context,
+            SampleText(th: '+$hiddenCount', en: '+$hiddenCount').of(context),
+          ),
+          children: [
+            for (final skill in _skills) _tag(context, skill.of(context)),
+          ],
         ),
-        children: [
-          for (final skill in _skills) _tag(context, skill.of(context)),
-        ],
-      ),
-    ],
+      ],
+    ),
   ),
 );
 
@@ -323,8 +333,11 @@ class _DietaryFiltersState extends State<_DietaryFilters> {
   });
 }
 
-Widget _foodScene(BuildContext context) =>
-    const SizedBox(width: _sceneWidth, child: _DietaryFilters());
+Widget _foodScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: const SizedBox(width: _sceneWidth, child: _DietaryFilters()),
+);
 
 final $Example = _Story(
   scenarios: [

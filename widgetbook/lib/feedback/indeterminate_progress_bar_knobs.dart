@@ -10,11 +10,6 @@ import 'loading_range_knob.dart';
 /// `cycle` is in milliseconds; the story passes it to the bar as a `Duration`.
 class IndeterminateProgressBarKnobs {
   const IndeterminateProgressBarKnobs({
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.themeMode,
-    required this.metrics,
     this.cycle = defaultIndeterminateCycleMilliseconds,
     this.label = 'Scanning files',
     this.showLabel = false,
@@ -25,13 +20,13 @@ class IndeterminateProgressBarKnobs {
     this.showSuccessText = true,
     this.colored = false,
     this.feedbackState,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.themeMode,
+    required this.metrics,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final ThemeMode? themeMode;
-  final Preset<StratumProgressBarMetrics> metrics;
   final int cycle;
   final String? label;
   final bool showLabel;
@@ -42,4 +37,9 @@ class IndeterminateProgressBarKnobs {
   final bool showSuccessText;
   final bool colored;
   final FeedbackState? feedbackState;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
 }

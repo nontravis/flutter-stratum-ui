@@ -12,6 +12,8 @@ void main() {
 
   void onTap() {}
 
+  Widget more(BuildContext context, int hiddenCount) => Text('+$hiddenCount');
+
   group('CurrentKit', () {
     test('passes the tap to RowLayout through its interaction', () {
       final row = const CurrentKit().row(
@@ -61,6 +63,23 @@ void main() {
       expect(tester.widget(find.byType(ColumnLayout)), isA<FlexLayout>());
       expect(tester.getSize(find.byKey(const Key('narrow'))).width, 30);
       expect(tester.getSize(find.byType(ColumnLayout)).width, 30);
+    });
+
+    test('builds a WrapLayout in overflow mode', () {
+      expect(
+        const CurrentKit().wrap(
+          gap: 8,
+          maxRuns: 2,
+          maxChildren: 9,
+          overflowBuilder: more,
+          children: const [],
+        ),
+        isA<WrapLayout>()
+            .having((w) => w.gap, 'gap', 8)
+            .having((w) => w.maxRuns, 'maxRuns', 2)
+            .having((w) => w.maxChildren, 'maxChildren', 9)
+            .having((w) => w.overflowBuilder, 'overflowBuilder', same(more)),
+      );
     });
   });
 
@@ -126,7 +145,7 @@ void main() {
       );
     });
 
-    testWidgets('a tappable row runs the frozen FlexLayout and the frozen '
+    testWidgets('a tappable row runs the frozen FlexLayout and the live '
         'tap surface', (tester) async {
       await tester.pumpWidget(
         perfHost(
@@ -143,8 +162,33 @@ void main() {
         tester.widget(find.byType(BaselineRowLayout)),
         isA<BaselineFlexLayout>(),
       );
-      expect(find.byType(BaselineStratumInkWell), findsOneWidget);
-      expect(find.byType(StratumInkWell), findsNothing);
+      expect(find.byType(StratumInkWell), findsOneWidget);
+    });
+
+    test('builds BaselineWrapLayout in overflow mode and the live reorder '
+        'list', () {
+      const kit = BaselineKit();
+      expect(
+        kit.wrap(
+          gap: 8,
+          maxRuns: 2,
+          maxChildren: 9,
+          overflowBuilder: more,
+          children: const [],
+        ),
+        isA<BaselineWrapLayout>()
+            .having((w) => w.gap, 'gap', 8)
+            .having((w) => w.maxRuns, 'maxRuns', 2)
+            .having((w) => w.maxChildren, 'maxChildren', 9)
+            .having((w) => w.overflowBuilder, 'overflowBuilder', same(more)),
+      );
+      expect(
+        kit.reorderList(
+          itemCount: 0,
+          itemBuilder: (context, index) => const SizedBox(),
+        ),
+        isA<ReorderableListViewLayout>(),
+      );
     });
 
     testWidgets('an intrinsic column builds the frozen FlexLayout and '

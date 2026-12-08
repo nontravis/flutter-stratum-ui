@@ -6,7 +6,6 @@ import '../kit/preset.dart';
 /// stories; `children` counts the slot placeholders.
 class StackLayoutKnobs {
   const StackLayoutKnobs({
-    required this.style,
     this.ratio,
     this.rotate,
     required this.transform,
@@ -14,7 +13,6 @@ class StackLayoutKnobs {
     this.keepAlive = false,
     this.repaintBoundary = false,
     required this.semantics,
-    this.onEndAnimate = true,
     required this.interaction,
     required this.scroll,
     required this.alignment,
@@ -22,9 +20,9 @@ class StackLayoutKnobs {
     this.textDirection,
     this.clipBehavior = Clip.hardEdge,
     this.children = 3,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final double? ratio;
   final double? rotate;
   final Preset<Matrix4> transform;
@@ -32,7 +30,6 @@ class StackLayoutKnobs {
   final bool keepAlive;
   final bool repaintBoundary;
   final Preset<SemanticsProperties> semantics;
-  final bool onEndAnimate;
   final Preset<Interaction> interaction;
   final Preset<Scroll> scroll;
   final Preset<AlignmentGeometry> alignment;
@@ -40,4 +37,5 @@ class StackLayoutKnobs {
   final TextDirection? textDirection;
   final Clip clipBehavior;
   final int children;
+  final Preset<WidgetStyle> style;
 }

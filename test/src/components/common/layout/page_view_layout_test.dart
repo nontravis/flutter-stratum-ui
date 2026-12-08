@@ -347,7 +347,7 @@ void main() {
 
     testWidgets(
       'showScrollbar: null shows no scrollbar, as a PageView, and true '
-      'shows one',
+      'draws the Stratum scrollbar',
       (tester) async {
         Widget build(bool? showScrollbar) => themedHost(
           Theme(
@@ -365,9 +365,9 @@ void main() {
         );
 
         await tester.pumpWidget(build(null));
-        expect(find.byType(Scrollbar), findsNothing);
+        expect(find.byType(StratumScrollbar), findsNothing);
         await tester.pumpWidget(build(true));
-        expect(find.byType(Scrollbar), findsOneWidget);
+        expect(find.byType(StratumScrollbar), findsOneWidget);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );

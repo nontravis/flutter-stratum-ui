@@ -7,7 +7,6 @@ import '../kit/slot_preset.dart';
 /// of its stories.
 class NestedScrollViewLayoutKnobs {
   const NestedScrollViewLayoutKnobs({
-    required this.style,
     required this.controller,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -20,9 +19,9 @@ class NestedScrollViewLayoutKnobs {
     this.clipBehavior = Clip.hardEdge,
     this.hitTestBehavior = HitTestBehavior.opaque,
     this.restorationId,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final Preset<ScrollController> controller;
   final Axis scrollDirection;
   final bool reverse;
@@ -32,10 +31,12 @@ class NestedScrollViewLayoutKnobs {
   /// Builds the header slivers.
   final RequiredPreset<NestedScrollViewHeaderSliversBuilder>
   headerSliverBuilder;
+
   final SlotPreset body;
   final DragStartBehavior dragStartBehavior;
   final bool floatHeaderSlivers;
   final Clip clipBehavior;
   final HitTestBehavior hitTestBehavior;
   final String? restorationId;
+  final Preset<WidgetStyle> style;
 }

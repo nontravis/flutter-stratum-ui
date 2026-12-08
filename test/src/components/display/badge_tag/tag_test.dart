@@ -1,5 +1,5 @@
 import 'package:flutter/rendering.dart';
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/src.dart';

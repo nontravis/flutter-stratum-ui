@@ -6,13 +6,11 @@ import '../kit/preset.dart';
 /// of its stories; `itemCount` counts the slot pages the item builder builds.
 class PageViewLayoutKnobs {
   const PageViewLayoutKnobs({
-    required this.style,
     this.scrollDirection = Axis.horizontal,
     this.reverse = false,
     required this.controller,
     required this.physics,
     this.pageSnapping = true,
-    this.onPageChanged = true,
     required this.itemBuilder,
     required this.findChildIndexCallback,
     this.itemCount,
@@ -26,17 +24,14 @@ class PageViewLayoutKnobs {
     this.focusable,
     required this.semanticsLabel,
     required this.scrollFocusStyle,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final Axis scrollDirection;
   final bool reverse;
   final Preset<PageController> controller;
   final Preset<ScrollPhysics> physics;
   final bool pageSnapping;
-
-  /// Whether the page reports `onPageChanged called`.
-  final bool onPageChanged;
   final Preset<Widget? Function(BuildContext context, int index)> itemBuilder;
   final Preset<ChildIndexGetter> findChildIndexCallback;
   final int? itemCount;
@@ -51,5 +46,7 @@ class PageViewLayoutKnobs {
 
   /// Names the view for a screen reader.
   final Preset<String> semanticsLabel;
+
   final Preset<ScrollFocusStyle> scrollFocusStyle;
+  final Preset<WidgetStyle> style;
 }

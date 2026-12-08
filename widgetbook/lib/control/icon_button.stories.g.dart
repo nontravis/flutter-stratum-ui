@@ -46,8 +46,8 @@ size.
 - The action needs a glyph above a short label, or the tap opens a menu
   for the element beside it; use [StratumVerticalButton] or the
   planned DropdownButton instead
-- A single emoji carries the action, as in reactions; use the planned
-  EmojiButton instead
+- A single emoji carries the action, as in reactions; use
+  [StratumEmojiButton] instead
 
 ## Accessibility
 
@@ -91,15 +91,15 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
   IconButtonKnobsArgs({
     required Arg<RequiredPreset<IconData>> icon,
     Arg<String>? semanticLabel,
+    required Arg<Preset<String>> loadingLabel,
+    Arg<double?>? progress,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
-    required Arg<Preset<String>> loadingLabel,
     Arg<ThemeMode?>? themeMode,
-    Arg<double?>? progress,
     required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
     required Arg<Preset<StratumIconButtonMetrics>> metrics,
     required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
@@ -109,6 +109,12 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          'semanticLabel',
          semanticLabel,
          StringArg('Delete comment'),
+       )!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.progressArg = $initArg(
+         'progress',
+         progress,
+         NullableDoubleArg(null),
        )!,
        this.styleArg = $initArg(
          'style',
@@ -134,16 +140,10 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.progressArg = $initArg(
-         'progress',
-         progress,
-         NullableDoubleArg(null),
        )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
@@ -161,15 +161,15 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
   IconButtonKnobsArgs.fixed({
     required RequiredPreset<IconData> icon,
     String semanticLabel = 'Delete comment',
+    required Preset<String> loadingLabel,
+    double? progress = null,
     StratumButtonStyle style = StratumButtonStyle.filledBrand,
     WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
-    required Preset<String> loadingLabel,
     ThemeMode? themeMode = null,
-    double? progress = null,
     required Preset<StratumIconButtonCustomStyle> customStyle,
     required Preset<StratumIconButtonMetrics> metrics,
     required Preset<StratumSpinnerMetrics> spinnerMetrics,
@@ -180,6 +180,16 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          Arg.fixed(semanticLabel),
          null,
        )!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.progressArg = $initArg(
+         'progress',
+         progress == null ? null : Arg.fixed(progress),
+         null,
+       ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -194,19 +204,9 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.loadingLabelArg = $initArg(
-         'loadingLabel',
-         Arg.fixed(loadingLabel),
-         null,
-       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.progressArg = $initArg(
-         'progress',
-         progress == null ? null : Arg.fixed(progress),
          null,
        ),
        this.customStyleArg = $initArg(
@@ -230,6 +230,10 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<String> semanticLabelArg;
 
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<double?>? progressArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -242,11 +246,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<bool> loadingArg;
 
-  final Arg<Preset<String>> loadingLabelArg;
-
   final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<double?>? progressArg;
 
   final Arg<Preset<StratumIconButtonCustomStyle>> customStyleArg;
 
@@ -260,6 +260,10 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   String get semanticLabel => semanticLabelArg.value;
 
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  double? get progress => progressArg?.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -272,11 +276,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   bool get loading => loadingArg.value;
 
-  Preset<String> get loadingLabel => loadingLabelArg.value;
-
   ThemeMode? get themeMode => themeModeArg?.value;
-
-  double? get progress => progressArg?.value;
 
   Preset<StratumIconButtonCustomStyle> get customStyle => customStyleArg.value;
 
@@ -291,15 +291,15 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
   List<Arg?> get list => [
     iconArg,
     semanticLabelArg,
+    loadingLabelArg,
+    progressArg,
     styleArg,
     sizeArg,
     customSizeArg,
     stateArg,
     disabledArg,
     loadingArg,
-    loadingLabelArg,
     themeModeArg,
-    progressArg,
     customStyleArg,
     metricsArg,
     spinnerMetricsArg,

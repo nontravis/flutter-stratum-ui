@@ -103,7 +103,7 @@ WebViewKnobsArgs _knobs() => WebViewKnobsArgs(
   source: requiredPresetKnob('source', _sources),
   controller: presetKnob('controller', _controllers),
   allowedOrigins: requiredPresetKnob('allowedOrigins', _origins),
-  onNavigationRequest: presetKnob('onNavigationRequest', _decisions),
+  navigationPolicy: presetKnob('navigationPolicy', _decisions),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -111,7 +111,7 @@ WebViewKnobsArgs _fixedKnobs() => WebViewKnobsArgs.fixed(
   source: _sources.first,
   controller: _controllers.first,
   allowedOrigins: _origins.first,
-  onNavigationRequest: _decisions.first,
+  navigationPolicy: _decisions.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -133,19 +133,11 @@ final $Playground = _Story(
     controller: args.controller.build(context),
     allowedOrigins: args.allowedOrigins.valueOf(context),
     javaScriptEnabled: args.javaScriptEnabled,
-    onMessage: args.onMessage
-        ? reportValue<StratumWebViewMessage>(context, 'onMessage')
-        : null,
-    onNavigationRequest: args.onNavigationRequest.build(context),
-    onPageStarted: args.onPageStarted
-        ? reportValue<Uri?>(context, 'onPageStarted')
-        : null,
-    onPageFinished: args.onPageFinished
-        ? reportValue<Uri?>(context, 'onPageFinished')
-        : null,
-    onError: args.onError
-        ? reportValue<StratumWebViewError>(context, 'onError')
-        : null,
+    onMessage: reportValue<StratumWebViewMessage>(context, 'onMessage'),
+    onNavigationRequest: args.navigationPolicy.build(context),
+    onPageStarted: reportValue<Uri?>(context, 'onPageStarted'),
+    onPageFinished: reportValue<Uri?>(context, 'onPageFinished'),
+    onError: reportValue<StratumWebViewError>(context, 'onError'),
   ),
 );
 

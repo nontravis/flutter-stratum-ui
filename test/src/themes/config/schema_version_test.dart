@@ -42,9 +42,9 @@ void main() {
     expect('${StratumSchemaVersion.current}', 'stratum-theme/v2.6.0');
   });
 
-  test('a v2.6.0 file is supported and a v2.7.0 file is not', () {
+  test('a v2.6.x file is supported and a v2.7.0 file is not', () {
     expect(
-      StratumSchemaVersion.tryParse('stratum-theme/v2.6.0')!.isSupported,
+      StratumSchemaVersion.tryParse('stratum-theme/v2.6.3')!.isSupported,
       isTrue,
     );
     expect(

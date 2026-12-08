@@ -56,11 +56,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumIndeterminateProgressBar extends StratumStatefulWidget {
   const new({
     super.key,
-    super.size,
-    super.customWidth,
-    super.customHeight,
-    super.themeMode,
-    this.metrics,
     this.cycle,
     this.label,
     this.showLabel = false,
@@ -71,6 +66,11 @@ class StratumIndeterminateProgressBar extends StratumStatefulWidget {
     this.showSuccessText = true,
     this.colored = false,
     super.feedbackState,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.themeMode,
+    this.metrics,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,

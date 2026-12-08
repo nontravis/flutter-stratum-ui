@@ -7,7 +7,6 @@ import '../kit/preset.dart';
 /// slot placeholders.
 class FlexAxisKnobs {
   const FlexAxisKnobs({
-    required this.style,
     this.ratio,
     this.rotate,
     required this.transform,
@@ -15,7 +14,6 @@ class FlexAxisKnobs {
     this.keepAlive = false,
     this.repaintBoundary = false,
     required this.semantics,
-    this.onEndAnimate = true,
     required this.interaction,
     required this.scroll,
     this.mainAxisAlignment = MainAxisAlignment.start,
@@ -28,9 +26,9 @@ class FlexAxisKnobs {
     this.gap,
     required this.focusGroup,
     this.children = 3,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final double? ratio;
   final double? rotate;
   final Preset<Matrix4> transform;
@@ -38,7 +36,6 @@ class FlexAxisKnobs {
   final bool keepAlive;
   final bool repaintBoundary;
   final Preset<SemanticsProperties> semantics;
-  final bool onEndAnimate;
   final Preset<Interaction> interaction;
   final Preset<Scroll> scroll;
   final MainAxisAlignment mainAxisAlignment;
@@ -51,4 +48,5 @@ class FlexAxisKnobs {
   final double? gap;
   final Preset<FocusGroup> focusGroup;
   final int children;
+  final Preset<WidgetStyle> style;
 }

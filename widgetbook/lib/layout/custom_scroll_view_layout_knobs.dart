@@ -9,7 +9,6 @@ import '../kit/preset.dart';
 /// children count otherwise.
 class CustomScrollViewLayoutKnobs {
   const CustomScrollViewLayoutKnobs({
-    required this.style,
     required this.slivers,
     this.children = 3,
     required this.controller,
@@ -21,12 +20,12 @@ class CustomScrollViewLayoutKnobs {
     this.focusable,
     required this.semanticsLabel,
     required this.scrollFocusStyle,
+    required this.style,
   });
-
-  final Preset<WidgetStyle> style;
 
   /// The slivers the preset builds, or null in the `children` mode.
   final Preset<List<Widget>?> slivers;
+
   final int children;
   final Preset<ScrollController> controller;
   final Axis scrollDirection;
@@ -37,4 +36,5 @@ class CustomScrollViewLayoutKnobs {
   final bool? focusable;
   final Preset<String> semanticsLabel;
   final Preset<ScrollFocusStyle> scrollFocusStyle;
+  final Preset<WidgetStyle> style;
 }

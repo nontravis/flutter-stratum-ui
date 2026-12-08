@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stratum_scrollbar_behavior.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach, focusStyleOver;
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -11,15 +12,18 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// starts from the [ScrollConfiguration] above the outermost [ScrollFrame],
 /// so an outer frame's choices never reach an inner one. A null
 /// [scrollbars] keeps the behavior's own choice, which shows a scrollbar on
-/// desktop. A scroll view's own `physics` parameter applies on top of the
-/// result.
+/// desktop. Wherever the behavior draws a scrollbar, the result draws a
+/// [StratumScrollbar] instead. A scroll view's own `physics` parameter
+/// applies on top of the result.
 ScrollBehavior resolveScrollBehavior(BuildContext context, {bool? scrollbars}) {
   final theme = StratumThemeApplication.maybeOf(context);
   final behavior =
       theme?.scrollBehavior ??
       _ScrollFrameScope.maybeBaseOf(context) ??
       ScrollConfiguration.of(context);
-  return behavior.copyWith(physics: theme?.physics, scrollbars: scrollbars);
+  return StratumScrollbarBehavior(
+    base: behavior.copyWith(physics: theme?.physics, scrollbars: scrollbars),
+  );
 }
 
 /// Applies [resolveScrollBehavior] to the scroll view in [child].
@@ -247,8 +251,8 @@ class ScrollFocus extends StatefulWidget {
     this.semanticsLabel,
     this.borderRadius,
     this.ownsFocus = true,
-    this.customStyle,
     required this.child,
+    this.customStyle,
   }) : assert(
          semanticsLabel != '',
          'ScrollFocus.semanticsLabel must not be empty; '
@@ -1270,7 +1274,6 @@ typedef ScrollViewBuilder = Widget Function(
 class ScrollViewBox extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     required this.focusable,
     required this.axis,
     this.mode = ScrollFocusMode.lines,
@@ -1282,6 +1285,7 @@ class ScrollViewBox extends StatelessWidget {
     this.scrollFocusStyle,
     this.scrollsPadding = true,
     required this.builder,
+    this.style,
   });
 
   final WidgetStyle? style;

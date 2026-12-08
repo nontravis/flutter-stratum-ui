@@ -12,9 +12,8 @@ import 'sample_load.dart';
 /// it decides how the poster arrives, so the loading look has time to show.
 class VideoKnobs {
   const VideoKnobs({
-    required this.poster,
-    this.load = SampleLoad.instant,
     this.semanticLabel = 'Product tour',
+    required this.poster,
     required this.thumbHash,
     this.ratio = StratumMediaRatio.square,
     this.portrait = false,
@@ -22,18 +21,19 @@ class VideoKnobs {
     required this.label,
     required this.kindLabel,
     this.loadingLook = StratumMediaLoadingLook.spinner,
-    this.loading = false,
-    this.removable = false,
     required this.removeLabel,
     required this.child,
+    this.loading = false,
+    this.themeMode,
+    required this.customStyle,
     required this.metrics,
     required this.spinnerMetrics,
-    required this.customStyle,
+    this.load = SampleLoad.instant,
+    this.removable = false,
   });
 
-  final Preset<ImageProvider> poster;
-  final SampleLoad load;
   final String semanticLabel;
+  final Preset<ImageProvider> poster;
   final Preset<String> thumbHash;
   final StratumMediaRatio ratio;
   final bool portrait;
@@ -41,13 +41,15 @@ class VideoKnobs {
   final Preset<String> label;
   final Preset<String> kindLabel;
   final StratumMediaLoadingLook loadingLook;
-  final bool loading;
-  final bool removable;
   final Preset<String> removeLabel;
   final Preset<Widget> child;
+  final bool loading;
+  final ThemeMode? themeMode;
+  final Preset<StratumMediaStyle> customStyle;
   final Preset<StratumMediaMetrics> metrics;
   final Preset<StratumSpinnerMetrics> spinnerMetrics;
-  final Preset<StratumMediaStyle> customStyle;
+  final SampleLoad load;
+  final bool removable;
 }
 
 /// The sample pictures, `None`, then a poster that fails to load; a failed

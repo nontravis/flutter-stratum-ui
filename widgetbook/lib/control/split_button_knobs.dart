@@ -13,18 +13,18 @@ class SplitButtonKnobs {
     this.label = 'Save changes',
     this.menuLabel = 'More save options',
     this.semanticLabel,
+    required this.leadingIcon,
+    required this.trailingIcon,
+    required this.badgeText,
+    required this.loadingLabel,
+    this.progress,
     this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customWidth,
     required this.customHeight,
-    required this.leadingIcon,
-    required this.trailingIcon,
-    required this.badgeText,
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
-    required this.loadingLabel,
-    this.progress,
     this.themeMode,
     required this.customStyle,
     required this.metrics,
@@ -35,18 +35,18 @@ class SplitButtonKnobs {
   final String label;
   final String menuLabel;
   final String? semanticLabel;
+  final Preset<IconData> leadingIcon;
+  final Preset<IconData> trailingIcon;
+  final Preset<String> badgeText;
+  final Preset<String> loadingLabel;
+  final double? progress;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
-  final Preset<IconData> leadingIcon;
-  final Preset<IconData> trailingIcon;
-  final Preset<String> badgeText;
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
-  final Preset<String> loadingLabel;
-  final double? progress;
   final ThemeMode? themeMode;
   final Preset<StratumSplitButtonCustomStyle> customStyle;
   final Preset<StratumSplitButtonMetrics> metrics;

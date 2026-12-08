@@ -7,6 +7,7 @@ export 'delete_button/delete_button.dart';
 export 'emoji_button/emoji_button.dart';
 export 'filter_button/filter_button.dart';
 export 'icon_button/icon_button.dart';
+export 'link/link.dart';
 export 'modal_close_button/modal_close_button.dart';
 export 'sort_button/sort_button.dart';
 export 'split_button/split_button.dart';

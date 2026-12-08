@@ -33,12 +33,14 @@ class IllustrationKnobs {
   const IllustrationKnobs({
     required this.name,
     required this.width,
+    required this.height,
     required this.semanticLabel,
     this.decorative = false,
   });
 
   final RequiredPreset<StratumIllustrationName> name;
   final Preset<double> width;
+  final Preset<double> height;
 
   /// Builds the label from the shown name, since a preset reads only the
   /// context and cannot see the name knob; has no effect while `decorative`
@@ -57,13 +59,19 @@ final illustrationNamePresets = <RequiredPreset<StratumIllustrationName>>[
     RequiredPreset(name.key, (context) => name),
 ];
 
-/// The widths the width knob offers, in px.
-const _widths = [120.0, 240.0, 360.0];
+/// The sizes the width and height knobs offer, in px.
+const _sizes = [120.0, 240.0, 360.0];
 
-/// `None`, which leaves the art at its own size, then each of [_widths].
+/// `None`, which leaves the art at its own size, then each of [_sizes].
 final illustrationWidthPresets = <Preset<double>>[
   const Preset.none(),
-  for (final width in _widths) Preset('${width.round()}', (context) => width),
+  for (final width in _sizes) Preset('${width.round()}', (context) => width),
+];
+
+/// `None`, which leaves the art at its own size, then each of [_sizes].
+final illustrationHeightPresets = <Preset<double>>[
+  const Preset.none(),
+  for (final height in _sizes) Preset('${height.round()}', (context) => height),
 ];
 
 /// The label the label knob offers, in both toolbar languages.

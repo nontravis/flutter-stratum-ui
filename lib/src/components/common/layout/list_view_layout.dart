@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class ListViewLayout extends StatelessWidget {
   const new builder({
     super.key,
-    this.style,
     this.gap,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -38,6 +37,7 @@ class ListViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
+    this.style,
   }) : assert(
          gap == null ||
              (itemCount != null &&

@@ -34,10 +34,10 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumOvalSkeleton extends StratumStatelessWidget {
   const new({
     super.key,
-    super.themeMode,
     this.dimension,
     this.shimmerDuration,
     this.shimmerBand,
+    super.themeMode,
   }) : assert(
          dimension == null || dimension >= 0,
          'A skeleton dimension cannot be negative.',

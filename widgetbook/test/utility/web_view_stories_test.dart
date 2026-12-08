@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
@@ -61,20 +62,16 @@ void main() {
         'controller',
         'allowedOrigins',
         'javaScriptEnabled',
-        'onMessage',
-        'onNavigationRequest',
-        'onPageStarted',
-        'onPageFinished',
-        'onError',
+        'navigationPolicy',
       ],
     );
   });
 
-  test('slot, callback, and style params take their kit '
+  test('slot, bool, and style params take their kit '
       'knobs', () {
     final source = $Playground.args.sourceArg;
 
-    expect($Playground.args.onErrorArg, isA<BoolArg>());
+    expect($Playground.args.javaScriptEnabledArg, isA<BoolArg>());
     expect(source, isA<RequiredPresetArg<StratumWebViewSource>>());
     expect(
       [
@@ -83,6 +80,43 @@ void main() {
           p.name,
       ],
       ['HTML sample', 'example.com'],
+    );
+  });
+
+  testWidgets('the Playground passes each navigationPolicy preset through', (
+    tester,
+  ) async {
+    final policy =
+        $Playground.args.navigationPolicyArg
+            as PresetArg<StratumNavigationDecision Function(Uri url)>;
+    final initial = policy.value;
+    addTearDown(() => policy.value = initial);
+    final built = <StratumWebView>[];
+    for (final preset in policy.values) {
+      policy.value = preset;
+      await tester.pumpWidget(
+        probeApp(
+          child: CallbackReport(
+            child: Builder(
+              builder: (context) {
+                built.add($Playground.builder(context, $Playground.args));
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    expect(built.first.onMessage, isNotNull);
+    expect(built.first.onPageStarted, isNotNull);
+    expect(built.first.onPageFinished, isNotNull);
+    expect(built.first.onError, isNotNull);
+    expect(built.first.onNavigationRequest, isNull, reason: 'None');
+    expect(
+      built.last.onNavigationRequest?.call(Uri.parse('https://example.com')),
+      StratumNavigationDecision.prevent,
+      reason: 'Prevent all',
     );
   });
 

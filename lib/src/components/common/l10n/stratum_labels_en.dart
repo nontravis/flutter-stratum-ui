@@ -24,6 +24,16 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String increaseLabel(String target) {
+    return 'Increase $target';
+  }
+
+  @override
+  String decreaseLabel(String target) {
+    return 'Decrease $target';
+  }
+
+  @override
   String removedItemLabel(String label) {
     return 'Removed $label';
   }
@@ -161,4 +171,221 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get escHintLabel => 'ESC';
+
+  @override
+  String get breadcrumbLabel => 'Breadcrumb';
+
+  @override
+  String get currentPageMarker => 'current page';
+
+  @override
+  String tabPositionLabel(int n, int count) {
+    return 'tab $n of $count';
+  }
+
+  @override
+  String treeLevelLabel(int n) {
+    return 'level $n';
+  }
+
+  @override
+  String treePositionLabel(int n, int count) {
+    return '$n of $count';
+  }
+
+  @override
+  String get externalLinkLabel => 'opens in a new tab';
+
+  @override
+  String get fileKindImage => 'image';
+
+  @override
+  String get fileKindVectorImage => 'vector image';
+
+  @override
+  String get fileKindVideo => 'video';
+
+  @override
+  String get fileKindAudio => 'audio';
+
+  @override
+  String get fileKindDocument => 'document';
+
+  @override
+  String get fileKindSpreadsheet => 'spreadsheet';
+
+  @override
+  String get fileKindPresentation => 'presentation';
+
+  @override
+  String get fileKindText => 'text';
+
+  @override
+  String get fileKindCode => 'code';
+
+  @override
+  String get fileKindArchive => 'archive';
+
+  @override
+  String get fileKindFile => 'file';
+
+  @override
+  String get stepStatusNotStarted => 'not started';
+
+  @override
+  String get stepStatusCurrent => 'current';
+
+  @override
+  String get stepStatusCompleted => 'completed';
+
+  @override
+  String get stepStatusUnavailable => 'unavailable';
+
+  @override
+  String get stepStatusWarning => 'warning';
+
+  @override
+  String get stepStatusError => 'error';
+
+  @override
+  String stepPosition(int position, int total) {
+    return 'Step $position of $total';
+  }
+
+  @override
+  String chartUpPercent(String percent) {
+    return 'Up $percent percent';
+  }
+
+  @override
+  String chartDownPercent(String percent) {
+    return 'Down $percent percent';
+  }
+
+  @override
+  String get chartNoChange => 'No change';
+
+  @override
+  String get chartToday => 'Today';
+
+  @override
+  String get chartNoData => 'No data';
+
+  @override
+  String get chartTypeLine => 'Line chart';
+
+  @override
+  String get chartTypeBar => 'Bar chart';
+
+  @override
+  String get chartTypePie => 'Pie chart';
+
+  @override
+  String chartSummaryPeriod(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String chartLatest(String value) {
+    return 'Latest $value';
+  }
+
+  @override
+  String chartPoint(String label, String value) {
+    return '$label, $value';
+  }
+
+  @override
+  String chartSeriesPoint(String series, String label, String value) {
+    return '$series, $label, $value';
+  }
+
+  @override
+  String chartBucket(
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  ) {
+    return '$from to $to, low $low, high $high, last $last';
+  }
+
+  @override
+  String chartSeriesBucket(
+    String series,
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  ) {
+    return '$series, $from to $to, low $low, high $high, last $last';
+  }
+
+  @override
+  String chartSeriesSummary(
+    String series,
+    int count,
+    String low,
+    String high,
+    String latest,
+  ) {
+    return '$series, points: $count, low $low, high $high, latest $latest';
+  }
+
+  @override
+  String chartSeriesNumbered(int index) {
+    return 'Series $index';
+  }
+
+  @override
+  String avatarGroupLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String avatarGroupOverflowLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more people',
+      one: '1 more person',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String get noResultsLabel => 'No results';
+
+  @override
+  String resultCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearLabel => 'Clear';
+
+  @override
+  String showOptionsLabel(String target) {
+    return 'Show $target options';
+  }
+
+  @override
+  String get editHint => 'Press to edit';
+
+  @override
+  String get numberValueLabel => 'Number';
 }

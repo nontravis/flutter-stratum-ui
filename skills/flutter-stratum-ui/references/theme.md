@@ -237,7 +237,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
 - **Illustration files** — `illustrations` in `theme.yaml` (format `stratum-theme/v2.2.0`; a `v2.0` or `v2.1` file that
   sets it gets `unknown_key`) holds `files`, an open map of any illustration name to an svg path inside the theme
   folder, or to a `{light: ..., dark: ...}` pair of such paths, and `roles`, the three role colors `ink`, `accent`, and
-  `fill`. A path follows the rule of an `assets` slot (no leading `/`, no `..` segment) and ends in `.svg`, in any
+  `fill`. A name holds none of `.`, `{`, or `}`: one that does is `reserved_char` at its path, as is such a name in
+  any other open map of a theme (`palette.app`, `color.<set>.app`, `typography.fonts`, `typography.families`, and
+  `extensions` at any depth), so `team.light` is renamed `team-light`. A path follows the rule of an `assets` slot (no leading `/`, no `..` segment) and ends in `.svg`, in any
   case; a path that breaks it, or a value that is neither a path nor a map, is `invalid_asset`. A pair holds exactly
   `light` and `dark`: a third key is `unknown_key`, and a missing half is `required`. The package default's `files`
   is empty. An entry from a higher layer replaces the lower layer's entry of the same name whole, so a pair never
@@ -248,10 +250,13 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   color set lacks is an error (`alias_not_token` or `unknown_alias`). Roles merge key by key. Read the parsed paths,
   each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
   `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
-- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.5.0`) holds `default-size`, a widget size name
+- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.6.0`) holds `default-size`, a widget size name
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
-  sizes to names, and four timing values. A component's sizes are its own metrics in code, not theme keys: a v2.5 file
-  that sets any other `component` group is `unknown_key` at the group, and an older file's size groups are dropped
+  sizes to names, `disabled-grayscale`, and four timing values. `disabled-grayscale` is a boolean, `false` in the package
+  default and when absent: `true` draws every disabled `StratumDisabled` that sets no `grayscale` of its own in
+  grayscale (read as `StratumThemeData.disabledGrayscale`), a value that is no boolean is `expected_boolean`, and a
+  `v2.5` or older file that sets it is `unknown_key`. A component's sizes are its own metrics in code, not theme keys: a
+  v2.6 file that sets any other `component` group is `unknown_key` at the group, and an older file's size groups are dropped
   without an error. Three scalars set the length of one looping motion in milliseconds: `skeleton.shimmer-duration`
   (1250 in the default theme, one skeleton shimmer sweep), `indeterminate-progress-bar.cycle` (1800, one cycle of the
   bar's two segments), and `buffering-bar.cycle` (400, one stripe period); read them as

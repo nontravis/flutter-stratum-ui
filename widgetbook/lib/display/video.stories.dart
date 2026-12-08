@@ -190,6 +190,7 @@ final $Playground = _Story(
     kindLabel: args.kindLabel.build(context),
     loadingLook: args.loadingLook,
     loading: args.loading,
+    themeMode: args.themeMode,
     onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
     metrics: args.metrics.build(context),
@@ -247,24 +248,28 @@ Widget _card(
   required StratumMediaRatio ratio,
   bool portrait = false,
   double width = _boxWidth,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.xs,
-  style: WidgetStyle(
-    width: width,
-    padding: EdgeInsets.all(context.theme.space.md),
-  ),
-  children: [
-    StratumVideo(
-      poster: const AssetImage(samplePicturePath),
-      semanticLabel: label.of(context),
-      ratio: ratio,
-      portrait: portrait,
+}) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.xs,
+    style: WidgetStyle(
+      width: width,
+      padding: EdgeInsets.all(context.theme.space.md),
     ),
-    Text(name.of(context)),
-    Text(detail.of(context)),
-  ],
+    children: [
+      StratumVideo(
+        poster: const AssetImage(samplePicturePath),
+        semanticLabel: label.of(context),
+        ratio: ratio,
+        portrait: portrait,
+      ),
+      Text(name.of(context)),
+      Text(detail.of(context)),
+    ],
+  ),
 );
 
 Widget _foodScene(BuildContext context) => _card(

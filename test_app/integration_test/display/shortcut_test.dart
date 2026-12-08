@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:stratum_ui_test_app/fixture_app.dart';
 
+import '../common/support/physical_key.dart';
+
 /// Long enough for the cap's sink to finish on any bundled theme.
 const _settle = Duration(milliseconds: 300);
 
@@ -35,16 +37,19 @@ void main() {
       await tester.enterText(find.byType(TextField), 'abc');
       await tester.pump(_settle);
 
-      await tester.sendKeyDownEvent(
+      await tester.sendPhysicalKeyDownEvent(
         LogicalKeyboardKey.metaLeft,
         platform: 'macos',
       );
       await tester.pump(_settle);
       final capWhileHeld = _line(tester, 'Command cap:');
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyK, platform: 'macos');
+      await tester.sendPhysicalKeyEvent(
+        LogicalKeyboardKey.keyK,
+        platform: 'macos',
+      );
       await tester.pump(_settle);
       final runs = _line(tester, 'Shortcut runs:');
-      await tester.sendKeyUpEvent(
+      await tester.sendPhysicalKeyUpEvent(
         LogicalKeyboardKey.metaLeft,
         platform: 'macos',
       );

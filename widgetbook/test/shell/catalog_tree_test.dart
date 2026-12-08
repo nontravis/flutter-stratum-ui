@@ -96,7 +96,8 @@ void main() {
 
   test('the Buttons folder lists Button, Split button, Vertical button, Icon '
       'button, Close button, Close drawer button, Modal close button, Delete '
-      'button, Back button, Back forward button, Emoji button, Filter button, then Sort button', () {
+      'button, Back button, Back forward button, Emoji button, Filter button, '
+      'then Sort button', () {
     final ordered = orderBySection(components);
 
     expect(
@@ -119,6 +120,40 @@ void main() {
         'Filter button',
         'Sort button',
       ],
+    );
+  });
+
+  test('the Link folder lists Link text, then Linkified text', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.link) component.name,
+      ],
+      ['Link text', 'Linkified text'],
+    );
+  });
+
+  test('the Accordion folder lists Accordion, Text accordion, then Accordion '
+      'group', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.accordion) component.name,
+      ],
+      ['Accordion', 'Text accordion', 'Accordion group'],
+    );
+  });
+
+  test('the Avatar group page is one page directly under Display', () {
+    expect(
+      components
+          .singleWhere((component) => component.name == 'Avatar group')
+          .fullPath,
+      '${CatalogSection.display.label}/Avatar group',
     );
   });
 

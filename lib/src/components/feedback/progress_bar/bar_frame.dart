@@ -156,7 +156,6 @@ class BarFrame extends StatefulWidget {
     required this.feedbackState,
     required this.showLabel,
     this.width,
-    this.themeMode,
     this.label,
     this.helperText,
     this.errorMessage,
@@ -167,6 +166,7 @@ class BarFrame extends StatefulWidget {
     this.semanticsMin = '0',
     this.semanticsMax = '100',
     this.semanticsValueText,
+    this.themeMode,
   });
 
   /// The drawn bar, which adds no semantics node of its own.

@@ -1,4 +1,5 @@
 const _controlLabel = '─── Control ─────────────────';
+const _disclosureLabel = '─── Disclosure ──────────────';
 const _displayLabel = '─── Display ─────────────────';
 const _feedbackLabel = '─── Feedback ────────────────';
 
@@ -8,12 +9,29 @@ abstract final class CatalogFolder {
   /// Icon button pages, as the Figma file groups them on its Buttons page.
   static const buttons = '$_controlLabel/Buttons';
 
-  /// The Display folder holding the Circle avatar and Squared avatar pages, as
-  /// the Figma file groups them on its Avatar page.
+  /// The Control folder holding the Link text and Linkified text pages, as the
+  /// Figma file groups them on its Link page.
+  static const link = '$_controlLabel/Link';
+
+  /// The Disclosure folder holding the Accordion and Accordion group pages,
+  /// as the Figma file groups them on its Accordion page.
+  static const accordion = '$_disclosureLabel/Accordion';
+
+  /// The Display folder holding the Circle avatar and Squared avatar pages,
+  /// as the Figma file groups them on its Avatar page.
   static const avatar = '$_displayLabel/Avatar';
 
   /// The Display folder holding the icon, country flag, and payment pages.
   static const iconsAndLogos = '$_displayLabel/Icons & Logos';
+
+  /// The Display folder holding the File and File Icon pages, as the Figma
+  /// file groups them on its File page.
+  static const file = '$_displayLabel/File';
+
+  /// The Display folder holding the line, bar, and pie chart pages and the
+  /// legend, arrow diff, and bar item pages, as the Figma file groups them on
+  /// its Chart & Graphs page.
+  static const chartAndGraphs = '$_displayLabel/Chart & Graphs';
 
   /// The Feedback folder holding the twelve Loading pages, as the Figma file
   /// groups them on its Loading page.
@@ -30,7 +48,7 @@ enum CatalogSection {
   layout('Layout'),
   utility('Utility'),
   control(_controlLabel),
-  disclosure('─── Disclosure ──────────────'),
+  disclosure(_disclosureLabel),
   display(_displayLabel),
   feedback(_feedbackLabel),
   form('─── Form ────────────────────'),

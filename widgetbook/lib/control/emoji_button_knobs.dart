@@ -12,14 +12,14 @@ class EmojiButtonKnobs {
   const EmojiButtonKnobs({
     this.emoji = '👍',
     this.semanticLabel = 'React with thumbs up',
+    required this.loadingLabel,
+    this.progress,
     this.style = StratumButtonStyle.outline,
     this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
-    required this.loadingLabel,
-    this.progress,
     this.themeMode,
     required this.customStyle,
     required this.metrics,
@@ -29,14 +29,14 @@ class EmojiButtonKnobs {
 
   final String emoji;
   final String semanticLabel;
+  final Preset<String> loadingLabel;
+  final double? progress;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
-  final Preset<String> loadingLabel;
-  final double? progress;
   final ThemeMode? themeMode;
   final Preset<StratumIconButtonCustomStyle> customStyle;
   final Preset<StratumIconButtonMetrics> metrics;

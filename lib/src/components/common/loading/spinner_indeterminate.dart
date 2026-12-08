@@ -9,12 +9,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// Also called: Activity Indicator, Loader.
 ///
-/// Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
-/// for its widget size, `medium` when none is passed; [metrics] replaces them
-/// for this arc, [customSize] sets another side in logical px, and
-/// [StratumSpinnerIndeterminate.fill] takes the shorter side of its parent,
-/// square, and asks intrinsic queries for no size. The stroke and inset of
-/// both come from the largest step that fits.
+/// Spins the Figma arc at the [StratumSpinnerMetrics] side and stroke for its
+/// widget size, `medium` when none is passed, inset by the theme's `space.5xs`
+/// at every size; [metrics] replaces them for this arc, [customSize] sets
+/// another side in logical px, and [StratumSpinnerIndeterminate.fill] takes
+/// the shorter side of its parent, square, and asks intrinsic queries for no
+/// size. The stroke of both comes from the largest step that fits.
 /// Holds a still quarter arc while `context.reducesMotion` is true, and stays
 /// out of the semantics tree: the control that holds it reports the busy
 /// state.
@@ -45,29 +45,30 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   const new({
     super.key,
+    this.colored = false,
     super.size = WidgetSize.medium,
     this.customSize,
-    this.metrics,
     super.themeMode,
-    this.colored = false,
     this.customStyle,
+    this.metrics,
   }) : _fills = false,
        super(customWidth: customSize, customHeight: customSize);
 
   /// The arc that fills the shorter side of its parent, square.
   const new fill({
     super.key,
-    super.themeMode,
-    this.metrics,
     this.colored = false,
+    super.themeMode,
     this.customStyle,
+    this.metrics,
   }) : customSize = null,
        _fills = true;
 
   /// The side in logical px of both axes; null draws the step.
   final double? customSize;
 
-  /// The side, stroke, and inset this arc draws in place of its step's; a
+  /// The side, stroke, and inset this arc draws in place of its step's and
+  /// the theme's `space.5xs`; a
   /// [customSize] still sets the box and picks the step, and a filling arc
   /// still takes its parent's side. Null draws the step.
   final StratumSpinnerMetrics? metrics;
@@ -121,8 +122,8 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     );
   }
 
-  /// The arc of [customSize] when set, on the stroke and inset of the
-  /// largest step that fits it, else of the widget size's step at that
+  /// The arc of [customSize] when set, on the stroke of the largest step
+  /// that fits it, else of the widget size's step at that
   /// step's side; [metrics] replaces the step's lengths.
   Widget _arc(BuildContext context) {
     final fit = resolveBoxSize(
@@ -133,22 +134,16 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
       square: true,
     );
     final lengths = metrics ?? StratumSpinnerMetrics.of(fit.step);
-    return _arcOfSide(context, fit.step, lengths, fit.height ?? lengths.side);
+    return _arcOfSide(context, lengths, fit.height ?? lengths.side);
   }
 
-  /// The arc at [side], on the stroke and inset of the largest step that fits
-  /// it.
+  /// The arc at [side], on the stroke of the largest step that fits it.
   Widget _arcAtSide(BuildContext context, double side) {
     final step = _steps.lastWhere(
       (candidate) => StratumSpinnerMetrics.of(candidate).side <= side,
       orElse: () => _steps.first,
     );
-    return _arcOfSide(
-      context,
-      step,
-      metrics ?? StratumSpinnerMetrics.of(step),
-      side,
-    );
+    return _arcOfSide(context, metrics ?? StratumSpinnerMetrics.of(step), side);
   }
 
   /// The arc at the shorter bounded side of [constraints], or on the theme
@@ -164,15 +159,13 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
 
   Widget _arcOfSide(
     BuildContext context,
-    WidgetSize step,
     StratumSpinnerMetrics lengths,
     double side,
   ) {
     final stroke = fittedSpinnerLine(lengths.stroke, side);
     final inset = fittedSpinnerInset(
-      theme: StratumTheme.of(context, themeMode: themeMode),
-      step: step,
       inset: lengths.inset,
+      design: StratumTheme.of(context, themeMode: themeMode).space.xs5,
       side: side,
       line: stroke,
     );

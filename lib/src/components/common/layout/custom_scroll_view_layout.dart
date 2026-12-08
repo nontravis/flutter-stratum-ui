@@ -14,7 +14,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class CustomScrollViewLayout extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     this.slivers,
     this.children,
     this.controller,
@@ -26,6 +25,7 @@ class CustomScrollViewLayout extends StatelessWidget {
     this.focusable,
     this.semanticsLabel,
     this.scrollFocusStyle,
+    this.style,
   }) : assert(
          (slivers == null) != (children == null),
          'Pass exactly one of slivers and children',

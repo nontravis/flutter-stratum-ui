@@ -18,6 +18,29 @@ enum AvatarShape {
   squared,
 }
 
+/// The hovered or pressed look a parent hands every avatar below it that has
+/// no tap surface of its own, so a group that is one target darkens all its
+/// avatars in the same frame.
+///
+/// An avatar with its own tap surface keeps its own state; the scope is
+/// ignored there. Private to the avatar group, imported by path, never
+/// through the barrel.
+class AvatarStateScope extends InheritedWidget {
+  const new({super.key, required super.child, required this.state});
+
+  /// The look every inert avatar below draws.
+  final FullWidgetState state;
+
+  /// The state the nearest scope above [context] holds, null with none;
+  /// depends on the scope, so an avatar repaints when it changes.
+  static FullWidgetState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AvatarStateScope>()?.state;
+
+  @override
+  bool updateShouldNotify(AvatarStateScope oldWidget) =>
+      state != oldWidget.state;
+}
+
 /// Draws the box that `StratumCircleAvatar` and `StratumSquaredAvatar` share:
 /// the picture, else the initials, else the person icon, at a fixed side.
 ///
@@ -33,8 +56,6 @@ class AvatarBody extends StatelessWidget {
     required this.shape,
     required this.step,
     required this.side,
-    required this.metrics,
-    required this.style,
     required this.badgeColor,
     this.name,
     this.initials,
@@ -45,9 +66,11 @@ class AvatarBody extends StatelessWidget {
     this.badgeCount,
     this.badgeLabel,
     this.isDecorative = false,
+    required this.style,
     this.state = FullWidgetState.normal,
     this.onPressed,
     this.customStyle,
+    required this.metrics,
     this.counterMetrics,
     this.imageMetrics,
   });
@@ -245,7 +268,10 @@ class AvatarBody extends StatelessWidget {
     final boxStyle = defaults.merge(customStyle?.box);
     final onPressed = this.onPressed;
     if (onPressed == null) {
-      return ContainerLayout(style: boxStyle, child: content);
+      return ContainerLayout(
+        style: boxStyle,
+        child: _heldLook(context, theme, isFilled: filled, content: content),
+      );
     }
     return _pressable(
       context,
@@ -255,6 +281,33 @@ class AvatarBody extends StatelessWidget {
       label: label,
       isFilled: filled,
       content: content,
+    );
+  }
+
+  /// [content] under the overlay of the state an [AvatarStateScope] above
+  /// holds, fading and jumping as a pressable avatar's does; [content] alone
+  /// with no scope.
+  Widget _heldLook(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool isFilled,
+    required Widget content,
+  }) {
+    final held = AvatarStateScope.maybeOf(context);
+    if (held == null) return content;
+    return ContainerLayout(
+      style: WidgetStyle(
+        foregroundColor: _overlay(
+          theme.color.state,
+          const InteractionState(),
+          isFilled: isFilled,
+          shown: held,
+        ),
+        animationStyle: context.reducesMotion
+            ? AnimationStyle.noAnimation
+            : theme.animation.fast,
+      ),
+      child: content,
     );
   }
 
@@ -328,7 +381,7 @@ class AvatarBody extends StatelessWidget {
   }
 
   /// The hover or press overlay over the box: the pointer's press or hover,
-  /// else the [state] prop's; none while disabled or at rest.
+  /// else [shown], else the [state] prop's; none while disabled or at rest.
   ///
   /// A filled look takes the theme's plain overlay, a white subtle look the
   /// light reverse overlay for a dark or colored surface, and every other
@@ -337,15 +390,16 @@ class AvatarBody extends StatelessWidget {
     StratumColorStateTokens s,
     InteractionState interaction, {
     required bool isFilled,
+    FullWidgetState? shown,
   }) {
     if (interaction.disabled) return null;
-    final shown = interaction.pressed
+    final look = interaction.pressed
         ? FullWidgetState.pressed
         : interaction.hovered
         ? FullWidgetState.hovered
-        : state;
-    final isPressed = shown == FullWidgetState.pressed;
-    if (!isPressed && shown != FullWidgetState.hovered) return null;
+        : shown ?? state;
+    final isPressed = look == FullWidgetState.pressed;
+    if (!isPressed && look != FullWidgetState.hovered) return null;
     if (isFilled) return isPressed ? s.press : s.hover;
     final isReverse =
         style != StratumAvatarStyle.image &&

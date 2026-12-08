@@ -79,6 +79,7 @@ StratumThemeConfig convertThemeConfig(PlainThemeConfig plain) =>
       illustrationFiles: plain.illustrationFiles,
       illustrationRoles: plain.illustrationRoles,
       defaultWidgetSize: convertByWindowSize(plain.defaultWidgetSize),
+      disabledGrayscale: plain.disabledGrayscale,
       componentDurations: plain.componentDurations,
       componentFractions: plain.componentFractions,
       extensions: plain.extensions,

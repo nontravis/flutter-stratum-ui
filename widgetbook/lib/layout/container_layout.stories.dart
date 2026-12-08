@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -123,7 +124,7 @@ final $Playground = _Story(
       keepAlive: args.keepAlive,
       repaintBoundary: args.repaintBoundary,
       semantics: args.semantics.build(context),
-      onEndAnimate: endAnimateCallback(context, enabled: args.onEndAnimate),
+      onEndAnimate: reportCallback(context, 'onEndAnimate'),
       interaction: args.interaction.build(context),
       scroll: scroll,
       fit: scroll == null ? args.fit : null,
@@ -194,74 +195,90 @@ const _photoTime = SampleText(th: '14:30', en: '14:30');
 
 /// A wide cover fitted to a square box with `fit`, clipped to its rounded
 /// corners, with the track count drawn over its corner.
-Widget _musicScene(BuildContext context) => StackLayout(
-  children: [
-    ContainerLayout(
-      fit: BoxFit.cover,
-      style: WidgetStyle(
-        width: 200,
-        height: 200,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        clipBehavior: Clip.hardEdge,
-      ),
-      child: const StratumSlot(name: 'playlist cover', width: 320, height: 200),
-    ),
-    PositionedDirectional(
-      bottom: 8,
-      end: 8,
-      child: ContainerLayout(
+Widget _musicScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: StackLayout(
+    children: [
+      ContainerLayout(
+        fit: BoxFit.cover,
         style: WidgetStyle(
-          padding: EdgeInsets.all(context.theme.space.xs),
+          width: 200,
+          height: 200,
           borderRadius: BorderRadius.circular(context.theme.radius.lg),
-          backgroundColor: context.theme.color.background.color.gray,
+          clipBehavior: Clip.hardEdge,
         ),
-        child: Text(_trackCount.of(context)),
+        child: const StratumSlot(
+          name: 'playlist cover',
+          width: 320,
+          height: 200,
+        ),
       ),
-    ),
-  ],
+      PositionedDirectional(
+        bottom: 8,
+        end: 8,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsets.all(context.theme.space.xs),
+            borderRadius: BorderRadius.circular(context.theme.radius.lg),
+            backgroundColor: context.theme.color.background.color.gray,
+          ),
+          child: Text(_trackCount.of(context)),
+        ),
+      ),
+    ],
+  ),
 );
 
 /// A strip tilted by its own `rotate`, with the rate beside the offer art.
-Widget _bankScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md * 2),
-  child: ContainerLayout(
-    rotate: -4,
-    style: WidgetStyle(
-      width: 280,
-      padding: EdgeInsets.all(context.theme.space.sm),
-      borderRadius: BorderRadius.circular(context.theme.radius.lg),
-      backgroundColor: context.theme.color.background.color.gray,
-    ),
-    child: RowLayout(
-      gap: context.theme.space.sm,
-      children: [
-        Flexible(child: Text(_promoText.of(context))),
-        const StratumSlot(name: 'offer art', width: 72),
-      ],
+Widget _bankScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: Padding(
+    padding: EdgeInsets.all(context.theme.space.md * 2),
+    child: ContainerLayout(
+      rotate: -4,
+      style: WidgetStyle(
+        width: 280,
+        padding: EdgeInsets.all(context.theme.space.sm),
+        borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        backgroundColor: context.theme.color.background.color.gray,
+      ),
+      child: RowLayout(
+        gap: context.theme.space.sm,
+        children: [
+          Flexible(child: Text(_promoText.of(context))),
+          const StratumSlot(name: 'offer art', width: 72),
+        ],
+      ),
     ),
   ),
 );
 
 /// A bubble that wraps a photo, its caption, and its time at the end, kept to
 /// a fixed width.
-Widget _chatScene(BuildContext context) => ContainerLayout(
-  style: WidgetStyle(
-    maxWidth: 240,
-    padding: EdgeInsets.all(context.theme.space.sm),
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    backgroundColor: context.theme.color.background.color.gray,
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [
-      const StratumSlot(name: 'photo', height: 120),
-      Text(_photoCaption.of(context)),
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: Text(_photoTime.of(context)),
-      ),
-    ],
+Widget _chatScene(BuildContext context) => Align(
+  alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
+  child: ContainerLayout(
+    style: WidgetStyle(
+      maxWidth: 240,
+      padding: EdgeInsets.all(context.theme.space.sm),
+      borderRadius: BorderRadius.circular(context.theme.radius.lg),
+      backgroundColor: context.theme.color.background.color.gray,
+    ),
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        const StratumSlot(name: 'photo', height: 120),
+        Text(_photoCaption.of(context)),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(_photoTime.of(context)),
+        ),
+      ],
+    ),
   ),
 );
 

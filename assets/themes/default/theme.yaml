@@ -610,6 +610,8 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.black.50}"
         tertiary: "{transparent.black.25}"
+        tertiary-hover: "{transparent.black.35}"
+        tertiary-pressed: "{transparent.black.50}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"
@@ -940,6 +942,8 @@ color:
         primary-on-color: "{transparent.white.100}"
         secondary: "{transparent.white.60}"
         tertiary: "{transparent.white.25}"
+        tertiary-hover: "{transparent.white.35}"
+        tertiary-pressed: "{transparent.white.50}"
     keycap:
       dark-bottom: "#333333"
       dark-shadow: "#1A1A1A"
@@ -1254,8 +1258,9 @@ focus:                       # the focus ring's level 0, the Figma FocusBorder l
   highContrastLight: {}      # partial overlays on light and dark, as in color
   highContrastDark: {}
 
-component:                   # the theme's default widget size and the loop timing of its animated components
+component:                   # the theme's default widget size, the disabled gray, and the loop timing of its animated components
   default-size: medium
+  disabled-grayscale: false  # whether a disabled component that sets no gray of its own draws in grayscale
   skeleton:
     shimmer-duration: 1250   # milliseconds one shimmer sweep takes
     shimmer-band: 80%        # the share of the sweep the dark band of the shimmer covers

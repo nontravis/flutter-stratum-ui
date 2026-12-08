@@ -76,9 +76,8 @@ class StratumVideoStory extends Story<StratumVideo, VideoKnobsArgs> {
 
 class VideoKnobsArgs extends StoryArgs<StratumVideo> {
   VideoKnobsArgs({
-    required Arg<Preset<ImageProvider<Object>>> poster,
-    Arg<SampleLoad>? load,
     Arg<String>? semanticLabel,
+    required Arg<Preset<ImageProvider<Object>>> poster,
     required Arg<Preset<String>> thumbHash,
     Arg<StratumMediaRatio>? ratio,
     Arg<bool>? portrait,
@@ -86,24 +85,21 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     required Arg<Preset<String>> label,
     required Arg<Preset<String>> kindLabel,
     Arg<StratumMediaLoadingLook>? loadingLook,
-    Arg<bool>? loading,
-    Arg<bool>? removable,
     required Arg<Preset<String>> removeLabel,
     required Arg<Preset<Widget>> child,
+    Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumMediaStyle>> customStyle,
     required Arg<Preset<StratumMediaMetrics>> metrics,
     required Arg<Preset<StratumSpinnerMetrics>> spinnerMetrics,
-    required Arg<Preset<StratumMediaStyle>> customStyle,
-  }) : this.posterArg = $initArg('poster', poster, null)!,
-       this.loadArg = $initArg(
-         'load',
-         load,
-         EnumArg<SampleLoad>(SampleLoad.instant, values: SampleLoad.values),
-       )!,
-       this.semanticLabelArg = $initArg(
+    Arg<SampleLoad>? load,
+    Arg<bool>? removable,
+  }) : this.semanticLabelArg = $initArg(
          'semanticLabel',
          semanticLabel,
          StringArg('Product tour'),
        )!,
+       this.posterArg = $initArg('poster', poster, null)!,
        this.thumbHashArg = $initArg('thumbHash', thumbHash, null)!,
        this.ratioArg = $initArg(
          'ratio',
@@ -125,22 +121,31 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
            values: StratumMediaLoadingLook.values,
          ),
        )!,
-       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.removableArg = $initArg('removable', removable, BoolArg(false))!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
        this.childArg = $initArg('child', child, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.spinnerMetricsArg = $initArg(
          'spinnerMetrics',
          spinnerMetrics,
          null,
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.loadArg = $initArg(
+         'load',
+         load,
+         EnumArg<SampleLoad>(SampleLoad.instant, values: SampleLoad.values),
+       )!,
+       this.removableArg = $initArg('removable', removable, BoolArg(false))!;
 
   VideoKnobsArgs.fixed({
-    required Preset<ImageProvider<Object>> poster,
-    SampleLoad load = SampleLoad.instant,
     String semanticLabel = 'Product tour',
+    required Preset<ImageProvider<Object>> poster,
     required Preset<String> thumbHash,
     StratumMediaRatio ratio = StratumMediaRatio.square,
     bool portrait = false,
@@ -148,20 +153,21 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     required Preset<String> label,
     required Preset<String> kindLabel,
     StratumMediaLoadingLook loadingLook = StratumMediaLoadingLook.spinner,
-    bool loading = false,
-    bool removable = false,
     required Preset<String> removeLabel,
     required Preset<Widget> child,
+    bool loading = false,
+    ThemeMode? themeMode = null,
+    required Preset<StratumMediaStyle> customStyle,
     required Preset<StratumMediaMetrics> metrics,
     required Preset<StratumSpinnerMetrics> spinnerMetrics,
-    required Preset<StratumMediaStyle> customStyle,
-  }) : this.posterArg = $initArg('poster', Arg.fixed(poster), null)!,
-       this.loadArg = $initArg('load', Arg.fixed(load), null)!,
-       this.semanticLabelArg = $initArg(
+    SampleLoad load = SampleLoad.instant,
+    bool removable = false,
+  }) : this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
          null,
        )!,
+       this.posterArg = $initArg('poster', Arg.fixed(poster), null)!,
        this.thumbHashArg = $initArg('thumbHash', Arg.fixed(thumbHash), null)!,
        this.ratioArg = $initArg('ratio', Arg.fixed(ratio), null)!,
        this.portraitArg = $initArg('portrait', Arg.fixed(portrait), null)!,
@@ -173,31 +179,35 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
          Arg.fixed(loadingLook),
          null,
        )!,
-       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.removableArg = $initArg('removable', Arg.fixed(removable), null)!,
        this.removeLabelArg = $initArg(
          'removeLabel',
          Arg.fixed(removeLabel),
          null,
        )!,
        this.childArg = $initArg('child', Arg.fixed(child), null)!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.spinnerMetricsArg = $initArg(
          'spinnerMetrics',
          Arg.fixed(spinnerMetrics),
          null,
        )!,
-       this.customStyleArg = $initArg(
-         'customStyle',
-         Arg.fixed(customStyle),
-         null,
-       )!;
-
-  final Arg<Preset<ImageProvider<Object>>> posterArg;
-
-  final Arg<SampleLoad> loadArg;
+       this.loadArg = $initArg('load', Arg.fixed(load), null)!,
+       this.removableArg = $initArg('removable', Arg.fixed(removable), null)!;
 
   final Arg<String> semanticLabelArg;
+
+  final Arg<Preset<ImageProvider<Object>>> posterArg;
 
   final Arg<Preset<String>> thumbHashArg;
 
@@ -213,25 +223,27 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
 
   final Arg<StratumMediaLoadingLook> loadingLookArg;
 
-  final Arg<bool> loadingArg;
-
-  final Arg<bool> removableArg;
-
   final Arg<Preset<String>> removeLabelArg;
 
   final Arg<Preset<Widget>> childArg;
+
+  final Arg<bool> loadingArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<StratumMediaStyle>> customStyleArg;
 
   final Arg<Preset<StratumMediaMetrics>> metricsArg;
 
   final Arg<Preset<StratumSpinnerMetrics>> spinnerMetricsArg;
 
-  final Arg<Preset<StratumMediaStyle>> customStyleArg;
+  final Arg<SampleLoad> loadArg;
 
-  Preset<ImageProvider<Object>> get poster => posterArg.value;
-
-  SampleLoad get load => loadArg.value;
+  final Arg<bool> removableArg;
 
   String get semanticLabel => semanticLabelArg.value;
+
+  Preset<ImageProvider<Object>> get poster => posterArg.value;
 
   Preset<String> get thumbHash => thumbHashArg.value;
 
@@ -247,25 +259,28 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
 
   StratumMediaLoadingLook get loadingLook => loadingLookArg.value;
 
-  bool get loading => loadingArg.value;
-
-  bool get removable => removableArg.value;
-
   Preset<String> get removeLabel => removeLabelArg.value;
 
   Preset<Widget> get child => childArg.value;
+
+  bool get loading => loadingArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumMediaMetrics> get metrics => metricsArg.value;
 
   Preset<StratumSpinnerMetrics> get spinnerMetrics => spinnerMetricsArg.value;
 
-  Preset<StratumMediaStyle> get customStyle => customStyleArg.value;
+  SampleLoad get load => loadArg.value;
+
+  bool get removable => removableArg.value;
 
   @override
   List<Arg?> get list => [
-    posterArg,
-    loadArg,
     semanticLabelArg,
+    posterArg,
     thumbHashArg,
     ratioArg,
     portraitArg,
@@ -273,12 +288,14 @@ class VideoKnobsArgs extends StoryArgs<StratumVideo> {
     labelArg,
     kindLabelArg,
     loadingLookArg,
-    loadingArg,
-    removableArg,
     removeLabelArg,
     childArg,
+    loadingArg,
+    themeModeArg,
+    customStyleArg,
     metricsArg,
     spinnerMetricsArg,
-    customStyleArg,
+    loadArg,
+    removableArg,
   ];
 }

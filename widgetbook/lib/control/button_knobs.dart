@@ -12,19 +12,19 @@ class ButtonKnobs {
   const ButtonKnobs({
     this.label = 'Save changes',
     this.semanticLabel,
-    this.style = StratumButtonStyle.filledBrand,
-    this.size,
-    required this.customWidth,
-    required this.customHeight,
     required this.leadingIcon,
     required this.trailingIcon,
     required this.badgeText,
     required this.shortcutKeys,
+    required this.loadingLabel,
+    this.progress,
+    this.style = StratumButtonStyle.filledBrand,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
-    required this.loadingLabel,
-    this.progress,
     this.themeMode,
     required this.customStyle,
     required this.metrics,
@@ -34,19 +34,19 @@ class ButtonKnobs {
 
   final String label;
   final String? semanticLabel;
-  final StratumButtonStyle style;
-  final WidgetSize? size;
-  final Preset<double> customWidth;
-  final Preset<double> customHeight;
   final Preset<IconData> leadingIcon;
   final Preset<IconData> trailingIcon;
   final Preset<String> badgeText;
   final Preset<List<StratumKey>> shortcutKeys;
+  final Preset<String> loadingLabel;
+  final double? progress;
+  final StratumButtonStyle style;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
-  final Preset<String> loadingLabel;
-  final double? progress;
   final ThemeMode? themeMode;
   final Preset<StratumButtonCustomStyle> customStyle;
   final Preset<StratumButtonMetrics> metrics;

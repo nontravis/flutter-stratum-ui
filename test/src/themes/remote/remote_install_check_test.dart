@@ -254,7 +254,7 @@ void main() {
     });
 
     test('a file named by a key that is not a string is checked', () async {
-      for (final key in ['1', 'true', '~', '1.5', '0x10']) {
+      for (final key in ['1', 'true', '~', '0x10']) {
         await expectLater(
           _check(
             remoteTheme(
@@ -273,8 +273,8 @@ void main() {
       }
     });
 
-    test('a pair half that a dotted name of the zip moves into the zip is '
-        'required and checked', () async {
+    test('a dotted illustration name that would split an app default pair is '
+        'theme_format holding reserved_char', () async {
       const appDefault = StratumThemeSource(
         id: 'app-default',
         folder: 'assets/themes/default',
@@ -283,30 +283,73 @@ void main() {
             'illustrations:\n  files:\n    team: '
             '{ light: a.svg, dark: b.svg }',
       );
-      const body = 'illustrations:\n  files:\n    "team.light": x.svg';
-      Future<RemoteInstallCheck> check(Map<String, List<int>> files) =>
-          checkRemoteInstall(
+
+      await expectLater(
+        checkRemoteInstall(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: 'illustrations:\n  files:\n    "team.light": x.svg',
+            files: {'x.svg': _svg('<rect/>')},
+          ),
+          packageDefault: remotePackageDefault,
+          appDefault: appDefault,
+          parseValues: _inline,
+          nextGeneration: () => 1,
+        ),
+        throwsA(
+          isA<StratumRemoteThemeException>()
+              .having(
+                (error) => error.code,
+                'code',
+                StratumRemoteThemeErrorCode.themeFormat,
+              )
+              .having(
+                (error) => [
+                  for (final problem in error.formatException!.errors)
+                    (problem.source, problem.path, problem.code.key),
+                ],
+                'problems',
+                [
+                  (
+                    'brand@1',
+                    'illustrations.files.team.light',
+                    'reserved_char',
+                  ),
+                ],
+              ),
+        ),
+      );
+    });
+
+    test(
+      'a number key with a dot is theme_format holding reserved_char',
+      () async {
+        await expectLater(
+          _check(
             remoteTheme(
               'brand',
               schemaLine: _schemaV22,
-              body: body,
-              files: files,
+              body: 'illustrations:\n  files:\n    1.5: art/a.svg',
+              files: {'art/a.svg': _svg('<rect/>')},
             ),
-            packageDefault: remotePackageDefault,
-            appDefault: appDefault,
-            parseValues: _inline,
-            nextGeneration: () => 1,
-          );
-
-      await expectLater(
-        check({'x.svg': _svg('<rect/>')}),
-        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'a.svg'),
-      );
-      await expectLater(
-        check({'x.svg': _svg('<rect/>'), 'a.svg': _svg('<script/>')}),
-        _failsWith(StratumRemoteThemeErrorCode.unsafeIllustration, 'a.svg'),
-      );
-    });
+          ),
+          throwsA(
+            isA<StratumRemoteThemeException>()
+                .having(
+                  (error) => error.code,
+                  'code',
+                  StratumRemoteThemeErrorCode.themeFormat,
+                )
+                .having(
+                  (error) => error.formatException!.errors.single.code.key,
+                  'code key',
+                  'reserved_char',
+                ),
+          ),
+        );
+      },
+    );
 
     test('a rule-passing illustration is kept in the entries', () async {
       final result = await _check(

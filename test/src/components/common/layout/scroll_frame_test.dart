@@ -4,6 +4,7 @@
 // it meet the platform minimum themselves.
 import 'package:flutter/rendering.dart' show ViewportOffset;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stratum_scrollbar_behavior.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -388,16 +389,232 @@ void main() {
         themedHost(_macOSTheme(_framed(showScrollbar: false))),
       );
 
+      expect(find.byType(StratumScrollbar), findsNothing);
       expect(find.byType(Scrollbar), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('keeps the desktop scrollbar when showScrollbar is null', (
+    testWidgets('draws the Stratum scrollbar when showScrollbar is null', (
       tester,
     ) async {
       await tester.pumpWidget(themedHost(_macOSTheme(_framed())));
 
-      expect(find.byType(Scrollbar), findsOneWidget);
+      expect(find.byType(StratumScrollbar), findsOneWidget);
+      expect(find.byType(Scrollbar), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
+  group('layout scroll views draw the Stratum scrollbar', () {
+    Widget host(
+      Widget child, {
+      TargetPlatform? platform,
+      StratumThemeData? theme,
+    }) {
+      return themedHost(
+        Theme(
+          data: ThemeData(platform: platform ?? TargetPlatform.macOS),
+          child: SizedBox(width: 200, height: 300, child: child),
+        ),
+        theme: theme,
+      );
+    }
+
+    Widget list({bool? showScrollbar, Axis axis = Axis.vertical}) {
+      return ListViewLayout.builder(
+        scrollDirection: axis,
+        showScrollbar: showScrollbar,
+        itemCount: 50,
+        itemBuilder: (context, index) => const SizedBox(width: 80, height: 80),
+      );
+    }
+
+    void expectStratumBarOnly() {
+      expect(find.byType(StratumScrollbar), findsOneWidget);
+      expect(find.byType(Scrollbar), findsNothing);
+      expect(
+        find.byWidgetPredicate((widget) => widget is RawScrollbar),
+        findsOneWidget,
+      );
+    }
+
+    testWidgets('a list with a null showScrollbar draws one on macOS', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(list()));
+
+      expectStratumBarOnly();
+    });
+
+    testWidgets('a list with showScrollbar false draws none', (tester) async {
+      await tester.pumpWidget(host(list(showScrollbar: false)));
+
+      expect(find.byType(StratumScrollbar), findsNothing);
+    });
+
+    testWidgets('a list with a null showScrollbar draws none on android', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(list(), platform: TargetPlatform.android));
+
+      expect(find.byType(StratumScrollbar), findsNothing);
+    });
+
+    testWidgets('a horizontal list draws none on macOS', (tester) async {
+      await tester.pumpWidget(host(list(axis: Axis.horizontal)));
+
+      expect(find.byType(StratumScrollbar), findsNothing);
+    });
+
+    testWidgets('a grid draws one on macOS', (tester) async {
+      await tester.pumpWidget(
+        host(
+          GridViewLayout.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+            ),
+            itemCount: 50,
+            itemBuilder: (context, index) => const SizedBox(height: 80),
+          ),
+        ),
+      );
+
+      expectStratumBarOnly();
+    });
+
+    testWidgets('a custom scroll view draws one on macOS', (tester) async {
+      await tester.pumpWidget(
+        host(const CustomScrollViewLayout(children: [SizedBox(height: 2000)])),
+      );
+
+      expectStratumBarOnly();
+    });
+
+    testWidgets('a page view with showScrollbar true draws one on macOS', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const PageViewLayout(
+            scrollDirection: Axis.vertical,
+            showScrollbar: true,
+            children: [Text('zero'), Text('one')],
+          ),
+        ),
+      );
+
+      expectStratumBarOnly();
+    });
+
+    testWidgets('a reorderable list draws one on macOS', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: host(
+              ReorderableListViewLayout.builder(
+                itemCount: 50,
+                onReorderItem: (from, to) {},
+                itemBuilder: (context, index) =>
+                    SizedBox(key: ValueKey(index), height: 80),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expectStratumBarOnly();
+    });
+
+    testWidgets('a nested scroll view draws one on macOS', (tester) async {
+      await tester.pumpWidget(
+        host(
+          NestedScrollViewLayout(
+            showScrollbar: true,
+            headerSliverBuilder: (context, innerBoxIsScrolled) => const [
+              SliverToBoxAdapter(child: SizedBox(height: 100)),
+            ],
+            body: list(showScrollbar: false),
+          ),
+        ),
+      );
+
+      expect(find.byType(StratumScrollbar), findsOneWidget);
+      expect(find.byType(Scrollbar), findsNothing);
+    });
+
+    testWidgets('a theme behavior with scrollbars off draws none when null', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          list(),
+          theme: fakeStratumTheme(
+            scrollBehavior: const StratumScrollBehavior().copyWith(
+              scrollbars: false,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(StratumScrollbar), findsNothing);
+    });
+
+    testWidgets('a theme change under a mounted list rebuilds without error', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(list()));
+      await tester.pumpWidget(
+        host(
+          list(),
+          theme: fakeStratumTheme(physics: const BouncingScrollPhysics()),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expectStratumBarOnly();
+    });
+
+    testWidgets('swiping between tabs of lists without scrollbars throws '
+        'nothing', (tester) async {
+      await tester.pumpWidget(
+        host(
+          DefaultTabController(
+            length: 2,
+            child: NestedScrollViewLayout(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => const [
+                SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+              body: TabBarView(
+                children: [
+                  list(showScrollbar: false),
+                  list(showScrollbar: false),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.fling(find.byType(TabBarView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final tabs = DefaultTabController.of(
+        tester.element(find.byType(TabBarView)),
+      );
+      expect(tabs.index, 1);
+    });
+
+    test(
+      'a base of another type notifies, a base of the same type does not',
+      () {
+        const bouncing = StratumScrollbarBehavior(base: _BouncingBehavior());
+        const stratum = StratumScrollbarBehavior(base: StratumScrollBehavior());
+
+        expect(bouncing.shouldNotify(stratum), isTrue);
+        expect(stratum.shouldNotify(bouncing), isTrue);
+        expect(stratum.shouldNotify(stratum), isFalse);
+        expect(stratum.shouldNotify(const _BouncingBehavior()), isTrue);
+      },
+    );
   });
 
   group('ScrollFrame.boxStyle', () {

@@ -126,6 +126,44 @@ collapsed; under reduced motion it shows the new direction at once.
 
 **Catalog path:** Utility / Caret
 
+## Select background
+
+**When to use and not:** Paint the chosen-item surface behind a row, tile, or segment that is selected; not for a
+standalone action with its own pressed look (use a button), and not for hover or keyboard focus (use the focus ring).
+
+- **`StratumSelectBackground`** — `StratumSelectBackground(isSelected: chosen, child: row)` paints a rounded surface
+  behind `child` while `isSelected` is `true` and nothing while `false`. The surface fills `child`'s box, so it grows
+  with the content and with larger text. `style` (a `StratumSelectBackgroundStyle`: `.solid`, the default, draws a 1 px
+  shaded control border inside the surface; `.outline` draws a 1 px brand border outside it, a shape cue beside the
+  fill; the holder leaves 1 px of room around an outline item, or a clip such as a scroll view or `ClipRRect` cuts the
+  border) and `color` (the shared `ColorEnum` prop: `ColorEnum.brand` or null fills the subtle brand background,
+  `ColorEnum.gray` fills the press tone; any other value fails an assertion in a debug build and draws brand in a
+  release build) pick the look. The surface fades in and out over the theme's default motion with
+  `Curves.easeInOutSine`, and changes at once under reduced motion. While `isSelected` is `true` the surface marks
+  `child` selected for a screen reader; it adds no Tab stop and binds no key, so the item that holds it takes focus
+  and input. A `child` of several semantics nodes merges into one node, so wrap one item, not a group of controls. `customStyle` (a `WidgetStyle`) merges over
+  the surface's own look, so every field it sets wins and every other field keeps its default; set `backgroundColor`
+  there when a text ratio of 4.5:1 is needed on a custom fill. It forwards `themeMode` but no `disabled`, `loading`,
+  or size: the holder owns those.
+
+**Short example:** `StratumSelectBackground(isSelected: true, style: StratumSelectBackgroundStyle.outline, child: Text('Monthly'))`
+
+**Key props:** `isSelected`, `child`, `style`, `color`, and `customStyle`, each described under When to use and not.
+
+**Variants:** Two styles, `StratumSelectBackgroundStyle.solid` and `.outline`, in two colors, `ColorEnum.brand` and
+`ColorEnum.gray`.
+
+**Slots:** `child`, the content the surface sits behind.
+
+**Responsive props:** None: the surface follows its child's size.
+
+**Accessibility:** The fill alone is color-only meaning, so add a second cue in the child, such as a check icon; the
+surface sets the selected flag on its child for a screen reader and shows at once under reduced motion.
+
+**Related:** Focus ring shows keyboard focus on the same item; a list or grid component holds the rows it wraps.
+
+**Catalog path:** Utility / SelectBackground
+
 ## Web zoom
 
 **When to use and not:** Let the EndUser pinch to zoom and pan a web app to read small text and controls; not for the

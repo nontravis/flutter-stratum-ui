@@ -7,9 +7,14 @@ import '../kit/preset.dart';
 class SideDividerKnobs {
   const SideDividerKnobs({
     this.handle = StratumSideDividerHandle.center,
+    required this.state,
     required this.customStyle,
   });
 
   final StratumSideDividerHandle handle;
+
+  /// `None` leaves the state to the split, which follows the pointer, a drag,
+  /// and focus; each other preset pins one state.
+  final Preset<SplitDividerState> state;
   final Preset<WidgetStyle> customStyle;
 }

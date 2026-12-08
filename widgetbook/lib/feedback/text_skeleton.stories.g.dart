@@ -86,21 +86,16 @@ class StratumTextSkeletonStory
 
 class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
   TextSkeletonKnobsArgs({
-    Arg<ThemeMode?>? themeMode,
     Arg<FontSize>? fontSize,
     Arg<StratumTextSkeletonLength>? length,
     Arg<StratumTextSkeletonAlign>? align,
     Arg<int>? lines,
     Arg<int>? seed,
-    required Arg<Preset<StratumTextSkeletonMetrics>> metrics,
     Arg<int>? shimmerDuration,
     Arg<double>? shimmerBand,
-  }) : this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode,
-         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
-       )!,
-       this.fontSizeArg = $initArg(
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<StratumTextSkeletonMetrics>> metrics,
+  }) : this.fontSizeArg = $initArg(
          'fontSize',
          fontSize,
          EnumArg<FontSize>(FontSize.s16, values: FontSize.values),
@@ -123,7 +118,6 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
        )!,
        this.linesArg = $initArg('lines', lines, IntArg(1))!,
        this.seedArg = $initArg('seed', seed, IntArg(0))!,
-       this.metricsArg = $initArg('metrics', metrics, null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          shimmerDuration,
@@ -133,29 +127,29 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
          'shimmerBand',
          shimmerBand,
          DoubleArg(defaultShimmerBand),
-       )!;
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
+       this.metricsArg = $initArg('metrics', metrics, null)!;
 
   TextSkeletonKnobsArgs.fixed({
-    ThemeMode? themeMode = null,
     FontSize fontSize = FontSize.s16,
     StratumTextSkeletonLength length = StratumTextSkeletonLength.threeFifths,
     StratumTextSkeletonAlign align = StratumTextSkeletonAlign.start,
     int lines = 1,
     int seed = 0,
-    required Preset<StratumTextSkeletonMetrics> metrics,
     int shimmerDuration = defaultShimmerMilliseconds,
     double shimmerBand = defaultShimmerBand,
-  }) : this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.fontSizeArg = $initArg('fontSize', Arg.fixed(fontSize), null)!,
+    ThemeMode? themeMode = null,
+    required Preset<StratumTextSkeletonMetrics> metrics,
+  }) : this.fontSizeArg = $initArg('fontSize', Arg.fixed(fontSize), null)!,
        this.lengthArg = $initArg('length', Arg.fixed(length), null)!,
        this.alignArg = $initArg('align', Arg.fixed(align), null)!,
        this.linesArg = $initArg('lines', Arg.fixed(lines), null)!,
        this.seedArg = $initArg('seed', Arg.fixed(seed), null)!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.shimmerDurationArg = $initArg(
          'shimmerDuration',
          Arg.fixed(shimmerDuration),
@@ -165,9 +159,13 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
          'shimmerBand',
          Arg.fixed(shimmerBand),
          null,
-       )!;
-
-  final Arg<ThemeMode?>? themeModeArg;
+       )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
   final Arg<FontSize> fontSizeArg;
 
@@ -179,13 +177,13 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   final Arg<int> seedArg;
 
-  final Arg<Preset<StratumTextSkeletonMetrics>> metricsArg;
-
   final Arg<int> shimmerDurationArg;
 
   final Arg<double> shimmerBandArg;
 
-  ThemeMode? get themeMode => themeModeArg?.value;
+  final Arg<ThemeMode?>? themeModeArg;
+
+  final Arg<Preset<StratumTextSkeletonMetrics>> metricsArg;
 
   FontSize get fontSize => fontSizeArg.value;
 
@@ -197,22 +195,24 @@ class TextSkeletonKnobsArgs extends StoryArgs<StratumTextSkeleton> {
 
   int get seed => seedArg.value;
 
-  Preset<StratumTextSkeletonMetrics> get metrics => metricsArg.value;
-
   int get shimmerDuration => shimmerDurationArg.value;
 
   double get shimmerBand => shimmerBandArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  Preset<StratumTextSkeletonMetrics> get metrics => metricsArg.value;
+
   @override
   List<Arg?> get list => [
-    themeModeArg,
     fontSizeArg,
     lengthArg,
     alignArg,
     linesArg,
     seedArg,
-    metricsArg,
     shimmerDurationArg,
     shimmerBandArg,
+    themeModeArg,
+    metricsArg,
   ];
 }

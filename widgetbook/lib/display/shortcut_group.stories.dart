@@ -253,24 +253,28 @@ Widget _menuRow(
 /// The width of the editor's menu, in px.
 const _menuWidth = 300.0;
 
-Widget _editorScene(BuildContext context) => ContainerLayout(
-  style: const WidgetStyle(width: _menuWidth),
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    gap: context.theme.space.sm,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      _menuRow(context, _palette, _commandShiftP),
-      _menuRow(context, _openFile, const [
-        StratumKey.command(),
-        StratumKey.character('P'),
-      ]),
-      _menuRow(context, _findAll, const [
-        StratumKey.command(),
-        StratumKey.shift(),
-        StratumKey.character('F'),
-      ]),
-    ],
+Widget _editorScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: ContainerLayout(
+    style: const WidgetStyle(width: _menuWidth),
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        _menuRow(context, _palette, _commandShiftP),
+        _menuRow(context, _openFile, const [
+          StratumKey.command(),
+          StratumKey.character('P'),
+        ]),
+        _menuRow(context, _findAll, const [
+          StratumKey.command(),
+          StratumKey.shift(),
+          StratumKey.character('F'),
+        ]),
+      ],
+    ),
   ),
 );
 

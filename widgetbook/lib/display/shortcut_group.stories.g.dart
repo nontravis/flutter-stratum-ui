@@ -89,17 +89,24 @@ class StratumShortcutGroupStory
 class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
   ShortcutGroupKnobsArgs({
     required Arg<RequiredPreset<List<StratumKey>>> keys,
-    Arg<StratumShortcutStyle>? style,
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customHeight,
-    required Arg<Preset<double>> customWidth,
     Arg<bool>? onColor,
     Arg<bool>? pressesOnKey,
     required Arg<Preset<String>> semanticLabel,
+    Arg<StratumShortcutStyle>? style,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     required Arg<Preset<WidgetStyle>> customStyle,
     required Arg<Preset<StratumShortcutGroupMetrics>> metrics,
     required Arg<Preset<StratumShortcutMetrics>> shortcutMetrics,
   }) : this.keysArg = $initArg('keys', keys, null)!,
+       this.onColorArg = $initArg('onColor', onColor, BoolArg(false))!,
+       this.pressesOnKeyArg = $initArg(
+         'pressesOnKey',
+         pressesOnKey,
+         BoolArg(false),
+       )!,
+       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -113,15 +120,8 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
-       this.onColorArg = $initArg('onColor', onColor, BoolArg(false))!,
-       this.pressesOnKeyArg = $initArg(
-         'pressesOnKey',
-         pressesOnKey,
-         BoolArg(false),
-       )!,
-       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.shortcutMetricsArg = $initArg(
@@ -132,33 +132,17 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
 
   ShortcutGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumKey>> keys,
-    StratumShortcutStyle style = StratumShortcutStyle.button,
-    WidgetSize? size = null,
-    required Preset<double> customHeight,
-    required Preset<double> customWidth,
     bool onColor = false,
     bool pressesOnKey = false,
     required Preset<String> semanticLabel,
+    StratumShortcutStyle style = StratumShortcutStyle.button,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     required Preset<WidgetStyle> customStyle,
     required Preset<StratumShortcutGroupMetrics> metrics,
     required Preset<StratumShortcutMetrics> shortcutMetrics,
   }) : this.keysArg = $initArg('keys', Arg.fixed(keys), null)!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
-         null,
-       )!,
-       this.customWidthArg = $initArg(
-         'customWidth',
-         Arg.fixed(customWidth),
-         null,
-       )!,
        this.onColorArg = $initArg('onColor', Arg.fixed(onColor), null)!,
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
@@ -168,6 +152,22 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
+         null,
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
          null,
        )!,
        this.customStyleArg = $initArg(
@@ -184,19 +184,19 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
 
   final Arg<RequiredPreset<List<StratumKey>>> keysArg;
 
-  final Arg<StratumShortcutStyle> styleArg;
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
   final Arg<bool> onColorArg;
 
   final Arg<bool> pressesOnKeyArg;
 
   final Arg<Preset<String>> semanticLabelArg;
+
+  final Arg<StratumShortcutStyle> styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -206,19 +206,19 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
 
   RequiredPreset<List<StratumKey>> get keys => keysArg.value;
 
-  StratumShortcutStyle get style => styleArg.value;
-
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customHeight => customHeightArg.value;
-
-  Preset<double> get customWidth => customWidthArg.value;
-
   bool get onColor => onColorArg.value;
 
   bool get pressesOnKey => pressesOnKeyArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
+
+  StratumShortcutStyle get style => styleArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
@@ -230,13 +230,13 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
   @override
   List<Arg?> get list => [
     keysArg,
-    styleArg,
-    sizeArg,
-    customHeightArg,
-    customWidthArg,
     onColorArg,
     pressesOnKeyArg,
     semanticLabelArg,
+    styleArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
     customStyleArg,
     metricsArg,
     shortcutMetricsArg,

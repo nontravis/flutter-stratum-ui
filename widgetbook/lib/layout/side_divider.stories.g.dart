@@ -66,6 +66,7 @@ class StratumSideDividerStory
 class SideDividerKnobsArgs extends StoryArgs<StratumSideDivider> {
   SideDividerKnobsArgs({
     Arg<StratumSideDividerHandle>? handle,
+    required Arg<Preset<SplitDividerState>> state,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.handleArg = $initArg(
          'handle',
@@ -75,12 +76,15 @@ class SideDividerKnobsArgs extends StoryArgs<StratumSideDivider> {
            values: StratumSideDividerHandle.values,
          ),
        )!,
+       this.stateArg = $initArg('state', state, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   SideDividerKnobsArgs.fixed({
     StratumSideDividerHandle handle = StratumSideDividerHandle.center,
+    required Preset<SplitDividerState> state,
     required Preset<WidgetStyle> customStyle,
   }) : this.handleArg = $initArg('handle', Arg.fixed(handle), null)!,
+       this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -89,12 +93,16 @@ class SideDividerKnobsArgs extends StoryArgs<StratumSideDivider> {
 
   final Arg<StratumSideDividerHandle> handleArg;
 
+  final Arg<Preset<SplitDividerState>> stateArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   StratumSideDividerHandle get handle => handleArg.value;
 
+  Preset<SplitDividerState> get state => stateArg.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
-  List<Arg?> get list => [handleArg, customStyleArg];
+  List<Arg?> get list => [handleArg, stateArg, customStyleArg];
 }

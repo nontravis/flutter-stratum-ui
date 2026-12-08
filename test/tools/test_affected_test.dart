@@ -297,7 +297,30 @@ const _fooStoryTest = 'widgetbook/test/control/foo_stories_test.dart';
 const _fooStoryImport =
     "import 'package:stratum_ui_widgetbook/control/foo.stories.dart';";
 
+const _knobConvention = 'widgetbook/test/matrix/knob_convention_test.dart';
+
 const _catalogRows = [
+  _CatalogRow(
+    'a stories file also picks the test that reads sources by path',
+    changed: {_badgeStories},
+    catalog: {_badgeStories: '', _knobConvention: ''},
+    reasons: {_knobConvention: 'reads sources by path'},
+  ),
+  _CatalogRow(
+    'a package component file also picks the test that reads sources by path',
+    changed: {'lib/src/components/display/badge.dart'},
+    catalog: {_knobConvention: ''},
+    package: {'lib/src/components/display/badge.dart': ''},
+    reasons: {_knobConvention: 'reads sources by path'},
+  ),
+  _CatalogRow(
+    'a generated catalog file picks nothing the test reads by path',
+    changed: {'widgetbook/lib/display/badge.stories.g.dart'},
+    catalog: {
+      'widgetbook/lib/display/badge.stories.g.dart': '',
+      _knobConvention: '',
+    },
+  ),
   _CatalogRow(
     'a changed catalog test picks itself',
     changed: {'widgetbook/test/a_test.dart'},
@@ -765,13 +788,16 @@ void main() {
         'widgetbook/test/kit/docs/catalog_docs_test.dart',
         'widgetbook/test/shell/component_size_addon_test.dart',
       };
+      // The knob convention test parses every story file by path.
+      expect(picked, contains(_knobConvention));
       expect(picked.where((p) => p.contains('/layout')), isEmpty);
       expect(
         picked.where(
           (p) =>
               !p.endsWith('/display_test.dart') &&
               !displayImporters.contains(p) &&
-              !wholeCatalog.contains(p),
+              !wholeCatalog.contains(p) &&
+              p != _knobConvention,
         ),
         isEmpty,
       );

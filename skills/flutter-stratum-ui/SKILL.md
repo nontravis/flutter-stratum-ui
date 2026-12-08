@@ -28,8 +28,8 @@ Open only the reference your task needs.
 | Themes: fonts, Material text theme, Custom text size, theme models, controller and preload, splash screen, remote theme zips, disabled opacity, border, shadow, and blur tokens, System bar look, Focus ring look, Widget sizes, app-wide component defaults | [references/theme.md](references/theme.md) |
 | Values, Window-size style overrides, Page transitions | [references/style.md](references/style.md) |
 | Screen corner radius, Keyboard visibility, Responsive values | [references/responsive.md](references/responsive.md) |
-| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Split layout, Page layout, Hover and focus observers | [references/layout.md](references/layout.md) |
-| Utilities: Slot, Web view, Caret, Web zoom | [references/utility.md](references/utility.md) |
+| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, Hover and focus observers | [references/layout.md](references/layout.md) |
+| Utilities: Slot, Web view, Caret, Select background, Web zoom | [references/utility.md](references/utility.md) |
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
 | Control components | [references/control.md](references/control.md) |
@@ -45,12 +45,13 @@ Open only the reference your task needs.
 
 ### Utilities: [references/utility.md](references/utility.md)
 
-| Class            | Figma name | Status |
-|------------------|------------|--------|
-| `StratumSlot`    | Slot       | built  |
-| `StratumWebView` | Web view   | built  |
-| `StratumCaret`   | Caret      | built  |
-| `StratumWebZoom` | Web zoom   | built  |
+| Class                     | Figma name        | Status |
+|---------------------------|-------------------|--------|
+| `StratumSlot`             | Slot              | built  |
+| `StratumWebView`          | Web view          | built  |
+| `StratumCaret`            | Caret             | built  |
+| `StratumSelectBackground` | Select background | built  |
+| `StratumWebZoom`          | Web zoom          | built  |
 
 ### Control: [references/control.md](references/control.md)
 
@@ -77,11 +78,11 @@ Open only the reference your task needs.
 | `StratumCheckbox`          | Checkbox          | planned |
 | `StratumColorPicker`       | Color picker      | planned |
 | `StratumComment`           | Comment           | planned |
-| `StratumLink`              | Link              | planned |
+| `StratumLinkText`          | Link              | built   |
 | `StratumMenu`              | Menu              | planned |
 | `StratumRadio`             | Radio             | planned |
 | `StratumRating`            | Rating            | planned |
-| `StratumScrollbar`         | Scrollbar         | planned |
+| `StratumScrollbar`         | Scrollbar         | built   |
 | `StratumSliderAndRange`    | Slider and range  | planned |
 | `StratumToggle`            | Toggle            | planned |
 | `StratumVideoPlayer`       | Video player      | planned |
@@ -90,7 +91,7 @@ Open only the reference your task needs.
 
 | Class              | Figma name | Status  |
 |--------------------|------------|---------|
-| `StratumAccordion` | Accordion  | planned |
+| `StratumAccordion` | Accordion  | built   |
 
 ### Display: [references/display.md](references/display.md)
 
@@ -98,16 +99,21 @@ Open only the reference your task needs.
 |---------------------------------------|-----------------------------|-------------------------------------------|
 | `StratumCircleAvatar`                 | Avatar                      | built                                     |
 | `StratumSquaredAvatar`                | Avatar                      | built                                     |
-| `StratumAvatarGroup`                  | Avatar group                | planned                                   |
+| `StratumAvatarGroup`                  | Avatar group                | built                                     |
 | `StratumBadge`                        | Badge                       | built                                     |
 | `StratumCounter`                      | Counter                     | built                                     |
 | `StratumTag`                          | Tag                         | built                                     |
 | `StratumStatusDot`                    | Status dot                  | built                                     |
 | `StratumStatusIndicator`              | Status indicator            | built                                     |
-| `StratumChartAndGraph`                | Chart and graph             | planned                                   |
+| `StratumLineChart`                    | Chart and graph             | built                                     |
+| `StratumBarChart`                     | Chart and graph             | built                                     |
+| `StratumPieChart`                     | Chart and graph             | built                                     |
+| `StratumChartLegend`                  | Chart and graph             | built                                     |
+| `StratumChartArrowDiff`               | Chart and graph             | built                                     |
+| `StratumChartBarItem`                 | Chart and graph             | built                                     |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
-| `StratumDivider`                      | Divider                     | planned                                   |
-| `StratumFile`                         | File                        | planned                                   |
+| `StratumDivider`                      | Divider                     | built                                     |
+| `StratumFile`, `StratumFileIcon`      | File                        | built                                     |
 | `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
@@ -115,7 +121,7 @@ Open only the reference your task needs.
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |
 | `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
-| `StratumStep`                         | Step                        | planned                                   |
+| `StratumSteps`, `StratumStep`         | Step                        | built                                     |
 | `StratumTable`                        | Table                       | planned                                   |
 | `StratumVideo`                        | Video                       | built                                     |
 
@@ -148,15 +154,15 @@ Open only the reference your task needs.
 
 | Class                         | Figma name              | Status  |
 |-------------------------------|-------------------------|---------|
-| `StratumCombobox`             | Combobox                | planned |
+| `StratumCombobox`             | Combobox                | built   |
 | `StratumDateInputAndCalendar` | Date input and calendar | planned |
 | `StratumDropdown`             | Dropdown                | planned |
-| `StratumEditableText`         | Editable text           | planned |
+| `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
-| `StratumNumberInput`          | Number input            | planned |
+| `StratumNumberInput`          | Number input            | built   |
 | `StratumRichTextEditor`       | Rich text editor        | planned |
-| `StratumStepper`              | Stepper                 | planned |
-| `StratumTextArea`             | Text area               | planned |
+| `StratumStepper`              | Stepper                 | built   |
+| `StratumTextArea`             | Text area               | built   |
 | `StratumTextInput`            | Text input              | planned |
 | `StratumTimeInput`            | Time input              | planned |
 
@@ -164,14 +170,13 @@ Open only the reference your task needs.
 
 | Class                           | Figma name                | Status  |
 |---------------------------------|---------------------------|---------|
-| `StratumBreadcrumb`             | Breadcrumb                | planned |
+| `StratumBreadcrumb`             | Breadcrumb                | built   |
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
 | `StratumTopNavigation`          | TopNavigation             | planned |
 | `StratumPagination`             | Pagination                | planned |
-| `StratumHorizontalTabs`         | Horizontal tabs           | planned |
-| `StratumVerticalTabs`           | Vertical tabs             | planned |
-| `StratumTreeView`               | Tree view                 | planned |
+| `StratumTabs`                   | Tabs                      | built   |
+| `StratumTreeView`               | Tree view                 | built   |
 
 ### Overlay: [references/overlay.md](references/overlay.md)
 

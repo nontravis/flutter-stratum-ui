@@ -1,8 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_shadow.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_style_of.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/close_hit_redirect.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
 /// Labels a record's status or category, such as "In review" or "Archived",
@@ -49,19 +49,19 @@ class StratumBadge extends StratumStatelessWidget {
   const new({
     super.key,
     required this.label,
+    this.icon,
+    this.maxLines,
+    this.removeLabel,
     this.variant = StratumBadgeVariant.filled,
     StratumBadgeColor color = StratumBadgeColor.brand,
     super.size,
     super.customWidth,
     super.customHeight,
     super.disabled,
-    this.icon,
-    this.maxLines,
     this.onRemove,
-    this.removeLabel,
+    this.customStyle,
     this.metrics,
     this.closeButtonMetrics,
-    this.customStyle,
   }) : badgeColor = color,
        assert(label != '', 'A StratumBadge needs a label.'),
        assert(

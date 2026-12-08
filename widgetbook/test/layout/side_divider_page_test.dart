@@ -27,7 +27,7 @@ void main() {
   test('the Playground has one knob per constructor param, in order', () {
     expect(
       [for (final arg in side_divider.$Playground.args.list) arg?.name],
-      ['handle', 'customStyle'],
+      ['handle', 'state', 'customStyle'],
     );
   });
 
@@ -44,6 +44,23 @@ void main() {
       knobs: {'handle': 'topBottom'},
     );
     expect(_pills, findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the state knob pins the state the divider draws', (
+    tester,
+  ) async {
+    await openStory<StratumSideDivider>(
+      tester,
+      _playground,
+      catalog: _catalog,
+      knobs: {'state': 'Focused'},
+    );
+
+    expect(
+      tester.widget<StratumSideDivider>(find.byType(StratumSideDivider)).state,
+      const SplitDividerState(focused: true),
+    );
     expect(tester.takeException(), isNull);
   });
 

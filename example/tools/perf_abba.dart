@@ -34,6 +34,7 @@ const catalog = [
   'S6-intrinsic',
   'S7',
   'S8-loading',
+  'S9-wrap',
 ];
 
 /// Most runs one comparison holds: 24 blocks per scene.

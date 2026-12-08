@@ -10,7 +10,6 @@ import '../kit/slot_preset.dart';
 /// builder builds.
 class ReorderableListViewLayoutKnobs {
   const ReorderableListViewLayoutKnobs({
-    required this.style,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
     required this.controller,
@@ -23,9 +22,6 @@ class ReorderableListViewLayoutKnobs {
     this.prototypeItem = SlotPreset.none,
     required this.itemCount,
     required this.itemBuilder,
-    this.onReorderItem = true,
-    this.onReorderStart = true,
-    this.onReorderEnd = true,
     required this.dragStyle,
     this.longPressDrag = true,
     required this.itemsController,
@@ -43,9 +39,9 @@ class ReorderableListViewLayoutKnobs {
     required this.moveAnnouncement,
     required this.atStartAnnouncement,
     required this.atEndAnnouncement,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final Axis scrollDirection;
   final bool reverse;
   final Preset<ScrollController> controller;
@@ -59,15 +55,6 @@ class ReorderableListViewLayoutKnobs {
   final int itemCount;
   final RequiredPreset<Widget Function(BuildContext context, int index)>
   itemBuilder;
-
-  /// Whether the list reports `onReorderItem called`.
-  final bool onReorderItem;
-
-  /// Whether the list reports `onReorderStart called`.
-  final bool onReorderStart;
-
-  /// Whether the list reports `onReorderEnd called`.
-  final bool onReorderEnd;
   final Preset<WidgetStyle> dragStyle;
   final bool longPressDrag;
   final Preset<ReorderableItemsController> itemsController;
@@ -92,4 +79,5 @@ class ReorderableListViewLayoutKnobs {
   final Preset<String Function(int position, int count)> moveAnnouncement;
   final Preset<String> atStartAnnouncement;
   final Preset<String> atEndAnnouncement;
+  final Preset<WidgetStyle> style;
 }

@@ -58,19 +58,19 @@ class StratumButton extends StratumStatefulWidget {
     super.key,
     required this.label,
     this.semanticLabel,
-    this.style = StratumButtonStyle.filledBrand,
-    super.size,
-    super.customWidth,
-    super.customHeight,
     this.leadingIcon,
     this.trailingIcon,
     this.badgeText,
     this.shortcutKeys,
+    this.loadingLabel,
+    this.progress,
+    this.style = StratumButtonStyle.filledBrand,
+    super.size,
+    super.customWidth,
+    super.customHeight,
     super.state,
     super.disabled,
     super.loading,
-    this.loadingLabel,
-    this.progress,
     super.themeMode,
     this.onPressed,
     this.customStyle,
@@ -155,9 +155,6 @@ class _StratumButtonState extends State<StratumButton> {
     WidgetSize.large,
     WidgetSize.huge,
   ];
-
-  /// The side from which the spinner's own step already insets 4 px.
-  static const double _spinnerSmallSide = 24;
 
   /// The space between the busy arc and the edge of its box.
   static const double _spinnerInset = 4;
@@ -561,17 +558,15 @@ class _StratumButtonState extends State<StratumButton> {
   /// The arc at [side]; none while that side is not positive, since the
   /// spinner takes only a positive side. Its inset is 4 px at every step, as
   /// the Figma Button draws it, so the arc is 8 px in the 16 px box of the
-  /// small step, where the spinner's own step of that side insets 2 px. The
+  /// small step, where a standalone arc insets 2 px. The
   /// destructive style draws its arc in the on-color red at half opacity.
   Widget _spinner(double side) => side > 0
       ? StratumSpinnerIndeterminate(
           customSize: side,
           metrics:
               widget.spinnerMetrics ??
-              (side < _spinnerSmallSide
-                  ? StratumSpinnerMetrics.of(WidgetSize.tiny)
-                        .copyWith(inset: _spinnerInset)
-                  : null),
+              StratumSpinnerMetrics.of(WidgetSize.tiny)
+                  .copyWith(inset: _spinnerInset),
           customStyle: widget.style == StratumButtonStyle.destructive
               ? WidgetStyle(
                   foregroundColor: StratumTheme.of(

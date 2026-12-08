@@ -4051,6 +4051,16 @@
     "grade",
     "education"
   ],
+  "exclamation-mark": [
+    "!",
+    "alert",
+    "warning",
+    "caution",
+    "interjection",
+    "punctuation",
+    "symbol",
+    "security & warnings"
+  ],
   "exclude": [
     "*new*",
     "venn-diagram",

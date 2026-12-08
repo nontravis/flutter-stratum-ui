@@ -7,7 +7,6 @@ import '../kit/slot_preset.dart';
 /// stories.
 class ContainerLayoutKnobs {
   const ContainerLayoutKnobs({
-    required this.style,
     this.ratio,
     this.rotate,
     required this.transform,
@@ -15,15 +14,14 @@ class ContainerLayoutKnobs {
     this.keepAlive = false,
     this.repaintBoundary = false,
     required this.semantics,
-    this.onEndAnimate = true,
     required this.interaction,
     required this.scroll,
     this.fit,
     this.child = SlotPreset.slot,
     required this.builder,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final double? ratio;
   final double? rotate;
   final Preset<Matrix4> transform;
@@ -31,11 +29,11 @@ class ContainerLayoutKnobs {
   final bool keepAlive;
   final bool repaintBoundary;
   final Preset<SemanticsProperties> semantics;
-  final bool onEndAnimate;
   final Preset<Interaction> interaction;
   final Preset<Scroll> scroll;
   final BoxFit? fit;
   final SlotPreset child;
   final Preset<Widget Function(BuildContext context, InteractionState state)>
   builder;
+  final Preset<WidgetStyle> style;
 }

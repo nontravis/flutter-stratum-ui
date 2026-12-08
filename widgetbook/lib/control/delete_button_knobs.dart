@@ -11,10 +11,10 @@ import '../kit/preset.dart';
 class DeleteButtonKnobs {
   const DeleteButtonKnobs({
     this.semanticLabel = 'Delete comment',
-    this.type = StratumDeleteButtonType.trash,
-    this.style = StratumButtonStyle.ghost,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.style = StratumButtonStyle.ghost,
+    this.type = StratumDeleteButtonType.trash,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
@@ -24,10 +24,10 @@ class DeleteButtonKnobs {
   });
 
   final String semanticLabel;
-  final StratumDeleteButtonType type;
-  final StratumButtonStyle style;
   final bool showLeadingSpace;
   final bool showTrailingSpace;
+  final StratumButtonStyle style;
+  final StratumDeleteButtonType type;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;

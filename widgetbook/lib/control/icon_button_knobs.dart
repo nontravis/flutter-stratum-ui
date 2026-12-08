@@ -12,15 +12,15 @@ class IconButtonKnobs {
   const IconButtonKnobs({
     required this.icon,
     this.semanticLabel = 'Delete comment',
+    required this.loadingLabel,
+    this.progress,
     this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
-    required this.loadingLabel,
     this.themeMode,
-    this.progress,
     required this.customStyle,
     required this.metrics,
     required this.spinnerMetrics,
@@ -29,15 +29,15 @@ class IconButtonKnobs {
 
   final RequiredPreset<IconData> icon;
   final String semanticLabel;
+  final Preset<String> loadingLabel;
+  final double? progress;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
-  final Preset<String> loadingLabel;
   final ThemeMode? themeMode;
-  final double? progress;
   final Preset<StratumIconButtonCustomStyle> customStyle;
   final Preset<StratumIconButtonMetrics> metrics;
   final Preset<StratumSpinnerMetrics> spinnerMetrics;

@@ -59,6 +59,7 @@ class _CallbackReportState extends State<CallbackReport> {
         )
       : ColumnLayout(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Flexible(child: widget.child),
             if (_last != null) Text(_last!),

@@ -24,7 +24,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class NestedScrollViewLayout extends StatelessWidget {
   const new({
     super.key,
-    this.style,
     this.controller,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -37,6 +36,7 @@ class NestedScrollViewLayout extends StatelessWidget {
     this.clipBehavior = Clip.hardEdge,
     this.hitTestBehavior = HitTestBehavior.opaque,
     this.restorationId,
+    this.style,
   });
 
   final WidgetStyle? style;

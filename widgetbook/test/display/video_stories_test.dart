@@ -53,9 +53,8 @@ void main() {
     expect(
       [for (final arg in _story(StoryNames.playground).args.safeList) arg.name],
       [
-        'poster',
-        'load',
         'semanticLabel',
+        'poster',
         'thumbHash',
         'ratio',
         'portrait',
@@ -63,13 +62,15 @@ void main() {
         'label',
         'kindLabel',
         'loadingLook',
-        'loading',
-        'removable',
         'removeLabel',
         'child',
+        'loading',
+        'themeMode',
+        'customStyle',
         'metrics',
         'spinnerMetrics',
-        'customStyle',
+        'load',
+        'removable',
       ],
     );
   });

@@ -7,7 +7,6 @@ import '../kit/preset.dart';
 /// builds.
 class GridViewLayoutKnobs {
   const GridViewLayoutKnobs({
-    required this.style,
     required this.gridDelegate,
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
@@ -31,9 +30,9 @@ class GridViewLayoutKnobs {
     this.focusable,
     required this.semanticsLabel,
     required this.scrollFocusStyle,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final RequiredPreset<SliverGridDelegate> gridDelegate;
   final Axis scrollDirection;
   final bool reverse;
@@ -58,5 +57,7 @@ class GridViewLayoutKnobs {
 
   /// Names the grid for a screen reader.
   final Preset<String> semanticsLabel;
+
   final Preset<ScrollFocusStyle> scrollFocusStyle;
+  final Preset<WidgetStyle> style;
 }

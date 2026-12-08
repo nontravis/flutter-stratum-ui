@@ -6,40 +6,44 @@ import '../kit/slot_preset.dart';
 
 /// One field per `StratumTag` constructor param, the `argsType` of its
 /// stories.
+///
+/// `onRemove` has no field: `removable` decides whether the story passes a
+/// callback that reports `onRemove called`.
 class TagKnobs {
   const TagKnobs({
     required this.label,
-    this.variant = StratumTagVariant.shaded,
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.disabled = false,
     this.icon = SlotPreset.none,
     this.avatar = SlotPreset.none,
     this.maxLines,
-    required this.onRemove,
     required this.removeLabel,
+    this.variant = StratumTagVariant.shaded,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.disabled = false,
+    required this.customStyle,
     required this.metrics,
     required this.closeButtonMetrics,
-    required this.customStyle,
+    this.removable = false,
   });
 
   final RequiredPreset<String> label;
-  final StratumTagVariant variant;
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final bool disabled;
   final SlotPreset icon;
 
   /// A `StratumSlot` placeholder stands in for the caller's avatar.
   final SlotPreset avatar;
   final int? maxLines;
-  final Preset<VoidCallback> onRemove;
   final Preset<String> removeLabel;
+  final StratumTagVariant variant;
+  final WidgetSize? size;
+
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final bool disabled;
+  final Preset<StratumChipStyle> customStyle;
   final Preset<StratumTagMetrics> metrics;
   final Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics;
-  final Preset<StratumChipStyle> customStyle;
+  final bool removable;
 }
 
 /// The `customHeight` presets of the tag: `None`, then 14, 20, 28, 40 px.

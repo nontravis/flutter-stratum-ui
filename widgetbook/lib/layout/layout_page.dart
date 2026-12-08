@@ -101,13 +101,6 @@ FocusGroup? _focusGroup(BuildContext context) => const FocusGroup();
 FocusGroup? _loopingFocusGroup(BuildContext context) =>
     const FocusGroup(loop: true);
 
-/// The `onEndAnimate` knob's callback: reports `onEndAnimate called` when
-/// [enabled], else null.
-VoidCallback? endAnimateCallback(
-  BuildContext context, {
-  required bool enabled,
-}) => enabled ? reportCallback(context, 'onEndAnimate') : null;
-
 /// The `style` knob of a box layout.
 PresetArg<WidgetStyle> styleKnob() => presetKnob('style', widgetStylePresets);
 

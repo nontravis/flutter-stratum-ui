@@ -67,9 +67,18 @@ final componentMeta = ComponentMeta(
 const _height = 320.0;
 
 /// A fresh set of knobs: one per constructor param, in constructor order; the
-/// split the Playground draws supplies `state`, so it has no knob.
-SideDividerKnobsArgs _knobs() =>
-    SideDividerKnobsArgs(customStyle: presetKnob('customStyle', _customStyles));
+/// `None` preset of `state` leaves the state to the split.
+SideDividerKnobsArgs _knobs() => SideDividerKnobsArgs(
+  state: presetKnob('state', _states),
+  customStyle: presetKnob('customStyle', _customStyles),
+);
+
+final _states = <Preset<SplitDividerState>>[
+  const Preset.none(),
+  Preset('Hovered', (context) => const SplitDividerState(hovered: true)),
+  Preset('Dragging', (context) => const SplitDividerState(dragging: true)),
+  Preset('Focused', (context) => const SplitDividerState(focused: true)),
+];
 
 final _customStyles = <Preset<WidgetStyle>>[
   const Preset.none(),
@@ -81,8 +90,10 @@ final _customStyles = <Preset<WidgetStyle>>[
 ];
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-SideDividerKnobsArgs _fixedKnobs() =>
-    SideDividerKnobsArgs.fixed(customStyle: _customStyles.first);
+SideDividerKnobsArgs _fixedKnobs() => SideDividerKnobsArgs.fixed(
+  state: _states.first,
+  customStyle: _customStyles.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -127,12 +138,13 @@ const _paneMinWidth = 120.0;
 
 /// A resizable split of a side pane and a main content that paints a side
 /// divider of [handle] on its seam, so a hover, a drag, Tab, and the arrow
-/// keys show the divider's real states.
+/// keys show the divider's real states, unless [pinned] holds one.
 Widget _liveSplit(
   BuildContext context,
   StratumSideDividerHandle handle,
-  WidgetStyle? customStyle,
-) => SplitLayout(
+  WidgetStyle? customStyle, [
+  SplitDividerState? pinned,
+]) => SplitLayout(
   panes: const [
     SplitPane(
       child: StratumSlot(name: 'side pane'),
@@ -146,7 +158,7 @@ Widget _liveSplit(
   ],
   dividerThickness: StratumSideDivider.thickness,
   dividerBuilder: (context, state) => StratumSideDivider(
-    state: state,
+    state: pinned ?? state,
     handle: handle,
     customStyle: customStyle,
   ),
@@ -164,7 +176,12 @@ final $Playground = _Story(
   args: _knobs(),
   setup: (context, child, args) => fillingPlaygroundSetup(
     context,
-    _liveSplit(context, args.handle, args.customStyle.build(context)),
+    _liveSplit(
+      context,
+      args.handle,
+      args.customStyle.build(context),
+      args.state.build(context),
+    ),
     args,
   ),
   builder: _frameChild,

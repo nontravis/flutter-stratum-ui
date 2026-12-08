@@ -50,11 +50,13 @@ Widget _scoped(
   ModalLayoutType type = ModalLayoutType.floating,
   bool showBackground = true,
   bool fullHeight = false,
+  bool dismissOnDrag = true,
   VoidCallback onDismiss = _noop,
 }) => ModalLayoutScope(
   type: type,
   showBackground: showBackground,
   fullHeight: fullHeight,
+  dismissOnDrag: dismissOnDrag,
   onDismiss: onDismiss,
   child: child,
 );
@@ -388,6 +390,8 @@ class _Opener extends StatefulWidget {
     this.type,
     this.showBackground = true,
     this.inverseBackground = false,
+    this.dismissOnDrag = true,
+    this.dismissOnTapOutside = true,
     this.semanticsLabel,
     this.body,
     this.scrollBody = true,
@@ -398,6 +402,8 @@ class _Opener extends StatefulWidget {
   final ModalLayoutType? type;
   final bool showBackground;
   final bool inverseBackground;
+  final bool dismissOnDrag;
+  final bool dismissOnTapOutside;
   final String? semanticsLabel;
 
   /// The modal layout's body; null shows a `Choose A` button that closes
@@ -422,6 +428,8 @@ class _OpenerState extends State<_Opener> {
       type: widget.type,
       showBackground: widget.showBackground,
       inverseBackground: widget.inverseBackground,
+      dismissOnDrag: widget.dismissOnDrag,
+      dismissOnTapOutside: widget.dismissOnTapOutside,
       semanticsLabel: widget.semanticsLabel,
       useRootNavigator: widget.useRootNavigator,
       builder: (c) => ModalLayout(
@@ -2339,6 +2347,552 @@ void main() {
       expect(find.byType(ModalLayout), findsNothing);
       expect(find.text('Open'), findsOneWidget);
       expect(_opener(tester).result, isNull);
+    });
+
+    group('dismissOnTapOutside false', () {
+      const types = [ModalLayoutType.modal, ModalLayoutType.bottomSheet];
+
+      for (final type in types) {
+        testWidgets('a tap on the scrim with dismissOnTapOutside false keeps '
+            'the ${type.name} open', (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(type: type, dismissOnTapOutside: false),
+            size: _desktop,
+          );
+          await _open(tester);
+          await tester.tapAt(const Offset(5, 5));
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_opener(tester).result, 'none');
+        });
+
+        testWidgets('with no background and dismissOnTapOutside false a page '
+            'tap on a ${type.name} neither acts nor closes', (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(
+              type: type,
+              showBackground: false,
+              dismissOnTapOutside: false,
+            ),
+            size: _desktop,
+          );
+          await _open(tester);
+          await tester.tapAt(tester.getCenter(find.text('Page button')));
+          await tester.pumpAndSettle();
+          expect(_opener(tester).pageTaps, 0);
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_opener(tester).result, 'none');
+        });
+
+        testWidgets('screen reader: with dismissOnTapOutside false the scrim '
+            'adds no dismiss node on a ${type.name}', (tester) async {
+          final handle = tester.ensureSemantics();
+          await _pumpApp(
+            tester,
+            _Opener(type: type, dismissOnTapOutside: false),
+            size: _desktop,
+          );
+          await _open(tester);
+          // A sheet's own handle still reads Dismiss; only the scrim's node
+          // is gone.
+          expect(
+            find.bySemanticsLabel('Dismiss'),
+            type == ModalLayoutType.modal ? findsNothing : findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(ModalLayout),
+              matching: find.bySemanticsLabel('Dismiss'),
+            ),
+            type == ModalLayoutType.modal ? findsNothing : findsOneWidget,
+          );
+          expect(find.semantics.byLabel('Page button'), findsNothing);
+          handle.dispose();
+        });
+
+        testWidgets('a refused tap outside a ${type.name} plays no system '
+            'sound', (tester) async {
+          final calls = <MethodCall>[];
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            (call) async {
+              calls.add(call);
+              return null;
+            },
+          );
+          addTearDown(
+            () => tester.binding.defaultBinaryMessenger
+                .setMockMethodCallHandler(SystemChannels.platform, null),
+          );
+          await _pumpApp(
+            tester,
+            _Opener(type: type, dismissOnTapOutside: false),
+            size: _desktop,
+          );
+          await _open(tester);
+          calls.clear();
+          await tester.tapAt(const Offset(5, 5));
+          await tester.pumpAndSettle();
+          expect(
+            calls.where((call) => call.method == 'SystemSound.play'),
+            isEmpty,
+          );
+        });
+
+        testWidgets('keyboard and focus: Esc still closes a ${type.name} '
+            'with dismissOnTapOutside false and focus returns to the '
+            'opener', (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(
+              type: type,
+              dismissOnTapOutside: false,
+              body: const Text('Body'),
+            ),
+            size: _desktop,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final opener = Focus.of(tester.element(find.text('Open')));
+          expect(FocusManager.instance.primaryFocus, opener);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsNothing);
+          expect(_opener(tester).result, isNull);
+          expect(FocusManager.instance.primaryFocus, opener);
+        });
+
+        testWidgets('back still closes a ${type.name} with '
+            'dismissOnTapOutside false', (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(type: type, dismissOnTapOutside: false),
+            size: _desktop,
+          );
+          await _open(tester);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsNothing);
+          expect(_opener(tester).result, isNull);
+        });
+      }
+
+      testWidgets('the close button still closes a modal with '
+          'dismissOnTapOutside false', (tester) async {
+        await _pumpApp(
+          tester,
+          const _Opener(
+            type: ModalLayoutType.modal,
+            dismissOnTapOutside: false,
+          ),
+          size: _desktop,
+        );
+        await _open(tester);
+        await tester.tap(_close);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('keyboard and focus: with dismissOnTapOutside false a pop '
+          'scope that refuses keeps the centered modal open on Esc', (
+        tester,
+      ) async {
+        var attempts = 0;
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.modal,
+            dismissOnTapOutside: false,
+            body: PopScope<Object?>(
+              canPop: false,
+              onPopInvokedWithResult: (_, _) => attempts++,
+              child: const Text('Body'),
+            ),
+          ),
+          size: _desktop,
+        );
+        await _open(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_opener(tester).result, 'none');
+        expect(attempts, 1);
+      });
+
+      testWidgets('with both switches false a sheet refuses a drag down and a '
+          'tap outside, and Esc still closes it with null', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.bottomSheet,
+            dismissOnDrag: false,
+            dismissOnTapOutside: false,
+            body: _tall(400),
+          ),
+        );
+        await _open(tester);
+        final height = tester.getSize(find.byType(ModalLayout)).height;
+        final full = _top(tester);
+        await _slowDrag(tester, height * 0.85);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_top(tester), closeTo(full + height / 2, 1));
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_opener(tester).result, 'none');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('a tap beside a narrower desktop sheet with '
+          'dismissOnTapOutside false does nothing', (tester) async {
+        await _pumpApp(
+          tester,
+          _Opener(
+            type: ModalLayoutType.bottomSheet,
+            dismissOnTapOutside: false,
+            body: _tall(400),
+          ),
+          size: _desktop,
+        );
+        await _open(tester);
+        final rect = tester.getRect(_surface);
+        await tester.tapAt(Offset(rect.left - 100, rect.center.dy));
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_opener(tester).result, 'none');
+      });
+    });
+
+    group('dismissOnDrag false', () {
+      const sheets = [ModalLayoutType.bottomSheet, ModalLayoutType.floating];
+
+      Widget sheet(ModalLayoutType type, {Widget? body}) =>
+          _Opener(type: type, dismissOnDrag: false, body: body ?? _tall(400));
+
+      for (final type in sheets) {
+        testWidgets('with dismissOnDrag false a drag down past the closing '
+            'point settles at half and stays open (${type.name})', (
+          tester,
+        ) async {
+          await _pumpApp(tester, sheet(type));
+          await _open(tester);
+          final height = tester.getSize(find.byType(ModalLayout)).height;
+          final full = _top(tester);
+          await _slowDrag(tester, height * 0.85);
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_opener(tester).result, 'none');
+          expect(_top(tester), closeTo(full + height / 2, 1));
+        });
+
+        testWidgets('with dismissOnDrag false a downward fling from half '
+            'settles at half (${type.name})', (tester) async {
+          await _pumpApp(tester, sheet(type));
+          await _open(tester);
+          final height = tester.getSize(find.byType(ModalLayout)).height;
+          final full = _top(tester);
+          await _slowDrag(tester, height * 0.7);
+          await tester.pumpAndSettle();
+          expect(_top(tester), closeTo(full + height / 2, 1));
+          await tester.flingFrom(
+            tester.getTopLeft(find.byType(ModalLayout)) + const Offset(40, 10),
+            const Offset(0, 400),
+            3000,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_opener(tester).result, 'none');
+          expect(_top(tester), closeTo(full + height / 2, 1));
+        });
+      }
+
+      testWidgets('with dismissOnDrag false a drag still resizes the sheet '
+          'between half and full', (tester) async {
+        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _open(tester);
+        final height = tester.getSize(find.byType(ModalLayout)).height;
+        final full = _top(tester);
+        await _slowDrag(tester, height * 0.7);
+        await tester.pumpAndSettle();
+        expect(_top(tester), closeTo(full + height / 2, 1));
+        await _slowDrag(tester, -height * 0.5);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_top(tester), closeTo(full, 1));
+      });
+
+      final reduced =
+          <String, Future<void> Function(WidgetTester tester, Widget home)>{
+            'app disableAnimations': (tester, home) => _pumpApp(
+              tester,
+              home,
+              media: (data) => data.copyWith(disableAnimations: true),
+            ),
+            'platform reduceMotion': (tester, home) async {
+              tester.platformDispatcher.accessibilityFeaturesTestValue =
+                  const FakeAccessibilityFeatures(reduceMotion: true);
+              addTearDown(
+                tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+              );
+              await _pumpApp(tester, home);
+            },
+          };
+      for (final MapEntry(key: reason, value: pump) in reduced.entries) {
+        testWidgets('reduced motion: under $reason with dismissOnDrag false a '
+            'drag below half jumps to half after one pump', (tester) async {
+          await pump(tester, sheet(ModalLayoutType.bottomSheet));
+          await _open(tester);
+          final height = tester.getSize(find.byType(ModalLayout)).height;
+          final full = _top(tester);
+          await _slowDrag(tester, height * 0.85);
+          await tester.pump();
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_top(tester), closeTo(full + height / 2, 1));
+        });
+      }
+
+      testWidgets('with dismissOnDrag false a drag below half settles on '
+          'half within the fast level', (tester) async {
+        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _open(tester);
+        final height = tester.getSize(find.byType(ModalLayout)).height;
+        final full = _top(tester);
+        await _slowDrag(tester, height * 0.85);
+        await tester.pump();
+        final fast = fakeTheme.animation.fast.duration!;
+        await tester.pump(fast ~/ 2);
+        expect(_top(tester), greaterThan(full + height / 2 + 1));
+        expect(_top(tester), lessThan(full + height));
+        await tester.pump(fast ~/ 2);
+        expect(_top(tester), closeTo(full + height / 2, 0.5));
+        expect(find.byType(ModalLayout), findsOneWidget);
+      });
+
+      testWidgets('with dismissOnDrag false a sheet held at the bottom edge '
+          'and released settles at half', (tester) async {
+        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _open(tester);
+        final height = tester.getSize(find.byType(ModalLayout)).height;
+        final full = _top(tester);
+        final gesture = await tester.startGesture(
+          tester.getTopLeft(find.byType(ModalLayout)) + const Offset(40, 24),
+        );
+        for (var i = 0; i < 12; i++) {
+          await gesture.moveBy(Offset(0, height / 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_opener(tester).result, 'none');
+        expect(_top(tester), closeTo(full + height / 2, 1));
+      });
+
+      testWidgets('with dismissOnDrag false Esc and back still close the '
+          'sheet with null', (tester) async {
+        await _pumpApp(
+          tester,
+          sheet(ModalLayoutType.bottomSheet, body: const Text('Body')),
+          size: _desktop,
+        );
+        await _open(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+        await _open(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+      });
+
+      testWidgets('keyboard and focus: with dismissOnDrag false Esc closes '
+          'the sheet and focus returns to the opener', (tester) async {
+        await _pumpApp(
+          tester,
+          sheet(ModalLayoutType.bottomSheet, body: const Text('Body')),
+          size: _desktop,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final opener = Focus.of(tester.element(find.text('Open')));
+        expect(FocusManager.instance.primaryFocus, opener);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(_opener(tester).result, isNull);
+        expect(FocusManager.instance.primaryFocus, opener);
+      });
+
+      testWidgets('with dismissOnDrag false a pop scope that refuses keeps '
+          'the sheet open on Esc', (tester) async {
+        var attempts = 0;
+        await _pumpApp(
+          tester,
+          sheet(
+            ModalLayoutType.bottomSheet,
+            body: PopScope<Object?>(
+              canPop: false,
+              onPopInvokedWithResult: (_, _) => attempts++,
+              child: _tall(400),
+            ),
+          ),
+          size: _desktop,
+        );
+        await _open(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_opener(tester).result, 'none');
+        expect(attempts, 1);
+      });
+
+      /// Shows a ModalLayout of [type] with `dismissOnDrag` false, whose
+      /// `onClose` runs [onClose], and runs [onPopped] when the route pops.
+      Future<void> openWithOnClose(
+        WidgetTester tester,
+        ModalLayoutType type, {
+        VoidCallback onClose = _noop,
+        VoidCallback onPopped = _noop,
+      }) async {
+        _view(tester, _phone);
+        await tester.pumpWidget(
+          _app(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showModalLayout<String>(
+                  context,
+                  type: type,
+                  dismissOnDrag: false,
+                  builder: (_) => ModalLayout(
+                    onClose: onClose,
+                    top: _button('Top'),
+                    tab: _button('Tab'),
+                    body: _button('Body'),
+                  ),
+                ).whenComplete(onPopped),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        );
+        await _open(tester);
+      }
+
+      testWidgets('with dismissOnDrag false a tap on the handle does nothing, '
+          'even with onClose', (tester) async {
+        var closed = 0;
+        var popped = false;
+        await openWithOnClose(
+          tester,
+          ModalLayoutType.bottomSheet,
+          onClose: () => closed++,
+          onPopped: () => popped = true,
+        );
+        final rect = tester.getRect(find.byType(ModalLayout));
+        await tester.tapAt(Offset(rect.center.dx, rect.top + 10));
+        await tester.pumpAndSettle();
+        expect(closed, 0);
+        expect(popped, isFalse);
+        expect(find.byType(ModalLayout), findsOneWidget);
+      });
+
+      testWidgets('screen reader: with dismissOnDrag false the handle adds no '
+          'node', (tester) async {
+        final handle = tester.ensureSemantics();
+        await openWithOnClose(tester, ModalLayoutType.bottomSheet);
+        expect(_handle, findsNothing);
+        expect(_pill, findsOneWidget);
+        for (final label in ['Top', 'Tab', 'Body']) {
+          expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+        }
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Sheet')),
+          isSemantics(label: 'Sheet', scopesRoute: true, namesRoute: true),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('keyboard and focus: with dismissOnDrag false Tab visits '
+          'top, tab, body and never the handle', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(
+            _scoped(
+              _modal(
+                type: ModalLayoutType.bottomSheet,
+                onClose: _noop,
+                top: _button('Top'),
+                tab: _button('Tab'),
+                body: _button('Body'),
+              ),
+              dismissOnDrag: false,
+            ),
+          ),
+        );
+        for (final label in ['Top', 'Tab', 'Body']) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(_focused(tester, label), isTrue, reason: label);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_handle, findsNothing);
+        expect(_focused(tester, 'Top'), isTrue, reason: 'Tab wraps');
+        handle.dispose();
+      });
+
+      testWidgets("with dismissOnDrag false the centered modal's close button "
+          'still runs onClose', (tester) async {
+        var closed = 0;
+        await openWithOnClose(
+          tester,
+          ModalLayoutType.modal,
+          onClose: () => closed++,
+        );
+        await tester.tap(_close);
+        await tester.pumpAndSettle();
+        expect(closed, 1);
+      });
+
+      testWidgets('a centered modal ignores dismissOnDrag false', (
+        tester,
+      ) async {
+        for (final close in <Future<void> Function()>[
+          () => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+          () => tester.tapAt(const Offset(5, 5)),
+          () => tester.tap(_close),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await _pumpApp(
+            tester,
+            const _Opener(type: ModalLayoutType.modal, dismissOnDrag: false),
+            size: _desktop,
+          );
+          await _open(tester);
+          await close();
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsNothing);
+          expect(_opener(tester).result, isNull);
+        }
+      });
     });
 
     testWidgets('with no background a page tap does '

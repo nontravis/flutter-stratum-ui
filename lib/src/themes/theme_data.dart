@@ -85,6 +85,10 @@ abstract class StratumThemeData with _$StratumThemeData {
     StratumTransparentTokens transparent,
     @Default(StratumByWindowSize<WidgetSize>.all(WidgetSize.medium))
     StratumByWindowSize<WidgetSize> defaultWidgetSize,
+
+    /// `component.disabled-grayscale`: whether a disabled component that sets
+    /// no grayscale of its own draws in grayscale; read by `StratumDisabled`.
+    @Default(false) bool disabledGrayscale,
     @Default(NoSplash.splashFactory) InteractiveInkFeatureFactory splashFactory,
     @Default(StratumScrollBehavior()) ScrollBehavior scrollBehavior,
     @Default(ClampingScrollPhysics()) ScrollPhysics physics,

@@ -33,8 +33,8 @@ enum _InnerEnd { top, bottom }
 class StratumSideDivider extends StatelessWidget {
   const new({
     super.key,
-    required this.state,
     this.handle = StratumSideDividerHandle.center,
+    required this.state,
     this.customStyle,
   });
 

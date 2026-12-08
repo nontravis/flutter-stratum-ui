@@ -292,4 +292,27 @@ void main() {
       expect(labels.last, 'Show menu');
     });
   });
+
+  group('external link label', () {
+    test('en reads the English external link label', () {
+      expect(
+        builtInLabelsFor(const Locale('en')).externalLinkLabel,
+        'opens in a new tab',
+      );
+    });
+
+    test('th reads the Thai external link label', () {
+      expect(
+        builtInLabelsFor(const Locale('th')).externalLinkLabel,
+        'เปิดในแท็บใหม่',
+      );
+    });
+
+    test('ja falls back to the English external link label', () {
+      expect(
+        builtInLabelsFor(const Locale('ja')).externalLinkLabel,
+        'opens in a new tab',
+      );
+    });
+  });
 }

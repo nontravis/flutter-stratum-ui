@@ -68,11 +68,6 @@ const double _stripeOpacity = 0.3;
 class StratumBufferingBar extends StratumStatefulWidget {
   const new({
     super.key,
-    super.size,
-    super.customWidth,
-    super.customHeight,
-    super.themeMode,
-    this.metrics,
     this.cycle,
     this.value,
     this.label,
@@ -84,6 +79,11 @@ class StratumBufferingBar extends StratumStatefulWidget {
     this.showSuccessText = true,
     this.colored = false,
     super.feedbackState,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.themeMode,
+    this.metrics,
   }) : assert(
          feedbackState != FeedbackState.info &&
              feedbackState != FeedbackState.warning,

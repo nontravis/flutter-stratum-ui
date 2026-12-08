@@ -247,7 +247,7 @@ final $Playground = _Story(
     state: args.state,
     disabled: args.disabled,
     pressesOnKey: args.pressesOnKey,
-    onPressed: args.onPressed ? reportCallback(context, 'onPressed') : null,
+    onPressed: args.pressable ? reportCallback(context, 'onPressed') : null,
     semanticLabel: args.semanticLabel.build(context),
     customStyle: args.customStyle.build(context),
     metrics: args.metrics.build(context),

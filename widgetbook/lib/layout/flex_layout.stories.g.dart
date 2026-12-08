@@ -61,7 +61,6 @@ class FlexLayoutStory extends Story<FlexLayout, FlexLayoutKnobsArgs> {
 
 class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
   FlexLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<double?>? ratio,
     Arg<double?>? rotate,
     required Arg<Preset<Matrix4>> transform,
@@ -69,7 +68,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     Arg<bool>? keepAlive,
     Arg<bool>? repaintBoundary,
     required Arg<Preset<SemanticsProperties>> semantics,
-    Arg<bool>? onEndAnimate,
     required Arg<Preset<Interaction>> interaction,
     required Arg<Preset<Scroll>> scroll,
     Arg<Axis>? direction,
@@ -83,8 +81,8 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     Arg<double?>? gap,
     required Arg<Preset<FocusGroup>> focusGroup,
     Arg<int>? children,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.ratioArg = $initArg('ratio', ratio, NullableDoubleArg(null))!,
        this.rotateArg = $initArg('rotate', rotate, NullableDoubleArg(null))!,
        this.transformArg = $initArg('transform', transform, null)!,
        this.transformAlignmentArg = $initArg(
@@ -99,11 +97,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
          BoolArg(false),
        )!,
        this.semanticsArg = $initArg('semantics', semantics, null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         onEndAnimate,
-         BoolArg(true),
-       )!,
        this.interactionArg = $initArg('interaction', interaction, null)!,
        this.scrollArg = $initArg('scroll', scroll, null)!,
        this.directionArg = $initArg(
@@ -157,10 +150,10 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
        )!,
        this.gapArg = $initArg('gap', gap, NullableDoubleArg(null))!,
        this.focusGroupArg = $initArg('focusGroup', focusGroup, null)!,
-       this.childrenArg = $initArg('children', children, IntArg(3))!;
+       this.childrenArg = $initArg('children', children, IntArg(3))!,
+       this.styleArg = $initArg('style', style, null)!;
 
   FlexLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     double? ratio = null,
     double? rotate = null,
     required Preset<Matrix4> transform,
@@ -168,7 +161,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     bool keepAlive = false,
     bool repaintBoundary = false,
     required Preset<SemanticsProperties> semantics,
-    bool onEndAnimate = true,
     required Preset<Interaction> interaction,
     required Preset<Scroll> scroll,
     Axis direction = Axis.vertical,
@@ -182,8 +174,8 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     double? gap = null,
     required Preset<FocusGroup> focusGroup,
     int children = 3,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.ratioArg = $initArg(
+    required Preset<WidgetStyle> style,
+  }) : this.ratioArg = $initArg(
          'ratio',
          ratio == null ? null : Arg.fixed(ratio),
          null,
@@ -206,11 +198,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
          null,
        )!,
        this.semanticsArg = $initArg('semantics', Arg.fixed(semantics), null)!,
-       this.onEndAnimateArg = $initArg(
-         'onEndAnimate',
-         Arg.fixed(onEndAnimate),
-         null,
-       )!,
        this.interactionArg = $initArg(
          'interaction',
          Arg.fixed(interaction),
@@ -259,9 +246,8 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
          Arg.fixed(focusGroup),
          null,
        )!,
-       this.childrenArg = $initArg('children', Arg.fixed(children), null)!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       this.childrenArg = $initArg('children', Arg.fixed(children), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<double?>? ratioArg;
 
@@ -276,8 +262,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
   final Arg<bool> repaintBoundaryArg;
 
   final Arg<Preset<SemanticsProperties>> semanticsArg;
-
-  final Arg<bool> onEndAnimateArg;
 
   final Arg<Preset<Interaction>> interactionArg;
 
@@ -305,7 +289,7 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
 
   final Arg<int> childrenArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   double? get ratio => ratioArg?.value;
 
@@ -321,8 +305,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
   bool get repaintBoundary => repaintBoundaryArg.value;
 
   Preset<SemanticsProperties> get semantics => semanticsArg.value;
-
-  bool get onEndAnimate => onEndAnimateArg.value;
 
   Preset<Interaction> get interaction => interactionArg.value;
 
@@ -350,9 +332,10 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
 
   int get children => childrenArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     ratioArg,
     rotateArg,
     transformArg,
@@ -360,7 +343,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     keepAliveArg,
     repaintBoundaryArg,
     semanticsArg,
-    onEndAnimateArg,
     interactionArg,
     scrollArg,
     directionArg,
@@ -374,5 +356,6 @@ class FlexLayoutKnobsArgs extends StoryArgs<FlexLayout> {
     gapArg,
     focusGroupArg,
     childrenArg,
+    styleArg,
   ];
 }

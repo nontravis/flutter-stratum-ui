@@ -13,6 +13,8 @@ class VerticalButtonKnobs {
     required this.icon,
     this.label = 'Members',
     this.semanticLabel,
+    required this.loadingLabel,
+    this.progress,
     this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customWidth,
@@ -20,8 +22,6 @@ class VerticalButtonKnobs {
     this.state = FullWidgetState.normal,
     this.disabled = false,
     this.loading = false,
-    required this.loadingLabel,
-    this.progress,
     this.themeMode,
     required this.customStyle,
     required this.metrics,
@@ -32,6 +32,8 @@ class VerticalButtonKnobs {
   final RequiredPreset<IconData> icon;
   final String label;
   final String? semanticLabel;
+  final Preset<String> loadingLabel;
+  final double? progress;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;
@@ -39,8 +41,6 @@ class VerticalButtonKnobs {
   final FullWidgetState state;
   final bool disabled;
   final bool loading;
-  final Preset<String> loadingLabel;
-  final double? progress;
   final ThemeMode? themeMode;
   final Preset<StratumVerticalButtonCustomStyle> customStyle;
   final Preset<StratumVerticalButtonMetrics> metrics;

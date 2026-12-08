@@ -26,6 +26,12 @@ const schemaLineV25 = r'$schema: stratum-theme/v2.5.0';
 /// A layer file like [layer], with the `v2.5` `$schema` line.
 String layerV25(String body) => '$schemaLineV25\n$body';
 
+/// The `$schema` line of a file that takes the `v2.6` keys.
+const schemaLineV26 = r'$schema: stratum-theme/v2.6.0';
+
+/// A layer file like [layer], with the `v2.6` `$schema` line.
+String layerV26(String body) => '$schemaLineV26\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
@@ -176,11 +182,13 @@ focus:
   highContrastDark: {}
 ''';
 
-/// [baseYaml] with the default `component` group: `default-size: medium`.
+/// [baseYaml] with the default `component` group: `default-size: medium`
+/// and `disabled-grayscale: false`.
 final String componentBaseYaml = baseYaml.replaceFirst(
   'extensions: {}',
   'component:\n'
       '  default-size: medium\n'
+      '  disabled-grayscale: false\n'
       'extensions: {}',
 );
 

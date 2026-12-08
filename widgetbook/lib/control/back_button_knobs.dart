@@ -12,6 +12,7 @@ class BackButtonKnobs {
   const BackButtonKnobs({
     this.semanticLabel = 'Back to cart',
     required this.previousTitle,
+    required this.titleCustomStyle,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -19,12 +20,12 @@ class BackButtonKnobs {
     this.themeMode,
     required this.customStyle,
     required this.metrics,
-    required this.titleCustomStyle,
     required this.titleMetrics,
   });
 
   final String semanticLabel;
   final Preset<String> previousTitle;
+  final Preset<StratumButtonCustomStyle> titleCustomStyle;
   final StratumButtonStyle style;
   final Preset<double> customSize;
   final FullWidgetState state;
@@ -32,7 +33,6 @@ class BackButtonKnobs {
   final ThemeMode? themeMode;
   final Preset<StratumIconButtonCustomStyle> customStyle;
   final Preset<StratumIconButtonMetrics> metrics;
-  final Preset<StratumButtonCustomStyle> titleCustomStyle;
   final Preset<StratumButtonMetrics> titleMetrics;
 }
 

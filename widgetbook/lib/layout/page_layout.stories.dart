@@ -75,15 +75,29 @@ final componentMeta = ComponentMeta(
 /// constraints.
 const _height = 480.0;
 
-/// The `inlinePanes` that shows inline panes from [from] up: drawers
-/// below it.
-Responsive<bool> _inlinePanesOf(WindowSize from) => switch (from) {
-  WindowSize.watch => const Responsive(true),
-  WindowSize.mobile => const Responsive(false, mobile: true),
-  WindowSize.tablet => const Responsive(false, tablet: true),
-  WindowSize.desktop => const Responsive(false, desktop: true),
-  WindowSize.bigDesktop => const Responsive(false, bigDesktop: true),
-};
+/// The `inlinePanes` choices: the first is the param's default, inline from
+/// the tablet window size up, then each other window size to start from, and
+/// never.
+final _inlinePanes = <RequiredPreset<Responsive<bool>>>[
+  RequiredPreset(
+    'From tablet',
+    (context) => const Responsive(false, tablet: true),
+  ),
+  RequiredPreset('Always', (context) => const Responsive(true)),
+  RequiredPreset(
+    'From mobile',
+    (context) => const Responsive(false, mobile: true),
+  ),
+  RequiredPreset(
+    'From desktop',
+    (context) => const Responsive(false, desktop: true),
+  ),
+  RequiredPreset(
+    'From big desktop',
+    (context) => const Responsive(false, bigDesktop: true),
+  ),
+  RequiredPreset('Never', (context) => const Responsive(false)),
+];
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
@@ -94,6 +108,7 @@ PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
   controller: presetKnob('controller', _controllers),
   leftSide: requiredPresetKnob('leftSide', _sides),
   rightSide: requiredPresetKnob('rightSide', _sides),
+  inlinePanes: requiredPresetKnob('inlinePanes', _inlinePanes),
   leftDividerBuilder: presetKnob('leftDividerBuilder', _leftDividers),
   rightDividerBuilder: presetKnob('rightDividerBuilder', _rightDividers),
   customStyle: presetKnob('customStyle', _customStyles),
@@ -223,6 +238,7 @@ PageLayoutKnobsArgs _fixedKnobs() => PageLayoutKnobsArgs.fixed(
   controller: _controllers.first,
   leftSide: _sides.first,
   rightSide: _sides.first,
+  inlinePanes: _inlinePanes.first,
   leftDividerBuilder: _leftDividers.first,
   rightDividerBuilder: _rightDividers.first,
   customStyle: _customStyles.first,
@@ -293,15 +309,13 @@ final $Playground = _Story(
     controller: args.controller.build(context),
     leftSide: args.leftSide.valueOf(context),
     rightSide: args.rightSide.valueOf(context),
-    inlinePanes: _inlinePanesOf(args.inlinePanesFrom),
+    inlinePanes: args.inlinePanes.valueOf(context),
     rightAsOverlay: args.rightAsOverlay,
     minCenterWidth: args.minCenterWidth,
     leftDividerBuilder: args.leftDividerBuilder.build(context),
     rightDividerBuilder: args.rightDividerBuilder.build(context),
     edgeSwipe: args.edgeSwipe,
-    onDrawerChanged: args.onDrawerChanged
-        ? reportValue<PageDrawerSide?>(context, 'onDrawerChanged')
-        : null,
+    onDrawerChanged: reportValue<PageDrawerSide?>(context, 'onDrawerChanged'),
     customStyle: args.customStyle.build(context),
     systemStyle: args.systemStyle.build(context),
     setting: args.setting.build(context),

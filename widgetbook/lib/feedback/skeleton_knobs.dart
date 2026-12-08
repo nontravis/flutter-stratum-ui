@@ -11,16 +11,16 @@ import 'loading_range_knob.dart';
 /// its dark band covers, for the story.
 class SkeletonKnobs {
   const SkeletonKnobs({
-    this.themeMode,
     this.enabled = true,
     this.child = SlotPreset.text,
+    this.themeMode,
     this.shimmerDuration = defaultShimmerMilliseconds,
     this.shimmerBand = defaultShimmerBand,
   });
 
-  final ThemeMode? themeMode;
   final bool enabled;
   final SlotPreset child;
+  final ThemeMode? themeMode;
   final int shimmerDuration;
   final double shimmerBand;
 }

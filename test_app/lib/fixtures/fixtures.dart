@@ -9,9 +9,11 @@ import 'common/page_drawer_in_safe_area.dart';
 import 'common/page_layout.dart';
 import 'common/page_layout_loading.dart';
 import 'common/reorderable_list_view_layout.dart';
+import 'common/select_background.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
+import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
@@ -20,6 +22,14 @@ import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
 import 'feedback/toast_shortcut.dart';
 import 'feedback/update_gate.dart';
+import 'form/combobox.dart';
+import 'form/field_frame.dart';
+import 'form/inline_editable_text.dart';
+import 'form/number_input.dart';
+import 'form/stepper.dart';
+import 'form/text_area.dart';
+import 'navigation/tabs.dart';
+import 'navigation/tree_view.dart';
 import 'smoke/semantics_id.dart';
 import 'themes/system_style.dart';
 
@@ -82,6 +92,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'common/reorderable_list_view_layout': FixtureEntry(
     builder: (context) => const ReorderableListViewLayoutFixture(),
   ),
+  'common/select_background': FixtureEntry(
+    builder: (context) => const SelectBackgroundFixture(),
+  ),
   'common/splash_screen': FixtureEntry(
     builder: (context) => const SplashScreenFixture(),
   ),
@@ -89,6 +102,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const SplitLayoutFixture(),
   ),
   'common/web_view': FixtureEntry(builder: (context) => const WebViewFixture()),
+  'disclosure/accordion': FixtureEntry(
+    builder: (context) => const AccordionFixture(),
+  ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
   'display/shortcut': FixtureEntry(
     builder: (context) => const ShortcutFixture(),
@@ -120,6 +136,22 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   ),
   'feedback/update_gate': FixtureEntry(
     builder: (context) => const UpdateGateFixture(),
+  ),
+  'form/combobox': FixtureEntry(builder: (context) => const ComboboxFixture()),
+  'form/field_frame': FixtureEntry(
+    builder: (context) => const FieldFrameFixture(),
+  ),
+  'form/inline_editable_text': FixtureEntry(
+    builder: (context) => const InlineEditableTextFixture(),
+  ),
+  'form/number_input': FixtureEntry(
+    builder: (context) => const NumberInputFixture(),
+  ),
+  'form/stepper': FixtureEntry(builder: (context) => const StepperFixture()),
+  'form/text_area': FixtureEntry(builder: (context) => const TextAreaFixture()),
+  'navigation/tabs': FixtureEntry(builder: (context) => const TabsFixture()),
+  'navigation/tree_view': FixtureEntry(
+    builder: (context) => const TreeViewFixture(),
   ),
   'smoke/semantics_id': FixtureEntry(
     builder: (context) => const SmokeSemanticsIdFixture(),

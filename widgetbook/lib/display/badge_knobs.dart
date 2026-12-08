@@ -6,38 +6,41 @@ import '../kit/slot_preset.dart';
 
 /// One field per `StratumBadge` constructor param, the `argsType` of its
 /// stories.
+///
+/// `onRemove` has no field: `removable` decides whether the story passes a
+/// callback that reports `onRemove called`.
 class BadgeKnobs {
   const BadgeKnobs({
     required this.label,
+    this.icon = SlotPreset.none,
+    this.maxLines,
+    required this.removeLabel,
     this.variant = StratumBadgeVariant.filled,
     this.color = StratumBadgeColor.brand,
     this.size,
-    required this.customHeight,
     required this.customWidth,
+    required this.customHeight,
     this.disabled = false,
-    this.icon = SlotPreset.none,
-    this.maxLines,
-    required this.onRemove,
-    required this.removeLabel,
+    required this.customStyle,
     required this.metrics,
     required this.closeButtonMetrics,
-    required this.customStyle,
+    this.removable = false,
   });
 
   final RequiredPreset<String> label;
+  final SlotPreset icon;
+  final int? maxLines;
+  final Preset<String> removeLabel;
   final StratumBadgeVariant variant;
   final StratumBadgeColor color;
   final WidgetSize? size;
-  final Preset<double> customHeight;
   final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final bool disabled;
-  final SlotPreset icon;
-  final int? maxLines;
-  final Preset<VoidCallback> onRemove;
-  final Preset<String> removeLabel;
+  final Preset<StratumChipStyle> customStyle;
   final Preset<StratumBadgeMetrics> metrics;
   final Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics;
-  final Preset<StratumChipStyle> customStyle;
+  final bool removable;
 }
 
 /// The `customHeight` presets of the badge: `None`, then 14, 18, 22, 32 px.

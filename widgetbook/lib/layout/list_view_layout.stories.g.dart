@@ -61,7 +61,6 @@ class ListViewLayoutBuilderStory
 
 class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
   ListViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     Arg<double?>? gap,
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
@@ -87,8 +86,8 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     Arg<bool?>? focusable,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<ScrollFocusStyle>> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.gapArg = $initArg('gap', gap, NullableDoubleArg(null))!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.gapArg = $initArg('gap', gap, NullableDoubleArg(null))!,
        this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
@@ -186,10 +185,10 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
          'scrollFocusStyle',
          scrollFocusStyle,
          null,
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   ListViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     double? gap = null,
     Axis scrollDirection = Axis.vertical,
     bool reverse = false,
@@ -215,8 +214,8 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     bool? focusable = null,
     required Preset<String> semanticsLabel,
     required Preset<ScrollFocusStyle> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.gapArg = $initArg('gap', gap == null ? null : Arg.fixed(gap), null),
+    required Preset<WidgetStyle> style,
+  }) : this.gapArg = $initArg('gap', gap == null ? null : Arg.fixed(gap), null),
        this.scrollDirectionArg = $initArg(
          'scrollDirection',
          Arg.fixed(scrollDirection),
@@ -326,9 +325,8 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
          'scrollFocusStyle',
          Arg.fixed(scrollFocusStyle),
          null,
-       )!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<double?>? gapArg;
 
@@ -380,7 +378,7 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
 
   final Arg<Preset<ScrollFocusStyle>> scrollFocusStyleArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   double? get gap => gapArg?.value;
 
@@ -435,9 +433,10 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
 
   Preset<ScrollFocusStyle> get scrollFocusStyle => scrollFocusStyleArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     gapArg,
     scrollDirectionArg,
     reverseArg,
@@ -463,5 +462,6 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     focusableArg,
     semanticsLabelArg,
     scrollFocusStyleArg,
+    styleArg,
   ];
 }

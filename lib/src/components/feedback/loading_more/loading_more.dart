@@ -49,12 +49,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumLoadingMore extends StratumStatelessWidget {
   const new({
     super.key,
+    this.colored = false,
+    this.label,
     super.size = WidgetSize.small,
     super.customWidth,
     super.customHeight,
     super.themeMode,
-    this.colored = false,
-    this.label,
     this.spinnerMetrics,
   }) : assert(
          label != '',

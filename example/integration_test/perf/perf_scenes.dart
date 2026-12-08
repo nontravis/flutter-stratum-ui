@@ -165,6 +165,72 @@ Widget _intrinsicRow(PerfKit kit, int index) {
   );
 }
 
+/// How many tags each S9-wrap row holds, more than its limits show.
+const _tagCount = 14;
+
+/// The most tags an S9-wrap row shows.
+const _tagLimit = 9;
+
+/// An S9-wrap cut row: tags in a wrap cut to two runs and nine tags, with
+/// a "+N" child, so the row runs the cut and builds the overflow child.
+Widget _wrapRow(PerfKit kit, int index) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: kit.wrap(
+      gap: 8,
+      maxRuns: 2,
+      maxChildren: _tagLimit,
+      overflowBuilder: (context, hiddenCount) => Text('+$hiddenCount'),
+      children: [for (var i = 0; i < _tagCount; i++) Text('Tag $index.$i')],
+    ),
+  );
+}
+
+/// How many tags an S9-wrap extra-count row holds, all fitting one run.
+const _extraTagCount = 5;
+
+/// The items an S9-wrap extra-count row counts but was not given.
+const _extraHidden = 3;
+
+/// An S9-wrap extra-count row's width: its five 40 px tags with 8 px gaps
+/// take 232 px.
+const _extraRowWidth = 300.0;
+
+/// An S9-wrap extra-count row: one run of tags that all fit, with an extra
+/// hidden count of 3. A [wide] "+N" child (80 px) misses the run cap and
+/// hides one more tag, so the row runs the trial loop; a narrow one (40 px)
+/// fits beside the tags.
+Widget _extraWrapRow(PerfKit kit, int index, {required bool wide}) {
+  final moreWidth = wide ? 80.0 : 40.0;
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: _extraRowWidth,
+        child: kit.extraCountWrap(
+          gap: 8,
+          maxRuns: 1,
+          extraHiddenCount: _extraHidden,
+          overflowBuilder: (context, hiddenCount) =>
+              SizedBox(width: moreWidth, child: Text('+$hiddenCount')),
+          children: [
+            for (var i = 0; i < _extraTagCount; i++)
+              SizedBox(width: 40, child: Text('$index.$i')),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// S9-wrap's row [index]: even rows cut their own tags with no extra count;
+/// odd rows alternate a narrow and a wide "+N" over an extra count.
+Widget _s9Row(PerfKit kit, int index) {
+  if (index.isEven) return _wrapRow(kit, index);
+  return _extraWrapRow(kit, index, wide: index % 4 == 3);
+}
+
 Widget _list(Widget Function(int index) row) {
   return ListView.builder(
     itemCount: _rowCount,
@@ -186,6 +252,8 @@ Future<void> Function(WidgetTester tester) _scroll({double distance = 4000}) {
 /// follow-up, `S7`, a reorder list at rest, for the identity sliver's ABBA, and
 /// `S8-loading`, the running Loading indicators, which ignores the kit: both
 /// sides draw the same widgets, so the scene reads frame cost, not a change.
+/// `S9-wrap` scrolls wraps in overflow mode for the wrap limit's ABBA,
+/// with and without items the "+N" counts but the wrap was not given.
 /// The S2-plain null control runs first, so each run measures its own noise before
 /// the scenes it judges.
 /// `tools/perf_abba.dart` lists the same keys in its `catalog`.
@@ -268,6 +336,18 @@ final perfScenes = <PerfScene>[
     'S8-loading',
     build: (_) => const LoadingIndicators(),
     drive: (tester) => tester.pump(traceWindow),
+  ),
+  PerfScene(
+    'S9-wrap',
+    build: (kit) => _list((index) => _s9Row(kit, index)),
+    drive: _scroll(),
+    check: (tester, kit) async {
+      // Every row shows a "+N": cut tags, extra items that fit, and extra
+      // items that hide one more tag.
+      expect(find.text('+${_tagCount - _tagLimit}'), findsWidgets);
+      expect(find.text('+$_extraHidden'), findsWidgets);
+      expect(find.text('+${_extraHidden + 1}'), findsWidgets);
+    },
   ),
 ];
 

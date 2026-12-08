@@ -1,5 +1,10 @@
 export 'avatar/avatar.dart';
+export 'avatar_group/avatar_group.dart';
 export 'badge_tag/badge_tag.dart';
+export 'chart_graph/chart_graph.dart';
+export 'divider/divider.dart';
+export 'file/file.dart';
+export 'file/file_icon.dart';
 export 'icon_logo/icon_logo.dart';
 export 'illustration/stratum_illustration.dart';
 export 'image/image.dart';
@@ -7,4 +12,6 @@ export 'shortcut/large_shortcut.dart';
 export 'shortcut/large_shortcut_group.dart';
 export 'shortcut/shortcut.dart';
 export 'shortcut/shortcut_group.dart';
+export 'step/step.dart';
+export 'step/steps.dart';
 export 'video/video.dart';

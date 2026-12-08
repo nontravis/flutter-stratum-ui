@@ -53,9 +53,7 @@ void main() {
       [for (final arg in _story(StoryNames.playground).args.safeList) arg.name],
       [
         'image',
-        'load',
         'semanticLabel',
-        'decorative',
         'thumbHash',
         'ratio',
         'portrait',
@@ -64,12 +62,15 @@ void main() {
         'showIcon',
         'placeholder',
         'loadingLook',
-        'loading',
-        'removable',
         'removeLabel',
+        'loading',
+        'themeMode',
+        'customStyle',
         'metrics',
         'spinnerMetrics',
-        'customStyle',
+        'load',
+        'decorative',
+        'removable',
       ],
     );
   });

@@ -45,10 +45,10 @@ class StratumDeleteButton extends StratumStatefulWidget {
   const new({
     super.key,
     required this.semanticLabel,
-    this.type = StratumDeleteButtonType.trash,
-    this.style = StratumButtonStyle.ghost,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.style = StratumButtonStyle.ghost,
+    this.type = StratumDeleteButtonType.trash,
     double? customSize,
     super.state,
     super.disabled,

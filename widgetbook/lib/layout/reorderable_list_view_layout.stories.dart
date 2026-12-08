@@ -256,15 +256,9 @@ final $Playground = _BuilderStory(
       ),
       itemCount: args.itemCount,
       itemBuilder: args.itemBuilder.valueOf(context),
-      onReorderItem: args.onReorderItem
-          ? (_, _) => CallbackReport.report(context, 'onReorderItem')
-          : (_, _) {},
-      onReorderStart: args.onReorderStart
-          ? (_) => CallbackReport.report(context, 'onReorderStart')
-          : null,
-      onReorderEnd: args.onReorderEnd
-          ? (_) => CallbackReport.report(context, 'onReorderEnd')
-          : null,
+      onReorderItem: (_, _) => CallbackReport.report(context, 'onReorderItem'),
+      onReorderStart: (_) => CallbackReport.report(context, 'onReorderStart'),
+      onReorderEnd: (_) => CallbackReport.report(context, 'onReorderEnd'),
       dragStyle: args.dragStyle.build(context),
       longPressDrag: args.longPressDrag,
       itemsController: args.itemsController.build(context),

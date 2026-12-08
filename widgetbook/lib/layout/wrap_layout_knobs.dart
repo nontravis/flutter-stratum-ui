@@ -6,7 +6,6 @@ import '../kit/preset.dart';
 /// stories; `children` counts the slot placeholders.
 class WrapLayoutKnobs {
   const WrapLayoutKnobs({
-    required this.style,
     this.ratio,
     this.rotate,
     required this.transform,
@@ -14,7 +13,6 @@ class WrapLayoutKnobs {
     this.keepAlive = false,
     this.repaintBoundary = false,
     required this.semantics,
-    this.onEndAnimate = true,
     required this.interaction,
     required this.scroll,
     this.direction = Axis.horizontal,
@@ -29,11 +27,12 @@ class WrapLayoutKnobs {
     required this.focusGroup,
     this.maxRuns,
     this.maxChildren,
+    this.extraHiddenCount = 0,
     required this.overflowBuilder,
     this.children = 3,
+    required this.style,
   });
 
-  final Preset<WidgetStyle> style;
   final double? ratio;
   final double? rotate;
   final Preset<Matrix4> transform;
@@ -41,7 +40,6 @@ class WrapLayoutKnobs {
   final bool keepAlive;
   final bool repaintBoundary;
   final Preset<SemanticsProperties> semantics;
-  final bool onEndAnimate;
   final Preset<Interaction> interaction;
   final Preset<Scroll> scroll;
   final Axis direction;
@@ -56,7 +54,9 @@ class WrapLayoutKnobs {
   final Preset<FocusGroup> focusGroup;
   final int? maxRuns;
   final int? maxChildren;
+  final int extraHiddenCount;
   final Preset<Widget Function(BuildContext context, int hiddenCount)>
   overflowBuilder;
   final int children;
+  final Preset<WidgetStyle> style;
 }

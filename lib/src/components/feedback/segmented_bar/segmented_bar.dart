@@ -66,11 +66,6 @@ const int _figmaSegmentCount = 6;
 class StratumSegmentedBar extends StratumStatefulWidget {
   const new({
     super.key,
-    super.size,
-    super.customWidth,
-    super.customHeight,
-    super.themeMode,
-    this.metrics,
     this.segmentCount = _figmaSegmentCount,
     this.completedCount,
     this.label,
@@ -83,6 +78,11 @@ class StratumSegmentedBar extends StratumStatefulWidget {
     this.colored = false,
     this.progressCountLabel,
     super.feedbackState,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.themeMode,
+    this.metrics,
   }) : assert(segmentCount > 0, 'A segmented bar needs at least 1 segment.'),
        assert(
          feedbackState != FeedbackState.info &&

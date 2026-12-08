@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:stratum_icons_tool/source_rules.dart';
 import 'package:test/test.dart';
 
-/// The source holds 3,765 files; a folder far below that is the wrong folder.
+/// The source holds 3,768 files; a folder far below that is the wrong folder.
 const _minimumSourceFiles = 1000;
 
 /// The `svg/` folder of the package, found from the package root so the test

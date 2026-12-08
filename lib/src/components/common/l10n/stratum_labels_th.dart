@@ -24,6 +24,16 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String increaseLabel(String target) {
+    return 'เพิ่ม $target';
+  }
+
+  @override
+  String decreaseLabel(String target) {
+    return 'ลด $target';
+  }
+
+  @override
   String removedItemLabel(String label) {
     return 'ลบ $label แล้ว';
   }
@@ -161,4 +171,208 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get escHintLabel => 'ESC';
+
+  @override
+  String get breadcrumbLabel => 'เส้นทางนำทาง';
+
+  @override
+  String get currentPageMarker => 'หน้าปัจจุบัน';
+
+  @override
+  String tabPositionLabel(int n, int count) {
+    return 'แท็บที่ $n จาก $count';
+  }
+
+  @override
+  String treeLevelLabel(int n) {
+    return 'ระดับ $n';
+  }
+
+  @override
+  String treePositionLabel(int n, int count) {
+    return '$n จาก $count';
+  }
+
+  @override
+  String get externalLinkLabel => 'เปิดในแท็บใหม่';
+
+  @override
+  String get fileKindImage => 'รูปภาพ';
+
+  @override
+  String get fileKindVectorImage => 'ภาพเวกเตอร์';
+
+  @override
+  String get fileKindVideo => 'วิดีโอ';
+
+  @override
+  String get fileKindAudio => 'เสียง';
+
+  @override
+  String get fileKindDocument => 'เอกสาร';
+
+  @override
+  String get fileKindSpreadsheet => 'สเปรดชีต';
+
+  @override
+  String get fileKindPresentation => 'งานนำเสนอ';
+
+  @override
+  String get fileKindText => 'ข้อความ';
+
+  @override
+  String get fileKindCode => 'โค้ด';
+
+  @override
+  String get fileKindArchive => 'ไฟล์บีบอัด';
+
+  @override
+  String get fileKindFile => 'ไฟล์';
+
+  @override
+  String get stepStatusNotStarted => 'ยังไม่เริ่ม';
+
+  @override
+  String get stepStatusCurrent => 'ปัจจุบัน';
+
+  @override
+  String get stepStatusCompleted => 'เสร็จแล้ว';
+
+  @override
+  String get stepStatusUnavailable => 'ไม่พร้อมใช้งาน';
+
+  @override
+  String get stepStatusWarning => 'คำเตือน';
+
+  @override
+  String get stepStatusError => 'ผิดพลาด';
+
+  @override
+  String stepPosition(int position, int total) {
+    return 'ขั้นที่ $position จาก $total';
+  }
+
+  @override
+  String chartUpPercent(String percent) {
+    return 'เพิ่มขึ้น $percent เปอร์เซ็นต์';
+  }
+
+  @override
+  String chartDownPercent(String percent) {
+    return 'ลดลง $percent เปอร์เซ็นต์';
+  }
+
+  @override
+  String get chartNoChange => 'ไม่เปลี่ยนแปลง';
+
+  @override
+  String get chartToday => 'วันนี้';
+
+  @override
+  String get chartNoData => 'ไม่มีข้อมูล';
+
+  @override
+  String get chartTypeLine => 'แผนภูมิเส้น';
+
+  @override
+  String get chartTypeBar => 'แผนภูมิแท่ง';
+
+  @override
+  String get chartTypePie => 'แผนภูมิวงกลม';
+
+  @override
+  String chartSummaryPeriod(String from, String to) {
+    return '$from ถึง $to';
+  }
+
+  @override
+  String chartLatest(String value) {
+    return 'ล่าสุด $value';
+  }
+
+  @override
+  String chartPoint(String label, String value) {
+    return '$label, $value';
+  }
+
+  @override
+  String chartSeriesPoint(String series, String label, String value) {
+    return '$series, $label, $value';
+  }
+
+  @override
+  String chartBucket(
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  ) {
+    return '$from ถึง $to, ต่ำสุด $low, สูงสุด $high, ล่าสุด $last';
+  }
+
+  @override
+  String chartSeriesBucket(
+    String series,
+    String from,
+    String to,
+    String low,
+    String high,
+    String last,
+  ) {
+    return '$series, $from ถึง $to, ต่ำสุด $low, สูงสุด $high, ล่าสุด $last';
+  }
+
+  @override
+  String chartSeriesSummary(
+    String series,
+    int count,
+    String low,
+    String high,
+    String latest,
+  ) {
+    return '$series, $count จุด, ต่ำสุด $low, สูงสุด $high, ล่าสุด $latest';
+  }
+
+  @override
+  String chartSeriesNumbered(int index) {
+    return 'ชุดที่ $index';
+  }
+
+  @override
+  String avatarGroupLabel(int count) {
+    return '$count คน';
+  }
+
+  @override
+  String avatarGroupOverflowLabel(int count) {
+    return 'แสดงอีก $count คน';
+  }
+
+  @override
+  String get noResultsLabel => 'ไม่พบผลลัพธ์';
+
+  @override
+  String resultCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ผลลัพธ์',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearLabel => 'ล้าง';
+
+  @override
+  String showOptionsLabel(String target) {
+    return 'แสดงตัวเลือก $target';
+  }
+
+  @override
+  String get editHint => 'กดเพื่อแก้ไข';
+
+  @override
+  String get numberValueLabel => 'ตัวเลข';
 }

@@ -10,6 +10,7 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'loading_range_knob.dart';
@@ -66,6 +67,7 @@ final componentMeta = ComponentMeta(
 SpinnerKnobsArgs _knobs() => SpinnerKnobsArgs(
   size: NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
   customSize: presetKnob('customSize', spinnerCustomSizePresets),
+  customStyle: presetKnob('customStyle', widgetStylePresets),
   metrics: presetKnob('metrics', spinnerMetricsPresets),
   value: loadingValueKnob(),
   feedbackState: loadingFeedbackKnob(),
@@ -74,6 +76,7 @@ SpinnerKnobsArgs _knobs() => SpinnerKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 SpinnerKnobsArgs _fixedKnobs() => SpinnerKnobsArgs.fixed(
   customSize: spinnerCustomSizePresets.first,
+  customStyle: widgetStylePresets.first,
   metrics: spinnerMetricsPresets.first,
 );
 
@@ -205,6 +208,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumSpinner(
     size: args.size,
     customSize: args.customSize.build(context),
+    customStyle: args.customStyle.build(context),
     metrics: args.metrics.build(context),
     themeMode: args.themeMode,
     type: args.type,

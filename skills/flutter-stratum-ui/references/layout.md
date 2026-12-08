@@ -56,14 +56,16 @@ Each entry: usage, key parameters, keyboard behavior.
 - **`WrapLayout`** — a `Wrap` that lays children in runs across `direction`, with `gap`, `runGap`, and `focusGroup`.
   `maxRuns` (at least 1) and `maxChildren` (at least 0) cut it, the limit that hides more winning, and
   `overflowBuilder(context, hiddenCount)` builds a "+N" child during layout with the exact hidden count, after the last
-  shown child in the last allowed run; more children hide until it fits. Hidden children stay mounted with their `State`
-  and take no paint, hits, focus, or semantics, their tickers stopped; their text stays out of a `SelectionArea`'s
+  shown child in the last allowed run; more children hide until it fits. `extraHiddenCount` (at least 0, default 0)
+  adds items the app did not pass as children to that count, so above 0 the "+N" child shows even when every child
+  fits; alone it does not cut the wrap, which still needs a limit or `overflowBuilder`. Hidden children stay mounted
+  with their `State` and take no paint, hits, focus, or semantics, their tickers stopped; their text stays out of a `SelectionArea`'s
   select-all and copy, and a route push flies no `Hero` inside them. With `overflowBuilder` set, switching both limits
   to null keeps the children's `State`; without it the switch remounts them. A limit or `overflowBuilder` with `scroll`
   fails an assertion.
   Keep a child's size the same shown or hidden: one that does not fit shown but fits hidden stays hidden, counted in
-  "+N", until the children change in number, order, key, or type, or the limits, `gap`, `runGap`, or the constraints
-  change; a rebuild that builds the same children anew keeps it hidden (debug builds report it once).
+  "+N", until the children change in number, order, key, or type, or the limits, `gap`, `runGap`, `extraHiddenCount`,
+  or the constraints change; a rebuild that builds the same children anew keeps it hidden (debug builds report it once).
   While measuring, the wrap calls `overflowBuilder` once per hidden count it tries, then shows the widget built for the
   last; that widget must not carry a `GlobalKey` or a `FocusNode` the app owns (debug builds report it), while a key or
   node a `State` inside the "+N" child creates for itself is safe.
@@ -284,7 +286,8 @@ beside `style`, which draws the box.
   ```
 - **`NestedScrollViewLayout`** — a collapsing header (`headerSliverBuilder`) above a `body` scroll view; it is never
   a Tab stop itself, only the body's scroll view is, and a desktop scrollbar needs `showScrollbar: false` when the
-  body is a `TabBarView`.
+  body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar (the SDK one with no Stratum
+  theme above).
   Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
   past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header.
 
@@ -420,8 +423,14 @@ beside `style`, which draws the box.
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
   and a tap on it closes the modal; `inverseBackground: true` paints the scrim in the light `normal` background in
-  place of `normal-inverse`. `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label; an
-  empty one asserts in debug builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
+  place of `normal-inverse`. `dismissOnDrag: false` (default true) stops a sheet closing by a drag down or a tap on
+  its handle: the drag still moves it between half and full, and it settles back at half instead of hidden; a
+  centered modal ignores it. `dismissOnTapOutside: false` (default true) makes a tap on the scrim, on the page behind
+  with no background, or beside a narrower sheet do nothing, and drops the scrim's dismiss label. Esc, back, the close
+  button, and the app's own `Navigator.pop` still close it with either switch off. With both false, give the sheet its
+  own closing action in the body, since an iPhone has no back button and a sheet has no close button.
+  `semanticsLabel:` replaces the built-in "Dialog" or "Sheet" screen-reader label; an empty one asserts in debug
+  builds, so pass null for the built-in label. Focus moves in, Tab stays inside, and
   focus returns to the opener on close. It enters over the theme's `normal` level and fades with no slide under
   reduced motion. It opens on the root navigator, so it also covers a tab bar
   outside a nested navigator; `useRootNavigator: false` keeps it in the nearest one. After every drag a sheet
@@ -431,7 +440,8 @@ beside `style`, which draws the box.
   top; a modal moves clear of the keyboard and keeps the theme's `4xl` space above and below it, inside the system
   insets, so a tall modal scrolls its body. A body list with `scrollBody: false` hands a drag past its top to the
   sheet. Every vertical list in a sheet with no `controller` of its own shares the sheet's scroll controller, on
-  desktop too, so give each extra list its own `controller`; two lists sharing it break the desktop scrollbar drag.
+  desktop too, so give each extra list its own `controller`; two lists sharing it break the desktop scrollbar drag. Layout scroll views draw the Stratum scrollbar there (the SDK
+  one with no Stratum theme above).
   Any widget works in it, a `ListTile` included.
 - **`ModalLayout`** — the slot widget of every sheet and modal: `ModalLayout(top: title, tab: tabs, body: content)`
   shows an optional `top`, an optional `tab`, and the required `body`, in that order; a null slot shows nothing. The
@@ -460,6 +470,8 @@ beside `style`, which draws the box.
   modal's close button does. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
   decoration that screen readers and Tab skip, so pass `onClose` to let the EndUser close an inline layout. Tab visits
   `top`, `tab`, and `body`, then the handle on a sheet or the close button on the modal.
+  With `dismissOnDrag: false` in `showModalLayout` the handle takes no tap, and screen readers and Tab skip it, even
+  with `onClose`; with `dismissOnTapOutside: false` a tap outside the sheet does nothing.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
   indicator, and below the status bar once `fullHeight`; on a modal it keeps clear of every inset, though in the
   `showModalLayout` route the route already keeps the modal clear of the top and bottom ones.
@@ -469,6 +481,58 @@ beside `style`, which draws the box.
   with `state.hover-light` while hovered and `state.press-light` while pressed, and blurs nothing), then over the
   app-wide `componentPartDefaults` entry for `ModalLayout`.
 - Placed inline in a page it draws its surface and slots with no scrim and no route.
+
+## Card layout
+
+- **`CardLayout`** — `CardLayout(top: Text('Title'), tab: tabs, body: content)` stacks an optional `top`, an optional
+  `tab`, and the required `body` in that order on a surface; a null `top` or `tab` draws no row and leaves no gap.
+  Every slot fills the card's width, the width follows the parent, and the height follows the content, so a card sits
+  in a scrolling list with no height bound and grows with larger text. Under an unbounded width, such as a horizontal
+  list, the card is as wide as its widest slot and every slot fills that width; a slot that sizes by its own width,
+  such as a `SettingLayoutItem`, has no widest width to give, so set the card's `width` in `customStyle` there. A
+  scrolling `body` needs a bounded height: give the card a height in `customStyle` and wrap the scrolling widget in an `Expanded`.
+- **Type** — `type: CardLayoutType.round` (default) fills with `background.default.normal`, draws a 1 px
+  `border.default.normal` outside the box, and rounds the corners to `radius.card-medium` (leave 1 px of room around a
+  round card in a clipping parent, or the border is cut); `.rectangle` keeps the fill
+  and draws no border and no radius, for a card that runs edge to edge inside another surface.
+- **Clip** — the card clips to its shape, so keep a focusable control inset from the card's edge or its outside focus
+  ring is cut.
+- **Empty card** — the card has no empty mode: pass the empty-state content as `body`.
+- **Semantics and focus** — the card is one semantics container with no label of its own, so name it through the
+  title bar in `top`. It takes no focus and no tap and runs no animation; Tab moves through the controls inside it in
+  `top`, `tab`, `body` order, and each action is its own control.
+- **Style** — `customStyle: WidgetStyle(...)` merges over the card's own look, so every field it sets wins and the rest
+  keep the default: a set `backgroundColor` keeps the border and corners.
+
+**Catalog path:** Layout / CardLayout
+
+## Setting layout item
+
+- **`SettingLayoutItem`** — `SettingLayoutItem(title: 'Notifications', description: 'Get a message on new activity',
+  body: control)` draws a settings row: the `title`, an optional `description` under it (null draws none), and the
+  `body` slot for the one control it labels. The row has a 20 px side margin, 24 px top and bottom padding, and a 1 px
+  bottom divider in `border.default.normal`.
+- **Layout** — `layout: SettingLayoutItemLayout.responsive` (default) puts the control beside the label while the
+  row's own width, not the window's, leaves room (label 200 to 280 px, control at least 240 px) and under the label
+  when it does not; the move happens in one frame. `.horizontal` gives the label one third and the control two thirds,
+  20 px apart. `.vertical` stacks the control at the full row width, 8 px under the label. A row under an unbounded
+  width, such as a horizontal scroll view, stacks.
+- **Control width** — the control stands at most 400 px wide; `fillsWidth: true` lets it fill its column. `.vertical`
+  always fills the row.
+- **Required** — `isRequired: true` adds a brand asterisk after the title and has a screen reader say the required
+  label with the title: `requiredLabel`, else the built-in `requiredMarker` label in English or Thai.
+- **Text** — the title wraps at large text sizes and never ends in an ellipsis.
+- **Semantics and focus** — a screen reader reads the row as one node: the title, the control's role and value, then
+  the `description`. The row takes no focus; Tab goes straight to the control, so leave the control without a label of
+  its own: the row's title labels it, and a label of its own makes a screen reader say the title twice. The row runs no animation.
+- **Contrast** — the default description color measures under 4.5:1 in some themes; pass
+  `customStyle: SettingLayoutItemStyle(description: TextStyle(color: stronger))` where that ratio is needed.
+- **Style** — `customStyle: SettingLayoutItemStyle(row: WidgetStyle(...), title: TextStyle(...), description:
+  TextStyle(...), requiredMark: TextStyle(...))` merges over the row's own look, field by field, so a set divider
+  `border` keeps the insets and a set description style keeps the title's. The row style's `margin` is the side inset
+  and its `padding` the top and bottom inset, so the divider ends inside the side inset.
+
+**Catalog path:** Layout / SettingLayoutItem
 
 ## Split layout
 

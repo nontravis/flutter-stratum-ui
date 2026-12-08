@@ -66,7 +66,6 @@ class CustomScrollViewLayoutStory
 class CustomScrollViewLayoutKnobsArgs
     extends StoryArgs<CustomScrollViewLayout> {
   CustomScrollViewLayoutKnobsArgs({
-    required Arg<Preset<WidgetStyle>> style,
     required Arg<Preset<List<Widget>?>> slivers,
     Arg<int>? children,
     required Arg<Preset<ScrollController>> controller,
@@ -78,8 +77,8 @@ class CustomScrollViewLayoutKnobsArgs
     Arg<bool?>? focusable,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<ScrollFocusStyle>> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', style, null)!,
-       this.sliversArg = $initArg('slivers', slivers, null)!,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.sliversArg = $initArg('slivers', slivers, null)!,
        this.childrenArg = $initArg('children', children, IntArg(3))!,
        this.controllerArg = $initArg('controller', controller, null)!,
        this.scrollDirectionArg = $initArg(
@@ -109,10 +108,10 @@ class CustomScrollViewLayoutKnobsArgs
          'scrollFocusStyle',
          scrollFocusStyle,
          null,
-       )!;
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
 
   CustomScrollViewLayoutKnobsArgs.fixed({
-    required Preset<WidgetStyle> style,
     required Preset<List<Widget>?> slivers,
     int children = 3,
     required Preset<ScrollController> controller,
@@ -124,8 +123,8 @@ class CustomScrollViewLayoutKnobsArgs
     bool? focusable = null,
     required Preset<String> semanticsLabel,
     required Preset<ScrollFocusStyle> scrollFocusStyle,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.sliversArg = $initArg('slivers', Arg.fixed(slivers), null)!,
+    required Preset<WidgetStyle> style,
+  }) : this.sliversArg = $initArg('slivers', Arg.fixed(slivers), null)!,
        this.childrenArg = $initArg('children', Arg.fixed(children), null)!,
        this.controllerArg = $initArg(
          'controller',
@@ -163,9 +162,8 @@ class CustomScrollViewLayoutKnobsArgs
          'scrollFocusStyle',
          Arg.fixed(scrollFocusStyle),
          null,
-       )!;
-
-  final Arg<Preset<WidgetStyle>> styleArg;
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
 
   final Arg<Preset<List<Widget>?>> sliversArg;
 
@@ -189,7 +187,7 @@ class CustomScrollViewLayoutKnobsArgs
 
   final Arg<Preset<ScrollFocusStyle>> scrollFocusStyleArg;
 
-  Preset<WidgetStyle> get style => styleArg.value;
+  final Arg<Preset<WidgetStyle>> styleArg;
 
   Preset<List<Widget>?> get slivers => sliversArg.value;
 
@@ -213,9 +211,10 @@ class CustomScrollViewLayoutKnobsArgs
 
   Preset<ScrollFocusStyle> get scrollFocusStyle => scrollFocusStyleArg.value;
 
+  Preset<WidgetStyle> get style => styleArg.value;
+
   @override
   List<Arg?> get list => [
-    styleArg,
     sliversArg,
     childrenArg,
     controllerArg,
@@ -227,5 +226,6 @@ class CustomScrollViewLayoutKnobsArgs
     focusableArg,
     semanticsLabelArg,
     scrollFocusStyleArg,
+    styleArg,
   ];
 }

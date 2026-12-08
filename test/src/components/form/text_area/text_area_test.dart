@@ -1,0 +1,975 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _label = 'Message';
+const _placeholder = 'Your message';
+const _helper = 'Helper words';
+const _error = 'Error words';
+const _warning = 'Warning words';
+const _success = 'Success words';
+
+final String _manyLines = List.generate(40, (i) => 'line $i').join('\n');
+
+Widget _area({
+  TextEditingController? controller,
+  FocusNode? focusNode,
+  ValueChanged<String>? onChanged,
+  String? placeholder = _placeholder,
+  String? label = _label,
+  String? helper,
+  String? error,
+  String? warning,
+  String? success,
+  StratumFieldStyle style = StratumFieldStyle.outline,
+  bool isResizable = true,
+  bool disabled = false,
+  double? customWidth,
+  double? customHeight,
+}) => StratumTextArea(
+  controller: controller,
+  focusNode: focusNode,
+  onChanged: onChanged,
+  placeholder: placeholder,
+  label: label,
+  helperText: helper,
+  errorText: error,
+  warningText: warning,
+  successText: success,
+  style: style,
+  isResizable: isResizable,
+  disabled: disabled,
+  customWidth: customWidth,
+  customHeight: customHeight,
+);
+
+/// [child] centered under a theme, a text direction, and the overlay an
+/// editable text asks for.
+Widget _host(
+  Widget child, {
+  StratumThemeData? theme,
+  TextDirection textDirection = TextDirection.ltr,
+}) => themedHost(
+  Overlay.wrap(child: Center(child: child)),
+  theme: theme,
+  textDirection: textDirection,
+);
+
+Finder get _subject => find.byType(StratumTextArea);
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout));
+Finder get _editable =>
+    find.descendant(of: _subject, matching: find.byType(EditableText));
+Finder get _corner => find.descendant(
+  of: _subject,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is GestureDetector && widget.onVerticalDragUpdate != null,
+  ),
+);
+
+double _boxHeight(WidgetTester tester) => tester.getSize(_box).height;
+
+double _scrollOffset(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(of: _editable, matching: find.byType(Scrollable)),
+    )
+    .position
+    .pixels;
+
+/// [child] under the app's default Tab key and text editing keys, in a
+/// focused scope so the first Tab press reaches the keys.
+Widget _keyboardHost(Widget child) => _host(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: DefaultTextEditingShortcuts(
+        child: FocusScope(autofocus: true, child: child),
+      ),
+    ),
+  ),
+);
+
+/// [child] under the package default's high-contrast light theme.
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Overlay.wrap(child: Center(child: child)),
+  ),
+);
+
+/// [child] on the page background of [theme], else [fakeTheme].
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
+  return _host(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+/// The WCAG contrast ratio of [ink], laid over the opaque [page].
+double _contrast(Color ink, Color page) {
+  final shown = Color.alphaBlend(ink, page).computeLuminance();
+  final back = page.computeLuminance();
+  final lighter = shown > back ? shown : back;
+  final darker = shown > back ? back : shown;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// The fill the box paints, as its decorated box shows it.
+Color _fill(WidgetTester tester) {
+  for (final box in tester.widgetList<DecoratedBox>(
+    find.descendant(of: _box, matching: find.byType(DecoratedBox)),
+  )) {
+    final decoration = box.decoration;
+    if (decoration is StyleDecoration && decoration.color != null) {
+      return decoration.color!;
+    }
+  }
+  throw StateError('The box paints no fill.');
+}
+
+/// The color of the focus ring painted around the box, the last
+/// `drawDRRect` under it.
+Color _ringColor(WidgetTester tester) {
+  late Color color;
+  expect(
+    tester.renderObject(
+      find.descendant(of: _subject, matching: find.byType(DecoratedBox)).first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+Color _inkOf(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style!.color!;
+
+void main() {
+  group('StratumTextArea', () {
+    testWidgets(
+      'scrolling: overflowing text moves the inner scroll offset while the box '
+      'height stays put',
+      (tester) async {
+        await tester.pumpWidget(_host(_area()));
+        final height = _boxHeight(tester);
+        await tester.showKeyboard(_editable);
+        tester.testTextInput.enterText(_manyLines);
+        await tester.pumpAndSettle();
+
+        expect(_scrollOffset(tester), greaterThan(0));
+        expect(_boxHeight(tester), height);
+        expect(
+          find.descendant(
+            of: _subject,
+            matching: find.byType(StratumScrollbar),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('scrolling: overflowing text paints exactly one scrollbar '
+        'under a Material scroll behavior on a desktop platform', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          ScrollConfiguration(
+            behavior: const MaterialScrollBehavior(),
+            child: Theme(
+              data: ThemeData(platform: TargetPlatform.macOS),
+              child: _area(),
+            ),
+          ),
+        ),
+      );
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+
+      final painted = find.descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.foregroundPainter is ScrollbarPainter,
+        ),
+      );
+      expect(painted, findsOneWidget);
+    });
+
+    testWidgets('scrolling: text that fits shows no scroll offset', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area()));
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText('one\ntwo');
+      await tester.pump();
+      expect(_scrollOffset(tester), 0);
+    });
+
+    testWidgets('resize: the box starts at the Figma height', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('resize: a drag down on the corner makes the box taller by the '
+        'drag', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      await tester.drag(_corner, const Offset(0, 60));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(156, 0.5));
+    });
+
+    testWidgets('resize: a drag up past the floor stops at the floor', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area()));
+      await tester.drag(_corner, const Offset(0, -60));
+      await tester.pump();
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('resize: a drag up from a taller box follows the pointer down '
+        'to the floor', (tester) async {
+      await tester.pumpWidget(_host(_area(customHeight: 200)));
+      await tester.drag(_corner, const Offset(0, -50));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(150, 0.5));
+    });
+
+    testWidgets('resize: the pointer dragged past the floor and back moves the '
+        'box from where the pointer is', (tester) async {
+      await tester.pumpWidget(_host(_area(customHeight: 120)));
+      final gesture = await tester.startGesture(tester.getCenter(_corner));
+      await gesture.moveBy(const Offset(0, -80));
+      await tester.pump();
+      expect(_boxHeight(tester), 96);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(140, 0.5));
+      await gesture.up();
+    });
+
+    testWidgets('resize: a drag stops where the bounded parent ends, so the '
+        'corner can be grabbed again', (tester) async {
+      await tester.pumpWidget(_host(SizedBox(height: 200, child: _area())));
+      await tester.drag(_corner, const Offset(0, 150));
+      await tester.pump();
+      expect(tester.getSize(_subject).height, lessThanOrEqualTo(200));
+      final grown = _boxHeight(tester);
+      await tester.drag(_corner, const Offset(0, -30));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(grown - 30, 0.5));
+    });
+
+    testWidgets('controller: switching from an app controller to none keeps '
+        'the text', (tester) async {
+      final controller = TextEditingController(text: 'kept');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_host(_area(controller: controller)));
+      await tester.pumpWidget(_host(_area()));
+      expect(tester.widget<EditableText>(_editable).controller.text, 'kept');
+    });
+
+    testWidgets('resize: a custom height seeds the box and a height below the '
+        'floor takes the floor', (tester) async {
+      await tester.pumpWidget(_host(_area(customHeight: 180)));
+      expect(_boxHeight(tester), 180);
+      await tester.pumpWidget(_host(_area(customHeight: 40)));
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('resize: a changed custom height replaces a dragged height', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area(customHeight: 150)));
+      await tester.drag(_corner, const Offset(0, 40));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(190, 0.5));
+      await tester.pumpWidget(_host(_area(customHeight: 220)));
+      expect(_boxHeight(tester), 220);
+    });
+
+    testWidgets('resize: turning resizing off leaves no corner', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area(isResizable: false)));
+      expect(_corner, findsNothing);
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('resize: the corner hit box is at least 24 by 24 around an 8 '
+        'pixel glyph', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      final hit = tester.getSize(_corner);
+      expect(hit.width, greaterThanOrEqualTo(24));
+      expect(hit.height, greaterThanOrEqualTo(24));
+      final glyph = tester.getSize(
+        find.descendant(of: _corner, matching: find.byType(CustomPaint)),
+      );
+      expect(glyph, const Size(8, 8));
+      final box = tester.getRect(_box);
+      expect(tester.getRect(_corner).bottomRight, box.bottomRight);
+    });
+
+    testWidgets(
+      'resize: in right to left the corner sits at the bottom start',
+      (tester) async {
+        await tester.pumpWidget(
+          _host(_area(), textDirection: TextDirection.rtl),
+        );
+        final box = tester.getRect(_box);
+        expect(tester.getRect(_corner).bottomLeft, box.bottomLeft);
+      },
+    );
+
+    testWidgets('resize: the scrollbar thumb at the end of the text stays '
+        'above the corner', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+      final bar = find
+          .descendant(
+            of: _subject,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint &&
+                  widget.foregroundPainter is ScrollbarPainter,
+            ),
+          )
+          .first;
+      late RRect thumb;
+      expect(
+        tester.renderObject(bar),
+        paints..something((method, arguments) {
+          if (method != #drawRRect) return false;
+          thumb = arguments[0] as RRect;
+          return true;
+        }),
+      );
+      final thumbBottom = tester.getTopLeft(bar).dy + thumb.bottom;
+      expect(thumbBottom, lessThanOrEqualTo(tester.getRect(_corner).top));
+    });
+
+    testWidgets('keyboard: with focus no key changes the box height', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_keyboardHost(_area(focusNode: focusNode)));
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+      final height = _boxHeight(tester);
+      for (final key in [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.pageDown,
+        LogicalKeyboardKey.pageUp,
+        LogicalKeyboardKey.end,
+        LogicalKeyboardKey.home,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+      expect(_boxHeight(tester), height);
+    });
+
+    testWidgets('keyboard: Enter inserts a line break and keeps focus', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      final changes = <String>[];
+      await tester.pumpWidget(
+        _keyboardHost(
+          _area(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: changes.add,
+          ),
+        ),
+      );
+      await tester.showKeyboard(_editable);
+      final editable = tester.widget<EditableText>(_editable);
+      expect(editable.keyboardType, TextInputType.multiline);
+      expect(editable.textInputAction, TextInputAction.newline);
+      expect(editable.maxLines, isNull);
+
+      tester.testTextInput.enterText('one\ntwo');
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump();
+      expect(controller.text, 'one\ntwo');
+      expect(changes, ['one\ntwo']);
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('keyboard: a real Enter key press keeps focus, changes no '
+        'height, and the line break the platform adds lands in the text', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: 'one');
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      final changes = <String>[];
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _keyboardHost(
+          _area(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: changes.add,
+          ),
+        ),
+      );
+      await tester.showKeyboard(_editable);
+      controller.selection = const TextSelection.collapsed(offset: 3);
+      final height = _boxHeight(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+      expect(controller.text, 'one');
+      expect(_boxHeight(tester), height);
+
+      // The platform's text input turns the key into the line break.
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'one\n',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, 'one\n');
+      expect(changes, ['one\n']);
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('placeholder: with no label it is the hint the field reads '
+        'while it shows', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, label: null)),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(hint: _placeholder, isTextField: true, isMultiline: true),
+      );
+      controller.text = 'Typed';
+      await tester.pump();
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(value: 'Typed', isTextField: true, isMultiline: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('placeholder: the label stays the name beside the placeholder '
+        'hint', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_area()));
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          hint: _placeholder,
+          isTextField: true,
+          isMultiline: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('resize: under a half scale ancestor the corner stays under '
+        'the pointer', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Align(
+            alignment: Alignment.topLeft,
+            child: Transform.scale(
+              scale: 0.5,
+              alignment: Alignment.topLeft,
+              child: _area(),
+            ),
+          ),
+        ),
+      );
+      final start = tester.getCenter(_corner);
+      final gesture = await tester.startGesture(start);
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      expect(_boxHeight(tester), closeTo(156, 0.5));
+      expect(
+        tester.getRect(_corner).contains(start + const Offset(0, 30)),
+        isTrue,
+      );
+      await gesture.up();
+    });
+
+    testWidgets('placeholder: it shows while the text is empty and goes once '
+        'the user types', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_host(_area(controller: controller)));
+      expect(find.text(_placeholder), findsOneWidget);
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText('Hi');
+      await tester.pump();
+      expect(find.text(_placeholder), findsNothing);
+      controller.clear();
+      await tester.pump();
+      expect(find.text(_placeholder), findsOneWidget);
+    });
+
+    testWidgets('controller: text set through a controller shows in the field, '
+        'a swapped controller takes over, and none keeps its text', (
+      tester,
+    ) async {
+      final first = TextEditingController(text: 'first');
+      final second = TextEditingController(text: 'second');
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      await tester.pumpWidget(_host(_area(controller: first)));
+      expect(find.text('first'), findsOneWidget);
+      await tester.pumpWidget(_host(_area(controller: second)));
+      expect(find.text('first'), findsNothing);
+      expect(find.text('second'), findsOneWidget);
+      await tester.pumpWidget(_host(_area()));
+      expect(find.text('second'), findsOneWidget);
+    });
+
+    testWidgets('focus node: a focus node from the app drives the field', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_host(_area(focusNode: focusNode)));
+      focusNode.requestFocus();
+      await tester.pump();
+      expect(tester.widget<EditableText>(_editable).focusNode, focusNode);
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('frame: label, helper, and the most severe status text pass '
+        'through', (tester) async {
+      await tester.pumpWidget(_host(_area(helper: _helper)));
+      expect(find.text(_label), findsOneWidget);
+      expect(find.text(_helper), findsOneWidget);
+      await tester.pumpWidget(
+        _host(_area(helper: _helper, warning: _warning, error: _error)),
+      );
+      expect(find.text(_helper), findsNothing);
+      expect(find.text(_warning), findsNothing);
+      expect(find.text(_error), findsOneWidget);
+    });
+
+    testWidgets('frame: the style changes the fill', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      final outline = _fill(tester);
+      await tester.pumpWidget(_host(_area(style: StratumFieldStyle.shaded)));
+      await tester.pumpAndSettle();
+      expect(_fill(tester), isNot(isSameColorAs(outline)));
+    });
+
+    for (final (where, offset) in [
+      ('the text', const Offset(100, 40)),
+      ('the padding', const Offset(4, 4)),
+    ]) {
+      testWidgets('focus: a tap on $where focuses the field, paints the ring '
+          'and opens a multiline input', (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(_host(_area(focusNode: focusNode)));
+        await tester.pumpAndSettle();
+        final idle = _ringColor(tester);
+        await tester.tapAt(tester.getTopLeft(_box) + offset);
+        await tester.pumpAndSettle();
+        expect(focusNode.hasFocus, isTrue);
+        expect(_ringColor(tester), isNot(isSameColorAs(idle)));
+        final inputType =
+            tester.testTextInput.setClientArgs!['inputType']!
+                as Map<String, Object?>;
+        expect(inputType['name'], 'TextInputType.multiline');
+        expect(
+          tester.testTextInput.setClientArgs!['inputAction'],
+          'TextInputAction.newline',
+        );
+      });
+    }
+
+    testWidgets('disabled: a tap on the box does not focus the field', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _host(_area(focusNode: focusNode, disabled: true)),
+      );
+      await tester.tapAt(tester.getCenter(_box));
+      await tester.pump();
+      expect(focusNode.hasFocus, isFalse);
+    });
+
+    testWidgets('disabled: Tab skips the field and the corner takes no drag', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(_area(focusNode: focusNode, disabled: true)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(focusNode.hasFocus, isFalse);
+      await tester.drag(_corner, const Offset(0, 60), warnIfMissed: false);
+      await tester.pump();
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('layout: a parent with less height than the floor keeps the '
+        'floor and raises no error', (tester) async {
+      await tester.pumpWidget(
+        _host(SizedBox(width: 300, height: 60, child: _area(helper: _helper))),
+      );
+      expect(_boxHeight(tester), 96);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('layout: the field is 280 wide unless a width is set', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area()));
+      expect(tester.getSize(_box).width, 280);
+      await tester.pumpWidget(_host(_area(customWidth: 200)));
+      expect(tester.getSize(_box).width, 200);
+    });
+  });
+
+  group('StratumTextArea accessibility gate', () {
+    testWidgets('contrast and labels: the filled text and the field label '
+        'pass', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'Some words');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _pageHost(_area(controller: controller, helper: _helper)),
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: Tab reaches the field with a ring and Tab '
+        'again leaves it', (tester) async {
+      final focusNode = FocusNode();
+      final other = FocusNode();
+      addTearDown(focusNode.dispose);
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _area(focusNode: focusNode),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final idle = _ringColor(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isTrue);
+      expect(_ringColor(tester), isNot(isSameColorAs(idle)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+      expect(other.hasFocus, isTrue);
+    });
+
+    for (final (source, app, platform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      testWidgets('reduced motion: with $source reduced motion one frame after '
+          'a corner drag the box already has the dragged height', (
+        tester,
+      ) async {
+        if (platform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: app),
+            child: _host(_area()),
+          ),
+        );
+        await tester.drag(_corner, const Offset(0, 50));
+        await tester.pump();
+        expect(_boxHeight(tester), closeTo(146, 0.5));
+      });
+    }
+
+    testWidgets('text scale: twice the text size shows no overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _host(
+            _area(
+              customWidth: 220,
+              label: 'A label that is long enough to wrap onto lines',
+              error: 'An error message long enough to wrap onto lines',
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_boxHeight(tester), greaterThanOrEqualTo(96));
+    });
+
+    testWidgets('target size: the field and its resize corner meet the '
+        'platform sizes', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_area()));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      const minimum = Size(24, 24);
+      final corner = tester.getSize(_corner);
+      expect(corner.width, greaterThanOrEqualTo(minimum.width));
+      expect(corner.height, greaterThanOrEqualTo(minimum.height));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a multiline text field with its label, text, '
+        'and hint', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'Some words');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, helper: _helper)),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          value: 'Some words',
+          hint: _helper,
+          isTextField: true,
+          isMultiline: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)).id,
+        tester.getSemantics(_editable).id,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the resize corner adds no node and no action '
+        'to the field', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_area()));
+      final data = tester.getSemantics(_editable).getSemanticsData();
+      expect(data.hasAction(SemanticsAction.scrollUp), isFalse);
+      expect(data.hasAction(SemanticsAction.scrollDown), isFalse);
+      expect(find.semantics.byAction(SemanticsAction.scrollDown), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled field reads disabled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_area(disabled: true)));
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          isTextField: true,
+          isMultiline: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a status message is the hint the field reads', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_area(helper: _helper, error: _error)));
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          hint: '$_error\n$_placeholder',
+          isTextField: true,
+          isMultiline: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the typed text reaches 4.5:1 and the '
+        'placeholder keeps its pinned shortfall', (tester) async {
+      final themes = [
+        ('light', defaultThemeSet.light),
+        ('dark', defaultThemeSet.dark!),
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ];
+      final low = <String>[];
+      for (final (name, theme) in themes) {
+        final page = theme.color.background.defaults.normal;
+        await tester.pumpWidget(
+          _pageHost(
+            KeyedSubtree(key: ValueKey(name), child: _area()),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final placeholder = _contrast(_inkOf(tester, _placeholder), page);
+        if (placeholder < 4.5) {
+          low.add('$name: placeholder ${placeholder.toStringAsFixed(2)}:1');
+        }
+        final controller = TextEditingController(text: 'Typed words');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _pageHost(_area(controller: controller), theme: theme),
+        );
+        await tester.pumpAndSettle();
+        final typed = tester.widget<EditableText>(_editable).style.color!;
+        final ratio = _contrast(typed, page);
+        if (ratio < 4.5) {
+          low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
+        }
+      }
+      // The placeholder takes Figma's `text.default.secondary`, which the
+      // theme keeps as drawn: 3.98:1 on the light page. Nothing else may
+      // fall short.
+      expect(low, [
+        'light: placeholder 3.98:1',
+        'highContrastLight: placeholder 3.98:1',
+      ]);
+    });
+
+    testWidgets('color-only meaning: each status shows a glyph and its text '
+        'under high contrast', (tester) async {
+      for (final (text, glyph, error, warning, success) in [
+        (_error, '⚠', _error, null, null),
+        (_warning, '⚠', null, _warning, null),
+        (_success, '✓', null, null, _success),
+      ]) {
+        await tester.pumpWidget(
+          _highContrastHost(
+            _area(error: error, warning: warning, success: success),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(glyph), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+      }
+    });
+
+    testWidgets('pointer and drag: text taller than the box stays reachable '
+        'without the corner drag', (tester) async {
+      final controller = TextEditingController(text: _manyLines);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, isResizable: false)),
+      );
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+      expect(_corner, findsNothing);
+      expect(_scrollOffset(tester), greaterThan(0));
+    });
+
+    testWidgets('theme look: the fill follows the theme with no custom style', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_pageHost(_area(), theme: defaultThemeSet.light));
+      await tester.pumpAndSettle();
+      final light = _fill(tester);
+      await tester.pumpWidget(_pageHost(_area(), theme: defaultThemeSet.dark));
+      await tester.pumpAndSettle();
+      expect(_fill(tester), isNot(isSameColorAs(light)));
+    });
+  });
+
+  group('StratumTextArea pointer', () {
+    testWidgets('text cursor: the whole box shows it, the corner its resize '
+        'cursor', (tester) async {
+      await tester.pumpWidget(_host(_area(label: null)));
+      final box = tester.getRect(_box.first);
+      for (final at in [
+        box.topLeft + const Offset(3, 3),
+        Offset(box.left + 3, box.center.dy),
+        Offset(box.center.dx, box.top + 3),
+      ]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.text);
+      }
+      expect(
+        await cursorAt(tester, tester.getCenter(_corner)),
+        SystemMouseCursors.resizeUpDown,
+      );
+    });
+
+    testWidgets('click in the box padding focuses the field', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_host(_area(label: null, focusNode: focusNode)));
+      final box = tester.getRect(_box.first);
+      await tester.tapAt(box.topLeft + const Offset(3, 3));
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('disabled box shows the basic cursor', (tester) async {
+      await tester.pumpWidget(_host(_area(label: null, disabled: true)));
+      final box = tester.getRect(_box.first);
+      expect(
+        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
+        SystemMouseCursors.basic,
+      );
+    });
+  });
+}

@@ -50,25 +50,17 @@ class StratumCaretStory extends Story<StratumCaret, CaretKnobsArgs> {
 
 class CaretKnobsArgs extends StoryArgs<StratumCaret> {
   CaretKnobsArgs({
-    Arg<StratumCaretGlyph>? style,
     Arg<StratumCaretDirection>? direction,
+    Arg<Color?>? customColor,
+    Arg<StratumCaretGlyph>? style,
+    Arg<ColorEnum?>? color,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
-    Arg<ColorEnum?>? color,
-    Arg<Color?>? customColor,
-    Arg<ThemeMode?>? themeMode,
     Arg<bool>? disabled,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumCaretStyle>> customStyle,
     required Arg<Preset<StratumCaretMetrics>> metrics,
-  }) : this.styleArg = $initArg(
-         'style',
-         style,
-         EnumArg<StratumCaretGlyph>(
-           StratumCaretGlyph.regular,
-           values: StratumCaretGlyph.values,
-         ),
-       )!,
-       this.directionArg = $initArg(
+  }) : this.directionArg = $initArg(
          'direction',
          direction,
          EnumArg<StratumCaretDirection>(
@@ -76,44 +68,62 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
            values: StratumCaretDirection.values,
          ),
        )!,
+       this.customColorArg = $initArg(
+         'customColor',
+         customColor,
+         NullableColorArg(null),
+       )!,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<StratumCaretGlyph>(
+           StratumCaretGlyph.regular,
+           values: StratumCaretGlyph.values,
+         ),
+       )!,
+       this.colorArg = $initArg(
+         'color',
+         color,
+         NullableEnumArg<ColorEnum>(null, values: ColorEnum.values),
+       )!,
        this.sizeArg = $initArg(
          'size',
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
-       this.colorArg = $initArg(
-         'color',
-         color,
-         NullableEnumArg<ColorEnum>(null, values: ColorEnum.values),
-       )!,
-       this.customColorArg = $initArg(
-         'customColor',
-         customColor,
-         NullableColorArg(null),
-       )!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!;
 
   CaretKnobsArgs.fixed({
-    StratumCaretGlyph style = StratumCaretGlyph.regular,
     StratumCaretDirection direction = StratumCaretDirection.down,
+    Color? customColor = null,
+    StratumCaretGlyph style = StratumCaretGlyph.regular,
+    ColorEnum? color = null,
     WidgetSize? size = null,
     required Preset<double> customSize,
-    ColorEnum? color = null,
-    Color? customColor = null,
-    ThemeMode? themeMode = null,
     bool disabled = false,
+    ThemeMode? themeMode = null,
     required Preset<StratumCaretStyle> customStyle,
     required Preset<StratumCaretMetrics> metrics,
-  }) : this.styleArg = $initArg('style', Arg.fixed(style), null)!,
-       this.directionArg = $initArg('direction', Arg.fixed(direction), null)!,
+  }) : this.directionArg = $initArg('direction', Arg.fixed(direction), null)!,
+       this.customColorArg = $initArg(
+         'customColor',
+         customColor == null ? null : Arg.fixed(customColor),
+         null,
+       ),
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.colorArg = $initArg(
+         'color',
+         color == null ? null : Arg.fixed(color),
+         null,
+       ),
        this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -124,22 +134,12 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
          Arg.fixed(customSize),
          null,
        )!,
-       this.colorArg = $initArg(
-         'color',
-         color == null ? null : Arg.fixed(color),
-         null,
-       ),
-       this.customColorArg = $initArg(
-         'customColor',
-         customColor == null ? null : Arg.fixed(customColor),
-         null,
-       ),
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
          null,
        ),
-       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -147,41 +147,41 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
        )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
 
+  final Arg<StratumCaretDirection> directionArg;
+
+  final Arg<Color?>? customColorArg;
+
   final Arg<StratumCaretGlyph> styleArg;
 
-  final Arg<StratumCaretDirection> directionArg;
+  final Arg<ColorEnum?>? colorArg;
 
   final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customSizeArg;
 
-  final Arg<ColorEnum?>? colorArg;
-
-  final Arg<Color?>? customColorArg;
+  final Arg<bool> disabledArg;
 
   final Arg<ThemeMode?>? themeModeArg;
-
-  final Arg<bool> disabledArg;
 
   final Arg<Preset<StratumCaretStyle>> customStyleArg;
 
   final Arg<Preset<StratumCaretMetrics>> metricsArg;
 
+  StratumCaretDirection get direction => directionArg.value;
+
+  Color? get customColor => customColorArg?.value;
+
   StratumCaretGlyph get style => styleArg.value;
 
-  StratumCaretDirection get direction => directionArg.value;
+  ColorEnum? get color => colorArg?.value;
 
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customSize => customSizeArg.value;
 
-  ColorEnum? get color => colorArg?.value;
-
-  Color? get customColor => customColorArg?.value;
+  bool get disabled => disabledArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
-
-  bool get disabled => disabledArg.value;
 
   Preset<StratumCaretStyle> get customStyle => customStyleArg.value;
 
@@ -189,14 +189,14 @@ class CaretKnobsArgs extends StoryArgs<StratumCaret> {
 
   @override
   List<Arg?> get list => [
-    styleArg,
     directionArg,
+    customColorArg,
+    styleArg,
+    colorArg,
     sizeArg,
     customSizeArg,
-    colorArg,
-    customColorArg,
-    themeModeArg,
     disabledArg,
+    themeModeArg,
     customStyleArg,
     metricsArg,
   ];

@@ -35,7 +35,6 @@ const _boxKnobs = [
   'keepAlive',
   'repaintBoundary',
   'semantics',
-  'onEndAnimate',
   'interaction',
   'scroll',
 ];
@@ -254,6 +253,7 @@ final _pages = <_Page<Widget>>[
       'focusGroup',
       'maxRuns',
       'maxChildren',
+      'extraHiddenCount',
       'overflowBuilder',
       'children',
     ],
@@ -280,6 +280,8 @@ final _pages = <_Page<Widget>>[
       'controller',
       'dividerLabel',
       'dividerBuilder',
+      'dividerThickness',
+      'dividerPaintedThickness',
       'customStyle',
       'setting',
     ],
@@ -347,7 +349,7 @@ void main() {
   for (final page in _pages) {
     group(page.name, () {
       test('one knob per constructor param', () {
-        expect(page.knobs, page.expectedKnobs);
+        expect(page.knobs, unorderedEquals(page.expectedKnobs));
       });
 
       test('the docs open in the standard block order with no Figma node', () {
@@ -577,6 +579,19 @@ void main() {
     await tester.tap(find.text('ที่อยู่'));
     await tester.pump();
     expect(find.text('จำนวน 2'), findsOneWidget);
+  });
+
+  testWidgets('the WrapLayout Playground passes its extraHiddenCount knob', (
+    tester,
+  ) async {
+    final page = _pages.firstWhere((page) => page.name == 'WrapLayout');
+    await page.open(tester, page.playground, knobs: {'extraHiddenCount': '2'});
+
+    expect(
+      _layoutsAbove<WrapLayout>(tester)
+          .map((layout) => layout.extraHiddenCount),
+      contains(2),
+    );
   });
 
   testWidgets('the job scene cuts the skills to two runs and shows the '

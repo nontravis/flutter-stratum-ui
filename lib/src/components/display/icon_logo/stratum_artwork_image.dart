@@ -17,7 +17,7 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// - Adds no node for [StratumArtworkImage.decorative]; use it only beside
 ///   text that already names the artwork, such as a picker row
 class StratumArtworkImage extends StatelessWidget {
-  const new(this.artwork, {super.key, this.size, this.semanticLabel})
+  const new(this.artwork, {super.key, this.semanticLabel, this.size})
     : _isDecorative = false,
       assert(
         semanticLabel != '',

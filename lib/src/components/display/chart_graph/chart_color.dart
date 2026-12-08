@@ -1,0 +1,12 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// The fill of a chart part drawn in [color]: the theme's `icon.color` token of
+/// that hue, where `red`, `green`, and `amber` read the negative, positive,
+/// and warning tokens as the badge and the status dot draw them.
+///
+/// Every chart part reads its color here, so a bar, a line, a slice, and a
+/// legend dot of one color never drift apart.
+///
+/// Internal: no barrel exports this file.
+Color chartColorOf(BuildContext context, ColorEnum color) =>
+    StratumTheme.of(context).color.icon.color[color]!;

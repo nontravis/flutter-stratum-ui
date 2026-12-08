@@ -47,6 +47,7 @@ class StratumBackButton extends StratumStatefulWidget {
     super.key,
     required this.semanticLabel,
     this.previousTitle,
+    this.titleCustomStyle,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
     super.state,
@@ -55,7 +56,6 @@ class StratumBackButton extends StratumStatefulWidget {
     this.onPressed,
     this.customStyle,
     this.metrics,
-    this.titleCustomStyle,
     this.titleMetrics,
   }) : assert(
          semanticLabel != '',

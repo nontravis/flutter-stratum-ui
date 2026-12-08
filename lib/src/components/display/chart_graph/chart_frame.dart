@@ -1,0 +1,235 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// How a chart moves to new data: over [duration] on [curve], the one pair
+/// the plot engine and the markers over it share.
+///
+/// Internal: no barrel exports this file.
+class ChartMotion {
+  const new({required this.duration, required this.curve});
+
+  /// The theme's normal level: its duration, none while
+  /// `context.reducesMotion` is true, on its curve or, with none, the
+  /// default sine curve.
+  factory of(BuildContext context, StratumAnimation animation) => ChartMotion(
+    duration: loadingFillDuration(context, animation),
+    curve: animation.normal.curve ?? Curves.easeInOutSine,
+  );
+
+  /// A chart that draws at once.
+  static const ChartMotion none = ChartMotion(
+    duration: Duration.zero,
+    curve: Curves.easeInOutSine,
+  );
+
+  final Duration duration;
+  final Curve curve;
+}
+
+/// The frame of a line or bar chart: it fills its parent's width at the
+/// default height of [StratumChartMetrics], or at [customHeight], around the
+/// [plot], over the value rows of [grid] when it is given, with the [dates]
+/// under the plot; [dates] needs a [grid]. While [loading] the markers over the
+/// plot are left out; the caller hands in the loading [plot].
+///
+/// Every part it draws is left out of semantics; the [overlay], a
+/// `ChartReadingOverlay`, fills the plot's box and keeps its own nodes.
+///
+/// The markers move to a new place by [motion], the plot's own, so they stay
+/// with the data; the first build places them at once.
+///
+/// The parent must give a bounded width; an unbounded one fails a debug
+/// assert. A [customHeight] that is not finite or not above zero fails a
+/// debug assert, and release takes the default.
+///
+/// Internal: no barrel exports this file.
+class ChartFrame extends StatelessWidget {
+  const new({
+    super.key,
+    this.grid,
+    this.dates,
+    this.today,
+    this.compare,
+    this.motion = ChartMotion.none,
+    this.overlay,
+    required this.plot,
+    this.customHeight,
+    this.loading = false,
+  });
+
+  final double? customHeight;
+  final ChartGrid? grid;
+  final ChartDates? dates;
+  final ChartToday? today;
+  final ChartCompare? compare;
+  final bool loading;
+  final ChartMotion motion;
+  final Widget? overlay;
+  final Widget plot;
+
+  /// The frame height for [customHeight]: itself when finite and above zero,
+  /// else the default of [StratumChartMetrics].
+  static double heightFor(double? customHeight) =>
+      _isLength(customHeight) ? customHeight! : _defaultHeight;
+
+  static double get _defaultHeight => const StratumChartMetrics().defaultHeight;
+
+  static bool _isLength(double? value) =>
+      value != null && value.isFinite && value > 0;
+
+  /// The plot with the today and compare markers over it, when there are any
+  /// and the chart is not [loading].
+  ///
+  /// The plot sits at the same place in the same widgets whether or not a
+  /// marker shows, so a marker toggling never remounts the engine and drops
+  /// its animation.
+  Widget _marked(double baseline) {
+    final today = this.today;
+    final compare = this.compare;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: baseline),
+      duration: motion.duration,
+      curve: motion.curve,
+      child: plot,
+      builder: (context, animatedBaseline, plot) => StackLayout(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          plot!,
+          if (!loading && today != null)
+            ChartTodayMarker(today: today, baseline: animatedBaseline),
+          if (!loading && compare != null) _compareMarker(compare),
+        ],
+      ),
+    );
+  }
+
+  /// The compare marker, its place and range moving with the data and its
+  /// percent reading the new change at once.
+  Widget _compareMarker(ChartCompare compare) =>
+      TweenAnimationBuilder<ChartCompare>(
+        tween: _CompareTween(end: compare),
+        duration: motion.duration,
+        curve: motion.curve,
+        builder: (context, moved, _) =>
+            ChartCompareMarker(compare: moved.withPercent(compare.percent)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    assert(
+      customHeight == null || _isLength(customHeight),
+      'customHeight must be finite and above zero',
+    );
+    assert(dates == null || grid != null, 'dates need a grid');
+    return _BoundedWidth(
+      height: heightFor(customHeight),
+      child: ContainerLayout(
+        style: WidgetStyle(
+          width: double.infinity,
+          height: heightFor(customHeight),
+        ),
+        child: switch (grid) {
+          final grid? => ChartValueRows(
+            grid: grid,
+            plot: _marked(grid.zeroFraction),
+            dates: dates,
+            overlay: overlay,
+          ),
+          null => StackLayout(
+            fit: StackFit.expand,
+            children: [
+              ExcludeSemantics(child: _marked(1)),
+              ?overlay,
+            ],
+          ),
+        },
+      ),
+    );
+  }
+}
+
+/// Moves a [ChartCompare] between two states.
+class _CompareTween extends Tween<ChartCompare> {
+  new({required ChartCompare super.end});
+
+  @override
+  ChartCompare lerp(double t) => ChartCompare.lerp(begin ?? end!, end!, t);
+}
+
+class _BoundedWidth extends SingleChildRenderObjectWidget {
+  const new({required this.height, required super.child});
+
+  final double height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBoundedWidth(height);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderBoundedWidth renderObject,
+  ) {
+    renderObject.height = height;
+  }
+}
+
+/// Lays its child out and asserts the width bound.
+///
+/// An unbounded width lays the child out at the least width, so the assert is
+/// the only error and no infinite size reaches the framework.
+///
+/// The frame has no width of its own and a fixed [height], so it answers every
+/// intrinsic and dry-layout query itself and never asks its child; the
+/// layout builders below it are never queried for an intrinsic size.
+class _RenderBoundedWidth extends RenderProxyBox {
+  new(this._height);
+
+  double _height;
+
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    Size(constraints.hasBoundedWidth ? constraints.maxWidth : 0, _height),
+  );
+
+  @override
+  void performLayout() {
+    final bounded = constraints.hasBoundedWidth;
+    child!.layout(
+      bounded
+          ? constraints
+          : constraints.copyWith(maxWidth: constraints.minWidth),
+      parentUsesSize: true,
+    );
+    size = child!.size;
+    assert(
+      bounded,
+      'A chart needs a bounded width: place it in a parent that gives one, '
+      'not in an unbounded horizontal scroll view or row.',
+    );
+  }
+}

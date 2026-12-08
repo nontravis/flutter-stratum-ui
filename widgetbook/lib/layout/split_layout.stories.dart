@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/custom_size_presets.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -76,6 +77,11 @@ SplitLayoutKnobsArgs _knobs() => SplitLayoutKnobsArgs(
   controller: presetKnob('controller', _controllers),
   dividerLabel: presetKnob('dividerLabel', _dividerLabels),
   dividerBuilder: presetKnob('dividerBuilder', _dividerBuilders),
+  dividerThickness: requiredPresetKnob('dividerThickness', _thicknesses),
+  dividerPaintedThickness: presetKnob(
+    'dividerPaintedThickness',
+    _paintedThicknesses,
+  ),
   customStyle: presetKnob('customStyle', _customStyles),
   setting: presetKnob('setting', widgetSettingPresets),
 );
@@ -124,6 +130,20 @@ Preset<SplitDividerBuilder> _sideDivider(
       (context, state) => StratumSideDivider(state: state, handle: handle),
 );
 
+/// The layout space between two panes, in px; the first is the param's
+/// default.
+final _thicknesses = <RequiredPreset<double>>[
+  for (final thickness in const [0.0, 8.0, 16.0, 24.0])
+    RequiredPreset(
+      thickness == 0 ? '0 (default)' : '${thickness.round()}',
+      (context) => thickness,
+    ),
+];
+
+/// `None`, which takes the layout space as the painted width, then three
+/// widths in px.
+final _paintedThicknesses = customSizePresets(const [2.0, 8.0, 16.0]);
+
 final _dividerBuilders = <Preset<SplitDividerBuilder>>[
   const Preset.none(),
   _sideDivider('Center handle', StratumSideDividerHandle.center),
@@ -168,6 +188,8 @@ SplitLayoutKnobsArgs _fixedKnobs() => SplitLayoutKnobsArgs.fixed(
   controller: _controllers.first,
   dividerLabel: _dividerLabels.first,
   dividerBuilder: _dividerBuilders.first,
+  dividerThickness: _thicknesses.first,
+  dividerPaintedThickness: _paintedThicknesses.first,
   customStyle: _customStyles.first,
   setting: widgetSettingPresets.first,
 );
@@ -203,6 +225,8 @@ final $Playground = _Story(
     ),
     dividerLabel: args.dividerLabel.build(context),
     dividerBuilder: args.dividerBuilder.build(context),
+    dividerThickness: args.dividerThickness.valueOf(context),
+    dividerPaintedThickness: args.dividerPaintedThickness.build(context),
     customStyle: args.customStyle.build(context),
     setting: args.setting.build(context),
   ),

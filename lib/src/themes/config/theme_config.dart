@@ -85,6 +85,10 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     /// The widget size each window size reads, from `component.default-size`.
     required StratumByWindowSize<WidgetSize> defaultWidgetSize,
 
+    /// The `component.disabled-grayscale` flag: whether a disabled component
+    /// that sets no grayscale of its own draws in grayscale.
+    @Default(false) bool disabledGrayscale,
+
     /// The merged scalar `component` durations by `<component>.<property>`,
     /// such as `skeleton.shimmer-duration`.
     @Default(<String, Duration>{}) Map<String, Duration> componentDurations,

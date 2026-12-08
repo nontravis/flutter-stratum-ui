@@ -1,0 +1,162 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of '../stratum_scrollbar_style.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$StratumScrollbarStyle {
+
+/// The thumb's color at rest; hover and drag emphasize it.
+ Color? get thumbColor;/// The track's fill.
+ Color? get trackColor;/// The thumb's corner radius in logical px.
+ double? get thumbRadius;
+/// Create a copy of StratumScrollbarStyle
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StratumScrollbarStyleCopyWith<StratumScrollbarStyle> get copyWith => _$StratumScrollbarStyleCopyWithImpl<StratumScrollbarStyle>(this as StratumScrollbarStyle, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as StratumScrollbarStyle;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumScrollbarStyle&&(identical(other.thumbColor, _this.thumbColor) || other.thumbColor == _this.thumbColor)&&(identical(other.trackColor, _this.trackColor) || other.trackColor == _this.trackColor)&&(identical(other.thumbRadius, _this.thumbRadius) || other.thumbRadius == _this.thumbRadius));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as StratumScrollbarStyle;
+  return Object.hash(runtimeType,_this.thumbColor,_this.trackColor,_this.thumbRadius);
+}
+
+@override
+String toString() {
+  final _this = this as StratumScrollbarStyle;
+  return 'StratumScrollbarStyle(thumbColor: ${_this.thumbColor}, trackColor: ${_this.trackColor}, thumbRadius: ${_this.thumbRadius})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StratumScrollbarStyleCopyWith<$Res>  {
+  factory $StratumScrollbarStyleCopyWith(StratumScrollbarStyle value, $Res Function(StratumScrollbarStyle) _then) = _$StratumScrollbarStyleCopyWithImpl;
+@useResult
+$Res call({
+ Color? thumbColor, Color? trackColor, double? thumbRadius
+});
+
+
+
+
+}
+/// @nodoc
+class _$StratumScrollbarStyleCopyWithImpl<$Res>
+    implements $StratumScrollbarStyleCopyWith<$Res> {
+  _$StratumScrollbarStyleCopyWithImpl(this._self, this._then);
+
+  final StratumScrollbarStyle _self;
+  final $Res Function(StratumScrollbarStyle) _then;
+
+/// Create a copy of StratumScrollbarStyle
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,}) {
+  return _then(StratumScrollbarStyle(
+thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
+as Color?,trackColor: freezed == trackColor ? _self.trackColor : trackColor // ignore: cast_nullable_to_non_nullable
+as Color?,thumbRadius: freezed == thumbRadius ? _self.thumbRadius : thumbRadius // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+}
+
+
+
+/// @nodoc
+
+
+class _StratumScrollbarStyle extends StratumScrollbarStyle {
+  const _StratumScrollbarStyle({this.thumbColor, this.trackColor, this.thumbRadius}): super._();
+  
+
+/// The thumb's color at rest; hover and drag emphasize it.
+@override final  Color? thumbColor;
+/// The track's fill.
+@override final  Color? trackColor;
+/// The thumb's corner radius in logical px.
+@override final  double? thumbRadius;
+
+/// Create a copy of StratumScrollbarStyle
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$StratumScrollbarStyleCopyWith<_StratumScrollbarStyle> get copyWith => __$StratumScrollbarStyleCopyWithImpl<_StratumScrollbarStyle>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumScrollbarStyle&&(identical(other.thumbColor, thumbColor) || other.thumbColor == thumbColor)&&(identical(other.trackColor, trackColor) || other.trackColor == trackColor)&&(identical(other.thumbRadius, thumbRadius) || other.thumbRadius == thumbRadius));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,thumbColor,trackColor,thumbRadius);
+}
+
+@override
+String toString() {
+    return 'StratumScrollbarStyle(thumbColor: $thumbColor, trackColor: $trackColor, thumbRadius: $thumbRadius)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$StratumScrollbarStyleCopyWith<$Res> implements $StratumScrollbarStyleCopyWith<$Res> {
+  factory _$StratumScrollbarStyleCopyWith(_StratumScrollbarStyle value, $Res Function(_StratumScrollbarStyle) _then) = __$StratumScrollbarStyleCopyWithImpl;
+@override @useResult
+$Res call({
+ Color? thumbColor, Color? trackColor, double? thumbRadius
+});
+
+
+
+
+}
+/// @nodoc
+class __$StratumScrollbarStyleCopyWithImpl<$Res>
+    implements _$StratumScrollbarStyleCopyWith<$Res> {
+  __$StratumScrollbarStyleCopyWithImpl(this._self, this._then);
+
+  final _StratumScrollbarStyle _self;
+  final $Res Function(_StratumScrollbarStyle) _then;
+
+/// Create a copy of StratumScrollbarStyle
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,}) {
+  return _then(_StratumScrollbarStyle(
+thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
+as Color?,trackColor: freezed == trackColor ? _self.trackColor : trackColor // ignore: cast_nullable_to_non_nullable
+as Color?,thumbRadius: freezed == thumbRadius ? _self.thumbRadius : thumbRadius // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+
+}
+
+// dart format on

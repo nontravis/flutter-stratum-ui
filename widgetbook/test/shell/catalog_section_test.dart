@@ -40,4 +40,13 @@ void main() {
       CatalogSection.display.label,
     );
   });
+
+  test('the Link folder sits under Control and the Accordion folder under '
+      'Disclosure', () {
+    expect(CatalogFolder.link.split('/').first, CatalogSection.control.label);
+    expect(
+      CatalogFolder.accordion.split('/').first,
+      CatalogSection.disclosure.label,
+    );
+  });
 }

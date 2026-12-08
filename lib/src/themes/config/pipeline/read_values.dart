@@ -104,6 +104,7 @@ final class _Read {
       illustrationFiles: _illustrationFiles(tree['illustrations']),
       illustrationRoles: _illustrationRoles(tree['illustrations']),
       defaultWidgetSize: component.defaultSize,
+      disabledGrayscale: component.disabledGrayscale,
       componentDurations: component.durations,
       componentFractions: component.fractions,
       extensions: _extensions(tree['extensions']),
@@ -316,10 +317,11 @@ final class _Read {
     );
   }
 
-  /// The `component` group: the default widget size and the scalar timing
-  /// values. A theme without the group reads `medium` on every window size
-  /// and no timing; the package default always holds it. A `default-size`
-  /// that failed reads `medium` too, since its error already stops the parse.
+  /// The `component` group: the default widget size, the disabled grayscale
+  /// flag, and the scalar timing values. A theme without the group reads
+  /// `medium` on every window size, no gray, and no timing; the package
+  /// default always holds it. A `default-size` that failed reads `medium`
+  /// too, since its error already stops the parse.
   _ComponentValues _component(Object? value) {
     final group = value is Map<String, Object?>
         ? value
@@ -341,6 +343,7 @@ final class _Read {
               ? _defaultSize(group['default-size'])
               : null) ??
           const PlainByWindowSize<WidgetSize>.all(WidgetSize.medium),
+      disabledGrayscale: _disabledGrayscale(group),
       durations: frozenMap({
         for (final MapEntry(key: path, :value) in scalars.entries)
           if (!isPercentScalar(path))
@@ -403,6 +406,22 @@ final class _Read {
       '${ThemeReader.show(value)}',
     );
     return null;
+  }
+
+  /// The `component.disabled-grayscale` flag; false when [group] lacks the
+  /// key, or when its value is no boolean, a null included, which reports
+  /// `expected_boolean`.
+  bool _disabledGrayscale(Map<String, Object?> group) {
+    const key = 'disabled-grayscale';
+    if (!group.containsKey(key)) return false;
+    final value = group[key];
+    if (value is bool) return value;
+    _reader.report(
+      StratumThemeErrorCode.expectedBoolean,
+      'component.$key',
+      'expected true or false, got ${ThemeReader.show(value)}',
+    );
+    return false;
   }
 
   PlainByWindowSize<WidgetSize>? _defaultSize(Object? value) {
@@ -1229,11 +1248,13 @@ final class _Read {
 final class _ComponentValues {
   const new({
     required this.defaultSize,
+    required this.disabledGrayscale,
     required this.durations,
     required this.fractions,
   });
 
   final PlainByWindowSize<WidgetSize> defaultSize;
+  final bool disabledGrayscale;
   final Map<String, Duration> durations;
   final Map<String, double> fractions;
 }

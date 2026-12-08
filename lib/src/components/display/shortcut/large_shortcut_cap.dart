@@ -16,15 +16,15 @@ class LargeShortcutCap extends StratumStatefulWidget {
   const new({
     super.key,
     required this.keyboardKey,
-    required this.metrics,
     this.darkKeys = false,
     this.layoutWidth,
     this.layoutHeight,
-    super.state,
     this.pressesOnKey = false,
-    this.onPressed,
     this.semanticLabel,
+    super.state,
+    this.onPressed,
     this.customStyle,
+    required this.metrics,
   });
 
   /// The modifier keys, each without a label.

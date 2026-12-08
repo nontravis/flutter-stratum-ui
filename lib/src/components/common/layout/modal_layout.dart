@@ -164,18 +164,20 @@ BorderRadius modalCorners({
 class ModalLayoutScope extends InheritedWidget {
   const new({
     super.key,
-    required this.type,
-    required this.onDismiss,
     this.showBackground = true,
     this.fullHeight = false,
+    this.dismissOnDrag = true,
     required super.child,
+    required this.type,
+    required this.onDismiss,
   });
 
   /// The type the route resolved and shows.
   final ModalLayoutType type;
 
   /// Dismisses the route with no value; the centered modal's close button
-  /// and a sheet's handle call it when [ModalLayout.onClose] is null.
+  /// and a sheet's handle call it when [ModalLayout.onClose] is null; the
+  /// handle does not unless [dismissOnDrag] is true.
   final VoidCallback onDismiss;
 
   /// Whether a scrim draws behind the route; without one the surface also
@@ -184,6 +186,9 @@ class ModalLayoutScope extends InheritedWidget {
 
   /// Whether the sheet is dragged to full height.
   final bool fullHeight;
+
+  /// Whether a sheet's handle takes a tap; false makes it decoration only.
+  final bool dismissOnDrag;
 
   /// The nearest scope above [context], else null for an inline modal
   /// layout.
@@ -195,7 +200,8 @@ class ModalLayoutScope extends InheritedWidget {
       type != oldWidget.type ||
       onDismiss != oldWidget.onDismiss ||
       showBackground != oldWidget.showBackground ||
-      fullHeight != oldWidget.fullHeight;
+      fullHeight != oldWidget.fullHeight ||
+      dismissOnDrag != oldWidget.dismissOnDrag;
 }
 
 /// The slot widget of a sheet or a modal: an optional
@@ -206,7 +212,9 @@ class ModalLayoutScope extends InheritedWidget {
 /// and the centered modal shows a close button at the surface's top end
 /// corner unless [showClose] is false. The handle's tap target is the
 /// platform's minimum tap size centered on the pill, above the slots, so it
-/// takes a tap on the top center of the first slot.
+/// takes a tap on the top center of the first slot. A route that turns drag
+/// dismissal off leaves the handle as decoration with no tap, node, or Tab
+/// stop.
 /// Place it inline in a page, where it draws no scrim and no route, or show
 /// it through `showModalLayout`, whose route state it reads where its own
 /// fields are null. Inline with no [onClose], nothing closes: no close
@@ -229,14 +237,14 @@ class ModalLayout extends StatelessWidget {
     this.top,
     this.tab,
     required this.body,
-    this.type,
-    this.size = ModalLayoutSize.medium,
     this.showClose = true,
-    this.onClose,
     this.borderRadius,
     this.safeArea,
     this.fullHeight,
     this.scrollBody = true,
+    this.type,
+    this.size = ModalLayoutSize.medium,
+    this.onClose,
     this.customStyle,
   });
 
@@ -258,10 +266,11 @@ class ModalLayout extends StatelessWidget {
 
   /// Whether the centered modal's close button shows, when it has an action:
   /// [onClose] or the route's dismissal. A sheet has no close button; its
-  /// handle closes it.
+  /// handle closes it, unless the route turns drag dismissal off.
   final bool showClose;
 
-  /// Called by the modal's close button and a sheet's handle. Null dismisses
+  /// Called by the modal's close button and a sheet's handle; the handle
+  /// does not call it when the route turns drag dismissal off. Null dismisses
   /// the route that shows this layout; inline, with no route, the modal
   /// shows no close button and a sheet's handle is decoration.
   final VoidCallback? onClose;
@@ -361,7 +370,8 @@ class ModalLayout extends StatelessWidget {
       math.max(handleStyle.height ?? 0, minimum.height),
     );
     final pillCenterY = margin.top + padding.top;
-    final handleTarget = hasHandle && onClose != null
+    final handleTarget =
+        hasHandle && onClose != null && (scope?.dismissOnDrag ?? true)
         ? Positioned(
             top: math.max(0, pillCenterY - handleTargetSize.height / 2),
             left: margin.left + padding.left,

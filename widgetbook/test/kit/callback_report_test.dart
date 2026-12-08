@@ -157,4 +157,24 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('row'), findsOneWidget);
   });
+
+  testWidgets('the report gives a narrow scene the stage\'s full '
+      'width', (tester) async {
+    await tester.pumpWidget(
+      probeApp(
+        child: SizedBox(
+          width: 400,
+          height: 300,
+          child: Builder(
+            builder: (context) => const CallbackReport(
+              child: SizedBox(key: Key('scene'), height: 20, child: Text('a')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byKey(const Key('scene'))).width, 400);
+    expect(tester.getSize(find.byKey(const Key('scene'))).height, 20);
+  });
 }

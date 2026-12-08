@@ -7,21 +7,21 @@ import '../kit/preset.dart';
 /// stories.
 class LoadingMoreKnobs {
   const LoadingMoreKnobs({
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.themeMode,
     this.colored = false,
     this.label,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.themeMode,
     required this.spinnerMetrics,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final ThemeMode? themeMode;
   final bool colored;
   final String? label;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final ThemeMode? themeMode;
   final Preset<StratumSpinnerMetrics> spinnerMetrics;
 }
 

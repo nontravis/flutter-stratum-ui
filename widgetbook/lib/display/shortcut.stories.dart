@@ -250,7 +250,7 @@ final $Playground = _Story(
     state: args.state,
     disabled: args.disabled,
     pressesOnKey: args.pressesOnKey,
-    onPressed: args.onPressed ? reportCallback(context, 'onPressed') : null,
+    onPressed: args.pressable ? reportCallback(context, 'onPressed') : null,
     semanticLabel: args.semanticLabel.build(context),
     customStyle: args.customStyle.build(context),
     metrics: args.metrics.build(context),
@@ -321,27 +321,31 @@ Widget _menuRow(
 /// The width of the notes menu, in px.
 const _menuWidth = 280.0;
 
-Widget _notesScene(BuildContext context) => ContainerLayout(
-  style: const WidgetStyle(width: _menuWidth),
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    gap: context.theme.space.sm,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_notesTitle.of(context)),
-      _menuRow(context, _newNote, const [
-        StratumKey.command(),
-        StratumKey.character('N'),
-      ]),
-      _menuRow(context, _search, const [
-        StratumKey.command(),
-        StratumKey.character('F'),
-      ]),
-      _menuRow(context, _closeNote, const [
-        StratumKey.command(),
-        StratumKey.character('W'),
-      ]),
-    ],
+Widget _notesScene(BuildContext context) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: ContainerLayout(
+    style: const WidgetStyle(width: _menuWidth),
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        Text(_notesTitle.of(context)),
+        _menuRow(context, _newNote, const [
+          StratumKey.command(),
+          StratumKey.character('N'),
+        ]),
+        _menuRow(context, _search, const [
+          StratumKey.command(),
+          StratumKey.character('F'),
+        ]),
+        _menuRow(context, _closeNote, const [
+          StratumKey.command(),
+          StratumKey.character('W'),
+        ]),
+      ],
+    ),
   ),
 );
 

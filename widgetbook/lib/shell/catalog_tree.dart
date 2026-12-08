@@ -19,8 +19,19 @@ const _folderPageOrder = <String, List<String>>{
     'Filter button',
     'Sort button',
   ],
+  CatalogFolder.accordion: ['Accordion', 'Text accordion', 'Accordion group'],
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
   CatalogFolder.iconsAndLogos: ['Icons', 'Country flags', 'Payment'],
+  CatalogFolder.link: ['Link text', 'Linkified text'],
+  CatalogFolder.file: ['File', 'File Icon'],
+  CatalogFolder.chartAndGraphs: [
+    'Line chart',
+    'Bar chart',
+    'Pie chart',
+    'Chart legend',
+    'Chart arrow diff',
+    'Chart bar item',
+  ],
 };
 
 /// Sorts [components] into the fixed section order, then by path, then by the

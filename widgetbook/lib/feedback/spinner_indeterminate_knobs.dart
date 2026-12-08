@@ -10,18 +10,20 @@ import '../kit/preset.dart';
 /// takes `metrics`.
 class SpinnerIndeterminateKnobs {
   const SpinnerIndeterminateKnobs({
-    this.size,
-    this.themeMode,
     this.colored = false,
+    this.size,
     required this.customSize,
+    this.themeMode,
+    required this.customStyle,
     required this.metrics,
     this.fill = false,
   });
 
-  final WidgetSize? size;
-  final ThemeMode? themeMode;
   final bool colored;
+  final WidgetSize? size;
   final Preset<double> customSize;
+  final ThemeMode? themeMode;
+  final Preset<WidgetStyle> customStyle;
   final Preset<StratumSpinnerMetrics> metrics;
   final bool fill;
 }

@@ -1,16 +1,14 @@
-// Frozen by tools/perf_freeze.dart from 7a50510:lib/src/components/common/style/animated_styled_box.dart. Do not edit; run
+// Frozen by tools/perf_freeze.dart from 34feb93a:lib/src/components/common/style/animated_styled_box.dart. Do not edit; run
 // the tool again. Verbatim except this header, the baseline import,
 // and the Baseline prefix on the names the frozen files declare.
-// Doc citations in comments are dropped; code is unchanged.
-// The import and call of reducesMotion are patched to the extension form;
-// everything else stays verbatim from 7a50510.
 // ignore_for_file: type=lint, unused_import, unnecessary_import
 import 'baseline.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
@@ -24,18 +22,21 @@ typedef BaselineStyledScrollBuilder = Widget Function(Widget content);
 
 /// Paints a [WidgetStyle] around [child] and animates between styles.
 ///
+/// A style that still carries `.at()` window-size overrides is resolved
+/// for the nearest window size scope before it is tweened; a style with
+/// none reads no window size.
+///
 /// Duration and curve come from the target style's
 /// [WidgetStyle.animationStyle]; a null value applies the new style in the
 /// same frame. A null curve uses the theme's `standard` curve, else the
 /// package default's [Curves.easeInOutSine].
 /// `AnimationStyle.reverseDuration` and `reverseCurve` are not used.
 ///
-/// When the app's [MediaQuery] or the platform asks for less motion
-/// (`disableAnimations`, or the platform's `reduceMotion`), size, spacing,
-/// and alignment jump to the new style while colors, gradients, images,
-/// borders, radius, shadows, blur, and opacity still fade over the full
-/// duration. The fade keeps its duration on every platform, because the
-/// controller uses [AnimationBehavior.preserve].
+/// When `context.reducesMotion` is true, size, spacing, and alignment jump
+/// to the new style while colors, gradients, images, borders, radius,
+/// shadows, blur, and opacity still fade over the full duration. The fade
+/// keeps its duration on every platform, because the controller uses
+/// [AnimationBehavior.preserve].
 class BaselineAnimatedStyledBox extends StatefulWidget {
   const new({
     super.key,
@@ -100,7 +101,8 @@ class _AnimatedStyledBoxState extends State<BaselineAnimatedStyledBox>
   );
 
   late final AnimationController _controller = AnimationController(
-    duration: _duration,
+    // Set before every forward; a resolved duration needs context.
+    duration: Duration.zero,
     animationBehavior: AnimationBehavior.preserve,
     vsync: this,
   );
@@ -113,12 +115,18 @@ class _AnimatedStyledBoxState extends State<BaselineAnimatedStyledBox>
     end: _target,
   );
 
-  WidgetStyle get _target => widget.style ?? const WidgetStyle();
+  /// The widget's style resolved for the nearest window size scope when
+  /// it still carries `.at()` overrides, so the tween only ever sees a
+  /// resolved style; a style with none reads no window size.
+  WidgetStyle get _target =>
+      widget.style?.resolvedIn(context) ?? const WidgetStyle();
 
-  Duration get _duration =>
-      widget.style?.animationStyle?.duration ?? Duration.zero;
+  /// Duration and curve come from the resolved target style, so a
+  /// retarget that crosses into a size override also picks up that
+  /// override's [WidgetStyle.animationStyle].
+  Duration get _duration => _target.animationStyle?.duration ?? Duration.zero;
 
-  Curve get _curve => widget.style?.animationStyle?.curve ?? _themeCurve;
+  Curve get _curve => _target.animationStyle?.curve ?? _themeCurve;
 
   /// The `standard` curve of the theme above, read in
   /// [didChangeDependencies]; every level of a theme uses it.
@@ -145,6 +153,9 @@ class _AnimatedStyledBoxState extends State<BaselineAnimatedStyledBox>
             .curve ??
         _packageCurve;
     _syncCurve();
+    // The window size scope above notifies with no new widget when the
+    // window crosses a breakpoint, so a style with overrides retargets here.
+    _retarget();
   }
 
   @override
@@ -152,6 +163,12 @@ class _AnimatedStyledBoxState extends State<BaselineAnimatedStyledBox>
     super.didUpdateWidget(oldWidget);
     _syncCurve();
     _controller.duration = _duration;
+    _retarget();
+  }
+
+  /// Animates from the current frame to [_target] when the target moved,
+  /// with size, spacing, and alignment jumping under reduced motion.
+  void _retarget() {
     final target = _target;
     if (target == _style.end) return;
     var begin = _style.evaluate(_animation);
@@ -159,6 +176,8 @@ class _AnimatedStyledBoxState extends State<BaselineAnimatedStyledBox>
     _style
       ..begin = begin
       ..end = target;
+    _syncCurve();
+    _controller.duration = _duration;
     _controller.forward(from: 0);
   }
 

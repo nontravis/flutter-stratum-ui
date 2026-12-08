@@ -39,8 +39,8 @@ void main() {
         source,
         contains(
           RegExp(
-            r'this\.size,\s+this\.customWidth,\s+this\.customHeight,'
-            r'\s+this\.color,',
+            r'this\.color,\s+this\.size,\s+this\.customWidth,'
+            r'\s+this\.customHeight,\s+this\.state',
           ),
         ),
         reason: path,

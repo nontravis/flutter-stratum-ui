@@ -6,8 +6,7 @@ void main() {
     for (final MapEntry(key: size, value: expected) in const {
       WidgetSize.extraTiny: StratumSpinnerMetrics(
         side: 8.0,
-        stroke: 1.0,
-        inset: 0.0,
+        stroke: 1.5,
         pieOutline: 1.0,
         pieSegment: 6.0,
         glyph: 8.0,
@@ -16,7 +15,6 @@ void main() {
       WidgetSize.tiny: StratumSpinnerMetrics(
         side: 16.0,
         stroke: 2.0,
-        inset: 2.0,
         pieOutline: 1.0,
         pieSegment: 8.0,
         glyph: 16.0,
@@ -25,7 +23,6 @@ void main() {
       WidgetSize.small: StratumSpinnerMetrics(
         side: 24.0,
         stroke: 2.0,
-        inset: 4.0,
         pieOutline: 1.0,
         pieSegment: 12.0,
         glyph: 24.0,
@@ -34,7 +31,6 @@ void main() {
       WidgetSize.medium: StratumSpinnerMetrics(
         side: 40.0,
         stroke: 3.0,
-        inset: 4.0,
         pieOutline: 2.0,
         pieSegment: 24.0,
         glyph: 20.0,
@@ -59,18 +55,17 @@ void main() {
       WidgetSize.extraHuge: StratumSpinnerMetrics(
         side: 96.0,
         stroke: 5.0,
-        inset: 4.0,
         pieOutline: 3.0,
         pieSegment: 76.0,
         glyph: 24.0,
         labelGap: 4.0,
       ),
     }.entries) {
-      test('the ${size.name} step holds its Figma lengths', () {
+      test('the ${size.name} step holds its Figma lengths and no inset', () {
         final metrics = StratumSpinnerMetrics.of(size);
         expect(metrics.side, expected.side);
         expect(metrics.stroke, expected.stroke);
-        expect(metrics.inset, expected.inset);
+        expect(metrics.inset, isNull);
         expect(metrics.pieOutline, expected.pieOutline);
         expect(metrics.pieSegment, expected.pieSegment);
         expect(metrics.glyph, expected.glyph);

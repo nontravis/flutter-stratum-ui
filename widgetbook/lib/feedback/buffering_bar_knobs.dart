@@ -13,11 +13,6 @@ import 'loading_range_knob.dart';
 /// `cycle` is in milliseconds; the story passes it to the bar as a `Duration`.
 class BufferingBarKnobs {
   const BufferingBarKnobs({
-    this.size,
-    required this.customHeight,
-    required this.customWidth,
-    this.themeMode,
-    required this.metrics,
     this.cycle = defaultBufferingCycleMilliseconds,
     this.value = 0.4,
     this.label = 'Loading the video',
@@ -29,14 +24,14 @@ class BufferingBarKnobs {
     this.showSuccessText = true,
     this.colored = false,
     this.feedbackState,
+    this.size,
+    required this.customWidth,
+    required this.customHeight,
+    this.themeMode,
+    required this.metrics,
     this.animated = true,
   });
 
-  final WidgetSize? size;
-  final Preset<double> customHeight;
-  final Preset<double> customWidth;
-  final ThemeMode? themeMode;
-  final Preset<StratumProgressBarMetrics> metrics;
   final int cycle;
   final double? value;
   final String? label;
@@ -48,5 +43,10 @@ class BufferingBarKnobs {
   final bool showSuccessText;
   final bool colored;
   final FeedbackState? feedbackState;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
+  final ThemeMode? themeMode;
+  final Preset<StratumProgressBarMetrics> metrics;
   final bool animated;
 }

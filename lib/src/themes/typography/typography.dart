@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
@@ -67,8 +68,14 @@ abstract class StratumTypography with _$StratumTypography {
     String folder = '',
   }) {
     final origins = <String, ThemeOrigin>{};
-    final tree = plainOf(node, path: 'typography', source: 0, origins: origins);
     final errors = ThemeErrors([source]);
+    final tree = plainOf(
+      node,
+      path: 'typography',
+      source: 0,
+      origins: origins,
+      refuse: refuseReservedChars(errors, 0),
+    );
     final typography = readTypography(
       tree! as Map<String, Object?>,
       ThemeReader(errors, origins),

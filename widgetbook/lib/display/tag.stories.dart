@@ -80,11 +80,6 @@ final _labels = <RequiredPreset<String>>[
   RequiredPreset('Long', (context) => _longName.of(context)),
 ];
 
-final _onRemoves = <Preset<VoidCallback>>[
-  const Preset.none(),
-  Preset('Report', (context) => reportCallback(context, 'onRemove')),
-];
-
 final _removeLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Sample', (context) => _removeJane.of(context)),
@@ -116,7 +111,6 @@ TagKnobsArgs _knobs() => TagKnobsArgs(
   ),
   customHeight: presetKnob('customHeight', tagCustomHeightPresets),
   customWidth: presetKnob('customWidth', tagCustomWidthPresets),
-  onRemove: presetKnob('onRemove', _onRemoves),
   removeLabel: presetKnob('removeLabel', _removeLabels),
   metrics: presetKnob('metrics', tagMetricsPresets),
   closeButtonMetrics: presetKnob(
@@ -131,7 +125,6 @@ TagKnobsArgs _fixedKnobs() => TagKnobsArgs.fixed(
   label: _labels.first,
   customHeight: tagCustomHeightPresets.first,
   customWidth: tagCustomWidthPresets.first,
-  onRemove: _onRemoves.first,
   removeLabel: _removeLabels.first,
   metrics: tagMetricsPresets.first,
   closeButtonMetrics: tagCloseButtonMetricsPresets.first,
@@ -250,7 +243,7 @@ final $Playground = _Story(
     icon: slotFor(context, args.icon, name: 'icon'),
     avatar: slotFor(context, args.avatar, name: 'avatar'),
     maxLines: args.maxLines,
-    onRemove: args.onRemove.build(context),
+    onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
     metrics: args.metrics.build(context),
     closeButtonMetrics: args.closeButtonMetrics.build(context),

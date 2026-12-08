@@ -12,10 +12,10 @@ class SortButtonKnobs {
   const SortButtonKnobs({
     this.semanticLabel = 'Sort',
     this.count = 3,
-    this.size,
-    this.style = StratumButtonStyle.ghost,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.style = StratumButtonStyle.ghost,
+    this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
@@ -26,10 +26,10 @@ class SortButtonKnobs {
 
   final String semanticLabel;
   final int count;
-  final WidgetSize? size;
-  final StratumButtonStyle style;
   final bool showLeadingSpace;
   final bool showTrailingSpace;
+  final StratumButtonStyle style;
+  final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;

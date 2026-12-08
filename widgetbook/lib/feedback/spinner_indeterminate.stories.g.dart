@@ -33,12 +33,12 @@ and the planned Button nest it as their waiting mark.
 
 Also called: Activity Indicator, Loader.
 
-Spins the Figma arc at the [StratumSpinnerMetrics] side, stroke, and inset
-for its widget size, `medium` when none is passed; [metrics] replaces them
-for this arc, [customSize] sets another side in logical px, and
-[StratumSpinnerIndeterminate.fill] takes the shorter side of its parent,
-square, and asks intrinsic queries for no size. The stroke and inset of
-both come from the largest step that fits.
+Spins the Figma arc at the [StratumSpinnerMetrics] side and stroke for its
+widget size, `medium` when none is passed, inset by the theme's `space.5xs`
+at every size; [metrics] replaces them for this arc, [customSize] sets
+another side in logical px, and [StratumSpinnerIndeterminate.fill] takes
+the shorter side of its parent, square, and asks intrinsic queries for no
+size. The stroke of both comes from the largest step that fits.
 Holds a still quarter arc while `context.reducesMotion` is true, and stays
 out of the semantics tree: the control that holds it reports the busy
 state.
@@ -95,72 +95,84 @@ class StratumSpinnerIndeterminateStory
 class SpinnerIndeterminateKnobsArgs
     extends StoryArgs<StratumSpinnerIndeterminate> {
   SpinnerIndeterminateKnobsArgs({
-    Arg<WidgetSize?>? size,
-    Arg<ThemeMode?>? themeMode,
     Arg<bool>? colored,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
+    Arg<ThemeMode?>? themeMode,
+    required Arg<Preset<WidgetStyle>> customStyle,
     required Arg<Preset<StratumSpinnerMetrics>> metrics,
     Arg<bool>? fill,
-  }) : this.sizeArg = $initArg(
+  }) : this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
+       this.sizeArg = $initArg(
          'size',
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.coloredArg = $initArg('colored', colored, BoolArg(false))!,
-       this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
        this.fillArg = $initArg('fill', fill, BoolArg(false))!;
 
   SpinnerIndeterminateKnobsArgs.fixed({
-    WidgetSize? size = null,
-    ThemeMode? themeMode = null,
     bool colored = false,
+    WidgetSize? size = null,
     required Preset<double> customSize,
+    ThemeMode? themeMode = null,
+    required Preset<WidgetStyle> customStyle,
     required Preset<StratumSpinnerMetrics> metrics,
     bool fill = false,
-  }) : this.sizeArg = $initArg(
+  }) : this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
+       this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
          null,
        ),
-       this.themeModeArg = $initArg(
-         'themeMode',
-         themeMode == null ? null : Arg.fixed(themeMode),
-         null,
-       ),
-       this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
        this.customSizeArg = $initArg(
          'customSize',
          Arg.fixed(customSize),
          null,
        )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
        this.fillArg = $initArg('fill', Arg.fixed(fill), null)!;
 
+  final Arg<bool> coloredArg;
+
   final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customSizeArg;
 
   final Arg<ThemeMode?>? themeModeArg;
 
-  final Arg<bool> coloredArg;
-
-  final Arg<Preset<double>> customSizeArg;
+  final Arg<Preset<WidgetStyle>> customStyleArg;
 
   final Arg<Preset<StratumSpinnerMetrics>> metricsArg;
 
   final Arg<bool> fillArg;
 
+  bool get colored => coloredArg.value;
+
   WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customSize => customSizeArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
-  bool get colored => coloredArg.value;
-
-  Preset<double> get customSize => customSizeArg.value;
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumSpinnerMetrics> get metrics => metricsArg.value;
 
@@ -168,10 +180,11 @@ class SpinnerIndeterminateKnobsArgs
 
   @override
   List<Arg?> get list => [
-    sizeArg,
-    themeModeArg,
     coloredArg,
+    sizeArg,
     customSizeArg,
+    themeModeArg,
+    customStyleArg,
     metricsArg,
     fillArg,
   ];

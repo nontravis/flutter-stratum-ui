@@ -244,6 +244,109 @@ void main() {
       );
     });
 
+    test('refuses a font key holding a dot, with one reserved_char error '
+        'at the key', () {
+      final node = _typography(
+        fonts: '{ inter: { family: Inter }, "brand.bold": { family: Brand } }',
+      );
+
+      expect(
+        () => StratumTypography.fromYaml(node),
+        throwsA(
+          isA<StratumThemeFormatException>().having(
+            (exception) => [
+              for (final error in exception.errors) (error.code, error.path),
+            ],
+            'code and path',
+            [
+              (
+                StratumThemeErrorCode.reservedChar,
+                'typography.fonts.brand.bold',
+              ),
+            ],
+          ),
+        ),
+      );
+      const message =
+          'typography.fonts.brand.bold: key "brand.bold" holds the reserved '
+          'character "."';
+      expect(_errors(node), [message]);
+    });
+
+    test('refuses a families key holding a brace, with one reserved_char '
+        'error at the key', () {
+      final node = _typography(
+        families:
+            '{ default: { header: inter, paragraph: inter, number: inter, '
+            'code: inter, body: inter, table: inter }, '
+            '"th{TH}": { body: inter } }',
+      );
+
+      expect(
+        () => StratumTypography.fromYaml(node),
+        throwsA(
+          isA<StratumThemeFormatException>().having(
+            (exception) => [
+              for (final error in exception.errors) (error.code, error.path),
+            ],
+            'code and path',
+            [
+              (
+                StratumThemeErrorCode.reservedChar,
+                'typography.families.th{TH}',
+              ),
+            ],
+          ),
+        ),
+      );
+    });
+
+    test('reports unknown_font_key at a family entry that names a font key '
+        'refused as reserved_char', () {
+      final node = _typography(
+        fonts: '{ inter: { family: Inter }, "brand.bold": { family: Brand } }',
+        families:
+            '{ default: { header: "brand.bold", paragraph: inter, '
+            'number: inter, code: inter, body: inter, table: inter } }',
+      );
+
+      final errors = <(StratumThemeErrorCode, String)>[];
+      try {
+        StratumTypography.fromYaml(node);
+      } on StratumThemeFormatException catch (exception) {
+        errors.addAll([
+          for (final error in exception.errors) (error.code, error.path),
+        ]);
+      }
+
+      expect(errors, [
+        (StratumThemeErrorCode.reservedChar, 'typography.fonts.brand.bold'),
+        (
+          StratumThemeErrorCode.unknownFontKey,
+          'typography.families.default.header',
+        ),
+      ]);
+    });
+
+    test('reports empty_fonts when the refused font key was the only '
+        'typography.fonts entry', () {
+      final node = _typography(fonts: '{ "brand.bold": { family: Brand } }');
+
+      final errors = <(StratumThemeErrorCode, String)>[];
+      try {
+        StratumTypography.fromYaml(node);
+      } on StratumThemeFormatException catch (exception) {
+        errors.addAll([
+          for (final error in exception.errors) (error.code, error.path),
+        ]);
+      }
+
+      expect(
+        errors,
+        contains((StratumThemeErrorCode.emptyFonts, 'typography.fonts')),
+      );
+    });
+
     final cases = <(String, YamlMap, String)>[
       (
         'reports no fonts',

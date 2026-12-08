@@ -31,12 +31,12 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class StratumStatusDot extends StratumStatelessWidget {
   const new({
     super.key,
+    required String this.semanticsLabel,
     super.color = ColorEnum.brand,
     super.size,
     this.customSize,
-    required String this.semanticsLabel,
-    this.metrics,
     this.customStyle,
+    this.metrics,
   }) : assert(
          semanticsLabel != '',
          'StratumStatusDot.semanticsLabel must not be empty; use '
@@ -51,8 +51,8 @@ class StratumStatusDot extends StratumStatelessWidget {
     super.color = ColorEnum.brand,
     super.size,
     this.customSize,
-    this.metrics,
     this.customStyle,
+    this.metrics,
   }) : semanticsLabel = null,
        super(customWidth: customSize, customHeight: customSize);
 

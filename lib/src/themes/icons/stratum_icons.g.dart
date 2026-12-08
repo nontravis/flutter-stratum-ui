@@ -2812,6 +2812,12 @@ abstract final class StratumIcons {
   static const IconData examLight = IconData(0xE1D2, fontFamily: 'StratumIconsLight', fontPackage: 'flutter_stratum_ui');
   /// exam (fill): text, examination, paper, school, grade, education
   static const IconData examFill = IconData(0xE1D2, fontFamily: 'StratumIconsFill', fontPackage: 'flutter_stratum_ui');
+  /// exclamation-mark (regular): !, alert, warning, caution, interjection, punctuation, symbol, security & warnings
+  static const IconData exclamationMark = IconData(0xE4E7, fontFamily: 'StratumIconsRegular', fontPackage: 'flutter_stratum_ui');
+  /// exclamation-mark (light): !, alert, warning, caution, interjection, punctuation, symbol, security & warnings
+  static const IconData exclamationMarkLight = IconData(0xE4E7, fontFamily: 'StratumIconsLight', fontPackage: 'flutter_stratum_ui');
+  /// exclamation-mark (fill): !, alert, warning, caution, interjection, punctuation, symbol, security & warnings
+  static const IconData exclamationMarkFill = IconData(0xE4E7, fontFamily: 'StratumIconsFill', fontPackage: 'flutter_stratum_ui');
   /// exclude (regular): *new*, venn-diagram, difference, intersection, design
   static const IconData exclude = IconData(0xE1D3, fontFamily: 'StratumIconsRegular', fontPackage: 'flutter_stratum_ui');
   /// exclude (light): *new*, venn-diagram, difference, intersection, design

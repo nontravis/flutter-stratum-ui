@@ -7,26 +7,26 @@ import '../kit/preset.dart';
 /// stories.
 class CaretKnobs {
   const CaretKnobs({
-    this.style = StratumCaretGlyph.regular,
     this.direction = StratumCaretDirection.down,
+    this.customColor,
+    this.style = StratumCaretGlyph.regular,
+    this.color,
     this.size,
     required this.customSize,
-    this.color,
-    this.customColor,
-    this.themeMode,
     this.disabled = false,
+    this.themeMode,
     required this.customStyle,
     required this.metrics,
   });
 
-  final StratumCaretGlyph style;
   final StratumCaretDirection direction;
+  final Color? customColor;
+  final StratumCaretGlyph style;
+  final ColorEnum? color;
   final WidgetSize? size;
   final Preset<double> customSize;
-  final ColorEnum? color;
-  final Color? customColor;
-  final ThemeMode? themeMode;
   final bool disabled;
+  final ThemeMode? themeMode;
   final Preset<StratumCaretStyle> customStyle;
   final Preset<StratumCaretMetrics> metrics;
 }

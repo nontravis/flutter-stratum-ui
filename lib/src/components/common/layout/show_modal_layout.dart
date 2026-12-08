@@ -34,9 +34,20 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// debug builds, so pass null for the built-in label. The route keeps Tab
 /// inside it, and gives focus back to the opener when it closes. Esc, a tap
 /// outside, back, the close button on a centered modal, and a tap on the
-/// handle or a drag down on a sheet dismiss it. It
+/// handle or a drag down on a sheet dismiss it, unless a switch below turns
+/// one off. It
 /// enters and leaves over the theme's `normal` level, a sheet sliding and
 /// a modal fading, and fades with no slide under reduced motion.
+///
+/// With [dismissOnDrag] false, a sheet still follows the drag between half
+/// and full height, but a release or fling that would settle it hidden
+/// settles it at half instead, over the theme's `fast` level and at once under
+/// reduced motion, so a drag never dismisses it, and the handle is
+/// decoration that takes no tap. A centered modal ignores it.
+///
+/// With [dismissOnTapOutside] false, a tap on the scrim, on the page behind
+/// with no background, or beside a narrower sheet does nothing and adds no
+/// dismiss node; Esc, back, and the close button still dismiss it.
 ///
 /// [useRootNavigator], the default, pushes the route on the root
 /// navigator, so it also covers what sits outside a nested navigator,
@@ -44,7 +55,8 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 ///
 /// A sheet follows the drag and, after every release, settles on its
 /// nearest resting height, hidden, half, or full, over the theme's `fast`
-/// level, at once under reduced motion; settling hidden dismisses it. It
+/// level, at once under reduced motion; settling hidden dismisses it,
+/// unless [dismissOnDrag] is false. It
 /// rises by the keyboard height, and a modal moves clear of the keyboard.
 /// A modal keeps the theme's `4xl` space above and below it, inside the
 /// system insets, so a tall one scrolls its body instead of reaching the
@@ -56,6 +68,8 @@ Future<T?> showModalLayout<T>(
   String? semanticsLabel,
   bool showBackground = true,
   bool inverseBackground = false,
+  bool dismissOnDrag = true,
+  bool dismissOnTapOutside = true,
   bool useRootNavigator = true,
 }) {
   assert(
@@ -78,6 +92,7 @@ Future<T?> showModalLayout<T>(
         barrierLabel: labels.dismissLabel,
         showBackground: showBackground,
         inverseBackground: inverseBackground,
+        dismissOnTapOutside: dismissOnTapOutside,
         transitionDuration: duration,
         reverseTransitionDuration: reverseDuration,
         curve: curve,
@@ -90,16 +105,19 @@ Future<T?> showModalLayout<T>(
       reverseTransitionDuration: reverseDuration,
       transitionCurve: curve,
       barrierLabel: labels.dismissLabel,
+      barrierDismissible: dismissOnTapOutside,
       barrierBuilder: (route, dismiss) => Scrim(
         animation: route.animation!.drive(CurveTween(curve: curve)),
         showBackground: showBackground,
         inverse: inverseBackground,
+        dismissible: dismissOnTapOutside,
         onDismiss: dismiss,
       ),
       builder: (context) => _SheetContent(
         type: shown,
         label: semanticsLabel,
         showBackground: showBackground,
+        dismissOnDrag: dismissOnDrag,
         builder: builder,
       ),
     ),
@@ -117,6 +135,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
     required this.barrierLabel,
     required this.showBackground,
     required this.inverseBackground,
+    required this.dismissOnTapOutside,
     required this.transitionDuration,
     required this.reverseTransitionDuration,
     required this.curve,
@@ -134,6 +153,9 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
 
   final bool inverseBackground;
 
+  /// Whether a tap outside the modal layout dismisses it.
+  final bool dismissOnTapOutside;
+
   @override
   final String barrierLabel;
 
@@ -147,13 +169,14 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
   Color? get barrierColor => null;
 
   @override
-  bool get barrierDismissible => true;
+  bool get barrierDismissible => dismissOnTapOutside;
 
   @override
   Widget buildModalBarrier() => Scrim(
     animation: animation!.drive(CurveTween(curve: curve)),
     showBackground: showBackground,
     inverse: inverseBackground,
+    dismissible: dismissOnTapOutside,
   );
 
   @override
@@ -220,6 +243,7 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T> {
     required super.transitionCurve,
     required super.barrierLabel,
     required super.barrierBuilder,
+    required super.barrierDismissible,
   });
 
   @override
@@ -256,6 +280,7 @@ class _SheetContent extends StatefulWidget {
     required this.type,
     required this.label,
     required this.showBackground,
+    required this.dismissOnDrag,
     required this.builder,
   });
 
@@ -265,6 +290,10 @@ class _SheetContent extends StatefulWidget {
   final String? label;
 
   final bool showBackground;
+
+  /// Whether a drag may settle the sheet hidden and so dismiss it.
+  final bool dismissOnDrag;
+
   final WidgetBuilder builder;
 
   @override
@@ -288,6 +317,16 @@ class _SheetContentState extends State<_SheetContent> {
   /// Whether the sheet sits hidden and has asked the route to pop, so it
   /// asks once each time it settles there.
   var _hidden = false;
+
+  /// Hidden, half, and full resting heights.
+  static const _dismissibleGrid = SheetSnapGrid(
+    snaps: [SheetOffset(0), SheetOffset(0.5), SheetOffset(1)],
+  );
+
+  /// Half and full only, so a drag never settles the sheet hidden.
+  static const _keptOpenGrid = SheetSnapGrid(
+    snaps: [SheetOffset(0.5), SheetOffset(1)],
+  );
 
   /// The settle of the last build, which also brings a sheet a pop scope
   /// keeps back to full height.
@@ -313,7 +352,7 @@ class _SheetContentState extends State<_SheetContent> {
     final tolerance = Tolerance.defaultTolerance.distance;
     if (metrics.offset > tolerance) {
       _hidden = false;
-    } else if (_pointers == 0 && !_hidden) {
+    } else if (widget.dismissOnDrag && _pointers == 0 && !_hidden) {
       _hidden = true;
       unawaited(_settleHidden());
     }
@@ -383,9 +422,7 @@ class _SheetContentState extends State<_SheetContent> {
     );
     return Sheet(
       controller: _controller,
-      snapGrid: const SheetSnapGrid(
-        snaps: [SheetOffset(0), SheetOffset(0.5), SheetOffset(1)],
-      ),
+      snapGrid: widget.dismissOnDrag ? _dismissibleGrid : _keptOpenGrid,
       physics: _physics,
       scrollConfiguration: const SheetScrollConfiguration(),
       // Only the drawn modal layout takes a drag, so a press beside a
@@ -415,6 +452,7 @@ class _SheetContentState extends State<_SheetContent> {
                 label: widget.label,
                 showBackground: widget.showBackground,
                 fullHeight: _fullHeight,
+                dismissOnDrag: widget.dismissOnDrag,
                 onDismiss: _dismiss,
                 child: widget.builder(context),
               ),
@@ -497,6 +535,7 @@ class _RouteScope extends StatelessWidget {
     required this.showBackground,
     required this.onDismiss,
     this.fullHeight = false,
+    this.dismissOnDrag = true,
     required this.child,
   });
 
@@ -509,6 +548,7 @@ class _RouteScope extends StatelessWidget {
   final bool showBackground;
   final VoidCallback onDismiss;
   final bool fullHeight;
+  final bool dismissOnDrag;
   final Widget child;
 
   @override
@@ -522,20 +562,35 @@ class _RouteScope extends StatelessWidget {
           ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
           _ => builtInLabelsOf(context).sheetLabel,
         },
-    child: FocusScope(
-      autofocus: true,
-      child: Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+    // Esc sits above the focus scope so it also reaches a scope node that
+    // holds focus itself, and it asks the route to pop through the
+    // navigator, so a `PopScope` stays in charge. The route's own Esc
+    // action is off whenever its barrier refuses a tap.
+    child: Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+      },
+      child: Actions(
+        actions: {
+          DismissIntent: CallbackAction<DismissIntent>(
+            onInvoke: (_) {
+              onDismiss();
+              return null;
+            },
+          ),
         },
-        child: Material(
-          type: MaterialType.transparency,
-          child: ModalLayoutScope(
-            type: type,
-            onDismiss: onDismiss,
-            showBackground: showBackground,
-            fullHeight: fullHeight,
-            child: child,
+        child: FocusScope(
+          autofocus: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ModalLayoutScope(
+              type: type,
+              onDismiss: onDismiss,
+              showBackground: showBackground,
+              fullHeight: fullHeight,
+              dismissOnDrag: dismissOnDrag,
+              child: child,
+            ),
           ),
         ),
       ),

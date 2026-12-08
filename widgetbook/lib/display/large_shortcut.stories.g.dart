@@ -91,19 +91,25 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   LargeShortcutKnobsArgs({
     required Arg<RequiredPreset<StratumKey>> keyboardKey,
     Arg<bool>? darkKeys,
-    required Arg<Preset<double>> customHeight,
+    Arg<bool>? pressesOnKey,
+    required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
-    Arg<bool>? pressesOnKey,
-    Arg<bool>? onPressed,
-    required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<WidgetStyle>> customStyle,
     required Arg<Preset<StratumLargeShortcutMetrics>> metrics,
+    Arg<bool>? pressable,
   }) : this.keyboardKeyArg = $initArg('keyboardKey', keyboardKey, null)!,
        this.darkKeysArg = $initArg('darkKeys', darkKeys, BoolArg(false))!,
-       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.pressesOnKeyArg = $initArg(
+         'pressesOnKey',
+         pressesOnKey,
+         BoolArg(false),
+       )!,
+       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -113,37 +119,36 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
          ),
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
-       this.pressesOnKeyArg = $initArg(
-         'pressesOnKey',
-         pressesOnKey,
-         BoolArg(false),
-       )!,
-       this.onPressedArg = $initArg('onPressed', onPressed, BoolArg(false))!,
-       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
-       this.metricsArg = $initArg('metrics', metrics, null)!;
+       this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.pressableArg = $initArg('pressable', pressable, BoolArg(false))!;
 
   LargeShortcutKnobsArgs.fixed({
     required RequiredPreset<StratumKey> keyboardKey,
     bool darkKeys = false,
-    required Preset<double> customHeight,
+    bool pressesOnKey = false,
+    required Preset<String> semanticLabel,
     required Preset<double> customWidth,
+    required Preset<double> customHeight,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
-    bool pressesOnKey = false,
-    bool onPressed = false,
-    required Preset<String> semanticLabel,
     required Preset<WidgetStyle> customStyle,
     required Preset<StratumLargeShortcutMetrics> metrics,
+    bool pressable = false,
   }) : this.keyboardKeyArg = $initArg(
          'keyboardKey',
          Arg.fixed(keyboardKey),
          null,
        )!,
        this.darkKeysArg = $initArg('darkKeys', Arg.fixed(darkKeys), null)!,
-       this.customHeightArg = $initArg(
-         'customHeight',
-         Arg.fixed(customHeight),
+       this.pressesOnKeyArg = $initArg(
+         'pressesOnKey',
+         Arg.fixed(pressesOnKey),
+         null,
+       )!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         Arg.fixed(semanticLabel),
          null,
        )!,
        this.customWidthArg = $initArg(
@@ -151,82 +156,77 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
          Arg.fixed(customWidth),
          null,
        )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
-       this.pressesOnKeyArg = $initArg(
-         'pressesOnKey',
-         Arg.fixed(pressesOnKey),
-         null,
-       )!,
-       this.onPressedArg = $initArg('onPressed', Arg.fixed(onPressed), null)!,
-       this.semanticLabelArg = $initArg(
-         'semanticLabel',
-         Arg.fixed(semanticLabel),
-         null,
-       )!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
          null,
        )!,
-       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!;
+       this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.pressableArg = $initArg('pressable', Arg.fixed(pressable), null)!;
 
   final Arg<RequiredPreset<StratumKey>> keyboardKeyArg;
 
   final Arg<bool> darkKeysArg;
 
-  final Arg<Preset<double>> customHeightArg;
+  final Arg<bool> pressesOnKeyArg;
+
+  final Arg<Preset<String>> semanticLabelArg;
 
   final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
 
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
 
-  final Arg<bool> pressesOnKeyArg;
-
-  final Arg<bool> onPressedArg;
-
-  final Arg<Preset<String>> semanticLabelArg;
-
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   final Arg<Preset<StratumLargeShortcutMetrics>> metricsArg;
+
+  final Arg<bool> pressableArg;
 
   RequiredPreset<StratumKey> get keyboardKey => keyboardKeyArg.value;
 
   bool get darkKeys => darkKeysArg.value;
 
-  Preset<double> get customHeight => customHeightArg.value;
+  bool get pressesOnKey => pressesOnKeyArg.value;
+
+  Preset<String> get semanticLabel => semanticLabelArg.value;
 
   Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
 
   FullWidgetState get state => stateArg.value;
 
   bool get disabled => disabledArg.value;
 
-  bool get pressesOnKey => pressesOnKeyArg.value;
-
-  bool get onPressed => onPressedArg.value;
-
-  Preset<String> get semanticLabel => semanticLabelArg.value;
-
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumLargeShortcutMetrics> get metrics => metricsArg.value;
+
+  bool get pressable => pressableArg.value;
 
   @override
   List<Arg?> get list => [
     keyboardKeyArg,
     darkKeysArg,
-    customHeightArg,
+    pressesOnKeyArg,
+    semanticLabelArg,
     customWidthArg,
+    customHeightArg,
     stateArg,
     disabledArg,
-    pressesOnKeyArg,
-    onPressedArg,
-    semanticLabelArg,
     customStyleArg,
     metricsArg,
+    pressableArg,
   ];
 }

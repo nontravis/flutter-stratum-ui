@@ -22,16 +22,16 @@ abstract class StratumStatelessWidget extends StatelessWidget
     with StratumWidgetProps {
   const new({
     super.key,
+    this.windowSize,
+    this.feedbackState,
+    this.color,
     this.size,
     this.customWidth,
     this.customHeight,
-    this.color,
-    this.themeMode,
-    this.windowSize,
     this.state = FullWidgetState.normal,
-    this.feedbackState,
     this.disabled = false,
     this.loading = false,
+    this.themeMode,
   }) : assert(
          // `isFinite` is not const-evaluable; comparisons are, and a NaN
          // comparison is false either way (IEEE 754), which rejects it along

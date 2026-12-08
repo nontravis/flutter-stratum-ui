@@ -1,0 +1,377 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'line_chart.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component = Component<StratumLineChart, StoryArgs<StratumLineChart>>;
+typedef _Scenario = StratumLineChartScenario;
+typedef _Defaults = StratumLineChartDefaults;
+typedef _Story = StratumLineChartStory;
+typedef _Args = LineChartKnobsArgs;
+final StratumLineChartComponent =
+    Component<StratumLineChart, StoryArgs<StratumLineChart>>(
+      name: componentMeta.name ?? 'StratumLineChart',
+      path: componentMeta.path ?? 'display',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Draws one or more series of values over a period as lines, each in its
+own color, with an optional gradient area under a line.
+
+Also called: Line Graph, Trend Chart.
+
+Each [StratumLineSeries] draws in its `color` and, when its `showArea` is
+true, fills the area under it with that color fading out. Points sit at
+their date and time over the whole days from [from] to [to], so a point at
+any hour of the [to] day is inside; a point outside the period is dropped
+(a debug assert reports it). Series share one value range that spans
+every value and zero, rounded out to the y ticks; a chart whose values
+are all equal draws a flat line. Value rows at the ticks run under the
+lines, each with its number at the start; [layout], [showNumbers],
+[showGridRows], and [showBaseRow] thin or hide them, and [formatValue]
+words the numbers. [showDates] labels the first and last date of the
+period under the plot. [compareValue] marks the change from it to the last
+point of the first series with a dashed arrow and its percent.
+While [loading] the plot is a placeholder line in the skeleton shimmer,
+held still while motion is reduced; with no point in the period the grid
+draws with no lines and reads the no-data word.
+Fills the parent's width at the default chart height, or at
+[customHeight]; the parent must give a bounded width. The lines move to
+new values over the theme's motion, at once while `context.reducesMotion`
+is true. It takes no touch, hover, or focus.
+
+## Use when
+
+- Showing how one or more values change over a period
+
+## Don't use when
+
+- The values split one whole into parts; use the pie chart instead
+- Each value stands alone as a share from 0 to 100; use
+  [StratumChartBarItem] instead
+
+## Accessibility
+
+- Reads the loading word while loading and the no-data word with no point
+  in the period; else reads as one image whose summary names the chart
+  type, the period, the latest value of the first series, and the compare
+  marker's change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
+  Latest 5, Up 1.54 percent"
+- Reads one node for each series after the summary when there are two or
+  more, naming its `label` (or "Series 1" by place), point count, low,
+  high, and latest value; each series and each point has its own stretch
+  of the plot, so touch lands on the point under the finger
+- Reads at most 32 point nodes: when the points fit each reads its date and
+  value, as "Mar 1, 2025, 2"; with more, each series splits the period
+  into equal runs read as first and last date, low, high, and last value
+- [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
+  replace the change phrase, and [semanticsLabel] replaces the whole
+  summary; [formatValue] words the values it reads
+- Tells lines apart by more than color only when the app pairs each with a
+  [StratumChartLegend] entry
+- Holds the lines still while motion is reduced''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumLineChartScenario =
+    Scenario<StratumLineChart, LineChartKnobsArgs>;
+typedef StratumLineChartDefaults =
+    Defaults<StratumLineChart, LineChartKnobsArgs>;
+
+class StratumLineChartStory
+    extends Story<StratumLineChart, LineChartKnobsArgs> {
+  StratumLineChartStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
+  LineChartKnobsArgs({
+    required Arg<RequiredPreset<List<StratumLineSeries>>> series,
+    required Arg<RequiredPreset<DateTime>> from,
+    required Arg<RequiredPreset<DateTime>> to,
+    required Arg<Preset<String>> loadingLabel,
+    required Arg<Preset<String>> noDataLabel,
+    Arg<StratumChartLayout>? layout,
+    Arg<bool>? showNumbers,
+    Arg<bool>? showGridRows,
+    Arg<bool>? showBaseRow,
+    Arg<bool>? showDates,
+    required Arg<Preset<DateTime>> today,
+    required Arg<Preset<String>> todayLabel,
+    required Arg<Preset<num>> compareValue,
+    required Arg<Preset<String Function(num)>> formatValue,
+    required Arg<Preset<String>> chartTypeLabel,
+    required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<String>> upLabel,
+    required Arg<Preset<String>> downLabel,
+    required Arg<Preset<double>> customHeight,
+    Arg<bool>? loading,
+    required Arg<Preset<WidgetStyle>> customStyle,
+  }) : this.seriesArg = $initArg('series', series, null)!,
+       this.fromArg = $initArg('from', from, null)!,
+       this.toArg = $initArg('to', to, null)!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.noDataLabelArg = $initArg('noDataLabel', noDataLabel, null)!,
+       this.layoutArg = $initArg(
+         'layout',
+         layout,
+         EnumArg<StratumChartLayout>(
+           StratumChartLayout.full,
+           values: StratumChartLayout.values,
+         ),
+       )!,
+       this.showNumbersArg = $initArg(
+         'showNumbers',
+         showNumbers,
+         BoolArg(true),
+       )!,
+       this.showGridRowsArg = $initArg(
+         'showGridRows',
+         showGridRows,
+         BoolArg(true),
+       )!,
+       this.showBaseRowArg = $initArg(
+         'showBaseRow',
+         showBaseRow,
+         BoolArg(true),
+       )!,
+       this.showDatesArg = $initArg('showDates', showDates, BoolArg(true))!,
+       this.todayArg = $initArg('today', today, null)!,
+       this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
+       this.compareValueArg = $initArg('compareValue', compareValue, null)!,
+       this.formatValueArg = $initArg('formatValue', formatValue, null)!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         chartTypeLabel,
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
+       this.upLabelArg = $initArg('upLabel', upLabel, null)!,
+       this.downLabelArg = $initArg('downLabel', downLabel, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+
+  LineChartKnobsArgs.fixed({
+    required RequiredPreset<List<StratumLineSeries>> series,
+    required RequiredPreset<DateTime> from,
+    required RequiredPreset<DateTime> to,
+    required Preset<String> loadingLabel,
+    required Preset<String> noDataLabel,
+    StratumChartLayout layout = StratumChartLayout.full,
+    bool showNumbers = true,
+    bool showGridRows = true,
+    bool showBaseRow = true,
+    bool showDates = true,
+    required Preset<DateTime> today,
+    required Preset<String> todayLabel,
+    required Preset<num> compareValue,
+    required Preset<String Function(num)> formatValue,
+    required Preset<String> chartTypeLabel,
+    required Preset<String> semanticsLabel,
+    required Preset<String> upLabel,
+    required Preset<String> downLabel,
+    required Preset<double> customHeight,
+    bool loading = false,
+    required Preset<WidgetStyle> customStyle,
+  }) : this.seriesArg = $initArg('series', Arg.fixed(series), null)!,
+       this.fromArg = $initArg('from', Arg.fixed(from), null)!,
+       this.toArg = $initArg('to', Arg.fixed(to), null)!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.noDataLabelArg = $initArg(
+         'noDataLabel',
+         Arg.fixed(noDataLabel),
+         null,
+       )!,
+       this.layoutArg = $initArg('layout', Arg.fixed(layout), null)!,
+       this.showNumbersArg = $initArg(
+         'showNumbers',
+         Arg.fixed(showNumbers),
+         null,
+       )!,
+       this.showGridRowsArg = $initArg(
+         'showGridRows',
+         Arg.fixed(showGridRows),
+         null,
+       )!,
+       this.showBaseRowArg = $initArg(
+         'showBaseRow',
+         Arg.fixed(showBaseRow),
+         null,
+       )!,
+       this.showDatesArg = $initArg('showDates', Arg.fixed(showDates), null)!,
+       this.todayArg = $initArg('today', Arg.fixed(today), null)!,
+       this.todayLabelArg = $initArg(
+         'todayLabel',
+         Arg.fixed(todayLabel),
+         null,
+       )!,
+       this.compareValueArg = $initArg(
+         'compareValue',
+         Arg.fixed(compareValue),
+         null,
+       )!,
+       this.formatValueArg = $initArg(
+         'formatValue',
+         Arg.fixed(formatValue),
+         null,
+       )!,
+       this.chartTypeLabelArg = $initArg(
+         'chartTypeLabel',
+         Arg.fixed(chartTypeLabel),
+         null,
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
+       this.upLabelArg = $initArg('upLabel', Arg.fixed(upLabel), null)!,
+       this.downLabelArg = $initArg('downLabel', Arg.fixed(downLabel), null)!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
+       this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.customStyleArg = $initArg(
+         'customStyle',
+         Arg.fixed(customStyle),
+         null,
+       )!;
+
+  final Arg<RequiredPreset<List<StratumLineSeries>>> seriesArg;
+
+  final Arg<RequiredPreset<DateTime>> fromArg;
+
+  final Arg<RequiredPreset<DateTime>> toArg;
+
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<Preset<String>> noDataLabelArg;
+
+  final Arg<StratumChartLayout> layoutArg;
+
+  final Arg<bool> showNumbersArg;
+
+  final Arg<bool> showGridRowsArg;
+
+  final Arg<bool> showBaseRowArg;
+
+  final Arg<bool> showDatesArg;
+
+  final Arg<Preset<DateTime>> todayArg;
+
+  final Arg<Preset<String>> todayLabelArg;
+
+  final Arg<Preset<num>> compareValueArg;
+
+  final Arg<Preset<String Function(num)>> formatValueArg;
+
+  final Arg<Preset<String>> chartTypeLabelArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
+
+  final Arg<Preset<String>> upLabelArg;
+
+  final Arg<Preset<String>> downLabelArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
+  final Arg<bool> loadingArg;
+
+  final Arg<Preset<WidgetStyle>> customStyleArg;
+
+  RequiredPreset<List<StratumLineSeries>> get series => seriesArg.value;
+
+  RequiredPreset<DateTime> get from => fromArg.value;
+
+  RequiredPreset<DateTime> get to => toArg.value;
+
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  Preset<String> get noDataLabel => noDataLabelArg.value;
+
+  StratumChartLayout get layout => layoutArg.value;
+
+  bool get showNumbers => showNumbersArg.value;
+
+  bool get showGridRows => showGridRowsArg.value;
+
+  bool get showBaseRow => showBaseRowArg.value;
+
+  bool get showDates => showDatesArg.value;
+
+  Preset<DateTime> get today => todayArg.value;
+
+  Preset<String> get todayLabel => todayLabelArg.value;
+
+  Preset<num> get compareValue => compareValueArg.value;
+
+  Preset<String Function(num)> get formatValue => formatValueArg.value;
+
+  Preset<String> get chartTypeLabel => chartTypeLabelArg.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  Preset<String> get upLabel => upLabelArg.value;
+
+  Preset<String> get downLabel => downLabelArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
+  bool get loading => loadingArg.value;
+
+  Preset<WidgetStyle> get customStyle => customStyleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    seriesArg,
+    fromArg,
+    toArg,
+    loadingLabelArg,
+    noDataLabelArg,
+    layoutArg,
+    showNumbersArg,
+    showGridRowsArg,
+    showBaseRowArg,
+    showDatesArg,
+    todayArg,
+    todayLabelArg,
+    compareValueArg,
+    formatValueArg,
+    chartTypeLabelArg,
+    semanticsLabelArg,
+    upLabelArg,
+    downLabelArg,
+    customHeightArg,
+    loadingArg,
+    customStyleArg,
+  ];
+}

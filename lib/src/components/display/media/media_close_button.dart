@@ -13,10 +13,10 @@ const double _padding = 4;
 class MediaCloseButton extends StatelessWidget {
   const new({
     super.key,
-    required this.onRemove,
     required this.label,
-    this.customStyle,
     this.themeMode,
+    required this.onRemove,
+    this.customStyle,
   });
 
   /// The drawn width and height in logical px.

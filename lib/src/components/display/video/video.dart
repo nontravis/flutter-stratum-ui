@@ -47,14 +47,14 @@ class StratumVideo extends StratumStatelessWidget {
     this.label,
     this.kindLabel,
     this.loadingLook = StratumMediaLoadingLook.spinner,
-    super.loading,
-    this.onRemove,
     this.removeLabel,
     this.child,
+    super.loading,
+    super.themeMode,
+    this.onRemove,
+    this.customStyle,
     this.metrics,
     this.spinnerMetrics,
-    this.customStyle,
-    super.themeMode,
   }) : assert(
          semanticLabel != '',
          'StratumVideo.semanticLabel must not be empty; name what the clip '

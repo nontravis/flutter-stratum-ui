@@ -14,6 +14,10 @@ const Set<String> _customSizeOnlyClasses = {
   'StratumLargeShortcutGroup',
 };
 
+/// Classes whose `customSize` sets the side of an inner mark, not the box:
+/// they forward it to the height only, and the row keeps the parent's width.
+const Set<String> _markSideClasses = {'StratumSteps', 'StratumFile'};
+
 final RegExp _exportLine = RegExp(
   r'''^export\s+['"]([^'"]+)['"]''',
   multiLine: true,
@@ -81,10 +85,20 @@ Set<String> exportedFiles(Map<String, String> sources, String entry) {
 /// Whether the constructor [segment] hands its custom size to the base: a
 /// square component's `customSize` to both axes, a free-size one's
 /// `customWidth` and `customHeight`.
-bool _forwardsCustomSize(String segment) => _takesSquareSize.hasMatch(segment)
-    ? _squareSetsWidth.hasMatch(segment) && _squareSetsHeight.hasMatch(segment)
-    : _forwardsCustomHeight.hasMatch(segment) &&
-          _forwardsCustomWidth.hasMatch(segment);
+///
+/// A mark-side class of [_markSideClasses] hands its `customSize` to the
+/// height alone.
+bool _forwardsCustomSize(String name, String segment) {
+  if (_markSideClasses.contains(name)) {
+    return _takesSquareSize.hasMatch(segment) &&
+        _squareSetsHeight.hasMatch(segment);
+  }
+  return _takesSquareSize.hasMatch(segment)
+      ? _squareSetsWidth.hasMatch(segment) &&
+            _squareSetsHeight.hasMatch(segment)
+      : _forwardsCustomHeight.hasMatch(segment) &&
+            _forwardsCustomWidth.hasMatch(segment);
+}
 
 /// The text of each constructor of class [name] in [body], keyed by its name
 /// (empty for the unnamed one): from its first line to the line before the
@@ -132,7 +146,7 @@ bool _constructorForwards(
 ) {
   final segment = constructors[key]!;
   final target = _redirectTarget(name, segment);
-  if (target == null) return _forwardsCustomSize(segment);
+  if (target == null) return _forwardsCustomSize(name, segment);
   if (!constructors.containsKey(target) || !seen.add(key)) return true;
   return _constructorForwards(name, constructors, target, seen);
 }
@@ -499,6 +513,35 @@ class StratumThing<T> extends StratumStatelessWidget {
 ''',
     }, _entryBarrel);
     expect(hits, ['$_componentsRoot/thing.dart: StratumThing']);
+  });
+
+  test('a mark-side class forwarding customSize to the height passes', () {
+    final hits = missingCustomSize({
+      _entryBarrel: "export 'thing.dart';",
+      '$_componentsRoot/thing.dart': '''
+class StratumSteps extends StratumStatelessWidget {
+  const StratumSteps({super.size, this.customSize})
+    : super(customHeight: customSize);
+
+  final double? customSize;
+}
+''',
+    }, _entryBarrel);
+    expect(hits, isEmpty);
+  });
+
+  test('a mark-side class forwarding no custom size is reported', () {
+    final hits = missingCustomSize({
+      _entryBarrel: "export 'thing.dart';",
+      '$_componentsRoot/thing.dart': '''
+class StratumFile extends StratumStatelessWidget {
+  const StratumFile({super.size, this.customSize});
+
+  final double? customSize;
+}
+''',
+    }, _entryBarrel);
+    expect(hits, ['$_componentsRoot/thing.dart: StratumFile']);
   });
 
   test('a customHeight named only in a comment does not count', () {

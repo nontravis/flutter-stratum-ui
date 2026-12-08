@@ -35,15 +35,15 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 class AnimatedStyledBox extends StatefulWidget {
   const new({
     super.key,
-    this.style,
     this.ratio,
     this.transform,
     this.transformAlignment,
-    this.onEnd,
     this.boxBuilder,
     this.scrollBuilder,
     this.alignContent = true,
     this.child,
+    this.style,
+    this.onEnd,
   });
 
   final WidgetStyle? style;

@@ -47,10 +47,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(298));
-    expect(config.color.dark, hasLength(298));
-    expect(config.color.highContrastLight, hasLength(298));
-    expect(config.color.highContrastDark, hasLength(298));
+    expect(config.color.light, hasLength(300));
+    expect(config.color.dark, hasLength(300));
+    expect(config.color.highContrastLight, hasLength(300));
+    expect(config.color.highContrastDark, hasLength(300));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -76,6 +76,10 @@ void main() {
     expect(config.illustrationFiles, isEmpty);
   });
 
+  test('the default theme leaves the disabled grayscale off', () {
+    expect(config.disabledGrayscale, isFalse);
+  });
+
   group('each key dropped from the default theme is refused at its path', () {
     /// A `v2.1` layer file that sets only `color.<set>.<tokenPath>`.
     String layerSetting(String set, String tokenPath) {
@@ -97,8 +101,6 @@ void main() {
       'background.surface.progress': 'background.surface',
       'background.control.loading-1': 'background.control.loading-1',
       'background.control.loading-2': 'background.control.loading-2',
-      'icon.default.tertiary-hover': 'icon.default.tertiary-hover',
-      'icon.default.tertiary-pressed': 'icon.default.tertiary-pressed',
     };
 
     for (final set in [
@@ -399,6 +401,85 @@ void main() {
     }
   });
 
+  test('contrast in every theme: the select background outline border holds '
+      'the non-text contrast on the page background', () {
+    for (final MapEntry(key: name, value: colorSet) in {
+      'light': config.color.light,
+      'dark': config.color.dark,
+      'highContrastLight': config.color.highContrastLight,
+      'highContrastDark': config.color.highContrastDark,
+    }.entries) {
+      final background = colorSet['background.default.normal']!;
+      expect(background.a, 1, reason: 'the page background must be opaque');
+      final border = Color.alphaBlend(
+        colorSet['border.color.brand']!,
+        background,
+      );
+      expect(
+        _contrast(border, background),
+        greaterThanOrEqualTo(3),
+        reason: name,
+      );
+    }
+  });
+
+  test('contrast in every theme: each field status border holds the non-text '
+      'contrast on its fill, and the plain borders keep their pinned '
+      'shortfall', () {
+    final sets = [
+      config.color.light,
+      config.color.dark,
+      config.color.highContrastLight,
+      config.color.highContrastDark,
+    ];
+    final statusLow = <String>[];
+    final plainRatios = <String, List<double>>{};
+    for (final (index, colorSet) in sets.indexed) {
+      final page = colorSet['background.default.normal']!;
+      Color over(String fill) => Color.alphaBlend(colorSet[fill]!, page);
+      double ratio(String border, Color fill) =>
+          _contrast(Color.alphaBlend(colorSet[border]!, fill), fill);
+
+      for (final status in ['negative', 'warning', 'positive']) {
+        final value = ratio(
+          'border.color.$status',
+          over('background.subtle.$status'),
+        );
+        if (value < 3) statusLow.add('$index: $status $value');
+      }
+      final outlined = over('background.control.input-outlined');
+      for (final border in [
+        'border.default.normal',
+        'border.default.hover',
+        'border.default.active',
+      ]) {
+        plainRatios.putIfAbsent(border, () => []).add(ratio(border, outlined));
+      }
+    }
+
+    expect(statusLow, isEmpty);
+    // Figma's plain field borders stay as drawn; light and high-contrast
+    // light share one set, as do dark and high-contrast dark.
+    expect(plainRatios['border.default.normal'], [
+      closeTo(1.25, 0.01),
+      closeTo(1.32, 0.01),
+      closeTo(1.25, 0.01),
+      closeTo(1.32, 0.01),
+    ]);
+    expect(plainRatios['border.default.hover'], [
+      closeTo(1.61, 0.01),
+      closeTo(1.88, 0.01),
+      closeTo(1.61, 0.01),
+      closeTo(1.88, 0.01),
+    ]);
+    expect(plainRatios['border.default.active'], [
+      closeTo(2.11, 0.01),
+      closeTo(2.70, 0.01),
+      closeTo(2.11, 0.01),
+      closeTo(2.70, 0.01),
+    ]);
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
@@ -430,7 +511,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 298 leaves, each an alias or a '
+  test('the raw yaml gives each color set 300 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -438,7 +519,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(298), reason: 'color.$set');
+      expect(leaves, hasLength(300), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });
@@ -617,12 +698,13 @@ void main() {
     }
   });
 
-  test('the default theme component group holds the default size and the '
-      'four timing values alone', () {
+  test('the default theme component group holds the default size, the '
+      'disabled grayscale flag, and the four timing values alone', () {
     final component = (loadYaml(text) as YamlMap)['component'] as YamlMap;
 
     expect(component.keys, [
       'default-size',
+      'disabled-grayscale',
       'skeleton',
       'indeterminate-progress-bar',
       'buffering-bar',

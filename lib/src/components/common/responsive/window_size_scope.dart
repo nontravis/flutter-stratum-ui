@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 /// Dependents rebuild only when the window crosses a breakpoint, not on every
 /// pixel of a window resize or when a phone rotates.
 class WindowSizeScope extends StatelessWidget {
-  const new({required this.child, super.key});
+  const new({super.key, required this.child});
 
   final Widget child;
 

@@ -15,17 +15,17 @@ class ShortcutCap extends StratumStatefulWidget {
   const new({
     super.key,
     required this.keyboardKey,
-    required this.metrics,
-    this.style = StratumShortcutStyle.button,
-    super.size,
     this.layoutWidth,
     this.layoutHeight,
-    super.state,
     this.onColor = false,
     this.pressesOnKey = false,
-    this.onPressed,
     this.semanticLabel,
+    this.style = StratumShortcutStyle.button,
+    super.size,
+    super.state,
+    this.onPressed,
     this.customStyle,
+    required this.metrics,
   });
 
   /// The key the cap shows and, with [pressesOnKey], follows.

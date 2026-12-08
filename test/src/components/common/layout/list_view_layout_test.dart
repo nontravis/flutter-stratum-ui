@@ -465,7 +465,7 @@ void main() {
       expect(list.scrollCacheExtent, extent);
     });
 
-    testWidgets('keeps the scrollbar of a nested list', (tester) async {
+    testWidgets('keeps the Stratum scrollbar of a nested list', (tester) async {
       await tester.pumpWidget(
         themedHost(
           _macOSTheme(
@@ -486,7 +486,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(Scrollbar), findsOneWidget);
+      expect(find.byType(StratumScrollbar), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('keeps the scrollbar of a nested list without a theme', (

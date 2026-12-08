@@ -11,24 +11,24 @@ import 'loading_range_knob.dart';
 /// sweep its dark band covers.
 class TextSkeletonKnobs {
   const TextSkeletonKnobs({
-    this.themeMode,
     this.fontSize = FontSize.s16,
     this.length = StratumTextSkeletonLength.threeFifths,
     this.align = StratumTextSkeletonAlign.start,
     this.lines = 1,
     this.seed = 0,
-    required this.metrics,
     this.shimmerDuration = defaultShimmerMilliseconds,
     this.shimmerBand = defaultShimmerBand,
+    this.themeMode,
+    required this.metrics,
   });
 
-  final ThemeMode? themeMode;
   final FontSize fontSize;
   final StratumTextSkeletonLength length;
   final StratumTextSkeletonAlign align;
   final int lines;
   final int seed;
-  final Preset<StratumTextSkeletonMetrics> metrics;
   final int shimmerDuration;
   final double shimmerBand;
+  final ThemeMode? themeMode;
+  final Preset<StratumTextSkeletonMetrics> metrics;
 }

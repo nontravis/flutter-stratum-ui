@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/src.dart';
 class ContainerLayout extends BoxLayout {
   const new({
     super.key,
-    super.style,
     super.ratio,
     super.rotate,
     super.transform,
@@ -21,12 +20,13 @@ class ContainerLayout extends BoxLayout {
     super.keepAlive,
     super.repaintBoundary,
     super.semantics,
-    super.onEndAnimate,
     super.interaction,
     super.scroll,
     this.fit,
     this.child,
     this.builder,
+    super.style,
+    super.onEndAnimate,
   }) : assert(
          fit == null || scroll == null,
          'fit needs a box with an extent to fit into; a scrolling box has '

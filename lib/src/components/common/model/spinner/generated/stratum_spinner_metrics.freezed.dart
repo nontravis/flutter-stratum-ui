@@ -17,10 +17,9 @@ mixin _$StratumSpinnerMetrics {
 
 /// The side of the square box of the arc, ring, pie, and outcome disc.
  double get side;/// The line width of the arc and the progress ring.
- double get stroke;/// The space between the box and the arc, ring, pie, or outcome disc;
-/// null takes the design's inset for the step, a theme space token at
-/// the large step and a fixed length below and above it, and 0 draws
-/// none.
+ double get stroke;/// The space between the box and the arc, ring, or pie; null takes the
+/// theme space token the design binds to the step, and 0 draws none. The
+/// outcome disc ignores it.
  double? get inset;/// The line width of the pie's outline ring.
  double get pieOutline;/// The diameter of the pie's sector circle.
  double get pieSegment;/// The side of the outcome glyph.
@@ -106,10 +105,9 @@ class _StratumSpinnerMetrics extends StratumSpinnerMetrics {
 @override final  double side;
 /// The line width of the arc and the progress ring.
 @override final  double stroke;
-/// The space between the box and the arc, ring, pie, or outcome disc;
-/// null takes the design's inset for the step, a theme space token at
-/// the large step and a fixed length below and above it, and 0 draws
-/// none.
+/// The space between the box and the arc, ring, or pie; null takes the
+/// theme space token the design binds to the step, and 0 draws none. The
+/// outcome disc ignores it.
 @override final  double? inset;
 /// The line width of the pie's outline ring.
 @override final  double pieOutline;

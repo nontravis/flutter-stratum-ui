@@ -66,22 +66,26 @@ class IllustrationKnobsArgs extends StoryArgs<StratumIllustration> {
   IllustrationKnobsArgs({
     required Arg<RequiredPreset<StratumIllustrationName>> name,
     required Arg<Preset<double>> width,
+    required Arg<Preset<double>> height,
     required Arg<RequiredPreset<String Function(StratumIllustrationName)>>
     semanticLabel,
     Arg<bool>? decorative,
   }) : this.nameArg = $initArg('name', name, null)!,
        this.widthArg = $initArg('width', width, null)!,
+       this.heightArg = $initArg('height', height, null)!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.decorativeArg = $initArg('decorative', decorative, BoolArg(false))!;
 
   IllustrationKnobsArgs.fixed({
     required RequiredPreset<StratumIllustrationName> name,
     required Preset<double> width,
+    required Preset<double> height,
     required RequiredPreset<String Function(StratumIllustrationName)>
     semanticLabel,
     bool decorative = false,
   }) : this.nameArg = $initArg('name', Arg.fixed(name), null)!,
        this.widthArg = $initArg('width', Arg.fixed(width), null)!,
+       this.heightArg = $initArg('height', Arg.fixed(height), null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
@@ -97,6 +101,8 @@ class IllustrationKnobsArgs extends StoryArgs<StratumIllustration> {
 
   final Arg<Preset<double>> widthArg;
 
+  final Arg<Preset<double>> heightArg;
+
   final Arg<RequiredPreset<String Function(StratumIllustrationName)>>
   semanticLabelArg;
 
@@ -106,11 +112,19 @@ class IllustrationKnobsArgs extends StoryArgs<StratumIllustration> {
 
   Preset<double> get width => widthArg.value;
 
+  Preset<double> get height => heightArg.value;
+
   RequiredPreset<String Function(StratumIllustrationName)> get semanticLabel =>
       semanticLabelArg.value;
 
   bool get decorative => decorativeArg.value;
 
   @override
-  List<Arg?> get list => [nameArg, widthArg, semanticLabelArg, decorativeArg];
+  List<Arg?> get list => [
+    nameArg,
+    widthArg,
+    heightArg,
+    semanticLabelArg,
+    decorativeArg,
+  ];
 }
