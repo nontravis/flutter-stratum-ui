@@ -395,7 +395,7 @@ class TreeViewRow extends StatelessWidget {
   Widget _surface(
     BuildContext context,
     StratumTheme theme,
-    AnimationStyle? animation,
+    AnimationStyle animation,
     BorderRadius radius,
   ) {
     return ContainerLayout(
@@ -426,9 +426,7 @@ class TreeViewRow extends StatelessWidget {
             insideEdge: true,
             borderRadius: radius,
             child: ContainerLayout(
-              style: animation == null
-                  ? style
-                  : style.copyWith(animationStyle: animation),
+              style: style.copyWith(animationStyle: animation),
               // The row's node reads the whole announcement; the parts add
               // none.
               child: ExcludeSemantics(

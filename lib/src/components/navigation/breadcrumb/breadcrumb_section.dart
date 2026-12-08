@@ -171,9 +171,7 @@ class BreadcrumbSection extends StatelessWidget {
           state: itemFillStateOf(held, surface),
         );
         return ContainerLayout(
-          style: animation == null
-              ? style
-              : style.copyWith(animationStyle: animation),
+          style: style.copyWith(animationStyle: animation),
           child: itemAlignedInMinHeight(
             alignment: AlignmentDirectional.centerStart,
             // The link node and the current-page node read the full label;

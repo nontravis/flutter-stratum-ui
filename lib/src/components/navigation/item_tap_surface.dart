@@ -54,12 +54,8 @@ Widget itemAlignedInMinHeight({
 }) => Align(heightFactor: 1, alignment: alignment, child: child);
 
 /// The animation of a part's fill: the theme's `fast` duration on
-/// [Curves.easeInOutSine], or none, which lands the fill in one frame, when
-/// the user reduces motion.
-AnimationStyle? itemFillAnimationOf(BuildContext context) {
-  if (context.reducesMotion) return null;
-  return AnimationStyle(
-    duration: StratumTheme.of(context).animation.fast.duration,
-    curve: Curves.easeInOutSine,
-  );
-}
+/// [Curves.easeInOutSine], reduced motion included, since a fill is paint.
+AnimationStyle itemFillAnimationOf(BuildContext context) => AnimationStyle(
+  duration: StratumTheme.of(context).animation.fast.duration,
+  curve: Curves.easeInOutSine,
+);
