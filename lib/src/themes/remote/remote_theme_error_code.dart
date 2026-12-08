@@ -35,10 +35,9 @@ enum StratumRemoteThemeErrorCode {
   /// not in the zip.
   missingEntry,
 
-  /// An illustration file the theme file names breaks an install rule: it
-  /// is over 1 MiB, nests over 64 elements, holds an `<image>`, `<script>`,
-  /// or `<style>` element, or holds an `href` that points outside the file.
-  unsafeIllustration;
+  /// An SVG file the theme file names, as an illustration file or an SVG
+  /// asset slot, breaks an install rule.
+  unsafeSvg;
 
   static final _capital = RegExp('[A-Z]');
 
@@ -60,11 +59,12 @@ final class RemoteThemeFailure implements Exception {
   final String message;
 
   /// The entry path as the zip holds it, for `unsafeEntryPath`,
-  /// `missingEntry`, `unsafeIllustration`, and a path held twice: untrusted
+  /// `missingEntry`, `unsafeSvg`, and a path held twice: untrusted
   /// text, escaped before it is logged or shown.
   final String? path;
 
-  /// The measured count or size, for `archiveTooLarge`.
+  /// The measured count or size, for `archiveTooLarge`, or the file's byte
+  /// size, for an `unsafeSvg` size failure.
   final int? measured;
 
   @override

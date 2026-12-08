@@ -235,8 +235,44 @@ void main() {
       expect(result.namedFiles, isEmpty);
     });
 
+    test('an svg entry the theme never names is not checked and '
+        'installs', () async {
+      final result = await _check(
+        remoteTheme(
+          'brand',
+          schemaLine: _schemaV22,
+          files: {'images/extra.svg': utf8.encode('<svg><script/></svg>')},
+        ),
+      );
+
+      expect(result.namedFiles, isNot(contains('images/extra.svg')));
+    });
+
+    test('a named svg path that resolves outside the theme root is not '
+        'checked', () async {
+      const appDefault = StratumThemeSource(
+        id: 'app-default',
+        folder: 'assets/themes/default',
+        yaml: '$_schemaV22\nassets:\n  loading: x.svg',
+      );
+
+      final result = await checkRemoteInstall(
+        remoteTheme('brand', schemaLine: _schemaV22),
+        packageDefault: remotePackageDefault,
+        appDefault: appDefault,
+        parseValues: _inline,
+        nextGeneration: () => 1,
+      );
+
+      expect(
+        result.values.assets['loading']?.path,
+        'assets/themes/default/x.svg',
+      );
+      expect(result.namedFiles, isEmpty);
+    });
+
     test('an illustration that breaks a rule fails the install with '
-        'unsafe_illustration and its path', () async {
+        'unsafe_svg and its path', () async {
       await expectLater(
         _check(
           remoteTheme(
@@ -246,10 +282,7 @@ void main() {
             files: {'art/mark.svg': _svg('<image href="#a"/>')},
           ),
         ),
-        _failsWith(
-          StratumRemoteThemeErrorCode.unsafeIllustration,
-          'art/mark.svg',
-        ),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'art/mark.svg'),
       );
     });
 
@@ -264,13 +297,139 @@ void main() {
               files: {'art/bad.svg': _svg('<image href="https://a.b/c"/>')},
             ),
           ),
-          _failsWith(
-            StratumRemoteThemeErrorCode.unsafeIllustration,
-            'art/bad.svg',
-          ),
+          _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'art/bad.svg'),
           reason: 'key $key',
         );
       }
+    });
+
+    test('a splash-screen slot svg that breaks a rule fails the install with '
+        'unsafe_svg and its path', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            body: 'assets:\n  splash-screen: images/splash.svg',
+            files: {'images/splash.svg': _svg('<script/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'images/splash.svg'),
+      );
+    });
+
+    test('a loading slot svg named in upper case is checked', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            body: 'assets:\n  loading: images/LOAD.SVG',
+            files: {'images/LOAD.SVG': _svg('<image href="#a"/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'images/LOAD.SVG'),
+      );
+    });
+
+    test('a slot svg that passes the rules but does not parse still '
+        'installs', () async {
+      final result = await _check(
+        remoteTheme(
+          'brand',
+          body: 'assets:\n  loading: images/bad.svg',
+          files: {'images/bad.svg': utf8.encode('<svg <')},
+        ),
+      );
+
+      expect(result.namedFiles, {'images/bad.svg'});
+    });
+
+    test('a raster or lottie slot is never read by the svg rules', () async {
+      final big = [
+        ...utf8.encode('<script>'),
+        ...List.filled(200 * 1024, 0x20),
+      ];
+
+      final result = await _check(
+        remoteTheme(
+          'brand',
+          body:
+              'assets:\n  loading: images/big.png\n'
+              '  splash-screen: images/s.json',
+          files: {'images/big.png': big, 'images/s.json': big},
+        ),
+      );
+
+      expect(result.namedFiles, {'images/big.png', 'images/s.json'});
+    });
+
+    test('a failing illustration whose path sorts first is reported before a '
+        'failing slot', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body:
+                'assets:\n  loading: a/z.svg\n'
+                'illustrations:\n  files:\n    mark: a/b.svg',
+            files: {'a/z.svg': _svg('<style/>'), 'a/b.svg': _svg('<script/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'a/b.svg'),
+      );
+    });
+
+    test('two failing slot svgs report the one whose path sorts first, '
+        'whatever the key order', () async {
+      final files = {
+        'images/a.svg': _svg('<script/>'),
+        'images/b.svg': _svg('<script/>'),
+      };
+
+      for (final body in [
+        'assets:\n  loading: images/a.svg\n  splash-screen: images/b.svg',
+        'assets:\n  loading: images/b.svg\n  splash-screen: images/a.svg',
+      ]) {
+        await expectLater(
+          _check(remoteTheme('brand', body: body, files: files)),
+          _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'images/a.svg'),
+          reason: body,
+        );
+      }
+    });
+
+    test('a path named as a slot and as an illustration fails once with that '
+        'path', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body:
+                'assets:\n  loading: art/a.svg\n'
+                'illustrations:\n  files:\n    mark: art/a.svg',
+            files: {'art/a.svg': _svg('<script/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'art/a.svg'),
+      );
+    });
+
+    test('a missing named svg is missing_entry before any svg rule '
+        'runs', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body:
+                'assets:\n  loading: images/a.svg\n'
+                'illustrations:\n  files:\n    mark: art/gone.svg',
+            files: {'images/a.svg': _svg('<script/>')},
+          ),
+        ),
+        _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'art/gone.svg'),
+      );
     });
 
     test('a dotted illustration name that would split an app default pair is '

@@ -183,6 +183,24 @@ void main() {
       expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
     });
 
+    test('pack refuses a folder whose loading svg breaks a rule with the '
+        'same line and writes no zip', () async {
+      _folder('brand', {
+        ..._theme(),
+        'images/logo.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(
+        run.err.last,
+        'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
+      );
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
     test('a typography that draws text '
         'at 0 px or less fails the pack as it fails in the app, and nothing '
         'is written', () async {
@@ -626,6 +644,23 @@ void main() {
       );
     });
 
+    test('check refuses a zip whose loading svg breaks a rule with the '
+        "app's own code and message", () async {
+      _zip('brand.zip', {
+        ..._theme(),
+        'images/logo.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(
+        run.err.last,
+        'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
+      );
+    });
+
     test("the app project's listed default "
         'theme is read too, and the defaults line names both', () async {
       _folder('assets/themes/default', {
@@ -953,6 +988,29 @@ void main() {
         contains(
           'warning: "images/Logo.svg" and "images/logo.svg" differ only in '
           'letter case',
+        ),
+      );
+    });
+
+    test('check passes a zip with an unnamed broken svg and warns of the '
+        'unnamed file', () async {
+      _zip('brand.zip', {
+        ..._theme(),
+        'images/extra.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitPass);
+      expect(
+        run.out,
+        '${_sha(File(p.join(_app.path, 'brand.zip')).readAsBytesSync())}\n',
+      );
+      expect(
+        run.err,
+        contains(
+          'warning: "images/extra.svg" is in the zip, but the theme file does '
+          'not name it',
         ),
       );
     });

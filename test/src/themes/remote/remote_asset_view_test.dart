@@ -115,6 +115,29 @@ void main() {
     expect(loader.assetBundle, same(controller.remoteBundle));
   });
 
+  testWidgets('a remote loading slot whose svg does not parse shows the '
+      'placeholder', (tester) async {
+    final controller = await controllerOn(
+      tester,
+      'brand',
+      loading: 'images/bad.svg',
+      loadingBytes: utf8.encode('<svg <'),
+    );
+    await tester.pumpWidget(
+      _host(
+        const StratumThemeAssetView.loading(placeholder: _placeholder),
+        controller: controller,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // flutter_svg leaks the parse error into the test zone; take it.
+    tester.takeException();
+
+    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
+  });
+
   testWidgets('a bundled slot reads through the overlay bundle, which hands '
       'it to the bundle preload read', (tester) async {
     final controller = await controllerOn(tester, 'bundled');

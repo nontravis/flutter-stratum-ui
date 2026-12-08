@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Breaking: `StratumRemoteThemeErrorCode.unsafeIllustration` is renamed `unsafeSvg` (catalog code `unsafe_svg`).
+- Breaking: a remote theme zip's SVG files are capped at 128 KiB each, down from 1 MiB.
+- Breaking: a remote theme zip's `assets:` slot SVG files (`splash-screen`, `loading`) now pass the same install rules
+  as illustration files; a file that breaks one fails the install with `unsafe_svg`. A slot SVG holding `<style>`,
+  `<image>`, or `<script>` is now refused.
 - `showModalLayout` gains `dismissOnDrag` and `dismissOnTapOutside`, both default `true`.
 - `StratumDisabled` gains `grayscale`: true draws a disabled subtree in gray as well as faded; null follows the theme.
 - The theme schema moves to v2.6 and adds `component.disabled-grayscale` (default `false`) to gray every disabled
