@@ -42,6 +42,8 @@ const List<(WidgetSize, double, double)> _steps = [
 Finder get _subject => find.byType(StratumEmojiButton);
 Finder get _frame => find.byType(IconButtonFrame);
 Finder get _text => find.text(_emoji);
+Finder get _richText =>
+    find.descendant(of: _text, matching: find.byType(RichText));
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 Finder get _bar => find.descendant(
   of: _subject,
@@ -491,6 +493,56 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(tester.getSize(_frame), const Size.square(32));
+      });
+    });
+
+    testWidgets('the emoji resolves through a color emoji family first, never '
+        'the text font its ancestors name', (tester) async {
+      await _onDesktop(() async {
+        await tester.pumpWidget(
+          themedHost(
+            DefaultTextStyle(
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontFamilyFallback: ['Inter Fallback'],
+              ),
+              child: _widget(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final style = tester.widget<RichText>(_richText).text.style!;
+        final families = [style.fontFamily, ...?style.fontFamilyFallback];
+        expect(style.fontFamily, 'Apple Color Emoji');
+        expect(families, containsAll(['Noto Color Emoji', 'Segoe UI Emoji']));
+        expect(families, isNot(contains('Inter')));
+        expect(families, isNot(contains('Inter Fallback')));
+      });
+    });
+
+    testWidgets('an emoji drawn wider than its glyph side shrinks whole into '
+        'the slot, centered, never clipped', (tester) async {
+      const wide = '👍👍';
+      await _onDesktop(() async {
+        for (final (size, _, glyph) in _steps) {
+          await tester.pumpWidget(themedHost(_widget(emoji: wide, size: size)));
+          await tester.pumpAndSettle();
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(wide),
+          );
+          expect(
+            paragraph.size.width,
+            greaterThanOrEqualTo(
+              paragraph.getMaxIntrinsicWidth(double.infinity),
+            ),
+            reason: size.name,
+          );
+          expect(
+            tester.getRect(find.text(wide)).width,
+            lessThanOrEqualTo(glyph),
+          );
+          expectCentered(tester, find.text(wide));
+        }
       });
     });
 
@@ -1097,6 +1149,33 @@ void main() {
         });
       });
     }
+
+    testWidgets(
+      'text scale: twice the text size at a custom size between two steps '
+      'keeps the emoji rect and the box with no clipping or overflow',
+      (tester) async {
+        await _onDesktop(() async {
+          Future<(Rect, Rect)> rects(TextScaler scaler) async {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(textScaler: scaler),
+                child: themedHost(_widget(customSize: 44)),
+              ),
+            );
+            await tester.pumpAndSettle();
+            return (tester.getRect(_frame), tester.getRect(_text));
+          }
+
+          final plain = await rects(TextScaler.noScaling);
+          final scaled = await rects(const TextScaler.linear(2));
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(_frame), const Size.square(44));
+          expect(scaled, plain);
+          expect(plain.$1.contains(plain.$2.topLeft), isTrue);
+          expect(plain.$1.contains(plain.$2.bottomRight), isTrue);
+        });
+      },
+    );
 
     for (final (platform, minimum) in [
       (TargetPlatform.iOS, 44.0),

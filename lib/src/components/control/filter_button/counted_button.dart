@@ -5,14 +5,14 @@ import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The body [StratumFilterButton] and [StratumSortButton] share: a small
 /// icon button at the small, medium, or large step, with a [StratumCounter]
-/// laid at the top end corner of its box while [count] is above 0.
+/// laid off the top end corner of its glyph while [count] is above 0.
 ///
 /// Package-internal: the host widget owns the disabled wrapper and the checks
-/// of its style and label. The counter sits outside the box's layout, so the
-/// box and its tap target keep their size at any count and text scale, and it
-/// takes no pointer and adds no screen reader node of its own: the count
-/// reaches the screen reader as the button's value. A [count] below 0 reads
-/// as 0.
+/// of its style and label. The counter sits outside the glyph's layout and may
+/// overflow the box, so the box and its tap target keep their size at any count
+/// and text scale, and it takes no pointer and adds no screen reader node of
+/// its own: the count reaches the screen reader as the button's value. A
+/// [count] below 0 reads as 0.
 class CountedButton extends StatelessWidget {
   const new({
     super.key,
@@ -58,26 +58,6 @@ class CountedButton extends StatelessWidget {
   /// The host's own side, glyph side, and padding, over the step's.
   final StratumIconButtonMetrics? metrics;
 
-  /// The steps the Figma sets draw, ascending.
-  static const List<WidgetSize> _steps = [
-    WidgetSize.small,
-    WidgetSize.medium,
-    WidgetSize.large,
-  ];
-
-  /// The step of [size] among the three the Figma sets draw; an undrawn size
-  /// takes the nearest.
-  static StratumIconButtonMetrics _metricsOf(WidgetSize size) =>
-      StratumIconButtonMetrics.of(switch (size) {
-        WidgetSize.extraTiny => WidgetSize.small,
-        WidgetSize.tiny => WidgetSize.small,
-        WidgetSize.small => WidgetSize.small,
-        WidgetSize.medium => WidgetSize.medium,
-        WidgetSize.large => WidgetSize.large,
-        WidgetSize.huge => WidgetSize.large,
-        WidgetSize.extraHuge => WidgetSize.large,
-      });
-
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: host.themeMode);
@@ -85,8 +65,8 @@ class CountedButton extends StatelessWidget {
     final glyphs = smallGlyphOf(style, tokens);
     final button = IconButtonFrame(
       host: host,
-      steps: _steps,
-      metricsOf: _metricsOf,
+      steps: IconButtonFrame.threeSteps,
+      metricsOf: IconButtonFrame.threeStepMetricsOf,
       metrics: metrics,
       semanticLabel: semanticLabel,
       semanticValue: shown > 0 ? '$shown' : null,
@@ -95,38 +75,26 @@ class CountedButton extends StatelessWidget {
       activeForeground: glyphs.active,
       content: (context, foreground, glyphSide) =>
           Icon(glyph, size: glyphSide, color: foreground),
+      badge: shown > 0 ? _counter(shown) : null,
       onPressed: onPressed,
       customStyle: customStyle,
     );
     return spacedButton(
-      button: StackLayout(
-        clipBehavior: Clip.none,
-        children: [
-          button,
-          if (shown > 0)
-            PositionedDirectional(
-              top: 0,
-              end: 0,
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: MediaQuery.withNoTextScaling(
-                    child: StratumCounter(
-                      count: shown,
-                      variant: StratumCounterVariant.filled,
-                      color: StratumBadgeColor.blue,
-                      size: WidgetSize.small,
-                      themeMode: host.themeMode,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      button: button,
       style: style,
       theme: tokens,
       start: showLeadingSpace,
       end: showTrailingSpace,
     );
   }
+
+  Widget _counter(int shown) => MediaQuery.withNoTextScaling(
+    child: StratumCounter(
+      count: shown,
+      variant: StratumCounterVariant.filled,
+      color: StratumBadgeColor.blue,
+      size: WidgetSize.small,
+      themeMode: host.themeMode,
+    ),
+  );
 }

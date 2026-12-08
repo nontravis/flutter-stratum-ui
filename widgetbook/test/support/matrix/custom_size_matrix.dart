@@ -31,6 +31,7 @@ final _squarePagePaths = {
   '${CatalogFolder.buttons}/Emoji button',
   '${CatalogFolder.buttons}/Filter button',
   '${CatalogFolder.buttons}/Sort button',
+  '${CatalogFolder.buttons}/Theme toggle button',
 };
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it

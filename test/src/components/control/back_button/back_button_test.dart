@@ -180,6 +180,10 @@ Color? _borderColor(WidgetTester tester) {
 
 Color _arrowColor(WidgetTester tester) => tester.widget<Icon>(_arrow).color!;
 
+/// The primary icon color of the theme the button draws in.
+Color _primaryOf(WidgetTester tester) =>
+    StratumTheme.of(tester.element(_subject)).color.icon.defaults.primary;
+
 Color _titleColor(WidgetTester tester) =>
     tester.widget<Text>(find.text(_title)).style!.color!;
 
@@ -510,7 +514,7 @@ void main() {
       for (final style in _styles) {
         testWidgets(
           '${style.name} in the ${layout.name} layout draws its fill, border, '
-          'pale rest arrow, and title color',
+          'primary rest arrow, and title color',
           (tester) async {
             _view(tester, layout.window);
             await tester.pumpWidget(
@@ -528,15 +532,7 @@ void main() {
               _borderColor(tester),
               look.border == null ? isNull : isSameColorAs(look.border!),
             );
-            expect(
-              _arrowColor(tester),
-              isSameColorAs(
-                smallGlyphOf(
-                  style,
-                  StratumTheme.of(tester.element(_subject)),
-                ).rest,
-              ),
-            );
+            expect(_arrowColor(tester), isSameColorAs(_primaryOf(tester)));
             if (layout.title != null) {
               expect(
                 _titleColor(tester),
@@ -552,42 +548,33 @@ void main() {
           FullWidgetState.hovered,
           FullWidgetState.pressed,
         ]) {
-          testWidgets(
-            '${style.name} in the ${layout.name} layout draws the darker '
-            'arrow ${state.name} and keeps the title color',
-            (tester) async {
-              _view(tester, layout.window);
-              await tester.pumpWidget(
-                themedHost(
-                  _widget(
-                    style: style,
-                    state: state,
-                    previousTitle: layout.title,
-                  ),
+          testWidgets('${style.name} in the ${layout.name} layout draws the '
+              'primary arrow ${state.name} and keeps the title color', (
+            tester,
+          ) async {
+            _view(tester, layout.window);
+            await tester.pumpWidget(
+              themedHost(
+                _widget(
+                  style: style,
+                  state: state,
+                  previousTitle: layout.title,
                 ),
-              );
-              await tester.pumpAndSettle();
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(_arrowColor(tester), isSameColorAs(_primaryOf(tester)));
+            if (layout.title != null) {
               expect(
-                _arrowColor(tester),
-                isSameColorAs(
-                  smallGlyphOf(
-                    style,
-                    StratumTheme.of(tester.element(_subject)),
-                  ).active,
-                ),
+                _titleColor(tester),
+                isSameColorAs(fakeTheme.color.text.defaults.primary),
               );
-              if (layout.title != null) {
-                expect(
-                  _titleColor(tester),
-                  isSameColorAs(fakeTheme.color.text.defaults.primary),
-                );
-              }
-            },
-          );
+            }
+          });
         }
       }
 
-      testWidgets('the ${layout.name} layout draws the darker arrow under a '
+      testWidgets('the ${layout.name} layout keeps the primary arrow under a '
           'pointer', (tester) async {
         _view(tester, layout.window);
         await tester.pumpWidget(
@@ -601,16 +588,8 @@ void main() {
         final rest = _arrowColor(tester);
         await _hover(tester);
         await tester.pumpAndSettle();
-        expect(_arrowColor(tester), isNot(isSameColorAs(rest)));
-        expect(
-          _arrowColor(tester),
-          isSameColorAs(
-            smallGlyphOf(
-              StratumButtonStyle.outline,
-              StratumTheme.of(tester.element(_subject)),
-            ).active,
-          ),
-        );
+        expect(rest, isSameColorAs(_primaryOf(tester)));
+        expect(_arrowColor(tester), isSameColorAs(rest));
       });
 
       testWidgets(
@@ -815,15 +794,7 @@ void main() {
         await _hover(tester);
         await tester.pumpAndSettle();
         expect(_fills(tester), [isSameColorAs(idle.fill!)]);
-        expect(
-          _arrowColor(tester),
-          isSameColorAs(
-            smallGlyphOf(
-              StratumButtonStyle.outline,
-              StratumTheme.of(tester.element(_subject)),
-            ).rest,
-          ),
-        );
+        expect(_arrowColor(tester), isSameColorAs(_primaryOf(tester)));
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         final data = tester
@@ -1185,6 +1156,72 @@ void main() {
         );
         expect(tester.getSize(_arrow), const Size.square(20));
         expect(tester.getSize(_frame), const Size.square(40));
+      });
+    });
+
+    testWidgets('text scale: twice the text size at a custom size between two '
+        'steps keeps the arrow-alone box square with no clipping or '
+        'overflow', (tester) async {
+      _view(tester, WindowSize.mobile);
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(
+              size: _windowOf[WindowSize.mobile]!,
+              textScaler: const TextScaler.linear(2),
+            ),
+            child: themedHost(_widget(customSize: 44)),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_frame), const Size.square(44));
+        expect(tester.getSize(_arrow), const Size.square(20));
+        expect(
+          tester.getRect(_frame).contains(tester.getRect(_arrow).topLeft),
+          isTrue,
+        );
+        expect(
+          tester.getRect(_frame).contains(tester.getRect(_arrow).bottomRight),
+          isTrue,
+        );
+      });
+    });
+
+    testWidgets('text scale: twice the text size at a custom height and at a '
+        'bounded width grows the wide layout taller than that height with no '
+        'ellipsis or overflow', (tester) async {
+      _view(tester, WindowSize.desktop);
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final width in [140.0, 300.0]) {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                size: _windowOf[WindowSize.desktop]!,
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: themedHost(
+                Align(
+                  child: SizedBox(
+                    width: width,
+                    child: _widget(previousTitle: _title, customSize: 64),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'width $width');
+          expect(tester.getSize(_wideButton).height, greaterThanOrEqualTo(64));
+          expect(tester.getSize(_wideButton).width, lessThanOrEqualTo(width));
+          expect(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Text && widget.overflow == TextOverflow.ellipsis,
+            ),
+            findsNothing,
+          );
+          expect(tester.getSize(_arrow), const Size.square(24));
+        }
       });
     });
 

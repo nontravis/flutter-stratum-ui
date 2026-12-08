@@ -315,4 +315,31 @@ void main() {
       );
     });
   });
+
+  group('theme toggle labels', () {
+    const english = ['Theme', 'Light', 'Dark', 'System'];
+    const thai = ['ธีม', 'สว่าง', 'มืด', 'ตามระบบ'];
+
+    List<String> read(Locale locale) {
+      final labels = builtInLabelsFor(locale);
+      return [
+        labels.themeToggleLabel,
+        labels.lightModeName,
+        labels.darkModeName,
+        labels.systemModeName,
+      ];
+    }
+
+    test('en reads the English label and mode names', () {
+      expect(read(const Locale('en')), english);
+    });
+
+    test('th reads the Thai label and mode names', () {
+      expect(read(const Locale('th')), thai);
+    });
+
+    test('ja, a language the table lacks, reads the English entries', () {
+      expect(read(const Locale('ja')), english);
+    });
+  });
 }

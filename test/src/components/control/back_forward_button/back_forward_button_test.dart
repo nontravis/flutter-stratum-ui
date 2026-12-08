@@ -1144,6 +1144,39 @@ void main() {
       });
     });
 
+    testWidgets(
+      'text scale: twice the text size at a custom size between two steps '
+      'keeps the pair as wide as two parts and one part tall with no '
+      'clipping or overflow',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: themedHost(_widget(customSize: 44)),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(_subject), const Size(88, 44));
+          for (final part in _parts) {
+            expect(tester.getSize(_part(part)), const Size.square(44));
+            expect(
+              tester
+                  .getRect(_part(part))
+                  .contains(tester.getRect(_glyph(part)).topLeft),
+              isTrue,
+            );
+            expect(
+              tester
+                  .getRect(_part(part))
+                  .contains(tester.getRect(_glyph(part)).bottomRight),
+              isTrue,
+            );
+          }
+        });
+      },
+    );
+
     for (final (platform, minimum) in [
       (TargetPlatform.android, 48.0),
       (TargetPlatform.iOS, 44.0),

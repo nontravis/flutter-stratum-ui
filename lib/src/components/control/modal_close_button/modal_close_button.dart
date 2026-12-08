@@ -23,8 +23,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - The surface is a bottom sheet or an overlay with no header; use
 ///   [StratumCloseButton] instead
-/// - The action returns to a previous step; use the planned BackButton
-///   instead
+/// - The action returns to a previous step; use
+///   [StratumBackButton] instead
 /// - The dialog must force a decision and cannot be dismissed; show no close
 ///   control
 ///

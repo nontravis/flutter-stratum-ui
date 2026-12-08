@@ -388,4 +388,16 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get numberValueLabel => 'Number';
+
+  @override
+  String get themeToggleLabel => 'Theme';
+
+  @override
+  String get lightModeName => 'Light';
+
+  @override
+  String get darkModeName => 'Dark';
+
+  @override
+  String get systemModeName => 'System';
 }

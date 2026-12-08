@@ -22,6 +22,7 @@ import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart' a
 import 'package:stratum_ui_widgetbook/control/scrollbar.stories.dart' as _stratum_ui_widgetbook_control_scrollbar_stories;
 import 'package:stratum_ui_widgetbook/control/sort_button.stories.dart' as _stratum_ui_widgetbook_control_sort_button_stories;
 import 'package:stratum_ui_widgetbook/control/split_button.stories.dart' as _stratum_ui_widgetbook_control_split_button_stories;
+import 'package:stratum_ui_widgetbook/control/theme_toggle_button.stories.dart' as _stratum_ui_widgetbook_control_theme_toggle_button_stories;
 import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart' as _stratum_ui_widgetbook_control_vertical_button_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion_group.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_group_stories;
@@ -120,6 +121,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_scrollbar_stories.StratumScrollbarComponent,
   _stratum_ui_widgetbook_control_sort_button_stories.StratumSortButtonComponent,
   _stratum_ui_widgetbook_control_split_button_stories.StratumSplitButtonComponent,
+  _stratum_ui_widgetbook_control_theme_toggle_button_stories.StratumThemeToggleButtonComponent,
   _stratum_ui_widgetbook_control_vertical_button_stories.StratumVerticalButtonComponent,
   _stratum_ui_widgetbook_disclosure_accordion_stories.StratumAccordionComponent,
   _stratum_ui_widgetbook_disclosure_accordion_group_stories.StratumAccordionGroupComponent,

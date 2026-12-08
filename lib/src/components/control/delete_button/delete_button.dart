@@ -26,8 +26,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - The press only exits or hides a surface; use [StratumCloseButton]
 ///   instead
-/// - The user clears a filter or selection shown as a badge or tag; use the
-///   planned BadgeCloseButton instead
+/// - The user clears a filter or selection shown as a badge or tag; use
+///   the close control of that badge or tag instead
 /// - Deleting is the main action of a screen or dialog; use [StratumButton]
 ///   instead
 ///

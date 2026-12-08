@@ -13,9 +13,9 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
   (the `medium` step of `StratumIconButtonMetrics`); on a tablet, a desktop, or a big desktop window, with a
   `previousTitle`, it draws the arrow and that title in a `StratumButton`. With no `previousTitle` it draws the arrow
   alone at every window size; an empty one asserts in debug builds. The window size comes from the nearest
-  `WindowSizeScope`, and a window resized across the breakpoint swaps the layout and keeps the focus. The arrow is pale
-  at rest and darker while hovered or pressed in both layouts, and mirrors under right-to-left text; the title keeps the
-  button's own label color. A boxed style draws an 8 px space on the trailing side, `ghost` draws none, and it mirrors
+  `WindowSizeScope`, and a window resized across the breakpoint swaps the layout and keeps the focus. The arrow keeps
+  the primary icon color at rest, hovered, and pressed in both layouts, and mirrors under right-to-left text; hover and
+  press change only the box, and the title keeps the button's own label color. A boxed style draws an 8 px space on the trailing side, `ghost` draws none, and it mirrors
   under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert.
   `semanticLabel` is required, names the one button node in both layouts, and an empty one asserts in debug builds. It
   takes no `size`; `customSize` (logical px, finite and above 0) sets the side of the arrow-alone box and the height of
@@ -219,9 +219,9 @@ overlay takes `StratumCloseButton`.
   step of `StratumIconButtonMetrics`) in one of three `StratumButtonStyle`s, `ghost` (the default), `outline`, or
   `shaded`; any other style asserts in debug builds. `edge` (a `StratumDrawerEdge`, `start` or `end`, default `end`)
   is the screen edge the drawer collapses into, and the caret points toward it: `end` draws `StratumIcons.caretDoubleRight`
-  and `start` `caretDoubleLeft`, and both mirror under right-to-left text, so `end` points left there. The glyph is pale at rest and
-  darker while hovered or pressed, over the style's hover or press fill and the same inner bevel as `StratumIconButton`. A
-  boxed style draws an 8 px space on the end side; `ghost` draws none. A tap, Enter, or Space runs `onPressed`; a null
+  and `start` `caretDoubleLeft`, and both mirror under right-to-left text, so `end` points left there. The glyph keeps the primary
+  icon color at rest, hovered, and pressed; hover and press change only the box, over the style's hover or press fill and
+  the same inner bevel as `StratumIconButton`. A boxed style draws an 8 px space on the end side; `ghost` draws none. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert, and the drawer owns Escape. `semanticLabel` is required, and an empty one asserts
   in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side, `disabled`
   (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`, `customStyle` (a
@@ -351,8 +351,9 @@ applied criteria stay visible after the panel closes. An action that reorders th
   (40 px, 20 px), or `large` (48 px, 24 px) step, in `ghost` (the default), `outline`, or `shaded`
   (`StratumButtonStyle`); any other style asserts in debug builds. A size the three lack takes its nearest step, the
   smaller one on a tie, so `tiny` draws `small` and `huge` draws `large`. The glyph is pale at rest and darkens while
-  hovered, pressed, or while `count` is above 0. A `count` above 0 draws a small blue `StratumCounter` at the top end
-  corner of the box, mirrored under right-to-left text; the box and its target keep their size at any count and text
+  hovered, pressed, or while `count` is above 0. A `count` above 0 draws a small blue `StratumCounter` off the top end
+  corner of the glyph (12 px past it, 13 px at `small`), so it overflows the `small` and `medium` box edge, mirrored under
+  right-to-left text; the box and its target keep their size at any count and text
   scale, and a count past the counter's maximum draws its capped text (`99+`). A `count` of 0 or less draws the rest
   glyph and no counter. A boxed style draws an 8 px space on the leading side (`showLeadingSpace`, default true) and on
   the trailing side when `showTrailingSpace` is true, swapped under right-to-left text; `ghost` draws none. A hovered
@@ -504,7 +505,8 @@ so the chosen order stays visible after the options close. An action that narrow
   `ghost` (the default), `outline`, or `shaded` (`StratumButtonStyle`); any other style asserts in debug builds. A size
   the three lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `huge` draws `large`. The
   glyph is pale at rest and darkens while hovered, pressed, or while `count` is above 0. A `count` above 0 draws a small
-  blue `StratumCounter` at the top end corner of the box, mirrored under right-to-left text; the box and its target keep
+  blue `StratumCounter` off the top end corner of the glyph (12 px past it, 13 px at `small`), so it overflows the `small`
+  and `medium` box edge, mirrored under right-to-left text; the box and its target keep
   their size at any count and text scale, and a count past the counter's maximum draws its capped text (`99+`). A
   `count` of 0 or less draws the rest glyph and no counter. A boxed style draws an 8 px space on the leading side
   (`showLeadingSpace`, default true) and on the trailing side when `showTrailingSpace` is true, swapped under
@@ -611,6 +613,56 @@ contrast in the light themes as the design draws them; set `customStyle.foregrou
 `StratumBadge`, `StratumSpinnerIndeterminate`, and the progress bar fill draw its parts.
 
 **Catalog path:** Control / Buttons / Split button
+
+## Theme toggle button
+
+**When to use and not:** Let the user choose the app's color theme: light, dark, or the system setting, as a saved
+choice, in a settings screen, a preferences panel, or an app header. A choice between two modes takes a switch; a
+change that lasts one view has no Stratum component.
+
+- **`StratumThemeToggleButton`** — add `StratumThemeToggleButton(mode: <the mode your app holds>, onChanged: (next) {
+  <save next and rebuild with it> })`. It draws the Figma ThemeToggleButton: the glyph of `mode` in the box of
+  `StratumIconButton`'s `small` (32 px, a 16 px glyph), `medium` (40 px, 20 px), or `large` (48 px, 24 px) step, in
+  `ghost` (the default), `outline`, or `shaded` (`StratumButtonStyle`); any other style asserts in debug builds. A size
+  the three lack takes its nearest step, the smaller one on a tie. The glyph is a sun for `ThemeMode.light`, a moon for
+  `ThemeMode.dark`, and a half moon with a sun for `ThemeMode.system`, pale at rest and darker while hovered or
+  pressed; the glyph swap and the hover and press change jump under reduced motion. A boxed style draws an 8 px space on
+  the leading side, swapped under right-to-left text; `ghost` draws none. A tap, Enter, or Space calls `onChanged` once
+  with the next mode in the order light, dark, system, then light; a null `onChanged` leaves the button inert. The
+  button holds no mode and saves nothing: it draws the `mode` you pass, so rebuild it with the mode `onChanged`
+  handed you, and keep the choice in your app. Keyboard focus stays on the button across that rebuild. `disabled`
+  dims the box to half opacity. `size` (a `WidgetSize`, default the theme's), `customSize` (logical px; sets the box
+  side), `state` (forces the hovered or pressed look for a preview), `themeMode` (the theme the button draws in, apart
+  from `mode`), `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the rest, the active, and
+  the hovered glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters.
+- **Labels:** a screen reader reads one button node named by the built-in label "Theme" ("ธีม" in Thai), with the
+  current mode as its value: "Light", "Dark", or "System" ("สว่าง", "มืด", "ตามระบบ"). `semanticLabel` replaces the
+  label, and `lightModeLabel`, `darkModeLabel`, and `systemModeLabel` each replace the name of their own mode alone;
+  a null one reads the built-in entry, and an empty one asserts in debug builds.
+
+**Short example:**
+`StatefulBuilder(builder: (context, setState) => StratumThemeToggleButton(mode: mode, onChanged: (next) =>
+setState(() => mode = next)))`
+
+**Key props:** `mode`, `onChanged`, `semanticLabel`, `lightModeLabel`, `darkModeLabel`, `systemModeLabel`, `style`,
+`size`, `customSize`, `disabled`, `state`, `themeMode`, `customStyle`, and `metrics`, each described above.
+
+**Variants:** `style` (three) at `size` small, medium, and large, in each of the three modes; normal, hovered, pressed,
+and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads the label and the current mode name as its value, with its enabled, disabled,
+and focused states; the glyph adds no node. Each mode shows by the shape of its glyph, never by color alone. Tab
+reaches it, Enter and Space change the mode, and the focus ring draws outside the button; it binds no Escape. The
+target grows to the platform minimum around the drawn size, and the glyph keeps its size at any text scale. It shows no
+tooltip yet.
+
+**Related:** `StratumIconButton` shares its box and looks; a toggle, not yet built, takes a choice between two modes.
+
+**Catalog path:** Control / Buttons / Theme toggle button
 
 ## Vertical button
 

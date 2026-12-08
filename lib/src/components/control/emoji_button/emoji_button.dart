@@ -120,44 +120,40 @@ class _StratumEmojiButtonState extends State<StratumEmojiButton> {
   /// The Figma letter spacing as a fraction of the emoji side.
   static const double _letterSpacingPerSide = -0.006;
 
-  /// The steps the Figma set draws, ascending.
-  static const List<WidgetSize> _steps = [
-    WidgetSize.small,
-    WidgetSize.medium,
-    WidgetSize.large,
-  ];
+  /// The color emoji family the emoji resolves through first, so a symbol the
+  /// theme's text font also maps, such as the heart, never draws as a text
+  /// glyph. The platform without it takes the next family, then its own
+  /// emoji fallback.
+  static const String _emojiFamily = 'Apple Color Emoji';
 
-  /// The step of [size] among the three the Figma set draws; an undrawn size
-  /// takes the nearest, the smaller on a tie.
-  static StratumIconButtonMetrics _metricsOf(WidgetSize size) =>
-      StratumIconButtonMetrics.of(switch (size) {
-        WidgetSize.extraTiny => WidgetSize.small,
-        WidgetSize.tiny => WidgetSize.small,
-        WidgetSize.small => WidgetSize.small,
-        WidgetSize.medium => WidgetSize.medium,
-        WidgetSize.large => WidgetSize.large,
-        WidgetSize.huge => WidgetSize.large,
-        WidgetSize.extraHuge => WidgetSize.large,
-      });
+  static const List<String> _emojiFallback = [
+    'Noto Color Emoji',
+    'Segoe UI Emoji',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
     return IconButtonFrame(
       host: widget,
-      steps: _steps,
-      metricsOf: _metricsOf,
+      steps: IconButtonFrame.threeSteps,
+      metricsOf: IconButtonFrame.threeStepMetricsOf,
       metrics: widget.metrics,
       semanticLabel: widget.semanticLabel,
       look: buttonLookOf(widget.style, tokens),
       content: (context, _, glyphSide) => ExcludeSemantics(
-        child: Center(
+        // An emoji font may draw wider than its size; shrink it into the slot
+        // rather than clip its trailing edge.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
           child: Text(
             widget.emoji,
             maxLines: 1,
             softWrap: false,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
+              fontFamily: _emojiFamily,
+              fontFamilyFallback: _emojiFallback,
               fontSize: glyphSide,
               height: 1,
               letterSpacing: _letterSpacingPerSide * glyphSide,

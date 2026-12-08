@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
@@ -28,6 +27,7 @@ class IconButtonFrame extends StatefulWidget {
     this.restForeground,
     this.activeForeground,
     required this.content,
+    this.badge,
     this.borderRadius,
     this.tapTargetSize = TapTargetSize.platform,
     this.disabledNode = false,
@@ -82,6 +82,11 @@ class IconButtonFrame extends StatefulWidget {
   )
   content;
 
+  /// A mark laid off the top end corner of the glyph, outside the glyph's
+  /// layout and its busy swap, so it may overflow the box and follows the box
+  /// while the box animates; it takes no pointer and no screen reader node.
+  final Widget? badge;
+
   /// The corner radius; null takes the step's.
   final BorderRadiusGeometry? borderRadius;
 
@@ -115,6 +120,36 @@ class IconButtonFrame extends StatefulWidget {
 
   /// The busy bar's thickness.
   final StratumProgressBarMetrics? progressBarMetrics;
+
+  /// The small, medium, and large steps a three-size Figma set draws.
+  static const List<WidgetSize> threeSteps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
+  /// The metrics of [size] among [threeSteps]; an undrawn size takes the
+  /// nearest, the smaller on a tie.
+  static StratumIconButtonMetrics threeStepMetricsOf(WidgetSize size) =>
+      StratumIconButtonMetrics.of(switch (size) {
+        WidgetSize.extraTiny ||
+        WidgetSize.tiny ||
+        WidgetSize.small => WidgetSize.small,
+        WidgetSize.medium => WidgetSize.medium,
+        WidgetSize.large ||
+        WidgetSize.huge ||
+        WidgetSize.extraHuge => WidgetSize.large,
+      });
+
+  /// How far a [badge]'s top and end edges stand past the glyph's top end
+  /// corner at the small glyph, as the Figma set draws it.
+  static const double _smallGlyphBadgeReach = 13;
+
+  /// The same reach at every larger glyph.
+  static const double _glyphBadgeReach = 12;
+
+  /// The glyph side up to which the small reach applies.
+  static const double _smallGlyphSide = 16;
 
   /// The side of the box a frame draws: the custom style's own side, else the
   /// fitted [box] height (never under the glyph), else the metrics' side.
@@ -279,11 +314,36 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
         label: widget.semanticLabel,
         value: widget.semanticValue,
       ),
-      child: loading
-          ? _busy(context, glyphSide)
-          : widget.content(context, foreground, glyphSide),
+      child: _withBadge(
+        loading
+            ? _busy(context, glyphSide)
+            : widget.content(context, foreground, glyphSide),
+        glyphSide,
+      ),
     );
     return _withBlockedNode(surface);
+  }
+
+  /// [glyph] with the [IconButtonFrame.badge] laid off its top end corner; the
+  /// stack takes the glyph's size, so the badge follows the glyph, which the
+  /// box centers.
+  Widget _withBadge(Widget glyph, double glyphSide) {
+    final badge = widget.badge;
+    if (badge == null) return glyph;
+    final reach = glyphSide <= IconButtonFrame._smallGlyphSide
+        ? IconButtonFrame._smallGlyphBadgeReach
+        : IconButtonFrame._glyphBadgeReach;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        glyph,
+        PositionedDirectional(
+          top: -reach,
+          end: -reach,
+          child: IgnorePointer(child: ExcludeSemantics(child: badge)),
+        ),
+      ],
+    );
   }
 
   /// Whether the frame stands for a disabled button of its own: it takes a

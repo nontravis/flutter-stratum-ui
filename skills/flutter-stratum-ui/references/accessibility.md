@@ -13,6 +13,10 @@
   the resulting locale without registering a delegate of its own. Above `MaterialApp` the platform locale picks the
   language. A component's label prop, such as `StratumInkWell.secondaryTapSemanticsLabel`, replaces its built-in
   label; an empty one asserts in debug builds.
+- **Theme toggle labels** — `StratumThemeToggleButton` reads the built-in label "Theme" ("ธีม" in Thai) and the mode
+  name "Light", "Dark", or "System" ("สว่าง", "มืด", "ตามระบบ") as its value. Its `semanticLabel` replaces the label,
+  and `lightModeLabel`, `darkModeLabel`, and `systemModeLabel` each replace one mode name; an empty one asserts in
+  debug builds.
 
 ## Reduced motion
 

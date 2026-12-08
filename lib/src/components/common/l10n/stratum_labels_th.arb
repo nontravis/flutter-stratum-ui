@@ -96,5 +96,9 @@
   "clearLabel": "ล้าง",
   "showOptionsLabel": "แสดงตัวเลือก {target}",
   "editHint": "กดเพื่อแก้ไข",
-  "numberValueLabel": "ตัวเลข"
+  "numberValueLabel": "ตัวเลข",
+  "themeToggleLabel": "ธีม",
+  "lightModeName": "สว่าง",
+  "darkModeName": "มืด",
+  "systemModeName": "ตามระบบ"
 }

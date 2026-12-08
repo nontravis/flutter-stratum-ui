@@ -18,6 +18,7 @@ const _folderPageOrder = <String, List<String>>{
     'Emoji button',
     'Filter button',
     'Sort button',
+    'Theme toggle button',
   ],
   CatalogFolder.accordion: ['Accordion', 'Text accordion', 'Accordion group'],
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],

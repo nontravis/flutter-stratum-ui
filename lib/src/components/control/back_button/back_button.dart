@@ -12,9 +12,9 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// watch or a phone, and, on a tablet or a desktop with a [previousTitle], the
 /// arrow and the title in a [StratumButton]. With no title it draws the arrow
 /// alone at every window size. The arrow mirrors under right-to-left text.
-/// It takes one of three [StratumButtonStyle]s; the arrow is pale at rest and
-/// darker while hovered or pressed in both layouts, and the title keeps the
-/// button's own label color. A boxed style draws an 8 px space on the
+/// It takes one of three [StratumButtonStyle]s; the arrow keeps the primary
+/// icon color at rest, hovered, and pressed in both layouts, and the title
+/// keeps the button's own label color. A boxed style draws an 8 px space on the
 /// trailing side; the `ghost` style draws none. A tap, Enter, or Space runs
 /// [onPressed]. A window resized across the breakpoint swaps the layout and
 /// keeps the focus.
@@ -26,8 +26,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// ## Don't use when
 ///
-/// - The user steps both ways, as in a carousel or a paged view; use the
-///   planned BackForwardButton instead
+/// - The user steps both ways, as in a carousel or a paged view; use
+///   [StratumBackForwardButton] instead
 /// - The press closes or dismisses an overlay; use [StratumCloseButton] or
 ///   [StratumModalCloseButton] instead
 ///
@@ -139,7 +139,7 @@ class _StratumBackButtonState extends State<StratumBackButton> {
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
-    final glyph = smallGlyphOf(widget.style, tokens);
+    final glyph = tokens.color.icon.defaults.primary;
     final title = widget.previousTitle;
     final wide =
         title != null && _showsTitle(widget.resolveWindowSize(context));
@@ -157,42 +157,40 @@ class _StratumBackButtonState extends State<StratumBackButton> {
     WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop => true,
   };
 
-  Widget _arrowAlone(StratumTheme tokens, ({Color rest, Color active}) glyph) =>
-      IconButtonFrame(
-        host: widget,
-        steps: const [WidgetSize.medium],
-        metricsOf: StratumIconButtonMetrics.of,
-        metrics: widget.metrics,
-        semanticLabel: widget.semanticLabel,
-        look: buttonLookOf(widget.style, tokens),
-        restForeground: glyph.rest,
-        activeForeground: glyph.active,
-        content: (context, foreground, glyphSide) =>
-            Icon(_backArrow, size: glyphSide, color: foreground),
-        focusNode: _focusNode,
-        onPressed: widget.onPressed,
-        customStyle: widget.customStyle,
-      );
+  Widget _arrowAlone(StratumTheme tokens, Color glyph) => IconButtonFrame(
+    host: widget,
+    steps: const [WidgetSize.medium],
+    metricsOf: StratumIconButtonMetrics.of,
+    metrics: widget.metrics,
+    semanticLabel: widget.semanticLabel,
+    look: buttonLookOf(widget.style, tokens),
+    restForeground: glyph,
+    activeForeground: glyph,
+    content: (context, foreground, glyphSide) =>
+        Icon(_backArrow, size: glyphSide, color: foreground),
+    focusNode: _focusNode,
+    onPressed: widget.onPressed,
+    customStyle: widget.customStyle,
+  );
 
-  Widget _titled(String title, ({Color rest, Color active}) glyph) =>
-      ButtonFocusNode(
-        focusNode: _focusNode,
-        child: ButtonGlyphColors(
-          rest: glyph.rest,
-          active: glyph.active,
-          child: StratumButton(
-            label: title,
-            semanticLabel: widget.semanticLabel,
-            style: widget.style,
-            size: WidgetSize.medium,
-            customHeight: widget.customHeight,
-            leadingIcon: _backArrow,
-            state: widget.state,
-            themeMode: widget.themeMode,
-            onPressed: widget.onPressed,
-            customStyle: widget.titleCustomStyle,
-            metrics: widget.titleMetrics,
-          ),
-        ),
-      );
+  Widget _titled(String title, Color glyph) => ButtonFocusNode(
+    focusNode: _focusNode,
+    child: ButtonGlyphColors(
+      rest: glyph,
+      active: glyph,
+      child: StratumButton(
+        label: title,
+        semanticLabel: widget.semanticLabel,
+        style: widget.style,
+        size: WidgetSize.medium,
+        customHeight: widget.customHeight,
+        leadingIcon: _backArrow,
+        state: widget.state,
+        themeMode: widget.themeMode,
+        onPressed: widget.onPressed,
+        customStyle: widget.titleCustomStyle,
+        metrics: widget.titleMetrics,
+      ),
+    ),
+  );
 }

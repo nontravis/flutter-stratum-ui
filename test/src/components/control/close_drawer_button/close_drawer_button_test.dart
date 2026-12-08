@@ -170,18 +170,18 @@ Iterable<SemanticsNode> _buttonNodes(WidgetTester tester) =>
   StratumThemeData theme,
 ) {
   final color = theme.color;
-  final pale = color.icon.defaults.secondary.withValues(alpha: 0.5);
+  final primary = color.icon.defaults.primary.withValues(alpha: 0.8);
   return switch (style) {
-    StratumButtonStyle.ghost => (fill: null, border: null, glyph: pale),
+    StratumButtonStyle.ghost => (fill: null, border: null, glyph: primary),
     StratumButtonStyle.outline => (
       fill: color.background.control.input,
       border: color.border.defaults.normal,
-      glyph: pale,
+      glyph: primary,
     ),
     StratumButtonStyle.shaded => (
       fill: color.button.shaded.normal,
       border: color.border.control.shaded,
-      glyph: pale,
+      glyph: primary,
     ),
     _ => throw ArgumentError.value(style, 'style', 'is not drawn'),
   };
@@ -242,7 +242,7 @@ Future<TestGesture> _hover(WidgetTester tester) async {
 void main() {
   group('StratumCloseDrawerButton', () {
     for (final style in _styles) {
-      testWidgets('${style.name} draws its fill, border, and pale glyph', (
+      testWidgets('${style.name} draws its fill, border, and primary glyph', (
         tester,
       ) async {
         await tester.pumpWidget(themedHost(_widget(style: style)));

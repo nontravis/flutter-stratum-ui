@@ -11,4 +11,5 @@ export 'link/link.dart';
 export 'modal_close_button/modal_close_button.dart';
 export 'sort_button/sort_button.dart';
 export 'split_button/split_button.dart';
+export 'theme_toggle_button/theme_toggle_button.dart';
 export 'vertical_button/vertical_button.dart';

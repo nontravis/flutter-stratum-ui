@@ -375,4 +375,16 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get numberValueLabel => 'ตัวเลข';
+
+  @override
+  String get themeToggleLabel => 'ธีม';
+
+  @override
+  String get lightModeName => 'สว่าง';
+
+  @override
+  String get darkModeName => 'มืด';
+
+  @override
+  String get systemModeName => 'ตามระบบ';
 }

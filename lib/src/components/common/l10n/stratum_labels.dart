@@ -698,6 +698,30 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Number'**
   String get numberValueLabel;
+
+  /// Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeToggleLabel;
+
+  /// Light mode name: what a screen reader reads as the theme toggle's value while the app is in the light theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightModeName;
+
+  /// Dark mode name: what a screen reader reads as the theme toggle's value while the app is in the dark theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkModeName;
+
+  /// System mode name: what a screen reader reads as the theme toggle's value while the app follows the system theme.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemModeName;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

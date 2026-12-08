@@ -8,11 +8,11 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// Draws the Figma CloseDrawerButton: a double caret in the medium
 /// IconButton box, in one of three [StratumButtonStyle]s. The caret points
 /// toward [edge], so `end` draws it pointing right under left-to-right text,
-/// and the caret mirrors under right-to-left text. It is pale at rest and
-/// darker while hovered or pressed, over the style's hover or press fill and
-/// its bevel. A boxed style draws an 8 px space on the end side; the `ghost`
-/// style draws none. A tap, Enter, or Space runs [onPressed]; the drawer
-/// owns Escape.
+/// and the caret mirrors under right-to-left text. It keeps the primary
+/// icon color at rest, hovered, and pressed; hover and press change only the
+/// box, over the style's hover or press fill and its bevel. A boxed style
+/// draws an 8 px space on the end side; the `ghost` style draws none. A tap,
+/// Enter, or Space runs [onPressed]; the drawer owns Escape.
 ///
 /// ## Use when
 ///
@@ -23,8 +23,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 ///
 /// - The surface is a floating panel, sheet, or overlay; use
 ///   [StratumCloseButton] instead
-/// - The surface is a modal dialog with a header; use the planned
-///   ModalCloseButton instead
+/// - The surface is a modal dialog with a header; use
+///   [StratumModalCloseButton] instead
 ///
 /// ## Accessibility
 ///
@@ -97,7 +97,7 @@ class _StratumCloseDrawerButtonState extends State<StratumCloseDrawerButton> {
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
-    final glyph = smallGlyphOf(widget.style, tokens);
+    final glyph = tokens.color.icon.defaults.primary;
     final caret = switch (widget.edge) {
       StratumDrawerEdge.start => StratumIcons.caretDoubleLeft,
       StratumDrawerEdge.end => StratumIcons.caretDoubleRight,
@@ -110,8 +110,8 @@ class _StratumCloseDrawerButtonState extends State<StratumCloseDrawerButton> {
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,
         look: buttonLookOf(widget.style, tokens),
-        restForeground: glyph.rest,
-        activeForeground: glyph.active,
+        restForeground: glyph,
+        activeForeground: glyph,
         content: (context, foreground, glyphSide) =>
             Icon(caret, size: glyphSide, color: foreground),
         onPressed: widget.onPressed,

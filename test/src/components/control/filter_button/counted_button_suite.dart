@@ -66,6 +66,10 @@ class CountedSpec {
   final StratumIconButtonMetrics? metrics;
 }
 
+/// How far the counter's top and end edges stand past the glyph's top end
+/// corner, as the Figma set draws it: 13 px at the small glyph, else 12 px.
+double _counterReachOf(double glyphSide) => glyphSide <= 16 ? 13 : 12;
+
 Finder get _frame => find.byType(IconButtonFrame);
 Finder get _glyph => find.byType(Icon);
 Finder get _counter => find.byType(StratumCounter);
@@ -119,10 +123,18 @@ Future<void> _withTargetPlatform(
 
 /// The boxes the button paints behind its glyph; the counter's own boxes are
 /// not among them.
-Iterable<DecoratedBox> _boxes(WidgetTester tester) =>
-    tester.widgetList<DecoratedBox>(
-      find.descendant(of: _frame, matching: find.byType(DecoratedBox)),
-    );
+Iterable<DecoratedBox> _boxes(WidgetTester tester) {
+  final counted = tester
+      .widgetList<DecoratedBox>(
+        find.descendant(of: _counter, matching: find.byType(DecoratedBox)),
+      )
+      .toSet();
+  return tester
+      .widgetList<DecoratedBox>(
+        find.descendant(of: _frame, matching: find.byType(DecoratedBox)),
+      )
+      .where((box) => !counted.contains(box));
+}
 
 /// The fills the button paints behind its glyph, outermost first.
 List<Color> _fills(WidgetTester tester) => [
@@ -350,33 +362,112 @@ void countedButtonSuite({
       );
     });
 
-    for (final (size, side, _) in _steps) {
+    for (final (size, _, glyphSide) in _steps) {
       for (final direction in TextDirection.values) {
-        testWidgets('count 3 draws the counter at the top end corner of the '
-            '${size.name} box under ${direction.name} text', (tester) async {
+        testWidgets('count 3 draws the counter off the top end corner of the '
+            '${size.name} glyph in every style under ${direction.name} text', (
+          tester,
+        ) async {
           await _withTargetPlatform(TargetPlatform.macOS, () async {
-            await tester.pumpWidget(
-              themedHost(
-                widget(count: 3, size: size),
-                textDirection: direction,
-              ),
-            );
-            final box = tester.getRect(_frame);
-            final mark = tester.getRect(_counter);
-            expect(box.size, Size.square(side));
-            expect(mark.top, closeTo(box.top, 0.01));
-            if (direction == TextDirection.ltr) {
-              expect(mark.right, closeTo(box.right, 0.01));
-            } else {
-              expect(mark.left, closeTo(box.left, 0.01));
+            final reach = _counterReachOf(glyphSide);
+            for (final style in _styles) {
+              await tester.pumpWidget(
+                themedHost(
+                  widget(count: 3, size: size, style: style),
+                  textDirection: direction,
+                ),
+              );
+              final glyphRect = tester.getRect(_glyph);
+              final mark = tester.getRect(_counter);
+              expect(mark.top, closeTo(glyphRect.top - reach, 0.01));
+              if (direction == TextDirection.ltr) {
+                expect(mark.right, closeTo(glyphRect.right + reach, 0.01));
+              } else {
+                expect(mark.left, closeTo(glyphRect.left - reach, 0.01));
+              }
             }
           });
         });
       }
     }
 
-    testWidgets('the counter stays at the corner of the button box, not of '
-        'the space beside it', (tester) async {
+    testWidgets('the counter follows the glyph under custom metrics and a '
+        'custom size', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final spec in [
+          widget(
+            count: 3,
+            size: WidgetSize.medium,
+            metrics: const StratumIconButtonMetrics(side: 56, glyphSide: 28),
+          ),
+          widget(count: 3, customSize: 52),
+        ]) {
+          await tester.pumpWidget(themedHost(spec));
+          await tester.pumpAndSettle();
+          final glyphRect = tester.getRect(_glyph);
+          final mark = tester.getRect(_counter);
+          final reach = _counterReachOf(glyphRect.width);
+          expect(mark.top, closeTo(glyphRect.top - reach, 0.01));
+          expect(mark.right, closeTo(glyphRect.right + reach, 0.01));
+        }
+      });
+    });
+
+    testWidgets('the counter follows the box while a custom size animates', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(widget(count: 3, customSize: 40)));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(themedHost(widget(count: 3, customSize: 56)));
+        await tester.pump(const Duration(milliseconds: 50));
+        final box = tester.getSize(_frame).width;
+        expect(box, greaterThan(40));
+        expect(box, lessThan(56));
+        final glyphRect = tester.getRect(_glyph);
+        final mark = tester.getRect(_counter);
+        final reach = _counterReachOf(glyphRect.width);
+        expect(mark.top, closeTo(glyphRect.top - reach, 0.01));
+        expect(mark.right, closeTo(glyphRect.right + reach, 0.01));
+        await tester.pumpAndSettle();
+      });
+    });
+
+    testWidgets('the counter overflows the small box edge and meets the large '
+        'box corner', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            widget(
+              count: 3,
+              size: WidgetSize.small,
+              style: StratumButtonStyle.outline,
+            ),
+          ),
+        );
+        var box = tester.getRect(_frame);
+        var mark = tester.getRect(_counter);
+        expect(mark.top, closeTo(box.top - 5, 0.01));
+        expect(mark.right, closeTo(box.right + 5, 0.01));
+        await tester.pumpWidget(
+          themedHost(
+            widget(
+              count: 3,
+              size: WidgetSize.large,
+              style: StratumButtonStyle.outline,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        box = tester.getRect(_frame);
+        mark = tester.getRect(_counter);
+        expect(mark.top, closeTo(box.top, 0.01));
+        expect(mark.right, closeTo(box.right, 0.01));
+      });
+    });
+
+    testWidgets('the counter keeps its place on the glyph when a space sits '
+        'beside the box', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(
           themedHost(
@@ -387,9 +478,16 @@ void countedButtonSuite({
             ),
           ),
         );
-        final box = tester.getRect(_frame);
-        expect(tester.getRect(_counter).right, closeTo(box.right, 0.01));
-        expect(tester.getRect(subject).right, greaterThan(box.right));
+        final glyphRect = tester.getRect(_glyph);
+        final reach = _counterReachOf(glyphRect.width);
+        expect(
+          tester.getRect(_counter).right,
+          closeTo(glyphRect.right + reach, 0.01),
+        );
+        expect(
+          tester.getRect(subject).right,
+          greaterThan(tester.getRect(_frame).right),
+        );
       });
     });
 
@@ -916,6 +1014,37 @@ void countedButtonSuite({
           final scaled = await rects(const TextScaler.linear(2));
           expect(tester.takeException(), isNull);
           expect(scaled, plain);
+        });
+      },
+    );
+
+    testWidgets(
+      'text scale: twice the text size at a custom size between two steps '
+      'keeps the box, glyph, and counter in their rects with no clipping or '
+      'overflow',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          Future<(Rect, Rect, Rect)> rects(TextScaler scaler) async {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(textScaler: scaler),
+                child: themedHost(widget(count: 3, customSize: 44)),
+              ),
+            );
+            return (
+              tester.getRect(_frame),
+              tester.getRect(_glyph),
+              tester.getRect(_counter),
+            );
+          }
+
+          final plain = await rects(TextScaler.noScaling);
+          final scaled = await rects(const TextScaler.linear(2));
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(_frame), const Size.square(44));
+          expect(scaled, plain);
+          expect(plain.$1.contains(plain.$2.topLeft), isTrue);
+          expect(plain.$1.contains(plain.$2.bottomRight), isTrue);
         });
       },
     );

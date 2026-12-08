@@ -28,6 +28,8 @@ import 'package:stratum_ui_widgetbook/control/sort_button.stories.dart'
     show StratumSortButtonComponent;
 import 'package:stratum_ui_widgetbook/control/split_button.stories.dart'
     show StratumSplitButtonComponent;
+import 'package:stratum_ui_widgetbook/control/theme_toggle_button.stories.dart'
+    show StratumThemeToggleButtonComponent;
 import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart'
     show StratumVerticalButtonComponent;
 import 'package:widgetbook/widgetbook.dart' show Component;
@@ -49,5 +51,6 @@ final List<Component> controlPages = [
   StratumScrollbarComponent,
   StratumSortButtonComponent,
   StratumSplitButtonComponent,
+  StratumThemeToggleButtonComponent,
   StratumVerticalButtonComponent,
 ];

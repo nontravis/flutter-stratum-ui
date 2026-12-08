@@ -70,6 +70,7 @@ Open only the reference your task needs.
 | `StratumModalCloseButton`  | ModalCloseButton  | built   |
 | `StratumSortButton`        | SortButton        | built   |
 | `StratumSplitButton`       | SplitButton       | built   |
+| `StratumThemeToggleButton` | ThemeToggleButton | built   |
 | `StratumVerticalButton`    | VerticalButton    | built   |
 | `StratumSearchButton`      | SearchButton      | planned |
 | `StratumInfoButton`        | InfoButton        | planned |

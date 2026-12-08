@@ -487,5 +487,21 @@
   "numberValueLabel": "Number",
   "@numberValueLabel": {
     "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
+  },
+  "themeToggleLabel": "Theme",
+  "@themeToggleLabel": {
+    "description": "Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode."
+  },
+  "lightModeName": "Light",
+  "@lightModeName": {
+    "description": "Light mode name: what a screen reader reads as the theme toggle's value while the app is in the light theme."
+  },
+  "darkModeName": "Dark",
+  "@darkModeName": {
+    "description": "Dark mode name: what a screen reader reads as the theme toggle's value while the app is in the dark theme."
+  },
+  "systemModeName": "System",
+  "@systemModeName": {
+    "description": "System mode name: what a screen reader reads as the theme toggle's value while the app follows the system theme."
   }
 }
