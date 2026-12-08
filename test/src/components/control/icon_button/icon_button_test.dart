@@ -265,6 +265,18 @@ const _longThaiLabel =
     'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
 
 void main() {
+  testWidgets('mouse cursor: an icon button keeps the arrow on desktop', (
+    tester,
+  ) async {
+    await tester.pumpWidget(themedHost(_widget()));
+    await _hover(tester);
+    await tester.pump();
+    expect(
+      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+      SystemMouseCursors.basic,
+    );
+  }, skip: kIsWeb);
+
   group('StratumIconButton', () {
     for (final style in StratumIconButtonStyle.values) {
       testWidgets('${style.name} draws its fill, border, and glyph colors', (

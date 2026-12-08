@@ -70,6 +70,9 @@ takes a button; a move between top-level sections takes the navigation.
   draws the Figma LinkText: the words in the theme's link color with an underline at 20% opacity that rises to 60% on
   hover and full on press, and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
   runs `onPressed` once; the package never opens an address, so the app does. A null `onPressed` disables the link.
+  The mouse shows the hand cursor over an enabled link on every platform, desktop apps included, and never over a
+  disabled one: the arrow when `onPressed` is null, the forbidden cursor when `disabled` or a disabled ancestor turns
+  off a link that has `onPressed`. A link inside `LinkifiedText` does the same.
   `text` is required; an empty `text` or an empty `externalLabel` asserts in debug builds. `isExternal` (default
   `false`) shows the icon and makes a screen reader read the text, then the built-in "opens in a new tab" (Thai
   "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `underlined` (default `true`) false draws no underline in

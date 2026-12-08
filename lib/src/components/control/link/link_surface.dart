@@ -138,6 +138,9 @@ class _LinkSurfaceState extends State<LinkSurface> {
     return StratumInkWell(
       onTap: widget.onPressed,
       disabled: widget.onPressed == null,
+      // Desktop apps keep the hand cursor for links only, so a link asks for
+      // it on every platform; buttons keep Flutter's platform default.
+      mouseCursor: WidgetStateMouseCursor.clickable,
       statesController: _states,
       focusNode: _node,
       tapTargetSize: _isInline
