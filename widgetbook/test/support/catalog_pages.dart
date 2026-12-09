@@ -28,6 +28,8 @@ final _loopingPages = <String>{
   '${CatalogFolder.buttons}/Emoji button',
   '${CatalogFolder.buttons}/Split button',
   '${CatalogFolder.buttons}/Vertical button',
+  '${CatalogFolder.buttons}/Social button',
+  '${CatalogFolder.buttons}/Connect wallet button',
   '${CatalogSection.navigation.label}/Tree view',
   '${CatalogFolder.accordion}/Accordion',
   '${CatalogFolder.accordion}/Text accordion',

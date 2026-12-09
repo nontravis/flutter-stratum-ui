@@ -503,5 +503,46 @@
   "systemModeName": "System",
   "@systemModeName": {
     "description": "System mode name: what a screen reader reads as the theme toggle's value while the app follows the system theme."
+  },
+  "socialButtonLabel": "Continue with {name}",
+  "@socialButtonLabel": {
+    "description": "Social button label: the text a sign-in button shows and a screen reader reads, naming the identity provider, which stays in its own spelling.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "walletButtonLabel": "{name}",
+  "@walletButtonLabel": {
+    "description": "Wallet button label: the text a connect-wallet button shows, the wallet's own name alone.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "connectWalletLabel": "Connect {name}",
+  "@connectWalletLabel": {
+    "description": "Connect wallet label: what a screen reader reads for a connect-wallet button that has no label of its own, naming the wallet.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "googlePlayBadgeLabel": "Get it on Google Play",
+  "@googlePlayBadgeLabel": {
+    "description": "Google Play badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "appStoreBadgeLabel": "Download on the App Store",
+  "@appStoreBadgeLabel": {
+    "description": "App Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "macAppStoreBadgeLabel": "Download on the Mac App Store",
+  "@macAppStoreBadgeLabel": {
+    "description": "Mac App Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "galaxyStoreBadgeLabel": "Available on Galaxy Store",
+  "@galaxyStoreBadgeLabel": {
+    "description": "Galaxy Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "appGalleryBadgeLabel": "Explore it on AppGallery",
+  "@appGalleryBadgeLabel": {
+    "description": "AppGallery badge label: the words the badge draws, which a screen reader reads in every language."
   }
 }

@@ -1,5 +1,54 @@
 # Control
 
+## App store button
+
+**When to use and not:** Send people to the app's listing in a store, where the button draws the store's download
+badge, such as Google Play or the App Store. A link that is not a store listing takes `StratumLinkText`, and any other
+action takes `StratumButton`.
+
+- **`StratumAppStoreButton`** — add `StratumAppStoreButton(store: StratumAppStore.googlePlay, onPressed: <open the
+  listing>)`. It draws the Figma AppStoreButton: the badge of one `StratumAppStore` (`googlePlay`, `appStore`,
+  `macAppStore`, `galaxyStore`, or `appGallery`; required, with no default) in one of two `StratumAppStoreBadgeStyle`s,
+  `brand` (the default; the store's own colors) or `outline` (the theme's input fill with a border, the artwork in the
+  theme's icon color). It has two steps held in code by `StratumAppStoreButtonMetrics`: `medium` 40 px high and `large`
+  44 px. A size the two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`, and
+  `large` through `extraHuge` draw `large`. The width follows the artwork's aspect at the drawn height, so a badge
+  never stretches: `customHeight` (logical px) scales it with the aspect kept, and `metrics` (a
+  `StratumAppStoreButtonMetrics` with a `height`) replaces the step's height, a `customHeight` winning over it. `size`
+  is a `WidgetSize`, default the theme's. The artwork never changes on hover or press; keyboard focus draws the focus
+  ring outside the badge, and the pointer shows the hand cursor. A tap, Enter, or Space runs `onPressed`, and the
+  button opens no link itself: open the listing in your callback. A null `onPressed`, or `disabled`, draws the badge at
+  half opacity (gray under a theme with `disabledGrayscale`), runs nothing, shows the arrow cursor, and reads as
+  disabled. `themeMode` is its other parameter. It takes no `loading`, `state`, or `progress`: the set draws none.
+- **Labels:** a screen reader reads one link node, not a button, named by the words the badge draws: "Get it on Google
+  Play", "Download on the App Store", "Download on the Mac App Store", "Available on Galaxy Store", or "Explore it on
+  AppGallery". The words stay English in every app language, since the badges draw English. `semanticLabel` replaces
+  the name; an empty one asserts in debug builds.
+
+**Short example:**
+`StratumAppStoreButton(store: StratumAppStore.googlePlay, onPressed: <open the listing>)`
+
+**Key props:** `store`, `semanticLabel`, `style`, `size`, `customHeight`, `disabled`, `themeMode`, `onPressed`, and
+`metrics`, each described above.
+
+**Variants:** the five stores in `style` (two) at `size` medium and large, in the light and the dark theme; disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One link node reads `semanticLabel` when set, else the badge's words, with its enabled, disabled,
+and focused states; the artwork adds no node, so the name is read once. Tab reaches it, Enter and Space run it, and the
+focus ring draws outside the badge. The target grows to the platform minimum around the drawn badge, also under a small
+`customHeight`. The badge keeps its rect under a larger text scale and under right-to-left text, and its artwork is
+never mirrored. A store is told apart by its artwork and words, never by color alone. Nothing animates, so reduced
+motion changes nothing.
+
+**Related:** `StratumSocialButton` and `StratumConnectWalletButton` draw the other brand buttons; `StratumInkWell` is its
+tap surface; `StratumFocusBorder` draws its ring; `StratumLinkText` is the plain text link.
+
+**Catalog path:** Control / Buttons / App store button
+
 ## Back button
 
 **When to use and not:** Move the user one step back in a flow or screen stack, as an arrow alone or as an arrow beside
@@ -247,6 +296,76 @@ side at any text scale. It shows no tooltip yet. The hover and press change jump
 
 **Catalog path:** Control / Buttons / Close drawer button
 
+## Connect wallet button
+
+**When to use and not:** Start connecting a crypto wallet the app supports, such as MetaMask or Ledger, where the button
+shows the wallet's mark and name. An action that is not connecting a wallet takes `StratumButton`; a sign-in with a
+social account takes `StratumSocialButton`.
+
+- **`StratumConnectWalletButton`** — add `StratumConnectWalletButton(wallet: StratumWalletBrand.metaMask, onPressed:
+  <start the connection>)`. It draws the Figma ConnectWalletButton on the same frame as `StratumSocialButton`: the
+  wallet's mark at the leading edge and the label centered in the space after it, in one of three
+  `StratumBrandButtonStyle`s (`outline`, the default; `filled`; or `shaded`) at one of two steps held in code by
+  `StratumBrandButtonMetrics`: `medium` 40 px high and `large` 48 px, each with a 24 px mark and a 6 px gap. A size the
+  two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`, and `large` through
+  `extraHuge` draw `large`. `wallet` is required: a built-in `StratumWalletBrand` (`metaMask`, `coinbaseWallet`,
+  `ledger`, or `walletConnect`) or a record your app builds. The button fills a bounded width, so stack several in a
+  column to get one width, and hugs its content in an unbounded one, such as a row. A label that does not fit, or a
+  larger text scale, wraps onto more lines and grows the button taller; it is never cut with an ellipsis. A tap, Enter,
+  or Space runs `onPressed`; a null `onPressed` disables the button: it draws at half opacity, runs nothing, and reads
+  as disabled. `size` (a `WidgetSize`, default the theme's), `customHeight` (logical px), `state` (forces the hovered or
+  pressed look for a preview), `themeMode`, `customStyle` (a `StratumBrandButtonCustomStyle`: `height`, `markSide`,
+  `padding`, `borderRadius`, `background`, `foreground`, `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and
+  `spinnerMetrics` (a `StratumSpinnerMetrics`; the spinner's box stays the mark side) are its other parameters.
+- **Build your own wallet:** pass a `StratumWalletBrand` of your own for a wallet the package lacks:
+  `StratumWalletBrand(name: 'Acme Wallet', filledMark: <layers>, outlineMark: <layers>, shadedMark: <layers>,
+  filledBackground: <the wallet's fill>, filledForeground: <its label color>, filledHoverTone:
+  StratumBrandHoverTone.reverse)`. `name` is a proper noun shown untranslated and must not be empty. Each mark is a
+  list of `StratumBrandMarkLayer(artwork: <a StratumArtwork>, followsForeground: <bool>)`: a layer that follows the
+  foreground paints in the button's label color, so a one-color mark stays readable in every style and theme, and any
+  other layer keeps the colors of its artwork. Pass lists you never mutate. Build each artwork as
+  `StratumArtwork(name: <kebab-case name>, thaiName: <Thai name>, englishName: <English name>, data: <base64 text of
+  the compiled vector_graphics bytes>)`. `display.md` lists its fields. The filled style draws `filledBackground`
+  and `filledForeground`; leave both null to take the theme's filled button colors. `filledHoverTone` picks the theme
+  tier laid over the fill while hovered or pressed: `plain`, `light`, or `reverse`; a record with both colors null
+  ignores it.
+- **Labels:** the visible text is the built-in wallet label, the record's `name` alone, and the screen reader name is
+  the built-in connect phrase "Connect {name}" ("เชื่อมต่อ {name}" in Thai) filled with the same `name`, which stays in
+  its own spelling; any other language reads the English entry. `label` replaces the text and leaves the connect
+  phrase, `semanticLabel` replaces the name a screen reader reads, and `loadingLabel` replaces the text read after the
+  name while `loading`; a null one reads the built-in entry, and an empty one asserts in debug builds. `showLabel:
+  false` draws the mark alone in a square of the button's height, and a screen reader still reads the full name.
+- **Loading:** `loading` keeps the size, place, and focus, hides the mark and label, draws the spinner on the busy
+  fill, and ignores a tap, Enter, or Space. A screen reader reads the name, then the loading label.
+
+**Short example:**
+`StratumConnectWalletButton(wallet: StratumWalletBrand.metaMask, onPressed: <start the connection>)`
+
+**Key props:** `wallet`, `label`, `semanticLabel`, `loadingLabel`, `showLabel`, `style`, `size`, `customHeight`,
+`disabled`, `state`, `loading`, `themeMode`, `onPressed`, `customStyle`, `metrics`, and `spinnerMetrics`, each described
+above.
+
+**Variants:** the four built-in wallets in `style` (three) at `size` medium and large; normal, hovered, pressed,
+loading, and disabled; the mark alone with `showLabel: false`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` when set, else the connect phrase naming the wallet, with its
+enabled, disabled, and focused states; the mark and the visible label add no node, so the name is read once, also when
+`showLabel` hides the label. While `loading` it adds the loading label after the name. Tab reaches it, Enter and Space
+run it, and the focus ring draws outside the button. The target grows to the platform minimum around the drawn size, and
+the label scales and wraps with the text size, growing the button taller. A wallet is never told apart by color alone:
+the mark and the name carry it. The hover and press change jumps under reduced motion, and the spinner stops on a still
+frame.
+
+**Related:** `StratumSocialButton` shares its frame for sign-in; `StratumButton` runs any other single action;
+`StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring; `StratumSpinnerIndeterminate` draws its busy
+state.
+
+**Catalog path:** Control / Buttons / Connect wallet button
+
 ## Delete button
 
 **When to use and not:** Delete the one item it sits beside, such as a list row, an uploaded file, or a saved card, with
@@ -492,6 +611,73 @@ It shows no tooltip yet. The hover and press change jumps under reduced motion.
 **Related:** `StratumCloseButton` closes a sheet or an overlay; `StratumIconButton` shares its frame.
 
 **Catalog path:** Control / Buttons / Modal close button
+
+## Social button
+
+**When to use and not:** Start a sign-in or sign-up with a social account the app supports, such as Google or Apple,
+where the button shows the provider's mark and name. An action that is not authentication takes `StratumButton`.
+
+- **`StratumSocialButton`** — add `StratumSocialButton(brand: StratumSocialBrand.google, onPressed: <start the
+  sign-in>)`. It draws the Figma SocialButton: the provider's mark at the leading edge and the label centered in the
+  space after it, in one of three `StratumBrandButtonStyle`s (`outline`, the default; `filled`; or `shaded`) at one of
+  two steps held in code by `StratumBrandButtonMetrics`: `medium` 40 px high and `large` 48 px, each with a 24 px mark
+  and a 6 px gap. A size the two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`,
+  and `large` through `extraHuge` draw `large`. `brand` is required: a built-in `StratumSocialBrand` (`google`, `x`,
+  `facebook`, `apple`, `gitHub`, `microsoft`, or `line`) or a record your app builds. The button fills a bounded
+  width, so stack several in a column to get one width, and hugs its content in an unbounded one, such as a row. A
+  label that does not fit, or a larger text scale, wraps onto more lines and grows the button taller; it is never cut
+  with an ellipsis. A tap, Enter, or Space runs `onPressed`; a null `onPressed` disables the button: it draws at half
+  opacity, runs nothing, and reads as disabled. `size` (a `WidgetSize`, default the theme's), `customHeight` (logical
+  px), `state` (forces the hovered or pressed look for a preview), `themeMode`, `customStyle` (a
+  `StratumBrandButtonCustomStyle`: `height`, `markSide`, `padding`, `borderRadius`, `background`, `foreground`,
+  `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and `spinnerMetrics` (a `StratumSpinnerMetrics`; the
+  spinner's box stays the mark side) are its other parameters.
+- **Build your own provider:** pass a `StratumSocialBrand` of your own for a provider the package lacks:
+  `StratumSocialBrand(name: 'Acme ID', filledMark: <layers>, outlineMark: <layers>, shadedMark: <layers>,
+  filledBackground: <the provider's fill>, filledForeground: <its label color>, filledHoverTone:
+  StratumBrandHoverTone.reverse)`. `name` is a proper noun shown untranslated and must not be empty. Each mark is a
+  list of `StratumBrandMarkLayer(artwork: <a StratumArtwork>, followsForeground: <bool>)`: a layer that follows the
+  foreground paints in the button's label color, so a one-color mark stays readable in every style and theme, and any
+  other layer keeps the colors of its artwork. Pass lists you never mutate. Build each artwork as
+  `StratumArtwork(name: <kebab-case name>, thaiName: <Thai name>, englishName: <English name>, data: <base64 text of
+  the compiled vector_graphics bytes>)`. `display.md` lists its fields. The filled style draws `filledBackground`
+  and `filledForeground`; leave both null to take the theme's filled button colors. `filledHoverTone` picks the theme
+  tier laid over the fill while hovered or pressed: `plain`, `light`, or `reverse`; a record with both colors null
+  ignores it.
+- **Labels:** the visible text and the screen reader name are the built-in label "Continue with {name}" ("ดำเนินการ
+  ต่อด้วย {name}" in Thai) filled with the record's `name`, which stays in its own spelling; any other language reads
+  the English entry. `label` replaces the text, `semanticLabel` replaces the name a screen reader reads, and
+  `loadingLabel` replaces the text read after the name while `loading`; a null one reads the built-in entry, and an
+  empty one asserts in debug builds. `showTitle: false` draws the mark alone in a square of the button's height, and a
+  screen reader still reads the full name.
+- **Loading:** `loading` keeps the size, place, and focus, hides the mark and label, draws the spinner on the busy
+  fill, and ignores a tap, Enter, or Space. A screen reader reads the name, then the loading label.
+
+**Short example:**
+`StratumSocialButton(brand: StratumSocialBrand.google, onPressed: <start the sign-in>)`
+
+**Key props:** `brand`, `label`, `semanticLabel`, `loadingLabel`, `showTitle`, `style`, `size`, `customHeight`,
+`disabled`, `state`, `loading`, `themeMode`, `onPressed`, `customStyle`, `metrics`, and `spinnerMetrics`, each described
+above.
+
+**Variants:** the seven built-in providers in `style` (three) at `size` medium and large; normal, hovered, pressed,
+loading, and disabled; the mark alone with `showTitle: false`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node reads `semanticLabel` when set, else the label, with its enabled, disabled, and
+focused states; the mark and the visible label add no node, so the name is read once, also when `showTitle` hides the
+label. While `loading` it adds the loading label after the name. Tab reaches it, Enter and Space run it, and the focus
+ring draws outside the button. The target grows to the platform minimum around the drawn size, and the label scales and
+wraps with the text size, growing the button taller. A provider is never told apart by color alone: the mark and the
+name carry it. The hover and press change jumps under reduced motion, and the spinner stops on a still frame.
+
+**Related:** `StratumButton` runs any other single action; `StratumInkWell` is its tap surface; `StratumFocusBorder`
+draws its ring; `StratumSpinnerIndeterminate` draws its busy state.
+
+**Catalog path:** Control / Buttons / Social button
 
 ## Sort button
 

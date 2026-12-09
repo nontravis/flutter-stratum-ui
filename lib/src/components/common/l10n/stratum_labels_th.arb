@@ -100,5 +100,13 @@
   "themeToggleLabel": "ธีม",
   "lightModeName": "สว่าง",
   "darkModeName": "มืด",
-  "systemModeName": "ตามระบบ"
+  "systemModeName": "ตามระบบ",
+  "socialButtonLabel": "ดำเนินการต่อด้วย {name}",
+  "walletButtonLabel": "{name}",
+  "connectWalletLabel": "เชื่อมต่อ {name}",
+  "googlePlayBadgeLabel": "Get it on Google Play",
+  "appStoreBadgeLabel": "Download on the App Store",
+  "macAppStoreBadgeLabel": "Download on the Mac App Store",
+  "galaxyStoreBadgeLabel": "Available on Galaxy Store",
+  "appGalleryBadgeLabel": "Explore it on AppGallery"
 }

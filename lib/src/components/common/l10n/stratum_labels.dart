@@ -722,6 +722,54 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'System'**
   String get systemModeName;
+
+  /// Social button label: the text a sign-in button shows and a screen reader reads, naming the identity provider, which stays in its own spelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {name}'**
+  String socialButtonLabel(String name);
+
+  /// Wallet button label: the text a connect-wallet button shows, the wallet's own name alone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}'**
+  String walletButtonLabel(String name);
+
+  /// Connect wallet label: what a screen reader reads for a connect-wallet button that has no label of its own, naming the wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectWalletLabel(String name);
+
+  /// Google Play badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it on Google Play'**
+  String get googlePlayBadgeLabel;
+
+  /// App Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on the App Store'**
+  String get appStoreBadgeLabel;
+
+  /// Mac App Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on the Mac App Store'**
+  String get macAppStoreBadgeLabel;
+
+  /// Galaxy Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Available on Galaxy Store'**
+  String get galaxyStoreBadgeLabel;
+
+  /// AppGallery badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore it on AppGallery'**
+  String get appGalleryBadgeLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

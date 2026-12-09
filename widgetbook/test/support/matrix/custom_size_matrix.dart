@@ -41,6 +41,14 @@ final _markSidePagePaths = {
   '${CatalogSection.display.label}/Steps',
 };
 
+/// The pages whose component fills a bounded width, so they take a
+/// `customHeight` knob and no `customWidth` knob.
+final _heightOnlyPagePaths = {
+  '${CatalogFolder.buttons}/Social button',
+  '${CatalogFolder.buttons}/Connect wallet button',
+  '${CatalogFolder.buttons}/App store button',
+};
+
 /// Whether [playground] is the Playground of a sized page: one with a `size`
 /// knob, or a large shortcut page.
 bool _isSized(Story playground) =>
@@ -66,9 +74,15 @@ class CustomSizeCase {
   /// Whether the one `customSize` knob sets an inner mark's side only.
   bool get isMarkSide => _markSidePagePaths.contains(page.fullPath);
 
+  /// Whether the page takes a `customHeight` knob alone.
+  bool get isHeightOnly => _heightOnlyPagePaths.contains(page.fullPath);
+
   /// The custom size knobs of the page.
-  List<String> get knobNames =>
-      isSquare ? const ['customSize'] : const ['customWidth', 'customHeight'];
+  List<String> get knobNames => isSquare
+      ? const ['customSize']
+      : isHeightOnly
+      ? const ['customHeight']
+      : const ['customWidth', 'customHeight'];
 
   String get description =>
       '${story.path} hands each ${knobNames.join(' and ')} preset to its '

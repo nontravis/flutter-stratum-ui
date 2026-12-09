@@ -18,6 +18,14 @@ const Set<String> _customSizeOnlyClasses = {
 /// they forward it to the height only, and the row keeps the parent's width.
 const Set<String> _markSideClasses = {'StratumSteps', 'StratumFile'};
 
+/// Classes that take `customHeight` alone: their width fills the parent, hugs
+/// the content, or follows the artwork's aspect, so a custom width has no use.
+const Set<String> _heightOnlyClasses = {
+  'StratumSocialButton',
+  'StratumConnectWalletButton',
+  'StratumAppStoreButton',
+};
+
 final RegExp _exportLine = RegExp(
   r'''^export\s+['"]([^'"]+)['"]''',
   multiLine: true,
@@ -87,11 +95,14 @@ Set<String> exportedFiles(Map<String, String> sources, String entry) {
 /// `customWidth` and `customHeight`.
 ///
 /// A mark-side class of [_markSideClasses] hands its `customSize` to the
-/// height alone.
+/// height alone, and a class of [_heightOnlyClasses] its `customHeight`.
 bool _forwardsCustomSize(String name, String segment) {
   if (_markSideClasses.contains(name)) {
     return _takesSquareSize.hasMatch(segment) &&
         _squareSetsHeight.hasMatch(segment);
+  }
+  if (_heightOnlyClasses.contains(name)) {
+    return _forwardsCustomHeight.hasMatch(segment);
   }
   return _takesSquareSize.hasMatch(segment)
       ? _squareSetsWidth.hasMatch(segment) &&
@@ -543,6 +554,24 @@ class StratumFile extends StratumStatelessWidget {
     }, _entryBarrel);
     expect(hits, ['$_componentsRoot/thing.dart: StratumFile']);
   });
+  for (final (forwards, expected) in [
+    ('super.customHeight,', <String>[]),
+    ('', ['$_componentsRoot/thing.dart: StratumAppStoreButton']),
+  ]) {
+    test('a height-only class passes only when it forwards customHeight '
+        '(${forwards.isEmpty ? 'none' : forwards})', () {
+      final hits = missingCustomSize({
+        _entryBarrel: "export 'thing.dart';",
+        '$_componentsRoot/thing.dart':
+            '''
+class StratumAppStoreButton extends StratumStatelessWidget {
+  const StratumAppStoreButton({super.size, $forwards});
+}
+''',
+      }, _entryBarrel);
+      expect(hits, expected);
+    });
+  }
 
   test('a customHeight named only in a comment does not count', () {
     final hits = missingCustomSize({

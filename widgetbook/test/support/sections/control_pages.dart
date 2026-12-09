@@ -1,3 +1,5 @@
+import 'package:stratum_ui_widgetbook/control/app_store_button.stories.dart'
+    show StratumAppStoreButtonComponent;
 import 'package:stratum_ui_widgetbook/control/back_button.stories.dart'
     show StratumBackButtonComponent;
 import 'package:stratum_ui_widgetbook/control/back_forward_button.stories.dart'
@@ -8,6 +10,8 @@ import 'package:stratum_ui_widgetbook/control/close_button.stories.dart'
     show StratumCloseButtonComponent;
 import 'package:stratum_ui_widgetbook/control/close_drawer_button.stories.dart'
     show StratumCloseDrawerButtonComponent;
+import 'package:stratum_ui_widgetbook/control/connect_wallet_button.stories.dart'
+    show StratumConnectWalletButtonComponent;
 import 'package:stratum_ui_widgetbook/control/delete_button.stories.dart'
     show StratumDeleteButtonComponent;
 import 'package:stratum_ui_widgetbook/control/emoji_button.stories.dart'
@@ -24,6 +28,8 @@ import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart'
     show StratumModalCloseButtonComponent;
 import 'package:stratum_ui_widgetbook/control/scrollbar.stories.dart'
     show StratumScrollbarComponent;
+import 'package:stratum_ui_widgetbook/control/social_button.stories.dart'
+    show StratumSocialButtonComponent;
 import 'package:stratum_ui_widgetbook/control/sort_button.stories.dart'
     show StratumSortButtonComponent;
 import 'package:stratum_ui_widgetbook/control/split_button.stories.dart'
@@ -36,11 +42,13 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Control pages of the catalog, in catalog order.
 final List<Component> controlPages = [
+  StratumAppStoreButtonComponent,
   StratumBackButtonComponent,
   StratumBackForwardButtonComponent,
   StratumButtonComponent,
   StratumCloseButtonComponent,
   StratumCloseDrawerButtonComponent,
+  StratumConnectWalletButtonComponent,
   StratumDeleteButtonComponent,
   StratumEmojiButtonComponent,
   StratumFilterButtonComponent,
@@ -49,6 +57,7 @@ final List<Component> controlPages = [
   LinkifiedTextComponent,
   StratumModalCloseButtonComponent,
   StratumScrollbarComponent,
+  StratumSocialButtonComponent,
   StratumSortButtonComponent,
   StratumSplitButtonComponent,
   StratumThemeToggleButtonComponent,
