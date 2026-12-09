@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/setting_layout_item/setting_layout_item_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/setting_layout_item/setting_layout_item_style.dart';
 
 import '../kit/preset.dart';
 import '../kit/slot_preset.dart';

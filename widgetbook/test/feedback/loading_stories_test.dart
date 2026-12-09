@@ -1,5 +1,21 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/buffering_bar.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/indeterminate_progress_bar/indeterminate_progress_bar.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/list_skeleton/list_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/loading_more/loading_more.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress_bar.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/segmented_bar/segmented_bar.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart'
     as buffering_stories;
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart'
@@ -89,6 +105,7 @@ const _figmaSizes = [
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
+  WidgetSize.huge,
   WidgetSize.extraHuge,
 ];
 
@@ -501,7 +518,7 @@ void main() {
   });
 
   group('Spinner Variants', () {
-    testWidgets('draws every look plain and colored at the six sizes, '
+    testWidgets('draws every look plain and colored at the seven sizes, '
         'then the label row', (tester) async {
       await _pumpVariants(tester, _spinnerVariants);
       final spinners = tester.widgetList<StratumSpinner>(
@@ -542,7 +559,7 @@ void main() {
     });
   });
 
-  testWidgets('Spinner indeterminate Variants draw the six sizes plain and '
+  testWidgets('Spinner indeterminate Variants draw the seven sizes plain and '
       'colored', (tester) async {
     await _pumpVariants(tester, _spinnerIndeterminateVariants);
     final finder = find.byType(StratumSpinnerIndeterminate);

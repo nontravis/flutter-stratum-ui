@@ -3,8 +3,11 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/caret/stratum_caret_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 void main() {
   const fill = Color(0xFFEEEEEE);

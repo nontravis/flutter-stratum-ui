@@ -1,8 +1,23 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/pie_fill_painter.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_inset.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// Shows that one piece of work runs beside the element it belongs to: a
 /// spinning arc with an optional label.
@@ -157,6 +172,7 @@ class _StratumSpinnerState extends State<StratumSpinner> {
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
+    WidgetSize.huge,
     WidgetSize.extraHuge,
   ];
 

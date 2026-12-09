@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/model.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/linkified_text/link_run.dart';
 import 'package:markdown/markdown.dart' as md;
 
 /// Splits [source] into text and link runs, merging adjacent text into one run.

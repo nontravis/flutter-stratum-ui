@@ -31,6 +31,7 @@ dev_dependencies:
   # 4.0.0-beta.15 needs build ^4. remove the pin when a widgetbook release
   # accepts build 5.
   build_runner: 2.16.2
+  elek: ^0.1.1
   flutter_lints: ^6.0.0
   material_ui: ^1.11.1
   yaml: ^3.1.4

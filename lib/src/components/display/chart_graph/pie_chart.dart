@@ -1,12 +1,23 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
+library;
+
 import 'dart:math' as math;
 
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// Draws a donut that splits one whole into slices, each in its own color.
 ///

@@ -152,6 +152,8 @@ void main() {
     (tester) async {
       await _pumpCatalog(tester, StoryNames.playground);
       final state = WidgetbookState.of(tester.element(find.byType(Workbench)));
+      // The knob below writes into a story every test of the isolate shares.
+      addTearDown(state.story!.resetArgs);
       state.updateQueryGroup('direction', QueryGroup({'value': 'vertical'}));
       await _settle(tester);
       final story = state.story;

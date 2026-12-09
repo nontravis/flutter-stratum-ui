@@ -1,7 +1,8 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_artwork.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/generated/stratum_store_badges.g.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:vector_graphics/vector_graphics.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';

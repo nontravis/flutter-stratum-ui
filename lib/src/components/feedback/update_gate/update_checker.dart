@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
+library;
 
 /// The app's update check that [StratumUpdateGate] asks.
 ///

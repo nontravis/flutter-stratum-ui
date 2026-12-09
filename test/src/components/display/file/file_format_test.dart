@@ -1,5 +1,7 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every extension that has a mark, with the kind its format belongs to.

@@ -1,6 +1,30 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/announce_recorder.dart';
@@ -1225,7 +1249,7 @@ void main() {
     });
 
     testWidgets('the default loading content is the indeterminate spinner as '
-        'Figma draws it: medium, not colored, '
+        'Figma draws it: large, not colored, '
         'with no announcement of its own', (tester) async {
       final announced = announceRecorder(tester);
       await tester.pumpWidget(
@@ -1235,7 +1259,7 @@ void main() {
       final spinner = tester.widget<StratumSpinnerIndeterminate>(
         find.byType(StratumSpinnerIndeterminate),
       );
-      expect(spinner.size, WidgetSize.medium);
+      expect(spinner.size, WidgetSize.large);
       expect(spinner.colored, isFalse);
       expect(spinner.metrics, isNull);
       expect(find.byType(StratumSpinner), findsNothing);
@@ -1243,6 +1267,28 @@ void main() {
       // announcement beside it.
       expect(announced, isEmpty);
     });
+
+    for (final inverse in [false, true]) {
+      testWidgets('the default loading spinner draws 48 px with no '
+          'spinnerMetrics, ${inverse ? 'light' : 'dark'} wash', (tester) async {
+        _view(tester);
+        await tester.pumpWidget(
+          _host(
+            PageLayout(
+              loading: true,
+              loadingInverse: inverse,
+              body: const Text('b'),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(
+          tester.getSize(find.byType(StratumSpinnerIndeterminate)),
+          const Size.square(48),
+        );
+      });
+    }
 
     testWidgets('spinnerMetrics reaches the loading spinner, alone and as a '
         "failed asset's stand-in", (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart'
     show
         BoxHitTestResult,
@@ -12,7 +13,7 @@ import 'package:flutter/rendering.dart'
         PipelineOwner,
         RenderBoxContainerDefaultsMixin,
         RenderProxyBox;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The width each label takes when the row has [available] width for them.
 ///

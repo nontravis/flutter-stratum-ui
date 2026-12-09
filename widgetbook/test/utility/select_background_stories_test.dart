@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_background/stratum_select_background_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/select_background.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';

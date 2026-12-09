@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/generated/stratum_bank_logos.g.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_artwork_image.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/docs/accessibility_notes_doc_block.dart';

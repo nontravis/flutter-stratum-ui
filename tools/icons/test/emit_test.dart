@@ -168,6 +168,22 @@ void main() {
       );
     });
 
+    test('imports the icon class, never the package barrel', () {
+      final source = emitCatalog(
+        sets: const ['bell'],
+        keywords: _keywords,
+        codepoints: _codepoints,
+      );
+      expect(
+        source,
+        contains(
+          "import 'package:flutter_stratum_ui/src/themes/icons/"
+          "stratum_icons.g.dart';",
+        ),
+      );
+      expect(source, isNot(contains('flutter_stratum_ui.dart')));
+    });
+
     test('escapes a quote and a dollar sign in a keyword', () {
       final source = emitCatalog(
         sets: const ['bell'],

@@ -1,8 +1,17 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/flex_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+library;
+
 import 'package:flutter/rendering.dart'
     show KeepAliveParentDataMixin, RenderAbstractViewport;
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show movesForward, placeOriginFirst;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How a [FocusGroupFrame] lays its items out on screen.
 enum FocusGroupAxis { vertical, horizontal, wrap }
@@ -35,7 +44,10 @@ class FocusGroupFrame extends StatefulWidget {
 class _FocusGroupFrameState extends State<FocusGroupFrame> {
   /// The node inside the group that last held primary focus.
   FocusNode? _last;
-  late final _policy = _FocusGroupPolicy(() => _last);
+  late final _policy = _FocusGroupPolicy(
+    () => _last,
+    () => widget.group.entryIndex,
+  );
   final _keys = FocusNode(
     debugLabel: 'FocusGroup',
     canRequestFocus: false,
@@ -299,15 +311,21 @@ class _FocusGroupFrameState extends State<FocusGroupFrame> {
     );
     final role = widget.group.role;
     if (role != null) {
-      result = Semantics(container: true, role: role, child: result);
+      result = Semantics(
+        container: true,
+        role: role,
+        label: widget.group.label,
+        child: result,
+      );
     }
     return result;
   }
 }
 
 /// Sorts a group's members down to one: the member that holds the current
-/// node, else the one that last held focus, else the first in reading
-/// order. Tab then enters the group once and leaves it from any item.
+/// node, else the entry item, else the one that last held focus, else the
+/// first in reading order. Tab then enters the group once and leaves it from
+/// any item.
 ///
 /// When the current node lies inside a member, such as an item in a
 /// focusable scroller, the member keeps the members inside it, after it
@@ -319,10 +337,14 @@ class _FocusGroupFrameState extends State<FocusGroupFrame> {
 /// `previousFocus()`, or `focusInDirection()` too, first brings the node
 /// back ([placeOriginFirst]).
 class _FocusGroupPolicy extends ReadingOrderTraversalPolicy {
-  new(this.lastFocused) : super(requestFocusCallback: requestFocusInViewports);
+  new(this.lastFocused, this.entryIndex)
+    : super(requestFocusCallback: requestFocusInViewports);
 
   /// The node inside the group that last held primary focus.
   final ValueGetter<FocusNode?> lastFocused;
+
+  /// The entry item's index in reading order, or null for none.
+  final ValueGetter<int?> entryIndex;
 
   @override
   bool next(FocusNode currentNode) => placeOriginFirst(
@@ -371,9 +393,18 @@ class _FocusGroupPolicy extends ReadingOrderTraversalPolicy {
     }
     final entry =
         holder ??
+        _entryItem(members, currentNode) ??
         holding(lastFocused()) ??
         super.sortDescendants(members, currentNode).first;
     return [entry];
+  }
+
+  /// The member at [entryIndex] in reading order; null with no index or one
+  /// outside [members].
+  FocusNode? _entryItem(List<FocusNode> members, FocusNode currentNode) {
+    final index = entryIndex();
+    if (index == null || index < 0 || index >= members.length) return null;
+    return super.sortDescendants(members, currentNode).elementAt(index);
   }
 }
 

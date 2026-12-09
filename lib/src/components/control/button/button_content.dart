@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart'
         LayerHandle,
         RenderProxyBox,
         RenderShiftedBox;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The label of a text button, which wraps at the width it is given. A
 /// [ButtonContentBox] around it lays the other parts at their full width

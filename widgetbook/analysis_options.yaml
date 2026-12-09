@@ -1,7 +1,16 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # Narrowed imports name the declaring package, which this catalog reaches
+    # through flutter_stratum_ui.
+    depend_on_referenced_packages: ignore
   exclude:
     - build/**
     - '**/*.g.dart'
     - web/**
+
+linter:
+  rules:
+    # The catalog lives in this repository and tracks the package's internals.
+    implementation_imports: false

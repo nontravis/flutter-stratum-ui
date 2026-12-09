@@ -1,7 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows that the next items of a list or feed are loading, in one row at
 /// the list's end.
@@ -11,8 +19,8 @@ import 'package:flutter_stratum_ui/src/src.dart';
 /// Draws one row as wide as its parent, a spinner side plus twice the
 /// theme's `space.sm` tall, with an indeterminate [StratumSpinner] centered
 /// in it. The Figma sizes small, medium, and large (`small` by default; a
-/// smaller size takes small, a larger one large) draw a 16, 24, or 40 px
-/// spinner from the [StratumSpinnerMetrics] side, in a 40, 48, or 64 px row
+/// smaller size takes small, a larger one large) draw a 16, 24, or 32 px
+/// spinner from the [StratumSpinnerMetrics] side, in a 40, 48, or 56 px row
 /// under the default theme; [spinnerMetrics] replaces the spinner's lengths,
 /// and the row grows to hold its side. Starts no fetch and takes no callback
 /// or scroll listener: the app decides when to show the row and when to

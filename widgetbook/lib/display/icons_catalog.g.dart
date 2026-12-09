@@ -5,7 +5,7 @@
 // coverage:ignore-file
 // ignore_for_file: type=lint
 
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
 
 import 'icons_catalog_entry.dart';
 

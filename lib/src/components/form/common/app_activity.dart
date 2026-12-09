@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Whether the app or its window is not the one the user works in, so a
 /// focus loss now comes from the platform and not from the user.

@@ -1,6 +1,11 @@
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
@@ -903,6 +908,7 @@ typography:
 
     test("a zip-installed start theme's art parses from the overlay "
         'bundle', () async {
+      addTearDown(RemoteThemeInstaller.reset);
       final controller = await StratumThemeController.preload(
         bundle: _artBundle({}),
         initialThemeId: 'brand',

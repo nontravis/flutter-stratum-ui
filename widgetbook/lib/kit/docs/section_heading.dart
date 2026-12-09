@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/docs_pane.dart';
 
 /// The gap above every docs section heading.

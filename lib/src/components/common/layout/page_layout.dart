@@ -1,14 +1,43 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart'
-    show PageDrawerStage, resolveDrawerType;
+import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/side_divider.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/split_layout/split_pane.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting_binding.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 
 /// The settings namespace and the value names a page remembers its side
 /// pane widths under.
@@ -158,7 +187,7 @@ class PageLayoutController extends ChangeNotifier {
 /// part of [PageLayoutStyle], dark by default and light with
 /// [loadingInverse]) that it declares to the system bars, and shows
 /// [loadingBuilder]'s widget over the wash, else the theme's `loading` asset
-/// when the theme sets one, else a medium [StratumSpinnerIndeterminate],
+/// when the theme sets one, else a large [StratumSpinnerIndeterminate],
 /// with [loadingLabel], else the built-in loading label, drawn under that
 /// default content while [showLoadingLabel] holds; [spinnerMetrics] replaces
 /// the default spinner's values; focus returns
@@ -260,7 +289,7 @@ class PageLayout extends StatefulWidget {
 
   /// Builds what the loading layer shows; null shows the theme's `loading`
   /// asset when the theme sets one, centered and scaled to fit a box the
-  /// spinner's extra-huge side, else a medium [StratumSpinnerIndeterminate]
+  /// spinner's extra-huge side, else a large [StratumSpinnerIndeterminate]
   /// with its own sizes and a theme icon color. The
   /// widget sits over the layer's wash, which, with the blocking, the
   /// announcement, and the fade, stays whatever it builds.
@@ -1929,7 +1958,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
   }
 
   /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
-  /// side, else a medium [StratumSpinnerIndeterminate]; the spinner also
+  /// side, else a large [StratumSpinnerIndeterminate]; the spinner also
   /// stands in for an asset that fails to load, at its own size in the middle
   /// of the box. The box keeps that side whatever `spinnerMetrics`
   /// names, so a larger forwarded spinner is scaled down inside it. The
@@ -1939,6 +1968,7 @@ class _LoadingLayerState extends State<_LoadingLayer>
   Widget _themeContent(StratumTheme theme) {
     final icon = theme.color.icon.defaults;
     final spinner = StratumSpinnerIndeterminate(
+      size: WidgetSize.large,
       metrics: widget.spinnerMetrics,
       customStyle: WidgetStyle(
         foregroundColor: widget.inverse ? icon.tertiary : icon.primaryInverse,

@@ -1,8 +1,27 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The width of the loading bars at the large step, in logical px.
 const double _largeBarsWidth = 137;

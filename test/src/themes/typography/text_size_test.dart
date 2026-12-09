@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/text_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/animations/theme_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

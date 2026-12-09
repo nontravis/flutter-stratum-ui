@@ -1,5 +1,10 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
+library;
+
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart'
     show
         BaselineOffset,
@@ -18,9 +23,12 @@ import 'package:flutter/rendering.dart'
         Selectable,
         SelectionRegistrar;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_cut.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 /// The content of a [WrapLayout] in overflow mode:
 /// [Wrap]'s run rules, cut by [maxRuns] and [maxChildren] at the

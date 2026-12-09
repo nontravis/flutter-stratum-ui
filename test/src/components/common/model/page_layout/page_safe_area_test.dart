@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

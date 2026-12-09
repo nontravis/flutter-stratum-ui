@@ -1,9 +1,21 @@
 import 'dart:io';
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/animations/theme_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transition_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:yaml/yaml.dart';
 
 import '../components/common/fakes/fake_stratum_theme.dart';
 

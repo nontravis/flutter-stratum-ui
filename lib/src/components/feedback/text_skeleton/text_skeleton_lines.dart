@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 
 const _modulus = 2147483647; // 2^31 - 1
 const _multiplier = 48271;

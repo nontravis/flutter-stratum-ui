@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -30,7 +31,7 @@ void main() {
     test("takes freezed's toString", () {
       expect(
         const FocusGroup().toString(),
-        'FocusGroup(role: null, loop: false)',
+        'FocusGroup(role: null, loop: false, label: null, entryIndex: null)',
       );
     });
   });

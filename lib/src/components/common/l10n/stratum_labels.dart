@@ -770,6 +770,66 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Explore it on AppGallery'**
   String get appGalleryBadgeLabel;
+
+  /// Rating shown label: what a screen reader reads for a rating row that only shows a score, after the caller's label or else the score.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {label} out of 5'**
+  String ratingShownLabel(String label);
+
+  /// Rating star label: the name a screen reader reads for the star at this position of a rating row that collects a score.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 star} other{{count} stars}}'**
+  String ratingStarLabel(int count);
+
+  /// Rating heart label: the name a screen reader reads for the heart at this position of a rating row that collects a score.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 heart} other{{count} hearts}}'**
+  String ratingHeartLabel(int count);
+
+  /// Rating dot label: the name a screen reader reads for the dot at this position of a rating row that collects a score.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of 5'**
+  String ratingDotLabel(int position);
+
+  /// Rating angry face label: the name a screen reader reads for the angry face, the lowest of the five faces of an emoji rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Very dissatisfied'**
+  String get ratingFaceAngryLabel;
+
+  /// Rating frowning face label: the name a screen reader reads for the frowning face, the second of the five faces of an emoji rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissatisfied'**
+  String get ratingFaceFrowningLabel;
+
+  /// Rating neutral face label: the name a screen reader reads for the neutral face, the middle of the five faces of an emoji rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Neutral'**
+  String get ratingFaceNeutralLabel;
+
+  /// Rating smiling face label: the name a screen reader reads for the smiling face, the fourth of the five faces of an emoji rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Satisfied'**
+  String get ratingFaceSmilingLabel;
+
+  /// Rating grinning face label: the name a screen reader reads for the grinning face, the highest of the five faces of an emoji rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Very satisfied'**
+  String get ratingFaceGrinningLabel;
+
+  /// Rating not rated label: what a screen reader reads for an emoji rating that only shows and has no face picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated'**
+  String get ratingNotRatedLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

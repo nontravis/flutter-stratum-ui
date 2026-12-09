@@ -1,5 +1,10 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show AssetLottie, LottieBuilder;
 
@@ -113,6 +118,29 @@ void main() {
         tester.widget<SvgPicture>(find.byType(SvgPicture)).bytesLoader
             as SvgAssetLoader;
     expect(loader.assetBundle, same(controller.remoteBundle));
+  });
+
+  testWidgets('a remote loading slot whose svg does not parse shows the '
+      'placeholder', (tester) async {
+    final controller = await controllerOn(
+      tester,
+      'brand',
+      loading: 'images/bad.svg',
+      loadingBytes: utf8.encode('<svg <'),
+    );
+    await tester.pumpWidget(
+      _host(
+        const StratumThemeAssetView.loading(placeholder: _placeholder),
+        controller: controller,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // flutter_svg leaks the parse error into the test zone; take it.
+    tester.takeException();
+
+    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
   });
 
   testWidgets('a bundled slot reads through the overlay bundle, which hands '

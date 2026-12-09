@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/curve_convert.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_roles_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/merge.dart';
@@ -7,12 +11,20 @@ import 'package:flutter_stratum_ui/src/themes/config/pipeline/resolve_aliases.da
 import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
+import 'package:flutter_stratum_ui/src/themes/config/shadow_layer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/system_names.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transition_names.dart';
 import 'package:flutter_stratum_ui/src/themes/config/widget_size_names.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../theme_fixtures.dart';
 

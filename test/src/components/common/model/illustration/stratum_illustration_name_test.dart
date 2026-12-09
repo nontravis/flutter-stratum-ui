@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

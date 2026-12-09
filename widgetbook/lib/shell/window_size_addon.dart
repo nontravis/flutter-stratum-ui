@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// The logical size the catalog gives each window size class; each size falls

@@ -1,5 +1,13 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 part 'generated/text_style_builder.freezed.dart';
 

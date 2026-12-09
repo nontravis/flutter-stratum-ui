@@ -1,4 +1,9 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The interaction of a navigation item part: a tap surface that reports
 /// hover and press to the part's `ContainerLayout.builder`, and paints no

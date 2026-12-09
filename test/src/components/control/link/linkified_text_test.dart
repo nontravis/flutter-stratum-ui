@@ -1,11 +1,22 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart'
-    show ColorFilterLayer, RenderRepaintBoundary;
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show RenderGrayLook;
+    show ColorFilterLayer, RenderRepaintBoundary, RendererBinding;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
@@ -215,7 +226,37 @@ List<SemanticsNode> _tappableNodes(WidgetTester tester) {
   return found;
 }
 
+/// The cursor the mouse shows now.
+MouseCursor? get _cursor =>
+    RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+
 void main() {
+  group('LinkifiedText mouse cursor', () {
+    testWidgets('mouse cursor: a link in body text shows the hand and the '
+        'words beside it the arrow', (tester) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      final body = tester.getTopLeft(find.byType(LinkifiedText));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: body + const Offset(4, 4));
+      await tester.pump();
+      expect(_cursor, SystemMouseCursors.basic);
+      await mouse.moveTo(tester.getCenter(_link(0)));
+      await tester.pump();
+      expect(_cursor, SystemMouseCursors.click);
+    });
+
+    testWidgets('mouse cursor: a link in disabled body text shows the '
+        'forbidden cursor', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(disabled: true)));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(_link(0)));
+      await tester.pump();
+      expect(_cursor, SystemMouseCursors.forbidden);
+    });
+  });
+
   group('LinkifiedText press', () {
     for (final (how, press) in <(String, Future<void> Function(WidgetTester))>[
       ('a tap', (tester) => tester.tap(find.text(_mail))),

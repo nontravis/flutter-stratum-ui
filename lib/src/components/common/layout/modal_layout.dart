@@ -1,8 +1,29 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How a [ModalLayout] sits on the screen, the Figma
 /// `type` values `BOTTOM_SHEET`, `FLOATING`, and `MODAL`.
@@ -122,10 +143,11 @@ const double _closeSide = 36;
 /// The corners of a modal layout of [type], concentric with the [screen]
 /// corners where it sits on or near them.
 ///
-/// A bottom sheet's top corners take [sheetTop], or at [fullHeight] the
-/// screen radius, else [sheetTop]; its bottom corners take the screen
-/// radius, else 0. A floating sheet's four corners take the screen radius
-/// less its 8 px edge margin, else 38. A modal's four take [cardLarge].
+/// A bottom sheet's top corners take [sheetTop], or the screen radius once
+/// its top edge [reachesTop] the status bar, else [sheetTop]; its bottom
+/// corners take the screen radius, else 0. A floating sheet's four corners
+/// take the screen radius less its 8 px edge margin, else 38. A modal's four
+/// take [cardLarge].
 /// A null [screen] means the radius is unknown.
 ///
 /// Internal: `layout.dart` hides it.
@@ -134,7 +156,7 @@ BorderRadius modalCorners({
   required BorderRadius? screen,
   required double sheetTop,
   required double cardLarge,
-  bool fullHeight = false,
+  bool reachesTop = false,
 }) {
   Radius inset(Radius? corner, double fallback) => corner == null
       ? Radius.circular(fallback)
@@ -142,8 +164,8 @@ BorderRadius modalCorners({
   final top = Radius.circular(sheetTop);
   return switch (type) {
     ModalLayoutType.bottomSheet => BorderRadius.only(
-      topLeft: fullHeight ? screen?.topLeft ?? top : top,
-      topRight: fullHeight ? screen?.topRight ?? top : top,
+      topLeft: reachesTop ? screen?.topLeft ?? top : top,
+      topRight: reachesTop ? screen?.topRight ?? top : top,
       bottomLeft: screen?.bottomLeft ?? Radius.zero,
       bottomRight: screen?.bottomRight ?? Radius.zero,
     ),
@@ -165,8 +187,11 @@ class ModalLayoutScope extends InheritedWidget {
   const new({
     super.key,
     this.showBackground = true,
-    this.fullHeight = false,
+    this.reachesTop = false,
     this.dismissOnDrag = true,
+    this.dragsSheet = false,
+    this.pulledUp = false,
+    this.handleTapDismisses = true,
     required super.child,
     required this.type,
     required this.onDismiss,
@@ -177,18 +202,35 @@ class ModalLayoutScope extends InheritedWidget {
 
   /// Dismisses the route with no value; the centered modal's close button
   /// and a sheet's handle call it when [ModalLayout.onClose] is null; the
-  /// handle does not unless [dismissOnDrag] is true.
+  /// handle does not unless [dismissOnDrag] is true, and a pointer tap on it
+  /// does not while [handleTapDismisses] is false.
   final VoidCallback onDismiss;
 
   /// Whether a scrim draws behind the route; without one the surface also
   /// draws its outline.
   final bool showBackground;
 
-  /// Whether the sheet is dragged to full height.
-  final bool fullHeight;
+  /// Whether the sheet's top edge reaches the status bar.
+  final bool reachesTop;
 
   /// Whether a sheet's handle takes a tap; false makes it decoration only.
   final bool dismissOnDrag;
+
+  /// Whether the route shown is a sheet that a drag moves, so its handle
+  /// shows a grab cursor.
+  final bool dragsSheet;
+
+  /// Whether the route's sheet is pulled up past its height, so a bottom
+  /// sheet's surface fills the band under it.
+  final bool pulledUp;
+
+  /// Whether a pointer tap on a sheet's handle dismisses the route; false
+  /// leaves the handle for dragging, while the keyboard and the screen
+  /// reader's dismiss action still close it. The route sets it true when no
+  /// scrim tap can close it: with tap-outside dismissal off, or when no scrim
+  /// is left to tap, as with a sheet whose top is under the status bar by
+  /// less than a tap target and which spans the window.
+  final bool handleTapDismisses;
 
   /// The nearest scope above [context], else null for an inline modal
   /// layout.
@@ -200,8 +242,11 @@ class ModalLayoutScope extends InheritedWidget {
       type != oldWidget.type ||
       onDismiss != oldWidget.onDismiss ||
       showBackground != oldWidget.showBackground ||
-      fullHeight != oldWidget.fullHeight ||
-      dismissOnDrag != oldWidget.dismissOnDrag;
+      reachesTop != oldWidget.reachesTop ||
+      dismissOnDrag != oldWidget.dismissOnDrag ||
+      dragsSheet != oldWidget.dragsSheet ||
+      pulledUp != oldWidget.pulledUp ||
+      handleTapDismisses != oldWidget.handleTapDismisses;
 }
 
 /// The slot widget of a sheet or a modal: an optional
@@ -214,7 +259,10 @@ class ModalLayoutScope extends InheritedWidget {
 /// platform's minimum tap size centered on the pill, above the slots, so it
 /// takes a tap on the top center of the first slot. A route that turns drag
 /// dismissal off leaves the handle as decoration with no tap, node, or Tab
-/// stop.
+/// stop. A route whose scrim tap dismisses it keeps the handle for dragging
+/// while some scrim is left to tap: a pointer tap on the handle does nothing
+/// there, while Enter or Space on the focused handle and the
+/// screen reader's dismiss action still close it.
 /// Place it inline in a page, where it draws no scrim and no route, or show
 /// it through `showModalLayout`, whose route state it reads where its own
 /// fields are null. Inline with no [onClose], nothing closes: no close
@@ -240,7 +288,7 @@ class ModalLayout extends StatelessWidget {
     this.showClose = true,
     this.borderRadius,
     this.safeArea,
-    this.fullHeight,
+    this.reachesTop,
     this.scrollBody = true,
     this.type,
     this.size = ModalLayoutSize.medium,
@@ -266,11 +314,14 @@ class ModalLayout extends StatelessWidget {
 
   /// Whether the centered modal's close button shows, when it has an action:
   /// [onClose] or the route's dismissal. A sheet has no close button; its
-  /// handle closes it, unless the route turns drag dismissal off.
+  /// handle closes it by the keyboard or the screen reader, and by a pointer
+  /// tap only where a scrim tap cannot close the route, unless the route turns
+  /// drag dismissal off.
   final bool showClose;
 
   /// Called by the modal's close button and a sheet's handle; the handle
-  /// does not call it when the route turns drag dismissal off. Null dismisses
+  /// does not call it when the route turns drag dismissal off, nor on a
+  /// pointer tap where a scrim tap can close the route. Null dismisses
   /// the route that shows this layout; inline, with no route, the modal
   /// shows no close button and a sheet's handle is decoration.
   final VoidCallback? onClose;
@@ -280,16 +331,16 @@ class ModalLayout extends StatelessWidget {
   final BorderRadiusGeometry? borderRadius;
 
   /// Whether the content keeps clear of the system insets: the home
-  /// indicator for a sheet, and the status bar once [fullHeight]; every
-  /// inset for a modal, though under `showModalLayout` the route already
-  /// keeps a modal clear of the top and bottom ones. Null is true for a
-  /// sheet and false for a modal.
+  /// indicator for a sheet, and the status bar once its top edge
+  /// [reachesTop]; every inset for a modal, though under `showModalLayout`
+  /// the route already keeps a modal clear of the top and bottom ones. Null
+  /// is true for a sheet and false for a modal.
   final bool? safeArea;
 
-  /// Whether a bottom sheet is dragged to full height, so its top corners
-  /// take the screen radius. Null takes the route's,
-  /// else false.
-  final bool? fullHeight;
+  /// Whether a bottom sheet's top edge reaches the status bar, so its top
+  /// corners take the screen radius and its content clears the status bar.
+  /// Null takes the route's, else false.
+  final bool? reachesTop;
 
   /// Whether a scroll view wraps [body], so a body taller than the height
   /// left scrolls, as at large text. Pass false for a body that scrolls
@@ -301,6 +352,13 @@ class ModalLayout extends StatelessWidget {
 
   /// The per-instance part styles, the highest layer.
   final ModalLayoutStyle? customStyle;
+
+  /// The keys that activate the handle when a pointer tap does not.
+  static const List<LogicalKeyboardKey> _activationKeys = [
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+  ];
 
   /// The handle pill's size, from the Figma bottom sheet.
   static const Size _handleSize = Size(44, 4);
@@ -314,12 +372,12 @@ class ModalLayout extends StatelessWidget {
         this.type ??
         scope?.type ??
         resolveModalLayoutType(null, window.windowSize);
-    final fullHeight = this.fullHeight ?? scope?.fullHeight ?? false;
+    final reachesTop = this.reachesTop ?? scope?.reachesTop ?? false;
     final onClose = this.onClose ?? scope?.onDismiss;
     final labels = builtInLabelsOf(context);
     final style = _resolved(
       context,
-      _themeStyle(context, theme, type, fullHeight, scope)
+      _themeStyle(context, theme, type, reachesTop, scope)
           .merge(
             StratumComponentDefaults.partsOf<ModalLayoutStyle>(
               context,
@@ -332,7 +390,7 @@ class ModalLayout extends StatelessWidget {
           .merge(customStyle),
     );
     final surface = style.surface ?? const WidgetStyle();
-    final insets = _insets(window.safeArea, type, fullHeight);
+    final insets = _insets(window.safeArea, type, reachesTop);
 
     final close = type == ModalLayoutType.modal && showClose && onClose != null
         ? FocusTraversalOrder(
@@ -370,28 +428,75 @@ class ModalLayout extends StatelessWidget {
       math.max(handleStyle.height ?? 0, minimum.height),
     );
     final pillCenterY = margin.top + padding.top;
-    final handleTarget =
-        hasHandle && onClose != null && (scope?.dismissOnDrag ?? true)
+    final dismissesOnTap =
+        hasHandle && onClose != null && (scope?.dismissOnDrag ?? true);
+    final grabsCursor = hasHandle && (scope?.dragsSheet ?? false);
+    final handleTaps = scope?.handleTapDismisses ?? true;
+    final dismiss = onClose;
+    Widget dismissBox(MouseCursor? cursor) => FocusTraversalOrder(
+      order: const NumericFocusOrder(4),
+      child: ContainerLayout(
+        // A press fill would cover the first slot's top.
+        interaction: Interaction(
+          onTap: handleTaps ? onClose : null,
+          mouseCursor: cursor,
+          disabledPressAnimation: true,
+          shortcuts: handleTaps || dismiss == null
+              ? const {}
+              : {
+                  for (final key in _activationKeys)
+                    SingleActivator(key): dismiss,
+                },
+        ),
+        semantics: SemanticsProperties(
+          label: labels.dismissLabel,
+          button: handleTaps ? null : true,
+          enabled: handleTaps ? null : true,
+          onTap: handleTaps ? null : onClose,
+        ),
+        child: SizedBox.fromSize(size: handleTargetSize),
+      ),
+    );
+    final handleTarget = dismissesOnTap || grabsCursor
         ? Positioned(
             top: math.max(0, pillCenterY - handleTargetSize.height / 2),
             left: margin.left + padding.left,
             right: margin.right + padding.right,
             child: Align(
               alignment: Alignment.topCenter,
-              child: FocusTraversalOrder(
-                order: const NumericFocusOrder(4),
-                child: ContainerLayout(
-                  // A press fill would cover the first slot's top.
-                  interaction: Interaction(
-                    onTap: onClose,
-                    disabledPressAnimation: true,
-                  ),
-                  semantics: SemanticsProperties(label: labels.dismissLabel),
-                  child: SizedBox.fromSize(size: handleTargetSize),
-                ),
-              ),
+              child: grabsCursor
+                  ? _HandleCursor(
+                      builder: (cursor) => dismissesOnTap
+                          ? dismissBox(cursor)
+                          : ExcludeSemantics(
+                              child: MouseRegion(
+                                cursor: cursor,
+                                opaque: false,
+                                child: SizedBox.fromSize(
+                                  size: handleTargetSize,
+                                ),
+                              ),
+                            ),
+                    )
+                  : dismissBox(null),
             ),
           )
+        : null;
+
+    // A route's bottom sheet is pulled up past its height by a drag that
+    // lifts it off the bottom edge. While the route says so, a box below the
+    // sheet paints the surface's own color there; at rest nothing paints
+    // outside the surface. It paints above the surface, over the surface's
+    // shadow, but clipped to what lies outside the surface's rounded shape:
+    // the band under the bottom edge and the corner notches, so it never
+    // covers content. It reaches past the window so no lift shows a gap. A
+    // surface that is not one solid color has no fill to continue, so it
+    // paints none. It takes no tap, node, or focus.
+    final pullFill =
+        type == ModalLayoutType.bottomSheet &&
+            (scope?.pulledUp ?? false) &&
+            paintsSolidFill(surface)
+        ? _pullFill(context, surface, margin)
         : null;
 
     // The tap surface pads the painted box out to the platform target, so
@@ -463,14 +568,16 @@ class ModalLayout extends StatelessWidget {
       // line resets no State; the surface
       // declares the solid color it paints wherever it covers a bar's
       // point, else fully transparent, which blends as nothing. The stack
-      // is always there too, with the surface first, so the slots keep
-      // their State when the close button or the handle comes and goes.
+      // is always there too, with the surface first and the pull fill's slot
+      // next, so the slots keep their State when the close button, the
+      // handle, or the fill comes and goes.
       child: SystemBarFill(
         color: solidFillColor(surface),
         child: StackLayout(
           clipBehavior: Clip.none,
           children: [
             surfaceBox(),
+            pullFill ?? const SizedBox.shrink(),
             ?handleTarget,
             if (close != null)
               PositionedDirectional(
@@ -479,6 +586,44 @@ class ModalLayout extends StatelessWidget {
                 child: close,
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The box under a route bottom sheet's bottom edge that paints [surface]'s
+  /// solid color, so a pull up past the sheet's height shows no gap.
+  Widget _pullFill(
+    BuildContext context,
+    WidgetStyle surface,
+    EdgeInsets margin,
+  ) {
+    final corners =
+        surface.borderRadius?.resolve(Directionality.of(context)) ??
+        BorderRadius.zero;
+    // The box starts at least a whole pixel row above the surface's bottom
+    // edge, so the fill overlaps the surface's edge row, and as far up as
+    // the bottom corners are round, to cover their notches.
+    final lift = math.max(
+      math.max(corners.bottomLeft.y, corners.bottomRight.y),
+      _OutsideSurfaceClipper.overlap,
+    );
+    final reach = MediaQuery.sizeOf(context).height;
+    return Positioned(
+      left: margin.left,
+      right: margin.right,
+      bottom: margin.bottom - reach,
+      height: reach + lift,
+      child: ExcludeSemantics(
+        child: IgnorePointer(
+          child: ClipPath(
+            clipper: _OutsideSurfaceClipper(
+              bottomLeft: corners.bottomLeft,
+              bottomRight: corners.bottomRight,
+              edge: lift,
+            ),
+            child: ColoredBox(color: solidFillColor(surface)),
+          ),
         ),
       ),
     );
@@ -562,7 +707,7 @@ class ModalLayout extends StatelessWidget {
     BuildContext context,
     StratumTheme theme,
     ModalLayoutType type,
-    bool fullHeight,
+    bool reachesTop,
     ModalLayoutScope? scope,
   ) {
     final window = context.deviceWindow;
@@ -595,7 +740,7 @@ class ModalLayout extends StatelessWidget {
           screen: window.radius,
           sheetTop: theme.radius.sheet,
           cardLarge: theme.radius.cardLarge,
-          fullHeight: fullHeight,
+          reachesTop: reachesTop,
         ),
         dropShadow: theme.shadow.level4,
       ),
@@ -618,12 +763,12 @@ class ModalLayout extends StatelessWidget {
   }
 
   /// The system insets the content keeps clear of.
-  EdgeInsets _insets(EdgeInsets system, ModalLayoutType type, bool fullHeight) {
+  EdgeInsets _insets(EdgeInsets system, ModalLayoutType type, bool reachesTop) {
     final isModal = type == ModalLayoutType.modal;
     if (!(safeArea ?? !isModal)) return EdgeInsets.zero;
     if (isModal) return system;
     return EdgeInsets.only(
-      top: fullHeight ? system.top : 0,
+      top: reachesTop ? system.top : 0,
       bottom: system.bottom,
     );
   }
@@ -673,4 +818,82 @@ class ModalLayout extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Reads the grab cursor for a sheet handle, and the grabbing cursor while the
+/// primary button is pressed on it, then hands it to [builder].
+///
+/// The listener joins no gesture arena, so a drag and a tap on the handle
+/// reach their own detectors as before.
+class _HandleCursor extends StatefulWidget {
+  const new({required this.builder});
+
+  final Widget Function(MouseCursor cursor) builder;
+
+  @override
+  State<_HandleCursor> createState() => _HandleCursorState();
+}
+
+class _HandleCursorState extends State<_HandleCursor> {
+  bool _pressed = false;
+
+  void _press(bool pressed) {
+    if (_pressed != pressed) setState(() => _pressed = pressed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) => _press(event.buttons & kPrimaryButton != 0),
+      onPointerUp: (_) => _press(false),
+      onPointerCancel: (_) => _press(false),
+      child: widget.builder(
+        _pressed ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+      ),
+    );
+  }
+}
+
+/// Clips to the part of a box that lies outside a surface whose bottom edge
+/// sits [edge] below the box's top and whose bottom corners are round.
+class _OutsideSurfaceClipper extends CustomClipper<Path> {
+  const new({
+    required this.bottomLeft,
+    required this.bottomRight,
+    required this.edge,
+  });
+
+  final Radius bottomLeft;
+  final Radius bottomRight;
+  final double edge;
+
+  /// How far the surface's bottom edge is moved up for the clip, so the fill
+  /// overlaps it by a whole pixel row: where the edge lands between pixels,
+  /// the edge row holds only part surface and part fill, and a smaller
+  /// overlap lets the scrim show through that row as a gray line.
+  static const double overlap = 1;
+
+  @override
+  Path getClip(Size size) {
+    final surface = RRect.fromLTRBAndCorners(
+      0,
+      -size.height,
+      size.width,
+      edge - overlap,
+      bottomLeft: bottomLeft,
+      bottomRight: bottomRight,
+    );
+    return Path.combine(
+      PathOperation.difference,
+      Path()..addRect(Offset.zero & size),
+      Path()..addRRect(surface),
+    );
+  }
+
+  @override
+  bool shouldReclip(_OutsideSurfaceClipper oldClipper) =>
+      bottomLeft != oldClipper.bottomLeft ||
+      bottomRight != oldClipper.bottomRight ||
+      edge != oldClipper.edge;
 }

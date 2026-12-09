@@ -1,11 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
-import 'package:stratum_ui_widgetbook/kit/docs/docs_contrast.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/docs_contrast.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/markdown_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/props_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/section_heading.dart';

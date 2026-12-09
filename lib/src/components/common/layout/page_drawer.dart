@@ -1,9 +1,17 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+library;
+
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [PageLayout] side that holds a drawer: [left] is the start side and
 /// [right] the end side, so under [TextDirection.rtl] [left] opens from the

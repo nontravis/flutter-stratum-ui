@@ -1,5 +1,19 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/caret/stratum_caret_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/status_dot.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The share of one stripe period a stripe covers, the rest being the gap:
 /// the Figma stripes and their gaps are equally wide.

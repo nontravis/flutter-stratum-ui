@@ -77,3 +77,11 @@ temp/
 logs/
 benchmarks/
 
+
+# ---------------------------------------------------------------------------
+# elek (test result cache and bundles) and the gate's lane size
+# ---------------------------------------------------------------------------
+test/.bundle/
+!/.claude/
+/.claude/*
+!/.claude/lane-lock.json

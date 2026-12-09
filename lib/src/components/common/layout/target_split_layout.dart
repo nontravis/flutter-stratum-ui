@@ -8,7 +8,8 @@ import 'package:flutter/rendering.dart'
         ContainerBoxParentData,
         ContainerRenderObjectMixin,
         RenderProxyBox;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays [main] and [menu] side by side at one drawn height, the menu part
 /// overlapping the main part by [seam], with [divider] and [overlay] over both.

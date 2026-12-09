@@ -1,10 +1,18 @@
 import 'package:animations/animations.dart' show PageTransitionSwitcher;
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/splash_signal/splash_signal_none.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/common/splash_signal/splash_signal_web.dart';
+import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_resolution.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 
 /// The step of [StratumSplashScreen] that failed, which
 /// [StratumSplashFailed.retry] runs again.

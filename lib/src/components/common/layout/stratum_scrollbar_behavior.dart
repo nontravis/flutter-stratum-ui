@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [ScrollBehavior] that draws [StratumScrollbar] wherever [base] draws a
 /// scrollbar.

@@ -62,6 +62,9 @@ const _artworkImport =
     'package:flutter_stratum_ui/src/components/common/model/icon_logo/'
     'stratum_artwork.dart';
 
+const _generatedImportDir =
+    'package:flutter_stratum_ui/src/components/display/icon_logo/generated';
+
 /// Returns the source of the catalog's two lists: `flagCatalog`, one entry per
 /// [circle] flag paired with the [rectangle] flag of the same file name, then
 /// `bankLogoCatalog`, one entry per [bank] tile.
@@ -75,7 +78,9 @@ String emitArtworkCatalog({
   final rectangleNames = {for (final entry in rectangle) entry.name};
   final out = StringBuffer(generatedHeader)
     ..writeln()
-    ..writeln("import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';")
+    ..writeln("import '$_generatedImportDir/stratum_bank_logos.g.dart';")
+    ..writeln("import '$_generatedImportDir/stratum_circle_flags.g.dart';")
+    ..writeln("import '$_generatedImportDir/stratum_rectangle_flags.g.dart';")
     ..writeln()
     ..writeln("import 'artwork_catalog_entry.dart';")
     ..writeln()

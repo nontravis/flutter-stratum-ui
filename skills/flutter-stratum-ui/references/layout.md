@@ -43,6 +43,10 @@ Each entry: usage, key parameters, keyboard behavior.
   and `crossAxisIntrinsic` (sizes the cross axis to the largest child, unless `style` sets that cross size; a
   `direction` change keeps the children's `State` with it set too, and only toggling it remounts them).
   Keyboard: `focusGroup` turns its children into one roving Tab stop: arrows by screen direction, Home, End.
+  `FocusGroup` takes `role` (the group node's `SemanticsRole`), `loop` (arrows wrap at the ends), `label` (the name a
+  screen reader reads for the group node, on the same node as `role`, so it needs `role`), and `entryIndex` (the item,
+  counted in reading order from 0, that Tab enters on; it wins over the item that last held focus, and null or an index
+  past the last item keeps today's rule: the last item that held focus, else the first).
 - **`ColumnLayout`**, **`RowLayout`** — `FlexLayout` with `direction` fixed to vertical or horizontal; same
   parameters, defaults, and order as before `FlexLayout` existed, so no caller changes.
   Keyboard: same `focusGroup` roving group as `FlexLayout`.
@@ -459,21 +463,37 @@ beside `style`, which draws the box.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
   corners take the theme's `radius.sheet` token and its bottom corners the screen radius; a floating sheet's corners
   are the screen radius less 8, else 38; a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
-  `customStyle`'s surface radius wins over `borderRadius`. `fullHeight: true` gives a bottom sheet the screen radius
-  on top.
+  `customStyle`'s surface radius wins over `borderRadius`. `reachesTop: true` states that a bottom sheet's top edge
+  reaches the status bar, so its top corners take the screen radius and its content clears the status bar (the route
+  sets it as the sheet is dragged there).
 - **Close and handle** — only the centered modal shows a close button, 12 in from its top and end corner
   (`showClose`, default true); a bottom sheet and a floating sheet show a drag handle instead and ignore `showClose`.
   The handle's tap target is the platform's minimum tap size (48 on Android, 44 on iOS) centered on the pill and
   above the slots, so it takes a tap on the top center of the first slot; keep a first-slot control clear of it. In
-  the `showModalLayout` route a sheet closes by a drag down, a tap on the handle, a tap outside, Esc, or back; inline
-  only the handle closes it. The handle's tap calls `onClose`, else dismisses the route of `showModalLayout`, as the
-  modal's close button does. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
+  the `showModalLayout` route a sheet closes by a drag down, a tap outside, Esc, or back; inline only the handle
+  closes it. The handle's action calls `onClose`, else dismisses the route of `showModalLayout`, as the modal's close
+  button does. In the route the handle is for dragging while a tap outside can close the sheet: a pointer tap on it
+  does nothing, and Enter or Space on the focused handle, or the screen reader's dismiss action, closes it; with
+  `dismissOnTapOutside: false`, or when no scrim is left to tap (the strip above the sheet and the strips beside it
+  are each thinner than a tap target, as with a full-width sheet at the top), a pointer tap on the handle closes
+  the sheet. The strip above is measured below the status bar (sheet top minus the status bar inset), and a side
+  strip narrower than a tap target counts as no scrim, a floating sheet's 8 px margins included. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
   decoration that screen readers and Tab skip, so pass `onClose` to let the EndUser close an inline layout. Tab visits
   `top`, `tab`, and `body`, then the handle on a sheet or the close button on the modal.
   With `dismissOnDrag: false` in `showModalLayout` the handle takes no tap, and screen readers and Tab skip it, even
-  with `onClose`; with `dismissOnTapOutside: false` a tap outside the sheet does nothing.
+  with `onClose`; with `dismissOnTapOutside: false` a tap outside the sheet does nothing. A mouse drags a
+  `showModalLayout` sheet as touch does, on the handle and the body alike, and scrolls a scroll view in the body.
+  The costs: a mouse press that moves 2 px or more on a control in the sheet becomes a drag, not a click; a vertical
+  mouse drag over a `SelectableText` or a multiline `TextField` in the body moves the sheet instead of selecting
+  text; wrap the body in a `SelectionArea` to let a mouse select its text, though a slow, purely vertical drag still
+  moves the sheet.
+  The sheet's handle shows the grab cursor, and the grabbing cursor while pressed, with either `dismissOnDrag`
+  setting, and with `dismissOnDrag: false` the cursor also shows over the top slot's band the handle overlaps; an
+  inline layout and the centered modal keep the basic cursor. A bottom sheet pulled up past its height keeps its
+  surface color under it, so no gap shows, but only for a solid one-color surface (a gradient or image surface fills
+  no band); a floating sheet lifts off the edge as before.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
-  indicator, and below the status bar once `fullHeight`; on a modal it keeps clear of every inset, though in the
+  indicator, and below the status bar once `reachesTop`; on a modal it keeps clear of every inset, though in the
   `showModalLayout` route the route already keeps the modal clear of the top and bottom ones.
 - **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
   part, each merged over the theme defaults (the default background with `shadow.level4`, a 44 x 4 handle pill in
@@ -601,9 +621,9 @@ beside `style`, which draws the box.
   returns to where it sat once `loading` turns false. The layer dims and blurs the page from the theme (the
   `normal-inverse` background at `opacity.scrim` under blur level 1, with a `paragraph` 18 regular label in
   `primary-inverse`); `loadingInverse: true` washes in `normal` instead with a `secondary` label, and
-  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a medium indeterminate spinner,
+  `PageLayoutStyle(loading:)` restyles either wash, and the automatic bar icons read the washed page. The layer shows the theme's `loading` asset when the theme sets one, else a large indeterminate spinner,
   over the wash; `spinnerMetrics:` takes a `StratumSpinnerMetrics`, such as
-  `StratumSpinnerMetrics.of(WidgetSize.medium).copyWith(side: 40)`, and replaces the default spinner's values (the asset
+  `StratumSpinnerMetrics.of(WidgetSize.large).copyWith(side: 56)`, and replaces the default spinner's values (the asset
   box keeps the spinner's own extra-huge side); pass `loadingBuilder:` to draw your own. A null `backgroundBlur` in your `loading:` style keeps the
   theme's blur; set `backgroundBlur: ImageBlurFilter()` (sigma 0) to clear it. `loadingLabel:` is the text under
   the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or

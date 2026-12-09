@@ -1,12 +1,43 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/split_button/split_button.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/vertical_button/vertical_button.dart';
+library;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_glyph_colors.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Performs one action named by a short text label, with an optional icon
 /// before or after it, a badge count, and a keyboard shortcut hint.

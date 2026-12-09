@@ -1,5 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
@@ -160,12 +162,13 @@ List<FlutterErrorDetails> captureRemoteErrorReports() {
 }
 
 /// Parses on the calling isolate for this test, as `fakeAsync` and the web
-/// need.
+/// need; restores the previous parse after the test.
 void useSyncParse() {
+  final saved = ThemeParse.run;
   ThemeParse.run = (base, layers) async => parseThemeValues(
     base: base,
     layers: layers,
     googleFontExists: (name) => GoogleFontsLookup.exists(name),
   );
-  addTearDown(ThemeParse.reset);
+  addTearDown(() => ThemeParse.run = saved);
 }

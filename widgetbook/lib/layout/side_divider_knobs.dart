@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/side_divider/stratum_side_divider_handle.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/split_layout/split_divider_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 
 import '../kit/preset.dart';
 

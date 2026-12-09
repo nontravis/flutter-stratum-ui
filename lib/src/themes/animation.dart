@@ -1,6 +1,17 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/animations/theme_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/curve_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 part 'generated/animation.freezed.dart';
 

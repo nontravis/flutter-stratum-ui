@@ -395,6 +395,8 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumVideo': ('removable', 'onRemove'),
       'StratumCombobox': ('clearable', 'onCleared'),
       'StratumStepper': ('removable', 'onRemovePressed'),
+      'StratumRating': ('selectable', 'onChanged'),
+      'StratumEmojiRating': ('selectable', 'onChanged'),
     };
 
 /// The catalog pages under [widgetbookLib]: each story file outside the

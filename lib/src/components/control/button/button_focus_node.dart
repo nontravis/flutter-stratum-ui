@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+library;
+
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The focus node the tap surface of a button below it takes, in place of one
 /// of its own.

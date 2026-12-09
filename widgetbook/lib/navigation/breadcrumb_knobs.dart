@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';

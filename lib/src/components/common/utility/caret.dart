@@ -1,8 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
-import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
-    show debugCheckNoComponentStyle;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/caret/stratum_caret_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/caret/stratum_caret_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Which way a [StratumCaret] points.
 ///

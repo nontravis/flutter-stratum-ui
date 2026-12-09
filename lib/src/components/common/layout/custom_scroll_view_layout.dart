@@ -1,5 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [CustomScrollView] that scrolls inside a [WidgetStyle] box.
 ///

@@ -1,11 +1,29 @@
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
@@ -1444,7 +1462,7 @@ void main() {
         expect(tester.getSize(arc), const Size(24, 24));
 
         await tester.pumpWidget(_imageIn(200, build(image: PendingPicture())));
-        expect(tester.getSize(arc), const Size(40, 40));
+        expect(tester.getSize(arc), const Size(48, 48));
       });
     }
   });

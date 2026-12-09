@@ -1,5 +1,14 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/counted_button.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Opens the options that reorder a list or grid, and marks when its order
 /// differs from the default.

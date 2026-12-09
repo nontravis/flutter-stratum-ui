@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/services.dart';
 
 /// Test seam for the engine call a `theme` font needs (see
 /// `StratumFontSource.theme`): registering its file bytes under its family

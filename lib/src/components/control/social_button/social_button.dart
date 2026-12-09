@@ -1,6 +1,16 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_button_frame.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Starts a sign-in or sign-up with a social identity provider, drawing the
 /// provider's mark and name.

@@ -1,4 +1,9 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';

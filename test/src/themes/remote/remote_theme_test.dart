@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

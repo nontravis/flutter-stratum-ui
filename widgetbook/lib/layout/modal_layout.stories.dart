@@ -1,14 +1,21 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-// The library's own resolution of a null type, and the scope that carries a
-// route's dismissOnDrag; neither is public API, and a copy here could drift.
-// ignore: implementation_imports
-import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
-    show ModalLayoutScope, resolveModalLayoutType;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 // The route's own scrim, drawn behind the Playground's modal as an app shows
 // it; not public API either.
-// ignore: implementation_imports
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
@@ -22,12 +29,10 @@ import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
-import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
-import 'layout_page.dart';
 import 'modal_layout_knobs.dart';
-import 'recipes.dart';
 
 part 'modal_layout.stories.g.dart';
 part 'modal_layout.stories.usage.g.dart';
@@ -43,15 +48,15 @@ const _docs = CatalogDocs(
   figma: null,
   usage: _$usage,
   dos: [
-    'Show it through showModalLayout in an app; the Playground draws it in '
-        'place so the toolbar window size reaches it.',
+    'Show it through showModalLayout in an app; the Playground also draws it '
+        'in place so the toolbar window size reaches it, and its Show modal '
+        'button opens the real route with the same knobs.',
     'Leave type null so the window picks: a bottom sheet below the tablet '
         'window size, a modal at tablet and above.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
     'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
         'false its own closing action in the body: an iPhone has no back '
         'button and a sheet has no close button.',
-    recipeWindowDo,
   ],
   donts: [
     'Expect a close button on a bottom or floating sheet; only the centered '
@@ -161,77 +166,132 @@ Widget _withoutHandleTap(
         ),
       );
 
+/// The modal layout the Playground builds from [args]: drawn inline with
+/// [onClose], or shown by the route, which closes itself when [onClose] is
+/// null; [showClose] says whether the centered modal shows its close button.
+ModalLayout _playgroundModal(
+  BuildContext context,
+  ModalLayoutKnobsArgs args, {
+  required VoidCallback? onClose,
+  required bool showClose,
+}) => ModalLayout(
+  top: slotFor(context, args.top, name: 'top'),
+  tab: slotFor(context, args.tab, name: 'tab'),
+  body: slotFor(context, args.body, name: 'body') ?? const SizedBox.shrink(),
+  type: args.type,
+  size: args.size,
+  showClose: showClose,
+  onClose: onClose,
+  borderRadius: args.borderRadius.build(context),
+  safeArea: args.safeArea,
+  reachesTop: args.reachesTop,
+  scrollBody: args.scrollBody,
+  customStyle: args.customStyle.build(context),
+);
+
+const _showModal = SampleText(th: 'แสดงโมดัล', en: 'Show modal');
+
+/// The inline preview over its scrim, placed where an app draws a layout of
+/// the resolved type.
+Widget _playgroundPreview(
+  BuildContext context,
+  Widget child,
+  ModalLayoutKnobsArgs args,
+) {
+  final type = resolveModalLayoutType(args.type, context.windowSize);
+  return StackLayout(
+    fit: StackFit.expand,
+    children: [
+      Scrim(
+        animation: kAlwaysCompleteAnimation,
+        inverse: args.inverseBackground,
+        dismissible: args.dismissOnTapOutside,
+        onDismiss: () {},
+      ),
+      alignedPlaygroundSetup(
+        context,
+        _withoutHandleTap(child, args, type),
+        args,
+        _alignmentOf(type),
+      ),
+    ],
+  );
+}
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) {
-    final type = resolveModalLayoutType(args.type, context.windowSize);
-    return StackLayout(
-      fit: StackFit.expand,
+  setup: (context, child, args) => _RouteStage<void>(
+    open: (stage) => showModalLayout<void>(
+      stage,
+      useRootNavigator: false,
+      type: args.type,
+      showBackground: true,
+      inverseBackground: args.inverseBackground,
+      dismissOnDrag: args.dismissOnDrag,
+      dismissOnTapOutside: args.dismissOnTapOutside,
+      // The route closes itself, so the closable knob decides whether its
+      // close button shows.
+      builder: (route) => _playgroundModal(
+        route,
+        args,
+        onClose: null,
+        showClose: args.showClose && args.closable,
+      ),
+    ),
+    // The preview's scrim blocks the semantics of every sibling painted
+    // before it, so the column runs upward: the preview comes first in
+    // paint order and the button, drawn at the top, stays readable.
+    screen: (stageContext, open, _) => ColumnLayout(
+      verticalDirection: VerticalDirection.up,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Scrim(
-          animation: kAlwaysCompleteAnimation,
-          inverse: args.inverseBackground,
-          dismissible: args.dismissOnTapOutside,
-          onDismiss: () {},
-        ),
-        alignedPlaygroundSetup(
-          context,
-          _withoutHandleTap(child, args, type),
-          args,
-          _alignmentOf(type),
+        Expanded(child: _playgroundPreview(context, child, args)),
+        Padding(
+          padding: EdgeInsets.all(context.theme.space.sm),
+          child: _button(stageContext, _showModal, open),
         ),
       ],
-    );
-  },
-  builder: (context, args) => ModalLayout(
-    top: slotFor(context, args.top, name: 'top'),
-    tab: slotFor(context, args.tab, name: 'tab'),
-    body: slotFor(context, args.body, name: 'body') ?? const SizedBox.shrink(),
-    type: args.type,
-    size: args.size,
-    showClose: args.showClose,
+    ),
+  ),
+  builder: (context, args) => _playgroundModal(
+    context,
+    args,
     onClose: args.closable ? reportCallback(context, 'onClose') : null,
-    borderRadius: args.borderRadius.build(context),
-    safeArea: args.safeArea,
-    fullHeight: args.fullHeight,
-    scrollBody: args.scrollBody,
-    customStyle: args.customStyle.build(context),
+    showClose: args.showClose,
   ),
 );
 
-final $RecipeFormRow = _Story(
-  name: StoryNames.recipes[0],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const FormRowRecipe()),
+/// One [_frame]d modal layout of [type] with the sample slots.
+Widget _variantFrame(ModalLayoutType type) => _frame(
+  ModalLayout(
+    type: type,
+    top: const StratumSlot(name: 'top'),
+    tab: const StratumSlot(name: 'tab'),
+    body: const StratumSlot(name: 'body'),
+  ),
 );
 
-final $RecipeCard = _Story(
-  name: StoryNames.recipes[1],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const CardRecipe()),
+/// The three layout types side by side, one cell each.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'type',
+      cells: [
+        for (final type in [
+          ModalLayoutType.modal,
+          ModalLayoutType.bottomSheet,
+          ModalLayoutType.floating,
+        ])
+          VariantCell(caption: type.name, child: _variantFrame(type)),
+      ],
+    ),
+  ],
 );
 
-final $RecipeListItem = _Story(
-  name: StoryNames.recipes[2],
+final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ListItemRecipe()),
-);
-
-final $RecipeToolbar = _Story(
-  name: StoryNames.recipes[3],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ToolbarRecipe()),
-);
-
-final $RecipePageWithDrawer = _Story(
-  name: StoryNames.recipes[4],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 /// The drag handle and the drag of a bottom or floating sheet.
@@ -320,8 +380,6 @@ const _productName = SampleText(
   en: 'Cream cotton T-shirt',
 );
 const _productPrice = SampleText(th: '฿590', en: '฿590');
-const _removePart = 'remove button';
-const _keepPart = 'keep button';
 
 const _rideTitle = SampleText(th: 'เลือกประเภทรถ', en: 'Choose a ride');
 
@@ -363,92 +421,318 @@ const _otpResend = SampleText(
 );
 const _otpFieldPart = 'code field';
 
-Widget _cartScene(BuildContext context) => _frame(
-  ModalLayout(
-    top: Builder(builder: (context) => Text(_removeTitle.of(context))),
-    body: Builder(
-      builder: (context) => ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: [
-          RowLayout(
-            gap: context.theme.space.sm,
-            children: [
-              const Icon(StratumIcons.shoppingCart),
-              Flexible(child: Text(_productName.of(context))),
-            ],
-          ),
-          Text(_productPrice.of(context)),
-          const StratumSlot(name: _removePart),
-          const StratumSlot(name: _keepPart),
-        ],
+/// What a route shown by a [_RouteStage] returned: [value] is null when the
+/// route was dismissed.
+class _StageResult<T> {
+  const _StageResult(this.value);
+
+  final T? value;
+}
+
+/// Builds the app screen of a [_RouteStage]: [open] shows the route, and
+/// [result] is null until a route has closed.
+typedef _StageScreenBuilder<T> = Widget Function(
+  BuildContext context,
+  VoidCallback open,
+  _StageResult<T>? result,
+);
+
+/// An app screen on a navigator of its own, so the route [open] shows draws
+/// inside the stage instead of over the catalog; shows one route at a time
+/// and hands its result back to the screen.
+class _RouteStage<T> extends StatefulWidget {
+  const _RouteStage({required this.screen, required this.open});
+
+  final _StageScreenBuilder<T> screen;
+
+  /// Shows the route; its context sits inside the stage's navigator.
+  final Future<T?> Function(BuildContext stageContext) open;
+
+  @override
+  State<_RouteStage<T>> createState() => _RouteStageState<T>();
+}
+
+class _RouteStageState<T> extends State<_RouteStage<T>>
+    with WidgetsBindingObserver {
+  final _result = ValueNotifier<_StageResult<T>?>(null);
+  final _navigator = GlobalKey<NavigatorState>();
+  var _routeOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _result.dispose();
+    super.dispose();
+  }
+
+  void _open(BuildContext stageContext) {
+    if (_routeOpen) return;
+    _routeOpen = true;
+    final Future<T?> route;
+    try {
+      route = widget.open(stageContext);
+    } catch (_) {
+      _routeOpen = false;
+      rethrow;
+    }
+    route
+        .then((value) {
+          if (mounted) _result.value = _StageResult(value);
+        })
+        .whenComplete(() => _routeOpen = false);
+  }
+
+  /// Pops the stage's open route; false when none is open, so the back goes
+  /// on to the catalog.
+  ///
+  /// The catalog's own navigators never see the stage's routes, so a system
+  /// back reaches the stage through the binding, after the catalog's
+  /// navigators decline it.
+  @override
+  Future<bool> didPopRoute() async {
+    final navigator = _navigator.currentState;
+    if (navigator == null || !navigator.canPop()) return false;
+    return navigator.maybePop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: _navigator,
+    onGenerateRoute: (_) => PageRouteBuilder<void>(
+      pageBuilder: (context, _, _) => ListenableBuilder(
+        listenable: _result,
+        builder: (context, _) =>
+            widget.screen(context, () => _open(context), _result.value),
       ),
     ),
-    showClose: false,
+  );
+}
+
+const _nothingChosen = SampleText(th: 'ยังไม่ได้เลือก', en: 'Nothing chosen');
+
+/// The line under an app screen's button: nothing before a route has closed,
+/// [_nothingChosen] after a dismissal, else what [describe] says of the value.
+Widget _resultLine<T>(
+  BuildContext context,
+  _StageResult<T>? result,
+  String Function(T value) describe,
+) {
+  final value = result?.value;
+  return Semantics(
+    liveRegion: true,
+    child: result == null
+        ? const SizedBox.shrink()
+        : Text(value == null ? _nothingChosen.of(context) : describe(value)),
+  );
+}
+
+/// A tap target labeled [label].
+Widget _button(BuildContext context, SampleText label, VoidCallback onTap) =>
+    StratumInkWell(
+      semantics: const SemanticsProperties(button: true),
+      onTap: onTap,
+      child: ContainerLayout(
+        style: WidgetStyle(
+          padding: EdgeInsets.all(context.theme.space.sm),
+          backgroundColor: context.theme.color.background.color.gray,
+          borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        ),
+        child: Text(label.of(context)),
+      ),
+    );
+
+/// The plain app screen every Example scene starts from: [children], then the
+/// button that calls [open], then [result].
+Widget _appScreen(
+  BuildContext context, {
+  required List<Widget> children,
+  required SampleText openLabel,
+  required VoidCallback open,
+  required Widget result,
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(
+    padding: EdgeInsets.all(context.theme.space.md),
+    backgroundColor: context.theme.color.background.defaults.normal,
+  ),
+  children: [...children, _button(context, openLabel, open), result],
+);
+
+const _basketOpen = SampleText(th: 'เอาสินค้าออก', en: 'Remove the item');
+const _basketRemoved = SampleText(th: 'เอาออกแล้ว', en: 'Removed');
+const _basketKept = SampleText(th: 'เก็บไว้ในตะกร้า', en: 'Kept in the basket');
+const _removeAction = SampleText(th: 'เอาออก', en: 'Remove');
+const _keepAction = SampleText(th: 'เก็บไว้', en: 'Keep');
+
+Widget _cartScene(BuildContext context) => _frame(
+  _RouteStage<bool>(
+    open: (stage) => showModalLayout<bool>(
+      stage,
+      useRootNavigator: false,
+      type: ModalLayoutType.modal,
+      builder: _cartLayout,
+    ),
+    screen: (context, open, result) => _appScreen(
+      context,
+      children: [_cartItem(context)],
+      openLabel: _basketOpen,
+      open: open,
+      result: _resultLine<bool>(
+        context,
+        result,
+        (removed) => (removed ? _basketRemoved : _basketKept).of(context),
+      ),
+    ),
   ),
 );
+
+Widget _cartItem(BuildContext context) => RowLayout(
+  gap: context.theme.space.sm,
+  children: [
+    const Icon(StratumIcons.shoppingCart),
+    Flexible(child: Text(_productName.of(context))),
+  ],
+);
+
+Widget _cartLayout(BuildContext context) => ModalLayout(
+  top: Builder(builder: (context) => Text(_removeTitle.of(context))),
+  body: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        _cartItem(context),
+        Text(_productPrice.of(context)),
+        _button(context, _removeAction, () => Navigator.pop(context, true)),
+        _button(context, _keepAction, () => Navigator.pop(context, false)),
+      ],
+    ),
+  ),
+  showClose: false,
+);
+
+const _rideDestination = SampleText(
+  th: 'ไปศูนย์การค้ากลางเมือง',
+  en: 'To the city mall',
+);
+const _rideOpen = SampleText(th: 'เรียกรถ', en: 'Book a ride');
+const _rideChosen = SampleText(th: 'คุณเลือก', en: 'You chose');
 
 Widget _rideScene(BuildContext context) => _frame(
-  ModalLayout(
-    top: Builder(builder: (context) => Text(_rideTitle.of(context))),
-    body: Builder(
-      builder: (context) => ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: [
-          for (final ride in _rides)
-            StratumInkWell(
-              onTap: reportCallback(context, 'onTap'),
-              child: RowLayout(
-                gap: context.theme.space.sm,
-                style: WidgetStyle(
-                  padding: EdgeInsets.all(context.theme.space.sm),
-                ),
-                children: [
-                  const Icon(StratumIcons.car),
-                  Flexible(
-                    flex: 2,
-                    child: ColumnLayout(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(ride.name.of(context)),
-                        Text(ride.eta.of(context)),
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      ride.fare.of(context),
-                      textAlign: TextAlign.end,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+  _RouteStage<_Ride>(
+    open: (stage) => showModalLayout<_Ride>(
+      stage,
+      useRootNavigator: false,
+      type: ModalLayoutType.bottomSheet,
+      builder: _rideLayout,
+    ),
+    screen: (context, open, result) => _appScreen(
+      context,
+      children: [Text(_rideDestination.of(context))],
+      openLabel: _rideOpen,
+      open: open,
+      result: _resultLine<_Ride>(
+        context,
+        result,
+        (ride) => '${_rideChosen.of(context)} ${ride.name.of(context)}',
       ),
     ),
-    showClose: false,
   ),
 );
 
+Widget _rideLayout(BuildContext context) => ModalLayout(
+  top: Builder(builder: (context) => Text(_rideTitle.of(context))),
+  body: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        for (final ride in _rides)
+          StratumInkWell(
+            onTap: () => Navigator.pop(context, ride),
+            child: RowLayout(
+              gap: context.theme.space.sm,
+              style: WidgetStyle(
+                padding: EdgeInsets.all(context.theme.space.sm),
+              ),
+              children: [
+                const Icon(StratumIcons.car),
+                Flexible(
+                  flex: 2,
+                  child: ColumnLayout(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(ride.name.of(context)),
+                      Text(ride.eta.of(context)),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: Text(ride.fare.of(context), textAlign: TextAlign.end),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  ),
+  showClose: false,
+);
+
+const _otpScreenTitle = SampleText(
+  th: 'ยืนยันตัวตนก่อนโอนเงิน',
+  en: 'Verify it is you before the transfer',
+);
+const _otpOpen = SampleText(th: 'ขอรหัสยืนยัน', en: 'Get a code');
+const _otpConfirm = SampleText(th: 'ยืนยันรหัส', en: 'Confirm the code');
+const _otpConfirmed = SampleText(th: 'ยืนยันรหัสแล้ว', en: 'Code confirmed');
+const _otpCode = '482913';
+
 Widget _otpScene(BuildContext context) => _frame(
-  ModalLayout(
-    top: Builder(builder: (context) => Text(_otpTitle.of(context))),
-    body: Builder(
-      builder: (context) => ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: [
-          Text(_otpPhone.of(context)),
-          const StratumSlot(name: _otpFieldPart),
-          Text(_otpResend.of(context)),
-        ],
+  _RouteStage<String>(
+    open: (stage) => showModalLayout<String>(
+      stage,
+      useRootNavigator: false,
+      type: ModalLayoutType.floating,
+      builder: _otpLayout,
+    ),
+    screen: (context, open, result) => _appScreen(
+      context,
+      children: [Text(_otpScreenTitle.of(context))],
+      openLabel: _otpOpen,
+      open: open,
+      result: _resultLine<String>(
+        context,
+        result,
+        (code) => '${_otpConfirmed.of(context)} $code',
       ),
     ),
-    showClose: false,
   ),
+);
+
+Widget _otpLayout(BuildContext context) => ModalLayout(
+  top: Builder(builder: (context) => Text(_otpTitle.of(context))),
+  body: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      children: [
+        Text(_otpPhone.of(context)),
+        const StratumSlot(name: _otpFieldPart),
+        Text(_otpResend.of(context)),
+        _button(context, _otpConfirm, () => Navigator.pop(context, _otpCode)),
+      ],
+    ),
+  ),
+  showClose: false,
 );
 
 final $Example = _Story(

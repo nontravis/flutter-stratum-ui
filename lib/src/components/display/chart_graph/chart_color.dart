@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The fill of a chart part drawn in [color]: the theme's `icon.color` token of
 /// that hue, where `red`, `green`, and `amber` read the negative, positive,

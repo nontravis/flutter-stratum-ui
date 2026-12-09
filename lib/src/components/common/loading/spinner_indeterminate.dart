@@ -1,8 +1,18 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+library;
+
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_inset.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a looping arc for work with no outcome to report; [StratumSpinner]
 /// and the planned Button nest it as their waiting mark.
@@ -92,6 +102,7 @@ class StratumSpinnerIndeterminate extends StratumStatelessWidget {
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
+    WidgetSize.huge,
     WidgetSize.extraHuge,
   ];
 

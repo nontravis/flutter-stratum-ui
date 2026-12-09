@@ -1,6 +1,11 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_overflow.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [Wrap] on [BoxLayout]: style, interaction, semantics, and scrolling
 /// come from the base class.

@@ -1,4 +1,12 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
@@ -13,9 +21,9 @@ import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
 import 'spinner_knobs.dart';
-import 'loading_feedback_knob.dart';
 
 part 'spinner.stories.g.dart';
 part 'spinner.stories.usage.g.dart';
@@ -147,13 +155,14 @@ const _looks = <_SpinnerLook>[
   ),
 ];
 
-/// The six sizes the Figma spinner set draws; it has no `huge` step.
+/// The seven sizes the Figma spinner set draws.
 const _spinnerSizes = [
   WidgetSize.extraTiny,
   WidgetSize.tiny,
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
+  WidgetSize.huge,
   WidgetSize.extraHuge,
 ];
 

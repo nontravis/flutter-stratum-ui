@@ -1,6 +1,7 @@
 // ignore_for_file: implementation_imports
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/main.dart' as catalog;
 

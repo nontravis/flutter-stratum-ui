@@ -1,4 +1,9 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';

@@ -1,7 +1,12 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show LottieBuilder;
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../components/common/fakes/fake_stratum_theme.dart';

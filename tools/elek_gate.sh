@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Runs one package's tests through elek's result cache.
+# Usage: tools/elek_gate.sh <package dir> [--no-cache]
+# <package dir> is `.` (the package root) or `widgetbook`; run it from the package root, without an outer lane-lock.
+set -euo pipefail
+
+readonly SHARDS=6
+readonly CACHE_ROOT="${HOME}/.cache/flutter_stratum_ui/elek"
+
+main() {
+  local usage="usage: elek_gate.sh <package dir> [--no-cache]"
+  local package_dir="${1:?${usage}}"
+  local no_cache=false
+  if [[ $# -gt 2 || ( $# -eq 2 && "$2" != "--no-cache" ) ]]; then
+    echo "${usage}" >&2
+    return 2
+  fi
+  [[ "${2:-}" == "--no-cache" ]] && no_cache=true
+
+  local script_dir root
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  root="$(dirname "${script_dir}")"
+  package_dir="$(cd "${package_dir}" && pwd)"
+
+  local name prefix outside_inputs=()
+  if [[ "${package_dir}" == "${root}" ]]; then
+    name=main
+    prefix=""
+  elif [[ "${package_dir}" == "${root}/widgetbook" ]]; then
+    name=widgetbook
+    prefix="widgetbook/"
+    # Read by its catalog tests from the package above; elek fingerprints neither file.
+    outside_inputs=(../assets/themes/default/theme.yaml ../pubspec.yaml)
+  else
+    echo "elek: unknown package dir ${package_dir}" >&2
+    return 2
+  fi
+  cd "${package_dir}"
+
+  # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
+  # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
+  local store="${CACHE_ROOT}/${name}"
+  if [[ ${#outside_inputs[@]} -gt 0 ]]; then
+    store="${store}-$(shasum "${outside_inputs[@]}" | shasum | cut -c1-12)"
+  fi
+  mkdir -p "${store}"
+
+  if [[ "${no_cache}" == true ]]; then
+    lane-lock --wait -- dart run elek --no-cache --shards "${SHARDS}" --store "${store}"
+    return 0
+  fi
+
+  local list="${root}/tools/elek_always_run.txt"
+  if [[ ! -r "${list}" ]]; then
+    echo "elek: cannot read ${list}" >&2
+    return 1
+  fi
+  local always_run=()
+  local file
+  while IFS= read -r file; do
+    always_run+=("${file}")
+  done < <(always_run_files "${list}" "${prefix}")
+
+  local dry_run pending
+  dry_run="$(dart run elek --dry-run --store "${store}")"
+  pending="$(pending_count "${dry_run}")"
+  if [[ "${pending}" == 0 && ${#always_run[@]} -eq 0 ]]; then
+    echo "elek: all cached, no lane"
+    return 0
+  fi
+
+  local status=0
+  if [[ "${pending}" != 0 ]]; then
+    lane-lock --wait -- dart run elek --shards "${SHARDS}" --store "${store}" || status=$?
+  fi
+  if [[ ${#always_run[@]} -gt 0 ]]; then
+    lane-lock --wait -- flutter test --no-pub "${always_run[@]}" || status=$?
+  fi
+  return "${status}"
+}
+
+# Prints the listed paths of one package, relative to that package, one per line.
+always_run_files() {
+  local list="$1" prefix="$2"
+  local line
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ -z "${line}" || "${line}" == \#* ]] && continue
+    if [[ -n "${prefix}" ]]; then
+      [[ "${line}" == "${prefix}"* ]] && echo "${line#"${prefix}"}"
+    else
+      [[ "${line}" != widgetbook/* ]] && echo "${line}"
+    fi
+  done <"${list}"
+  return 0
+}
+
+# Prints how many test files elek would run, read from the header of its dry-run output.
+pending_count() {
+  local dry_run="$1" header
+  header="$(grep -m1 -E '^[0-9]+/[0-9]+ test files to run' <<<"${dry_run}" || true)"
+  if [[ -z "${header}" ]]; then
+    echo "elek: dry run printed no count" >&2
+    return 1
+  fi
+  echo "${header%%/*}"
+}
+
+main "$@"

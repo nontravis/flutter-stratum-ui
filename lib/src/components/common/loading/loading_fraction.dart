@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The fraction a loading component fills to: [value] clamped to 0.0 to 1.0,
 /// or null, the indeterminate look, for no value or for NaN, such as the

@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/slot_preset.dart';
 import 'loading_range_knob.dart';

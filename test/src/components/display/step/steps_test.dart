@@ -1,6 +1,29 @@
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -200,10 +223,11 @@ Widget _changing(
   List<StratumStep> steps, {
   bool reduceMotion = false,
   Axis axis = Axis.vertical,
+  StratumThemeData? theme,
 }) => MediaQuery(
   data: MediaQueryData(disableAnimations: reduceMotion),
   child: themedHost(
-    theme: motionTheme(normal: _normalDuration),
+    theme: motionTheme(normal: _normalDuration, theme: theme),
     Align(
       alignment: Alignment.topLeft,
       child: SizedBox(
@@ -3354,6 +3378,40 @@ void main() {
 
         await tester.pump(_oneMillisecond);
         expect(_drawnBy(tester).connector, after);
+      });
+
+      testWidgets('status change crossfades the connector through no frame '
+          'darker or lighter than both ends on the light theme', (
+        tester,
+      ) async {
+        final light = defaultThemeSet.light;
+        final page = light.color.background.defaults.normal;
+        double lumaOf(Color? fill) =>
+            Color.alphaBlend(fill!, page).computeLuminance();
+        const steps = [
+          StratumStep(title: 'Step 1'),
+          StratumStep(title: 'Step 2'),
+        ];
+        const done = [
+          StratumStep(title: 'Step 1', status: StratumStepStatus.completed),
+          StratumStep(title: 'Step 2'),
+        ];
+        await tester.pumpWidget(_changing(steps, theme: light));
+        final begin = lumaOf(_drawnBy(tester).connector);
+        final end = lumaOf(light.color.icon.color.brand);
+
+        await tester.pumpWidget(_changing(done, theme: light));
+        final frames = <double>[];
+        for (var elapsed = 0; elapsed <= 400; elapsed += 16) {
+          frames.add(lumaOf(_drawnBy(tester).connector));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        final low = begin < end ? begin : end;
+        final high = begin < end ? end : begin;
+        for (final frame in frames) {
+          expect(frame, inInclusiveRange(low - 0.002, high + 0.002));
+        }
       });
 
       testWidgets('status change recolors the connector at once with '

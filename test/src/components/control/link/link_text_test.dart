@@ -1,9 +1,30 @@
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart'
-    show ColorFilterLayer, RenderAnimatedOpacity, RenderRepaintBoundary;
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show RenderGrayLook;
+    show
+        ColorFilterLayer,
+        RenderAnimatedOpacity,
+        RenderRepaintBoundary,
+        RendererBinding;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
@@ -254,7 +275,68 @@ const _nativeSpace = <ShortcutActivator, Intent>{
   SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
 };
 
+/// The cursor the mouse shows when it rests on the center of [target].
+Future<MouseCursor?> _cursorOver(WidgetTester tester, Finder target) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  addTearDown(gesture.removePointer);
+  await gesture.addPointer(location: tester.getCenter(target));
+  await tester.pump();
+  return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+}
+
 void main() {
+  group('StratumLinkText mouse cursor', () {
+    testWidgets('mouse cursor: an enabled link shows the hand on desktop', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
+    });
+
+    testWidgets('mouse cursor: a link with no onPressed shows the arrow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget(onPressed: null)));
+      expect(await _cursorOver(tester, _words), SystemMouseCursors.basic);
+    });
+
+    for (final (name, build) in <(String, Widget Function())>[
+      (
+        'a link under a disabled ancestor',
+        () => StratumDisabled(disabled: true, child: _widget()),
+      ),
+      ('a disabled link with onPressed set', () => _widget(disabled: true)),
+    ]) {
+      testWidgets('mouse cursor: $name shows the forbidden cursor', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(build()));
+        expect(await _cursorOver(tester, _words), SystemMouseCursors.forbidden);
+      });
+    }
+
+    testWidgets('mouse cursor: an external link shows the hand over its '
+        'icon', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(isExternal: true)));
+      expect(await _cursorOver(tester, _icon), SystemMouseCursors.click);
+    });
+
+    testWidgets('mouse cursor: a link inside a SelectionArea shows the hand, '
+        'not the I-beam', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: SelectionArea(child: themedHost(_widget()))),
+      );
+      expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
+    });
+
+    testWidgets('mouse cursor: a link on the web shows the hand', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
+    }, skip: !kIsWeb);
+  });
+
   group('StratumLinkText press', () {
     for (final (how, press) in <(String, Future<void> Function(WidgetTester))>[
       ('a tap', (tester) => tester.tap(_words)),

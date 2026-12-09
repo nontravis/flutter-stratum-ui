@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [Stack] on [BoxLayout]: style, interaction, semantics, and scrolling
 /// come from the base class.

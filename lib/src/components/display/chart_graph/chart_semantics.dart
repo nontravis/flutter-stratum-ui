@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ticks.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
 
 /// The decimals a chart change shows and reads.
 const int _percentDecimals = 2;

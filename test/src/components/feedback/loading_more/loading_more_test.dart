@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/loading_more/loading_more.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/assertion_matchers.dart';
@@ -145,8 +154,8 @@ void main() {
     // an Align that loosens it.
     for (final (customWidth, customHeight, spinnerSide) in [
       (120.0, null, 16.0),
-      (120.0, 56.0, 24.0),
-      (260.0, 64.0, 40.0),
+      (120.0, 56.0, 32.0),
+      (260.0, 64.0, 32.0),
     ]) {
       testWidgets('draws a $customWidth px row with the spinner centered and '
           'a $spinnerSide px spinner when customHeight is $customHeight', (
@@ -175,8 +184,8 @@ void main() {
     for (final (customWidth, customHeight, width, spinnerSide) in [
       (20.0, null, 40.0, 16.0),
       (32.0, null, 40.0, 16.0),
-      (24.0, 56.0, 48.0, 24.0),
-      (50.0, 64.0, 64.0, 40.0),
+      (24.0, 56.0, 56.0, 32.0),
+      (50.0, 64.0, 56.0, 32.0),
     ]) {
       testWidgets('draws a row of at least its content with customWidth '
           '$customWidth and customHeight $customHeight', (tester) async {
@@ -212,7 +221,7 @@ void main() {
 
     // A row height between two row steps: the row takes it and the spinner
     // keeps the side of the largest row step that fits it.
-    for (final (custom, spinnerSide) in [(45.0, 16.0), (56.0, 24.0)]) {
+    for (final (custom, spinnerSide) in [(45.0, 16.0), (52.0, 24.0)]) {
       testWidgets('draws a $custom px row with a $spinnerSide px spinner when '
           'customHeight sits between two row steps', (tester) async {
         await tester.pumpWidget(_listHost(_widget(customHeight: custom)));
@@ -230,8 +239,8 @@ void main() {
     for (final (custom, height, spinnerSide) in [
       (30.0, 40.0, 16.0),
       (20.0, 40.0, 16.0),
-      (64.0, 64.0, 40.0),
-      (80.0, 80.0, 40.0),
+      (64.0, 64.0, 32.0),
+      (80.0, 80.0, 32.0),
     ]) {
       testWidgets('draws a row of at least its content with customHeight '
           '$custom and no overflow', (tester) async {
@@ -268,7 +277,7 @@ void main() {
     for (final (size, row, spinner) in [
       (WidgetSize.small, 40.0, 16.0),
       (WidgetSize.medium, 48.0, 24.0),
-      (WidgetSize.large, 64.0, 40.0),
+      (WidgetSize.large, 56.0, 32.0),
     ]) {
       testWidgets('size ${size.name}: the row is $row tall with a $spinner '
           'spinner from its step', (tester) async {
@@ -418,6 +427,19 @@ void main() {
         throwsAssertionNaming('StratumLoadingMore.label'),
       );
     });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('contrast and labels: text contrast and labeled targets pass '
+          'in the ${mode.name} theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _listHost(_widget(label: 'Fetching posts'), mode: mode),
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
 
     testWidgets('screen reader: the row announces the label prop once', (
       tester,

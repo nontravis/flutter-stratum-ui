@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 class Space {
   new _();

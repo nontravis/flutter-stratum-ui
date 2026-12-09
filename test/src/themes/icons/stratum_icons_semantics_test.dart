@@ -1,7 +1,12 @@
 // A glyph reads its caller's label; an unlabeled glyph adds no semantics
 // node, and inside a labeled control it reads the control's label alone.
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/application/stratum_application.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../theme_runtime_fakes.dart';
 

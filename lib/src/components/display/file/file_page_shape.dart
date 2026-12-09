@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The share of a page's height its top-right corner is cut off by.
 const double filePageCutShare = 0.25;

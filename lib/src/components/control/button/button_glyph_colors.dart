@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+library;
+
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The icon colors a button below it draws, in place of the colors its style
 /// binds.

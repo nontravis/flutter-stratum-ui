@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' hide IterableFilter;
 // The system-style declarations of `PageLayout`, `Scrim`, and `ModalLayout`:
 // the page wraps a given system style, every solid slot fill declares itself
 // to the bar resolver, the scrim declares the
@@ -13,10 +14,21 @@
 // - state without color: no declaration shows a state.
 // - pointer alternative: no declaration handles a gesture.
 import 'package:flutter/rendering.dart' show debugOnProfilePaint;
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../themes/system/system_style_fakes.dart';

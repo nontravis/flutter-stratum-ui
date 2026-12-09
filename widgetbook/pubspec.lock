@@ -404,6 +404,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
+  elek:
+    dependency: "direct dev"
+    description:
+      name: elek
+      sha256: "6751fc77d707cd730f45d5aab07e73f664dbf84cee7989ea56463eb9468d6cb6"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.1"
   enum_to_string:
     dependency: transitive
     description:

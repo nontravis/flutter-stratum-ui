@@ -151,7 +151,9 @@ String emitCatalog({
 }) {
   final out = StringBuffer(generatedHeader)
     ..writeln()
-    ..writeln("import 'package:$_package/$_package.dart';")
+    ..writeln(
+      "import 'package:$_package/src/themes/icons/stratum_icons.g.dart';",
+    )
     ..writeln()
     ..writeln("import 'icons_catalog_entry.dart';")
     ..writeln()

@@ -1,5 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
-// ignore: unnecessary_import, the barrel re-exports vector_graphics only through flutter_svg, which can drop it.
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/model/icon_logo/stratum_artwork.dart';
 import 'package:vector_graphics/vector_graphics.dart' show BytesLoader;
 
 // The decoded bytes of each artwork, so a rebuild or a second picture of the

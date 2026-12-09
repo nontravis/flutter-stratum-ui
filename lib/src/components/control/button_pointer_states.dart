@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Tracks the pointer's hover and press and the states the `state` prop forces.
 mixin ButtonPointerStates<T extends StatefulWidget> on State<T> {

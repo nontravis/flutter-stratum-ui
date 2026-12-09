@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../shell/catalog_section.dart';

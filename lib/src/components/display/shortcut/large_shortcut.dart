@@ -1,7 +1,16 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_group.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/large_shortcut/stratum_large_shortcut_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows one keyboard key as a large key cap.
 ///

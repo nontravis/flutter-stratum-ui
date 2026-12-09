@@ -1,5 +1,23 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+// The scrim the route and the Playground preview draw; not public API.
+import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
+    show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
@@ -8,7 +26,6 @@ import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/props_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
-import 'package:stratum_ui_widgetbook/kit/accessibility_scenarios.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart'
@@ -63,11 +80,12 @@ class _Page {
   final Map<String, String> exampleScenes;
 
   /// Opens [scenario] of this page's Example story on desktop in Thai;
-  /// `openLayoutScenario` matches its type exactly, so it names the layout.
+  /// `openLayoutScenario` matches its type exactly, so it names the scene's
+  /// centerpiece: the layout, or for a route-shown layout the open button.
   Future<void> openExample(WidgetTester tester, String scenario) =>
       type == PageLayout
       ? openLayoutScenario<PageLayout>(tester, component, scenario)
-      : openLayoutScenario<ModalLayout>(tester, component, scenario);
+      : openLayoutScenario<StratumInkWell>(tester, component, scenario);
 
   /// Opens the Accessibility scenario [scenario] of this page and asserts its
   /// own layout shows inside the scene.
@@ -172,7 +190,7 @@ final _pages = <_Page>[
       'showClose',
       'borderRadius',
       'safeArea',
-      'fullHeight',
+      'reachesTop',
       'scrollBody',
       'type',
       'size',
@@ -191,8 +209,8 @@ final _pages = <_Page>[
     exampleScenes: const {
       'E-commerce - confirm removing an item from the cart':
           'เสื้อยืดผ้าฝ้ายสีครีม',
-      'Ride hailing - choose a ride type': 'พรีเมียม',
-      'Banking - enter the one-time code': 'ส่งรหัสไปที่ 08x-xxx-4521',
+      'Ride hailing - choose a ride type': 'ไปศูนย์การค้ากลางเมือง',
+      'Banking - enter the one-time code': 'ยืนยันตัวตนก่อนโอนเงิน',
     },
   ),
 ];
@@ -242,7 +260,9 @@ void main() {
           [for (final story in p.component.stories) story.name],
           [
             StoryNames.playground,
-            ...StoryNames.recipes,
+            ...(p.type == ModalLayout
+                ? [StoryNames.variants]
+                : StoryNames.recipes),
             StoryNames.accessibility,
             StoryNames.example,
           ],
@@ -276,27 +296,36 @@ void main() {
         expect(_anySlot, findsNWidgets(p.slots.length));
       });
 
-      testWidgets('a recipe renders again at a new '
-          'window size', (tester) async {
-        for (final size in [WindowSize.mobile, WindowSize.desktop]) {
-          await p.open(
-            tester,
-            'Layout/${p.name}/Recipe: card',
-            viewport: size.name,
-          );
+      if (p.type != ModalLayout) {
+        testWidgets('a recipe renders again at a new '
+            'window size', (tester) async {
+          for (final size in [WindowSize.mobile, WindowSize.desktop]) {
+            await p.open(
+              tester,
+              'Layout/${p.name}/Recipe: card',
+              viewport: size.name,
+            );
 
-          expect(tester.takeException(), isNull, reason: size.name);
-          expect(
-            WindowSizeScope.of(tester.element(find.byType(StratumSlot).first)),
-            size,
-            reason: 'the window size reaches the recipe',
-          );
-        }
-      });
+            expect(tester.takeException(), isNull, reason: size.name);
+            expect(
+              WindowSizeScope.of(
+                tester.element(find.byType(StratumSlot).first),
+              ),
+              size,
+              reason: 'the window size reaches the recipe',
+            );
+          }
+        });
+      }
 
       testWidgets('every ${p.name} story opens without an '
           'error', (tester) async {
         for (final story in p.component.stories) {
+          // A route-shown page's Example scenes hold no slot to wait for;
+          // their own tests open each one.
+          if (p.type == ModalLayout && story.name == StoryNames.example) {
+            continue;
+          }
           await p.open(tester, 'Layout/${p.name}/${story.name}');
           expect(tester.takeException(), isNull, reason: story.name);
         }
@@ -308,7 +337,9 @@ void main() {
             in p.exampleScenes.entries) {
           await p.openExample(tester, name);
 
-          expect(find.byType(p.type), findsWidgets, reason: name);
+          if (p.type == PageLayout) {
+            expect(find.byType(p.type), findsWidgets, reason: name);
+          }
           expect(find.text(thai), findsOneWidget, reason: name);
           expect(tester.takeException(), isNull, reason: name);
         }
@@ -548,6 +579,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the Variants story draws a modal, a bottom sheet, and a '
+        'floating sheet side by side', (tester) async {
+      for (final viewport in [
+        WindowSize.desktop.name,
+        WindowSize.mobile.name,
+      ]) {
+        await modalLayout.open(
+          tester,
+          'Layout/ModalLayout/Variants',
+          viewport: viewport,
+        );
+
+        expect(tester.takeException(), isNull, reason: viewport);
+        expect(
+          [
+            for (final layout in tester.widgetList<ModalLayout>(
+              find.byType(ModalLayout),
+            ))
+              layout.type,
+          ],
+          unorderedEquals(ModalLayoutType.values),
+          reason: viewport,
+        );
+        for (final caption in ['modal', 'bottomSheet', 'floating']) {
+          expect(find.text(caption), findsOneWidget, reason: caption);
+        }
+        expect(_slot('top'), findsNWidgets(3), reason: viewport);
+      }
+    });
+
     testWidgets('the Playground without closable draws no close '
         'button', (tester) async {
       await modalLayout.open(
@@ -572,19 +633,282 @@ void main() {
       expect(find.text('onClose called'), findsOneWidget);
     });
 
-    testWidgets('a ride row in the Ride hailing scenario reports onTap '
-        'called', (tester) async {
+    // Each scenario: its open button, the layout type it opens, and the line
+    // its screen shows after a dismissal.
+    const scenarios = [
+      (
+        'E-commerce - confirm removing an item from the cart',
+        'เอาสินค้าออก',
+        ModalLayoutType.modal,
+      ),
+      (
+        'Ride hailing - choose a ride type',
+        'เรียกรถ',
+        ModalLayoutType.bottomSheet,
+      ),
+      (
+        'Banking - enter the one-time code',
+        'ขอรหัสยืนยัน',
+        ModalLayoutType.floating,
+      ),
+    ];
+
+    Finder scene() => find.byKey(exampleSceneKey);
+    Finder layouts() =>
+        find.descendant(of: scene(), matching: find.byType(ModalLayout));
+
+    testWidgets('each Example scene opens its layout from its button inside '
+        'the stage', (tester) async {
+      for (final (name, button, type) in scenarios) {
+        await modalLayout.openExample(tester, name);
+        expect(layouts(), findsNothing, reason: name);
+
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+
+        expect(layouts(), findsOneWidget, reason: name);
+        expect(
+          tester.widget<ModalLayoutScope>(find.byType(ModalLayoutScope)).type,
+          type,
+          reason: name,
+        );
+        expect(
+          find.descendant(
+            of: find.descendant(of: scene(), matching: find.byType(Navigator)),
+            matching: find.byType(ModalLayoutScope),
+          ),
+          findsOneWidget,
+          reason: '$name: the route sits on the stage\'s own navigator',
+        );
+        final stage = tester.getRect(scene());
+        final layout = tester.getRect(layouts());
+        expect(stage.contains(layout.topLeft), isTrue, reason: name);
+        expect(stage.contains(layout.bottomRight), isTrue, reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    });
+
+    // Each choice inside a layout: scenario, open button, the choice, and the
+    // result line its screen then shows.
+    const choices = [
+      (
+        'E-commerce - confirm removing an item from the cart',
+        'เอาสินค้าออก',
+        'เอาออก',
+        'เอาออกแล้ว',
+      ),
+      (
+        'E-commerce - confirm removing an item from the cart',
+        'เอาสินค้าออก',
+        'เก็บไว้',
+        'เก็บไว้ในตะกร้า',
+      ),
+      (
+        'Banking - enter the one-time code',
+        'ขอรหัสยืนยัน',
+        'ยืนยันรหัส',
+        'ยืนยันรหัสแล้ว 482913',
+      ),
+    ];
+    for (final (name, button, choice, line) in choices) {
+      testWidgets('the $choice choice closes the layout and shows '
+          '"$line"', (tester) async {
+        await modalLayout.openExample(tester, name);
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(choice));
+        await tester.pumpAndSettle();
+
+        expect(layouts(), findsNothing);
+        expect(find.text(line), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the result line is a live region so a screen reader hears '
+        'the result', (tester) async {
+      final handle = tester.ensureSemantics();
       await modalLayout.openExample(
         tester,
         'Ride hailing - choose a ride type',
       );
-      expect(find.text('onTap called'), findsNothing);
+      await tester.tap(find.text('เรียกรถ'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      final node = tester.getSemantics(find.text('ยังไม่ได้เลือก'));
+
+      expect(node.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
+    });
+
+    // Each open button: its Example scene (null: the Playground) and label.
+    const openButtons = [
+      ('E-commerce - confirm removing an item from the cart', 'เอาสินค้าออก'),
+      ('Ride hailing - choose a ride type', 'เรียกรถ'),
+      ('Banking - enter the one-time code', 'ขอรหัสยืนยัน'),
+      (null, 'Show modal'),
+    ];
+
+    Future<void> openPage(WidgetTester tester, String? scene) => scene == null
+        ? modalLayout.open(
+            tester,
+            modalLayout.playground,
+            knobs: {'type': 'bottomSheet'},
+          )
+        : modalLayout.openExample(tester, scene);
+
+    // The scope of an opened route: an inline preview's own scope never drags.
+    Finder openRoute() => find.byWidgetPredicate(
+      (widget) => widget is ModalLayoutScope && widget.dragsSheet,
+    );
+
+    Finder openButton(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byType(StratumInkWell),
+    );
+
+    for (final (scene, label) in openButtons) {
+      testWidgets('the "$label" button is a button that reads its label', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await openPage(tester, scene);
+
+        final data = tester.getSemantics(openButton(label)).getSemanticsData();
+
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.label, contains(label));
+        handle.dispose();
+      });
+
+      testWidgets('closing the layout with Esc returns focus to the "$label" '
+          'button', (tester) async {
+        await openPage(tester, scene);
+        final button = openButton(label);
+        for (var i = 0; i < 60; i++) {
+          final focus = FocusManager.instance.primaryFocus?.context;
+          if (focus != null &&
+              find
+                  .descendant(of: button, matching: find.byWidget(focus.widget))
+                  .evaluate()
+                  .isNotEmpty) {
+            break;
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(
+          scene == null ? openRoute() : layouts(),
+          findsOneWidget,
+          reason: 'the keyboard opened it',
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        expect(
+          find.descendant(of: button, matching: find.byWidget(focused.widget)),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('a system back closes the open route and shows that nothing '
+        'was chosen', (tester) async {
+      await modalLayout.openExample(
+        tester,
+        'Ride hailing - choose a ride type',
+      );
+      await tester.tap(find.text('เรียกรถ'));
+      await tester.pumpAndSettle();
+      expect(layouts(), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(layouts(), findsNothing);
+      expect(find.text('ยังไม่ได้เลือก'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a choice closes the layout and the scene shows the '
+        'result', (tester) async {
+      await modalLayout.openExample(
+        tester,
+        'Ride hailing - choose a ride type',
+      );
+      await tester.tap(find.text('เรียกรถ'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('พรีเมียม'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
+      expect(layouts(), findsNothing);
+      expect(find.text('คุณเลือก พรีเมียม'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      expect(find.text('onTap called'), findsOneWidget);
+    });
+
+    testWidgets('a dismissal shows that nothing was chosen', (tester) async {
+      for (final (name, button, _) in scenarios) {
+        await modalLayout.openExample(tester, name);
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(layouts(), findsNothing, reason: name);
+        expect(find.text('ยังไม่ได้เลือก'), findsOneWidget, reason: name);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a downward drag dismisses the ride sheet and shows that '
+        'nothing was chosen', (tester) async {
+      await modalLayout.openExample(
+        tester,
+        'Ride hailing - choose a ride type',
+      );
+      await tester.tap(find.text('เรียกรถ'));
+      await tester.pumpAndSettle();
+
+      await tester.fling(find.byType(ModalLayout), const Offset(0, 400), 2000);
+      await tester.pumpAndSettle();
+
+      expect(layouts(), findsNothing);
+      expect(find.text('ยังไม่ได้เลือก'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a second press while the layout is open adds no '
+        'route', (tester) async {
+      await modalLayout.openExample(
+        tester,
+        'E-commerce - confirm removing an item from the cart',
+      );
+
+      // The scrim covers the button once the route is up, so call its
+      // handler twice, as two presses in one frame would.
+      final press = tester
+          .widget<StratumInkWell>(
+            find.ancestor(
+              of: find.text('เอาสินค้าออก'),
+              matching: find.byType(StratumInkWell),
+            ),
+          )
+          .onTap!;
+      press();
+      press();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayoutScope), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the modal layout rearranges from mobile '
@@ -723,6 +1047,234 @@ void main() {
       expect(find.byIcon(StratumIcons.x), findsNothing);
     });
 
+    Finder showModal() => find.ancestor(
+      of: find.text('Show modal'),
+      matching: find.byType(StratumInkWell),
+    );
+    // The scope of the route: the inline preview's own scope never drags.
+    Finder routeScope() => find.byWidgetPredicate(
+      (widget) => widget is ModalLayoutScope && widget.dragsSheet,
+    );
+    Finder inlineModal() => find.byType(ModalLayout);
+    Rect stageRect(WidgetTester tester) => tester.getRect(
+      find.ancestor(of: showModal(), matching: find.byType(Navigator)).first,
+    );
+
+    testWidgets('the Show modal button opens the route inside the stage '
+        'with the knob values', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {
+          'type': 'bottomSheet',
+          'dismissOnDrag': 'false',
+          'dismissOnTapOutside': 'false',
+          'inverseBackground': 'true',
+        },
+      );
+      expect(routeScope(), findsNothing);
+      final stage = stageRect(tester);
+
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+
+      expect(routeScope(), findsOneWidget);
+      final scope = tester.widget<ModalLayoutScope>(routeScope());
+      expect(scope.type, ModalLayoutType.bottomSheet);
+      expect(scope.dismissOnDrag, isFalse);
+      final route = tester.getRect(
+        find.descendant(of: routeScope(), matching: find.byType(ModalLayout)),
+      );
+      expect(stage.inflate(0.5).contains(route.topLeft), isTrue);
+      expect(stage.inflate(0.5).contains(route.bottomRight), isTrue);
+
+      await tester.tapAt(stage.topRight + const Offset(-20, 20));
+      await tester.pumpAndSettle();
+      expect(routeScope(), findsOneWidget, reason: 'a scrim tap stays open');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(routeScope(), findsNothing, reason: 'Esc closes it');
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final viewport in [WindowSize.mobile, WindowSize.desktop]) {
+      for (final type in ['bottomSheet', 'modal']) {
+        for (final reachesTop in [null, 'true']) {
+          testWidgets('the Show modal button never covers the inline '
+              'preview of a $type with reachesTop ${reachesTop ?? 'unset'} '
+              'on ${viewport.name}', (tester) async {
+            await modalLayout.open(
+              tester,
+              modalLayout.playground,
+              knobs: {'type': type, 'reachesTop': ?reachesTop},
+              viewport: viewport.name,
+            );
+
+            final button = tester.getRect(showModal());
+            final preview = tester.getRect(inlineModal());
+            expect(button.overlaps(preview), isFalse);
+            expect(
+              button.overlaps(tester.getRect(find.byType(Scrim))),
+              isFalse,
+              reason: 'the button sits outside the preview area',
+            );
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+
+    testWidgets('the Show modal route on the modal type with closable off '
+        'shows no close button', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'modal', 'closable': 'false'},
+      );
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(ModalLayoutScope),
+          matching: find.byIcon(StratumIcons.x),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the Show modal route on the modal type with closable on '
+        'closes from its close button', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'modal', 'closable': 'true'},
+      );
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+      final close = find.descendant(
+        of: find.byType(ModalLayoutScope),
+        matching: find.byIcon(StratumIcons.x),
+      );
+      expect(close, findsOneWidget);
+
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayoutScope), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the Show modal route scrim follows the inverseBackground '
+        'knob and closes the route on a tap with dismissOnTapOutside on', (
+      tester,
+    ) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'bottomSheet', 'inverseBackground': 'true'},
+      );
+      final stage = stageRect(tester);
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+
+      final scrims = tester.widgetList<Scrim>(find.byType(Scrim));
+      expect(scrims.length, 2, reason: 'the preview and the route');
+      expect(scrims.map((scrim) => scrim.inverse), everyElement(isTrue));
+
+      await tester.tapAt(stage.topRight + const Offset(-20, 20));
+      await tester.pumpAndSettle();
+      expect(routeScope(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the inline Playground sheet keeps the basic cursor with '
+        'the drag knob off', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'bottomSheet', 'dismissOnDrag': 'false'},
+      );
+      final sheet = tester.getRect(inlineModal());
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: sheet.topCenter + const Offset(0, 12));
+      await tester.pump();
+
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.basic,
+      );
+    });
+
+    for (final type in ['bottomSheet', 'modal']) {
+      testWidgets('a second press while the route is open adds no route on '
+          'the $type type', (tester) async {
+        await modalLayout.open(
+          tester,
+          modalLayout.playground,
+          knobs: {'type': type},
+        );
+        final before = find.byType(ModalLayoutScope).evaluate().length;
+
+        // The scrim covers the button once the route is up, so call its
+        // handler twice, as two presses in one frame would.
+        final press = tester.widget<StratumInkWell>(showModal()).onTap!;
+        press();
+        press();
+        await tester.pumpAndSettle();
+
+        if (type == 'bottomSheet') {
+          expect(routeScope(), findsOneWidget);
+        } else {
+          expect(find.byType(ModalLayoutScope), findsNWidgets(before + 1));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a knob change updates the inline preview and the next '
+        'opened route', (tester) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'type': 'bottomSheet'},
+      );
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+
+      await pickKnob(tester, 'type', 'modal');
+      expect(routeScope(), findsOneWidget, reason: 'the open route stays');
+      expect(
+        tester.widget<ModalLayoutScope>(routeScope()).type,
+        ModalLayoutType.bottomSheet,
+        reason: 'the open route keeps the type it opened with',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<ModalLayout>(inlineModal()).type,
+        ModalLayoutType.modal,
+        reason: 'the inline preview takes the new type',
+      );
+      final before = find.byType(ModalLayoutScope).evaluate().length;
+      await tester.tap(showModal());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayoutScope), findsNWidgets(before + 1));
+      expect(
+        tester
+            .widgetList<ModalLayoutScope>(find.byType(ModalLayoutScope))
+            .map((scope) => scope.type),
+        everyElement(ModalLayoutType.modal),
+        reason: 'the next route takes the new type',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     for (final (window, knob, drawn) in cases) {
       testWidgets('the ${knob ?? 'unset'} type draws as a ${drawn.name} on '
           '${window.name}', (tester) async {
@@ -734,14 +1286,7 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        final stage = tester.getRect(
-          find
-              .ancestor(
-                of: find.byType(ModalLayout),
-                matching: find.byType(Navigator),
-              )
-              .first,
-        );
+        final stage = tester.getRect(find.byType(Scrim));
         final modal = tester.getRect(find.byType(ModalLayout));
         expect(modal.height, lessThan(stage.height), reason: 'content height');
         expect(modal.center.dx, closeTo(stage.center.dx, 0.5));

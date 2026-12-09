@@ -1,5 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:dotted_border/dotted_border.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';

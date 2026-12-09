@@ -1,5 +1,12 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart'
     as circle;
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart'
@@ -10,8 +17,8 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
-import '../support/semantics_probe.dart';
 import '../support/sections/display_pages.dart';
+import '../support/semantics_probe.dart';
 
 const _circlePage = 'Circle avatar';
 const _squaredPage = 'Squared avatar';

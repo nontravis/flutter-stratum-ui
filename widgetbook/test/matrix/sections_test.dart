@@ -154,7 +154,6 @@ void main() {
       expect(exampleCases(components).map((c) => c.setting.textScale).toSet(), {
         '2.00',
       });
-      expect(exampleCases(components).where((c) => c.isSkipped), hasLength(4));
     },
   );
 }

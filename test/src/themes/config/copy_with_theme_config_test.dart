@@ -3,7 +3,8 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 StratumThemeConfig _packageDefault() => StratumThemeConfig.parse(

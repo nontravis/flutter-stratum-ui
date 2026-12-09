@@ -1,7 +1,15 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+library;
+
 import 'package:flutter/rendering.dart'
     show RenderIntrinsicHeight, RenderIntrinsicWidth, RenderProxyBox;
+import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A [Flex] on [BoxLayout]: style, interaction, semantics, and scrolling
 /// come from the base class.

@@ -430,4 +430,54 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get appGalleryBadgeLabel => 'Explore it on AppGallery';
+
+  @override
+  String ratingShownLabel(String label) {
+    return 'Rated $label out of 5';
+  }
+
+  @override
+  String ratingStarLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingHeartLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hearts',
+      one: '1 heart',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingDotLabel(int position) {
+    return '$position of 5';
+  }
+
+  @override
+  String get ratingFaceAngryLabel => 'Very dissatisfied';
+
+  @override
+  String get ratingFaceFrowningLabel => 'Dissatisfied';
+
+  @override
+  String get ratingFaceNeutralLabel => 'Neutral';
+
+  @override
+  String get ratingFaceSmilingLabel => 'Satisfied';
+
+  @override
+  String get ratingFaceGrinningLabel => 'Very satisfied';
+
+  @override
+  String get ratingNotRatedLabel => 'Not rated';
 }

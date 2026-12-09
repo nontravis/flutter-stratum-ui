@@ -1,6 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
-import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
-    show debugCheckNoComponentStyle;
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The chip style of [component]: the app-wide default registered under it
 /// in `componentPartDefaults`, then [custom] over it, field by field.

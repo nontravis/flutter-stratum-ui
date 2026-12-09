@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
 
 import '../filter_button/counted_button_suite.dart';
 

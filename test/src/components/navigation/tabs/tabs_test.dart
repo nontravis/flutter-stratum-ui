@@ -1,14 +1,37 @@
 import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_trailing_flow.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_indicator.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -310,15 +333,6 @@ void main() {
 }
 
 void _tabCountAndSelection() {
-  testWidgets('tabs reached through the package barrel draw the label of '
-      'every item', (tester) async {
-    await tester.pumpWidget(_tabs(3, selectedIndex: 1));
-
-    expect(find.text('Tab 0'), findsOneWidget);
-    expect(find.text('Tab 1'), findsOneWidget);
-    expect(find.text('Tab 2'), findsOneWidget);
-  });
-
   testWidgets('a selectedIndex past the last tab selects the last tab', (
     tester,
   ) async {
@@ -1551,13 +1565,6 @@ void _itemIcons() {
 
       expect(iconColor(tester), _tokens(tester).color.icon.defaults.primary);
       expect(paintedOpacity(tester, iconFinder), 0.5);
-    });
-
-    test('no part of the tab bar is exported from the package', () {
-      final exportsOfPart = exportLinesMatching(
-        RegExp(r"['/](tab_part|tab_close_button|tabs_indicator)\.dart'"),
-      );
-      expect(exportsOfPart, isEmpty);
     });
   });
 

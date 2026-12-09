@@ -11,6 +11,8 @@ export 'filter_button/filter_button.dart';
 export 'icon_button/icon_button.dart';
 export 'link/link.dart';
 export 'modal_close_button/modal_close_button.dart';
+export 'rating/emoji_rating.dart';
+export 'rating/rating.dart';
 export 'social_button/social_button.dart';
 export 'sort_button/sort_button.dart';
 export 'split_button/split_button.dart';

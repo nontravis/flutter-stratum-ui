@@ -1,6 +1,6 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/dart_code_view.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/docs_pane.dart';
 import 'package:url_launcher/link.dart';

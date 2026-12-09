@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
@@ -32,6 +34,8 @@ final _squarePagePaths = {
   '${CatalogFolder.buttons}/Filter button',
   '${CatalogFolder.buttons}/Sort button',
   '${CatalogFolder.buttons}/Theme toggle button',
+  '${CatalogSection.control.label}/Rating',
+  '${CatalogSection.control.label}/Emoji rating',
 };
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it

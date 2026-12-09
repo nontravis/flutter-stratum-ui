@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 // The registry primitives, unit-tested directly: a page's handle, the probe
 // that keeps it on or off stage, the controller that picks the innermost

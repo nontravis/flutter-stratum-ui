@@ -1,5 +1,9 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_hover_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The look [style] draws in [theme] for a brand button.
 ///

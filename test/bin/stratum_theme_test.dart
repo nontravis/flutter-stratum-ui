@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../../bin/stratum_theme.dart';
+import '../src/themes/remote/support/svg_dash_variants.dart';
+import '../src/themes/remote/support/svg_hang_variants.dart';
+import '../src/themes/remote/support/svg_reference_variants.dart';
 
 const _schema = r'$schema: stratum-theme/v2.0.0';
 const _svg = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
@@ -84,6 +87,24 @@ String _zip(String name, Map<String, String> files) {
 }
 
 String _sha(List<int> bytes) => 'sha256:${crypto.sha256.convert(bytes)}';
+
+/// The svg of the shared fan-out variant whose reference expansion passes the
+/// cap, though its size and every older rule pass.
+String get _expandingSvg => svgReferenceVariants()
+    .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
+    .svg;
+
+/// The svg of the shared dash variant whose dashes reach past the cap, though
+/// its size and every older rule pass.
+String get _farDashSvg => svgDashVariants()
+    .firstWhere(
+      (variant) => variant.name == 'dash 3000 on a circle of radius 16e6',
+    )
+    .svg;
+
+/// The svg of the shared hostile variant called [name].
+String _hangSvg(String name) =>
+    svgHangVariants().firstWhere((variant) => variant.name == name).svg;
 
 final _printable = RegExp(r'^[\x20-\x7e]*$');
 
@@ -180,6 +201,65 @@ void main() {
         run.err.where((line) => line.startsWith('theme_format: brand@1:')),
         hasLength(2),
       );
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg breaks a rule with the '
+        'same line and writes no zip', () async {
+      _folder('brand', {
+        ..._theme(),
+        'images/logo.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(
+        run.err.last,
+        'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
+      );
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg expands its references past '
+        'the cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {..._theme(), 'images/logo.svg': _expandingSvg});
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg dashes a shape past the '
+        'reach cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {..._theme(), 'images/logo.svg': _farDashSvg});
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg holds a filter past the '
+        'work cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {
+        ..._theme(),
+        'images/logo.svg': _hangSvg(
+          'a filter of 1,024 layers and 8 primitives',
+        ),
+      });
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
       expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
     });
 
@@ -626,6 +706,64 @@ void main() {
       );
     });
 
+    test('check refuses a zip whose loading svg breaks a rule with the '
+        "app's own code and message", () async {
+      _zip('brand.zip', {
+        ..._theme(),
+        'images/logo.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(
+        run.err.last,
+        'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
+      );
+    });
+
+    test('check refuses a zip whose loading svg expands its references past '
+        'the cap with exit 1 and an empty stdout', () async {
+      _zip('brand.zip', {..._theme(), 'images/logo.svg': _expandingSvg});
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+    });
+
+    test('check refuses a zip whose loading svg dashes a shape past the reach '
+        'cap with exit 1 and an empty stdout', () async {
+      _zip('brand.zip', {..._theme(), 'images/logo.svg': _farDashSvg});
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+    });
+
+    test(
+      'check refuses a zip whose loading svg holds a color function the '
+      'renderer cannot read safely with exit 1 and an empty stdout',
+      () async {
+        _zip('brand.zip', {
+          ..._theme(),
+          'images/logo.svg': _hangSvg(
+            'a fill of four 40-digit numbers and a stray name in 291 bytes',
+          ),
+        });
+
+        final run = await _run(['check', 'brand.zip']);
+
+        expect(run.code, exitFailed);
+        expect(run.out, isEmpty);
+        expect(run.err.last, startsWith('unsafe_svg: '));
+      },
+    );
+
     test("the app project's listed default "
         'theme is read too, and the defaults line names both', () async {
       _folder('assets/themes/default', {
@@ -953,6 +1091,29 @@ void main() {
         contains(
           'warning: "images/Logo.svg" and "images/logo.svg" differ only in '
           'letter case',
+        ),
+      );
+    });
+
+    test('check passes a zip with an unnamed broken svg and warns of the '
+        'unnamed file', () async {
+      _zip('brand.zip', {
+        ..._theme(),
+        'images/extra.svg': '<svg><script/></svg>',
+      });
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitPass);
+      expect(
+        run.out,
+        '${_sha(File(p.join(_app.path, 'brand.zip')).readAsBytesSync())}\n',
+      );
+      expect(
+        run.err,
+        contains(
+          'warning: "images/extra.svg" is in the zip, but the theme file does '
+          'not name it',
         ),
       );
     });

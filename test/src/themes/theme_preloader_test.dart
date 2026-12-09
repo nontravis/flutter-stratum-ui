@@ -1,8 +1,13 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_preloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
+import '../leak_tracking.dart';
 import 'theme_runtime_fakes.dart';
 
 Widget _text(String text) => Text(text, textDirection: TextDirection.ltr);
@@ -32,10 +37,7 @@ Widget _preloader(
 );
 
 void main() {
-  // Scoped to this file: `flutter test` runs each test file in its own
-  // process, so this never turns leak tracking on for the rest of the
-  // suite.
-  LeakTesting.enable();
+  trackLeaksInThisFile();
   setUp(ThemeFontLoader.reset);
 
   testWidgets('the loading screen shows until the start '

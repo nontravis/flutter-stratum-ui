@@ -1,6 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_wallet_brand.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';

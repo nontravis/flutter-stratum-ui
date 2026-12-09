@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';

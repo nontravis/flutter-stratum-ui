@@ -1,8 +1,20 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/video/video.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a picture from any image source in a box of one of the 11 Figma
 /// ratios, cropped to cover the box.
@@ -163,7 +175,7 @@ class StratumImage extends StratumStatelessWidget {
   /// picture draws; null draws the medium step.
   final StratumMediaMetrics? metrics;
 
-  /// The lengths of the loading spinner; null draws the spinner's medium
+  /// The lengths of the loading spinner; null draws the spinner's large
   /// step.
   final StratumSpinnerMetrics? spinnerMetrics;
 

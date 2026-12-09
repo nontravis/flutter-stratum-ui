@@ -16,6 +16,8 @@ import 'package:stratum_ui_widgetbook/control/delete_button.stories.dart'
     show StratumDeleteButtonComponent;
 import 'package:stratum_ui_widgetbook/control/emoji_button.stories.dart'
     show StratumEmojiButtonComponent;
+import 'package:stratum_ui_widgetbook/control/emoji_rating.stories.dart'
+    show StratumEmojiRatingComponent;
 import 'package:stratum_ui_widgetbook/control/filter_button.stories.dart'
     show StratumFilterButtonComponent;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart'
@@ -26,6 +28,8 @@ import 'package:stratum_ui_widgetbook/control/linkified_text.stories.dart'
     show LinkifiedTextComponent;
 import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart'
     show StratumModalCloseButtonComponent;
+import 'package:stratum_ui_widgetbook/control/rating.stories.dart'
+    show StratumRatingComponent;
 import 'package:stratum_ui_widgetbook/control/scrollbar.stories.dart'
     show StratumScrollbarComponent;
 import 'package:stratum_ui_widgetbook/control/social_button.stories.dart'
@@ -51,11 +55,13 @@ final List<Component> controlPages = [
   StratumConnectWalletButtonComponent,
   StratumDeleteButtonComponent,
   StratumEmojiButtonComponent,
+  StratumEmojiRatingComponent,
   StratumFilterButtonComponent,
   StratumIconButtonComponent,
   StratumLinkTextComponent,
   LinkifiedTextComponent,
   StratumModalCloseButtonComponent,
+  StratumRatingComponent,
   StratumScrollbarComponent,
   StratumSocialButtonComponent,
   StratumSortButtonComponent,

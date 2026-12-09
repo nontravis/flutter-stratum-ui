@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The line width [line] limited to what a box of [side] holds.
 double fittedSpinnerLine(double line, double side) => math.min(line, side);

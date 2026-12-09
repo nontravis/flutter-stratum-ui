@@ -1,10 +1,21 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 const _none = SizedBox.shrink();
 
@@ -109,7 +120,7 @@ class MediaFrame extends StatelessWidget {
   final StratumMediaMetrics? metrics;
 
   /// The lengths of the spinner every loading phase draws; null draws the
-  /// spinner's medium step.
+  /// spinner's large step.
   final StratumSpinnerMetrics? spinnerMetrics;
 
   /// This box's own surface, radius, and spacing, over [metrics] and the
@@ -321,7 +332,7 @@ class MediaFrame extends StatelessWidget {
 
   Widget _spinner() => Center(
     child: StratumSpinnerIndeterminate(
-      size: WidgetSize.medium,
+      size: WidgetSize.large,
       colored: false,
       metrics: spinnerMetrics,
       themeMode: themeMode,
