@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -131,7 +132,8 @@ class StratumVerticalButton extends StratumStatefulWidget {
   State<StratumVerticalButton> createState() => _StratumVerticalButtonState();
 }
 
-class _StratumVerticalButtonState extends State<StratumVerticalButton> {
+class _StratumVerticalButtonState extends State<StratumVerticalButton>
+    with ButtonPointerStates<StratumVerticalButton> {
   /// The steps [StratumVerticalButtonMetrics] draws, ascending.
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
@@ -142,43 +144,13 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton> {
   /// The space between the busy arc and the edge of its box.
   static const double _spinnerInset = 4;
 
-  late final WidgetStatesController _states = WidgetStatesController(
-    _forcedStates,
-  );
-
-  bool _hovered = false;
-  bool _pressed = false;
-
-  /// The states the `state` prop forces: the tap surface shows them as its
-  /// overlay until the pointer's own value of one changes.
-  Set<WidgetState> get _forcedStates => {
-    if (widget.state == FullWidgetState.hovered) WidgetState.hovered,
-    if (widget.state == FullWidgetState.pressed) WidgetState.pressed,
-  };
+  @override
+  FullWidgetState get forcedState => widget.state;
 
   @override
   void didUpdateWidget(StratumVerticalButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    for (final (forced, state) in [
-      (FullWidgetState.hovered, WidgetState.hovered),
-      (FullWidgetState.pressed, WidgetState.pressed),
-    ]) {
-      final was = oldWidget.state == forced;
-      final now = widget.state == forced;
-      if (was != now) _states.update(state, now);
-    }
-  }
-
-  /// Records the pointer's hover and press and rebuilds on a change, so the
-  /// hover fill and bevel follow the pointer.
-  void _track({bool? hovered, bool? pressed}) {
-    final nextHovered = hovered ?? _hovered;
-    final nextPressed = pressed ?? _pressed;
-    if (nextHovered == _hovered && nextPressed == _pressed) return;
-    setState(() {
-      _hovered = nextHovered;
-      _pressed = nextPressed;
-    });
+    syncForcedState(oldWidget.state);
   }
 
   /// The fraction the busy bar draws: [StratumVerticalButton.progress]
@@ -190,12 +162,6 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton> {
   /// button role only while an activation callback is set, so this stays set
   /// and runs nothing.
   void _ignoreTap() {}
-
-  @override
-  void dispose() {
-    _states.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -216,11 +182,11 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton> {
     final loading = widget.loading;
     final active = !widget.disabled && !loading && widget.onPressed != null;
     final pressed =
-        active && (_pressed || widget.state == FullWidgetState.pressed);
+        active && (this.pressed || widget.state == FullWidgetState.pressed);
     final hovered =
         active &&
         !pressed &&
-        (_hovered || widget.state == FullWidgetState.hovered);
+        (this.hovered || widget.state == FullWidgetState.hovered);
     final ownFill = look.hoverFill != null && custom?.background == null;
     final idleFill = loading ? look.busyFill : look.fill;
     final tierFill = pressed
@@ -271,15 +237,15 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton> {
             ? _ignoreTap
             : widget.onPressed,
         disabled: widget.disabled,
-        statesController: _states,
+        statesController: states,
         themeMode: widget.themeMode,
         // A style that paints its own hover and press fill needs no overlay,
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,
         enableFeedback: !loading,
         mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => _track(hovered: hovered),
-        onHighlightChanged: (pressed) => _track(pressed: pressed),
+        onHover: (hovered) => trackPointer(hovered: hovered),
+        onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
       ),
       semantics: SemanticsProperties(
         label: widget.semanticLabel ?? widget.label,

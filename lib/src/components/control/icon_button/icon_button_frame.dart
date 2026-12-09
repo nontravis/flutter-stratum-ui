@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -167,44 +168,15 @@ class IconButtonFrame extends StatefulWidget {
   State<IconButtonFrame> createState() => _IconButtonFrameState();
 }
 
-class _IconButtonFrameState extends State<IconButtonFrame> {
-  late final WidgetStatesController _states = WidgetStatesController(
-    _forcedStates,
-  );
-
-  bool _hovered = false;
-  bool _pressed = false;
-
-  /// The states the `state` prop forces: the tap surface shows them as its
-  /// overlay until the pointer's own value of one changes.
-  Set<WidgetState> get _forcedStates => {
-    if (widget.host.state == FullWidgetState.hovered) WidgetState.hovered,
-    if (widget.host.state == FullWidgetState.pressed) WidgetState.pressed,
-  };
+class _IconButtonFrameState extends State<IconButtonFrame>
+    with ButtonPointerStates<IconButtonFrame> {
+  @override
+  FullWidgetState get forcedState => widget.host.state;
 
   @override
   void didUpdateWidget(IconButtonFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
-    for (final (forced, state) in [
-      (FullWidgetState.hovered, WidgetState.hovered),
-      (FullWidgetState.pressed, WidgetState.pressed),
-    ]) {
-      final was = oldWidget.host.state == forced;
-      final now = widget.host.state == forced;
-      if (was != now) _states.update(state, now);
-    }
-  }
-
-  /// Records the pointer's hover and press and rebuilds on a change, so the
-  /// hover fill and bevel follow the pointer.
-  void _track({bool? hovered, bool? pressed}) {
-    final nextHovered = hovered ?? _hovered;
-    final nextPressed = pressed ?? _pressed;
-    if (nextHovered == _hovered && nextPressed == _pressed) return;
-    setState(() {
-      _hovered = nextHovered;
-      _pressed = nextPressed;
-    });
+    syncForcedState(oldWidget.host.state);
   }
 
   /// The fraction the busy bar draws: [IconButtonFrame.progress] clamped to
@@ -215,12 +187,6 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
   /// button role only while an activation callback is set, so this stays set
   /// and runs nothing.
   void _ignoreTap() {}
-
-  @override
-  void dispose() {
-    _states.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -239,11 +205,11 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
     final loading = host.loading;
     final active = !host.disabled && !loading && widget.onPressed != null;
     final pressed =
-        active && (_pressed || host.state == FullWidgetState.pressed);
+        active && (this.pressed || host.state == FullWidgetState.pressed);
     final hovered =
         active &&
         !pressed &&
-        (_hovered || host.state == FullWidgetState.hovered);
+        (this.hovered || host.state == FullWidgetState.hovered);
     final isActive = pressed || hovered;
     final tiers = widget.activeLook ?? widget.look;
     final shown = isActive ? tiers : widget.look;
@@ -298,7 +264,7 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
             : widget.onPressed,
         disabled:
             host.disabled || (widget.disabledNode && widget.onPressed == null),
-        statesController: _states,
+        statesController: states,
         themeMode: host.themeMode,
         tapTargetSize: widget.tapTargetSize,
         focusNode: widget.focusNode,
@@ -307,8 +273,8 @@ class _IconButtonFrameState extends State<IconButtonFrame> {
         disabledPressAnimation: ownFill || loading,
         enableFeedback: !loading,
         mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => _track(hovered: hovered),
-        onHighlightChanged: (pressed) => _track(pressed: pressed),
+        onHover: (hovered) => trackPointer(hovered: hovered),
+        onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
       ),
       semantics: SemanticsProperties(
         label: widget.semanticLabel,

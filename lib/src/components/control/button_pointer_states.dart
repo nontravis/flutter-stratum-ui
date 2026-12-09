@@ -1,0 +1,55 @@
+import 'package:flutter_stratum_ui/src/src.dart';
+
+/// Tracks the pointer's hover and press and the states the `state` prop forces.
+mixin ButtonPointerStates<T extends StatefulWidget> on State<T> {
+  /// The state the widget's `state` prop forces.
+  FullWidgetState get forcedState;
+
+  /// The controller the tap surface shows as its overlay.
+  late final WidgetStatesController states = WidgetStatesController(
+    _forcedStates,
+  );
+
+  bool _hovered = false;
+  bool _pressed = false;
+
+  /// Whether the pointer hovers the button.
+  bool get hovered => _hovered;
+
+  /// Whether the pointer presses the button.
+  bool get pressed => _pressed;
+
+  Set<WidgetState> get _forcedStates => {
+    if (forcedState == FullWidgetState.hovered) WidgetState.hovered,
+    if (forcedState == FullWidgetState.pressed) WidgetState.pressed,
+  };
+
+  /// Records the pointer's hover and press and rebuilds on a change.
+  void trackPointer({bool? hovered, bool? pressed}) {
+    final nextHovered = hovered ?? _hovered;
+    final nextPressed = pressed ?? _pressed;
+    if (nextHovered == _hovered && nextPressed == _pressed) return;
+    setState(() {
+      _hovered = nextHovered;
+      _pressed = nextPressed;
+    });
+  }
+
+  /// Moves [states] to the forced state, given the one before the update.
+  void syncForcedState(FullWidgetState old) {
+    for (final (forced, state) in [
+      (FullWidgetState.hovered, WidgetState.hovered),
+      (FullWidgetState.pressed, WidgetState.pressed),
+    ]) {
+      final was = old == forced;
+      final now = forcedState == forced;
+      if (was != now) states.update(state, now);
+    }
+  }
+
+  @override
+  void dispose() {
+    states.dispose();
+    super.dispose();
+  }
+}
