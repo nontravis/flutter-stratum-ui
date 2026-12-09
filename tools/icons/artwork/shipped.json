@@ -551,14 +551,14 @@
     "line",
     "microsoft",
     "microsoft-filled",
-    "twitter",
-    "twitter-filled"
+    "twitter-filled",
+    "twitter-primary"
   ],
   "wallet": [
     "coinbase-wallet",
     "coinbase-wallet-filled",
-    "ledger",
     "ledger-filled",
+    "ledger-primary",
     "metamask",
     "metamask-filled-primary",
     "walletconnect",

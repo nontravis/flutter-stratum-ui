@@ -314,8 +314,8 @@
     "google-play-brand-primary",
     "google-play-outline-plate",
     "google-play-outline-primary",
-    "ledger",
     "ledger-filled",
+    "ledger-primary",
     "line",
     "mac-appstore-brand-plate",
     "mac-appstore-brand-primary",
@@ -326,8 +326,8 @@
     "microsoft",
     "microsoft-filled",
     "none",
-    "twitter",
     "twitter-filled",
+    "twitter-primary",
     "walletconnect",
     "walletconnect-filled"
   ]

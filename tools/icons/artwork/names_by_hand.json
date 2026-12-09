@@ -191,13 +191,13 @@
     "en": "Krungthai Bank",
     "th": "ธนาคารกรุงไทย"
   },
-  "ledger": {
-    "en": "Ledger",
-    "th": "เลดเจอร์"
-  },
   "ledger-filled": {
     "en": "Ledger (filled)",
     "th": "เลดเจอร์ (แบบทึบ)"
+  },
+  "ledger-primary": {
+    "en": "Ledger (primary layer)",
+    "th": "เลดเจอร์ (ชั้นสีหลัก)"
   },
   "lh": {
     "en": "Land and Houses Bank",
@@ -283,13 +283,13 @@
     "en": "TMBThanachart Bank",
     "th": "ธนาคารทหารไทยธนชาต"
   },
-  "twitter": {
-    "en": "Twitter",
-    "th": "ทวิตเตอร์"
-  },
   "twitter-filled": {
     "en": "Twitter (filled)",
     "th": "ทวิตเตอร์ (แบบทึบ)"
+  },
+  "twitter-primary": {
+    "en": "Twitter (primary layer)",
+    "th": "ทวิตเตอร์ (ชั้นสีหลัก)"
   },
   "uob": {
     "en": "United Overseas Bank (Thai)",

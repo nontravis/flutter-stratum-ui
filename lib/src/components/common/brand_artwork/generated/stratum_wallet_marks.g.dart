@@ -30,11 +30,11 @@ abstract final class StratumWalletMarks {
     englishName: 'Ledger (filled)',
     data: 'Yi2IAAEpAADAQQAAwEEc/////wMAAP//GwAAAAgAAAAAAQEBAQEBAw4AAACzKQ1A0MSBQbMpDUDcaKJBMGQUQdxookEwZBRBC7WrQQAAgD8LtatBAACAP9DEgUGzKQ1A0MSBQRsAAQAIAAAAAAEBAQEBAQMOAAAAAAC4QdDEgUEAALhBC7WrQY2Xa0ELtatBjZdrQdxookG6Wq5B3GiiQbparkHQxIFBAAC4QdDEgUEbAAIACAAAAAABAQEBAQEDDgAAACbkJ0Gg4ANBJuQnQYPAckGNl2tBg8ByQY2Xa0HQxIFBpJkUQdDEgUGkmRRBoOADQSbkJ0Gg4ANBGwADAAgAAAAAAQEBAQEBAw4AAAAwZBRBAABAQDBkFEGpMIVAsykNQKkwhUCzKQ1AoOADQQAAgD+g4ANBAACAPwAAQEAwZBRBAABAQBsABAAIAAAAAAEBAQEBAQMOAAAAAAC4QQAAQEAAALhBoOADQbparkGg4ANBulquQakwhUCNl2tBqTCFQI2Xa0EAAEBAAAC4QQAAQEAwHgAAAAD//x4BAAAA//8eAgAAAP//HgMAAAD//x4EAAAA//8=',
   );
-  /// Ledger
-  static const StratumArtwork ledger = StratumArtwork(
-    name: 'ledger',
-    thaiName: 'เลดเจอร์',
-    englishName: 'Ledger',
+  /// Ledger (primary layer)
+  static const StratumArtwork ledgerPrimary = StratumArtwork(
+    name: 'ledger-primary',
+    thaiName: 'เลดเจอร์ (ชั้นสีหลัก)',
+    englishName: 'Ledger (primary layer)',
     data: 'Yi2IAAEpAADAQQAAwEEcAAAA/wMAAP//GwAAAAgAAAAAAQEBAQEBAw4AAACzKQ1A0MSBQbMpDUDcaKJBMGQUQdxookEwZBRBC7WrQQAAgD8LtatBAACAP9DEgUGzKQ1A0MSBQRsAAQAIAAAAAAEBAQEBAQMOAAAAAAC4QdDEgUEAALhBC7WrQY2Xa0ELtatBjZdrQdxookG6Wq5B3GiiQbparkHQxIFBAAC4QdDEgUEbAAIACAAAAAABAQEBAQEDDgAAACbkJ0Gg4ANBJuQnQYPAckGNl2tBg8ByQY2Xa0HQxIFBpJkUQdDEgUGkmRRBoOADQSbkJ0Gg4ANBGwADAAgAAAAAAQEBAQEBAw4AAAAwZBRBAABAQDBkFEGpMIVAsykNQKkwhUCzKQ1AoOADQQAAgD+g4ANBAACAPwAAQEAwZBRBAABAQBsABAAIAAAAAAEBAQEBAQMOAAAAAAC4QQAAQEAAALhBoOADQbparkGg4ANBulquQakwhUCNl2tBqTCFQI2Xa0EAAEBAAAC4QQAAQEAwHgAAAAD//x4BAAAA//8eAgAAAP//HgMAAAD//x4EAAAA//8=',
   );
   /// MetaMask (filled, primary layer)
@@ -71,7 +71,7 @@ abstract final class StratumWalletMarks {
     coinbaseWalletFilled,
     coinbaseWallet,
     ledgerFilled,
-    ledger,
+    ledgerPrimary,
     metamaskFilledPrimary,
     metamask,
     walletconnectFilled,

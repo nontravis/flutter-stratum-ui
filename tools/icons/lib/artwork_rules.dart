@@ -96,6 +96,19 @@ final _unsupportedElement = RegExp(
   r'<(?:foreignObject|filter)\b',
   caseSensitive: false,
 );
+final _tintedLayer = RegExp(r'-(?:primary|plate)$');
+final _opacity = RegExp(
+  r'(?<![\w-])((?:fill-|stroke-)?opacity)\s*[=:]\s*["\x27]?\s*([0-9]*\.?[0-9]+)(%?)',
+  caseSensitive: false,
+);
+final _hexAlpha = RegExp(
+  r'#(?:[0-9a-f]{6}([0-9a-f]{2})|[0-9a-f]{3}([0-9a-f]))(?![0-9a-z])',
+  caseSensitive: false,
+);
+final _rgbaAlpha = RegExp(
+  r'rgba\(\s*[^,)]+,\s*[^,)]+,\s*[^,)]+,\s*([0-9]*\.?[0-9]+)(%?)\s*\)',
+  caseSensitive: false,
+);
 final _storeStem = RegExp(
   r'^[a-z0-9]+(?:-[a-z0-9]+)*-(?:brand|outline)-(?:fixed|primary|plate)$',
 );
@@ -149,6 +162,14 @@ List<SourceProblem> checkArtworkSources({
       if (_unsupportedElement.hasMatch(svg)) {
         problems.add(SourceProblem(label, SourceRule.unsupportedElement));
       }
+      if (_tintedLayer.hasMatch(name)) {
+        final faded = _fadedAttribute(svg);
+        if (faded != null) {
+          problems.add(
+            SourceProblem('$label ($faded)', SourceRule.layerOpacity),
+          );
+        }
+      }
       if (!_hasKnownLayer(set, name)) {
         problems.add(SourceProblem(label, SourceRule.layerSuffix));
       }
@@ -172,6 +193,29 @@ List<SourceProblem> checkArtworkSources({
 
 String _stem(String file) =>
     file.endsWith('.svg') ? file.substring(0, file.length - 4) : file;
+
+/// The first alpha of [svg] below 1, named `opacity`, `fill-opacity`,
+/// `stroke-opacity`, `hex alpha`, or `rgba`; null when every alpha is 1.
+String? _fadedAttribute(String svg) {
+  for (final match in _opacity.allMatches(svg)) {
+    if (_isBelowOne(match.group(2)!, match.group(3)!)) {
+      return match.group(1)!.toLowerCase();
+    }
+  }
+  for (final match in _rgbaAlpha.allMatches(svg)) {
+    if (_isBelowOne(match.group(1)!, match.group(2)!)) return 'rgba';
+  }
+  for (final match in _hexAlpha.allMatches(svg)) {
+    final digits = (match.group(1) ?? match.group(2))!.toLowerCase();
+    if (digits != 'ff' && digits != 'f') return 'hex alpha';
+  }
+  return null;
+}
+
+bool _isBelowOne(String number, String percent) {
+  final value = double.tryParse(number);
+  return value != null && value / (percent.isEmpty ? 1 : 100) < 1;
+}
 
 bool _hasFrame(ArtworkSet set, String svg) {
   final frame = svgFrame(svg);

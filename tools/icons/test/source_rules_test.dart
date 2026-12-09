@@ -386,6 +386,82 @@ void main() {
       ]);
     });
 
+    for (final attribute in ['opacity', 'fill-opacity', 'stroke-opacity']) {
+      for (final (set, stem) in [
+        (ArtworkSet.social, 'apple-primary'),
+        (ArtworkSet.store, 'appstore-brand-plate'),
+      ]) {
+        test('a ${set.name} layer holding $attribute below 1 is refused, '
+            'as an attribute or in a style', () {
+          final size = set == ArtworkSet.store ? '120x40' : '24x24';
+          for (final inner in [
+            '<path fill="#000" $attribute="0.8" d="M0 0z"/>',
+            '<path fill="#000" style="$attribute:0.8" d="M0 0z"/>',
+          ]) {
+            expect(artworkProblems([set], svgOf(size, inner), stem: stem), [
+              '${set.name}/$stem.svg ($attribute) ${SourceRule.layerOpacity}',
+            ]);
+          }
+        });
+      }
+    }
+
+    for (final (inner, faded) in [
+      ('<path fill="#000" opacity="80%" d="M0 0z"/>', 'opacity'),
+      ('<path fill="#000000CC" d="M0 0z"/>', 'hex alpha'),
+      ('<path fill="#0008" d="M0 0z"/>', 'hex alpha'),
+      ('<path fill="rgba(0,0,0,0.8)" d="M0 0z"/>', 'rgba'),
+      ('<path style="fill:rgba(0, 0, 0, 80%)" d="M0 0z"/>', 'rgba'),
+    ]) {
+      test('a primary layer holding $inner is refused', () {
+        expect(
+          artworkProblems(
+            [ArtworkSet.social],
+            svgOf('24x24', inner),
+            stem: 'apple-primary',
+          ),
+          ['social/apple-primary.svg ($faded) ${SourceRule.layerOpacity}'],
+        );
+      });
+    }
+
+    for (final inner in [
+      '<path fill="#000" opacity="100%" d="M0 0z"/>',
+      '<path fill="#000000FF" d="M0 0z"/>',
+      '<path fill="#000F" d="M0 0z"/>',
+      '<path fill="rgba(0,0,0,1)" d="M0 0z"/>',
+    ]) {
+      test('a primary layer holding $inner passes', () {
+        expect(
+          artworkProblems(
+            [ArtworkSet.social],
+            svgOf('24x24', inner),
+            stem: 'apple-primary',
+          ),
+          isEmpty,
+        );
+      });
+    }
+
+    test('an opaque token-bound layer passes, and a fixed layer may fade', () {
+      expect(
+        artworkProblems(
+          [ArtworkSet.social],
+          svgOf('24x24', '<path fill="#000" opacity="1" d="M0 0z"/>'),
+          stem: 'apple-primary',
+        ),
+        isEmpty,
+      );
+      expect(
+        artworkProblems(
+          [ArtworkSet.social],
+          svgOf('24x24', '<path fill="#000" fill-opacity="0.8" d="M0 0z"/>'),
+          stem: 'apple',
+        ),
+        isEmpty,
+      );
+    });
+
     test('a store badge that is not wider than tall is refused', () {
       expect(
         artworkProblems(
