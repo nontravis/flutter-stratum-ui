@@ -200,10 +200,11 @@ Widget _changing(
   List<StratumStep> steps, {
   bool reduceMotion = false,
   Axis axis = Axis.vertical,
+  StratumThemeData? theme,
 }) => MediaQuery(
   data: MediaQueryData(disableAnimations: reduceMotion),
   child: themedHost(
-    theme: motionTheme(normal: _normalDuration),
+    theme: motionTheme(normal: _normalDuration, theme: theme),
     Align(
       alignment: Alignment.topLeft,
       child: SizedBox(
@@ -3354,6 +3355,40 @@ void main() {
 
         await tester.pump(_oneMillisecond);
         expect(_drawnBy(tester).connector, after);
+      });
+
+      testWidgets('status change crossfades the connector through no frame '
+          'darker or lighter than both ends on the light theme', (
+        tester,
+      ) async {
+        final light = defaultThemeSet.light;
+        final page = light.color.background.defaults.normal;
+        double lumaOf(Color? fill) =>
+            Color.alphaBlend(fill!, page).computeLuminance();
+        const steps = [
+          StratumStep(title: 'Step 1'),
+          StratumStep(title: 'Step 2'),
+        ];
+        const done = [
+          StratumStep(title: 'Step 1', status: StratumStepStatus.completed),
+          StratumStep(title: 'Step 2'),
+        ];
+        await tester.pumpWidget(_changing(steps, theme: light));
+        final begin = lumaOf(_drawnBy(tester).connector);
+        final end = lumaOf(light.color.icon.color.brand);
+
+        await tester.pumpWidget(_changing(done, theme: light));
+        final frames = <double>[];
+        for (var elapsed = 0; elapsed <= 400; elapsed += 16) {
+          frames.add(lumaOf(_drawnBy(tester).connector));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        final low = begin < end ? begin : end;
+        final high = begin < end ? end : begin;
+        for (final frame in frames) {
+          expect(frame, inInclusiveRange(low - 0.002, high + 0.002));
+        }
       });
 
       testWidgets('status change recolors the connector at once with '

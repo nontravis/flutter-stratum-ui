@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 
@@ -591,7 +592,7 @@ class _StratumStepState extends State<StratumStep> {
         : theme.color.border.defaults.normal;
     return ExcludeSemantics(
       child: TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: color),
+        tween: PremultipliedColorTween(end: color),
         duration: _motionDuration(context, theme),
         curve: Curves.easeInOutSine,
         builder: (context, shown, _) => ContainerLayout(
