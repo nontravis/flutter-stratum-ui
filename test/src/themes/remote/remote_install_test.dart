@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
+import 'support/svg_reference_variants.dart';
 
 const _font = '''
 typography:
@@ -178,6 +179,43 @@ void main() {
     expect(controller.themes, same(before));
     expect(notified, 0);
     expect(controller.remoteBundle.holds('stratum-remote/brand/1'), isTrue);
+  });
+
+  test('an install whose svg references expand past the cap changes nothing '
+      'and caches no art', () async {
+    final (controller, _) = await _start(RemoteFakeBundle());
+    await controller.install(_artZip('brand'));
+    await controller.switchTo('brand');
+    final before = controller.themes;
+    final ids = controller.themeIds.toList();
+    final roles = _roles(controller);
+    expect(_markKey(controller), endsWith('brand/1/art/mark.svg'));
+    var notified = 0;
+    controller.addListener(() => notified++);
+    final hostile = svgReferenceVariants()
+        .firstWhere((variant) => variant.name == 'nested fan-out 1000 x 9^3')
+        .svg;
+
+    await expectLater(
+      controller.install(_artZip('brand', svg: hostile)),
+      throwsA(
+        isA<StratumRemoteThemeException>().having(
+          (e) => e.code,
+          'code',
+          StratumRemoteThemeErrorCode.unsafeSvg,
+        ),
+      ),
+    );
+
+    expect(controller.themes, same(before));
+    expect(notified, 0);
+    expect(controller.themeIds, ids);
+    for (final generation in [2, 3]) {
+      final key = 'stratum-remote/brand/$generation/art/mark.svg';
+      expect(IllustrationArtCache.art(key, roles), isNull);
+      expect(IllustrationArtCache.sizeOf(key), isNull);
+      expect(IllustrationArtCache.failed(key, roles), isFalse);
+    }
   });
 
   test('a checksum mismatch adds no theme', () async {

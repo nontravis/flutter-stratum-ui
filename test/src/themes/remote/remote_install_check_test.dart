@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
+import 'support/svg_reference_variants.dart';
 
 Future<PlainThemeConfig> _inline(
   StratumThemeSource base,
@@ -22,6 +23,12 @@ const _single = 'illustrations:\n  files:\n    mark: art/mark.svg';
 const _pair =
     'illustrations:\n  files:\n    scene: '
     '{ light: art/light.svg, dark: art/dark.svg }';
+
+/// The svg of the shared fan-out variant whose reference expansion passes the
+/// cap, though its size and every older rule pass.
+String _expandingSvg() => svgReferenceVariants()
+    .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
+    .svg;
 
 List<int> _svg(String inner) => utf8.encode('<svg>$inner</svg>');
 
@@ -283,6 +290,30 @@ void main() {
           ),
         ),
         _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'art/mark.svg'),
+      );
+    });
+
+    test('a named svg whose references expand past the cap fails the install '
+        'with unsafe_svg, its path, and no measured size', () async {
+      await expectLater(
+        _check(
+          remoteTheme(
+            'brand',
+            schemaLine: _schemaV22,
+            body: _single,
+            files: {'art/mark.svg': utf8.encode(_expandingSvg())},
+          ),
+        ),
+        throwsA(
+          isA<StratumRemoteThemeException>()
+              .having(
+                (error) => error.code,
+                'code',
+                StratumRemoteThemeErrorCode.unsafeSvg,
+              )
+              .having((error) => error.path, 'path', 'art/mark.svg')
+              .having((error) => error.measured, 'measured', isNull),
+        ),
       );
     });
 

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../../bin/stratum_theme.dart';
+import '../src/themes/remote/support/svg_reference_variants.dart';
 
 const _schema = r'$schema: stratum-theme/v2.0.0';
 const _svg = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
@@ -84,6 +85,12 @@ String _zip(String name, Map<String, String> files) {
 }
 
 String _sha(List<int> bytes) => 'sha256:${crypto.sha256.convert(bytes)}';
+
+/// The svg of the shared fan-out variant whose reference expansion passes the
+/// cap, though its size and every older rule pass.
+String get _expandingSvg => svgReferenceVariants()
+    .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
+    .svg;
 
 final _printable = RegExp(r'^[\x20-\x7e]*$');
 
@@ -198,6 +205,18 @@ void main() {
         run.err.last,
         'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
       );
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg expands its references past '
+        'the cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {..._theme(), 'images/logo.svg': _expandingSvg});
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
       expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
     });
 
@@ -659,6 +678,17 @@ void main() {
         run.err.last,
         'unsafe_svg: the svg file "images/logo.svg" holds a <script> element',
       );
+    });
+
+    test('check refuses a zip whose loading svg expands its references past '
+        'the cap with exit 1 and an empty stdout', () async {
+      _zip('brand.zip', {..._theme(), 'images/logo.svg': _expandingSvg});
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
     });
 
     test("the app project's listed default "

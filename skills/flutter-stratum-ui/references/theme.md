@@ -143,8 +143,13 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumSchemaVersion.current`. `theme.yaml` sits at the zip root or in its one top folder; every `files:` font,
   asset slot, and `illustrations.files` svg it names must be in the zip, and each svg, an `assets:` slot svg as well as
   an `illustrations.files` one, must be at most 128 KiB, nest at most
-  64 elements, hold no `<image>`, `<script>`, or `<style>` element, carry no `href` that points outside the file, and
-  open and close its tags in matching pairs (`unsafeSvg`); `Google/<Name>` fonts load as for a bundled theme. A failure throws
+  64 elements, hold no `<image>`, `<script>`, or `<style>` element, carry no `href` that points outside the file,
+  open and close its tags in matching pairs, hold no self-closing `clipPath`, `symbol`, `mask`, or nested `svg`
+  element, hold no element after its root element, and expand to at most 5,800 elements once every `<use>` and
+  `url(#id)` reference resolves (`unsafeSvg`): each element and text run counts, a `<use>` or a gradient, mask, or
+  pattern reference counts what it names again for each element that refers to it, a clip adds its shapes for each
+  element it clips, or multiplies what it clips by them when its shapes mix `clip-rule` values, and filtered content
+  counts once per filter layer; `Google/<Name>` fonts load as for a bundled theme. A failure throws
   `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format report
   in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry text straight from the zip: escape it before your app logs or shows
   it, since a hostile zip crafts it. `StratumThemeFormatException` and each `StratumThemeFormatError` print their

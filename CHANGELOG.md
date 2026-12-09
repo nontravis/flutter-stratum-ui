@@ -7,6 +7,12 @@
 - Breaking: a remote theme zip's `assets:` slot SVG files (`splash-screen`, `loading`) now pass the same install rules
   as illustration files; a file that breaks one fails the install with `unsafe_svg`. A slot SVG holding `<style>`,
   `<image>`, or `<script>` is now refused.
+- Breaking: a remote theme zip's SVG file that expands past 5,800 elements once every `<use>` and `url(#id)` reference
+  resolves is refused with `unsafe_svg`. `install`, `preload`, and the `stratum_theme` `check` and `pack` commands
+  refuse it, so a zip that installed before can now fail.
+- Breaking: a remote theme zip's SVG file holding a self-closing `clipPath`, `symbol`, `mask`, or nested `svg` element
+  is refused with `unsafe_svg`.
+- Breaking: a remote theme zip's SVG file holding an element after its root element is refused with `unsafe_svg`.
 - `showModalLayout` gains `dismissOnDrag` and `dismissOnTapOutside`, both default `true`.
 - A mouse now drags a `showModalLayout` sheet, on its handle and body, and drag-scrolls the scroll views in its body.
   A mouse press that moves 2 px or more on a control in the sheet becomes a drag, not a click, and a vertical mouse
