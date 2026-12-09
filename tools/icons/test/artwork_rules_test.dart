@@ -9,6 +9,10 @@ import 'package:test/test.dart';
 String _flag() =>
     '<svg width="24" height="24" viewBox="0 0 24 24"><path fill="#fff" d="M0 0h24v24H0z"/></svg>';
 
+/// A 133 by 40 one-path SVG, the shape of a store badge.
+String _badge() =>
+    '<svg width="133" height="40" viewBox="0 0 133 40"><path fill="#fff" d="M0 0h133v40H0z"/></svg>';
+
 final _codes = ArtworkCodes.fromJson({
   'flags': {'thailand': 'TH', 'japan': 'JP'},
   'banks': {'kasikorn': 'KBANK'},
@@ -244,6 +248,114 @@ void main() {
         'circle/narnia.svg ${SourceRule.oneShape}',
         'circle/narnia.svg ${SourceRule.unknownCode}',
         'circle/thailand.svg ${SourceRule.frameSize}',
+      ]);
+    });
+  });
+
+  group('the brand sets', () {
+    final codes = ArtworkCodes.fromJson({
+      'flags': {'thailand': 'TH'},
+      'codeless': [
+        'facebook',
+        'apple-filled-primary',
+        'coinbase-wallet',
+        'google-play-brand-fixed',
+        'facebook-filled-wrong',
+        'google-play-brand-wrong',
+        'google-play',
+      ],
+    });
+
+    ArtworkNames namesOf(Iterable<String> stems) => ArtworkNames.fromJson({
+      for (final stem in stems) stem: {'th': 'ชื่อ', 'en': 'Name'},
+    });
+
+    List<String> problemsOf(ArtworkSet set, String stem, {String? svg}) => [
+      for (final problem in checkArtworkSources(
+        files: {
+          set: ['$stem.svg'],
+        },
+        readSvg: (_, _) => svg ?? _flag(),
+        codes: codes,
+        names: namesOf([stem]),
+      ))
+        '${problem.file} ${problem.rule}',
+    ];
+
+    test('a code-less stem is known in the social, wallet, and store sets', () {
+      expect(codes.knows(ArtworkSet.social, 'facebook'), isTrue);
+      expect(codes.knows(ArtworkSet.wallet, 'coinbase-wallet'), isTrue);
+      expect(codes.knows(ArtworkSet.store, 'google-play-brand-fixed'), isTrue);
+      expect(codes.knows(ArtworkSet.social, 'thailand'), isFalse);
+      expect(codes.knows(ArtworkSet.wallet, 'thailand'), isFalse);
+      expect(codes.knows(ArtworkSet.store, 'thailand'), isFalse);
+    });
+
+    test('a layer suffix of fixed, primary, or plate is accepted', () {
+      expect(problemsOf(ArtworkSet.social, 'apple-filled-primary'), isEmpty);
+      expect(problemsOf(ArtworkSet.social, 'facebook'), isEmpty);
+      expect(problemsOf(ArtworkSet.wallet, 'coinbase-wallet'), isEmpty);
+      expect(
+        problemsOf(ArtworkSet.store, 'google-play-brand-fixed', svg: _badge()),
+        isEmpty,
+      );
+    });
+
+    test('an unknown layer suffix is refused', () {
+      expect(problemsOf(ArtworkSet.social, 'facebook-filled-wrong'), [
+        'social/facebook-filled-wrong.svg ${SourceRule.layerSuffix}',
+      ]);
+      expect(
+        problemsOf(ArtworkSet.store, 'google-play-brand-wrong', svg: _badge()),
+        ['store/google-play-brand-wrong.svg ${SourceRule.layerSuffix}'],
+      );
+    });
+
+    for (final (set, stem, accepted) in [
+      (ArtworkSet.social, 'apple', true),
+      (ArtworkSet.social, 'apple-primary', true),
+      (ArtworkSet.social, 'apple-filled', true),
+      (ArtworkSet.social, 'apple-filled-plate', true),
+      (ArtworkSet.wallet, 'coinbase-wallet-filled-fixed', true),
+      (ArtworkSet.social, 'apple-primray', false),
+      (ArtworkSet.social, 'google-plat', false),
+      (ArtworkSet.social, 'apple-filled-primray', false),
+      (ArtworkSet.wallet, 'metamask-filld', false),
+      (ArtworkSet.wallet, 'metamask-primary-filled', false),
+    ]) {
+      test(
+        'a ${set.name} stem $stem is ${accepted ? 'accepted' : 'refused'}',
+        () {
+          final known = ArtworkCodes.fromJson({
+            'codeless': [stem],
+          });
+          final problems = [
+            for (final problem in checkArtworkSources(
+              files: {
+                set: ['$stem.svg'],
+              },
+              readSvg: (_, _) => _flag(),
+              codes: known,
+              names: ArtworkNames.fromJson({
+                stem: {'th': 'ชื่อ', 'en': 'Name'},
+              }),
+            ))
+              '${problem.file} ${problem.rule}',
+          ];
+
+          expect(
+            problems,
+            accepted
+                ? isEmpty
+                : ['${set.name}/$stem.svg ${SourceRule.layerSuffix}'],
+          );
+        },
+      );
+    }
+
+    test('a store file without a style and a layer is refused', () {
+      expect(problemsOf(ArtworkSet.store, 'google-play', svg: _badge()), [
+        'store/google-play.svg ${SourceRule.layerSuffix}',
       ]);
     });
   });

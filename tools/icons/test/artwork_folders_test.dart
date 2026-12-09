@@ -24,6 +24,28 @@ void main() {
     expect(result.problems, [
       'artwork/rectangle: folder missing',
       'artwork/bank: folder missing',
+      'artwork/social: folder missing',
+      'artwork/wallet: folder missing',
+      'artwork/store: folder missing',
+    ]);
+  });
+
+  test('the social, wallet, and store folders are listed and sorted', () {
+    for (final set in ['social', 'wallet', 'store']) {
+      Directory('${dir.path}/$set').createSync();
+      File('${dir.path}/$set/b-$set.svg').writeAsStringSync('');
+      File('${dir.path}/$set/a-$set.svg').writeAsStringSync('');
+    }
+
+    final result = readArtworkFiles(dir.path);
+
+    expect(result.files[ArtworkSet.social], ['a-social.svg', 'b-social.svg']);
+    expect(result.files[ArtworkSet.wallet], ['a-wallet.svg', 'b-wallet.svg']);
+    expect(result.files[ArtworkSet.store], ['a-store.svg', 'b-store.svg']);
+    expect(result.problems, [
+      'artwork/circle: folder missing',
+      'artwork/rectangle: folder missing',
+      'artwork/bank: folder missing',
     ]);
   });
 }

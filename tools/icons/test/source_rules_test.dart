@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:stratum_icons_tool/artwork_names.dart';
+import 'package:stratum_icons_tool/artwork_rules.dart';
 import 'package:stratum_icons_tool/source_rules.dart';
 import 'package:test/test.dart';
 
@@ -303,6 +305,151 @@ void main() {
 
       expect(files.length, greaterThan(_minimumSourceFiles));
       expect(problems, isEmpty, reason: problems.take(20).join('\n'));
+    });
+  });
+  group('artwork sources', () {
+    String svgOf(
+      String size, [
+      String inner = '<path fill="#000" d="M0 0z"/>',
+    ]) =>
+        '<svg width="${size.split('x')[0]}" height="${size.split('x')[1]}">$inner</svg>';
+
+    /// The problems of one [svg] filed as [stem] in each of [sets].
+    List<String> artworkProblems(
+      Iterable<ArtworkSet> sets,
+      String svg, {
+      String stem = 'facebook',
+    }) => [
+      for (final problem in checkArtworkSources(
+        files: {
+          for (final set in sets) set: ['$stem.svg'],
+        },
+        readSvg: (_, _) => svg,
+        codes: ArtworkCodes.fromJson({
+          'codeless': [stem],
+        }),
+        names: ArtworkNames.fromJson({
+          stem: {'th': 'ชื่อ', 'en': 'Name'},
+        }),
+      ))
+        if (problem.rule != SourceRule.oneShape)
+          '${problem.file} ${problem.rule}',
+    ];
+
+    test('a wide badge frame passes in the store set and fails in the circle '
+        'set', () {
+      const stem = 'google-play-brand-fixed';
+      final badge = svgOf('135x40');
+
+      expect(artworkProblems([ArtworkSet.store], badge, stem: stem), isEmpty);
+      expect(artworkProblems([ArtworkSet.circle], badge, stem: stem), [
+        'circle/$stem.svg ${SourceRule.frameSize}',
+      ]);
+    });
+
+    test('a 24 by 24 mark passes in the social set', () {
+      expect(artworkProblems([ArtworkSet.social], svgOf('24x24')), isEmpty);
+    });
+
+    test('a store badge that is not 40 high is refused', () {
+      expect(
+        artworkProblems(
+          [ArtworkSet.store],
+          svgOf('135x24'),
+          stem: 'google-play-brand-fixed',
+        ),
+        ['store/google-play-brand-fixed.svg ${SourceRule.frameSize}'],
+      );
+    });
+
+    test('a two-file badge with two frames names both files and frames', () {
+      const stems = ['appgallery-outline-plate', 'appgallery-outline-primary'];
+      final problems = [
+        for (final problem in checkArtworkSources(
+          files: {
+            ArtworkSet.store: [for (final stem in stems) '$stem.svg'],
+          },
+          readSvg: (_, file) =>
+              svgOf(file.contains('plate') ? '133x40' : '120x40'),
+          codes: ArtworkCodes.fromJson({'codeless': stems}),
+          names: ArtworkNames.fromJson({
+            for (final stem in stems) stem: {'th': 'ชื่อ', 'en': 'Name'},
+          }),
+        ))
+          '${problem.file} ${problem.rule}',
+      ];
+
+      expect(problems, [
+        'store/appgallery-outline-plate.svg 133.0x40.0 vs '
+            'store/appgallery-outline-primary.svg 120.0x40.0 '
+            '${SourceRule.frameSize}',
+      ]);
+    });
+
+    test('a store badge that is not wider than tall is refused', () {
+      expect(
+        artworkProblems(
+          [ArtworkSet.store],
+          svgOf('1x40'),
+          stem: 'google-play-brand-fixed',
+        ),
+        ['store/google-play-brand-fixed.svg ${SourceRule.frameSize}'],
+      );
+    });
+
+    test('a layer file whose frame differs from its siblings is refused', () {
+      const stems = [
+        'google-play-brand-fixed',
+        'google-play-brand-plate',
+        'google-play-brand-primary',
+      ];
+      List<String> problemsWith(Map<String, String> sizes) => [
+        for (final problem in checkArtworkSources(
+          files: {
+            ArtworkSet.store: [for (final stem in stems) '$stem.svg'],
+          },
+          readSvg: (_, file) =>
+              svgOf(sizes[file.replaceAll('.svg', '')] ?? '135x40'),
+          codes: ArtworkCodes.fromJson({'codeless': stems}),
+          names: ArtworkNames.fromJson({
+            for (final stem in stems) stem: {'th': 'ชื่อ', 'en': 'Name'},
+          }),
+        ))
+          '${problem.file} ${problem.rule}',
+      ];
+
+      expect(problemsWith({}), isEmpty);
+      expect(problemsWith({'google-play-brand-plate': '140x40'}), [
+        'store/google-play-brand-plate.svg ${SourceRule.frameSize}',
+      ]);
+    });
+
+    for (final (element, rule) in [
+      (
+        '<foreignObject width="24" height="24"/>',
+        SourceRule.unsupportedElement,
+      ),
+      (
+        '<filter id="f"><feGaussianBlur stdDeviation="2"/></filter>',
+        SourceRule.unsupportedElement,
+      ),
+      ('<image width="24" height="24"/>', SourceRule.rasterImage),
+    ]) {
+      test('a source holding $element is refused', () {
+        expect(artworkProblems([ArtworkSet.social], svgOf('24x24', element)), [
+          'social/facebook.svg $rule',
+        ]);
+      });
+    }
+
+    test('a source holding a mask passes, since the compiler draws it', () {
+      expect(
+        artworkProblems(
+          [ArtworkSet.social],
+          svgOf('24x24', '<mask id="m"><path fill="white" d="M0 0z"/></mask>'),
+        ),
+        isEmpty,
+      );
     });
   });
 }

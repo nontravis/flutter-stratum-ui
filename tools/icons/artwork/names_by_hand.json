@@ -1,4 +1,48 @@
 {
+  "appgallery-brand-fixed": {
+    "en": "AppGallery (brand, fixed layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "appgallery-brand-plate": {
+    "en": "AppGallery (brand, plate layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "appgallery-brand-primary": {
+    "en": "AppGallery (brand, primary layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "appgallery-outline-plate": {
+    "en": "AppGallery (outline, plate layer)",
+    "th": "แอปแกลเลอรี (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "appgallery-outline-primary": {
+    "en": "AppGallery (outline, primary layer)",
+    "th": "แอปแกลเลอรี (แบบเส้น ชั้นสีหลัก)"
+  },
+  "apple-filled-primary": {
+    "en": "Apple (filled, primary layer)",
+    "th": "แอปเปิล (แบบทึบ ชั้นสีหลัก)"
+  },
+  "apple-primary": {
+    "en": "Apple (primary layer)",
+    "th": "แอปเปิล (ชั้นสีหลัก)"
+  },
+  "appstore-brand-plate": {
+    "en": "App Store (brand, plate layer)",
+    "th": "แอปสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "appstore-brand-primary": {
+    "en": "App Store (brand, primary layer)",
+    "th": "แอปสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "appstore-outline-plate": {
+    "en": "App Store (outline, plate layer)",
+    "th": "แอปสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "appstore-outline-primary": {
+    "en": "App Store (outline, primary layer)",
+    "th": "แอปสโตร์ (แบบเส้น ชั้นสีหลัก)"
+  },
   "baac": {
     "en": "Bank for Agriculture and Agricultural Cooperatives",
     "th": "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร"
@@ -27,6 +71,14 @@
     "en": "Citibank",
     "th": "ธนาคารซิตี้แบงก์"
   },
+  "coinbase-wallet": {
+    "en": "Coinbase Wallet",
+    "th": "คอยน์เบสวอลเล็ต"
+  },
+  "coinbase-wallet-filled": {
+    "en": "Coinbase Wallet (filled)",
+    "th": "คอยน์เบสวอลเล็ต (แบบทึบ)"
+  },
   "db": {
     "en": "Deutsche Bank",
     "th": "ธนาคารดอยซ์แบงก์"
@@ -39,9 +91,69 @@
     "en": "England",
     "th": "อังกฤษ"
   },
+  "facebook": {
+    "en": "Facebook",
+    "th": "เฟซบุ๊ก"
+  },
+  "facebook-filled": {
+    "en": "Facebook (filled)",
+    "th": "เฟซบุ๊ก (แบบทึบ)"
+  },
+  "galaxy-store-brand-fixed": {
+    "en": "Galaxy Store (brand, fixed layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "galaxy-store-brand-plate": {
+    "en": "Galaxy Store (brand, plate layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "galaxy-store-brand-primary": {
+    "en": "Galaxy Store (brand, primary layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "galaxy-store-outline-plate": {
+    "en": "Galaxy Store (outline, plate layer)",
+    "th": "กาแลกซีสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "galaxy-store-outline-primary": {
+    "en": "Galaxy Store (outline, primary layer)",
+    "th": "กาแลกซีสโตร์ (แบบเส้น ชั้นสีหลัก)"
+  },
   "ghb": {
     "en": "Government Housing Bank",
     "th": "ธนาคารอาคารสงเคราะห์"
+  },
+  "github-filled-primary": {
+    "en": "GitHub (filled, primary layer)",
+    "th": "กิตฮับ (แบบทึบ ชั้นสีหลัก)"
+  },
+  "github-primary": {
+    "en": "GitHub (primary layer)",
+    "th": "กิตฮับ (ชั้นสีหลัก)"
+  },
+  "google": {
+    "en": "Google",
+    "th": "กูเกิล"
+  },
+  "google-play-brand-fixed": {
+    "en": "Google Play (brand, fixed layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "google-play-brand-plate": {
+    "en": "Google Play (brand, plate layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "google-play-brand-primary": {
+    "en": "Google Play (brand, primary layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "google-play-outline-plate": {
+    "en": "Google Play (outline, plate layer)",
+    "th": "กูเกิลเพลย์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "google-play-outline-primary": {
+    "en": "Google Play (outline, primary layer)",
+    "th": "กูเกิลเพลย์ (แบบเส้น ชั้นสีหลัก)"
   },
   "gsb": {
     "en": "Government Savings Bank",
@@ -79,9 +191,37 @@
     "en": "Krungthai Bank",
     "th": "ธนาคารกรุงไทย"
   },
+  "ledger": {
+    "en": "Ledger",
+    "th": "เลดเจอร์"
+  },
+  "ledger-filled": {
+    "en": "Ledger (filled)",
+    "th": "เลดเจอร์ (แบบทึบ)"
+  },
   "lh": {
     "en": "Land and Houses Bank",
     "th": "ธนาคารแลนด์ แอนด์ เฮ้าส์"
+  },
+  "line": {
+    "en": "LINE",
+    "th": "ไลน์"
+  },
+  "mac-appstore-brand-plate": {
+    "en": "Mac App Store (brand, plate layer)",
+    "th": "แมคแอปสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "mac-appstore-brand-primary": {
+    "en": "Mac App Store (brand, primary layer)",
+    "th": "แมคแอปสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "mac-appstore-outline-plate": {
+    "en": "Mac App Store (outline, plate layer)",
+    "th": "แมคแอปสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "mac-appstore-outline-primary": {
+    "en": "Mac App Store (outline, primary layer)",
+    "th": "แมคแอปสโตร์ (แบบเส้น ชั้นสีหลัก)"
   },
   "mb": {
     "en": "Mizuho Bank",
@@ -90,6 +230,22 @@
   "mega": {
     "en": "Mega International Commercial Bank",
     "th": "ธนาคารเมกะ สากลพาณิชย์"
+  },
+  "metamask": {
+    "en": "MetaMask",
+    "th": "เมทามาสก์"
+  },
+  "metamask-filled-primary": {
+    "en": "MetaMask (filled, primary layer)",
+    "th": "เมทามาสก์ (แบบทึบ ชั้นสีหลัก)"
+  },
+  "microsoft": {
+    "en": "Microsoft",
+    "th": "ไมโครซอฟท์"
+  },
+  "microsoft-filled": {
+    "en": "Microsoft (filled)",
+    "th": "ไมโครซอฟท์ (แบบทึบ)"
   },
   "mufg": {
     "en": "MUFG Bank",
@@ -127,8 +283,24 @@
     "en": "TMBThanachart Bank",
     "th": "ธนาคารทหารไทยธนชาต"
   },
+  "twitter": {
+    "en": "Twitter",
+    "th": "ทวิตเตอร์"
+  },
+  "twitter-filled": {
+    "en": "Twitter (filled)",
+    "th": "ทวิตเตอร์ (แบบทึบ)"
+  },
   "uob": {
     "en": "United Overseas Bank (Thai)",
     "th": "ธนาคารยูโอบี"
+  },
+  "walletconnect": {
+    "en": "WalletConnect",
+    "th": "วอลเล็ตคอนเนค"
+  },
+  "walletconnect-filled": {
+    "en": "WalletConnect (filled)",
+    "th": "วอลเล็ตคอนเนค (แบบทึบ)"
   }
 }

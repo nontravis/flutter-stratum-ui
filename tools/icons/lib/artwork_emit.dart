@@ -44,12 +44,18 @@ String artworkClassName(ArtworkSet set) => switch (set) {
   ArtworkSet.circle => 'StratumCircleFlags',
   ArtworkSet.rectangle => 'StratumRectangleFlags',
   ArtworkSet.bank => 'StratumBankLogos',
+  ArtworkSet.social => 'StratumSocialMarks',
+  ArtworkSet.wallet => 'StratumWalletMarks',
+  ArtworkSet.store => 'StratumStoreBadges',
 };
 
 const _setDoc = {
   ArtworkSet.circle: 'The Figma circle flags, one constant per flag.',
   ArtworkSet.rectangle: 'The Figma rectangle flags, one constant per flag.',
   ArtworkSet.bank: 'The Figma Thai bank logos, one constant per bank tile.',
+  ArtworkSet.social: 'The Figma social marks, one constant per mark layer.',
+  ArtworkSet.wallet: 'The Figma wallet marks, one constant per mark layer.',
+  ArtworkSet.store: 'The Figma store badges, one constant per badge layer.',
 };
 
 const _artworkImport =
@@ -168,11 +174,16 @@ String emitArtworkSet({
       ..writeln("    data: '${base64Encode(bytes)}',")
       ..writeln('  );');
   }
-  _writeLookup(out, set, entries);
+  if (_hasCodes(set)) _writeLookup(out, set, entries);
   _writeList(out, set, entries);
   out.writeln('}');
   return out.toString();
 }
+
+bool _hasCodes(ArtworkSet set) =>
+    set == ArtworkSet.circle ||
+    set == ArtworkSet.rectangle ||
+    set == ArtworkSet.bank;
 
 /// The name of the bank set's fallback tile, which no list holds.
 const _fallbackName = 'none';

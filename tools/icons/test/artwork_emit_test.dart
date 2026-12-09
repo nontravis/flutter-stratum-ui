@@ -58,6 +58,46 @@ void main() {
     );
   });
 
+  test('a social, wallet, and store set each emit their class with one '
+      'constant per file and no code lookup', () {
+    const marks = [
+      ArtworkEntry(
+        name: 'apple-filled-primary',
+        thaiName: 'แอปเปิล',
+        englishName: 'Apple',
+        svg: _thailand,
+      ),
+      ArtworkEntry(
+        name: 'facebook',
+        thaiName: 'เฟซบุ๊ก',
+        englishName: 'Facebook',
+        svg: _thailand,
+      ),
+    ];
+    for (final (set, className) in [
+      (ArtworkSet.social, 'StratumSocialMarks'),
+      (ArtworkSet.wallet, 'StratumWalletMarks'),
+      (ArtworkSet.store, 'StratumStoreBadges'),
+    ]) {
+      final text = emitArtworkSet(set: set, entries: marks);
+
+      expect(text, contains('abstract final class $className {'));
+      expect(
+        text,
+        contains(
+          'static const StratumArtwork appleFilledPrimary = StratumArtwork(',
+        ),
+      );
+      expect(
+        text,
+        contains('static const StratumArtwork facebook = StratumArtwork('),
+      );
+      expect('= StratumArtwork('.allMatches(text), hasLength(marks.length));
+      expect(text, contains('    appleFilledPrimary,\n    facebook,\n  ];'));
+      expect(text, isNot(contains('byCode')));
+    }
+  });
+
   test('a code-less file writes no code line', () {
     final text = emitArtworkSet(
       set: ArtworkSet.bank,

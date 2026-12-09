@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
 import 'package:stratum_icons_tool/artwork_names.dart';
 import 'package:test/test.dart';
 
@@ -62,5 +66,29 @@ void main() {
 
     expect(merged.containsKey('kosovo'), isFalse);
     expect(merged.keys, containsAll(['thailand', 'japan']));
+  });
+
+  test('every social, wallet, and store stem has a hand name in both '
+      'languages', () async {
+    final library = await Isolate.resolvePackageUri(
+      Uri.parse('package:stratum_icons_tool/artwork_names.dart'),
+    );
+    final root = library!.resolve('../artwork/');
+    final byHand = jsonDecode(
+      File.fromUri(root.resolve('names_by_hand.json')).readAsStringSync(),
+    ) as Map<String, Object?>;
+    final stems = [
+      for (final set in ['social', 'wallet', 'store'])
+        for (final file in Directory.fromUri(root.resolve('$set/')).listSync())
+          if (file is File && file.path.endsWith('.svg'))
+            file.uri.pathSegments.last.replaceAll('.svg', ''),
+    ];
+
+    expect(stems, isNotEmpty);
+    for (final stem in stems) {
+      final entry = byHand[stem] as Map<String, Object?>?;
+      expect(entry?['th'], isNotEmpty, reason: '$stem has no Thai name');
+      expect(entry?['en'], isNotEmpty, reason: '$stem has no English name');
+    }
   });
 }
