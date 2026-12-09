@@ -16,8 +16,8 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
+import '../../leak_tracking.dart';
 import '../../themes/config/theme_fixtures.dart' show layerV24;
 import '../../themes/theme_runtime_fakes.dart';
 import 'fakes/assertion_matchers.dart';
@@ -159,8 +159,7 @@ class _FixedRouterDelegate extends RouterDelegate<Object>
 }
 
 void main() {
-  // Scoped to this file: `flutter test` runs each file in its own process.
-  LeakTesting.enable();
+  trackLeaksInThisFile();
   setUp(ThemeFontLoader.reset);
 
   group('StratumSplashScreen preload and postload', () {

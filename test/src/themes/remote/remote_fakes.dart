@@ -160,12 +160,13 @@ List<FlutterErrorDetails> captureRemoteErrorReports() {
 }
 
 /// Parses on the calling isolate for this test, as `fakeAsync` and the web
-/// need.
+/// need; restores the previous parse after the test.
 void useSyncParse() {
+  final saved = ThemeParse.run;
   ThemeParse.run = (base, layers) async => parseThemeValues(
     base: base,
     layers: layers,
     googleFontExists: (name) => GoogleFontsLookup.exists(name),
   );
-  addTearDown(ThemeParse.reset);
+  addTearDown(() => ThemeParse.run = saved);
 }

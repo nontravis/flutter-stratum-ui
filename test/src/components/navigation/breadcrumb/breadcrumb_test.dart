@@ -1497,6 +1497,7 @@ void main() {
         textDirection: TextDirection.ltr,
         textScaler: MediaQuery.textScalerOf(tester.element(text)),
       )..layout();
+      addTearDown(painter.dispose);
       return painter.width;
     }
 

@@ -1,0 +1,1 @@
+{"heavy": [{"pattern": "((dart run )|(\\S*/))?elek(?!.*--dry-run)( .*)?$", "cores": 6}]}

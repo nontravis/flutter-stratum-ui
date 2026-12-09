@@ -43,10 +43,22 @@ Future<void> openStory<T extends Widget>(
     catalog: catalog,
   );
 
+  final state = WidgetbookState.of(_workbench(tester));
+  _resetArgsAfterTest(state.story!);
+
   expect(find.byType(T), findsWidgets);
-  final state = WidgetbookState.of(tester.element(find.byType(T).first));
   _expectKnobs('openStory', state.story!, knobs);
   _expectToolbar('openStory', config.addons ?? const [], toolbar);
+}
+
+/// Puts the story's knobs back to their defaults when the test ends.
+///
+/// Widgetbook writes a decoded knob value into the story's arg, and the
+/// catalog's stories are top-level values that every test of an isolate
+/// shares, so a bundled run would hand the next test the picked value.
+void _resetArgsAfterTest(Story story) {
+  // ignore: invalid_use_of_internal_member, no public reset exists; Widgetbook calls it when a story changes.
+  addTearDown(story.resetArgs);
 }
 
 /// Picks the preset [value] of the knob [knob] on the story [openStory]
