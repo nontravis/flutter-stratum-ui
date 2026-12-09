@@ -1,11 +1,15 @@
-import 'dart:ui' show Rect;
+import 'dart:ui' show Rect, Size;
 
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/stratum_rating_metrics.freezed.dart';
+
+/// The share of its height a dot's box is wide.
+const double _kDotWidthShare = 3 / 4;
 
 /// The three steps Figma draws a rating in, each the widget size it is named
 /// by.
@@ -35,7 +39,8 @@ enum _RatingStep {
 @valueModel
 abstract class StratumRatingMetrics with _$StratumRatingMetrics {
   const factory({
-    /// The side of the square box of each symbol.
+    /// The height of the box of each symbol: a star and a heart are square,
+    /// and a dot is three quarters as wide.
     required double side,
 
     /// The space between two symbols.
@@ -64,6 +69,14 @@ abstract class StratumRatingMetrics with _$StratumRatingMetrics {
   /// fields above.
   @internal
   double get stepSide => sideOf(step);
+
+  /// The box one symbol of [style] draws in: square at [side], except a dot,
+  /// which is three quarters as wide as it is high.
+  @internal
+  Size boxOf(StratumRatingStyle style) => switch (style) {
+    StratumRatingStyle.dot => Size(side * _kDotWidthShare, side),
+    StratumRatingStyle.star || StratumRatingStyle.heart => Size.square(side),
+  };
 
   /// The box the Figma star fills in the box of [step].
   @internal

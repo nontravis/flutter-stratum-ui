@@ -43,16 +43,17 @@ final _docs = CatalogDocs(
   ],
   donts: [
     'Pass a placeholder label such as "0.0": it reads as a real score.',
-    'Collect a score at the small size: its 16 px symbols only show.',
+    'Collect a score at the small size: its boxes are under 24 px high, so '
+        'they only show.',
     'Use it to collect a feeling in a survey; that takes the EmojiRating.',
   ],
   accessibility: [
     'A row that only shows reads as one phrase, "Rated 4.1 out of 5", and no '
         'symbol reads alone; semanticLabel replaces the phrase.',
-    'A row that collects is a radio group named by semanticLabel, with five '
-        'radios named "1 star" to "5 stars", or by itemLabels.',
-    'Tab reaches the selected symbol, else the first, as one stop; the arrow '
-        'keys move and select, and Space selects.',
+    'A row that collects is one slider named by semanticLabel; its value '
+        'reads as the score, and a screen reader raises or lowers it by one.',
+    'Tab reaches the row as one stop; the arrow keys raise and lower the '
+        'score by one without wrapping, and Space selects nothing.',
     'The focus ring shows after a key press, never after a pointer press.',
     'The selected and unselected symbols differ by fill color; the number '
         'beside them and the one phrase carry the score as well.',
@@ -75,7 +76,7 @@ final componentMeta = ComponentMeta(
 /// The sizes the Figma Rating set draws; the row has no other step.
 const _ratingSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
-/// The smallest symbol side, in logical px, that takes input.
+/// The smallest height of a symbol box, in logical px, that takes input.
 const _minCollectSide = 24.0;
 
 const _groupName = SampleText(th: 'คะแนนสินค้า', en: 'Product rating');
@@ -171,7 +172,7 @@ class _PickedState extends State<_Picked> {
 }
 
 /// The Playground's row for the knobs in [args], at [score]; it collects only
-/// when `selectable` is on and the symbols are 24 px or more.
+/// when `selectable` is on and the symbol box is 24 px or more high.
 StratumRating _playgroundRating(
   BuildContext context,
   RatingKnobsArgs args, {
@@ -180,8 +181,8 @@ StratumRating _playgroundRating(
 }) {
   final metrics = args.metrics.build(context);
   final side =
-      metrics?.side ??
       args.customSize.build(context) ??
+      metrics?.side ??
       StratumRatingMetrics.sideOf(args.size ?? context.theme.defaultWidgetSize);
   final collects = args.selectable && side >= _minCollectSide;
   return StratumRating(
@@ -337,8 +338,8 @@ final _scoreTrigger = MotionTrigger(
 const _tapAlternative = GestureAlternative(
   gesture: SampleText(th: 'แตะสัญลักษณ์', en: 'Tap a symbol'),
   alternative: SampleText(
-    th: 'กดปุ่มลูกศรเพื่อเลื่อน แล้วกดช่องว่างเพื่อเลือก',
-    en: 'Press an arrow key to move, then Space to select',
+    th: 'กดปุ่มลูกศรเพื่อเพิ่มหรือลดคะแนนทีละหนึ่ง',
+    en: 'Press an arrow key to raise or lower the score by one',
   ),
 );
 

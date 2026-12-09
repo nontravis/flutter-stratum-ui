@@ -1,11 +1,14 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// Paints one rating symbol, a star, a heart, or a dot, centered in a square
-/// box, with the Figma look of its selected or unselected state.
+/// Paints one rating symbol, a star, a heart, or a dot, centered in its box,
+/// with the Figma look of its selected or unselected state.
+///
+/// The box is square for a star and a heart, and three quarters as wide as
+/// it is high for a dot.
 ///
 /// The star and heart are the Figma vector paths fitted into the box Figma
 /// draws them in at the step of [metrics], then scaled by the side over the
-/// step's side; the dot is a circle of half the box. Internal: no barrel
+/// step's side; the dot is a circle of half the box height. Internal: no barrel
 /// exports this file.
 class RatingSymbolPainter extends CustomPainter {
   const new({
@@ -40,7 +43,7 @@ class RatingSymbolPainter extends CustomPainter {
   /// The box the large step's heart path fills, in its 40 px box.
   static const Rect _heartSource = Rect.fromLTWH(5, 8.33, 30, 24.2014);
 
-  /// The share of the box the dot's diameter covers.
+  /// The share of the box height the dot's diameter covers.
   static const double _dotShare = 0.5;
 
   static final Path _star = _starPath();
@@ -121,7 +124,7 @@ class RatingSymbolPainter extends CustomPainter {
     switch (style) {
       case StratumRatingStyle.dot:
         final center = size.center(Offset.zero);
-        final radius = size.shortestSide * _dotShare / 2;
+        final radius = size.height * _dotShare / 2;
         canvas
           ..drawCircle(center, radius, fillPaint)
           ..drawCircle(center, radius, linePaint);

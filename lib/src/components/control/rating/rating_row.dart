@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 
-/// The smallest symbol side, in logical px, that takes input.
+/// The smallest height of a symbol box, in logical px, that takes input.
 const double _kMinCollectSide = 24.0;
 
 /// How many symbols a row draws.
@@ -18,13 +18,13 @@ void assertRatingScoreInRange({required String owner, required int score}) {
   );
 }
 
-/// Whether a row with a symbol [side] takes input: it has a change callback
-/// and a side of 24 px or more.
+/// Whether a row with symbols drawn in a [box] takes input: it has a change
+/// callback and a box 24 px or more high.
 ///
 /// `disabled` takes no part: a disabled row still collects as far as its
 /// layout goes, and the component base refuses its input.
-bool ratingCollects({required bool hasOnChanged, required double side}) =>
-    hasOnChanged && side >= _kMinCollectSide;
+bool ratingCollects({required bool hasOnChanged, required Size box}) =>
+    hasOnChanged && box.height >= _kMinCollectSide;
 
 /// The name [itemLabels] gives the symbol at [index], or null when it gives
 /// none: a null list, or a list too short for [index] in a release build, which
@@ -32,24 +32,24 @@ bool ratingCollects({required bool hasOnChanged, required double side}) =>
 String? ratingItemLabel(List<String>? itemLabels, int index) =>
     itemLabels != null && index < itemLabels.length ? itemLabels[index] : null;
 
-/// Fails a debug assertion that names the [side] when a row of [owner] has a
-/// change callback and a symbol side under 24 px, where it only shows.
+/// Fails a debug assertion that names the [box] when a row of [owner] has a
+/// change callback and a symbol box under 24 px high, where it only shows.
 void assertRatingSideCollects({
   required String owner,
   required bool hasOnChanged,
-  required double side,
+  required Size box,
 }) {
   assert(
-    !hasOnChanged || side >= _kMinCollectSide,
-    '$owner.onChanged needs a symbol side of at least $_kMinCollectSide px, '
-    'but the row draws $side px; use the medium or large size, or a '
-    'customSize of $_kMinCollectSide or more.',
+    !hasOnChanged || box.height >= _kMinCollectSide,
+    '$owner.onChanged needs a symbol box at least $_kMinCollectSide px high, '
+    'but the row draws ${box.width} x ${box.height} px; use a larger size, or '
+    'a customSize of $_kMinCollectSide or more.',
   );
 }
 
 /// Fails a debug assertion that names `semanticLabel` when a row of [owner]
-/// that [collects] has none or an empty one, since the radio group a screen
-/// reader announces needs a name.
+/// that [collects] has none or an empty one, since the slider or radio group a
+/// screen reader announces needs a name.
 void assertRatingGroupNamed({
   required String owner,
   required bool collects,
@@ -57,11 +57,23 @@ void assertRatingGroupNamed({
 }) {
   assert(
     !collects || (semanticLabel != null && semanticLabel.isNotEmpty),
-    '$owner.semanticLabel must name the radio group of a row that collects, '
+    '$owner.semanticLabel must name the control of a row that collects, '
     'such as "Rate this place", but it is '
     '${semanticLabel == null ? 'null' : 'empty'}.',
   );
 }
+
+/// Draws the symbol at `index`, `selected` as its row's selection says, in the
+/// look of `state`; `dragging` is true while a drag moves the fill.
+///
+/// Internal: no barrel exports this file.
+@internal
+typedef RatingSymbolBuilder = Widget Function(
+  int index,
+  bool selected,
+  InteractionState state,
+  bool dragging,
+);
 
 /// Which symbols of a [RatingRow] draw selected for its score.
 ///
@@ -75,7 +87,7 @@ enum RatingSelection {
   only,
 }
 
-/// Five square symbols in a row that hugs its content, with [trailing] after
+/// Five symbols in a row that hugs its content, with [trailing] after
 /// them: the layout [StratumRating] and [StratumEmojiRating] draw.
 ///
 /// [symbolBuilder] draws the symbol at an index, selected as [selection]
@@ -90,7 +102,7 @@ class RatingRow extends StatefulWidget {
     required this.score,
     this.selection = RatingSelection.upTo,
     required this.symbolBuilder,
-    required this.side,
+    required this.symbolSize,
     required this.symbolGap,
     required this.labelGap,
     this.trailing,
@@ -106,13 +118,11 @@ class RatingRow extends StatefulWidget {
   /// Which symbols draw selected for [score].
   final RatingSelection selection;
 
-  /// Draws the symbol at `index`, `selected` as [selection] says, in the
-  /// look of `state`.
-  final Widget Function(int index, bool selected, InteractionState state)
-  symbolBuilder;
+  /// Draws each symbol; `selected` is as [selection] says.
+  final RatingSymbolBuilder symbolBuilder;
 
-  /// The side of each symbol's square box.
-  final double side;
+  /// The box of each symbol.
+  final Size symbolSize;
 
   /// The space between two symbols.
   final double symbolGap;
@@ -240,12 +250,13 @@ class _RatingRowState extends State<RatingRow> {
     RatingSelection.only => index + 1 == widget.score,
   };
 
-  Widget _symbol(int index) => SizedBox.square(
-    dimension: widget.side,
+  Widget _symbol(int index) => SizedBox.fromSize(
+    size: widget.symbolSize,
     child: widget.symbolBuilder(
       index,
       _selectedAt(index),
       const InteractionState(),
+      false,
     ),
   );
 
@@ -258,7 +269,7 @@ class _RatingRowState extends State<RatingRow> {
       index: index,
       checked: index + 1 == widget.score,
       name: widget.itemName!(index),
-      side: widget.side,
+      size: widget.symbolSize,
       selected: _selectedAt(index),
       symbolBuilder: widget.symbolBuilder,
       focusNode: _nodeAt(index),
@@ -315,7 +326,7 @@ class _RatingRadio extends StatefulWidget {
     required this.index,
     required this.checked,
     required this.name,
-    required this.side,
+    required this.size,
     required this.selected,
     required this.symbolBuilder,
     required this.focusNode,
@@ -331,13 +342,13 @@ class _RatingRadio extends StatefulWidget {
   /// What a screen reader reads for this radio.
   final String name;
 
-  final double side;
+  /// The box of this symbol.
+  final Size size;
 
   /// Whether the symbol draws selected, as the row's selection says.
   final bool selected;
 
-  final Widget Function(int index, bool selected, InteractionState state)
-  symbolBuilder;
+  final RatingSymbolBuilder symbolBuilder;
 
   /// The focus node of this symbol's tap surface, so the row can focus it.
   final FocusNode focusNode;
@@ -369,12 +380,13 @@ class _RatingRadioState extends State<_RatingRadio> {
       onHover: (hovered) => setState(() => _hovered = hovered),
       onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
       onFocusChange: widget.onFocusChange,
-      child: SizedBox.square(
-        dimension: widget.side,
+      child: SizedBox.fromSize(
+        size: widget.size,
         child: widget.symbolBuilder(
           widget.index,
           widget.selected,
           InteractionState(hovered: _hovered, pressed: _pressed),
+          false,
         ),
       ),
     );

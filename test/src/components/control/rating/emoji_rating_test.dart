@@ -849,13 +849,25 @@ void main() {
       });
 
       test('a change callback collects from a face side of 24 px', () {
-        expect(ratingCollects(hasOnChanged: true, side: 24), isTrue);
-        expect(ratingCollects(hasOnChanged: true, side: 40), isTrue);
+        expect(
+          ratingCollects(hasOnChanged: true, box: const Size.square(24)),
+          isTrue,
+        );
+        expect(
+          ratingCollects(hasOnChanged: true, box: const Size.square(40)),
+          isTrue,
+        );
       });
 
       test('a change callback under 24 px only shows', () {
-        expect(ratingCollects(hasOnChanged: true, side: 16), isFalse);
-        expect(ratingCollects(hasOnChanged: true, side: 23.9), isFalse);
+        expect(
+          ratingCollects(hasOnChanged: true, box: const Size.square(16)),
+          isFalse,
+        );
+        expect(
+          ratingCollects(hasOnChanged: true, box: const Size.square(23.9)),
+          isFalse,
+        );
       });
 
       testWidgets(
@@ -1260,6 +1272,18 @@ void main() {
   });
 
   group('StratumEmojiRating collects a feeling', () {
+    testWidgets('an emoji row takes no drag', (tester) async {
+      final log = <int>[];
+      await tester.pumpWidget(_host(_collecting(onChanged: log.add)));
+
+      final gesture = await tester.startGesture(tester.getCenter(_faces.at(0)));
+      await gesture.moveTo(tester.getCenter(_faces.at(2)));
+      await gesture.moveTo(tester.getCenter(_faces.at(4)));
+      await gesture.up();
+
+      expect(log, isEmpty);
+    });
+
     group('picks a face by a tap', () {
       for (var position = 1; position <= 5; position++) {
         testWidgets('a tap on face $position calls onChanged with it', (

@@ -140,17 +140,15 @@ class StratumEmojiRating extends StratumStatelessWidget {
                   ).space.xs2,
                 ))
             .copyWith(side: side);
+    final box = Size.square(lengths.side);
     assertRatingSideCollects(
       owner: 'StratumEmojiRating',
       hasOnChanged: onChanged != null,
-      side: lengths.side,
+      box: box,
     );
     assertRatingScoreInRange(owner: 'StratumEmojiRating', score: score);
     final shown = clampRatingScore(score);
-    final collects = ratingCollects(
-      hasOnChanged: onChanged != null,
-      side: lengths.side,
-    );
+    final collects = ratingCollects(hasOnChanged: onChanged != null, box: box);
     assertRatingGroupNamed(
       owner: 'StratumEmojiRating',
       collects: collects,
@@ -168,14 +166,14 @@ class StratumEmojiRating extends StratumStatelessWidget {
     final row = RatingRow(
       score: shown,
       selection: RatingSelection.only,
-      side: lengths.side,
+      symbolSize: Size.square(lengths.side),
       symbolGap: lengths.symbolGap,
       labelGap: lengths.labelGap,
       collects: collects,
       semanticLabel: semanticLabel,
       itemName: collects ? itemName : null,
       onChanged: onChanged,
-      symbolBuilder: (index, selected, state) {
+      symbolBuilder: (index, selected, state, _) {
         final base = selected
             ? custom?.selectedFill ?? colors.misc.ratingEmojiSelected
             : custom?.unselectedFill ?? colors.background.control.progress;

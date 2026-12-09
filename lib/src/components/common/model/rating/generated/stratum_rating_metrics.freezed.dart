@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumRatingMetrics {
 
-/// The side of the square box of each symbol.
+/// The height of the box of each symbol: a star and a heart are square,
+/// and a dot is three quarters as wide.
  double get side;/// The space between two symbols.
  double get symbolGap;/// The space between the symbols and the label.
  double get labelGap;/// The number text of the label, before its color.
@@ -104,7 +105,8 @@ class _StratumRatingMetrics extends StratumRatingMetrics {
   const _StratumRatingMetrics({required this.side, required this.symbolGap, required this.labelGap, required this.labelStyle, required this.step}): super._();
   
 
-/// The side of the square box of each symbol.
+/// The height of the box of each symbol: a star and a heart are square,
+/// and a dot is three quarters as wide.
 @override final  double side;
 /// The space between two symbols.
 @override final  double symbolGap;

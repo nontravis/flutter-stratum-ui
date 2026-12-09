@@ -47,7 +47,7 @@ never rests on color alone. Each tap box is the drawn face, a declared exception
 the gap between faces takes no tap. The face size keeps at any text scale, and the crossfade jumps under reduced
 motion.
 
-**Related:** `StratumRating` shows a calculated score with its number; `StratumRatingEmotion` names the five faces.
+**Related:** `StratumRating` shows a calculated score with its number, and a collecting one takes a horizontal drag across its symbols beside the tap, while `StratumEmojiRating` takes no drag; `StratumRatingEmotion` names the five faces.
 
 **Catalog path:** Control / Emoji rating
 
@@ -191,27 +191,32 @@ motion, since it moves nothing.
 ## Rating
 
 **When to use and not:** Show a calculated score such as a product's review average with its number, or collect a score
-from 1 to 5 in a review form. A feeling asked in a survey takes `StratumEmojiRating`; the 16 px small symbols are
-display only and never collect.
+from 1 to 5 in a review form. A feeling asked in a survey takes `StratumEmojiRating`; the 16 px small symbols are display
+only and never collect.
 
 - **`StratumRating`** — add `StratumRating(score: 4, label: '4.1')` to show a score, or `StratumRating(semanticLabel:
   'Rate this recipe', onChanged: <save the score>)` to collect one. It draws the Figma Rating: five symbols of
   `style` (`StratumRatingStyle`: `star`, the default, `heart`, or `dot`), the first `score` (0 to 5, default 0, none
   filled) filled in the style's color, and `label`, the exact value in number text after them; a null `label` draws no
-  number. The row hugs its content, and each symbol is a square of the `size` step (`WidgetSize.small` 16 px, `medium`
-  24 px, or `large` 40 px, a size between them taking its nearest step) or of `customSize`, which sets the side while
-  the gap and the number text follow the largest step whose side fits it. A long `label` wraps inside the width the
+  number. The row hugs its content, and each symbol is a box of the `size` step height (`WidgetSize.small` 16 px, `medium`
+  24 px, or `large` 40 px, a size between them taking its nearest step) or of `customSize`, which sets the height
+  while the gap and the number text follow the largest step whose height fits it. A star and a heart are square; a dot
+  is three quarters as wide as it is high, such as 30 by 40 px at `large`. A long `label` wraps inside the width the
   symbols leave. A change of a symbol's fill or stroke crossfades over the theme's `fast` level, and jumps under
-  reduced motion. With no `onChanged` the row only shows: no hover or press look, no tap, no Tab stop, and the arrow
-  cursor. With one, and symbols of 24 px or more, it collects: a tap, Space, or an arrow key selects a symbol and
-  calls `onChanged` with its position, 1 to 5; selecting the selected symbol again calls nothing. `semanticLabel` is
-  required and not empty while the row collects, and a debug build asserts without it; a `score` outside 0 to 5, and
-  `onChanged` on a symbol under 24 px, assert too, and a release build clamps the score and shows the row only.
-  `itemLabels` (exactly five names, in order) replaces the built-in names a screen reader reads; `disabled`,
-  `themeMode`, `customStyle` (a `StratumRatingCustomStyle` that sets `selectedFill`, `unselectedFill`,
-  `selectedStroke`, `unselectedStroke`, or `labelColor`, each null field keeping the theme's color), and `metrics` (a
-  `StratumRatingMetrics`, from `StratumRatingMetrics.resolve(size, side)` and `copyWith`, its `symbolGap`,
-  `labelGap`, and `labelStyle`, and its `side` unless a `customSize` is given, which wins) are its other parameters.
+  reduced motion and while a drag moves the fill. With no `onChanged` the row only shows: no hover or press look, no
+  tap, no Tab stop, and the arrow cursor. With one, and symbol boxes 24 px or more high, it collects as one slider: a
+  tap on a symbol, an arrow key, or a screen reader's increase or decrease calls `onChanged` with the new score, 1 to
+  5; selecting the selected symbol again calls nothing. A horizontal drag across the symbols fills up to the one under
+  the pointer, 1 before the first and 5 past the last, and calls `onChanged` once on lift; a cancelled drag restores
+  the score.
+  `semanticLabel` is required and not empty while the row collects, and a debug build asserts without it; a `score`
+  outside 0 to 5, and `onChanged` on a symbol box under 24 px high, such as at `small`, assert too, and a release
+  build clamps the score and shows the row only. `itemLabels` (exactly five names, in order) replaces the built-in
+  names a screen reader reads; `disabled`, `themeMode`, `customStyle` (a `StratumRatingCustomStyle` that sets
+  `selectedFill`, `unselectedFill`, `selectedStroke`, `unselectedStroke`, or `labelColor`, each null field keeping the
+  theme's color), and `metrics` (a `StratumRatingMetrics`, from `StratumRatingMetrics.resolve(size, side)` and
+  `copyWith`, its `symbolGap`, `labelGap`, and `labelStyle`, and its `side` unless a `customSize` is given, which
+  wins) are its other parameters.
 
 **Short example:** `StratumRating(semanticLabel: 'Rate this recipe', onChanged: <save the score>)`
 
@@ -226,13 +231,14 @@ collecting; normal, hovered, pressed, focused, and disabled.
 **Responsive props:** —
 
 **Accessibility:** While it only shows, one node reads "Rated `label` out of 5" (the score when `label` is null, in
-English or Thai), or `semanticLabel` in its place. While it collects, a radio group named by `semanticLabel` holds five
-radios named "1 star" to "5 stars", "1 heart" to "5 hearts", or "1 of 5" to "5 of 5" (or by `itemLabels`), the symbol
-at the score checked and none at score 0. Tab enters on the selected symbol, else the first, as one stop; the Left and
-Right arrows follow the screen, also under right-to-left text, move to the next symbol and select it, wrapping at the
-ends; Space selects the focused symbol; Home and End only move focus. The focus ring shows after a key, never a pointer
-press. The number beside the symbols keeps the score off the fill color alone. Each tap box is the drawn symbol, a
-declared exception to the platform tap-target size. The symbol size keeps at any text scale, and only the label grows.
+English or Thai), or `semanticLabel` in its place. While it collects, one slider named by `semanticLabel` reads the
+score's name as its value, "1 star" to "5 stars", "1 heart" to "5 hearts", or "1 of 5" to "5 of 5" (or from
+`itemLabels`), empty at score 0, and its increase and decrease actions raise and lower the score by one. Tab holds one
+stop for the row; Right and Up raise the score by one and Left and Down lower it, from 1 to 5 with no wrap, with Left
+and Right swapped under right-to-left text; Space selects nothing. The focus border shows on the selected symbol's box,
+else the first, after a key, never a pointer press. The number beside the symbols keeps the score off the fill color
+alone. The tap area is the five symbol boxes edge to edge, never the number, a declared exception to the platform
+tap-target size. The symbol size keeps at any text scale, and only the label grows.
 
 **Related:** `StratumEmojiRating` collects a feeling as faces; `StratumRatingStyle` names the three symbols.
 

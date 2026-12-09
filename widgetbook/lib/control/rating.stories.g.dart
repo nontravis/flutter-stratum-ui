@@ -22,22 +22,27 @@ final StratumRatingComponent =
       path: componentMeta.path ?? 'control',
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''Shows a score as a row of five stars, hearts, or dots with its number
-beside them, and collects a score from a tap or a key when it has an
-[onChanged].
+beside them, and collects a score from a tap, a horizontal drag, or a key
+when it has an [onChanged].
 
 Also called: Star Rating, Review Score.
 
 Fills the first [score] of five symbols in the look Figma draws for its
 [style], and shows [label], the exact value such as "4.1", in number text
-after them. The row hugs its content, and each symbol is a square of the
-[size] step or of [customSize]. Every change of a symbol's fill or stroke
-crossfades over the theme's fast motion, and jumps when motion is reduced.
+after them. The row hugs its content, and each symbol is a box of the
+[size] step or of [customSize]: square for a star and a heart, three
+quarters as wide as it is high for a dot. Every change of a symbol's fill
+or stroke crossfades over the theme's fast motion, and jumps when motion is
+reduced.
 With no [onChanged] the row only shows: it has no hover or press look,
-takes no tap, and holds no Tab stop. With one, and symbols of 24 px or
-more, it collects: a tap, Space, or an arrow key selects a symbol and calls
-[onChanged] with its position, 1 to 5, and selecting the selected symbol
-again changes nothing. Only the symbol under the pointer shows the hovered
-or pressed look.
+takes no tap, and holds no Tab stop. With one, and symbol boxes 24 px or
+more high, it collects as one slider: a tap on a symbol, an arrow key, or a
+screen reader's increase or decrease calls [onChanged] with the new score,
+1 to 5, Space selects nothing, and selecting the selected symbol again
+changes nothing. A horizontal drag across the symbols fills up to the one
+under the pointer, 1 before the first and 5 past the last, and calls
+[onChanged] once on lift; a cancelled drag restores the score. Only the
+symbol under the pointer shows the hovered or pressed look.
 
 ## Use when
 
@@ -48,42 +53,46 @@ or pressed look.
 ## Don't use when
 
 - Collecting a feeling in a survey; use [StratumEmojiRating] instead
-- Collecting a score at the small size: its 16 px symbols are display only
+- Collecting a score at the small size: its boxes are under 24 px high, so
+  they are display only
 
 ## Accessibility
 
 - Reads one node for the whole row while it only shows, "Rated [label] out
   of 5", or the score in place of [label] when it is null, in English or
   Thai; [semanticLabel] replaces the phrase, and no symbol reads alone
-- Reads a radio group named by [semanticLabel] while it collects, with five
-  radios named "1 star" to "5 stars", "1 heart" to "5 hearts", or "1 of 5"
-  to "5 of 5", in English or Thai, or by [itemLabels]; the symbol at the
-  score reads as checked, and none does at score 0
-- Enters on the selected symbol, else the first, with one Tab stop; the
-  Left and Right arrows follow the screen, also under right-to-left text,
-  move to the next symbol, and select it, wrapping at the ends; Space
-  selects the focused symbol; Home and End only move focus
-- Shows the focus ring after a key, never after a pointer press
+- Reads one slider named by [semanticLabel] while it collects, with the
+  value "1 star" to "5 stars", "1 heart" to "5 hearts", or "1 of 5" to
+  "5 of 5", in English or Thai, or from [itemLabels]; the value is empty at
+  score 0, and the increase and decrease actions raise and lower the score
+  by one
+- Holds one Tab stop for the row; Right and Up raise the score by one, and
+  Left and Down lower it, from 1 to 5 with no wrap; Left and Right swap
+  under right-to-left text; Space selects nothing
+- Shows the focus border on the selected symbol's box, else the first, after
+  a key, never after a pointer press
 - Asserts in a debug build when [score] is outside 0 to 5, when [onChanged]
-  meets a symbol side under 24 px, and when it collects with no
+  meets a symbol box under 24 px high, and when it collects with no
   [semanticLabel]; a release build clamps the score and shows the row only
-  where the side is under 24 px
-- Keeps each tap box the drawn symbol, so the iOS and Android tap-target
-  sizes are a declared exception for these symbols
+  where the box is under 24 px high
+- Takes a tap or a horizontal drag across the five symbol boxes, never the
+  number, so the iOS and Android tap-target sizes are a declared exception
+  for these symbols
 - Shows the number beside the symbols, so the score never rests on the
   fill color alone
 - Keeps the symbol size at any text scale; only the label grows
 - Draws the arrow cursor, never the hand, while it only shows
 
 A [score] of 0, the default, draws five unselected symbols, and a null
-[label], or an empty one, draws no number. A [customSize] sets the side of
-each symbol, and the gap and number text follow the largest step whose side
-fits it. [metrics] replaces the lengths of the step for this row, and
-[customStyle] its colors; a [customSize] still sets the side.
+[label], or an empty one, draws no number. A [customSize] sets the height of
+each symbol's box, and the gap and number text follow the largest step whose
+side fits that height, for a dot as for a star. [metrics] replaces the
+lengths of the step for this row, and [customStyle] its colors; a
+[customSize] still sets the height.
 
-The symbols never shrink, so the row needs the width of five symbols, 200
-px at the large size, and overflows in a narrower host; only the number
-wraps.''',
+The symbols never shrink, so the row needs the width of five symbols (at
+the large size, 200 px for a star or heart and 150 px for a dot) and
+overflows in a narrower host; only the number wraps.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

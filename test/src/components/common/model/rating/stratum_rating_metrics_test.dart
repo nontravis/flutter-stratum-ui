@@ -49,6 +49,33 @@ void main() {
       expect(metrics.labelStyle, StratumTextStyle.number.s14);
     });
 
+    for (final (size, dotBox) in [
+      (WidgetSize.large, const Size(30, 40)),
+      (WidgetSize.medium, const Size(18, 24)),
+      (WidgetSize.small, const Size(12, 16)),
+    ]) {
+      test(
+        'a dot box is three quarters as wide as its height at ${size.name}',
+        () {
+          final metrics = StratumRatingMetrics.resolve(
+            size,
+            StratumRatingMetrics.sideOf(size),
+          );
+
+          expect(metrics.boxOf(StratumRatingStyle.dot), dotBox);
+          for (final style in [
+            StratumRatingStyle.star,
+            StratumRatingStyle.heart,
+          ]) {
+            expect(
+              metrics.boxOf(style),
+              Size.square(StratumRatingMetrics.sideOf(size)),
+            );
+          }
+        },
+      );
+    }
+
     for (final (step, side, star, heart, disc, ownShapes, pageTeeth) in [
       (
         WidgetSize.large,

@@ -11,6 +11,12 @@ final _catalog = <Component>[StratumRatingComponent];
 
 final _page = _catalog.singleWhere((component) => component.name == 'Rating');
 
+/// The five symbol boxes of the Rating, each in its focus border.
+Finder symbols() => find.descendant(
+  of: find.byType(StratumRating),
+  matching: find.byType(StratumFocusBorder),
+);
+
 Story _story(String name) =>
     _page.stories.singleWhere((story) => story.name == name);
 
@@ -48,18 +54,53 @@ void main() {
       knobs: {'selectable': 'true', 'score': '1'},
       catalog: _catalog,
     );
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(StratumRating),
-            matching: find.byType(StratumInkWell),
-          )
-          .at(3),
-    );
+    await tester.tap(symbols().at(3));
     await tester.pump();
 
     expect(find.text('onChanged called'), findsOneWidget);
     expect(tester.widget<StratumRating>(find.byType(StratumRating)).score, 4);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a medium dot Playground with selectable on takes a tap and '
+      'raises no exception', (tester) async {
+    await openStory<StratumRating>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'style': 'dot', 'size': 'medium', 'selectable': 'true'},
+      catalog: _catalog,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(symbols(), findsNWidgets(5));
+    await tester.tap(symbols().at(2));
+    await tester.pump();
+
+    expect(find.text('onChanged called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a dot Playground with a custom size and a larger-box metrics '
+      'collects exactly when the custom size is 24 px or more', (tester) async {
+    await openStory<StratumRating>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {
+        'style': 'dot',
+        'selectable': 'true',
+        'customSize': '20',
+        'metrics': 'Larger box',
+      },
+      catalog: _catalog,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(symbols(), findsNothing);
+
+    await pickKnob(tester, 'customSize', '30');
+
+    expect(tester.takeException(), isNull);
+    expect(symbols(), findsNWidgets(5));
     await tester.pumpWidget(const SizedBox());
   });
 

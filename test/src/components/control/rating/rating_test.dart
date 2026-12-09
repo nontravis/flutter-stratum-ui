@@ -237,42 +237,22 @@ FocusNode _node(String label) {
   return node;
 }
 
+/// The focus border around each of the five symbol boxes, in order.
 Finder get _items =>
-    find.descendant(of: _subject, matching: find.byType(StratumInkWell));
+    find.descendant(of: _subject, matching: find.byType(StratumFocusBorder));
 
-/// The symbol that holds primary focus, by its position in the row, else
-/// null.
-int? _focusedIndex(WidgetTester tester) {
-  final node = FocusManager.instance.primaryFocus;
-  if (node == null) return null;
-  for (var i = 0; i < 5; i++) {
-    if (tester.getRect(_symbols.at(i)).contains(node.rect.center)) return i;
-  }
-  return null;
-}
+/// Whether the collecting row, one focus node, holds primary focus.
+bool _rowFocused() =>
+    FocusManager.instance.primaryFocus?.debugLabel == 'RatingSlider';
 
-/// The focus nodes of the five symbols, found from the symbol that holds
-/// primary focus.
-List<FocusNode> _symbolNodes() {
-  final group = FocusManager.instance.primaryFocus!.ancestors.firstWhere(
-    (node) => node.debugLabel == 'FocusGroup',
-  );
-  return group.traversalDescendants.toList();
-}
-
-/// The color of the ring each symbol's tap surface paints, the last
-/// `drawDRRect` under its focus border.
+/// The color of the ring each symbol box paints, the last `drawDRRect` under
+/// its focus border.
 List<Color> _ringColors(WidgetTester tester) => [
   for (var i = 0; i < 5; i++)
     () {
       late Color color;
       expect(
-        tester.renderObject(
-          find.descendant(
-            of: _items.at(i),
-            matching: find.byType(StratumFocusBorder),
-          ),
-        ),
+        tester.renderObject(_items.at(i)),
         paints..everything((method, arguments) {
           if (method == #drawDRRect) {
             color = arguments.whereType<Paint>().single.color;
@@ -283,6 +263,52 @@ List<Color> _ringColors(WidgetTester tester) => [
       return color;
     }(),
 ];
+
+/// A symbol's focus border box and the two edges of its ring, in the focus
+/// border's own coordinates.
+class _Ring {
+  const new({required this.box, required this.inner, required this.outer});
+
+  final Rect box;
+  final Rect inner;
+  final Rect outer;
+
+  /// How far the ring's inner edge sits outside [box], per side.
+  EdgeInsets get gap => EdgeInsets.fromLTRB(
+    box.left - inner.left,
+    box.top - inner.top,
+    inner.right - box.right,
+    inner.bottom - box.bottom,
+  );
+
+  /// How far the ring's outer edge sits outside its inner edge, per side.
+  EdgeInsets get stroke => EdgeInsets.fromLTRB(
+    inner.left - outer.left,
+    inner.top - outer.top,
+    outer.right - inner.right,
+    outer.bottom - inner.bottom,
+  );
+}
+
+/// The ring the symbol at [index] paints, the last `drawDRRect` under its
+/// focus border.
+_Ring _ring(WidgetTester tester, int index) {
+  late Rect inner;
+  late Rect outer;
+  final box = tester.renderObject<RenderBox>(_items.at(index));
+  expect(
+    box,
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        final rrects = arguments.whereType<RRect>().toList();
+        outer = rrects[0].outerRect;
+        inner = rrects[1].outerRect;
+      }
+      return true;
+    }),
+  );
+  return _Ring(box: Offset.zero & box.size, inner: inner, outer: outer);
+}
 
 /// How many symbols show a ring.
 int _rings(WidgetTester tester) =>
@@ -311,16 +337,23 @@ List<Color> _strokes(WidgetTester tester) => [
     }(),
 ];
 
-/// The radio nodes of the row, in tree order: the nodes that sit in a
-/// mutually exclusive group and carry a checked state.
-List<SemanticsNode> _radios(WidgetTester tester) {
+/// The slider nodes of the row, in tree order.
+List<SemanticsNode> _sliders(WidgetTester tester) =>
+    _nodesWhere(tester, (data) => data.flagsCollection.isSlider);
+
+/// The nodes that sit in a mutually exclusive group, such as radios.
+List<SemanticsNode> _radios(WidgetTester tester) => _nodesWhere(
+  tester,
+  (data) => data.flagsCollection.isInMutuallyExclusiveGroup,
+);
+
+List<SemanticsNode> _nodesWhere(
+  WidgetTester tester,
+  bool Function(SemanticsData data) test,
+) {
   final found = <SemanticsNode>[];
   void visit(SemanticsNode node) {
-    final flags = node.getSemanticsData().flagsCollection;
-    if (flags.isInMutuallyExclusiveGroup &&
-        flags.isChecked != CheckedState.none) {
-      found.add(node);
-    }
+    if (test(node.getSemanticsData())) found.add(node);
     node.visitChildren((child) {
       visit(child);
       return true;
@@ -333,26 +366,9 @@ List<SemanticsNode> _radios(WidgetTester tester) {
   return found;
 }
 
-/// The semantics nodes whose role is [role], in tree order.
-List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
-  final found = <SemanticsNode>[];
-  void visit(SemanticsNode node) {
-    if (node.getSemanticsData().role == role) found.add(node);
-    node.visitChildren((child) {
-      visit(child);
-      return true;
-    });
-  }
-
-  visit(
-    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
-  );
-  return found;
-}
-
-List<String> _radioNames(WidgetTester tester) => [
-  for (final node in _radios(tester)) node.getSemanticsData().label,
-];
+/// The one slider node of the row.
+SemanticsData _slider(WidgetTester tester) =>
+    _sliders(tester).single.getSemanticsData();
 
 /// [base] with the hover or press overlay of the theme blended over it.
 Color _hovered(Color base, [StratumThemeData? theme]) =>
@@ -841,20 +857,138 @@ void main() {
         );
       });
 
-      test('a change callback collects from a symbol side of 24 px', () {
-        expect(ratingCollects(hasOnChanged: true, side: 24), isTrue);
-        expect(ratingCollects(hasOnChanged: true, side: 40), isTrue);
+      test('a change callback collects from a box height of 24 px', () {
+        for (final box in const [
+          Size(18, 24),
+          Size(24, 24),
+          Size(30, 40),
+          Size(40, 40),
+        ]) {
+          expect(ratingCollects(hasOnChanged: true, box: box), isTrue);
+        }
       });
 
-      test('a change callback at the small step only shows', () {
-        expect(ratingCollects(hasOnChanged: true, side: 16), isFalse);
-        expect(ratingCollects(hasOnChanged: true, side: 23.9), isFalse);
+      test('a change callback on a box under 24 px high only shows', () {
+        for (final box in const [
+          Size(12, 16),
+          Size(16, 16),
+          Size(17.925, 23.9),
+          Size(40, 23.9),
+        ]) {
+          expect(ratingCollects(hasOnChanged: true, box: box), isFalse);
+        }
       });
 
       test('no change callback only shows at every side', () {
-        expect(ratingCollects(hasOnChanged: false, side: 40), isFalse);
-        expect(ratingCollects(hasOnChanged: false, side: 24), isFalse);
+        expect(
+          ratingCollects(hasOnChanged: false, box: const Size(18, 24)),
+          isFalse,
+        );
+        expect(
+          ratingCollects(hasOnChanged: false, box: const Size(30, 40)),
+          isFalse,
+        );
       });
+
+      testWidgets(
+        'a medium dot row with onChanged takes a tap and a Tab stop',
+        (tester) async {
+          final before = _node('before');
+          final log = <int>[];
+          await tester.pumpWidget(
+            _keyboardHost(
+              _collecting(
+                style: StratumRatingStyle.dot,
+                size: WidgetSize.medium,
+                onChanged: log.add,
+              ),
+              before: before,
+            ),
+          );
+
+          await tester.tap(_symbols.at(2));
+          expect(log, [3]);
+
+          await _tabIn(tester, before);
+
+          expect(tester.takeException(), isNull);
+          expect(_rowFocused(), isTrue);
+        },
+      );
+
+      for (final style in StratumRatingStyle.values) {
+        testWidgets(
+          'a custom ${style.name} size of 24 collects and of 23.9 asserts '
+          'naming its box',
+          (tester) async {
+            final log = <int>[];
+            await tester.pumpWidget(
+              _host(
+                _collecting(
+                  style: style,
+                  size: null,
+                  customSize: 24,
+                  onChanged: log.add,
+                ),
+              ),
+            );
+            await tester.tap(_symbols.at(1));
+            expect(log, [2]);
+
+            await tester.pumpWidget(
+              _host(
+                _widget(
+                  style: style,
+                  size: null,
+                  customSize: 23.9,
+                  onChanged: (_) {},
+                ),
+              ),
+            );
+
+            expect(tester.takeException(), isAssertionNaming('23.9'));
+          },
+        );
+      }
+
+      testWidgets('a small dot row with onChanged asserts naming its box', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              style: StratumRatingStyle.dot,
+              size: WidgetSize.small,
+              onChanged: (_) {},
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isAssertionNaming('16.0'));
+      });
+
+      for (final style in [StratumRatingStyle.star, StratumRatingStyle.heart]) {
+        testWidgets(
+          'a medium ${style.name} row with onChanged still collects',
+          (tester) async {
+            final log = <int>[];
+            await tester.pumpWidget(
+              _host(
+                _collecting(
+                  style: style,
+                  size: WidgetSize.medium,
+                  onChanged: log.add,
+                ),
+              ),
+            );
+
+            await tester.tap(_symbols.at(2));
+
+            expect(tester.takeException(), isNull);
+            expect(log, [3]);
+          },
+        );
+      }
 
       testWidgets(
         'a change callback at the small step asserts, naming the size',
@@ -866,16 +1000,6 @@ void main() {
           expect(tester.takeException(), isAssertionNaming('16.0'));
         },
       );
-
-      testWidgets('a change callback under 24 px asserts, naming the size', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          _host(_widget(customSize: 23.9, onChanged: (_) {})),
-        );
-
-        expect(tester.takeException(), isAssertionNaming('23.9'));
-      });
 
       testWidgets('an item labels list of another length asserts, naming it', (
         tester,
@@ -905,15 +1029,19 @@ void main() {
           (WidgetSize.small, 16.0),
         ]) {
           testWidgets(
-            '${style.name} at ${size.name}: five squares of $side px, no gap',
+            '${style.name} at ${size.name}: five boxes of $side px height, no '
+            'gap',
             (tester) async {
               await tester.pumpWidget(
                 _host(_widget(score: 3, style: style, size: size)),
               );
 
+              final boxWidth = style == StratumRatingStyle.dot
+                  ? side * 3 / 4
+                  : side;
               final rects = _rects(tester);
               for (final rect in rects) {
-                expect(rect.size, Size.square(side));
+                expect(rect.size, Size(boxWidth, side));
               }
               for (var i = 1; i < 5; i++) {
                 expect(
@@ -922,7 +1050,7 @@ void main() {
                   reason: 'no gap before symbol $i',
                 );
               }
-              expect(tester.getSize(_subject), Size(side * 5, side));
+              expect(tester.getSize(_subject), Size(boxWidth * 5, side));
             },
           );
         }
@@ -1052,12 +1180,12 @@ void main() {
       });
 
       for (final (size, width) in [
-        (WidgetSize.large, 200.0),
-        (WidgetSize.medium, 120.0),
-        (WidgetSize.small, 80.0),
+        (WidgetSize.large, 150.0),
+        (WidgetSize.medium, 90.0),
+        (WidgetSize.small, 60.0),
       ]) {
         testWidgets(
-          'a dot row at ${size.name} is $width px wide of square boxes',
+          'a dot row at ${size.name} is $width px wide of 3:4 boxes',
           (tester) async {
             await tester.pumpWidget(
               _host(
@@ -1067,14 +1195,14 @@ void main() {
 
             expect(tester.getSize(_subject).width, width);
             for (final rect in _rects(tester)) {
-              expect(rect.width, rect.height);
+              expect(rect.width, rect.height * 3 / 4);
               expect(rect.width, width / 5);
             }
           },
         );
       }
 
-      testWidgets('a medium dot box is 24 px', (tester) async {
+      testWidgets('a medium dot box is 18 by 24 px', (tester) async {
         await tester.pumpWidget(
           _host(
             _widget(
@@ -1085,7 +1213,100 @@ void main() {
           ),
         );
 
-        expect(tester.getSize(_symbols.first), const Size.square(24));
+        expect(tester.getSize(_symbols.first), const Size(18, 24));
+      });
+
+      testWidgets('a custom size of 32 draws a dot box of 24 by 32 with the '
+          'medium gap and text', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              score: 3,
+              label: '3.0',
+              style: StratumRatingStyle.dot,
+              customSize: 32,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_symbols.first), const Size(24, 32));
+        expect(
+          tester.getRect(find.text('3.0')).left - _rects(tester).last.right,
+          8,
+        );
+        expect(
+          tester.widget<Text>(_label).style!.fontSize,
+          _numberSize(tester, StratumTextStyle.number.s14),
+        );
+      });
+
+      for (final (style, box) in [
+        (StratumRatingStyle.dot, const Size(22.5, 30)),
+        (StratumRatingStyle.star, const Size.square(30)),
+      ]) {
+        testWidgets(
+          'a custom ${style.name} of 30 shares the medium gap and text',
+          (tester) async {
+            await tester.pumpWidget(
+              _host(
+                _widget(score: 3, label: '3.0', style: style, customSize: 30),
+              ),
+            );
+
+            expect(tester.getSize(_symbols.first), box);
+            expect(
+              tester.getRect(find.text('3.0')).left - _rects(tester).last.right,
+              8,
+            );
+            expect(
+              tester.widget<Text>(_label).style!.fontSize,
+              _numberSize(tester, StratumTextStyle.number.s14),
+            );
+          },
+        );
+      }
+
+      testWidgets('a dot row with metrics of side 40 draws 30 by 40 boxes', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              style: StratumRatingStyle.dot,
+              metrics: StratumRatingMetrics.resolve(
+                WidgetSize.medium,
+                24,
+              ).copyWith(side: 40),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_symbols.first), const Size(30, 40));
+      });
+
+      testWidgets('a large dot paints a 20 px circle centered in its 30 by 40 '
+          'box', (tester) async {
+        await tester.pumpWidget(
+          _host(_widget(score: 5, style: StratumRatingStyle.dot)),
+        );
+
+        expect(
+          tester.renderObject(_symbols.first),
+          paints..circle(x: 15, y: 20, radius: 10),
+        );
+      });
+
+      testWidgets('a large dot row hugs its boxes and its label', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(_widget(score: 3, label: '3.0', style: StratumRatingStyle.dot)),
+        );
+
+        expect(
+          tester.getSize(_subject).width,
+          150 + 16 + tester.getSize(find.text('3.0')).width,
+        );
       });
     });
 
@@ -1246,25 +1467,36 @@ void main() {
         },
       );
 
-      testWidgets(
-        'text scale: 2x text at a custom size keeps the side and shows no '
-        'overflow',
-        (tester) async {
-          await tester.pumpWidget(
-            MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-              child: _host(
-                _widget(score: 4, label: '4.1', size: null, customSize: 30),
+      for (final (style, side, box) in [
+        (StratumRatingStyle.star, 30.0, const Size.square(30)),
+        (StratumRatingStyle.dot, 32.0, const Size(24, 32)),
+      ]) {
+        testWidgets(
+          'text scale: 2x text at a custom ${style.name} size keeps the box '
+          'and shows no overflow',
+          (tester) async {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: _host(
+                  _widget(
+                    score: 4,
+                    label: '4.1',
+                    style: style,
+                    size: null,
+                    customSize: side,
+                  ),
+                ),
               ),
-            ),
-          );
+            );
 
-          expect(tester.takeException(), isNull);
-          for (final rect in _rects(tester)) {
-            expect(rect.size, const Size.square(30));
-          }
-        },
-      );
+            expect(tester.takeException(), isNull);
+            for (final rect in _rects(tester)) {
+              expect(rect.size, box);
+            }
+          },
+        );
+      }
 
       testWidgets(
         'custom style: one set field shows and the others keep the theme '
@@ -1487,6 +1719,486 @@ void main() {
       });
     });
 
+    group('picks a score by a drag', () {
+      Widget dots(
+        List<int> calls, {
+        int score = 0,
+        bool disabled = false,
+        String? label,
+        StratumRatingMetrics? metrics,
+      }) => _widget(
+        score: score,
+        label: label,
+        semanticLabel: 'Rate this place',
+        style: StratumRatingStyle.dot,
+        size: WidgetSize.medium,
+        disabled: disabled,
+        onChanged: calls.add,
+        metrics: metrics,
+      );
+
+      Offset center(WidgetTester tester, int index) =>
+          tester.getCenter(_symbols.at(index));
+
+      /// A touch or mouse drag from [from] to [to] in two moves, still held.
+      Future<TestGesture> dragTo(
+        WidgetTester tester,
+        Offset from,
+        Offset to, {
+        PointerDeviceKind kind = PointerDeviceKind.touch,
+      }) async {
+        final gesture = await tester.startGesture(from, kind: kind);
+        await gesture.moveTo(Offset.lerp(from, to, 0.5)!);
+        await gesture.moveTo(to);
+        await tester.pump();
+        return gesture;
+      }
+
+      /// The symbols filled selected, the pressed one under its press overlay.
+      int selectedCount(WidgetTester tester) {
+        final selected = _selectedFill(fakeTheme, StratumRatingStyle.dot);
+        final looks = [selected, _pressed(selected)].map((c) => c.toARGB32());
+        return _fills(tester).where((f) => looks.contains(f.toARGB32())).length;
+      }
+
+      testWidgets(
+        'a drag from the first box to the fourth calls onChanged once with 4 '
+        'on lift',
+        (tester) async {
+          final calls = <int>[];
+          await tester.pumpWidget(_host(dots(calls)));
+
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+          expect(calls, isEmpty);
+          await gesture.up();
+
+          expect(calls, [4]);
+        },
+      );
+
+      testWidgets('a drag fills up to the box under the pointer as it moves', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 2),
+        );
+        await tester.pumpAndSettle();
+
+        expect(selectedCount(tester), 3);
+        expect(calls, isEmpty);
+        await gesture.up();
+      });
+
+      testWidgets(
+        'a drag past the last box picks 5 and past the first picks 1',
+        (tester) async {
+          final calls = <int>[];
+          await tester.pumpWidget(_host(dots(calls, score: 2)));
+
+          final toEnd = await dragTo(
+            tester,
+            center(tester, 1),
+            center(tester, 4) + const Offset(60, 0),
+          );
+          await toEnd.up();
+          expect(calls, [5]);
+
+          calls.clear();
+          await tester.pumpWidget(_host(dots(calls, score: 2)));
+          final toStart = await dragTo(
+            tester,
+            center(tester, 3),
+            center(tester, 0) - const Offset(60, 0),
+          );
+          await toStart.up();
+          expect(calls, [1]);
+        },
+      );
+
+      testWidgets('a lift on the selected score calls nothing', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls, score: 3)));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 1),
+          center(tester, 2),
+        );
+        await gesture.up();
+
+        expect(calls, isEmpty);
+      });
+
+      testWidgets('a cancelled drag restores the score and calls nothing', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls, score: 2)));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 4),
+        );
+        await tester.pumpAndSettle();
+        expect(selectedCount(tester), 5);
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+
+        expect(calls, isEmpty);
+        expect(selectedCount(tester), 2);
+        expect(_rowFocused(), isFalse);
+      });
+
+      testWidgets(
+        'the press look follows the box under the pointer in a drag',
+        (tester) async {
+          final calls = <int>[];
+          await tester.pumpWidget(_host(dots(calls)));
+
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+          await tester.pumpAndSettle();
+
+          final selected = _selectedFill(fakeTheme, StratumRatingStyle.dot);
+          final fills = _fills(tester);
+          for (var i = 0; i < 4; i++) {
+            expect(
+              fills[i],
+              isSameColorAs(i == 3 ? _pressed(selected) : selected),
+              reason: 'symbol $i',
+            );
+          }
+          await gesture.up();
+        },
+      );
+
+      testWidgets('a right-to-left row picks from the right', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(
+          _host(dots(calls), textDirection: TextDirection.rtl),
+        );
+        expect(center(tester, 0).dx, greaterThan(center(tester, 3).dx));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+        );
+        await gesture.up();
+
+        expect(calls, [4]);
+      });
+
+      testWidgets(
+        'a drag on a row inside a horizontal scroll view picks and does not '
+        'scroll',
+        (tester) async {
+          final calls = <int>[];
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _host(
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                controller: controller,
+                child: SizedBox(
+                  width: 1600,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: dots(calls),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+          await gesture.up();
+
+          expect(calls, [4]);
+          expect(controller.offset, 0);
+        },
+      );
+
+      testWidgets(
+        'a vertical drag on a row inside a vertical list scrolls and picks '
+        'nothing',
+        (tester) async {
+          final calls = <int>[];
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _host(
+              ListView(
+                controller: controller,
+                children: [
+                  Align(alignment: Alignment.topLeft, child: dots(calls)),
+                  const SizedBox(height: 3000),
+                ],
+              ),
+            ),
+          );
+
+          final start = center(tester, 2);
+          final gesture = await dragTo(
+            tester,
+            start,
+            start - const Offset(0, 120),
+          );
+          await gesture.up();
+
+          expect(calls, isEmpty);
+          expect(controller.offset, greaterThan(0));
+        },
+      );
+
+      testWidgets('a mouse drag picks like a touch drag', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.up();
+
+        expect(calls, [4]);
+      });
+
+      testWidgets('a drag that starts on the label picks nothing', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls, label: '3.0')));
+
+        final gesture = await dragTo(
+          tester,
+          tester.getCenter(find.text('3.0')),
+          center(tester, 0),
+        );
+        await gesture.up();
+
+        expect(calls, isEmpty);
+        expect(selectedCount(tester), 0);
+      });
+
+      testWidgets('a drag maps by box and gap', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(
+          _host(
+            dots(
+              calls,
+              metrics: StratumRatingMetrics.resolve(
+                WidgetSize.medium,
+                24,
+              ).copyWith(symbolGap: 8),
+            ),
+          ),
+        );
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+        );
+        await gesture.up();
+
+        expect(calls, [4]);
+      });
+
+      testWidgets("a drag lifted just inside a box picks that box's whole "
+          'score', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(
+          _host(
+            _widget(
+              score: 0,
+              semanticLabel: 'Rate this place',
+              style: StratumRatingStyle.dot,
+              size: WidgetSize.large,
+              onChanged: calls.add,
+            ),
+          ),
+        );
+        final edge = tester.getRect(_symbols.at(2)).left;
+        final y = tester.getCenter(_symbols.at(2)).dy;
+
+        for (final (lift, picked) in [(edge + 1, 3), (edge - 1, 2)]) {
+          calls.clear();
+          final gesture = await tester.startGesture(center(tester, 0));
+          await gesture.moveTo(Offset(lift, y));
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          expect(calls, [picked], reason: 'lift at $lift');
+        }
+      });
+
+      testWidgets('a drag gives pointer focus with no ring', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+        expect(_rowFocused(), isFalse);
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(_rowFocused(), isTrue);
+        expect(_rings(tester), 0);
+      });
+
+      testWidgets('a row with no callback and a disabled row take no drag', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        for (final row in [
+          _widget(
+            score: 2,
+            style: StratumRatingStyle.dot,
+            size: WidgetSize.medium,
+          ),
+          dots(calls, score: 2, disabled: true),
+        ]) {
+          await tester.pumpWidget(_host(row));
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 4),
+          );
+          await tester.pumpAndSettle();
+          expect(selectedCount(tester), 2);
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(selectedCount(tester), 2);
+        }
+
+        expect(calls, isEmpty);
+      });
+
+      testWidgets('a dragged row stays one slider with no scroll action', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+        );
+        final slider = _slider(tester);
+
+        expect(_sliders(tester), hasLength(1));
+        expect(slider.hasAction(SemanticsAction.scrollLeft), isFalse);
+        expect(slider.hasAction(SemanticsAction.scrollRight), isFalse);
+        await gesture.up();
+        handle.dispose();
+      });
+
+      group('crossfade', () {
+        final slow = motionTheme(fast: const Duration(milliseconds: 400));
+
+        Color fourthFill(WidgetTester tester) => _fills(tester)[3];
+
+        testWidgets('a drag move jumps the fill with no crossfade', (
+          tester,
+        ) async {
+          await tester.pumpWidget(_host(dots([]), theme: slow));
+
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+
+          final selected = _selectedFill(slow, StratumRatingStyle.dot);
+          expect(
+            fourthFill(tester),
+            anyOf(
+              isSameColorAs(selected),
+              isSameColorAs(_pressed(selected, slow)),
+            ),
+          );
+          await gesture.up();
+        });
+
+        testWidgets('the fill restored after a cancelled drag crossfades', (
+          tester,
+        ) async {
+          await tester.pumpWidget(_host(dots([], score: 1), theme: slow));
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+          final dragged = fourthFill(tester);
+
+          await gesture.cancel();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 200));
+
+          final along = slow.animation.fast.curve!.transform(0.5);
+          expect(
+            fourthFill(tester),
+            isSameColorAs(
+              PremultipliedColorTween(
+                begin: dragged,
+                end: _unselectedFill(slow),
+              ).transform(along)!,
+              threshold: 0.01,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(fourthFill(tester), isSameColorAs(_unselectedFill(slow)));
+        });
+
+        testWidgets('under reduced motion the restored fill jumps', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: _host(dots([], score: 1), theme: slow),
+            ),
+          );
+          final gesture = await dragTo(
+            tester,
+            center(tester, 0),
+            center(tester, 3),
+          );
+
+          await gesture.cancel();
+          await tester.pump();
+
+          expect(fourthFill(tester), isSameColorAs(_unselectedFill(slow)));
+        });
+      });
+    });
+
     group('keeps the tap area to the symbol', () {
       testWidgets('a tap just outside the row does nothing', (tester) async {
         final log = <int>[];
@@ -1504,7 +2216,7 @@ void main() {
         expect(log, isEmpty);
       });
 
-      testWidgets('a medium dot takes a tap anywhere in its 24 px square', (
+      testWidgets('a large dot takes a tap anywhere in its 30 by 40 box', (
         tester,
       ) async {
         final log = <int>[];
@@ -1512,13 +2224,13 @@ void main() {
           _host(
             _collecting(
               style: StratumRatingStyle.dot,
-              size: WidgetSize.medium,
+              size: WidgetSize.large,
               onChanged: log.add,
             ),
           ),
         );
         final box = tester.getRect(_symbols.at(2));
-        expect(box.size, const Size.square(24));
+        expect(box.size, const Size(30, 40));
 
         for (final corner in [
           box.topLeft + const Offset(1, 1),
@@ -1569,49 +2281,23 @@ void main() {
     });
 
     group('moves and selects by keys', () {
-      testWidgets(
-        'Tab into a row at score 0 focuses the first symbol and selects none',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          final before = _node('before');
-          final log = <int>[];
-          await tester.pumpWidget(
-            _keyboardHost(_collecting(onChanged: log.add), before: before),
-          );
-
-          await _tabIn(tester, before);
-
-          expect(_focusedIndex(tester), 0);
-          expect(log, isEmpty);
-          for (final radio in _radios(tester)) {
-            expect(
-              radio.getSemanticsData().flagsCollection.isChecked,
-              CheckedState.isFalse,
-            );
-          }
-          handle.dispose();
-        },
-      );
-
-      testWidgets('Tab into a row at score 3 enters on the third symbol', (
+      testWidgets('a large dot row with onChanged takes a Tab stop', (
         tester,
       ) async {
         final before = _node('before');
-        final log = <int>[];
         await tester.pumpWidget(
           _keyboardHost(
-            _collecting(score: 3, onChanged: log.add),
+            _collecting(style: StratumRatingStyle.dot, onChanged: (_) {}),
             before: before,
           ),
         );
 
         await _tabIn(tester, before);
 
-        expect(_focusedIndex(tester), 2);
-        expect(log, isEmpty);
+        expect(_rowFocused(), isTrue);
       });
 
-      testWidgets('Tab leaves the row after one stop', (tester) async {
+      testWidgets('a rating row is one Tab stop', (tester) async {
         final before = _node('before');
         final after = _node('after');
         final log = <int>[];
@@ -1624,13 +2310,29 @@ void main() {
         );
 
         await _tabIn(tester, before);
+        expect(_rowFocused(), isTrue);
         await _key(tester, LogicalKeyboardKey.tab);
 
         expect(after.hasPrimaryFocus, isTrue);
         expect(log, isEmpty);
       });
 
-      testWidgets('the Right arrow moves to the next symbol and selects it', (
+      testWidgets('Tab into a row calls no onChanged', (tester) async {
+        final before = _node('before');
+        final log = <int>[];
+        await tester.pumpWidget(
+          _keyboardHost(
+            _collecting(score: 3, onChanged: log.add),
+            before: before,
+          ),
+        );
+
+        await _tabIn(tester, before);
+
+        expect(log, isEmpty);
+      });
+
+      testWidgets('the right and up arrows raise the score by one', (
         tester,
       ) async {
         final before = _node('before');
@@ -1644,7 +2346,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(log, [4]);
-        expect(_focusedIndex(tester), 3);
         final fills = _fills(tester);
         for (var i = 0; i < 5; i++) {
           expect(
@@ -1657,11 +2358,24 @@ void main() {
             reason: 'symbol $i',
           );
         }
+
+        final fresh = <int>[];
+        await tester.pumpWidget(
+          _keyboardHost(_controlled(fresh, score: 3), before: before),
+        );
+        await _tabIn(tester, before);
+        await _key(tester, LogicalKeyboardKey.arrowUp);
+
+        expect(fresh, [4]);
       });
 
-      testWidgets(
-        'the Left arrow moves to the previous symbol and selects it',
-        (tester) async {
+      testWidgets('the left and down arrows lower the score by one', (
+        tester,
+      ) async {
+        for (final key in [
+          LogicalKeyboardKey.arrowLeft,
+          LogicalKeyboardKey.arrowDown,
+        ]) {
           final before = _node('before');
           final log = <int>[];
           await tester.pumpWidget(
@@ -1669,31 +2383,13 @@ void main() {
           );
           await _tabIn(tester, before);
 
-          await _key(tester, LogicalKeyboardKey.arrowLeft);
+          await _key(tester, key);
 
-          expect(log, [2]);
-          expect(_focusedIndex(tester), 1);
-        },
-      );
-
-      testWidgets('arrows wrap past either end', (tester) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 5), before: before),
-        );
-        await _tabIn(tester, before);
-
-        await _key(tester, LogicalKeyboardKey.arrowRight);
-        expect(log, [1]);
-        expect(_focusedIndex(tester), 0);
-
-        await _key(tester, LogicalKeyboardKey.arrowLeft);
-        expect(log, [1, 5]);
-        expect(_focusedIndex(tester), 4);
+          expect(log, [2], reason: key.keyLabel);
+        }
       });
 
-      testWidgets('under right-to-left text the arrows follow the screen', (
+      testWidgets('right to left swaps the left and right arrows', (
         tester,
       ) async {
         final before = _node('before');
@@ -1706,109 +2402,51 @@ void main() {
           ),
         );
         await _tabIn(tester, before);
-        expect(_focusedIndex(tester), 2);
 
         await _key(tester, LogicalKeyboardKey.arrowLeft);
         expect(log, [4]);
-        expect(_focusedIndex(tester), 3);
 
         await _key(tester, LogicalKeyboardKey.arrowRight);
         await _key(tester, LogicalKeyboardKey.arrowRight);
         expect(log, [4, 3, 2]);
-        expect(_focusedIndex(tester), 1);
       });
 
-      testWidgets('arrows wrap under right-to-left text too', (tester) async {
+      for (final (score, key, textDirection, expected) in [
+        (5, LogicalKeyboardKey.arrowRight, TextDirection.ltr, <int>[]),
+        (1, LogicalKeyboardKey.arrowLeft, TextDirection.ltr, <int>[]),
+        (0, LogicalKeyboardKey.arrowLeft, TextDirection.ltr, <int>[]),
+        (0, LogicalKeyboardKey.arrowRight, TextDirection.ltr, [1]),
+        (5, LogicalKeyboardKey.arrowLeft, TextDirection.rtl, <int>[]),
+        (1, LogicalKeyboardKey.arrowRight, TextDirection.rtl, <int>[]),
+      ]) {
+        testWidgets('an arrow past either end calls nothing: score $score, '
+            '${key.keyLabel}, ${textDirection.name}', (tester) async {
+          final before = _node('before');
+          final log = <int>[];
+          await tester.pumpWidget(
+            _keyboardHost(
+              _collecting(score: score, onChanged: log.add),
+              before: before,
+              textDirection: textDirection,
+            ),
+          );
+          await _tabIn(tester, before);
+
+          await _key(tester, key);
+
+          expect(log, expected);
+          expect(_rowFocused(), isTrue);
+        });
+      }
+
+      testWidgets('space selects nothing on a rating', (tester) async {
         final before = _node('before');
         final log = <int>[];
         await tester.pumpWidget(
           _keyboardHost(
-            _controlled(log, score: 1),
+            _collecting(score: 2, onChanged: log.add),
             before: before,
-            textDirection: TextDirection.rtl,
           ),
-        );
-        await _tabIn(tester, before);
-
-        await _key(tester, LogicalKeyboardKey.arrowRight);
-
-        expect(log, [5]);
-        expect(_focusedIndex(tester), 4);
-      });
-
-      testWidgets('Home and End move focus and call no onChanged', (
-        tester,
-      ) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
-        );
-        await _tabIn(tester, before);
-
-        await _key(tester, LogicalKeyboardKey.end);
-        expect(_focusedIndex(tester), 4);
-        await _key(tester, LogicalKeyboardKey.home);
-        expect(_focusedIndex(tester), 0);
-
-        expect(log, isEmpty);
-      });
-
-      testWidgets('a programmatic focus on another symbol calls no onChanged', (
-        tester,
-      ) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
-        );
-        await _tabIn(tester, before);
-
-        _symbolNodes()[4].requestFocus();
-        await tester.pump();
-
-        expect(_focusedIndex(tester), 4);
-        expect(log, isEmpty);
-      });
-
-      testWidgets('a programmatic focus after an arrow press calls no '
-          'onChanged', (tester) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
-        );
-        await _tabIn(tester, before);
-        await _key(tester, LogicalKeyboardKey.arrowRight);
-        expect(log, [4]);
-
-        _symbolNodes()[0].requestFocus();
-        await tester.pump();
-
-        expect(log, [4]);
-      });
-
-      testWidgets('Space selects the focused symbol', (tester) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
-        );
-        await _tabIn(tester, before);
-        await _key(tester, LogicalKeyboardKey.end);
-
-        await _key(tester, LogicalKeyboardKey.space);
-
-        expect(log, [5]);
-      });
-
-      testWidgets('Space on the selected symbol keeps the score', (
-        tester,
-      ) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
         );
         await _tabIn(tester, before);
 
@@ -1822,8 +2460,8 @@ void main() {
         (TextDirection.rtl, LogicalKeyboardKey.arrowLeft, [1, 2]),
       ]) {
         testWidgets(
-          'a tap moves focus to the tapped symbol, so the next arrow moves '
-          'from it (${direction.name})',
+          'a tap moves focus to the row, so the next arrow moves from the '
+          'tapped score (${direction.name})',
           (tester) async {
             final before = _node('before');
             final log = <int>[];
@@ -1835,21 +2473,35 @@ void main() {
               ),
             );
             await _tabIn(tester, before);
-            expect(_focusedIndex(tester), 2);
 
             await tester.tap(_symbols.at(0));
             await tester.pumpAndSettle();
             expect(log, [1]);
-            expect(_focusedIndex(tester), 0);
 
             await _key(tester, key);
             await tester.pumpAndSettle();
 
             expect(log, expectedLog);
-            expect(_focusedIndex(tester), 1);
           },
         );
       }
+
+      testWidgets('a tap gives pointer focus with no ring', (tester) async {
+        final before = _node('before');
+        final log = <int>[];
+        await tester.pumpWidget(
+          _keyboardHost(_controlled(log), before: before),
+        );
+        before.requestFocus();
+        await tester.pump();
+
+        await tester.tap(_symbols.at(3));
+        await tester.pumpAndSettle();
+
+        expect(log, [4]);
+        expect(_rowFocused(), isTrue);
+        expect(_rings(tester), 0);
+      });
 
       testWidgets('a tap while the row holds focus shows no ring and selects '
           'once', (tester) async {
@@ -1866,25 +2518,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(log, [5]);
-        expect(_rings(tester), 0);
-      });
-
-      testWidgets('a tap while focus is elsewhere leaves the focus alone', (
-        tester,
-      ) async {
-        final before = _node('before');
-        final log = <int>[];
-        await tester.pumpWidget(
-          _keyboardHost(_controlled(log, score: 3), before: before),
-        );
-        before.requestFocus();
-        await tester.pump();
-
-        await tester.tap(_symbols.at(1));
-        await tester.pumpAndSettle();
-
-        expect(log, [2]);
-        expect(before.hasPrimaryFocus, isTrue);
         expect(_rings(tester), 0);
       });
 
@@ -1909,7 +2542,7 @@ void main() {
           ),
         );
         await _tabIn(tester, before);
-        expect(_focusedIndex(tester), 2);
+        expect(_rowFocused(), isTrue);
 
         await tester.tap(_symbols.at(0));
         await tester.pumpAndSettle();
@@ -1930,14 +2563,14 @@ void main() {
               valueListenable: collects,
               builder: (context, on, child) => RatingRow(
                 score: 3,
-                side: 40,
+                symbolSize: const Size.square(40),
                 symbolGap: 0,
                 labelGap: 0,
                 collects: on,
                 semanticLabel: 'Rate this place',
                 itemName: (index) => 'Symbol ${index + 1}',
                 onChanged: log.add,
-                symbolBuilder: (index, selected, state) =>
+                symbolBuilder: (index, selected, state, _) =>
                     const SizedBox.square(dimension: 40),
               ),
             ),
@@ -1961,12 +2594,38 @@ void main() {
       });
 
       testWidgets(
-        'the ring shows on the focused symbol after a key and not after a '
+        'the keyboard focus border sits on the selected box, else the first',
+        (tester) async {
+          Future<_Ring> focusedRing(int score, int index) async {
+            final before = _node('before');
+            await tester.pumpWidget(
+              _keyboardHost(_collecting(score: score), before: before),
+            );
+            await _tabIn(tester, before);
+            await tester.pumpAndSettle();
+            expect(_rings(tester), 1);
+            expect(_ringColors(tester)[index].a, greaterThan(0));
+            return _ring(tester, index);
+          }
+
+          final selected = await focusedRing(3, 2);
+          final first = await focusedRing(0, 0);
+
+          expect(selected.box.size, tester.getSize(_symbols.at(2)));
+          expect(first.box.size, tester.getSize(_symbols.at(0)));
+          expect(selected.gap, isNot(EdgeInsets.zero));
+          expect(first.gap, selected.gap);
+          expect(first.stroke, selected.stroke);
+        },
+      );
+
+      testWidgets(
+        'the ring shows on the selected box after a key and not after a '
         'pointer press',
         (tester) async {
           final before = _node('before');
           await tester.pumpWidget(
-            _keyboardHost(_collecting(score: 3), before: before),
+            _keyboardHost(_controlled(<int>[], score: 3), before: before),
           );
           await tester.pumpAndSettle();
           expect(_rings(tester), 0);
@@ -1992,29 +2651,127 @@ void main() {
           await mouse.removePointer();
         },
       );
+
+      testWidgets('a tap anywhere in a box picks it', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(_host(_collecting(onChanged: log.add)));
+
+        for (var index = 0; index < 5; index++) {
+          final box = tester.getRect(_symbols.at(index));
+          await tester.tapAt(box.centerLeft + const Offset(1, 0));
+          await tester.tapAt(box.centerRight - const Offset(1, 0));
+        }
+
+        expect(log, [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+      });
+
+      testWidgets('a tap anywhere in a box picks it under right to left', (
+        tester,
+      ) async {
+        final log = <int>[];
+        await tester.pumpWidget(
+          _host(
+            _collecting(onChanged: log.add),
+            textDirection: TextDirection.rtl,
+          ),
+        );
+
+        final first = tester.getRect(_symbols.at(0));
+        final last = tester.getRect(_symbols.at(4));
+        expect(first.left, greaterThan(last.left));
+        await tester.tapAt(first.centerRight - const Offset(1, 0));
+        await tester.tapAt(last.centerLeft + const Offset(1, 0));
+
+        expect(log, [1, 5]);
+      });
     });
 
     group('names each item for a screen reader', () {
-      testWidgets('one node holds the radio group role and the label', (
-        tester,
-      ) async {
+      testWidgets('a collecting rating is one slider named by its semantic '
+          'label', (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_host(_collecting(score: 3)));
 
-        final groups = _nodesWithRole(tester, SemanticsRole.radioGroup);
-        expect(groups, hasLength(1));
-        expect(groups.single.getSemanticsData().label, 'Rate this place');
-        final inside = <SemanticsNode>[];
-        void collect(SemanticsNode node) {
-          inside.add(node);
-          node.visitChildren((child) {
-            collect(child);
-            return true;
-          });
-        }
+        final slider = _slider(tester);
+        expect(slider.label, 'Rate this place');
+        expect(slider.value, '3 stars');
+        expect(slider.hasAction(SemanticsAction.increase), isTrue);
+        expect(slider.hasAction(SemanticsAction.decrease), isTrue);
+        expect(_radios(tester), isEmpty);
+        expect(
+          _nodesWhere(tester, (data) => data.role == SemanticsRole.radioGroup),
+          isEmpty,
+        );
+        handle.dispose();
+      });
 
-        collect(groups.single);
-        expect(_radios(tester).where(inside.contains), hasLength(5));
+      testWidgets('the slider value is empty at score 0', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(_collecting()));
+
+        final slider = _slider(tester);
+        expect(slider.value, isEmpty);
+        expect(slider.hasAction(SemanticsAction.increase), isTrue);
+        expect(slider.hasAction(SemanticsAction.decrease), isFalse);
+        handle.dispose();
+      });
+
+      testWidgets('a custom item label is the slider value', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            _collecting(score: 3, itemLabels: const ['a', 'b', 'c', 'd', 'e']),
+          ),
+        );
+
+        final slider = _slider(tester);
+        expect(slider.value, 'c');
+        expect(slider.increasedValue, 'd');
+        expect(slider.decreasedValue, 'b');
+        handle.dispose();
+      });
+
+      testWidgets('the number beside the symbols is not a node of its own', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(_collecting(score: 4, label: '4.0')));
+
+        expect(find.bySemanticsLabel('4.0'), findsNothing);
+        expect(_slider(tester).label, 'Rate this place');
+        handle.dispose();
+      });
+
+      testWidgets('increase and decrease change the score by one', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        final log = <int>[];
+        await tester.pumpWidget(
+          _host(_collecting(score: 3, onChanged: log.add)),
+        );
+        final slider = find.semantics.byLabel('Rate this place');
+
+        tester.semantics.performAction(slider, SemanticsAction.increase);
+        tester.semantics.performAction(slider, SemanticsAction.decrease);
+
+        expect(log, [4, 2]);
+        handle.dispose();
+      });
+
+      testWidgets('increase at 5 and decrease at 1 are not offered', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(_collecting(score: 5)));
+        final top = _slider(tester);
+        await tester.pumpWidget(_host(_collecting(score: 1)));
+        final bottom = _slider(tester);
+
+        expect(top.hasAction(SemanticsAction.increase), isFalse);
+        expect(top.hasAction(SemanticsAction.decrease), isTrue);
+        expect(bottom.hasAction(SemanticsAction.decrease), isFalse);
+        expect(bottom.hasAction(SemanticsAction.increase), isTrue);
         handle.dispose();
       });
 
@@ -2075,58 +2832,20 @@ void main() {
           ['1 จาก 5', '2 จาก 5', '3 จาก 5', '4 จาก 5', '5 จาก 5'],
         ),
       ]) {
-        testWidgets('the ${style.name} symbols read their default names in '
+        testWidgets('the ${style.name} slider reads its default names in '
             '${locale.languageCode}', (tester) async {
           final handle = tester.ensureSemantics();
           await tester.pumpWidget(
-            _host(_collecting(style: style), locale: locale),
+            _host(_collecting(style: style, score: 3), locale: locale),
           );
 
-          expect(_radioNames(tester), names);
+          final slider = _slider(tester);
+          expect(slider.value, names[2]);
+          expect(slider.increasedValue, names[3]);
+          expect(slider.decreasedValue, names[1]);
           handle.dispose();
         });
       }
-
-      testWidgets('item labels replace the default names', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _host(_collecting(itemLabels: const ['a', 'b', 'c', 'd', 'e'])),
-        );
-
-        expect(_radioNames(tester), ['a', 'b', 'c', 'd', 'e']);
-        handle.dispose();
-      });
-
-      testWidgets('exactly one radio is checked at score 3', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_host(_collecting(score: 3)));
-
-        final checked = [
-          for (final radio in _radios(tester))
-            radio.getSemanticsData().flagsCollection.isChecked,
-        ];
-        expect(checked, [
-          CheckedState.isFalse,
-          CheckedState.isFalse,
-          CheckedState.isTrue,
-          CheckedState.isFalse,
-          CheckedState.isFalse,
-        ]);
-        handle.dispose();
-      });
-
-      testWidgets('no radio is checked at score 0', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_host(_collecting()));
-
-        final checked = [
-          for (final radio in _radios(tester))
-            radio.getSemanticsData().flagsCollection.isChecked,
-        ];
-        expect(checked, hasLength(5));
-        expect(checked, everyElement(CheckedState.isFalse));
-        handle.dispose();
-      });
     });
 
     group('shows hover and press on one symbol', () {
@@ -2249,20 +2968,58 @@ void main() {
         await mouse.removePointer();
       });
 
+      testWidgets('a disabled row shows no hover or press look on any box', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_collecting(score: 2, disabled: true)));
+        await tester.pumpAndSettle();
+        final idle = _fills(tester);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+
+        await mouse.moveTo(tester.getCenter(_symbols.at(3)));
+        await mouse.down(tester.getCenter(_symbols.at(3)));
+        await tester.pumpAndSettle();
+
+        expect(_fills(tester), orderedEquals(idle));
+        await mouse.up();
+        await mouse.removePointer();
+      });
+
+      testWidgets('a row hovered and pressed while it turns disabled drops '
+          'both looks', (tester) async {
+        Widget host({required bool disabled}) =>
+            _host(_collecting(score: 2, disabled: disabled));
+        await tester.pumpWidget(host(disabled: false));
+        await tester.pumpAndSettle();
+        final idle = _fills(tester);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: tester.getCenter(_symbols.at(3)));
+        await mouse.down(tester.getCenter(_symbols.at(3)));
+        await tester.pumpAndSettle();
+        expect(_fills(tester)[3], isNot(isSameColorAs(idle[3])));
+
+        await tester.pumpWidget(host(disabled: true));
+        await tester.pumpAndSettle();
+        expect(_fills(tester), orderedEquals(idle));
+
+        await mouse.up();
+        await mouse.moveTo(Offset.zero);
+        await tester.pumpWidget(host(disabled: false));
+        await tester.pumpAndSettle();
+
+        expect(_fills(tester), orderedEquals(idle));
+        await mouse.removePointer();
+      });
+
       testWidgets(
-        'the tap surfaces draw no overlay of their own and one ring shows at '
-        'a time',
+        'the row draws no overlay of its own and one ring shows at a time',
         (tester) async {
           final before = _node('before');
           await tester.pumpWidget(
             _keyboardHost(_collecting(score: 2), before: before),
           );
-          final surfaces = tester.widgetList<StratumInkWell>(_items);
-          expect(surfaces, hasLength(5));
-          expect(
-            surfaces.every((surface) => surface.disabledPressAnimation),
-            isTrue,
-          );
+          expect(find.byType(StratumInkWell), findsNothing);
 
           await _tabIn(tester, before);
           await tester.pumpAndSettle();
@@ -2459,21 +3216,15 @@ void main() {
     });
 
     group('refuses input while disabled', () {
-      testWidgets('five disabled radios stay in the semantics tree', (
-        tester,
-      ) async {
+      testWidgets('a disabled slider stays in the semantics tree and reads '
+          'disabled', (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_host(_collecting(score: 2, disabled: true)));
 
-        final radios = _radios(tester);
-        expect(radios, hasLength(5));
-        for (final radio in radios) {
-          expect(
-            radio.getSemanticsData().flagsCollection.isEnabled,
-            Tristate.isFalse,
-          );
-        }
-        expect(_nodesWithRole(tester, SemanticsRole.radioGroup), hasLength(1));
+        final slider = _slider(tester);
+        expect(slider.flagsCollection.isEnabled, Tristate.isFalse);
+        expect(slider.hasAction(SemanticsAction.increase), isFalse);
+        expect(slider.hasAction(SemanticsAction.decrease), isFalse);
         handle.dispose();
       });
 
@@ -2535,7 +3286,7 @@ void main() {
         await _tabIn(tester, before);
 
         expect(log, [5]);
-        expect(_focusedIndex(tester), 1);
+        expect(_rowFocused(), isTrue);
       });
 
       testWidgets(
@@ -2549,12 +3300,12 @@ void main() {
           );
           await tester.pumpWidget(host(disabled: false));
           await _tabIn(tester, before);
-          expect(_focusedIndex(tester), 1);
+          expect(_rowFocused(), isTrue);
 
           await tester.pumpWidget(host(disabled: true));
           await tester.pump();
 
-          expect(_focusedIndex(tester), isNull);
+          expect(_rowFocused(), isFalse);
           await _key(tester, LogicalKeyboardKey.arrowRight);
           await _key(tester, LogicalKeyboardKey.space);
           expect(log, isEmpty);
@@ -2598,25 +3349,90 @@ void main() {
       );
 
       testWidgets(
-        'text scale: 2x text keeps the symbols and shows no overflow',
+        'keyboard and focus: the focus border of a large dot follows its 3:4 '
+        'box',
         (tester) async {
-          await tester.pumpWidget(
-            MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-              child: _host(_collecting(score: 4, label: '4.0')),
-            ),
-          );
-
-          expect(tester.takeException(), isNull);
-          for (final rect in _rects(tester)) {
-            expect(rect.size, const Size.square(40));
+          Future<_Ring> focusedRing(StratumRatingStyle style) async {
+            final before = _node('before');
+            await tester.pumpWidget(
+              _keyboardHost(
+                _collecting(score: 3, style: style),
+                before: before,
+              ),
+            );
+            await _tabIn(tester, before);
+            await tester.pumpAndSettle();
+            return _ring(tester, 2);
           }
+
+          final star = await focusedRing(StratumRatingStyle.star);
+          final dot = await focusedRing(StratumRatingStyle.dot);
+
+          expect(tester.getSize(_symbols.at(2)), const Size(30, 40));
+          expect(dot.gap, star.gap);
+          expect(dot.stroke, star.stroke);
+          expect(dot.gap, isNot(EdgeInsets.zero));
+          expect(dot.stroke, isNot(EdgeInsets.zero));
         },
       );
 
+      testWidgets(
+        'keyboard and focus: Tab enters a medium dot row and its ring wraps '
+        'the selected box with the star insets',
+        (tester) async {
+          Future<_Ring> focusedRing(StratumRatingStyle style) async {
+            final before = _node('before');
+            await tester.pumpWidget(
+              _keyboardHost(
+                _collecting(score: 3, style: style, size: WidgetSize.medium),
+                before: before,
+              ),
+            );
+            await _tabIn(tester, before);
+            await tester.pumpAndSettle();
+            expect(_rowFocused(), isTrue);
+            return _ring(tester, 2);
+          }
+
+          final star = await focusedRing(StratumRatingStyle.star);
+          final dot = await focusedRing(StratumRatingStyle.dot);
+
+          expect(dot.box.size, const Size(18, 24));
+          expect(dot.gap, star.gap);
+          expect(dot.stroke, star.stroke);
+          expect(dot.gap, isNot(EdgeInsets.zero));
+          expect(_ringColors(tester)[2].a, greaterThan(0));
+          expect(_rings(tester), 1);
+        },
+      );
+
+      for (final (style, box) in [
+        (StratumRatingStyle.star, const Size.square(40)),
+        (StratumRatingStyle.dot, const Size(30, 40)),
+      ]) {
+        testWidgets(
+          'text scale: 2x text keeps the ${style.name} symbols and shows no '
+          'overflow',
+          (tester) async {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: _host(_collecting(score: 4, label: '4.0', style: style)),
+              ),
+            );
+
+            expect(tester.takeException(), isNull);
+            for (final rect in _rects(tester)) {
+              expect(rect.size, box);
+            }
+          },
+        );
+      }
+
       for (final size in [WidgetSize.large, WidgetSize.medium]) {
         testWidgets(
-          'target size: every ${size.name} symbol meets the 24 px guideline',
+          'target size: every ${size.name} symbol meets the tap target '
+          'guideline',
           (tester) async {
             final handle = tester.ensureSemantics();
             await tester.pumpWidget(_host(_collecting(size: size)));
@@ -2632,24 +3448,87 @@ void main() {
         );
       }
 
+      for (final size in [WidgetSize.medium, WidgetSize.large]) {
+        testWidgets(
+          'target size: a ${size.name} dot row leaves no symbol tap node and '
+          'is one slider as high as the floor and as wide as its boxes',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _host(_collecting(style: StratumRatingStyle.dot, size: size)),
+            );
+
+            await expectLater(
+              tester,
+              meetsGuideline(
+                const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+              ),
+            );
+            final sliders = _sliders(tester);
+            expect(sliders, hasLength(1));
+            final boxes = _rects(tester);
+            expect(sliders.single.rect.height, greaterThanOrEqualTo(24));
+            expect(
+              sliders.single.rect.width,
+              greaterThanOrEqualTo(boxes.last.right - boxes.first.left),
+            );
+            handle.dispose();
+          },
+        );
+      }
+
       testWidgets(
-        'screen reader: the group and each radio read their role, name, and '
-        'state',
+        'screen reader: the slider reads its role, name, value, and state',
         (tester) async {
           final handle = tester.ensureSemantics();
           await tester.pumpWidget(_host(_collecting(score: 2)));
 
-          final group = _nodesWithRole(tester, SemanticsRole.radioGroup).single;
-          expect(group.getSemanticsData().label, 'Rate this place');
-          final radio = _radios(tester)[1].getSemanticsData();
-          expect(radio.label, '2 stars');
-          expect(radio.flagsCollection.isChecked, CheckedState.isTrue);
-          expect(radio.flagsCollection.isEnabled, Tristate.isTrue);
-          expect(radio.hasAction(SemanticsAction.focus), isTrue);
-          expect(radio.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
-          for (final each in _radios(tester)) {
-            expect(each.getSemanticsData().flagsCollection.isButton, isFalse);
-          }
+          final slider = _slider(tester);
+          expect(slider.label, 'Rate this place');
+          expect(slider.value, '2 stars');
+          expect(slider.flagsCollection.isEnabled, Tristate.isTrue);
+          expect(slider.flagsCollection.isFocused, Tristate.isFalse);
+          expect(slider.hasAction(SemanticsAction.focus), isTrue);
+          expect(slider.flagsCollection.isButton, isFalse);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'screen reader: a dot slider reads its item name and a disabled one '
+        'reads as disabled',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            _host(
+              _collecting(
+                score: 3,
+                style: StratumRatingStyle.dot,
+                size: WidgetSize.medium,
+              ),
+            ),
+          );
+
+          final slider = _slider(tester);
+          expect(slider.flagsCollection.isSlider, isTrue);
+          expect(slider.label, 'Rate this place');
+          expect(slider.value, '3 of 5');
+          expect(slider.flagsCollection.isEnabled, Tristate.isTrue);
+
+          await tester.pumpWidget(
+            _host(
+              _collecting(
+                score: 3,
+                style: StratumRatingStyle.dot,
+                size: WidgetSize.medium,
+                disabled: true,
+              ),
+            ),
+          );
+
+          final disabled = _slider(tester);
+          expect(disabled.flagsCollection.isEnabled, Tristate.isFalse);
+          expect(disabled.value, '3 of 5');
           handle.dispose();
         },
       );
@@ -2687,7 +3566,7 @@ void main() {
       );
 
       testWidgets(
-        'color-only meaning: the number and the checked radio show under high '
+        'color-only meaning: the number and the slider value show under high '
         'contrast',
         (tester) async {
           final handle = tester.ensureSemantics();
@@ -2696,27 +3575,30 @@ void main() {
           );
 
           expect(find.text('4.0'), findsOneWidget);
-          final checked = [
-            for (final radio in _radios(tester))
-              radio.getSemanticsData().flagsCollection.isChecked,
-          ];
-          expect(
-            checked.where((state) => state == CheckedState.isTrue),
-            hasLength(1),
-          );
+          expect(_slider(tester).value, '4 stars');
           handle.dispose();
         },
       );
 
       testWidgets(
-        'pointer and drag: a tap alone sets the score, with no drag',
+        'pointer and drag: a single tap sets every score a drag sets',
         (tester) async {
           final log = <int>[];
-          await tester.pumpWidget(_host(_collecting(onChanged: log.add)));
+          await tester.pumpWidget(
+            _host(
+              _collecting(
+                style: StratumRatingStyle.dot,
+                size: WidgetSize.medium,
+                onChanged: log.add,
+              ),
+            ),
+          );
 
-          await tester.tap(_symbols.at(2));
+          for (var box = 0; box < 5; box++) {
+            await tester.tap(_symbols.at(box));
+          }
 
-          expect(log, [3]);
+          expect(log, [1, 2, 3, 4, 5]);
         },
       );
 

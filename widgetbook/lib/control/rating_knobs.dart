@@ -8,8 +8,8 @@ import '../kit/preset.dart';
 ///
 /// `onChanged` has no field: `selectable` decides whether the story passes a
 /// callback that keeps the picked score and reports `onChanged called`. A row
-/// whose symbols are under 24 px takes no input, so the story passes no
-/// callback there and the row only shows.
+/// whose symbol boxes are under 24 px high takes no input, so the story passes
+/// no callback there and the row only shows.
 class RatingKnobs {
   const RatingKnobs({
     this.score = 4,
