@@ -1,4 +1,11 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/status_dot/stratum_status_dot_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows the smallest presence signal: a plain dot with no visible text, for
 /// spots too tight for text.

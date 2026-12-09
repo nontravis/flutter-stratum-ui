@@ -1,5 +1,8 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/bar_chart.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';

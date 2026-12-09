@@ -1,7 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The thickness of the dashed today line.
 const double _lineThickness = 1;

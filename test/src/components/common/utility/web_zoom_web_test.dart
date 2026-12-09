@@ -2,8 +2,13 @@
 library;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlider;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/web_zoom.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
 

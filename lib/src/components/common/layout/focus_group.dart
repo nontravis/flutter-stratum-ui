@@ -1,8 +1,17 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/flex_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+library;
+
 import 'package:flutter/rendering.dart'
     show KeepAliveParentDataMixin, RenderAbstractViewport;
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show movesForward, placeOriginFirst;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How a [FocusGroupFrame] lays its items out on screen.
 enum FocusGroupAxis { vertical, horizontal, wrap }

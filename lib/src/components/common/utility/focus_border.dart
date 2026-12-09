@@ -1,6 +1,13 @@
-import 'package:flutter_stratum_ui/src/src.dart';
-import 'package:flutter_stratum_ui/src/themes/component_defaults.dart'
-    show debugCheckNoComponentStyle;
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// [upper] laid over [lower], field by field and shown state by shown
 /// state: a field [upper] leaves null, or that resolves to null for a

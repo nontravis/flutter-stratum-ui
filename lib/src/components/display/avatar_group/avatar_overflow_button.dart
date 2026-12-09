@@ -1,9 +1,22 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/avatar_overflow_button/stratum_avatar_overflow_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_body.dart'
     show AvatarStateScope;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The most hidden members the count shows in full; a larger count reads
 /// `99+`.

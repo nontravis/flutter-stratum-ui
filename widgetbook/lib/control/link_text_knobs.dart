@@ -1,4 +1,9 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';

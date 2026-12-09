@@ -1,3 +1,8 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+library;
+
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
@@ -7,9 +12,12 @@ import 'package:flutter/rendering.dart'
         RenderObjectWithChildMixin,
         RenderPointerListener,
         RenderProxyBox;
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 /// Lets the EndUser pinch to zoom a web app between [minScale] and
 /// [maxScale], pan it, and see it clipped to this widget's bounds; on

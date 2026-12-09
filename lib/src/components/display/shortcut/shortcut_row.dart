@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A row of caps at a custom [width]: lays [child] out at [width], or at
 /// its least intrinsic width when that is wider, so the row never squeezes

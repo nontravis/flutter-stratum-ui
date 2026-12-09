@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// An update check whose every ask waits until the test answers it.

@@ -27,3 +27,19 @@ test/src/themes/icons/stratum_icons_unknown_name_test.dart
 test/tools/test_affected_test.dart
 test/src/leak_tracking_usage_test.dart
 widgetbook/test/matrix/knob_convention_test.dart
+test/src/components/navigation/tabs/tabs_exports_test.dart
+test/src/components/navigation/tree_view/tree_view_exports_test.dart
+test/src/components/navigation/breadcrumb/breadcrumb_exports_test.dart
+test/src/components/common/layout/container_layout_source_test.dart
+test/src/own_barrel_imports_test.dart
+test/src/elek_path_readers_listed_test.dart
+test/tools/gen_default_theme_yaml_fake_test.dart
+
+# Tests that import a package barrel on purpose (tools/own_barrel_imports_allowed.txt); they reach the whole library.
+test/src/animations/public_api_test.dart
+test/src/components/common/common_exports_test.dart
+test/src/components/common/text_entry_guard_test.dart
+test/src/components/common/utility/caret_export_test.dart
+test/src/components/display/shortcut/shortcut_export_test.dart
+test/src/package_barrel_test.dart
+test/src/themes/remote/remote_export_test.dart

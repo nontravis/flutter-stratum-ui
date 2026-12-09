@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
 import 'package:skeletonizer/skeletonizer.dart'
     as skeletonizer

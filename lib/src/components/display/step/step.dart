@@ -1,10 +1,33 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
+library;
+
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// One step of a [StratumSteps]: a mark that shows its [status], the connector
 /// to the next step, and a [title].

@@ -1,10 +1,21 @@
 import 'package:animations/animations.dart'
     show FadeThroughTransition, SharedAxisTransition;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransition;
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/stratum_page_transitions_builder.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/extensions/color_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../components/common/fakes/fake_stratum_theme.dart';
 import 'config/theme_fixtures.dart' show layer;

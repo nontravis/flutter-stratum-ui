@@ -1,8 +1,19 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';
+library;
+
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating_row.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How many symbols the slider draws, and the highest score.
 const int _kSymbolCount = 5;

@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 
 /// Puts the app's own update and maintenance screens in place of the app,
 /// or the app's own update dialog over it, by the answers of the app's

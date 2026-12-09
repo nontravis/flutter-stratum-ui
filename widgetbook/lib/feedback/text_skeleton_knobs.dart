@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
 import 'loading_range_knob.dart';

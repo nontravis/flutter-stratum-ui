@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 class SpaceDirectional {
   new _();

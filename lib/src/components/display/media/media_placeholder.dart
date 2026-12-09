@@ -1,6 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The icon above its label, centered in the media box, for the empty and the
 /// failed look of Image and Video.

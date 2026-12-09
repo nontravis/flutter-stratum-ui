@@ -1,5 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 void main() {
   test('the tap surface style holds its focus look, with value == and '

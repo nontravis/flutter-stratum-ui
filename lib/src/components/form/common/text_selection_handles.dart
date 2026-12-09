@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show
         cupertinoDesktopTextSelectionHandleControls,
         cupertinoTextSelectionHandleControls;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The selection handles of [platform]; the text selection menu comes from
 /// the field's context menu builder.

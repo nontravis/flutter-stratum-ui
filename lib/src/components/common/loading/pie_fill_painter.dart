@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Paints an outline ring and, inside it, a pie sector that covers
 /// [fraction] of the segment circle, clockwise from the top.

@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/model.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 
 /// The span a line chart draws: from the midnight that opens the first day of
 /// its period to the midnight after its last day, the end excluded.

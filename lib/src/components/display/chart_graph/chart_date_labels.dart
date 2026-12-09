@@ -1,5 +1,6 @@
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 /// The years the Buddhist era runs ahead of the Gregorian one.

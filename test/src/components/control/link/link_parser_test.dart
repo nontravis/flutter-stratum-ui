@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/model.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/linkified_text/link_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 

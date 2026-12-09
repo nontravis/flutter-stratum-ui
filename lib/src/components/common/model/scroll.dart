@@ -1,5 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 part 'generated/scroll.freezed.dart';
 

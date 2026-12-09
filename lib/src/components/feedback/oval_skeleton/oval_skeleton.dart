@@ -1,5 +1,13 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/list_skeleton/list_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Holds the place of a round item, such as a profile photo or an avatar,
 /// while it loads.

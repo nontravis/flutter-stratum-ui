@@ -1,6 +1,13 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
+library;
+
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show interactionNeedsTapSurface, tapSurfaceStateOf;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A box that paints a [WidgetStyle] around [child], or around the content
 /// [builder] builds from the box's [InteractionState].

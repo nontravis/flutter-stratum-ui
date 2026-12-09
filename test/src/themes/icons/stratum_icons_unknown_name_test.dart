@@ -8,9 +8,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// Neither `*_test.dart` nor `*.g.dart`, so no test run and no analyzer
-// exclude picks it up while it exists.
-const _snippet = 'test/src/themes/icons/unknown_name_snippet.dart';
+// Under the git-ignored `.dart_tool/`, a real folder inside the package and
+// outside every root the own-barrel guard scans, so a parallel scan never sees
+// the file appear or vanish. It still resolves `package:flutter_stratum_ui/...`
+// through the package's package_config.json.
+const _snippetDir = '.dart_tool/unknown_name_snippets';
+const _snippet = '$_snippetDir/stratum_icons_unknown_name_snippet.dart';
 
 void main() {
   tearDown(() {
@@ -19,8 +22,9 @@ void main() {
   });
 
   test('an absent StratumIcons member is an undefined_getter error', () async {
+    Directory(_snippetDir).createSync(recursive: true);
     File(_snippet).writeAsStringSync('''
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
 
 final unknown = StratumIcons.noSuchGlyph;
 ''');

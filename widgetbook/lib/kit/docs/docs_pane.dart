@@ -3,7 +3,7 @@
 // only file in lib/ that imports it.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The colors and heading style of the docs pane around the doc blocks.
 typedef DocsPaneLook = ({

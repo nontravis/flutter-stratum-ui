@@ -1,5 +1,14 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays [StratumStep]s out along one axis, a mark for each and a connector
 /// between neighboring marks.

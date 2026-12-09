@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/components/common/model/model.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_test/flutter_test.dart';

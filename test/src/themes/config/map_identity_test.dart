@@ -1,7 +1,9 @@
 @TestOn('vm')
 library;
 
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'theme_fixtures.dart';

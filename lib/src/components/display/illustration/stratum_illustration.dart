@@ -1,7 +1,14 @@
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_bundle.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 
 /// Draws the file the active theme sets for [name] under `illustrations.files`.
 ///

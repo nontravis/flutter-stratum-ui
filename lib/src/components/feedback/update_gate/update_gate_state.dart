@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
+library;
+
+import 'package:flutter/semantics.dart';
 
 /// What [StratumUpdateGate] asks its builder to show.
 sealed class UpdateGateState {

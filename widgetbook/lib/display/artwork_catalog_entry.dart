@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_logo/stratum_artwork.dart';
 
 /// One tile of an artwork page: a flag in both shapes, or a bank logo.
 sealed class ArtworkCatalogEntry {

@@ -1,7 +1,8 @@
 // Right-to-left text mirrors the listed glyphs in every weight. Inside a
 // left-to-right page, it flips only the listed glyphs in that part.
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The horizontal scale the icon [key] paints with: -1 mirrored, 1 as drawn.
 double _paintedScaleX(WidgetTester tester, Key key) {

@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/themes/focus_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,9 +1,28 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
+library;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How far the look layer sits out from the text on each side of a line, in
 /// logical px, as Figma draws it; the box reserves that room.

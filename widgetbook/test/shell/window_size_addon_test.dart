@@ -1,5 +1,8 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/shell/catalog_themes.dart';
 import 'package:stratum_ui_widgetbook/shell/stratum_theme_addon.dart';
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';

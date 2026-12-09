@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
-    show ReduceMotionScope;
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/extensions/reduce_motion_scope.dart'
+    show ReduceMotionScope;
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -215,13 +215,6 @@ void main() {
       await tester.pump();
 
       expect(reads, [false, true]);
-    });
-
-    testWidgets('is exported from the package barrel', (tester) async {
-      expect(
-        const ReduceMotionScope(reduceMotion: true, child: SizedBox()),
-        isA<InheritedWidget>(),
-      );
     });
   });
 

@@ -2,25 +2,33 @@ import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart'
+    show StratumSpinner;
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart'
+    show StratumSpinnerIndeterminate;
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
-import 'package:flutter_stratum_ui/src/src.dart'
-    show
-        StratumCaret,
-        StratumCircleAvatar,
-        StratumIconButton,
-        StratumIcons,
-        StratumSpinner,
-        StratumSpinnerIndeterminate,
-        StratumSquaredAvatar,
-        StratumStatusDot,
-        StratumThemeConfig,
-        StratumThemeSource;
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart'
+    show StratumCaret;
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart'
+    show StratumIconButton;
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart'
+    show StratumCircleAvatar;
+import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart'
+    show StratumSquaredAvatar;
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/status_dot.dart'
+    show StratumStatusDot;
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart'
+    show StratumThemeConfig;
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart'
+    show StratumThemeSource;
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart'
+    show StratumIcons;
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';

@@ -2,7 +2,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart' show SystemMouseCursor;
 import 'package:flutter/widgets.dart' show Offset, SizedBox, Widget;
-import 'package:flutter_stratum_ui/src/src.dart' show StratumInkWell;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show StratumInkWell;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Moves a mouse to [at] and returns the cursor the framework shows there.

@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../fakes/assertion_matchers.dart';

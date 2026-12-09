@@ -1,7 +1,10 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How many steps Page Up and Page Down move.
 const int _pageSteps = 10;

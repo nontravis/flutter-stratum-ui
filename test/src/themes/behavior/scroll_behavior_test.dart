@@ -1,5 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/behavior/scroll_behavior.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 Widget _list(ScrollBehavior behavior) {
   return Directionality(

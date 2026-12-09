@@ -1,6 +1,12 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
 import 'package:skeletonizer/skeletonizer.dart'
     as skeletonizer

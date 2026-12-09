@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 
 import '../kit/preset.dart';
 

@@ -1,4 +1,14 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/rating/emoji_rating.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';
+library;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 
 /// The smallest height of a symbol box, in logical px, that takes input.
 const double _kMinCollectSide = 24.0;

@@ -1,16 +1,29 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_indicator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_keys.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a bar of tabs, one of which is selected.
 ///

@@ -5,7 +5,12 @@ import 'package:animations/animations.dart'
         SharedAxisTransitionType;
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The `slow` level of the theme above [context], else the package
 /// default's.

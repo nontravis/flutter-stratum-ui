@@ -1,5 +1,5 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
 import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;

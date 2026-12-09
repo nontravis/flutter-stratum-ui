@@ -17,9 +17,16 @@ import 'package:flutter/rendering.dart'
         RenderBoxContainerDefaultsMixin;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, unitRange;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart'
     show firstTabStopIn;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Swaps [child] for the next child by [transition], and resizes the box
 /// from the old child's size to the new one's.

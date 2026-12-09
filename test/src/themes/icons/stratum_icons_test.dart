@@ -5,8 +5,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 const _package = 'flutter_stratum_ui';
 const _families = ['Regular', 'Light', 'Fill'];

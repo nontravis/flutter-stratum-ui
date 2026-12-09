@@ -1,5 +1,8 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart'
     as card_layout;

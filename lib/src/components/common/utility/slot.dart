@@ -1,4 +1,8 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:dotted_border/dotted_border.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Marks where content goes: a dashed, labelled placeholder that stands in
 /// for a widget not built yet; a release build keeps its size and paints,

@@ -1,4 +1,11 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
+import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows or hides a string under one header, such as the answer to a
 /// frequently asked question.

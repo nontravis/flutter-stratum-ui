@@ -1,5 +1,13 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/step/step.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
+library;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The mark style a [StratumSteps] draws at [size]: [style] when Figma draws
 /// that pair, else the first style [size] draws.

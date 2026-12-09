@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/docs_pane.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/markdown_text.dart';

@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// One entry of the toolbar's theme list: a theme set shown in one mode.
 typedef CatalogTheme = ({String id, ThemeMode mode, StratumThemeSet themes});

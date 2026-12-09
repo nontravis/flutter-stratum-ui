@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Test seam for the three `GoogleFonts` calls a `google` font (see
 /// `StratumFontSource`) needs.

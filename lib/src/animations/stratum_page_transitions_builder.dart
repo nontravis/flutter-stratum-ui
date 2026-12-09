@@ -1,5 +1,10 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The page transitions builder `StratumThemeData.toThemeData` installs
 /// for every [TargetPlatform], so every

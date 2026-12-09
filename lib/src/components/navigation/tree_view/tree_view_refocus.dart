@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
 
 /// Replaces [treeViewRefocuses] in a debug build or a test; null keeps the
 /// platform's value.

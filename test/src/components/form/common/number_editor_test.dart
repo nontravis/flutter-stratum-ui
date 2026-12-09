@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 

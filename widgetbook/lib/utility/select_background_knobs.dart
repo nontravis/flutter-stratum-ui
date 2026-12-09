@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_background/stratum_select_background_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
 import '../kit/slot_preset.dart';

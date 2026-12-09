@@ -2,9 +2,10 @@
 // focusable node, runs no animation, draws no text, holds no target, shows
 // no state, and handles no gesture. It draws no visual value and has no
 // style of its own; its child paints the color the caller declares.
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'system_style_fakes.dart';
 

@@ -1,7 +1,20 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_group.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut_group/stratum_shortcut_group_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_row.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a full keyboard shortcut as a row of key caps read as one combined
 /// action.

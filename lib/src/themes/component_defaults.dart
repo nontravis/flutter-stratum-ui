@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Builds one default style per component type from the active theme.
 typedef StratumComponentDefaultsBuilder = Map<Type, WidgetStyle> Function(

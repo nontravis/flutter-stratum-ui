@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 /// The `feedbackState` knob of a loading component: none, negative, or

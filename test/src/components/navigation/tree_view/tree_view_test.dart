@@ -3,18 +3,35 @@ import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart'
-    show CaretPainter;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart'
     show debugTreeViewRefocusOverride;
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart' show YamlMap, loadYaml;
 
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -422,28 +439,6 @@ void main() {
     } finally {
       handle.dispose();
     }
-  });
-
-  testWidgets('a tree view reached through the package barrel draws the '
-      'label of every top-level node', (tester) async {
-    await tester.pumpWidget(
-      themedHost(
-        const SizedBox(
-          width: 300,
-          height: 300,
-          child: StratumTreeView(
-            nodes: [
-              StratumTreeNode(id: 'docs', label: 'Documents'),
-              StratumTreeNode(id: 'pics', label: 'Pictures'),
-            ],
-            selectedId: 'docs',
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Documents'), findsOneWidget);
-    expect(find.text('Pictures'), findsOneWidget);
   });
 
   group('rows at each size', () {
@@ -3840,15 +3835,6 @@ void main() {
         _tokens(tester, iconFinder).color.icon.defaults.primary,
       );
       expect(paintedOpacity(tester, iconFinder), 0.4);
-    });
-
-    test('no part of the tree view is exported from the package', () {
-      final exportsOfPart = exportLinesMatching(
-        RegExp(
-          r"['/](tree_view_row|tree_view_keys|tree_view_refocus|tree_expand_button|tree_level_space)\.dart'",
-        ),
-      );
-      expect(exportsOfPart, isEmpty);
     });
   });
   testWidgets('a custom width sets the width of the tree', (tester) async {

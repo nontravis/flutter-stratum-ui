@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_emotion.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_metrics.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Paints one rating face, angry to grinning, in a square box, with the Figma
 /// look of its picked or unpicked state.

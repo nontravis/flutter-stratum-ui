@@ -1,7 +1,25 @@
+/// @docImport 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+library;
+
 import 'package:flutter_stratum_ui/src/animations/stratum_page_transitions_builder.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/extensions/color_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/behavior/scroll_behavior.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/focus_tokens.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 part 'generated/theme_data.freezed.dart';
 

@@ -1,8 +1,23 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/list_skeleton/list_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+library;
+
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton_lines.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Holds the place of one or more lines of text, such as a headline or a
 /// paragraph, while the real copy loads.

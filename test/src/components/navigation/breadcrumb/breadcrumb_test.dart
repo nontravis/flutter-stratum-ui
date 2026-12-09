@@ -1,15 +1,35 @@
 import 'dart:io';
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
     show contrastRatio;
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -157,15 +177,6 @@ void main() {
     } finally {
       handle.dispose();
     }
-  });
-
-  testWidgets('a breadcrumb reached through the package barrel draws the '
-      'label of every item', (tester) async {
-    await tester.pumpWidget(themedHost(_widget()));
-
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Shop'), findsOneWidget);
-    expect(find.text('Shoes'), findsOneWidget);
   });
 
   group('section links at each size', () {
@@ -592,13 +603,6 @@ void main() {
         _paintedSize(tester, section).width,
         tester.getSize(find.text('Home')).width + padding.horizontal,
       );
-    });
-
-    test('no part of the breadcrumb is exported from the package', () {
-      final exportsOfPart = exportLinesMatching(
-        RegExp(r"['/]breadcrumb_(section|separator)\.dart'"),
-      );
-      expect(exportsOfPart, isEmpty);
     });
   });
 

@@ -1,4 +1,5 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows the last callback a story reported under its [child].
 class CallbackReport extends StatefulWidget {

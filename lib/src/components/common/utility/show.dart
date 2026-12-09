@@ -4,7 +4,11 @@ import 'package:flutter/rendering.dart'
     show ClipRectLayer, LayerHandle, PipelineOwner, RenderAligningShiftedBox;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, reverseDurationOf;
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/content_transitions.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The edge a [ShowTransition.slide] comes from and leaves toward;
 /// [start] and [end] follow the text direction.

@@ -1,6 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 
 /// Reads the package's embedded default `theme.yaml` and the catalog's own
 /// `default` layer from disk and returns the merged four theme data, so

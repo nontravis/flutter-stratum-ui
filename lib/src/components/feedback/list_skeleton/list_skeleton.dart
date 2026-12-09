@@ -1,5 +1,13 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Holds the place of one row of a list, such as a feed item or a search
 /// result, while it loads.

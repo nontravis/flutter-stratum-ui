@@ -1,10 +1,21 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';
+library;
+
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_emoji_rating_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_emotion.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating_face_painter.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating_row.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a feeling as a row of five faces, from angry to grinning, with one
 /// picked, and collects a feeling from a tap or a key when it has an

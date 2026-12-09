@@ -1,7 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-// ignore: implementation_imports
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
-
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import 'components.g.dart';

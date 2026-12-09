@@ -1,4 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 // Public stand-ins for the names a usage example takes from the Developer's
 // app. They are public so the shown code reads as the Developer writes it

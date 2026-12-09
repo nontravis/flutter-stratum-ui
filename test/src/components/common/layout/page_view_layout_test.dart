@@ -1,5 +1,11 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/page_view_layout/implicit_scrolling.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';

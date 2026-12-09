@@ -243,12 +243,20 @@ void main() {
 
     test('opens with the generated header and the catalog imports', () {
       expect(text, startsWith(generatedHeader));
-      expect(
-        text,
-        contains(
-          "import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';",
-        ),
-      );
+      for (final file in [
+        'stratum_bank_logos',
+        'stratum_circle_flags',
+        'stratum_rectangle_flags',
+      ]) {
+        expect(
+          text,
+          contains(
+            "import 'package:flutter_stratum_ui/src/components/display/"
+            "icon_logo/generated/$file.g.dart';",
+          ),
+        );
+      }
+      expect(text, isNot(contains('flutter_stratum_ui.dart')));
       expect(text, contains("import 'artwork_catalog_entry.dart';"));
     });
 

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays out the content of a vertical tab that has a badge or a close button:
 /// the `lead` (icon and label) with the `trail` beside it, or, when the trail

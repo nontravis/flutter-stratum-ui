@@ -1,8 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The mark of the selected tab: the underline, or the selected fill and
 /// border, drawn as its own layer under the tabs by [TabsStrip].

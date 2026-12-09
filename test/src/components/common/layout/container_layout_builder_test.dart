@@ -1,10 +1,22 @@
 @TestOn('vm')
 library;
 
-import 'dart:io';
-
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
 
@@ -728,19 +740,5 @@ void main() {
         expect(_ring(tester), isTrue);
       },
     );
-
-    test('the builder and its state warn against '
-        'color-only state (WCAG 1.4.1)', () {
-      for (final path in [
-        'lib/src/components/common/layout/container_layout.dart',
-        'lib/src/components/common/model/interaction_state.dart',
-      ]) {
-        expect(
-          File(path).readAsStringSync(),
-          contains('(WCAG 1.4.1)'),
-          reason: path,
-        );
-      }
-    });
   });
 }

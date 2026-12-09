@@ -1,4 +1,7 @@
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
+import 'package:flutter_stratum_ui/src/themes/font_data.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 
 /// The weights each Google font of a typography loads in: its weight set.
 ///
