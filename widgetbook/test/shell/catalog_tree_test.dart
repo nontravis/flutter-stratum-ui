@@ -95,6 +95,40 @@ void main() {
     );
   });
 
+  test('the Buttons folder lists Button, Split button, Vertical button, Icon '
+      'button, Close button, Close drawer button, Modal close button, Delete '
+      'button, Back button, Back forward button, Emoji button, Filter button, '
+      'Sort button, Theme toggle button, Social button, Connect wallet button, '
+      'then App store button', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.buttons) component.name,
+      ],
+      [
+        'Button',
+        'Split button',
+        'Vertical button',
+        'Icon button',
+        'Close button',
+        'Close drawer button',
+        'Modal close button',
+        'Delete button',
+        'Back button',
+        'Back forward button',
+        'Emoji button',
+        'Filter button',
+        'Sort button',
+        'Theme toggle button',
+        'Social button',
+        'Connect wallet button',
+        'App store button',
+      ],
+    );
+  });
+
   test('the Link folder lists Link text, then Linkified text', () {
     final ordered = orderBySection(components);
 

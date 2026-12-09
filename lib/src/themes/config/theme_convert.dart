@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart'
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/focus_tokens.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
@@ -151,20 +152,33 @@ Color convertColor(PlainColor plain) => Color.from(
 );
 
 /// The `BoxShadow` of one shadow [layer]
-/// (`StratumShadowTokens`): its offset and spread as written, its blur by
-/// [shadowBlurRadius], and its color fixed by the layer or, for a
+/// (`StratumShadowTokens`): a [StratumInnerShadow] when the layer is inset,
+/// else a plain `BoxShadow`. Its offset and spread are as written, its blur
+/// by [shadowBlurRadius], and its color fixed by the layer or, for a
 /// [StratumSetLayerColor], taken from [setColors], one color set's colors
 /// by their path inside the set. Throws an [ArgumentError] naming a set
 /// path [setColors] lacks.
 BoxShadow convertShadowLayer(
   StratumShadowLayer layer,
   Map<String, Color> setColors,
-) => BoxShadow(
-  offset: Offset(layer.x, layer.y),
-  blurRadius: shadowBlurRadius(layer.blur),
-  spreadRadius: layer.spread,
-  color: convertLayerColor(layer.color, setColors),
-);
+) {
+  final offset = Offset(layer.x, layer.y);
+  final blurRadius = shadowBlurRadius(layer.blur);
+  final color = convertLayerColor(layer.color, setColors);
+  return layer.inset
+      ? StratumInnerShadow(
+          offset: offset,
+          blurRadius: blurRadius,
+          spreadRadius: layer.spread,
+          color: color,
+        )
+      : BoxShadow(
+          offset: offset,
+          blurRadius: blurRadius,
+          spreadRadius: layer.spread,
+          color: color,
+        );
+}
 
 /// The color of [color]: fixed by the yaml or, for a [StratumSetLayerColor],
 /// taken from [setColors], one color set's colors by their path inside the

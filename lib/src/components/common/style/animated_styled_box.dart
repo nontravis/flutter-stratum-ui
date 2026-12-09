@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -251,13 +252,17 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       current = ImageFiltered(imageFilter: foregroundBlur.blur, child: current);
     }
     if (blur != null) {
+      final marked = insideLayers(style.dropShadow);
+      final inner = marked.isEmpty
+          ? style.innerShadow
+          : [...?style.innerShadow, ...marked];
       current = DecoratedBox(
         decoration: StyleDecoration(
           color: style.backgroundColor,
           gradient: style.backgroundGradient,
           image: style.backgroundImage,
           borderRadius: style.borderRadius,
-          innerShadow: style.innerShadow,
+          innerShadow: inner,
         ),
         child: current,
       );
@@ -270,11 +275,12 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       child: current,
     );
     if (blur != null) {
-      if (style.dropShadow?.isNotEmpty ?? false) {
+      final outside = outsideLayers(style.dropShadow);
+      if (outside.isNotEmpty) {
         current = DecoratedBox(
           decoration: StyleDecoration(
             borderRadius: style.borderRadius,
-            dropShadow: style.dropShadow,
+            dropShadow: outside,
           ),
           child: current,
         );

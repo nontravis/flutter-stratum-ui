@@ -586,6 +586,7 @@ item, inbox, or bell; not text (use `StratumBadge`), a removable pick (use `Stra
 - **`customHeight`** — the height in logical px, finite and above 0; wins over `size`. The digits and padding keep the
   largest step that fits it (the smallest step below it), and the box still widens under enlarged text. A
   `customStyle` box height wins over it.
+- **`themeMode`** — a `ThemeMode` the counter follows in place of the ambient one; null follows the ambient theme.
 - **`semanticsLabel`** — what a screen reader reads in place of the shown text; empty asserts in debug builds.
 - **`metrics`** — a `StratumCounterMetrics` (`height`) this counter draws in place of its step's; null draws the step,
   and `StratumCounterMetrics.of(WidgetSize.large).copyWith(height: 32)` retunes it. A custom width or height sets the

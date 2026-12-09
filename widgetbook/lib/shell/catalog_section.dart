@@ -5,6 +5,10 @@ const _feedbackLabel = '─── Feedback ────────────�
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
+  /// The Control folder holding the Button, Split button, Vertical button, and
+  /// Icon button pages, as the Figma file groups them on its Buttons page.
+  static const buttons = '$_controlLabel/Buttons';
+
   /// The Control folder holding the Link text and Linkified text pages, as the
   /// Figma file groups them on its Link page.
   static const link = '$_controlLabel/Link';

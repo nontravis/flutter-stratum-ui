@@ -57,6 +57,34 @@ String _layerV23(String body) => '\$schema: stratum-theme/v2.3.0\n$body';
 /// A layer file with the `v2.4` `$schema` line.
 String _layerV24(String body) => '\$schema: stratum-theme/v2.4.0\n$body';
 
+/// A layer file with the `v2.5` `$schema` line.
+String _layerV25(String body) => '\$schema: stratum-theme/v2.5.0\n$body';
+
+/// A layer file with the `v2.6` `$schema` line.
+String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
+
+/// One inner layer of a hover level.
+const _bevel =
+    '    - {x: 0, y: -2, blur: 0, spread: 0, color: "#000000", inset: true}\n';
+
+/// [baseYaml] with the three default hover levels, one inner layer each.
+final String _hoverBase = baseYaml.replaceFirst(
+  '  "6": []\n',
+  '  "6": []\n'
+      '  "hover":\n$_bevel'
+      '  "hover-light":\n$_bevel'
+      '  "hover-destructive":\n$_bevel',
+);
+
+/// Runs stages 1 and 2 on the hover base and [layers].
+(CheckedThemes, ThemeErrors) _checkHover(List<String> layers) {
+  final all = sources(layers, base: _hoverBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 /// A `shadow.text` level of one layer.
 const _shadowText =
     'shadow:\n  "text":\n    - {x: 0, y: 2, blur: 3, spread: 0, '
@@ -270,6 +298,60 @@ void main() {
       expect(problems(errors), isEmpty);
       expect(checked.files.last.tree['shadow'], isNot(contains('text')));
       expect(checked.files.first.tree['shadow'], contains('text'));
+    });
+  });
+
+  group('checkThemeKeys the v2.6 inset key and hover levels', () {
+    const hoverLevel =
+        '    - {x: 0, y: -2, blur: 0, spread: 0, color: "#0000001A"}';
+
+    for (final level in const ['hover', 'hover-light', 'hover-destructive']) {
+      test('a v2.5 bundled or remote file setting a hover level is '
+          'unknown_key at that level: $level', () {
+        final (checked, errors) = _checkHover([
+          _layerV25('shadow:\n  "$level":\n$hoverLevel'),
+        ]);
+
+        expect(problems(errors), [
+          'layer1 shadow.$level: unknown key "$level" [unknown_key]',
+        ]);
+        expect(checked.files.last.tree['shadow'], isNot(contains(level)));
+      });
+    }
+
+    test('a v2.5 file setting inset on a shadow layer is unknown_key at the '
+        'inset key and reads no inset', () {
+      final (checked, errors) = _check([
+        _layerV25(
+          'shadow:\n  "2":\n'
+          '    - {x: 0, y: 1, blur: 2, spread: 0, color: "#000000", '
+          'inset: true}',
+        ),
+      ]);
+
+      expect(problems(errors), [
+        'layer1 shadow.2.0.inset: unknown key "inset" [unknown_key]',
+      ]);
+      final layers = (checked.files.last.tree['shadow']! as Map)['2'] as List;
+      expect(layers.single as Map, isNot(contains('inset')));
+    });
+
+    test('a v2.6 file setting the hover levels and inset loads with no '
+        'error', () {
+      final (checked, errors) = _checkHover([
+        _layerV26(
+          'shadow:\n'
+          '  "2":\n'
+          '    - {x: 0, y: 1, blur: 2, spread: 0, color: "#000000", '
+          'inset: true}\n'
+          '  "hover":\n$hoverLevel',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      final shadow = checked.files.last.tree['shadow']! as Map;
+      expect(shadow, contains('hover'));
+      expect(((shadow['2']! as List).single as Map)['inset'], isTrue);
     });
   });
 

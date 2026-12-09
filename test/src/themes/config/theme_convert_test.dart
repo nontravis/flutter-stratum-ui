@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -143,6 +144,27 @@ void main() {
       expect(fixed.blurSigma, 4);
       expect(fromSet.color, const Color(0x26000000));
       expect(fromSet.blurSigma, 0.5);
+    });
+
+    test('an inset layer converts to an inner shadow and a drop layer to a '
+        'plain BoxShadow', () {
+      const drop = StratumShadowLayer(
+        x: 1,
+        y: -2,
+        blur: 4,
+        spread: 0,
+        color: StratumFixedLayerColor(0x1A000000),
+      );
+      final inner = convertShadowLayer(drop.copyWith(inset: true), const {});
+      final plain = convertShadowLayer(drop, const {});
+
+      expect(inner, isA<StratumInnerShadow>());
+      expect(plain, isNot(isA<StratumInnerShadow>()));
+      for (final shadow in [inner, plain]) {
+        expect(shadow.offset, const Offset(1, -2));
+        expect(shadow.blurSigma, closeTo(2, 1e-9));
+        expect(shadow.color, const Color(0x1A000000));
+      }
     });
 
     test('convertShadowLayer throws an ArgumentError naming a set path the '

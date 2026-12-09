@@ -1,5 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
@@ -48,7 +48,7 @@ class MediaCloseButton extends StatelessWidget {
     return StratumIconButton(
       icon: StratumIcons.x,
       semanticLabel: label,
-      style: StratumIconButtonStyle.shaded,
+      style: StratumButtonStyle.shaded,
       size: WidgetSize.small,
       themeMode: themeMode,
       onPressed: onRemove,

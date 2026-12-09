@@ -33,8 +33,8 @@ List<String> removedArtworkNames({
   return removed;
 }
 
-/// Reads [file], `{"circle": [...], "rectangle": [...], "bank": [...]}`; a
-/// missing file reads as nothing shipped.
+/// Reads [file], a map of each set name to its kebab names; a missing file
+/// reads as nothing shipped.
 Map<ArtworkSet, Set<String>> readShippedArtwork(File file) {
   if (!file.existsSync()) return {};
   final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;

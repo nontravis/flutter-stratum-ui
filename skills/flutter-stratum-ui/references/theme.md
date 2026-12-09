@@ -212,14 +212,20 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `WidgetStyle.dropShadow`, colored from the active color set, so dark and high-contrast themes get their own),
   `.shadow.text` (two layers that lift on-color text, in fixed colors that look the same in every set; a theme sets
   `shadow."text"` only under `$schema: stratum-theme/v2.3.0` or later, and an earlier file that sets it is
-  `unknown_key`), and
+  `unknown_key`), `.shadow.hover`, `.shadow.hoverLight`, and `.shadow.hoverDestructive` (the two inner layers of the
+  hover bevel, the same in every color set), and
   `.blur.level1` to `.level6` (each an `ImageBlurFilter` for `WidgetStyle.backgroundBlur`, sigma half the Figma
   radius): `WidgetStyle(border: Border.all(width: theme.border.md, color: theme.color.border.defaults.normal),
   dropShadow: theme.shadow.level2, backgroundBlur: theme.blur.level3)`. A theme sets `border: {md: 2}`,
   `blur: {"3": 24}`, or a `shadow."2"` list of layers such as
   `{x: 0, y: 4, blur: 8, spread: 0, color: "{color.shadow.secondary}"}`, where `blur` is the Figma blur radius and
   `color` is a quoted hex, a `{palette...}` or `{transparent...}` alias, or `"{color.<group>.<name>}"`, a token of
-  each color set; a list of at most 8 layers replaces the default's whole, and `[]` is no shadow. Every length a
+  each color set; a list of at most 8 layers replaces the default's whole, and `[]` is no shadow. A layer may also
+  set `inset: true` (a boolean, `false` when left out): the layer then reads as a public `StratumInnerShadow`, a
+  `BoxShadow` subclass, and paints inside the box, whether it sits in `dropShadow` or `innerShadow`; a non-boolean
+  `inset` is `expected_shadow` at the layer, and so is `inset: true` on a `shadow.text` layer, since a text shadow has
+  no inside. `inset` and the three hover levels need `$schema: stratum-theme/v2.6.0`
+  or later; an older file that sets one gets `unknown_key`. Every length a
   theme sets, in `space`, `radius`, `layouts` (the `N` of a `"N%"` too), `border`, `blur`, a layer's `x`, `y`, `blur`,
   and `spread`, and `typography` (`adjustSize`, each `scaleByWindowSize` entry, `spaceHeight`, and `letterSpacing`,
   the `N` of a `"N%"` too, negatives included), is a finite number from -10000 to 10000, and from 0 for `border`,

@@ -1,12 +1,12 @@
-/// The Figma look a `StratumIconButton` draws.
-enum StratumIconButtonStyle {
+/// The Figma look of a button: its fill, border, glyph, and hover colors.
+enum StratumButtonStyle {
   /// A solid brand fill with a glyph in the on-color tone.
   filledBrand,
 
   /// A page-colored fill with a visible border.
   outline,
 
-  /// No fill and no border until a pointer or press shows its overlay.
+  /// No fill and no border until a pointer or press fills it.
   ghost,
 
   /// A translucent shaded fill.

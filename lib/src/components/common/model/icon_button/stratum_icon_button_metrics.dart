@@ -20,8 +20,8 @@ abstract class StratumIconButtonMetrics with _$StratumIconButtonMetrics {
     required double glyphSide,
 
     /// The space between the box and the glyph on every side; null takes the
-    /// design's padding for the step, a theme space token or 14 px at extra
-    /// huge, and 0 draws none.
+    /// design's padding for the step, a theme space token, or 14 px held by the
+    /// huge step, and 0 draws none.
     double? padding,
   }) = _StratumIconButtonMetrics;
 
@@ -35,8 +35,8 @@ abstract class StratumIconButtonMetrics with _$StratumIconButtonMetrics {
     WidgetSize.small => _small,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
-    WidgetSize.huge => _large,
-    WidgetSize.extraHuge => _extraHuge,
+    WidgetSize.huge => _huge,
+    WidgetSize.extraHuge => _huge,
   };
 
   static const _small = StratumIconButtonMetrics(side: 32, glyphSide: 16);
@@ -45,5 +45,9 @@ abstract class StratumIconButtonMetrics with _$StratumIconButtonMetrics {
 
   static const _large = StratumIconButtonMetrics(side: 48, glyphSide: 24);
 
-  static const _extraHuge = StratumIconButtonMetrics(side: 56, glyphSide: 28);
+  static const _huge = StratumIconButtonMetrics(
+    side: 56,
+    glyphSide: 28,
+    padding: 14,
+  );
 }

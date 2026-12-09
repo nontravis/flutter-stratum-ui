@@ -1,7 +1,7 @@
 /// Generates the icon fonts, the `StratumIcons` class, and the catalog list
-/// from the glyph files of `tools/icons/svg/`, plus the flag and bank logo
-/// artwork sets (`shipped.json`, the three `.g.dart` set files, and the artwork
-/// catalog).
+/// from the glyph files of `tools/icons/svg/`, plus the artwork sets: flags,
+/// bank logos, social and wallet marks, and store badges (`shipped.json`, one
+/// `.g.dart` file per set, and the artwork catalog).
 ///
 /// Usage, from `tools/icons`:
 /// - `dart run bin/generate.dart` writes every output. The fonts carry one
@@ -32,6 +32,8 @@ const _anchorsPath = 'lib/src/themes/icons/icon_font_anchors.g.dart';
 const _catalogPath = 'widgetbook/lib/display/icons_catalog.g.dart';
 const _shippedArtworkPath = 'tools/icons/artwork/shipped.json';
 const _artworkDir = 'lib/src/components/display/icon_logo/generated';
+const _brandArtworkDir = 'lib/src/components/common/brand_artwork/generated';
+const _storeBadgeDir = 'lib/src/components/control/brand_button/generated';
 const _artworkCatalogPath = 'widgetbook/lib/display/artwork_catalog.g.dart';
 const _shapeTest = 'test/src/themes/icons/stratum_icons_test.dart';
 
@@ -54,6 +56,9 @@ String _artworkPath(ArtworkSet set) => switch (set) {
   ArtworkSet.circle => '$_artworkDir/stratum_circle_flags.g.dart',
   ArtworkSet.rectangle => '$_artworkDir/stratum_rectangle_flags.g.dart',
   ArtworkSet.bank => '$_artworkDir/stratum_bank_logos.g.dart',
+  ArtworkSet.social => '$_brandArtworkDir/stratum_social_marks.g.dart',
+  ArtworkSet.wallet => '$_brandArtworkDir/stratum_wallet_marks.g.dart',
+  ArtworkSet.store => '$_storeBadgeDir/stratum_store_badges.g.dart',
 };
 
 Future<void> main(List<String> args) async {
@@ -233,7 +238,12 @@ String _stem(String file) => file.substring(0, file.length - '.svg'.length);
 
 /// The code of [name] in [set] from `codes.json`, or null for a code-less name.
 String? _codeOf(Map<String, Object?> codes, ArtworkSet set, String name) {
-  final key = set == ArtworkSet.bank ? 'banks' : 'flags';
+  final key = switch (set) {
+    ArtworkSet.circle || ArtworkSet.rectangle => 'flags',
+    ArtworkSet.bank => 'banks',
+    ArtworkSet.social || ArtworkSet.wallet || ArtworkSet.store => null,
+  };
+  if (key == null) return null;
   return (codes[key] as Map<String, Object?>? ?? {})[name] as String?;
 }
 

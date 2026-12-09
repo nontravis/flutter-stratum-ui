@@ -170,6 +170,9 @@ class StratumLabelsTh extends StratumLabels {
   String get avatarLabel => 'รูปโปรไฟล์';
 
   @override
+  String get escHintLabel => 'ESC';
+
+  @override
   String get breadcrumbLabel => 'เส้นทางนำทาง';
 
   @override
@@ -372,6 +375,48 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get numberValueLabel => 'ตัวเลข';
+
+  @override
+  String get themeToggleLabel => 'ธีม';
+
+  @override
+  String get lightModeName => 'สว่าง';
+
+  @override
+  String get darkModeName => 'มืด';
+
+  @override
+  String get systemModeName => 'ตามระบบ';
+
+  @override
+  String socialButtonLabel(String name) {
+    return 'ดำเนินการต่อด้วย $name';
+  }
+
+  @override
+  String walletButtonLabel(String name) {
+    return '$name';
+  }
+
+  @override
+  String connectWalletLabel(String name) {
+    return 'เชื่อมต่อ $name';
+  }
+
+  @override
+  String get googlePlayBadgeLabel => 'Get it on Google Play';
+
+  @override
+  String get appStoreBadgeLabel => 'Download on the App Store';
+
+  @override
+  String get macAppStoreBadgeLabel => 'Download on the Mac App Store';
+
+  @override
+  String get galaxyStoreBadgeLabel => 'Available on Galaxy Store';
+
+  @override
+  String get appGalleryBadgeLabel => 'Explore it on AppGallery';
 
   @override
   String ratingShownLabel(String label) {

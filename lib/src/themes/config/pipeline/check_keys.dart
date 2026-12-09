@@ -213,6 +213,8 @@ final class _LayerCheck {
 
   /// The first `$schema` minor that takes each key, by dotted path; an older
   /// layer's key is `unknown_key`, and a key not listed takes every minor.
+  /// The `inset` key of a `shadow.<level>` layer, which the key walk does not
+  /// reach, has its own gate, [_insetSinceMinor].
   static const _sinceMinor = {
     'animation.presence': 1,
     'animation.swap': 1,
@@ -220,8 +222,14 @@ final class _LayerCheck {
     'shadow.text': 3,
     'animation.duration.macro': 4,
     'animation.duration.transition': 4,
+    'shadow.hover': 6,
+    'shadow.hover-light': 6,
+    'shadow.hover-destructive': 6,
     'component.disabled-grayscale': 6,
   };
+
+  /// The first `$schema` minor that takes `inset` on a shadow layer.
+  static const _insetSinceMinor = 6;
 
   /// The first `$schema` minor that no longer takes the per-hue `on-color`
   /// group of `color.<set>.text` and `color.<set>.icon`.
@@ -257,6 +265,35 @@ final class _LayerCheck {
   /// before [_componentRetiredInMinor]; the check drops it without an error.
   bool _isRetiredKey(List<String> path) =>
       _isRetiredOnColor(path) || _isRetiredComponentGroup(path);
+
+  bool _isShadowLevel(List<String> path) =>
+      path.length == 2 && path[0] == 'shadow';
+
+  /// [plain], the layers of the shadow level at [path], without the `inset`
+  /// key of each layer; the key is `unknown_key` there, so stage 5 reads a
+  /// plain layer and reports nothing twice. A value that is no list of maps
+  /// passes on for stage 5 to report.
+  Object? _withoutInset(YamlNode node, String path, Object? plain) {
+    if (node is! YamlList || plain is! List<Object?>) return plain;
+    for (final (index, item) in node.nodes.indexed) {
+      final layer = plain[index];
+      if (item is! YamlMap || layer is! Map<String, Object?>) continue;
+      for (final keyNode in item.nodes.keys.cast<YamlNode>()) {
+        if (keyNode.value != 'inset') continue;
+        final layerPath = '$path.$index.inset';
+        _errors.add(
+          StratumThemeErrorCode.unknownKey,
+          layerPath,
+          'unknown key ${ThemeReader.show('inset')}',
+          source: _source,
+          at: positionOf(keyNode),
+        );
+        layer.remove('inset');
+        _origins.remove(layerPath);
+      }
+    }
+    return plain;
+  }
 
   bool _isRetiredOnColor(List<String> path) =>
       minor < _retiredInMinor &&
@@ -321,13 +358,16 @@ final class _LayerCheck {
     final dotted = path.join('.');
     final open = _schema.isOpen(path);
     if (!open && _schema.isLeaf(path)) {
-      return plainOf(
+      final value = plainOf(
         node,
         path: dotted,
         source: _source,
         origins: _origins,
         key: positionOf(key),
       );
+      return _isShadowLevel(path) && minor < _insetSinceMinor
+          ? _withoutInset(node, dotted, value)
+          : value;
     }
     if (node is! YamlMap) {
       final Object? value = node.value;

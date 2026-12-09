@@ -1,11 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _radius = BorderRadius.all(Radius.circular(16));
 const _shadowColor = Color(0x40000000);
 const _shadow = [BoxShadow(blurRadius: 4, color: _shadowColor)];
+const _innerColor = Color(0x40FF0000);
+const _inner = StratumInnerShadow(blurRadius: 4, color: _innerColor);
 
 Widget _box(StyleDecoration decoration) {
   return Directionality(
@@ -150,6 +155,23 @@ void main() {
     });
   });
 
+  group('WidgetStyle shadow lerp with an inner-marked layer', () {
+    test('lerping toward an inner shadow keeps it inside the box on every '
+        'frame', () {
+      const from = WidgetStyle();
+      const to = WidgetStyle(dropShadow: [_inner]);
+
+      for (final t in [0.25, 0.5, 1.0]) {
+        final shadow = WidgetStyle.lerp(from, to, t)!.dropShadow!.single;
+
+        expect(shadow, isA<StratumInnerShadow>(), reason: 't = $t');
+      }
+      final overshoot = WidgetStyle.lerp(to, from, 1.5)!.dropShadow!.single;
+      expect(overshoot, isA<StratumInnerShadow>());
+      expect(overshoot.blurRadius, greaterThanOrEqualTo(0));
+    });
+  });
+
   group('StyleDecoration painting', () {
     testWidgets('paints the shadow, then the fill, with no clip '
         'when opaque', (tester) async {
@@ -224,6 +246,70 @@ void main() {
       } finally {
         debugDisableShadows = true;
       }
+    });
+
+    testWidgets('an inner-marked layer passed as a drop shadow paints inside '
+        'the box', (tester) async {
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          _box(
+            const StyleDecoration(
+              color: Color(0xFFFFFFFF),
+              borderRadius: _radius,
+              dropShadow: [_inner],
+            ),
+          ),
+        );
+
+        final box = find.byType(DecoratedBox);
+        expect(box, paintsExactlyCountTimes(#drawRRect, 1));
+        expect(
+          box,
+          paints
+            ..rrect(color: const Color(0xFFFFFFFF))
+            ..save()
+            ..clipRRect()
+            ..path(color: _innerColor, hasMaskFilter: true)
+            ..restore(),
+        );
+      } finally {
+        debugDisableShadows = true;
+      }
+    });
+
+    testWidgets('a plain layer in a mixed level still paints outside the '
+        'box', (tester) async {
+      await tester.pumpWidget(
+        _box(
+          const StyleDecoration(
+            color: Color(0xFFFFFFFF),
+            borderRadius: _radius,
+            dropShadow: [
+              BoxShadow(blurRadius: 4, color: _shadowColor),
+              _inner,
+            ],
+          ),
+        ),
+      );
+
+      final box = find.byType(DecoratedBox);
+      expect(box, paintsExactlyCountTimes(#drawRRect, 2));
+      expect(
+        box,
+        paints
+          ..rrect(color: _shadowColor)
+          ..rrect(color: const Color(0xFFFFFFFF)),
+      );
+    });
+
+    test('a level with no inner layer is split without a copy', () {
+      const level = [BoxShadow(blurRadius: 4)];
+
+      expect(identical(outsideLayers(level), level), isTrue);
+      expect(insideLayers(level), isEmpty);
+      expect(outsideLayers([...level, _inner]), level);
+      expect(insideLayers([...level, _inner]), [_inner]);
     });
 
     testWidgets('a gradient fill with an inner shadow paints the '

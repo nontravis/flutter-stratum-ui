@@ -40,6 +40,16 @@ abstract final class SourceRule {
   /// A flag or bank SVG that embeds a raster image.
   static const rasterImage = 'raster-image';
 
+  /// An artwork SVG holding an element `vector_graphics` cannot compile.
+  static const unsupportedElement = 'unsupported-element';
+
+  /// A social, wallet, or store file whose name ends in an unknown layer.
+  static const layerSuffix = 'layer-suffix';
+
+  /// A `primary` or `plate` layer that holds an opacity below 1: its tint
+  /// token already holds the alpha.
+  static const layerOpacity = 'layer-opacity';
+
   /// A flag or bank file that has no code and is not on the code-less list.
   static const unknownCode = 'unknown-code';
 

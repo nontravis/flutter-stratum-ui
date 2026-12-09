@@ -11,9 +11,11 @@ class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
   /// The newest version this package reads: `stratum-theme/v2.6.0`, the
-  /// version that adds `component.disabled-grayscale` to `v2.5`, which keeps
-  /// only `component.default-size` and the four timing
-  /// values in the `component` group of `v2.4`, which adds
+  /// version that adds the optional `inset` key of a `shadow` layer, the
+  /// `shadow.hover`, `shadow.hover-light`, and `shadow.hover-destructive`
+  /// levels, and `component.disabled-grayscale` to `v2.5`, which keeps only
+  /// `component.default-size` and the four timing values in the `component`
+  /// group of `v2.4`, which adds
   /// `animation.duration.macro` and
   /// `animation.duration.transition` to `v2.3`, which adds the
   /// `shadow.text` level to `v2.2`, which adds the

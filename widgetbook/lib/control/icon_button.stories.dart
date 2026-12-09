@@ -1,9 +1,9 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -52,8 +52,8 @@ final _docs = CatalogDocs(
         'or a card.',
   ],
   donts: [
-    'Use it for the main action of a screen; that takes the planned Button.',
-    'Use it when the glyph could be misread; add a label with the planned '
+    'Use it for the main action of a screen; that takes the Button.',
+    'Use it when the glyph could be misread; add a label with the '
         'Button instead.',
   ],
   accessibility: [
@@ -76,7 +76,7 @@ const meta = Meta(StratumIconButton.new, argsType: IconButtonKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Icon button',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.buttons,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -88,7 +88,7 @@ const _iconButtonSizes = [
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
-  WidgetSize.extraHuge,
+  WidgetSize.huge,
 ];
 
 const _savingLabel = SampleText(th: 'กำลังบันทึก', en: 'Saving');
@@ -207,7 +207,7 @@ final _contrastStates = [
     build: (context) => StratumIconButton(
       icon: StratumIcons.trash,
       semanticLabel: _deleteLabel.of(context),
-      style: StratumIconButtonStyle.destructive,
+      style: StratumButtonStyle.destructive,
       onPressed: () {},
     ),
   ),
@@ -276,7 +276,7 @@ const _variantStates = <_VariantState>[
 /// Every style at every size and state, one section per style and state.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
-    for (final style in StratumIconButtonStyle.values)
+    for (final style in StratumButtonStyle.values)
       for (final variant in _variantStates)
         VariantSection(
           title: '${style.name} ${variant.name}',
@@ -357,7 +357,7 @@ StratumIconButton _action(
   BuildContext context, {
   required IconData icon,
   required SampleText label,
-  StratumIconButtonStyle style = StratumIconButtonStyle.ghost,
+  StratumButtonStyle style = StratumButtonStyle.ghost,
   WidgetSize? size,
 }) => StratumIconButton(
   icon: icon,
@@ -383,7 +383,7 @@ Widget _socialScene(BuildContext context) => ColumnLayout(
           context,
           icon: StratumIcons.trash,
           label: _deleteLabel,
-          style: StratumIconButtonStyle.destructive,
+          style: StratumButtonStyle.destructive,
         ),
       ],
     ),
@@ -404,19 +404,19 @@ Widget _shopScene(BuildContext context) => ColumnLayout(
           context,
           icon: StratumIcons.minus,
           label: _lessLabel,
-          style: StratumIconButtonStyle.outline,
+          style: StratumButtonStyle.outline,
         ),
         _action(
           context,
           icon: StratumIcons.plus,
           label: _moreLabel,
-          style: StratumIconButtonStyle.outline,
+          style: StratumButtonStyle.outline,
         ),
         _action(
           context,
           icon: StratumIcons.trash,
           label: _removeLabel,
-          style: StratumIconButtonStyle.destructive,
+          style: StratumButtonStyle.destructive,
         ),
       ],
     ),
@@ -435,19 +435,19 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
           context,
           icon: StratumIcons.pencilSimple,
           label: _editLabel,
-          style: StratumIconButtonStyle.shaded,
+          style: StratumButtonStyle.shaded,
         ),
         _action(
           context,
           icon: StratumIcons.copy,
           label: _copyLabel,
-          style: StratumIconButtonStyle.shaded,
+          style: StratumButtonStyle.shaded,
         ),
         _action(
           context,
           icon: StratumIcons.bookmarkSimple,
           label: _saveLabel,
-          style: StratumIconButtonStyle.shaded,
+          style: StratumButtonStyle.shaded,
         ),
       ],
     ),

@@ -1,7 +1,7 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -21,7 +21,7 @@ class IconButtonKnobs {
     this.semanticLabel = 'Delete comment',
     required this.loadingLabel,
     this.progress,
-    this.style = StratumIconButtonStyle.filledBrand,
+    this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -38,7 +38,7 @@ class IconButtonKnobs {
   final String semanticLabel;
   final Preset<String> loadingLabel;
   final double? progress;
-  final StratumIconButtonStyle style;
+  final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;

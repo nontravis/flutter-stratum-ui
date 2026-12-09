@@ -194,6 +194,20 @@ void main() {
     });
   });
 
+  group('esc hint label', () {
+    test('en reads ESC', () {
+      expect(builtInLabelsFor(const Locale('en')).escHintLabel, 'ESC');
+    });
+
+    test('th reads ESC', () {
+      expect(builtInLabelsFor(const Locale('th')).escHintLabel, 'ESC');
+    });
+
+    test('ja, a language the table lacks, reads the English entry', () {
+      expect(builtInLabelsFor(const Locale('ja')).escHintLabel, 'ESC');
+    });
+  });
+
   group('key name labels', () {
     final names = <String, String Function(StratumLabels)>{
       'Shift': (labels) => labels.shiftKeyName,
@@ -301,4 +315,84 @@ void main() {
       );
     });
   });
+
+  group('theme toggle labels', () {
+    const english = ['Theme', 'Light', 'Dark', 'System'];
+    const thai = ['ธีม', 'สว่าง', 'มืด', 'ตามระบบ'];
+
+    List<String> read(Locale locale) {
+      final labels = builtInLabelsFor(locale);
+      return [
+        labels.themeToggleLabel,
+        labels.lightModeName,
+        labels.darkModeName,
+        labels.systemModeName,
+      ];
+    }
+
+    test('en reads the English label and mode names', () {
+      expect(read(const Locale('en')), english);
+    });
+
+    test('th reads the Thai label and mode names', () {
+      expect(read(const Locale('th')), thai);
+    });
+
+    test('ja, a language the table lacks, reads the English entries', () {
+      expect(read(const Locale('ja')), english);
+    });
+  });
+
+  group('brand button labels', () {
+    const badgeEnglish = <String, String Function(StratumLabels)>{
+      'Get it on Google Play': _googlePlay,
+      'Download on the App Store': _appStore,
+      'Download on the Mac App Store': _macAppStore,
+      'Available on Galaxy Store': _galaxyStore,
+      'Explore it on AppGallery': _appGallery,
+    };
+
+    test('en fills each template with the name as given', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.socialButtonLabel('X'), 'Continue with X');
+      expect(labels.walletButtonLabel('MetaMask'), 'MetaMask');
+      expect(labels.connectWalletLabel('Ledger'), 'Connect Ledger');
+    });
+
+    test('th fills each template and keeps a Latin name as given', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.socialButtonLabel('X'), 'ดำเนินการต่อด้วย X');
+      expect(labels.walletButtonLabel('MetaMask'), 'MetaMask');
+      expect(labels.connectWalletLabel('Ledger'), 'เชื่อมต่อ Ledger');
+    });
+
+    test('ja, a language the table lacks, reads the English entry', () {
+      final labels = builtInLabelsFor(const Locale('ja'));
+
+      expect(labels.socialButtonLabel('Apple'), 'Continue with Apple');
+      expect(labels.walletButtonLabel('Ledger'), 'Ledger');
+      expect(labels.connectWalletLabel('Ledger'), 'Connect Ledger');
+      for (final MapEntry(key: words, value: read) in badgeEnglish.entries) {
+        expect(read(labels), words);
+      }
+    });
+
+    test('each badge label reads its visible words, equal in Thai', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+
+      for (final MapEntry(key: words, value: read) in badgeEnglish.entries) {
+        expect(read(en), words);
+        expect(read(th), words);
+      }
+    });
+  });
 }
+
+String _googlePlay(StratumLabels labels) => labels.googlePlayBadgeLabel;
+String _appStore(StratumLabels labels) => labels.appStoreBadgeLabel;
+String _macAppStore(StratumLabels labels) => labels.macAppStoreBadgeLabel;
+String _galaxyStore(StratumLabels labels) => labels.galaxyStoreBadgeLabel;
+String _appGallery(StratumLabels labels) => labels.appGalleryBadgeLabel;

@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
@@ -73,7 +73,7 @@ void main() {
         'Clear name', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_button());
-      expect(_widget(tester).style, StratumIconButtonStyle.ghost);
+      expect(_widget(tester).style, StratumButtonStyle.ghost);
       expect(_icon(tester).icon, StratumIcons.xCircleFill);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Clear')),

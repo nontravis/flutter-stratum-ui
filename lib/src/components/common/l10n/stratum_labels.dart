@@ -386,6 +386,12 @@ abstract class StratumLabels {
   /// **'Avatar'**
   String get avatarLabel;
 
+  /// ESC hint label: the text a modal close button draws on a desktop host, shown only on screen and never read by a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'ESC'**
+  String get escHintLabel;
+
   /// Breadcrumb label: the name a screen reader reads for the navigation region of a breadcrumb.
   ///
   /// In en, this message translates to:
@@ -692,6 +698,78 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Number'**
   String get numberValueLabel;
+
+  /// Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeToggleLabel;
+
+  /// Light mode name: what a screen reader reads as the theme toggle's value while the app is in the light theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightModeName;
+
+  /// Dark mode name: what a screen reader reads as the theme toggle's value while the app is in the dark theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkModeName;
+
+  /// System mode name: what a screen reader reads as the theme toggle's value while the app follows the system theme.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemModeName;
+
+  /// Social button label: the text a sign-in button shows and a screen reader reads, naming the identity provider, which stays in its own spelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {name}'**
+  String socialButtonLabel(String name);
+
+  /// Wallet button label: the text a connect-wallet button shows, the wallet's own name alone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}'**
+  String walletButtonLabel(String name);
+
+  /// Connect wallet label: what a screen reader reads for a connect-wallet button that has no label of its own, naming the wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectWalletLabel(String name);
+
+  /// Google Play badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it on Google Play'**
+  String get googlePlayBadgeLabel;
+
+  /// App Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on the App Store'**
+  String get appStoreBadgeLabel;
+
+  /// Mac App Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on the Mac App Store'**
+  String get macAppStoreBadgeLabel;
+
+  /// Galaxy Store badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Available on Galaxy Store'**
+  String get galaxyStoreBadgeLabel;
+
+  /// AppGallery badge label: the words the badge draws, which a screen reader reads in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore it on AppGallery'**
+  String get appGalleryBadgeLabel;
 
   /// Rating shown label: what a screen reader reads for a rating row that only shows a score, after the caller's label or else the score.
   ///

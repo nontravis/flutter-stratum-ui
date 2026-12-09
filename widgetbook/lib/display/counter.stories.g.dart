@@ -87,6 +87,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumChipStyle>> customStyle,
     required Arg<Preset<StratumCounterMetrics>> metrics,
   }) : this.countArg = $initArg('count', count, IntArg(3))!,
@@ -119,6 +120,11 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
        )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!;
 
@@ -131,6 +137,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
+    ThemeMode? themeMode = null,
     required Preset<StratumChipStyle> customStyle,
     required Preset<StratumCounterMetrics> metrics,
   }) : this.countArg = $initArg('count', Arg.fixed(count), null)!,
@@ -157,6 +164,11 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
          Arg.fixed(customHeight),
          null,
        )!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -180,6 +192,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   final Arg<Preset<double>> customHeightArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<StratumChipStyle>> customStyleArg;
 
   final Arg<Preset<StratumCounterMetrics>> metricsArg;
@@ -200,6 +214,8 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
 
   Preset<double> get customHeight => customHeightArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<StratumChipStyle> get customStyle => customStyleArg.value;
 
   Preset<StratumCounterMetrics> get metrics => metricsArg.value;
@@ -214,6 +230,7 @@ class CounterKnobsArgs extends StoryArgs<StratumCounter> {
     sizeArg,
     customWidthArg,
     customHeightArg,
+    themeModeArg,
     customStyleArg,
     metricsArg,
   ];

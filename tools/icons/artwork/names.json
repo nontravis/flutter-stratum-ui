@@ -39,6 +39,50 @@
     "en": "Antigua & Barbuda",
     "th": "แอนติกาและบาร์บูดา"
   },
+  "appgallery-brand-fixed": {
+    "en": "AppGallery (brand, fixed layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "appgallery-brand-plate": {
+    "en": "AppGallery (brand, plate layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "appgallery-brand-primary": {
+    "en": "AppGallery (brand, primary layer)",
+    "th": "แอปแกลเลอรี (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "appgallery-outline-plate": {
+    "en": "AppGallery (outline, plate layer)",
+    "th": "แอปแกลเลอรี (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "appgallery-outline-primary": {
+    "en": "AppGallery (outline, primary layer)",
+    "th": "แอปแกลเลอรี (แบบเส้น ชั้นสีหลัก)"
+  },
+  "apple-filled-primary": {
+    "en": "Apple (filled, primary layer)",
+    "th": "แอปเปิล (แบบทึบ ชั้นสีหลัก)"
+  },
+  "apple-primary": {
+    "en": "Apple (primary layer)",
+    "th": "แอปเปิล (ชั้นสีหลัก)"
+  },
+  "appstore-brand-plate": {
+    "en": "App Store (brand, plate layer)",
+    "th": "แอปสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "appstore-brand-primary": {
+    "en": "App Store (brand, primary layer)",
+    "th": "แอปสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "appstore-outline-plate": {
+    "en": "App Store (outline, plate layer)",
+    "th": "แอปสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "appstore-outline-primary": {
+    "en": "App Store (outline, primary layer)",
+    "th": "แอปสโตร์ (แบบเส้น ชั้นสีหลัก)"
+  },
   "argentina": {
     "en": "Argentina",
     "th": "อาร์เจนตินา"
@@ -223,6 +267,14 @@
     "en": "Cocos (Keeling) Islands",
     "th": "หมู่เกาะโคโคส (คีลิง)"
   },
+  "coinbase-wallet": {
+    "en": "Coinbase Wallet",
+    "th": "คอยน์เบสวอลเล็ต"
+  },
+  "coinbase-wallet-filled": {
+    "en": "Coinbase Wallet (filled)",
+    "th": "คอยน์เบสวอลเล็ต (แบบทึบ)"
+  },
   "colombia": {
     "en": "Colombia",
     "th": "โคลอมเบีย"
@@ -331,6 +383,14 @@
     "en": "European Union",
     "th": "สหภาพยุโรป"
   },
+  "facebook": {
+    "en": "Facebook",
+    "th": "เฟซบุ๊ก"
+  },
+  "facebook-filled": {
+    "en": "Facebook (filled)",
+    "th": "เฟซบุ๊ก (แบบทึบ)"
+  },
   "falkland-islands": {
     "en": "Falkland Islands",
     "th": "หมู่เกาะฟอล์กแลนด์"
@@ -367,6 +427,26 @@
     "en": "Gabon",
     "th": "กาบอง"
   },
+  "galaxy-store-brand-fixed": {
+    "en": "Galaxy Store (brand, fixed layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "galaxy-store-brand-plate": {
+    "en": "Galaxy Store (brand, plate layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "galaxy-store-brand-primary": {
+    "en": "Galaxy Store (brand, primary layer)",
+    "th": "กาแลกซีสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "galaxy-store-outline-plate": {
+    "en": "Galaxy Store (outline, plate layer)",
+    "th": "กาแลกซีสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "galaxy-store-outline-primary": {
+    "en": "Galaxy Store (outline, primary layer)",
+    "th": "กาแลกซีสโตร์ (แบบเส้น ชั้นสีหลัก)"
+  },
   "gambia": {
     "en": "Gambia",
     "th": "แกมเบีย"
@@ -390,6 +470,38 @@
   "gibraltar": {
     "en": "Gibraltar",
     "th": "ยิบรอลตาร์"
+  },
+  "github-filled-primary": {
+    "en": "GitHub (filled, primary layer)",
+    "th": "กิตฮับ (แบบทึบ ชั้นสีหลัก)"
+  },
+  "github-primary": {
+    "en": "GitHub (primary layer)",
+    "th": "กิตฮับ (ชั้นสีหลัก)"
+  },
+  "google": {
+    "en": "Google",
+    "th": "กูเกิล"
+  },
+  "google-play-brand-fixed": {
+    "en": "Google Play (brand, fixed layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นสีคงที่)"
+  },
+  "google-play-brand-plate": {
+    "en": "Google Play (brand, plate layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "google-play-brand-primary": {
+    "en": "Google Play (brand, primary layer)",
+    "th": "กูเกิลเพลย์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "google-play-outline-plate": {
+    "en": "Google Play (outline, plate layer)",
+    "th": "กูเกิลเพลย์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "google-play-outline-primary": {
+    "en": "Google Play (outline, primary layer)",
+    "th": "กูเกิลเพลย์ (แบบเส้น ชั้นสีหลัก)"
   },
   "greece": {
     "en": "Greece",
@@ -579,6 +691,14 @@
     "en": "Lebanon",
     "th": "เลบานอน"
   },
+  "ledger-filled": {
+    "en": "Ledger (filled)",
+    "th": "เลดเจอร์ (แบบทึบ)"
+  },
+  "ledger-primary": {
+    "en": "Ledger (primary layer)",
+    "th": "เลดเจอร์ (ชั้นสีหลัก)"
+  },
   "lesotho": {
     "en": "Lesotho",
     "th": "เลโซโท"
@@ -599,6 +719,10 @@
     "en": "Liechtenstein",
     "th": "ลิกเตนสไตน์"
   },
+  "line": {
+    "en": "LINE",
+    "th": "ไลน์"
+  },
   "lithuania": {
     "en": "Lithuania",
     "th": "ลิทัวเนีย"
@@ -606,6 +730,22 @@
   "luxembourg": {
     "en": "Luxembourg",
     "th": "ลักเซมเบิร์ก"
+  },
+  "mac-appstore-brand-plate": {
+    "en": "Mac App Store (brand, plate layer)",
+    "th": "แมคแอปสโตร์ (แบบสีแบรนด์ ชั้นพื้นหลัง)"
+  },
+  "mac-appstore-brand-primary": {
+    "en": "Mac App Store (brand, primary layer)",
+    "th": "แมคแอปสโตร์ (แบบสีแบรนด์ ชั้นสีหลัก)"
+  },
+  "mac-appstore-outline-plate": {
+    "en": "Mac App Store (outline, plate layer)",
+    "th": "แมคแอปสโตร์ (แบบเส้น ชั้นพื้นหลัง)"
+  },
+  "mac-appstore-outline-primary": {
+    "en": "Mac App Store (outline, primary layer)",
+    "th": "แมคแอปสโตร์ (แบบเส้น ชั้นสีหลัก)"
   },
   "macao": {
     "en": "Macao SAR China",
@@ -663,6 +803,14 @@
     "en": "Mega International Commercial Bank",
     "th": "ธนาคารเมกะ สากลพาณิชย์"
   },
+  "metamask": {
+    "en": "MetaMask",
+    "th": "เมทามาสก์"
+  },
+  "metamask-filled-primary": {
+    "en": "MetaMask (filled, primary layer)",
+    "th": "เมทามาสก์ (แบบทึบ ชั้นสีหลัก)"
+  },
   "mexico": {
     "en": "Mexico",
     "th": "เม็กซิโก"
@@ -670,6 +818,14 @@
   "micronesia": {
     "en": "Micronesia",
     "th": "ไมโครนีเซีย"
+  },
+  "microsoft": {
+    "en": "Microsoft",
+    "th": "ไมโครซอฟท์"
+  },
+  "microsoft-filled": {
+    "en": "Microsoft (filled)",
+    "th": "ไมโครซอฟท์ (แบบทึบ)"
   },
   "moldova": {
     "en": "Moldova",
@@ -1059,6 +1215,14 @@
     "en": "Tuvalu",
     "th": "ตูวาลู"
   },
+  "twitter-filled": {
+    "en": "Twitter (filled)",
+    "th": "ทวิตเตอร์ (แบบทึบ)"
+  },
+  "twitter-primary": {
+    "en": "Twitter (primary layer)",
+    "th": "ทวิตเตอร์ (ชั้นสีหลัก)"
+  },
   "uganda": {
     "en": "Uganda",
     "th": "ยูกันดา"
@@ -1110,6 +1274,14 @@
   "virgin-islands": {
     "en": "U.S. Virgin Islands",
     "th": "หมู่เกาะเวอร์จินของสหรัฐอเมริกา"
+  },
+  "walletconnect": {
+    "en": "WalletConnect",
+    "th": "วอลเล็ตคอนเนค"
+  },
+  "walletconnect-filled": {
+    "en": "WalletConnect (filled)",
+    "th": "วอลเล็ตคอนเนค (แบบทึบ)"
   },
   "wallis-and-futuna": {
     "en": "Wallis & Futuna",

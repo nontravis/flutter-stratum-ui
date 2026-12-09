@@ -27,6 +27,13 @@ void main() {
     expect(CatalogFolder.avatar.split('/').first, CatalogSection.display.label);
   });
 
+  test('the Buttons folder sits under Control', () {
+    expect(
+      CatalogFolder.buttons.split('/').first,
+      CatalogSection.control.label,
+    );
+  });
+
   test('the Icons & Logos folder sits under Display', () {
     expect(
       CatalogFolder.iconsAndLogos.split('/').first,

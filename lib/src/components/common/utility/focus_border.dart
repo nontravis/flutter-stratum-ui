@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stra
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -319,7 +320,9 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
         border: Border.fromBorderSide(ring),
         borderRadius: radius,
         dropShadow: [
-          for (final shadow in glow) shadow.copyWith(color: seen(shadow.color)),
+          for (final shadow in glow)
+            if (shadow is! StratumInnerShadow)
+              shadow.copyWith(color: seen(shadow.color)),
         ],
         animationStyle: motion,
       ),

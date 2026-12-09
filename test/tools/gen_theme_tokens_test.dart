@@ -529,7 +529,13 @@ void main() {
       'lg': 1.5,
     });
     final shadow = StratumShadowTokens.fromMap({
-      for (final level in [...levels, 'text'])
+      for (final level in [
+        ...levels,
+        'text',
+        'hover',
+        'hover-light',
+        'hover-destructive',
+      ])
         level: level == '2' || level == 'text'
             ? const [layer]
             : const <BoxShadow>[],

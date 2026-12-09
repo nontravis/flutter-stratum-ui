@@ -29,6 +29,7 @@ const _placeholders = <String, Object>{
   'latest': '5',
   'index': 2,
   'target': 'guests',
+  'name': 'Apple',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -187,6 +188,22 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.showOptionsLabel(_placeholders['target']! as String),
   'editHint': (labels) => labels.editHint,
   'numberValueLabel': (labels) => labels.numberValueLabel,
+  'escHintLabel': (labels) => labels.escHintLabel,
+  'themeToggleLabel': (labels) => labels.themeToggleLabel,
+  'lightModeName': (labels) => labels.lightModeName,
+  'darkModeName': (labels) => labels.darkModeName,
+  'systemModeName': (labels) => labels.systemModeName,
+  'socialButtonLabel': (labels) =>
+      labels.socialButtonLabel(_placeholders['name']! as String),
+  'walletButtonLabel': (labels) =>
+      labels.walletButtonLabel(_placeholders['name']! as String),
+  'connectWalletLabel': (labels) =>
+      labels.connectWalletLabel(_placeholders['name']! as String),
+  'googlePlayBadgeLabel': (labels) => labels.googlePlayBadgeLabel,
+  'appStoreBadgeLabel': (labels) => labels.appStoreBadgeLabel,
+  'macAppStoreBadgeLabel': (labels) => labels.macAppStoreBadgeLabel,
+  'galaxyStoreBadgeLabel': (labels) => labels.galaxyStoreBadgeLabel,
+  'appGalleryBadgeLabel': (labels) => labels.appGalleryBadgeLabel,
   'ratingShownLabel': (labels) =>
       labels.ratingShownLabel(_placeholders['label']! as String),
   'ratingStarLabel': (labels) =>
@@ -249,9 +266,55 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 106 built-in string kinds', () {
+  test('the table holds exactly the 119 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(106));
+    expect(_getters, hasLength(119));
+  });
+
+  test('the theme toggle label and three mode names stand in both tables', () {
+    for (final key in [
+      'themeToggleLabel',
+      'lightModeName',
+      'darkModeName',
+      'systemModeName',
+    ]) {
+      expect(en[key], isA<String>().having((s) => s, key, isNotEmpty));
+      expect(th[key], isA<String>().having((s) => s, key, isNotEmpty));
+      expect(th[key], isNot(en[key]), reason: key);
+    }
+  });
+
+  test('the brand button labels stand in both tables, each template with '
+      'its name placeholder', () {
+    const templates = [
+      'socialButtonLabel',
+      'walletButtonLabel',
+      'connectWalletLabel',
+    ];
+    const badges = [
+      'googlePlayBadgeLabel',
+      'appStoreBadgeLabel',
+      'macAppStoreBadgeLabel',
+      'galaxyStoreBadgeLabel',
+      'appGalleryBadgeLabel',
+    ];
+    for (final key in [...templates, ...badges]) {
+      expect(en[key], isA<String>().having((s) => s, key, isNotEmpty));
+      expect(th[key], isA<String>().having((s) => s, key, isNotEmpty));
+    }
+    for (final key in templates) {
+      expect(en[key], contains('{name}'), reason: key);
+      expect(th[key], contains('{name}'), reason: key);
+    }
+    for (final key in templates) {
+      final arb = jsonDecode(
+        File('$_dir/stratum_labels_en.arb').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final meta = arb['@$key']! as Map<String, Object?>;
+      expect((meta['placeholders']! as Map<String, Object?>).keys, [
+        'name',
+      ], reason: key);
+    }
   });
 
   test('the retry label stays in both tables', () {

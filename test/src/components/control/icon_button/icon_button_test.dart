@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
@@ -7,26 +9,30 @@ import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Delete comment';
@@ -35,7 +41,7 @@ Finder get _subject => find.byType(StratumIconButton);
 Finder get _glyph => find.byIcon(StratumIcons.trash);
 
 Widget _widget({
-  StratumIconButtonStyle style = StratumIconButtonStyle.filledBrand,
+  StratumButtonStyle style = StratumButtonStyle.filledBrand,
   WidgetSize? size,
   double? customSize,
   FullWidgetState state = FullWidgetState.normal,
@@ -159,6 +165,14 @@ WidgetStyle _boxStyle(WidgetTester tester) => tester
     )
     .style!;
 
+/// The filters of the backdrop blurs the button paints behind itself.
+List<ui.ImageFilter?> _backdropFilters(WidgetTester tester) => [
+  for (final blur in tester.widgetList<BackdropFilter>(
+    find.descendant(of: _subject, matching: find.byType(BackdropFilter)),
+  ))
+    blur.filter,
+];
+
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
 Finder get _bar => find.descendant(
@@ -236,43 +250,102 @@ Color _ringColor(WidgetTester tester) {
 /// The look [style] has in [theme]: fill, border, and glyph colors of the
 /// idle button.
 ({Color? fill, Color? border, Color glyph}) _contract(
-  StratumIconButtonStyle style,
+  StratumButtonStyle style,
   StratumThemeData theme,
 ) {
   final color = theme.color;
   return switch (style) {
-    StratumIconButtonStyle.filledBrand => (
+    StratumButtonStyle.filledBrand => (
       fill: color.button.primary.normal,
       border: color.border.control.solid,
       glyph: color.icon.defaults.primaryOnColor,
     ),
-    StratumIconButtonStyle.outline => (
+    StratumButtonStyle.outline => (
       fill: color.background.control.input,
       border: color.border.defaults.normal,
       glyph: color.icon.defaults.primary,
     ),
-    StratumIconButtonStyle.ghost => (
+    StratumButtonStyle.ghost => (
       fill: null,
       border: null,
       glyph: color.icon.defaults.primary,
     ),
-    StratumIconButtonStyle.shaded => (
+    StratumButtonStyle.shaded => (
       fill: color.button.shaded.normal,
       border: color.border.control.shaded,
       glyph: color.icon.defaults.primary,
     ),
-    StratumIconButtonStyle.filled => (
+    StratumButtonStyle.filled => (
       fill: color.button.filled.normal,
       border: color.border.control.solid,
       glyph: color.icon.defaults.primaryInverse,
     ),
-    StratumIconButtonStyle.destructive => (
+    StratumButtonStyle.destructive => (
       fill: color.button.destructive.normal,
       border: color.border.control.destructive,
       glyph: color.icon.color.negativeOnColor,
     ),
   };
 }
+
+/// What [style] shows hovered and pressed in [theme]: the tiers laid over its
+/// idle fill, whether the button paints them itself (else its tap surface's
+/// overlay does), and the hover bevel level.
+({Color hover, Color press, bool paintsOwn, List<BoxShadow> bevel}) _tiers(
+  StratumButtonStyle style,
+  StratumThemeData theme,
+) {
+  final state = theme.color.state;
+  final shadow = theme.shadow;
+  return switch (style) {
+    StratumButtonStyle.filledBrand => (
+      hover: state.hover,
+      press: state.press,
+      paintsOwn: false,
+      bevel: shadow.hover,
+    ),
+    StratumButtonStyle.outline => (
+      hover: state.hoverLight,
+      press: state.pressLight,
+      paintsOwn: true,
+      bevel: shadow.hoverLight,
+    ),
+    StratumButtonStyle.ghost => (
+      hover: state.hoverLight,
+      press: state.pressLight,
+      paintsOwn: true,
+      bevel: const [],
+    ),
+    StratumButtonStyle.shaded => (
+      hover: state.hoverLight,
+      press: state.pressLight,
+      paintsOwn: true,
+      bevel: shadow.hoverLight,
+    ),
+    StratumButtonStyle.filled => (
+      hover: state.hoverReverse,
+      press: state.pressReverse,
+      paintsOwn: true,
+      bevel: shadow.hover,
+    ),
+    StratumButtonStyle.destructive => (
+      hover: state.hoverDestructive,
+      press: state.pressDestructive,
+      paintsOwn: true,
+      bevel: shadow.hoverDestructive,
+    ),
+  };
+}
+
+/// [tier] laid over [idle], or alone over no fill.
+Color _laid(Color tier, Color? idle) =>
+    idle == null ? tier : Color.alphaBlend(tier, idle);
+
+/// The drop layers the box paints, empty with none.
+List<BoxShadow> _bevel(WidgetTester tester) => [
+  for (final box in _boxes(tester))
+    if (box.decoration case StyleDecoration(:final dropShadow?)) ...dropShadow,
+];
 
 Future<TestGesture> _hover(WidgetTester tester) async {
   final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -288,20 +361,8 @@ const _longThaiLabel =
     'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
 
 void main() {
-  testWidgets('mouse cursor: an icon button keeps the arrow on desktop', (
-    tester,
-  ) async {
-    await tester.pumpWidget(themedHost(_widget()));
-    await _hover(tester);
-    await tester.pump();
-    expect(
-      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-      SystemMouseCursors.basic,
-    );
-  }, skip: kIsWeb);
-
   group('StratumIconButton', () {
-    for (final style in StratumIconButtonStyle.values) {
+    for (final style in StratumButtonStyle.values) {
       testWidgets('${style.name} draws its fill, border, and glyph colors', (
         tester,
       ) async {
@@ -319,13 +380,65 @@ void main() {
       });
     }
 
+    for (final (label, state, disabled, loading, progress) in [
+      ('normal', FullWidgetState.normal, false, false, null),
+      ('hovered', FullWidgetState.hovered, false, false, null),
+      ('pressed', FullWidgetState.pressed, false, false, null),
+      ('disabled', FullWidgetState.normal, true, false, null),
+      ('loading', FullWidgetState.normal, false, true, null),
+      ('progress', FullWidgetState.normal, false, true, 0.5),
+    ]) {
+      testWidgets('a ghost button blurs what sits behind it with the theme '
+          'blur level 3 while $label', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              style: StratumButtonStyle.ghost,
+              state: state,
+              disabled: disabled,
+              loading: loading,
+              progress: progress,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+      });
+    }
+
+    testWidgets('a ghost button with a custom background still blurs what '
+        'sits behind it with the theme blur level 3', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            style: StratumButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(
+              background: Color(0xFF123456),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+    });
+
+    for (final style in StratumButtonStyle.values.where(
+      (style) => style != StratumButtonStyle.ghost,
+    )) {
+      testWidgets('${style.name} draws no blur behind it', (tester) async {
+        await tester.pumpWidget(themedHost(_widget(style: style)));
+        await tester.pump();
+        expect(_backdropFilters(tester), isEmpty);
+      });
+    }
+
     for (final (size, side, glyph) in [
       (WidgetSize.extraTiny, 32.0, 16.0),
       (WidgetSize.tiny, 32.0, 16.0),
       (WidgetSize.small, 32.0, 16.0),
       (WidgetSize.medium, 40.0, 20.0),
       (WidgetSize.large, 48.0, 24.0),
-      (WidgetSize.huge, 48.0, 24.0),
+      (WidgetSize.huge, 56.0, 28.0),
       (WidgetSize.extraHuge, 56.0, 28.0),
     ]) {
       testWidgets(
@@ -340,6 +453,18 @@ void main() {
       );
     }
 
+    testWidgets('a button with no size under a huge default widget size draws '
+        'the 56 px step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final themed = fakeTheme.copyWith(
+          defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
+        );
+        await tester.pumpWidget(themedHost(_widget(), theme: themed));
+        expect(tester.getSize(_subject), const Size.square(56));
+        expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
+
     testWidgets('an unset size draws the theme default size', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(themedHost(_widget()));
@@ -347,12 +472,11 @@ void main() {
       });
     });
 
-    for (final style in StratumIconButtonStyle.values) {
-      testWidgets('${style.name} shows the hovered and pressed overlays', (
-        tester,
-      ) async {
-        final colors = fakeTheme.color.state;
-        final ghost = style == StratumIconButtonStyle.ghost;
+    for (final style in StratumButtonStyle.values) {
+      testWidgets('${style.name} shows the hovered and pressed fills of its '
+          'Figma frames', (tester) async {
+        final tiers = _tiers(style, fakeTheme);
+        final idle = _contract(style, fakeTheme).fill;
         Future<void> show(FullWidgetState state) async {
           await tester.pumpWidget(
             themedHost(_widget(style: style, state: state)),
@@ -362,21 +486,196 @@ void main() {
 
         await show(FullWidgetState.normal);
         expect(_overlay(tester), isNull);
-        expect(_fills(tester).length, ghost ? 0 : 1);
-        await show(FullWidgetState.hovered);
-        if (ghost) {
-          expect(_fills(tester), [isSameColorAs(colors.hoverLight)]);
-        } else {
-          expect(_overlay(tester), isSameColorAs(colors.hover));
-        }
-        await show(FullWidgetState.pressed);
-        if (ghost) {
-          expect(_fills(tester), [isSameColorAs(colors.pressLight)]);
-        } else {
-          expect(_overlay(tester), isSameColorAs(colors.press));
+        expect(_fills(tester).length, idle == null ? 0 : 1);
+        for (final (state, tier) in [
+          (FullWidgetState.hovered, tiers.hover),
+          (FullWidgetState.pressed, tiers.press),
+        ]) {
+          await show(state);
+          if (tiers.paintsOwn) {
+            expect(_overlay(tester), isNull);
+            expect(_fills(tester), [isSameColorAs(_laid(tier, idle))]);
+          } else {
+            expect(_overlay(tester), isSameColorAs(tier));
+          }
         }
       });
     }
+
+    for (final style in StratumButtonStyle.values) {
+      for (final forced in [false, true]) {
+        testWidgets(
+          '${style.name} draws its hover fill and the bevel of its Figma '
+          'hovered frame under ${forced ? 'a forced state' : 'a pointer'}',
+          (tester) async {
+            final tiers = _tiers(style, fakeTheme);
+            final idle = _contract(style, fakeTheme).fill;
+            await tester.pumpWidget(
+              themedHost(
+                _widget(
+                  style: style,
+                  state: forced
+                      ? FullWidgetState.hovered
+                      : FullWidgetState.normal,
+                ),
+              ),
+            );
+            if (!forced) {
+              expect(_bevel(tester), isEmpty);
+              await _hover(tester);
+            }
+            await tester.pumpAndSettle();
+            expect(_bevel(tester), tiers.bevel);
+            if (tiers.paintsOwn) {
+              expect(_fills(tester), [isSameColorAs(_laid(tiers.hover, idle))]);
+            } else {
+              expect(_overlay(tester), isSameColorAs(tiers.hover));
+            }
+          },
+        );
+      }
+    }
+
+    testWidgets('the bevel stays off under a press', (tester) async {
+      await tester.pumpWidget(themedHost(_widget()));
+      final gesture = await _hover(tester);
+      await tester.pumpAndSettle();
+      expect(_bevel(tester), fakeTheme.shadow.hover);
+      await gesture.down(tester.getCenter(_subject));
+      await tester.pump();
+      expect(_boxStyle(tester).dropShadow, isEmpty);
+      await tester.pumpAndSettle();
+      expect(_bevel(tester), isEmpty);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_bevel(tester), fakeTheme.shadow.hover);
+    });
+
+    for (final (label, disabled, loading) in [
+      ('disabled', true, false),
+      ('loading', false, true),
+    ]) {
+      testWidgets('the bevel stays off while $label', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              state: FullWidgetState.hovered,
+              disabled: disabled,
+              loading: loading,
+            ),
+          ),
+        );
+        await _hover(tester);
+        await tester.pump();
+        expect(_boxStyle(tester).dropShadow, isEmpty);
+        expect(_bevel(tester), isEmpty);
+        await tester.pump(const Duration(seconds: 1));
+        expect(_bevel(tester), isEmpty);
+      });
+    }
+
+    testWidgets('a theme that sets a drop layer on the hover level hands it '
+        'to the box as a plain outside layer', (tester) async {
+      const layer = BoxShadow(
+        blurRadius: 5,
+        offset: Offset(0, 3),
+        color: Color(0x33000000),
+      );
+      final shadow = fakeTheme.shadow;
+      final theme = fakeTheme.copyWith(
+        shadow: StratumShadowTokens.fromMap({
+          '1': shadow.level1,
+          '2': shadow.level2,
+          '3': shadow.level3,
+          '4': shadow.level4,
+          '5': shadow.level5,
+          '6': shadow.level6,
+          'text': shadow.text,
+          'hover': const [layer],
+          'hover-light': shadow.hoverLight,
+          'hover-destructive': shadow.hoverDestructive,
+        }),
+      );
+      await tester.pumpWidget(
+        themedHost(_widget(state: FullWidgetState.hovered), theme: theme),
+      );
+      await tester.pumpAndSettle();
+      expect(_bevel(tester), [layer]);
+      expect(_bevel(tester).single, isNot(isA<StratumInnerShadow>()));
+      final box = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is StyleDecoration &&
+            (widget.decoration as StyleDecoration).dropShadow != null,
+      );
+      final height = tester.getSize(box).height;
+      expect(
+        box,
+        paints..something((method, arguments) {
+          if (method != #drawRRect) return false;
+          final paint = arguments[1] as Paint;
+          return paint.color.toARGB32() == layer.color.toARGB32() &&
+              (arguments[0] as RRect).bottom > height;
+        }),
+      );
+    });
+
+    for (final style in StratumButtonStyle.values) {
+      testWidgets('${style.name} with no onPressed shows no hover fill and '
+          'no bevel under a pointer', (tester) async {
+        final idle = _contract(style, fakeTheme).fill;
+        await tester.pumpWidget(
+          themedHost(
+            StratumIconButton(
+              icon: StratumIcons.trash,
+              semanticLabel: _label,
+              style: style,
+            ),
+          ),
+        );
+        await _hover(tester);
+        await tester.pump();
+        expect(_boxStyle(tester).dropShadow, isEmpty);
+        await tester.pumpAndSettle();
+        expect(_bevel(tester), isEmpty);
+        expect(_overlay(tester), isNull);
+        expect(_fills(tester), [if (idle != null) isSameColorAs(idle)]);
+      });
+    }
+
+    testWidgets('the hover change runs on the theme fast level with the sine '
+        'curve', (tester) async {
+      final theme = motionTheme(standard: const StratumNamedCurve('easeIn'));
+      expect(theme.animation.fast.curve, Curves.easeIn);
+      await tester.pumpWidget(themedHost(_widget(), theme: theme));
+      final animation = _boxStyle(tester).animationStyle!;
+      expect(animation.duration, theme.animation.fast.duration);
+      expect(animation.curve, Curves.easeInOutSine);
+      expect(animation.reverseCurve, Curves.easeInOutSine);
+    });
+
+    testWidgets('reduced motion: the bevel and fill jump with motion '
+        'reduced', (tester) async {
+      Widget host(FullWidgetState state) => MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: themedHost(
+          _widget(style: StratumButtonStyle.outline, state: state),
+        ),
+      );
+      await tester.pumpWidget(host(FullWidgetState.normal));
+      expect(_boxStyle(tester).animationStyle, AnimationStyle.noAnimation);
+      await tester.pumpWidget(host(FullWidgetState.hovered));
+      await tester.pump();
+      expect(_bevel(tester), fakeTheme.shadow.hoverLight);
+      expect(_fills(tester), [
+        isSameColorAs(
+          _laid(
+            fakeTheme.color.state.hoverLight,
+            fakeTheme.color.background.control.input,
+          ),
+        ),
+      ]);
+    });
 
     testWidgets('a resting pointer shows the hovered look and no tooltip', (
       tester,
@@ -393,7 +692,7 @@ void main() {
         'no overlay', (tester) async {
       final colors = fakeTheme.color.state;
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+        themedHost(_widget(style: StratumButtonStyle.ghost)),
       );
       final gesture = await _hover(tester);
       await tester.pumpAndSettle();
@@ -418,7 +717,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _widget(
-            style: StratumIconButtonStyle.ghost,
+            style: StratumButtonStyle.ghost,
             customStyle: const StratumIconButtonCustomStyle(
               background: background,
             ),
@@ -451,6 +750,7 @@ void main() {
       (WidgetSize.small, 8.0, 8.0),
       (WidgetSize.medium, 10.0, 10.0),
       (WidgetSize.large, 10.0, 12.0),
+      (WidgetSize.huge, 10.0, 14.0),
       (WidgetSize.extraHuge, 10.0, 14.0),
     ]) {
       testWidgets('the ${size.name} size draws a $radius px radius and '
@@ -524,6 +824,26 @@ void main() {
 
   group('StratumIconButton accessibility gate', () {
     testWidgets(
+      'mouse cursor: a mouse on the button shows the basic cursor on a '
+      'native desktop, the forbidden cursor while disabled',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(themedHost(_widget()));
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.basic,
+          );
+          await tester.pumpWidget(themedHost(_widget(disabled: true)));
+          await tester.pumpAndSettle();
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.forbidden,
+          );
+        });
+      },
+    );
+
+    testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',
       (tester) async {
         final handle = tester.ensureSemantics();
@@ -584,7 +904,7 @@ void main() {
       Widget host(FullWidgetState state) => MediaQuery(
         data: const MediaQueryData(disableAnimations: true),
         child: themedHost(
-          _widget(style: StratumIconButtonStyle.ghost, state: state),
+          _widget(style: StratumButtonStyle.ghost, state: state),
         ),
       );
       await tester.pumpWidget(host(FullWidgetState.normal));
@@ -732,7 +1052,7 @@ void main() {
       (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
-          _highContrastHost(_widget(style: StratumIconButtonStyle.destructive)),
+          _highContrastHost(_widget(style: StratumButtonStyle.destructive)),
         );
         expect(_glyph, findsOneWidget);
         expect(find.bySemanticsLabel(_label), findsOneWidget);
@@ -760,7 +1080,7 @@ void main() {
         Future<Color> fill(ThemeMode mode) async {
           await tester.pumpWidget(
             _pageHost(
-              _widget(style: StratumIconButtonStyle.filled),
+              _widget(style: StratumButtonStyle.filled),
               theme: _themeOf(mode),
             ),
           );
@@ -817,6 +1137,26 @@ void main() {
   });
 
   group('StratumIconButton busy and progress', () {
+    for (final style in StratumButtonStyle.values) {
+      testWidgets('the busy ${style.name} spinner draws the Figma arc color', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(style: style, loading: true)),
+        );
+        final indicator = tester.widget<CircularProgressIndicator>(
+          find.descendant(
+            of: _spinner,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+        );
+        final icon = fakeTheme.color.icon;
+        final expected = style == StratumButtonStyle.destructive
+            ? icon.color.negativeOnColor.withValues(alpha: 0.5)
+            : icon.defaults.tertiary;
+        expect(indicator.valueColor!.value, isSameColorAs(expected));
+      });
+    }
     testWidgets('a busy button runs nothing on a tap, Enter, or Space and '
         'shows no press overlay', (tester) async {
       var presses = 0;
@@ -840,7 +1180,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost, loading: true)),
+        themedHost(_widget(style: StratumButtonStyle.ghost, loading: true)),
       );
       final gesture = await _hover(tester);
       await gesture.down(tester.getCenter(_subject));
@@ -917,11 +1257,11 @@ void main() {
     });
 
     for (final (style, token) in [
-      (StratumIconButtonStyle.filledBrand, 'gray'),
-      (StratumIconButtonStyle.outline, 'input'),
-      (StratumIconButtonStyle.shaded, 'gray'),
-      (StratumIconButtonStyle.filled, 'gray'),
-      (StratumIconButtonStyle.destructive, 'negative'),
+      (StratumButtonStyle.filledBrand, 'gray'),
+      (StratumButtonStyle.outline, 'input'),
+      (StratumButtonStyle.shaded, 'gray'),
+      (StratumButtonStyle.filled, 'gray'),
+      (StratumButtonStyle.destructive, 'negative'),
     ]) {
       testWidgets('a busy ${style.name} button swaps its fill for the busy '
           'fill', (tester) async {
@@ -952,7 +1292,7 @@ void main() {
       expect(tester.getSize(_bar).height, 2);
     });
 
-    for (final style in StratumIconButtonStyle.values) {
+    for (final style in StratumButtonStyle.values) {
       testWidgets('a progress bar on a busy ${style.name} button draws the '
           'Figma fill on the default border track', (tester) async {
         await tester.pumpWidget(
@@ -960,7 +1300,7 @@ void main() {
         );
         final bar = tester.widget<LinearProgressIndicator>(_bar);
         final color = fakeTheme.color;
-        final fill = style == StratumIconButtonStyle.destructive
+        final fill = style == StratumButtonStyle.destructive
             ? color.icon.color.negativeOnColor.withValues(alpha: 0.5)
             : color.background.defaults.normalInverse;
         expect(bar.color, isSameColorAs(fill));
@@ -1149,7 +1489,7 @@ void main() {
       expect(_glyph, findsOneWidget);
       expect(_fills(tester), [
         isSameColorAs(
-          _contract(StratumIconButtonStyle.filledBrand, fakeTheme).fill!,
+          _contract(StratumButtonStyle.filledBrand, fakeTheme).fill!,
         ),
       ]);
       await tester.tap(_subject);
@@ -1162,20 +1502,20 @@ void main() {
         background: Color(0xFF123456),
       );
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+        themedHost(_widget(style: StratumButtonStyle.ghost)),
       );
       final gesture = await _hover(tester);
       await tester.pumpAndSettle();
       expect(_fills(tester), [isSameColorAs(fakeTheme.color.state.hoverLight)]);
       await tester.pumpWidget(
         themedHost(
-          _widget(style: StratumIconButtonStyle.ghost, customStyle: custom),
+          _widget(style: StratumButtonStyle.ghost, customStyle: custom),
         ),
       );
       await gesture.moveTo(Offset.zero);
       await tester.pumpAndSettle();
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+        themedHost(_widget(style: StratumButtonStyle.ghost)),
       );
       await tester.pumpAndSettle();
       expect(_fills(tester), isEmpty);
@@ -1187,16 +1527,16 @@ void main() {
         background: Color(0xFF123456),
       );
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+        themedHost(_widget(style: StratumButtonStyle.ghost)),
       );
       await _hover(tester);
       await tester.pumpWidget(
         themedHost(
-          _widget(style: StratumIconButtonStyle.ghost, customStyle: custom),
+          _widget(style: StratumButtonStyle.ghost, customStyle: custom),
         ),
       );
       await tester.pumpWidget(
-        themedHost(_widget(style: StratumIconButtonStyle.ghost)),
+        themedHost(_widget(style: StratumButtonStyle.ghost)),
       );
       await tester.pumpAndSettle();
       expect(_fills(tester), [isSameColorAs(fakeTheme.color.state.hoverLight)]);
@@ -1338,10 +1678,7 @@ void main() {
 
       await pumpIn(
         ThemeMode.light,
-        _widget(
-          style: StratumIconButtonStyle.filled,
-          themeMode: ThemeMode.dark,
-        ),
+        _widget(style: StratumButtonStyle.filled, themeMode: ThemeMode.dark),
       );
       expect(
         _fills(tester).single,
@@ -1554,6 +1891,7 @@ void main() {
       WidgetSize.small: 8.0,
       WidgetSize.medium: 10.0,
       WidgetSize.large: 12.0,
+      WidgetSize.huge: 14.0,
       WidgetSize.extraHuge: 14.0,
     }.entries) {
       testWidgets('the ${size.name} step draws its Figma padding', (
@@ -1582,20 +1920,33 @@ void main() {
       });
     }
 
-    testWidgets('the extra huge step draws 14 px of padding, and a metrics '
+    testWidgets('the huge step draws 14 px of padding, and a metrics '
         'padding of 0 draws none', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
-        await tester.pumpWidget(
-          themedHost(_widget(size: WidgetSize.extraHuge)),
-        );
+        await tester.pumpWidget(themedHost(_widget(size: WidgetSize.huge)));
         expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
-        final metrics = StratumIconButtonMetrics.of(WidgetSize.extraHuge)
+        final metrics = StratumIconButtonMetrics.of(WidgetSize.huge)
             .copyWith(padding: 0);
         await tester.pumpWidget(
-          themedHost(_widget(size: WidgetSize.extraHuge, metrics: metrics)),
+          themedHost(_widget(size: WidgetSize.huge, metrics: metrics)),
         );
         expect(_boxStyle(tester).padding, EdgeInsets.zero);
         expect(tester.getSize(_glyph), const Size.square(28));
+      });
+    });
+
+    testWidgets('a metrics override with no padding at the huge size keeps '
+        "the huge step's 14 px padding", (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              size: WidgetSize.huge,
+              metrics: const StratumIconButtonMetrics(side: 56, glyphSide: 28),
+            ),
+          ),
+        );
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
       });
     });
 
@@ -1622,6 +1973,7 @@ void main() {
       WidgetSize.small: 'sm',
       WidgetSize.medium: 'md',
       WidgetSize.large: 'md',
+      WidgetSize.huge: 'md',
       WidgetSize.extraHuge: 'md',
     }.entries) {
       testWidgets("the ${size.name} corner radius takes the theme's "
@@ -1645,6 +1997,16 @@ void main() {
         await tester.pumpWidget(themedHost(_widget(customSize: 44)));
         expect(tester.getSize(_subject), const Size.square(44));
         expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets("a custom size of 56 takes the huge step's glyph and padding", (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 56)));
+        expect(tester.getSize(_glyph), const Size.square(28));
+        expect(_boxStyle(tester).padding, const EdgeInsets.all(14));
       });
     });
 

@@ -61,6 +61,9 @@ import '../theme_fixtures.dart';
   return (convertThemeConfig(plain), errors);
 }
 
+/// A layer file with the `v2.6` `$schema` line, the first that takes `inset`.
+String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
+
 /// The errors stages 1 to 5 report for one layer of [body].
 List<String> _problems(String body) => problems(_read([layer(body)]).$2);
 
@@ -1604,6 +1607,96 @@ shadow:
       expect(problems(errors), isEmpty);
       expect(config.shadow['1'], isEmpty);
       expect(config.shadow, hasLength(6));
+    });
+
+    const insetLayer = '{x: 0, y: -2, blur: 0, spread: 0, color: "#0000001A"';
+
+    test('a shadow layer with inset true reads as an inner layer', () {
+      final (config, errors) = _read([
+        _layerV26('shadow:\n  "2":\n    - $insetLayer, inset: true}'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.shadow['2'], const [
+        StratumShadowLayer(
+          x: 0,
+          y: -2,
+          blur: 0,
+          spread: 0,
+          color: StratumFixedLayerColor(0x1A000000),
+          inset: true,
+        ),
+      ]);
+    });
+
+    test('a shadow layer with inset false or no inset reads as a drop '
+        'layer', () {
+      for (final tail in const [', inset: false}', '}']) {
+        final (config, errors) = _read([
+          _layerV26('shadow:\n  "2":\n    - $insetLayer$tail'),
+        ]);
+
+        expect(problems(errors), isEmpty, reason: tail);
+        expect(config.shadow['2']!.single.inset, isFalse, reason: tail);
+      }
+    });
+
+    test('a shadow layer whose inset is not a boolean reports '
+        'expected_shadow at the layer path', () {
+      for (final (tail, shown) in const [
+        (', inset: "yes"}', '"yes"'),
+        (', inset: 1}', '1'),
+      ]) {
+        final (_, errors) = _read([
+          _layerV26('shadow:\n  "2":\n    - $insetLayer$tail'),
+        ]);
+
+        const message = 'expected inset to be true or false, got';
+        expect(problems(errors), [
+          'layer1 shadow.2.0: $message $shown [expected_shadow]',
+        ], reason: tail);
+      }
+    });
+
+    test('a shadow layer with any other extra key still reports '
+        'expected_shadow', () {
+      final (_, errors) = _read([
+        _layerV26('shadow:\n  "2":\n    - $insetLayer, inset: true, glow: 1}'),
+      ]);
+
+      const message =
+          'expected the keys x, y, blur, spread, and color, got "x", "y", '
+          '"blur", "spread", "color", "inset", "glow"';
+      expect(problems(errors), [
+        'layer1 shadow.2.0: $message [expected_shadow]',
+      ]);
+    });
+
+    final textBase = baseYaml.replaceFirst(
+      '  "6": []\n',
+      '  "6": []\n'
+          '  "text":\n'
+          '    - {x: 0, y: 1, blur: 1, spread: 0, color: "#0000001F"}\n',
+    );
+
+    test('a shadow.text layer with inset true reports expected_shadow at the '
+        'layer path', () {
+      final (_, errors) = _read([
+        _layerV26('shadow:\n  "text":\n    - $insetLayer, inset: true}'),
+      ], base: textBase);
+
+      expect(problems(errors), [
+        'layer1 shadow.text.0: a text shadow takes no inset [expected_shadow]',
+      ]);
+    });
+
+    test('a shadow.text layer with inset false still reads', () {
+      final (config, errors) = _read([
+        _layerV26('shadow:\n  "text":\n    - $insetLayer, inset: false}'),
+      ], base: textBase);
+
+      expect(problems(errors), isEmpty);
+      expect(config.shadow['text']!.single.inset, isFalse);
     });
 
     const layerOf = '{x: 0, y: 1, blur: 2, spread: 0, color: "#000000"}';

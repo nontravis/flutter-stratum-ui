@@ -6,12 +6,16 @@ import 'package:flutter/foundation.dart'
         IterableProperty,
         listEquals;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 
 /// A [Decoration] that paints drop shadows, a fill, and inner shadows in
 /// Figma order.
 ///
 /// Drop shadows are painted outside the box shape when the fill is
 /// translucent, so a glass card does not look dimmed by its own shadow.
+/// A [StratumInnerShadow] in [dropShadow] paints inside the box with the
+/// [innerShadow] layers.
 /// The border is not part of this decoration; paint it with a foreground
 /// [BoxDecoration].
 @immutable
@@ -170,8 +174,8 @@ class _StylePainter extends BoxPainter {
     Rect rect,
     RRect rrect,
   ) {
-    final shadows = _decoration.dropShadow;
-    if (shadows == null || shadows.isEmpty) return;
+    final shadows = outsideLayers(_decoration.dropShadow);
+    if (shadows.isEmpty) return;
     _shadowPainter ??= BoxDecoration(
       borderRadius: _decoration.borderRadius,
       boxShadow: shadows,
@@ -192,8 +196,10 @@ class _StylePainter extends BoxPainter {
   }
 
   void _paintInnerShadows(Canvas canvas, Rect rect, RRect rrect) {
-    final shadows = _decoration.innerShadow;
-    if (shadows == null || shadows.isEmpty) return;
+    final marked = insideLayers(_decoration.dropShadow);
+    final shadows = marked.isEmpty
+        ? _decoration.innerShadow ?? const <BoxShadow>[]
+        : [...?_decoration.innerShadow, ...marked];
     for (final shadow in shadows) {
       final hole = rrect.shift(shadow.offset).deflate(shadow.spreadRadius);
       final ring = Path()

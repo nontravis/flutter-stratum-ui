@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +21,7 @@ Story _story(String name) =>
 
 void main() {
   test('the Icon button page sits in the Control section', () {
-    expect(_page.path, CatalogSection.control.label);
+    expect(_page.path, CatalogFolder.buttons);
   });
 
   test(
@@ -53,6 +53,21 @@ void main() {
     },
   );
 
+  test('the style knob lists the six button styles', () {
+    final knob = _story(StoryNames.playground).args.safeList
+        .firstWhere((arg) => arg.name == 'style');
+
+    expect(knob, isA<EnumArg<StratumButtonStyle>>());
+    expect((knob as EnumArg<StratumButtonStyle>).values, [
+      StratumButtonStyle.filledBrand,
+      StratumButtonStyle.outline,
+      StratumButtonStyle.ghost,
+      StratumButtonStyle.shaded,
+      StratumButtonStyle.filled,
+      StratumButtonStyle.destructive,
+    ]);
+  });
+
   testWidgets('a tap on the Playground button reports onPressed', (
     tester,
   ) async {
@@ -83,12 +98,12 @@ void main() {
     expect(
       {for (final button in buttons) (button.style, button.size)},
       {
-        for (final style in StratumIconButtonStyle.values)
+        for (final style in StratumButtonStyle.values)
           for (final size in [
             WidgetSize.small,
             WidgetSize.medium,
             WidgetSize.large,
-            WidgetSize.extraHuge,
+            WidgetSize.huge,
           ])
             (style, size),
       },

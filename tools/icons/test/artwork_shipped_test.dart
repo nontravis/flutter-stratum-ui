@@ -70,6 +70,25 @@ void main() {
       expect(removed, ['StratumBankLogos.kbank']);
     });
 
+    test('a rebuild that drops a mark or a badge lists its class constant', () {
+      final removed = removedArtworkNames(
+        shipped: const {
+          ArtworkSet.social: {'facebook', 'apple-filled-primary'},
+          ArtworkSet.wallet: {'metamask'},
+          ArtworkSet.store: {'google-play-brand-fixed'},
+        },
+        built: const {
+          ArtworkSet.social: {'facebook'},
+        },
+      );
+
+      expect(removed, [
+        'StratumSocialMarks.appleFilledPrimary',
+        'StratumWalletMarks.metamask',
+        'StratumStoreBadges.googlePlayBrandFixed',
+      ]);
+    });
+
     test('a set missing from built lists every shipped name of it', () {
       final removed = removedArtworkNames(
         shipped: const {
@@ -99,6 +118,9 @@ void main() {
         ArtworkSet.circle: {'thailand', 'albania'},
         ArtworkSet.rectangle: {'japan'},
         ArtworkSet.bank: {'none', 'baac'},
+        ArtworkSet.social: {'line', 'apple-primary'},
+        ArtworkSet.wallet: {'metamask'},
+        ArtworkSet.store: {'appstore-brand-plate'},
       });
 
       expect(
@@ -106,13 +128,19 @@ void main() {
         '{\n'
         '  "circle": [\n    "albania",\n    "thailand"\n  ],\n'
         '  "rectangle": [\n    "japan"\n  ],\n'
-        '  "bank": [\n    "baac",\n    "none"\n  ]\n'
+        '  "bank": [\n    "baac",\n    "none"\n  ],\n'
+        '  "social": [\n    "apple-primary",\n    "line"\n  ],\n'
+        '  "wallet": [\n    "metamask"\n  ],\n'
+        '  "store": [\n    "appstore-brand-plate"\n  ]\n'
         '}\n',
       );
       expect(readShippedArtwork(file), {
         ArtworkSet.circle: {'albania', 'thailand'},
         ArtworkSet.rectangle: {'japan'},
         ArtworkSet.bank: {'baac', 'none'},
+        ArtworkSet.social: {'apple-primary', 'line'},
+        ArtworkSet.wallet: {'metamask'},
+        ArtworkSet.store: {'appstore-brand-plate'},
       });
     });
   });

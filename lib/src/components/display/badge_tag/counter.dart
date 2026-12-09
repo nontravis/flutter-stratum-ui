@@ -66,6 +66,7 @@ class StratumCounter extends StratumStatelessWidget {
     super.size,
     super.customWidth,
     super.customHeight,
+    super.themeMode,
     this.customStyle,
     this.metrics,
   }) : badgeColor = color,
@@ -114,7 +115,7 @@ class StratumCounter extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
+    final theme = StratumTheme.of(context, themeMode: themeMode);
     final fit = resolveBoxSize(
       context,
       boxOf: (step) => StratumCounterMetrics.of(step).height,

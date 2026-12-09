@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -588,6 +589,30 @@ void main() {
         expect(halo.style, PaintingStyle.stroke);
         expect(halo.color, isSameColorAs(const Color(0xFF0000FF)));
         expect(tester.getSize(find.byType(_Probe)), size);
+      } finally {
+        debugDisableShadows = true;
+      }
+    });
+  });
+
+  group('StratumFocusBorder glow with an inner layer', () {
+    testWidgets('an inner-marked glow layer paints no halo outside the '
+        'ring', (tester) async {
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          _ring(
+            state: FullWidgetState.focused,
+            customStyle: const StratumFocusBorderStyle(
+              glow: WidgetStatePropertyAll([
+                StratumInnerShadow(color: Color(0xFF0000FF), blurRadius: 6),
+              ]),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_glow(tester), isEmpty);
       } finally {
         debugDisableShadows = true;
       }

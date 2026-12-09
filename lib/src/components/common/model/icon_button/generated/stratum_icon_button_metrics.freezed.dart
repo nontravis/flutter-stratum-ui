@@ -18,8 +18,8 @@ mixin _$StratumIconButtonMetrics {
 /// The side of the square box.
  double get side;/// The side of the glyph.
  double get glyphSide;/// The space between the box and the glyph on every side; null takes the
-/// design's padding for the step, a theme space token or 14 px at extra
-/// huge, and 0 draws none.
+/// design's padding for the step, a theme space token, or 14 px held by the
+/// huge step, and 0 draws none.
  double? get padding;
 /// Create a copy of StratumIconButtonMetrics
 /// with the given fields replaced by the non-null parameter values.
@@ -98,8 +98,8 @@ class _StratumIconButtonMetrics extends StratumIconButtonMetrics {
 /// The side of the glyph.
 @override final  double glyphSide;
 /// The space between the box and the glyph on every side; null takes the
-/// design's padding for the step, a theme space token or 14 px at extra
-/// huge, and 0 draws none.
+/// design's padding for the step, a theme space token, or 14 px held by the
+/// huge step, and 0 draws none.
 @override final  double? padding;
 
 /// Create a copy of StratumIconButtonMetrics

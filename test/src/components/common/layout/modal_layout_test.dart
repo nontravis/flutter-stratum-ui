@@ -1595,6 +1595,9 @@ void main() {
           '5': shadow.level5,
           '6': shadow.level6,
           'text': shadow.text,
+          'hover': shadow.hover,
+          'hover-light': shadow.hoverLight,
+          'hover-destructive': shadow.hoverDestructive,
         }),
       );
       await tester.pumpWidget(themedHost(_modal()));
