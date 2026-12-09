@@ -270,6 +270,9 @@ final class StratumColorTokens {
     'keycap.light-top': keycap.lightTop,
     'misc.highlight': misc.highlight,
     'misc.rating-emoji-parts': misc.ratingEmojiParts,
+    'misc.rating-emoji-selected': misc.ratingEmojiSelected,
+    'misc.rating-emoji-selected-parts': misc.ratingEmojiSelectedParts,
+    'misc.rating-star': misc.ratingStar,
     'misc.scrollbar': misc.scrollbar,
     'misc.sheet-handle': misc.sheetHandle,
     'misc.slider-disabled': misc.sliderDisabled,
@@ -1425,6 +1428,9 @@ final class StratumColorMiscTokens {
   StratumColorMiscTokens._(Map<String, Color> colors)
     : highlight = _color(colors, 'misc.highlight'),
       ratingEmojiParts = _color(colors, 'misc.rating-emoji-parts'),
+      ratingEmojiSelected = _color(colors, 'misc.rating-emoji-selected'),
+      ratingEmojiSelectedParts = _color(colors, 'misc.rating-emoji-selected-parts'),
+      ratingStar = _color(colors, 'misc.rating-star'),
       scrollbar = _color(colors, 'misc.scrollbar'),
       sheetHandle = _color(colors, 'misc.sheet-handle'),
       sliderDisabled = _color(colors, 'misc.slider-disabled');
@@ -1434,6 +1440,15 @@ final class StratumColorMiscTokens {
 
   /// `misc.rating-emoji-parts`
   final Color ratingEmojiParts;
+
+  /// `misc.rating-emoji-selected`
+  final Color ratingEmojiSelected;
+
+  /// `misc.rating-emoji-selected-parts`
+  final Color ratingEmojiSelectedParts;
+
+  /// `misc.rating-star`
+  final Color ratingStar;
 
   /// `misc.scrollbar`
   final Color scrollbar;

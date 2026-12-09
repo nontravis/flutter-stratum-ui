@@ -7,9 +7,11 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
+import 'package:stratum_ui_widgetbook/control/emoji_rating.stories.dart' as _stratum_ui_widgetbook_control_emoji_rating_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
 import 'package:stratum_ui_widgetbook/control/link_text.stories.dart' as _stratum_ui_widgetbook_control_link_text_stories;
 import 'package:stratum_ui_widgetbook/control/linkified_text.stories.dart' as _stratum_ui_widgetbook_control_linkified_text_stories;
+import 'package:stratum_ui_widgetbook/control/rating.stories.dart' as _stratum_ui_widgetbook_control_rating_stories;
 import 'package:stratum_ui_widgetbook/control/scrollbar.stories.dart' as _stratum_ui_widgetbook_control_scrollbar_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion_group.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_group_stories;
@@ -93,9 +95,11 @@ import 'package:stratum_ui_widgetbook/utility/web_view.stories.dart' as _stratum
 import 'package:stratum_ui_widgetbook/utility/web_zoom.stories.dart' as _stratum_ui_widgetbook_utility_web_zoom_stories;
 
 final components = <_widgetbook.Component>[
+  _stratum_ui_widgetbook_control_emoji_rating_stories.StratumEmojiRatingComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
   _stratum_ui_widgetbook_control_link_text_stories.StratumLinkTextComponent,
   _stratum_ui_widgetbook_control_linkified_text_stories.LinkifiedTextComponent,
+  _stratum_ui_widgetbook_control_rating_stories.StratumRatingComponent,
   _stratum_ui_widgetbook_control_scrollbar_stories.StratumScrollbarComponent,
   _stratum_ui_widgetbook_disclosure_accordion_stories.StratumAccordionComponent,
   _stratum_ui_widgetbook_disclosure_accordion_group_stories.StratumAccordionGroupComponent,

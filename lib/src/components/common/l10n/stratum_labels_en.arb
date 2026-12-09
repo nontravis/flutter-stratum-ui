@@ -483,5 +483,57 @@
   "numberValueLabel": "Number",
   "@numberValueLabel": {
     "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
+  },
+  "ratingShownLabel": "Rated {label} out of 5",
+  "@ratingShownLabel": {
+    "description": "Rating shown label: what a screen reader reads for a rating row that only shows a score, after the caller's label or else the score.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "ratingStarLabel": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@ratingStarLabel": {
+    "description": "Rating star label: the name a screen reader reads for the star at this position of a rating row that collects a score.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ratingHeartLabel": "{count, plural, =1{1 heart} other{{count} hearts}}",
+  "@ratingHeartLabel": {
+    "description": "Rating heart label: the name a screen reader reads for the heart at this position of a rating row that collects a score.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ratingDotLabel": "{position} of 5",
+  "@ratingDotLabel": {
+    "description": "Rating dot label: the name a screen reader reads for the dot at this position of a rating row that collects a score.",
+    "placeholders": {
+      "position": {"type": "int"}
+    }
+  },
+  "ratingFaceAngryLabel": "Very dissatisfied",
+  "@ratingFaceAngryLabel": {
+    "description": "Rating angry face label: the name a screen reader reads for the angry face, the lowest of the five faces of an emoji rating."
+  },
+  "ratingFaceFrowningLabel": "Dissatisfied",
+  "@ratingFaceFrowningLabel": {
+    "description": "Rating frowning face label: the name a screen reader reads for the frowning face, the second of the five faces of an emoji rating."
+  },
+  "ratingFaceNeutralLabel": "Neutral",
+  "@ratingFaceNeutralLabel": {
+    "description": "Rating neutral face label: the name a screen reader reads for the neutral face, the middle of the five faces of an emoji rating."
+  },
+  "ratingFaceSmilingLabel": "Satisfied",
+  "@ratingFaceSmilingLabel": {
+    "description": "Rating smiling face label: the name a screen reader reads for the smiling face, the fourth of the five faces of an emoji rating."
+  },
+  "ratingFaceGrinningLabel": "Very satisfied",
+  "@ratingFaceGrinningLabel": {
+    "description": "Rating grinning face label: the name a screen reader reads for the grinning face, the highest of the five faces of an emoji rating."
+  },
+  "ratingNotRatedLabel": "Not rated",
+  "@ratingNotRatedLabel": {
+    "description": "Rating not rated label: what a screen reader reads for an emoji rating that only shows and has no face picked."
   }
 }

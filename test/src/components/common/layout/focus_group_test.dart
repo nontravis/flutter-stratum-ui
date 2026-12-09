@@ -1206,6 +1206,98 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('the group node carries its label with its role', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final before = _node();
+      final items = _nodes(2);
+      await tester.pumpWidget(
+        _host(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            focusGroup: const FocusGroup(
+              role: SemanticsRole.radioGroup,
+              label: 'Rate this place',
+            ),
+            children: [for (final node in items) _item(node)],
+          ),
+          before: before,
+        ),
+      );
+
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('Rate this place'))
+          .getSemanticsData();
+      expect(data.role, SemanticsRole.radioGroup);
+      expect(data.label, 'Rate this place');
+      handle.dispose();
+    });
+  });
+
+  group('FocusGroup entry item', () {
+    Future<List<FocusNode>> pumpRow(
+      WidgetTester tester,
+      FocusNode before, {
+      int? entryIndex,
+    }) async {
+      final items = _nodes(4);
+      await tester.pumpWidget(
+        _host(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            focusGroup: FocusGroup(entryIndex: entryIndex),
+            children: [for (final node in items) _item(node)],
+          ),
+          before: before,
+        ),
+      );
+      return items;
+    }
+
+    testWidgets('Tab enters on the entry item', (tester) async {
+      final before = _node();
+      final items = await pumpRow(tester, before, entryIndex: 2);
+
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[2].hasPrimaryFocus, isTrue);
+
+      await _focus(tester, items[0]);
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[2].hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('Tab enters as before with no entry item', (tester) async {
+      final before = _node();
+      final items = await pumpRow(tester, before);
+
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[0].hasPrimaryFocus, isTrue);
+
+      await _focus(tester, items[1]);
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[1].hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('an entry item past the last falls back to the last that '
+        'held focus', (tester) async {
+      final before = _node();
+      final items = await pumpRow(tester, before, entryIndex: 4);
+
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[0].hasPrimaryFocus, isTrue);
+
+      await _focus(tester, items[3]);
+      await _focus(tester, before);
+      await _tab(tester);
+      expect(items[3].hasPrimaryFocus, isTrue);
+    });
   });
 
   group('firstTabStopIn', () {

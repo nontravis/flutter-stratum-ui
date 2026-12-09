@@ -425,7 +425,7 @@ color:
         input-shaded: "{transparent.black.4}"
         popover: "{transparent.white.100}"
         popover-inverse: "{palette.gray.800}"
-        progress: "{color.light.transparent.4-inverse}"
+        progress: "{color.light.transparent.6-inverse}"
         skeleton-loading-1: "{transparent.black.3}"
         skeleton-loading-2: "{transparent.black.8}"
         tab: "{transparent.white.100}"
@@ -622,6 +622,9 @@ color:
     misc:
       highlight: "{palette.blue.200}"
       rating-emoji-parts: "{palette.gray.900}"
+      rating-emoji-selected: "{palette.amber.300}"
+      rating-emoji-selected-parts: "{palette.gray.900}"
+      rating-star: "{palette.amber.400}"
       scrollbar: "{transparent.black.20}"
       sheet-handle: "{transparent.black.35}"
       slider-disabled: "{palette.gray.400}"
@@ -954,6 +957,9 @@ color:
     misc:
       highlight: "{palette.blue.900}"
       rating-emoji-parts: "{transparent.white.40}"
+      rating-emoji-selected: "{palette.amber.300}"
+      rating-emoji-selected-parts: "{palette.gray.900}"
+      rating-star: "{palette.amber.400}"
       scrollbar: "{transparent.white.20}"
       sheet-handle: "{transparent.white.35}"
       slider-disabled: "{palette.gray.500}"

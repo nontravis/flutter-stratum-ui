@@ -1,5 +1,56 @@
 # Control
 
+## Emoji rating
+
+**When to use and not:** Ask how an experience felt at the end of a flow, such as after a purchase, a support chat, or
+onboarding, or show the feeling a user picked earlier. A calculated score such as "4.1 out of 5" takes
+`StratumRating`; a number beside the faces is never added, since the faces carry the meaning.
+
+- **`StratumEmojiRating`** — add `StratumEmojiRating(score: 4)` to show a feeling, or `StratumEmojiRating(semanticLabel:
+  'How was the support chat?', onChanged: <save the feeling>)` to collect one. It draws the Figma EmojiRating: five
+  faces from angry to grinning (`StratumRatingEmotion`: `angry`, `frowning`, `neutral`, `smiling`, `grinning`), with
+  the face at `score` (1 to 5) marked as picked and none at 0, the default; the row has no label and no style. The
+  row hugs its content, and each face is a square of the `size` step (`WidgetSize.small` 16 px, `medium` 24 px, or
+  `large` 40 px, a size between them taking its nearest step) or of `customSize`, with the gap Figma draws between
+  faces, which follows the theme's `space.xs2` token. A change of a face's colors crossfades over the theme's `fast`
+  level, and jumps under reduced motion. With no `onChanged` the row only shows: no hover or press look, no tap, no
+  Tab stop. With one, and faces of 24 px or more, it collects: a tap, Space, or an arrow key picks a face and calls
+  `onChanged` with its position, 1 to 5; picking the picked face again calls nothing. A face under 24 px is display
+  only, so the `small` step never collects. `semanticLabel` is required and not empty while the row collects, and a
+  debug build asserts without it; a `score` outside 0 to 5, and `onChanged` on a face under 24 px, assert too, and a
+  release build clamps the score and shows the row only. `itemLabels` (exactly five names, angry first) replaces the
+  built-in feelings a screen reader reads; `disabled`, `themeMode`, `customStyle` (a `StratumEmojiRatingCustomStyle`
+  that sets `selectedFill`, `unselectedFill`, `selectedStroke`, `unselectedStroke`, `selectedParts`, or
+  `unselectedParts`, each null field keeping the theme's color), and `metrics` (a `StratumRatingMetrics`, from
+  `StratumRatingMetrics.resolve(size, side)` and `copyWith`, its `symbolGap` the gap between faces) are its other
+  parameters.
+
+**Short example:** `StratumEmojiRating(semanticLabel: 'How was the support chat?', onChanged: <save the feeling>)`
+
+**Key props:** `score`, `semanticLabel`, `itemLabels`, `size`, `customSize`, `disabled`, `onChanged`, `customStyle`, and
+`metrics`, each described above.
+
+**Variants:** `size` small, medium, and large; score 0 to 5; display and collecting; normal, hovered, pressed,
+focused, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** While it only shows, one node reads the picked feeling ("Not rated" at score 0, in English or
+Thai), or `semanticLabel` in its place. While it collects, a radio group named by `semanticLabel` holds five radios
+named "Very dissatisfied" to "Very satisfied" (or by `itemLabels`), the picked one checked and none at score 0. Tab
+enters on the picked face, else the first, as one stop; the Left and Right arrows follow the screen, also under
+right-to-left text, move to the next face and pick it, wrapping at the ends; Space picks the focused face; Home and
+End only move focus. The focus ring shows after a key, never a pointer press. The faces differ in shape, so the pick
+never rests on color alone. Each tap box is the drawn face, a declared exception to the platform tap-target size, and
+the gap between faces takes no tap. The face size keeps at any text scale, and the crossfade jumps under reduced
+motion.
+
+**Related:** `StratumRating` shows a calculated score with its number; `StratumRatingEmotion` names the five faces.
+
+**Catalog path:** Control / Emoji rating
+
 ## Icon button
 
 **When to use and not:** Run one action shown by a glyph alone, for a dense surface where text would crowd it, such as
@@ -137,6 +188,56 @@ motion, since it moves nothing.
 
 **Catalog path:** Control / Link / Link text and Linkified text
 
+## Rating
+
+**When to use and not:** Show a calculated score such as a product's review average with its number, or collect a score
+from 1 to 5 in a review form. A feeling asked in a survey takes `StratumEmojiRating`; the 16 px small symbols are
+display only and never collect.
+
+- **`StratumRating`** — add `StratumRating(score: 4, label: '4.1')` to show a score, or `StratumRating(semanticLabel:
+  'Rate this recipe', onChanged: <save the score>)` to collect one. It draws the Figma Rating: five symbols of
+  `style` (`StratumRatingStyle`: `star`, the default, `heart`, or `dot`), the first `score` (0 to 5, default 0, none
+  filled) filled in the style's color, and `label`, the exact value in number text after them; a null `label` draws no
+  number. The row hugs its content, and each symbol is a square of the `size` step (`WidgetSize.small` 16 px, `medium`
+  24 px, or `large` 40 px, a size between them taking its nearest step) or of `customSize`, which sets the side while
+  the gap and the number text follow the largest step whose side fits it. A long `label` wraps inside the width the
+  symbols leave. A change of a symbol's fill or stroke crossfades over the theme's `fast` level, and jumps under
+  reduced motion. With no `onChanged` the row only shows: no hover or press look, no tap, no Tab stop, and the arrow
+  cursor. With one, and symbols of 24 px or more, it collects: a tap, Space, or an arrow key selects a symbol and
+  calls `onChanged` with its position, 1 to 5; selecting the selected symbol again calls nothing. `semanticLabel` is
+  required and not empty while the row collects, and a debug build asserts without it; a `score` outside 0 to 5, and
+  `onChanged` on a symbol under 24 px, assert too, and a release build clamps the score and shows the row only.
+  `itemLabels` (exactly five names, in order) replaces the built-in names a screen reader reads; `disabled`,
+  `themeMode`, `customStyle` (a `StratumRatingCustomStyle` that sets `selectedFill`, `unselectedFill`,
+  `selectedStroke`, `unselectedStroke`, or `labelColor`, each null field keeping the theme's color), and `metrics` (a
+  `StratumRatingMetrics`, from `StratumRatingMetrics.resolve(size, side)` and `copyWith`, its `symbolGap`,
+  `labelGap`, and `labelStyle`, and its `side` unless a `customSize` is given, which wins) are its other parameters.
+
+**Short example:** `StratumRating(semanticLabel: 'Rate this recipe', onChanged: <save the score>)`
+
+**Key props:** `score`, `label`, `semanticLabel`, `itemLabels`, `style`, `size`, `customSize`, `disabled`,
+`onChanged`, `customStyle`, and `metrics`, each described above.
+
+**Variants:** `style` (three) at `size` small, medium, and large; score 0 to 5; with and without `label`; display and
+collecting; normal, hovered, pressed, focused, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** While it only shows, one node reads "Rated `label` out of 5" (the score when `label` is null, in
+English or Thai), or `semanticLabel` in its place. While it collects, a radio group named by `semanticLabel` holds five
+radios named "1 star" to "5 stars", "1 heart" to "5 hearts", or "1 of 5" to "5 of 5" (or by `itemLabels`), the symbol
+at the score checked and none at score 0. Tab enters on the selected symbol, else the first, as one stop; the Left and
+Right arrows follow the screen, also under right-to-left text, move to the next symbol and select it, wrapping at the
+ends; Space selects the focused symbol; Home and End only move focus. The focus ring shows after a key, never a pointer
+press. The number beside the symbols keeps the score off the fill color alone. Each tap box is the drawn symbol, a
+declared exception to the platform tap-target size. The symbol size keeps at any text scale, and only the label grows.
+
+**Related:** `StratumEmojiRating` collects a feeling as faces; `StratumRatingStyle` names the three symbols.
+
+**Catalog path:** Control / Rating
+
 ## Scrollbar
 
 **When to use and not:** Show the scroll position of a panel of fixed size whose content overflows, such as a sidebar, a
@@ -206,7 +307,6 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumComment` (Comment): planned
 - `StratumMenu` (Menu): planned
 - `StratumRadio` (Radio): planned
-- `StratumRating` (Rating): planned
 - `StratumSliderAndRange` (Slider and range): planned
 - `StratumToggle` (Toggle): planned
 - `StratumVideoPlayer` (Video player): planned

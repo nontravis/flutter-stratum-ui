@@ -25,7 +25,13 @@ mixin _$FocusGroup {
 /// `list` has no check. Set `menu`, `menuBar`, or `tabBar` only when
 /// items exist.
  SemanticsRole? get role;/// Whether arrows wrap from the last item to the first and back.
- bool get loop;
+ bool get loop;/// The name a screen reader reads for the group node; it sits on the
+/// same node as [role], so it applies only when [role] is set.
+ String? get label;/// The item, counted in reading order from 0, that Tab enters on.
+///
+/// It wins over the item that last held focus. Null, or an index past
+/// the last item, keeps the rule above.
+ int? get entryIndex;
 /// Create a copy of FocusGroup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -37,20 +43,20 @@ $FocusGroupCopyWith<FocusGroup> get copyWith => _$FocusGroupCopyWithImpl<FocusGr
 @override
 bool operator ==(Object other) {
   final _this = this as FocusGroup;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FocusGroup&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.loop, _this.loop) || other.loop == _this.loop));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FocusGroup&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.loop, _this.loop) || other.loop == _this.loop)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.entryIndex, _this.entryIndex) || other.entryIndex == _this.entryIndex));
 }
 
 
 @override
 int get hashCode {
   final _this = this as FocusGroup;
-  return Object.hash(runtimeType,_this.role,_this.loop);
+  return Object.hash(runtimeType,_this.role,_this.loop,_this.label,_this.entryIndex);
 }
 
 @override
 String toString() {
   final _this = this as FocusGroup;
-  return 'FocusGroup(role: ${_this.role}, loop: ${_this.loop})';
+  return 'FocusGroup(role: ${_this.role}, loop: ${_this.loop}, label: ${_this.label}, entryIndex: ${_this.entryIndex})';
 }
 
 
@@ -61,7 +67,7 @@ abstract mixin class $FocusGroupCopyWith<$Res>  {
   factory $FocusGroupCopyWith(FocusGroup value, $Res Function(FocusGroup) _then) = _$FocusGroupCopyWithImpl;
 @useResult
 $Res call({
- SemanticsRole? role, bool loop
+ SemanticsRole? role, bool loop, String? label, int? entryIndex
 });
 
 
@@ -78,11 +84,13 @@ class _$FocusGroupCopyWithImpl<$Res>
 
 /// Create a copy of FocusGroup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? role = freezed,Object? loop = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? role = freezed,Object? loop = null,Object? label = freezed,Object? entryIndex = freezed,}) {
   return _then(FocusGroup(
 role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as SemanticsRole?,loop: null == loop ? _self.loop : loop // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,entryIndex: freezed == entryIndex ? _self.entryIndex : entryIndex // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -94,7 +102,7 @@ as bool,
 
 
 class _FocusGroup implements FocusGroup {
-  const _FocusGroup({this.role, this.loop = false});
+  const _FocusGroup({this.role, this.loop = false, this.label, this.entryIndex});
   
 
 /// The semantics role of the group node.
@@ -109,6 +117,14 @@ class _FocusGroup implements FocusGroup {
 @override final  SemanticsRole? role;
 /// Whether arrows wrap from the last item to the first and back.
 @override@JsonKey() final  bool loop;
+/// The name a screen reader reads for the group node; it sits on the
+/// same node as [role], so it applies only when [role] is set.
+@override final  String? label;
+/// The item, counted in reading order from 0, that Tab enters on.
+///
+/// It wins over the item that last held focus. Null, or an index past
+/// the last item, keeps the rule above.
+@override final  int? entryIndex;
 
 /// Create a copy of FocusGroup
 /// with the given fields replaced by the non-null parameter values.
@@ -120,18 +136,18 @@ _$FocusGroupCopyWith<_FocusGroup> get copyWith => __$FocusGroupCopyWithImpl<_Foc
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FocusGroup&&(identical(other.role, role) || other.role == role)&&(identical(other.loop, loop) || other.loop == loop));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FocusGroup&&(identical(other.role, role) || other.role == role)&&(identical(other.loop, loop) || other.loop == loop)&&(identical(other.label, label) || other.label == label)&&(identical(other.entryIndex, entryIndex) || other.entryIndex == entryIndex));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,role,loop);
+    return Object.hash(runtimeType,role,loop,label,entryIndex);
 }
 
 @override
 String toString() {
-    return 'FocusGroup(role: $role, loop: $loop)';
+    return 'FocusGroup(role: $role, loop: $loop, label: $label, entryIndex: $entryIndex)';
 }
 
 
@@ -142,7 +158,7 @@ abstract mixin class _$FocusGroupCopyWith<$Res> implements $FocusGroupCopyWith<$
   factory _$FocusGroupCopyWith(_FocusGroup value, $Res Function(_FocusGroup) _then) = __$FocusGroupCopyWithImpl;
 @override @useResult
 $Res call({
- SemanticsRole? role, bool loop
+ SemanticsRole? role, bool loop, String? label, int? entryIndex
 });
 
 
@@ -159,11 +175,13 @@ class __$FocusGroupCopyWithImpl<$Res>
 
 /// Create a copy of FocusGroup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? role = freezed,Object? loop = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? role = freezed,Object? loop = null,Object? label = freezed,Object? entryIndex = freezed,}) {
   return _then(_FocusGroup(
 role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as SemanticsRole?,loop: null == loop ? _self.loop : loop // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,entryIndex: freezed == entryIndex ? _self.entryIndex : entryIndex // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

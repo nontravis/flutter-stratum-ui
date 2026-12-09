@@ -30,7 +30,7 @@ void main() {
     test("takes freezed's toString", () {
       expect(
         const FocusGroup().toString(),
-        'FocusGroup(role: null, loop: false)',
+        'FocusGroup(role: null, loop: false, label: null, entryIndex: null)',
       );
     });
   });

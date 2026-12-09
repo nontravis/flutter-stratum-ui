@@ -95,5 +95,15 @@
   "clearLabel": "ล้าง",
   "showOptionsLabel": "แสดงตัวเลือก {target}",
   "editHint": "กดเพื่อแก้ไข",
-  "numberValueLabel": "ตัวเลข"
+  "numberValueLabel": "ตัวเลข",
+  "ratingShownLabel": "ให้คะแนน {label} จาก 5",
+  "ratingStarLabel": "{count, plural, other{{count} ดาว}}",
+  "ratingHeartLabel": "{count, plural, other{{count} หัวใจ}}",
+  "ratingDotLabel": "{position} จาก 5",
+  "ratingFaceAngryLabel": "ไม่พอใจมาก",
+  "ratingFaceFrowningLabel": "ไม่พอใจ",
+  "ratingFaceNeutralLabel": "เฉย ๆ",
+  "ratingFaceSmilingLabel": "พอใจ",
+  "ratingFaceGrinningLabel": "พอใจมาก",
+  "ratingNotRatedLabel": "ยังไม่ได้ให้คะแนน"
 }

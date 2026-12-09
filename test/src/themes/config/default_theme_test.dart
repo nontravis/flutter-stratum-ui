@@ -47,10 +47,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(300));
-    expect(config.color.dark, hasLength(300));
-    expect(config.color.highContrastLight, hasLength(300));
-    expect(config.color.highContrastDark, hasLength(300));
+    expect(config.color.light, hasLength(303));
+    expect(config.color.dark, hasLength(303));
+    expect(config.color.highContrastLight, hasLength(303));
+    expect(config.color.highContrastDark, hasLength(303));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -260,6 +260,78 @@ void main() {
     expect([dark.r, dark.g, dark.b], everyElement(1));
     expect(config.color.highContrastLight['misc.sheet-handle'], light);
     expect(config.color.highContrastDark['misc.sheet-handle'], dark);
+  });
+
+  test('the rating misc colors are the same in light and dark', () {
+    const keys = [
+      'misc.rating-star',
+      'misc.rating-emoji-selected',
+      'misc.rating-emoji-selected-parts',
+    ];
+
+    for (final key in keys) {
+      final light = config.color.light[key];
+
+      expect(light, isNotNull, reason: key);
+      expect(config.color.dark[key], light, reason: 'dark $key');
+      expect(config.color.highContrastLight[key], light, reason: 'hcl $key');
+      expect(config.color.highContrastDark[key], light, reason: 'hcd $key');
+    }
+  });
+
+  test('the rating pairs keep their Figma contrast', () {
+    for (final (name, colorSet, star, emoji, solid, shaded) in [
+      ('light', config.color.light, 1.50, 1.45, 1.09, 1.04),
+      ('dark', config.color.dark, 7.84, null, 1.24, 1.10),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+      final track = Color.alphaBlend(
+        colorSet['background.control.progress']!,
+        page,
+      );
+      Color over(String token) => Color.alphaBlend(colorSet[token]!, page);
+
+      expect(
+        _contrast(colorSet['misc.rating-star']!, track),
+        closeTo(star, 0.01),
+        reason: '$name star on the unselected fill',
+      );
+      if (emoji != null) {
+        expect(
+          _contrast(colorSet['misc.rating-emoji-selected']!, page),
+          closeTo(emoji, 0.01),
+          reason: '$name selected face on the page',
+        );
+        expect(
+          _contrast(colorSet['misc.rating-star']!, page),
+          closeTo(1.71, 0.01),
+          reason: '$name star on the page',
+        );
+      }
+      expect(
+        _contrast(over('border.control.solid'), page),
+        closeTo(solid, 0.01),
+        reason: '$name selected border',
+      );
+      expect(
+        _contrast(over('border.control.shaded'), page),
+        closeTo(shaded, 0.01),
+        reason: '$name unselected border',
+      );
+    }
+  });
+
+  test('the progress track keeps its Figma contrast', () {
+    final light = config.color.light;
+    final page = light['background.default.normal']!;
+
+    expect(
+      _contrast(
+        Color.alphaBlend(light['background.control.progress']!, page),
+        page,
+      ),
+      closeTo(1.14, 0.01),
+    );
   });
 
   test('the high-contrast sets equal light and dark save the focus ring '
@@ -511,7 +583,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 300 leaves, each an alias or a '
+  test('the raw yaml gives each color set 303 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -519,7 +591,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(300), reason: 'color.$set');
+      expect(leaves, hasLength(303), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });

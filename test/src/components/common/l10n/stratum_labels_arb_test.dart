@@ -187,6 +187,20 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.showOptionsLabel(_placeholders['target']! as String),
   'editHint': (labels) => labels.editHint,
   'numberValueLabel': (labels) => labels.numberValueLabel,
+  'ratingShownLabel': (labels) =>
+      labels.ratingShownLabel(_placeholders['label']! as String),
+  'ratingStarLabel': (labels) =>
+      labels.ratingStarLabel(_placeholders['count']! as int),
+  'ratingHeartLabel': (labels) =>
+      labels.ratingHeartLabel(_placeholders['count']! as int),
+  'ratingDotLabel': (labels) =>
+      labels.ratingDotLabel(_placeholders['position']! as int),
+  'ratingFaceAngryLabel': (labels) => labels.ratingFaceAngryLabel,
+  'ratingFaceFrowningLabel': (labels) => labels.ratingFaceFrowningLabel,
+  'ratingFaceNeutralLabel': (labels) => labels.ratingFaceNeutralLabel,
+  'ratingFaceSmilingLabel': (labels) => labels.ratingFaceSmilingLabel,
+  'ratingFaceGrinningLabel': (labels) => labels.ratingFaceGrinningLabel,
+  'ratingNotRatedLabel': (labels) => labels.ratingNotRatedLabel,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -235,9 +249,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 96 built-in string kinds', () {
+  test('the table holds exactly the 106 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(96));
+    expect(_getters, hasLength(106));
   });
 
   test('the retry label stays in both tables', () {
@@ -260,6 +274,61 @@ void main() {
     expect(en.avatarGroupLabel(5), '5 people');
     expect(en.avatarGroupOverflowLabel(1), 'Show 1 more person');
     expect(en.avatarGroupOverflowLabel(5), 'Show 5 more people');
+  });
+
+  test('the English rating item names read one and many', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    expect(en.ratingStarLabel(1), '1 star');
+    expect(en.ratingStarLabel(4), '4 stars');
+    expect(en.ratingHeartLabel(1), '1 heart');
+    expect(en.ratingHeartLabel(5), '5 hearts');
+    expect(en.ratingDotLabel(3), '3 of 5');
+  });
+
+  test('the Thai rating item names carry the position', () {
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(th.ratingStarLabel(1), '1 ดาว');
+    expect(th.ratingHeartLabel(4), '4 หัวใจ');
+    expect(th.ratingDotLabel(3), '3 จาก 5');
+  });
+
+  test(
+    'the English face names read from very dissatisfied to very satisfied',
+    () {
+      final en = lookupStratumLabels(const Locale('en'));
+      expect(
+        [
+          en.ratingFaceAngryLabel,
+          en.ratingFaceFrowningLabel,
+          en.ratingFaceNeutralLabel,
+          en.ratingFaceSmilingLabel,
+          en.ratingFaceGrinningLabel,
+        ],
+        [
+          'Very dissatisfied',
+          'Dissatisfied',
+          'Neutral',
+          'Satisfied',
+          'Very satisfied',
+        ],
+      );
+      expect(en.ratingNotRatedLabel, 'Not rated');
+    },
+  );
+
+  test('the Thai face names read from very dissatisfied to very satisfied', () {
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(
+      [
+        th.ratingFaceAngryLabel,
+        th.ratingFaceFrowningLabel,
+        th.ratingFaceNeutralLabel,
+        th.ratingFaceSmilingLabel,
+        th.ratingFaceGrinningLabel,
+      ],
+      ['ไม่พอใจมาก', 'ไม่พอใจ', 'เฉย ๆ', 'พอใจ', 'พอใจมาก'],
+    );
+    expect(th.ratingNotRatedLabel, 'ยังไม่ได้ให้คะแนน');
   });
 
   test('every English entry is non-empty', () {

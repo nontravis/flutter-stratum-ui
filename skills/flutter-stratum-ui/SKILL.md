@@ -67,10 +67,11 @@ Open only the reference your task needs.
 | `StratumCheckbox`       | Checkbox         | planned |
 | `StratumColorPicker`    | Color picker     | planned |
 | `StratumComment`        | Comment          | planned |
+| `StratumEmojiRating`    | EmojiRating      | built   |
 | `StratumLinkText`       | Link             | built   |
 | `StratumMenu`           | Menu             | planned |
 | `StratumRadio`          | Radio            | planned |
-| `StratumRating`         | Rating           | planned |
+| `StratumRating`         | Rating           | built   |
 | `StratumScrollbar`      | Scrollbar        | built   |
 | `StratumSliderAndRange` | Slider and range | planned |
 | `StratumToggle`         | Toggle           | planned |

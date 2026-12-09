@@ -43,6 +43,10 @@ Each entry: usage, key parameters, keyboard behavior.
   and `crossAxisIntrinsic` (sizes the cross axis to the largest child, unless `style` sets that cross size; a
   `direction` change keeps the children's `State` with it set too, and only toggling it remounts them).
   Keyboard: `focusGroup` turns its children into one roving Tab stop: arrows by screen direction, Home, End.
+  `FocusGroup` takes `role` (the group node's `SemanticsRole`), `loop` (arrows wrap at the ends), `label` (the name a
+  screen reader reads for the group node, on the same node as `role`, so it needs `role`), and `entryIndex` (the item,
+  counted in reading order from 0, that Tab enters on; it wins over the item that last held focus, and null or an index
+  past the last item keeps today's rule: the last item that held focus, else the first).
 - **`ColumnLayout`**, **`RowLayout`** — `FlexLayout` with `direction` fixed to vertical or horizontal; same
   parameters, defaults, and order as before `FlexLayout` existed, so no caller changes.
   Keyboard: same `focusGroup` roving group as `FlexLayout`.

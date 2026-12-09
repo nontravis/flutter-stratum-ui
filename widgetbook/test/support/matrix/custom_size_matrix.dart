@@ -27,6 +27,8 @@ final _squarePagePaths = {
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogSection.utility.label}/Caret',
   '${CatalogSection.control.label}/Icon button',
+  '${CatalogSection.control.label}/Rating',
+  '${CatalogSection.control.label}/Emoji rating',
 };
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it

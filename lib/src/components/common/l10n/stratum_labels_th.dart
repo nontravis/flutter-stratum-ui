@@ -372,4 +372,52 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get numberValueLabel => 'ตัวเลข';
+
+  @override
+  String ratingShownLabel(String label) {
+    return 'ให้คะแนน $label จาก 5';
+  }
+
+  @override
+  String ratingStarLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ดาว',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingHeartLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count หัวใจ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingDotLabel(int position) {
+    return '$position จาก 5';
+  }
+
+  @override
+  String get ratingFaceAngryLabel => 'ไม่พอใจมาก';
+
+  @override
+  String get ratingFaceFrowningLabel => 'ไม่พอใจ';
+
+  @override
+  String get ratingFaceNeutralLabel => 'เฉย ๆ';
+
+  @override
+  String get ratingFaceSmilingLabel => 'พอใจ';
+
+  @override
+  String get ratingFaceGrinningLabel => 'พอใจมาก';
+
+  @override
+  String get ratingNotRatedLabel => 'ยังไม่ได้ให้คะแนน';
 }

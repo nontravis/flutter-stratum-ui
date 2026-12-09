@@ -1236,7 +1236,7 @@ void main() {
           ),
         );
       },
-      // WORKAROUND: Figma's ring track is background.control.progress, 1.09:1
+      // WORKAROUND: Figma's ring track is background.control.progress, 1.14:1
       // in the light theme and 1.32:1 in the dark theme, kept as drawn by the
       // Owner's ruling, under the 3:1 non-text line; remove when that token
       // reaches 3:1 or the ruling changes.

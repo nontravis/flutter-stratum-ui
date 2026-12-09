@@ -8,8 +8,9 @@ part 'generated/focus_group.freezed.dart';
 /// Makes the focusable children of a `ColumnLayout`, `RowLayout`, or
 /// `WrapLayout` one roving Tab stop.
 ///
-/// * Tab enters the group once and lands on the item that last held focus,
-///   or on the first item; Tab and Shift+Tab then leave it (WCAG 2.1.2).
+/// * Tab enters the group once and lands on [entryIndex]'s item, else on the
+///   item that last held focus, else on the first item; Tab and Shift+Tab
+///   then leave it (WCAG 2.1.2).
 ///   From a node inside an item, such as an item of a focusable scroller,
 ///   they first move among that item and the nodes inside it.
 /// * Arrows along the layout axis move to the next item on screen in the
@@ -45,5 +46,15 @@ abstract class FocusGroup with _$FocusGroup {
 
     /// Whether arrows wrap from the last item to the first and back.
     @Default(false) bool loop,
+
+    /// The name a screen reader reads for the group node; it sits on the
+    /// same node as [role], so it applies only when [role] is set.
+    String? label,
+
+    /// The item, counted in reading order from 0, that Tab enters on.
+    ///
+    /// It wins over the item that last held focus. Null, or an index past
+    /// the last item, keeps the rule above.
+    int? entryIndex,
   }) = _FocusGroup;
 }
