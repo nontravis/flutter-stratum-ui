@@ -41,6 +41,7 @@ void main() {
         [
           'semanticLabel',
           'previousTitle',
+          'titleCustomStyle',
           'style',
           'customSize',
           'state',
@@ -48,7 +49,6 @@ void main() {
           'themeMode',
           'customStyle',
           'metrics',
-          'titleCustomStyle',
           'titleMetrics',
         ],
       );

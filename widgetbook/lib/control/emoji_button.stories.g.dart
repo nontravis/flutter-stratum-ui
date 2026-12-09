@@ -84,14 +84,14 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
   EmojiButtonKnobsArgs({
     Arg<String>? emoji,
     Arg<String>? semanticLabel,
+    required Arg<Preset<String>> loadingLabel,
+    Arg<double?>? progress,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
-    required Arg<Preset<String>> loadingLabel,
-    Arg<double?>? progress,
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
     required Arg<Preset<StratumIconButtonMetrics>> metrics,
@@ -102,6 +102,12 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
          'semanticLabel',
          semanticLabel,
          StringArg('React with thumbs up'),
+       )!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.progressArg = $initArg(
+         'progress',
+         progress,
+         NullableDoubleArg(null),
        )!,
        this.styleArg = $initArg(
          'style',
@@ -127,12 +133,6 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
-       this.progressArg = $initArg(
-         'progress',
-         progress,
-         NullableDoubleArg(null),
-       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -154,14 +154,14 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
   EmojiButtonKnobsArgs.fixed({
     String emoji = '👍',
     String semanticLabel = 'React with thumbs up',
+    required Preset<String> loadingLabel,
+    double? progress = null,
     StratumButtonStyle style = StratumButtonStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
-    required Preset<String> loadingLabel,
-    double? progress = null,
     ThemeMode? themeMode = null,
     required Preset<StratumIconButtonCustomStyle> customStyle,
     required Preset<StratumIconButtonMetrics> metrics,
@@ -173,6 +173,16 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
          Arg.fixed(semanticLabel),
          null,
        )!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.progressArg = $initArg(
+         'progress',
+         progress == null ? null : Arg.fixed(progress),
+         null,
+       ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -187,16 +197,6 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.loadingLabelArg = $initArg(
-         'loadingLabel',
-         Arg.fixed(loadingLabel),
-         null,
-       )!,
-       this.progressArg = $initArg(
-         'progress',
-         progress == null ? null : Arg.fixed(progress),
-         null,
-       ),
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -223,6 +223,10 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
 
   final Arg<String> semanticLabelArg;
 
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<double?>? progressArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -234,10 +238,6 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
   final Arg<bool> disabledArg;
 
   final Arg<bool> loadingArg;
-
-  final Arg<Preset<String>> loadingLabelArg;
-
-  final Arg<double?>? progressArg;
 
   final Arg<ThemeMode?>? themeModeArg;
 
@@ -253,6 +253,10 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
 
   String get semanticLabel => semanticLabelArg.value;
 
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  double? get progress => progressArg?.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -264,10 +268,6 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
   bool get disabled => disabledArg.value;
 
   bool get loading => loadingArg.value;
-
-  Preset<String> get loadingLabel => loadingLabelArg.value;
-
-  double? get progress => progressArg?.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -284,14 +284,14 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
   List<Arg?> get list => [
     emojiArg,
     semanticLabelArg,
+    loadingLabelArg,
+    progressArg,
     styleArg,
     sizeArg,
     customSizeArg,
     stateArg,
     disabledArg,
     loadingArg,
-    loadingLabelArg,
-    progressArg,
     themeModeArg,
     customStyleArg,
     metricsArg,

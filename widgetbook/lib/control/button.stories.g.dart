@@ -94,19 +94,19 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
   ButtonKnobsArgs({
     Arg<String>? label,
     Arg<String?>? semanticLabel,
-    Arg<StratumButtonStyle>? style,
-    Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customWidth,
-    required Arg<Preset<double>> customHeight,
     required Arg<Preset<IconData>> leadingIcon,
     required Arg<Preset<IconData>> trailingIcon,
     required Arg<Preset<String>> badgeText,
     required Arg<Preset<List<StratumKey>>> shortcutKeys,
+    required Arg<Preset<String>> loadingLabel,
+    Arg<double?>? progress,
+    Arg<StratumButtonStyle>? style,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
-    required Arg<Preset<String>> loadingLabel,
-    Arg<double?>? progress,
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumButtonCustomStyle>> customStyle,
     required Arg<Preset<StratumButtonMetrics>> metrics,
@@ -117,6 +117,16 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
          'semanticLabel',
          semanticLabel,
          NullableStringArg(null),
+       )!,
+       this.leadingIconArg = $initArg('leadingIcon', leadingIcon, null)!,
+       this.trailingIconArg = $initArg('trailingIcon', trailingIcon, null)!,
+       this.badgeTextArg = $initArg('badgeText', badgeText, null)!,
+       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.progressArg = $initArg(
+         'progress',
+         progress,
+         NullableDoubleArg(null),
        )!,
        this.styleArg = $initArg(
          'style',
@@ -133,10 +143,6 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
        )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
-       this.leadingIconArg = $initArg('leadingIcon', leadingIcon, null)!,
-       this.trailingIconArg = $initArg('trailingIcon', trailingIcon, null)!,
-       this.badgeTextArg = $initArg('badgeText', badgeText, null)!,
-       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
        this.stateArg = $initArg(
          'state',
          state,
@@ -147,12 +153,6 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
-       this.progressArg = $initArg(
-         'progress',
-         progress,
-         NullableDoubleArg(null),
-       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -174,19 +174,19 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
   ButtonKnobsArgs.fixed({
     String label = 'Save changes',
     String? semanticLabel = null,
-    StratumButtonStyle style = StratumButtonStyle.filledBrand,
-    WidgetSize? size = null,
-    required Preset<double> customWidth,
-    required Preset<double> customHeight,
     required Preset<IconData> leadingIcon,
     required Preset<IconData> trailingIcon,
     required Preset<String> badgeText,
     required Preset<List<StratumKey>> shortcutKeys,
+    required Preset<String> loadingLabel,
+    double? progress = null,
+    StratumButtonStyle style = StratumButtonStyle.filledBrand,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
-    required Preset<String> loadingLabel,
-    double? progress = null,
     ThemeMode? themeMode = null,
     required Preset<StratumButtonCustomStyle> customStyle,
     required Preset<StratumButtonMetrics> metrics,
@@ -196,6 +196,32 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          semanticLabel == null ? null : Arg.fixed(semanticLabel),
+         null,
+       ),
+       this.leadingIconArg = $initArg(
+         'leadingIcon',
+         Arg.fixed(leadingIcon),
+         null,
+       )!,
+       this.trailingIconArg = $initArg(
+         'trailingIcon',
+         Arg.fixed(trailingIcon),
+         null,
+       )!,
+       this.badgeTextArg = $initArg('badgeText', Arg.fixed(badgeText), null)!,
+       this.shortcutKeysArg = $initArg(
+         'shortcutKeys',
+         Arg.fixed(shortcutKeys),
+         null,
+       )!,
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.progressArg = $initArg(
+         'progress',
+         progress == null ? null : Arg.fixed(progress),
          null,
        ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -214,35 +240,9 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
          Arg.fixed(customHeight),
          null,
        )!,
-       this.leadingIconArg = $initArg(
-         'leadingIcon',
-         Arg.fixed(leadingIcon),
-         null,
-       )!,
-       this.trailingIconArg = $initArg(
-         'trailingIcon',
-         Arg.fixed(trailingIcon),
-         null,
-       )!,
-       this.badgeTextArg = $initArg('badgeText', Arg.fixed(badgeText), null)!,
-       this.shortcutKeysArg = $initArg(
-         'shortcutKeys',
-         Arg.fixed(shortcutKeys),
-         null,
-       )!,
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.loadingLabelArg = $initArg(
-         'loadingLabel',
-         Arg.fixed(loadingLabel),
-         null,
-       )!,
-       this.progressArg = $initArg(
-         'progress',
-         progress == null ? null : Arg.fixed(progress),
-         null,
-       ),
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -269,14 +269,6 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   final Arg<String?>? semanticLabelArg;
 
-  final Arg<StratumButtonStyle> styleArg;
-
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<Preset<double>> customWidthArg;
-
-  final Arg<Preset<double>> customHeightArg;
-
   final Arg<Preset<IconData>> leadingIconArg;
 
   final Arg<Preset<IconData>> trailingIconArg;
@@ -285,15 +277,23 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   final Arg<Preset<List<StratumKey>>> shortcutKeysArg;
 
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<double?>? progressArg;
+
+  final Arg<StratumButtonStyle> styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
   final Arg<FullWidgetState> stateArg;
 
   final Arg<bool> disabledArg;
 
   final Arg<bool> loadingArg;
-
-  final Arg<Preset<String>> loadingLabelArg;
-
-  final Arg<double?>? progressArg;
 
   final Arg<ThemeMode?>? themeModeArg;
 
@@ -309,14 +309,6 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   String? get semanticLabel => semanticLabelArg?.value;
 
-  StratumButtonStyle get style => styleArg.value;
-
-  WidgetSize? get size => sizeArg?.value;
-
-  Preset<double> get customWidth => customWidthArg.value;
-
-  Preset<double> get customHeight => customHeightArg.value;
-
   Preset<IconData> get leadingIcon => leadingIconArg.value;
 
   Preset<IconData> get trailingIcon => trailingIconArg.value;
@@ -325,15 +317,23 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   Preset<List<StratumKey>> get shortcutKeys => shortcutKeysArg.value;
 
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  double? get progress => progressArg?.value;
+
+  StratumButtonStyle get style => styleArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
   FullWidgetState get state => stateArg.value;
 
   bool get disabled => disabledArg.value;
 
   bool get loading => loadingArg.value;
-
-  Preset<String> get loadingLabel => loadingLabelArg.value;
-
-  double? get progress => progressArg?.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -350,19 +350,19 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
   List<Arg?> get list => [
     labelArg,
     semanticLabelArg,
-    styleArg,
-    sizeArg,
-    customWidthArg,
-    customHeightArg,
     leadingIconArg,
     trailingIconArg,
     badgeTextArg,
     shortcutKeysArg,
+    loadingLabelArg,
+    progressArg,
+    styleArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
     stateArg,
     disabledArg,
     loadingArg,
-    loadingLabelArg,
-    progressArg,
     themeModeArg,
     customStyleArg,
     metricsArg,

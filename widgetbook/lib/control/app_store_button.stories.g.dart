@@ -32,7 +32,8 @@ stretches it. The artwork never changes on hover or press; keyboard focus
 draws the focus ring outside the badge and the pointer shows the hand
 cursor. A tap, Enter, or Space runs [onPressed] through the tap surface of
 [StratumInkWell], which grows the target to the platform minimum around
-the drawn badge; the button opens no link itself.
+the drawn badge; the button opens no link itself. A tight parent width
+centers the badge and never stretches it.
 
 ## Use when
 

@@ -96,6 +96,8 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     required Arg<RequiredPreset<IconData>> icon,
     Arg<String>? label,
     Arg<String?>? semanticLabel,
+    required Arg<Preset<String>> loadingLabel,
+    Arg<double?>? progress,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -103,8 +105,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
     Arg<bool>? loading,
-    required Arg<Preset<String>> loadingLabel,
-    Arg<double?>? progress,
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumVerticalButtonCustomStyle>> customStyle,
     required Arg<Preset<StratumVerticalButtonMetrics>> metrics,
@@ -116,6 +116,12 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
          'semanticLabel',
          semanticLabel,
          NullableStringArg(null),
+       )!,
+       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
+       this.progressArg = $initArg(
+         'progress',
+         progress,
+         NullableDoubleArg(null),
        )!,
        this.styleArg = $initArg(
          'style',
@@ -142,12 +148,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
        )!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
-       this.progressArg = $initArg(
-         'progress',
-         progress,
-         NullableDoubleArg(null),
-       )!,
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode,
@@ -170,6 +170,8 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     required RequiredPreset<IconData> icon,
     String label = 'Members',
     String? semanticLabel = null,
+    required Preset<String> loadingLabel,
+    double? progress = null,
     StratumButtonStyle style = StratumButtonStyle.filledBrand,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -177,8 +179,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
     bool loading = false,
-    required Preset<String> loadingLabel,
-    double? progress = null,
     ThemeMode? themeMode = null,
     required Preset<StratumVerticalButtonCustomStyle> customStyle,
     required Preset<StratumVerticalButtonMetrics> metrics,
@@ -189,6 +189,16 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          semanticLabel == null ? null : Arg.fixed(semanticLabel),
+         null,
+       ),
+       this.loadingLabelArg = $initArg(
+         'loadingLabel',
+         Arg.fixed(loadingLabel),
+         null,
+       )!,
+       this.progressArg = $initArg(
+         'progress',
+         progress == null ? null : Arg.fixed(progress),
          null,
        ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -210,16 +220,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
        this.stateArg = $initArg('state', Arg.fixed(state), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
-       this.loadingLabelArg = $initArg(
-         'loadingLabel',
-         Arg.fixed(loadingLabel),
-         null,
-       )!,
-       this.progressArg = $initArg(
-         'progress',
-         progress == null ? null : Arg.fixed(progress),
-         null,
-       ),
        this.themeModeArg = $initArg(
          'themeMode',
          themeMode == null ? null : Arg.fixed(themeMode),
@@ -248,6 +248,10 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
 
   final Arg<String?>? semanticLabelArg;
 
+  final Arg<Preset<String>> loadingLabelArg;
+
+  final Arg<double?>? progressArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -261,10 +265,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
   final Arg<bool> disabledArg;
 
   final Arg<bool> loadingArg;
-
-  final Arg<Preset<String>> loadingLabelArg;
-
-  final Arg<double?>? progressArg;
 
   final Arg<ThemeMode?>? themeModeArg;
 
@@ -282,6 +282,10 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
 
   String? get semanticLabel => semanticLabelArg?.value;
 
+  Preset<String> get loadingLabel => loadingLabelArg.value;
+
+  double? get progress => progressArg?.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -295,10 +299,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
   bool get disabled => disabledArg.value;
 
   bool get loading => loadingArg.value;
-
-  Preset<String> get loadingLabel => loadingLabelArg.value;
-
-  double? get progress => progressArg?.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
@@ -317,6 +317,8 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     iconArg,
     labelArg,
     semanticLabelArg,
+    loadingLabelArg,
+    progressArg,
     styleArg,
     sizeArg,
     customWidthArg,
@@ -324,8 +326,6 @@ class VerticalButtonKnobsArgs extends StoryArgs<StratumVerticalButton> {
     stateArg,
     disabledArg,
     loadingArg,
-    loadingLabelArg,
-    progressArg,
     themeModeArg,
     customStyleArg,
     metricsArg,

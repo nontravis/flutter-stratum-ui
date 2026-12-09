@@ -45,8 +45,8 @@ and announces the removal.
 
 - The press only exits or hides a surface; use [StratumCloseButton]
   instead
-- The user clears a filter or selection shown as a badge or tag; use the
-  planned BadgeCloseButton instead
+- The user clears a filter or selection shown as a badge or tag; use
+  the close control of that badge or tag instead
 - Deleting is the main action of a screen or dialog; use [StratumButton]
   instead
 
@@ -89,10 +89,10 @@ class StratumDeleteButtonStory
 class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
   DeleteButtonKnobsArgs({
     Arg<String>? semanticLabel,
-    Arg<StratumDeleteButtonType>? type,
-    Arg<StratumButtonStyle>? style,
     Arg<bool>? showLeadingSpace,
     Arg<bool>? showTrailingSpace,
+    Arg<StratumButtonStyle>? style,
+    Arg<StratumDeleteButtonType>? type,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
@@ -104,22 +104,6 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          semanticLabel,
          StringArg('Delete comment'),
        )!,
-       this.typeArg = $initArg(
-         'type',
-         type,
-         EnumArg<StratumDeleteButtonType>(
-           StratumDeleteButtonType.trash,
-           values: StratumDeleteButtonType.values,
-         ),
-       )!,
-       this.styleArg = $initArg(
-         'style',
-         style,
-         EnumArg<StratumButtonStyle>(
-           StratumButtonStyle.ghost,
-           values: StratumButtonStyle.values,
-         ),
-       )!,
        this.showLeadingSpaceArg = $initArg(
          'showLeadingSpace',
          showLeadingSpace,
@@ -129,6 +113,22 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          'showTrailingSpace',
          showTrailingSpace,
          BoolArg(false),
+       )!,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<StratumButtonStyle>(
+           StratumButtonStyle.ghost,
+           values: StratumButtonStyle.values,
+         ),
+       )!,
+       this.typeArg = $initArg(
+         'type',
+         type,
+         EnumArg<StratumDeleteButtonType>(
+           StratumDeleteButtonType.trash,
+           values: StratumDeleteButtonType.values,
+         ),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.stateArg = $initArg(
@@ -150,10 +150,10 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   DeleteButtonKnobsArgs.fixed({
     String semanticLabel = 'Delete comment',
-    StratumDeleteButtonType type = StratumDeleteButtonType.trash,
-    StratumButtonStyle style = StratumButtonStyle.ghost,
     bool showLeadingSpace = true,
     bool showTrailingSpace = false,
+    StratumButtonStyle style = StratumButtonStyle.ghost,
+    StratumDeleteButtonType type = StratumDeleteButtonType.trash,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
@@ -165,8 +165,6 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          Arg.fixed(semanticLabel),
          null,
        )!,
-       this.typeArg = $initArg('type', Arg.fixed(type), null)!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.showLeadingSpaceArg = $initArg(
          'showLeadingSpace',
          Arg.fixed(showLeadingSpace),
@@ -177,6 +175,8 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          Arg.fixed(showTrailingSpace),
          null,
        )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.typeArg = $initArg('type', Arg.fixed(type), null)!,
        this.customSizeArg = $initArg(
          'customSize',
          Arg.fixed(customSize),
@@ -198,13 +198,13 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   final Arg<String> semanticLabelArg;
 
-  final Arg<StratumDeleteButtonType> typeArg;
-
-  final Arg<StratumButtonStyle> styleArg;
-
   final Arg<bool> showLeadingSpaceArg;
 
   final Arg<bool> showTrailingSpaceArg;
+
+  final Arg<StratumButtonStyle> styleArg;
+
+  final Arg<StratumDeleteButtonType> typeArg;
 
   final Arg<Preset<double>> customSizeArg;
 
@@ -220,13 +220,13 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   String get semanticLabel => semanticLabelArg.value;
 
-  StratumDeleteButtonType get type => typeArg.value;
-
-  StratumButtonStyle get style => styleArg.value;
-
   bool get showLeadingSpace => showLeadingSpaceArg.value;
 
   bool get showTrailingSpace => showTrailingSpaceArg.value;
+
+  StratumButtonStyle get style => styleArg.value;
+
+  StratumDeleteButtonType get type => typeArg.value;
 
   Preset<double> get customSize => customSizeArg.value;
 
@@ -243,10 +243,10 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
   @override
   List<Arg?> get list => [
     semanticLabelArg,
-    typeArg,
-    styleArg,
     showLeadingSpaceArg,
     showTrailingSpaceArg,
+    styleArg,
+    typeArg,
     customSizeArg,
     stateArg,
     disabledArg,

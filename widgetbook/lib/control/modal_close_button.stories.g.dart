@@ -27,11 +27,11 @@ leave without finishing the task.
 
 Draws the Figma ModalCloseButton: a bare box in the small (28 px) or the
 medium (36 px) step, with one look and no style. The glyph keeps the
-secondary icon color; hovered, it sits on a light fill, and pressed, on a
-darker one. The glyph is the X on iOS and Android, and the "ESC" text on
-macOS, Windows, and Linux, by the host platform, a browser included. A
-tap, Enter, or Space runs [onPressed]; the dialog owns Escape, so the "ESC"
-text is a hint with no key binding.
+secondary icon color at rest and takes the primary one when hovered, on a
+light fill, and pressed, on a darker one. The glyph is the X on iOS and
+Android, and the "ESC" text on macOS, Windows, and Linux, by the host
+platform, a browser included. A tap, Enter, or Space runs [onPressed]; the
+dialog owns Escape, so the "ESC" text is a hint with no key binding.
 
 ## Use when
 
@@ -42,8 +42,8 @@ text is a hint with no key binding.
 
 - The surface is a bottom sheet or an overlay with no header; use
   [StratumCloseButton] instead
-- The action returns to a previous step; use the planned BackButton
-  instead
+- The action returns to a previous step; use
+  [StratumBackButton] instead
 - The dialog must force a decision and cannot be dismissed; show no close
   control
 

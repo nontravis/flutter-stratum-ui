@@ -92,10 +92,10 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
   FilterButtonKnobsArgs({
     Arg<String>? semanticLabel,
     Arg<int>? count,
-    Arg<WidgetSize?>? size,
-    Arg<StratumButtonStyle>? style,
     Arg<bool>? showLeadingSpace,
     Arg<bool>? showTrailingSpace,
+    Arg<StratumButtonStyle>? style,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
@@ -108,19 +108,6 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
          StringArg('Filters'),
        )!,
        this.countArg = $initArg('count', count, IntArg(3))!,
-       this.sizeArg = $initArg(
-         'size',
-         size,
-         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
-       )!,
-       this.styleArg = $initArg(
-         'style',
-         style,
-         EnumArg<StratumButtonStyle>(
-           StratumButtonStyle.ghost,
-           values: StratumButtonStyle.values,
-         ),
-       )!,
        this.showLeadingSpaceArg = $initArg(
          'showLeadingSpace',
          showLeadingSpace,
@@ -130,6 +117,19 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
          'showTrailingSpace',
          showTrailingSpace,
          BoolArg(false),
+       )!,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<StratumButtonStyle>(
+           StratumButtonStyle.ghost,
+           values: StratumButtonStyle.values,
+         ),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.stateArg = $initArg(
@@ -152,10 +152,10 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
   FilterButtonKnobsArgs.fixed({
     String semanticLabel = 'Filters',
     int count = 3,
-    WidgetSize? size = null,
-    StratumButtonStyle style = StratumButtonStyle.ghost,
     bool showLeadingSpace = true,
     bool showTrailingSpace = false,
+    StratumButtonStyle style = StratumButtonStyle.ghost,
+    WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
@@ -168,12 +168,6 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
          null,
        )!,
        this.countArg = $initArg('count', Arg.fixed(count), null)!,
-       this.sizeArg = $initArg(
-         'size',
-         size == null ? null : Arg.fixed(size),
-         null,
-       ),
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.showLeadingSpaceArg = $initArg(
          'showLeadingSpace',
          Arg.fixed(showLeadingSpace),
@@ -184,6 +178,12 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
          Arg.fixed(showTrailingSpace),
          null,
        )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customSizeArg = $initArg(
          'customSize',
          Arg.fixed(customSize),
@@ -207,13 +207,13 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
 
   final Arg<int> countArg;
 
-  final Arg<WidgetSize?>? sizeArg;
-
-  final Arg<StratumButtonStyle> styleArg;
-
   final Arg<bool> showLeadingSpaceArg;
 
   final Arg<bool> showTrailingSpaceArg;
+
+  final Arg<StratumButtonStyle> styleArg;
+
+  final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customSizeArg;
 
@@ -231,13 +231,13 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
 
   int get count => countArg.value;
 
-  WidgetSize? get size => sizeArg?.value;
-
-  StratumButtonStyle get style => styleArg.value;
-
   bool get showLeadingSpace => showLeadingSpaceArg.value;
 
   bool get showTrailingSpace => showTrailingSpaceArg.value;
+
+  StratumButtonStyle get style => styleArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customSize => customSizeArg.value;
 
@@ -255,10 +255,10 @@ class FilterButtonKnobsArgs extends StoryArgs<StratumFilterButton> {
   List<Arg?> get list => [
     semanticLabelArg,
     countArg,
-    sizeArg,
-    styleArg,
     showLeadingSpaceArg,
     showTrailingSpaceArg,
+    styleArg,
+    sizeArg,
     customSizeArg,
     stateArg,
     disabledArg,

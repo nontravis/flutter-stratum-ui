@@ -40,14 +40,14 @@ Space runs [onPressed]; the surface the button sits in owns Escape.
 
 ## Don't use when
 
-- The surface is a modal dialog with a header; use the planned
-  ModalCloseButton instead
-- The user returns to the previous step of a flow; use the planned
-  BackButton instead
+- The surface is a modal dialog with a header; use
+  [StratumModalCloseButton] instead
+- The user returns to the previous step of a flow; use
+  [StratumBackButton] instead
 - A side drawer collapses to the screen edge; use
   [StratumCloseDrawerButton] instead
-- The press removes an item and its data; use the planned DeleteButton
-  instead
+- The press removes an item and its data; use
+  [StratumDeleteButton] instead
 
 ## Accessibility
 

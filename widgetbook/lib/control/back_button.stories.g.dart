@@ -28,9 +28,9 @@ Draws the Figma BackButton: the arrow in the medium IconButton box on a
 watch or a phone, and, on a tablet or a desktop with a [previousTitle], the
 arrow and the title in a [StratumButton]. With no title it draws the arrow
 alone at every window size. The arrow mirrors under right-to-left text.
-It takes one of three [StratumButtonStyle]s; the arrow is pale at rest and
-darker while hovered or pressed in both layouts, and the title keeps the
-button's own label color. A boxed style draws an 8 px space on the
+It takes one of three [StratumButtonStyle]s; the arrow keeps the primary
+icon color at rest, hovered, and pressed in both layouts, and the title
+keeps the button's own label color. A boxed style draws an 8 px space on the
 trailing side; the `ghost` style draws none. A tap, Enter, or Space runs
 [onPressed]. A window resized across the breakpoint swaps the layout and
 keeps the focus.
@@ -42,8 +42,8 @@ keeps the focus.
 
 ## Don't use when
 
-- The user steps both ways, as in a carousel or a paged view; use the
-  planned BackForwardButton instead
+- The user steps both ways, as in a carousel or a paged view; use
+  [StratumBackForwardButton] instead
 - The press closes or dismisses an overlay; use [StratumCloseButton] or
   [StratumModalCloseButton] instead
 
@@ -88,6 +88,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   BackButtonKnobsArgs({
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> previousTitle,
+    required Arg<Preset<StratumButtonCustomStyle>> titleCustomStyle,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -95,7 +96,6 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumIconButtonCustomStyle>> customStyle,
     required Arg<Preset<StratumIconButtonMetrics>> metrics,
-    required Arg<Preset<StratumButtonCustomStyle>> titleCustomStyle,
     required Arg<Preset<StratumButtonMetrics>> titleMetrics,
   }) : this.semanticLabelArg = $initArg(
          'semanticLabel',
@@ -103,6 +103,11 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          StringArg('Back to cart'),
        )!,
        this.previousTitleArg = $initArg('previousTitle', previousTitle, null)!,
+       this.titleCustomStyleArg = $initArg(
+         'titleCustomStyle',
+         titleCustomStyle,
+         null,
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -128,16 +133,12 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
        )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.titleCustomStyleArg = $initArg(
-         'titleCustomStyle',
-         titleCustomStyle,
-         null,
-       )!,
        this.titleMetricsArg = $initArg('titleMetrics', titleMetrics, null)!;
 
   BackButtonKnobsArgs.fixed({
     String semanticLabel = 'Back to cart',
     required Preset<String> previousTitle,
+    required Preset<StratumButtonCustomStyle> titleCustomStyle,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -145,7 +146,6 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     ThemeMode? themeMode = null,
     required Preset<StratumIconButtonCustomStyle> customStyle,
     required Preset<StratumIconButtonMetrics> metrics,
-    required Preset<StratumButtonCustomStyle> titleCustomStyle,
     required Preset<StratumButtonMetrics> titleMetrics,
   }) : this.semanticLabelArg = $initArg(
          'semanticLabel',
@@ -155,6 +155,11 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
        this.previousTitleArg = $initArg(
          'previousTitle',
          Arg.fixed(previousTitle),
+         null,
+       )!,
+       this.titleCustomStyleArg = $initArg(
+         'titleCustomStyle',
+         Arg.fixed(titleCustomStyle),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -176,11 +181,6 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          null,
        )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.titleCustomStyleArg = $initArg(
-         'titleCustomStyle',
-         Arg.fixed(titleCustomStyle),
-         null,
-       )!,
        this.titleMetricsArg = $initArg(
          'titleMetrics',
          Arg.fixed(titleMetrics),
@@ -190,6 +190,8 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   final Arg<String> semanticLabelArg;
 
   final Arg<Preset<String>> previousTitleArg;
+
+  final Arg<Preset<StratumButtonCustomStyle>> titleCustomStyleArg;
 
   final Arg<StratumButtonStyle> styleArg;
 
@@ -205,13 +207,14 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
 
   final Arg<Preset<StratumIconButtonMetrics>> metricsArg;
 
-  final Arg<Preset<StratumButtonCustomStyle>> titleCustomStyleArg;
-
   final Arg<Preset<StratumButtonMetrics>> titleMetricsArg;
 
   String get semanticLabel => semanticLabelArg.value;
 
   Preset<String> get previousTitle => previousTitleArg.value;
+
+  Preset<StratumButtonCustomStyle> get titleCustomStyle =>
+      titleCustomStyleArg.value;
 
   StratumButtonStyle get style => styleArg.value;
 
@@ -227,15 +230,13 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
 
   Preset<StratumIconButtonMetrics> get metrics => metricsArg.value;
 
-  Preset<StratumButtonCustomStyle> get titleCustomStyle =>
-      titleCustomStyleArg.value;
-
   Preset<StratumButtonMetrics> get titleMetrics => titleMetricsArg.value;
 
   @override
   List<Arg?> get list => [
     semanticLabelArg,
     previousTitleArg,
+    titleCustomStyleArg,
     styleArg,
     customSizeArg,
     stateArg,
@@ -243,7 +244,6 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     themeModeArg,
     customStyleArg,
     metricsArg,
-    titleCustomStyleArg,
     titleMetricsArg,
   ];
 }

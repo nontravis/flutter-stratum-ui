@@ -42,10 +42,10 @@ void main() {
         ],
         [
           'semanticLabel',
-          'type',
-          'style',
           'showLeadingSpace',
           'showTrailingSpace',
+          'style',
+          'type',
           'customSize',
           'state',
           'disabled',

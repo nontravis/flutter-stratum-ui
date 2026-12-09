@@ -4,7 +4,7 @@ part of 'theme_toggle_button.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumThemeToggleButton(\n  mode: ThemeMode.light,\n  onChanged: (mode) {},\n)',
+    code: 'StratumThemeToggleButton(mode: ThemeMode.light, onChanged: (mode) {})',
     caption: null,
     build: _example,
   ),
