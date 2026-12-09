@@ -32,8 +32,8 @@ Fills the first [score] of five symbols in the look Figma draws for its
 after them. The row hugs its content, and each symbol is a box of the
 [size] step or of [customSize]: square for a star and a heart, three
 quarters as wide as it is high for a dot. Every change of a symbol's fill
-or stroke crossfades over the theme's fast motion, and jumps when motion is
-reduced.
+or stroke crossfades over the theme's fast motion, except while a drag moves
+the fill, and jumps when motion is reduced.
 With no [onChanged] the row only shows: it has no hover or press look,
 takes no tap, and holds no Tab stop. With one, and symbol boxes 24 px or
 more high, it collects as one slider: a tap on a symbol, an arrow key, or a

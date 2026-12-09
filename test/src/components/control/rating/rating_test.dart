@@ -2025,6 +2025,137 @@ void main() {
         expect(calls, [4]);
       });
 
+      testWidgets(
+        "a second pointer's lift or cancel leaves the live drag and its pick",
+        (tester) async {
+          final lifts = <(String, Future<void> Function(TestGesture))>[
+            ('lift', (g) => g.up()),
+            ('cancel', (g) => g.cancel()),
+          ];
+          for (final (name, end) in lifts) {
+            final calls = <int>[];
+            await tester.pumpWidget(_host(dots(calls)));
+            final first = await dragTo(
+              tester,
+              center(tester, 0),
+              center(tester, 3),
+            );
+            final second = await tester.startGesture(
+              center(tester, 1),
+              pointer: name == 'lift' ? 901 : 902,
+            );
+            await end(second);
+            await tester.pump();
+
+            final selected = _selectedFill(fakeTheme, StratumRatingStyle.dot);
+            expect(
+              _fills(tester)[3],
+              isSameColorAs(_pressed(selected)),
+              reason: 'press look after a second pointer $name',
+            );
+            await first.up();
+            await tester.pumpAndSettle();
+
+            expect(calls, [4], reason: 'second pointer $name');
+          }
+        },
+      );
+
+      testWidgets('a mouse drag lifted over a box shows that box hovered', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+        final idle = _fills(tester);
+
+        final gesture = await dragTo(
+          tester,
+          center(tester, 0),
+          center(tester, 3),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        final fills = _fills(tester);
+        expect(fills[3], isSameColorAs(_hovered(idle[3])));
+        for (final i in [0, 1, 2, 4]) {
+          expect(fills[i], isSameColorAs(idle[i]), reason: 'symbol $i');
+        }
+      });
+
+      testWidgets('a secondary-button press shows no press look and picks '
+          'nothing', (tester) async {
+        final calls = <int>[];
+        await tester.pumpWidget(_host(dots(calls)));
+        final idle = _fills(tester);
+
+        final mouse = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await mouse.down(center(tester, 2));
+        await tester.pumpAndSettle();
+        final fills = _fills(tester);
+        expect(fills[2], isSameColorAs(_hovered(idle[2])));
+        for (final i in [0, 1, 3, 4]) {
+          expect(fills[i], isSameColorAs(idle[i]), reason: 'symbol $i');
+        }
+
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+      });
+
+      group('a point inside a gap', () {
+        Future<void> expectSplitAtGapMiddle(
+          WidgetTester tester, {
+          required TextDirection direction,
+        }) async {
+          final calls = <int>[];
+          await tester.pumpWidget(
+            _host(
+              dots(
+                calls,
+                metrics: StratumRatingMetrics.resolve(
+                  WidgetSize.medium,
+                  24,
+                ).copyWith(symbolGap: 8),
+              ),
+              textDirection: direction,
+            ),
+          );
+          final rects = [
+            tester.getRect(_symbols.at(0)),
+            tester.getRect(_symbols.at(1)),
+          ];
+          final (left, right) = rects[0].left < rects[1].left
+              ? (rects[0], rects[1])
+              : (rects[1], rects[0]);
+          final middle = Offset((left.right + right.left) / 2, left.center.dy);
+          final scoreOfLeft = direction == TextDirection.ltr ? 1 : 2;
+
+          await tester.tapAt(middle - const Offset(1, 0));
+          await tester.pumpAndSettle();
+          await tester.tapAt(middle + const Offset(1, 0));
+          await tester.pumpAndSettle();
+
+          expect(calls, [scoreOfLeft, 3 - scoreOfLeft]);
+        }
+
+        testWidgets('maps to the nearest box in a left-to-right row', (
+          tester,
+        ) async {
+          await expectSplitAtGapMiddle(tester, direction: TextDirection.ltr);
+        });
+
+        testWidgets('maps to the nearest box in a right-to-left row', (
+          tester,
+        ) async {
+          await expectSplitAtGapMiddle(tester, direction: TextDirection.rtl);
+        });
+      });
+
       testWidgets("a drag lifted just inside a box picks that box's whole "
           'score', (tester) async {
         final calls = <int>[];

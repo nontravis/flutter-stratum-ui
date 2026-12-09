@@ -77,6 +77,10 @@ class _RatingSliderState extends State<RatingSlider> {
   /// The score under the pointer while a drag runs; null outside a drag.
   int? _dragScore;
 
+  /// The pointer that started the live press or drag; a second pointer's
+  /// events leave the looks and the pick of the first alone.
+  int? _activePointer;
+
   /// A row that turns disabled drops its hover, press, and drag looks: the
   /// pointer block hides the exit and the release that would clear them.
   @override
@@ -86,6 +90,7 @@ class _RatingSliderState extends State<RatingSlider> {
       _hovered = null;
       _pressed = null;
       _dragScore = null;
+      _activePointer = null;
     }
   }
 
@@ -95,11 +100,16 @@ class _RatingSliderState extends State<RatingSlider> {
     super.dispose();
   }
 
-  /// The position, 0 to 4, of the symbol box at [dx] from the left edge of the
-  /// five boxes; mirrored under right-to-left text.
+  /// The position, 0 to 4, of the symbol box nearest [dx] from the left edge
+  /// of the five boxes: a point in a gap belongs to the box on the side of the
+  /// gap's middle it lies on, in both text directions; mirrored under
+  /// right-to-left text.
   int _boxAt(double dx) {
     final pitch = widget.symbolSize.width + widget.symbolGap;
-    final index = (dx / pitch).floor().clamp(0, _kSymbolCount - 1);
+    final index = ((dx + widget.symbolGap / 2) / pitch).floor().clamp(
+      0,
+      _kSymbolCount - 1,
+    );
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return rtl ? _kSymbolCount - 1 - index : index;
   }
@@ -147,7 +157,28 @@ class _RatingSliderState extends State<RatingSlider> {
     _select(picked);
   }
 
+  /// Starts a press for the primary mouse button, a touch, or a stylus: the
+  /// presses the tap and drag recognizers take.
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_activePointer != null || event.buttons != kPrimaryButton) return;
+    _activePointer = event.pointer;
+    _setPressed(_boxAt(event.localPosition.dx));
+  }
+
+  /// Ends the press; a lifted mouse sits over a box with no hover event to
+  /// say so, since hover stops while a button is down.
+  void _handlePointerUp(PointerUpEvent event) {
+    if (event.pointer != _activePointer) return;
+    _activePointer = null;
+    _setPressed(null);
+    if (event.kind == PointerDeviceKind.mouse) {
+      _setHovered(_boxAt(event.localPosition.dx));
+    }
+  }
+
   void _handlePointerCancel(PointerCancelEvent event) {
+    if (event.pointer != _activePointer) return;
+    _activePointer = null;
     _setPressed(null);
     _setDragScore(null);
   }
@@ -237,10 +268,8 @@ class _RatingSliderState extends State<RatingSlider> {
       onExit: disabled ? null : (_) => _setHovered(null),
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: disabled
-            ? null
-            : (event) => _setPressed(_boxAt(event.localPosition.dx)),
-        onPointerUp: disabled ? null : (_) => _setPressed(null),
+        onPointerDown: disabled ? null : _handlePointerDown,
+        onPointerUp: disabled ? null : _handlePointerUp,
         onPointerCancel: disabled ? null : _handlePointerCancel,
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
