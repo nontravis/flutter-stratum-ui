@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Save changes';
@@ -387,6 +388,26 @@ const _longThaiLabel =
 
 void main() {
   group('StratumButton accessibility gate', () {
+    testWidgets(
+      'mouse cursor: a mouse on the button shows the basic cursor on a '
+      'native desktop, the forbidden cursor while disabled',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(themedHost(_widget()));
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.basic,
+          );
+          await tester.pumpWidget(themedHost(_widget(disabled: true)));
+          await tester.pumpAndSettle();
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.forbidden,
+          );
+        });
+      },
+    );
+
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',
       (tester) async {
