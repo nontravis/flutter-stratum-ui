@@ -149,10 +149,25 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `url(#id)` reference resolves (`unsafeSvg`): each element and text run counts, a `<use>` or a gradient, mask, or
   pattern reference counts what it names again for each element that refers to it, a clip adds its shapes for each
   element it clips, or multiplies what it clips by them when its shapes mix `clip-rule` values, and filtered content
-  counts once per filter layer; `Google/<Name>` fonts load as for a bundled theme. A failure throws
-  `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format report
-  in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry text straight from the zip: escape it before your app logs or shows
-  it, since a hostile zip crafts it. `StratumThemeFormatException` and each `StratumThemeFormatError` print their
+  counts once per filter layer. A `stroke-dasharray` value, in an attribute or a `style` declaration, must not be
+  negative, must not be above 0 and below 1/1,048,576, and must not use a font-relative unit (`em`, `ex`, `rem`); a
+  shape the renderer dashes (under its own dash list, else its parent's; a `<use>` list replaces the list of a shape
+  it names, while a container or `<use>` it names keeps its own list, `none` included, and takes the `<use>` list
+  only when it sets no list; a list of only zeros counts as no list) must not reach past 16,777,216 units from the
+  origin on either axis once its transforms apply; the dashes of a file must not add up to more than 65,536 units of
+  work; a `<filter>`, referenced or not, must not multiply its `feMerge` inputs to more than 5,800 layers, hold more
+  than 256 primitives, or, with every filter in the file counted, add up to more than 16,384 units of filter work; a
+  `transform` or `gradientTransform` value, in an attribute or a `style` declaration, must wholly match the
+  renderer's transform list pattern, items of the form `name(params)`, and be at most 1,024 characters long (a name
+  the renderer does not support passes the install and fails when the art draws); and a `fill`, `stroke`, `color`,
+  `text-decoration-color`, or `stop-color` value that starts with `rgb` or `hsl`, in any letter case, must be exactly
+  one `rgb()`, `rgba()`, `hsl()`, or `hsla()` call the renderer reads safely: no trailing text, no number ending in
+  `.`, and no number or run of whitespace longer than 16 characters. A zip that installed before may now be
+  refused: pack it again with the offending value fixed. `Google/<Name>` fonts load as for a bundled theme. A failure throws
+  `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format
+  report in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry
+  text straight from the zip: escape it before your app logs or shows it, since a hostile zip crafts it.
+  `StratumThemeFormatException` and each `StratumThemeFormatError` print their
   yaml paths and messages escaped, but an error's `path` field is the raw yaml path: escape it the same way.
 - **Pack and check a theme zip** — from your app project, `dart run flutter_stratum_ui:stratum_theme pack <folder>` writes
   `<id>.zip` (the id is the folder name, or `--id`; `--out <folder>` to write elsewhere) and prints `sha256:<hex>`, the

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
+import 'support/svg_dash_variants.dart';
+import 'support/svg_hang_variants.dart';
 import 'support/svg_reference_variants.dart';
 
 Future<PlainThemeConfig> _inline(
@@ -29,6 +31,14 @@ const _pair =
 String _expandingSvg() => svgReferenceVariants()
     .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
     .svg;
+
+/// The svg of the shared dash variant called [name].
+String _dashSvg(String name) =>
+    svgDashVariants().firstWhere((variant) => variant.name == name).svg;
+
+/// The shared hostile variant called [name].
+SvgHangVariant _hang(String name) =>
+    svgHangVariants().firstWhere((variant) => variant.name == name);
 
 List<int> _svg(String inner) => utf8.encode('<svg>$inner</svg>');
 
@@ -315,6 +325,87 @@ void main() {
               .having((error) => error.measured, 'measured', isNull),
         ),
       );
+    });
+
+    test('a named svg that holds a negative or font-relative dash value, or '
+        'an unreferenced filter of more than 5,800 layers, fails the install '
+        'with unsafe_svg, its path, and no measured size', () async {
+      final svgs = {
+        'a negative dash': _dashSvg('dash 1 -1 on a line'),
+        'a font-relative dash':
+            '<svg viewBox="0 0 100 100"><path fill="none" stroke="#000" '
+            'stroke-dasharray="2em" d="M0 0h10"/></svg>',
+        'an unreferenced doubling filter': _dashSvg(
+          'a filter that merges its own result twice 22 times, unreferenced',
+        ),
+      };
+
+      for (final MapEntry(:key, :value) in svgs.entries) {
+        await expectLater(
+          _check(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV22,
+              body: _single,
+              files: {'art/mark.svg': utf8.encode(value)},
+            ),
+          ),
+          throwsA(
+            isA<StratumRemoteThemeException>()
+                .having(
+                  (error) => error.code,
+                  'code',
+                  StratumRemoteThemeErrorCode.unsafeSvg,
+                )
+                .having((error) => error.path, 'path', 'art/mark.svg')
+                .having((error) => error.measured, 'measured', isNull),
+          ),
+          reason: key,
+        );
+      }
+    });
+
+    test('a named svg that holds a filter past the primitive or work cap, a '
+        'transform the renderer cannot read or one past 1,024 characters, or '
+        'a color function it cannot read safely fails the install with '
+        'unsafe_svg, its path, its rule, and no measured size', () async {
+      final variants = [
+        _hang('a filter of 257 offsets'),
+        _hang('a filter of 1,024 layers and 8 primitives'),
+        _hang('a group transform of 24 spaced items and a stray name'),
+        _hang('one matching transform value filling the file to the size cap'),
+        _hang('a fill of four 40-digit numbers and a stray name in 291 bytes'),
+      ];
+
+      for (final variant in variants) {
+        expect(variant.rule, isNotNull, reason: variant.name);
+        await expectLater(
+          _check(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV22,
+              body: _single,
+              files: {'art/mark.svg': utf8.encode(variant.svg)},
+            ),
+          ),
+          throwsA(
+            isA<StratumRemoteThemeException>()
+                .having(
+                  (error) => error.code,
+                  'code',
+                  StratumRemoteThemeErrorCode.unsafeSvg,
+                )
+                .having((error) => error.path, 'path', 'art/mark.svg')
+                .having((error) => error.measured, 'measured', isNull)
+                .having(
+                  (error) => error.message,
+                  'message',
+                  contains(variant.rule),
+                ),
+          ),
+          reason: variant.name,
+        );
+      }
     });
 
     test('a file named by a key that is not a string is checked', () async {

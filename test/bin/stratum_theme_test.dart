@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../../bin/stratum_theme.dart';
+import '../src/themes/remote/support/svg_dash_variants.dart';
+import '../src/themes/remote/support/svg_hang_variants.dart';
 import '../src/themes/remote/support/svg_reference_variants.dart';
 
 const _schema = r'$schema: stratum-theme/v2.0.0';
@@ -91,6 +93,18 @@ String _sha(List<int> bytes) => 'sha256:${crypto.sha256.convert(bytes)}';
 String get _expandingSvg => svgReferenceVariants()
     .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
     .svg;
+
+/// The svg of the shared dash variant whose dashes reach past the cap, though
+/// its size and every older rule pass.
+String get _farDashSvg => svgDashVariants()
+    .firstWhere(
+      (variant) => variant.name == 'dash 3000 on a circle of radius 16e6',
+    )
+    .svg;
+
+/// The svg of the shared hostile variant called [name].
+String _hangSvg(String name) =>
+    svgHangVariants().firstWhere((variant) => variant.name == name).svg;
 
 final _printable = RegExp(r'^[\x20-\x7e]*$');
 
@@ -211,6 +225,35 @@ void main() {
     test('pack refuses a folder whose loading svg expands its references past '
         'the cap with exit 1, an empty stdout, and no zip', () async {
       _folder('brand', {..._theme(), 'images/logo.svg': _expandingSvg});
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg dashes a shape past the '
+        'reach cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {..._theme(), 'images/logo.svg': _farDashSvg});
+
+      final run = await _run(['pack', 'brand']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
+    test('pack refuses a folder whose loading svg holds a filter past the '
+        'work cap with exit 1, an empty stdout, and no zip', () async {
+      _folder('brand', {
+        ..._theme(),
+        'images/logo.svg': _hangSvg(
+          'a filter of 1,024 layers and 8 primitives',
+        ),
+      });
 
       final run = await _run(['pack', 'brand']);
 
@@ -690,6 +733,36 @@ void main() {
       expect(run.out, isEmpty);
       expect(run.err.last, startsWith('unsafe_svg: '));
     });
+
+    test('check refuses a zip whose loading svg dashes a shape past the reach '
+        'cap with exit 1 and an empty stdout', () async {
+      _zip('brand.zip', {..._theme(), 'images/logo.svg': _farDashSvg});
+
+      final run = await _run(['check', 'brand.zip']);
+
+      expect(run.code, exitFailed);
+      expect(run.out, isEmpty);
+      expect(run.err.last, startsWith('unsafe_svg: '));
+    });
+
+    test(
+      'check refuses a zip whose loading svg holds a color function the '
+      'renderer cannot read safely with exit 1 and an empty stdout',
+      () async {
+        _zip('brand.zip', {
+          ..._theme(),
+          'images/logo.svg': _hangSvg(
+            'a fill of four 40-digit numbers and a stray name in 291 bytes',
+          ),
+        });
+
+        final run = await _run(['check', 'brand.zip']);
+
+        expect(run.code, exitFailed);
+        expect(run.out, isEmpty);
+        expect(run.err.last, startsWith('unsafe_svg: '));
+      },
+    );
 
     test("the app project's listed default "
         'theme is read too, and the defaults line names both', () async {

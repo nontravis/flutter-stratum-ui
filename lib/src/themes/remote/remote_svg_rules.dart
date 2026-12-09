@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_dash.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_text.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:xml/xml.dart' show XmlException, XmlTagException;
 import 'package:xml/xml_events.dart';
@@ -23,6 +25,11 @@ const Duration svgSliceBudget = Duration(milliseconds: 4);
 /// little and a slice overruns its budget by well under a millisecond.
 const int svgEventsPerClockCheck = 256;
 
+/// The file text read between two looks at the clock, in UTF-16 code units,
+/// whatever the event count: one start tag's cost grows with its attribute
+/// text, so a slice of long tags ends on the text read, not on its events.
+const int svgCodeUnitsPerClockCheck = 4096;
+
 /// The most elements an svg file of an installed zip may expand to.
 ///
 /// The expanded count weighs what the file draws: each element and text run,
@@ -32,7 +39,37 @@ const int svgEventsPerClockCheck = 256;
 /// see [SvgExpansionCounter].
 const int maxSvgExpandedElements = 5800;
 
+/// The most layers one `<filter>` may draw, referenced or not: the product of
+/// its `feMerge` elements' input counts.
+const int maxSvgFilterLayers = 5800;
+
+/// The most primitives one `<filter>` may hold, referenced or not: every
+/// element inside it at any depth but `feMergeNode`.
+///
+/// It bounds the renderer's trace depth, one call per primitive in a chain.
+const int maxSvgFilterPrimitives = 256;
+
+/// The most filter work an svg file may hold: the sum over every `<filter>`,
+/// referenced or not, of `(2P + 1) * F`, P its primitives and F its layers.
+///
+/// The renderer traces a primitive again for each path that reaches it, so
+/// its own work is at most that sum.
+const int maxSvgFilterWork = 16384;
+
 const Set<String> _refusedElements = {'image', 'script', 'style'};
+
+/// The attributes the renderer reads a transform list from with its pattern.
+const List<String> _transformAttributes = ['transform', 'gradientTransform'];
+
+/// The attributes the renderer reads a color from with its `rgb` or `hsl`
+/// pattern.
+const List<String> _colorAttributes = [
+  'fill',
+  'stroke',
+  'color',
+  'text-decoration-color',
+  'stop-color',
+];
 
 /// The elements the renderer opens a group or reads a subtree for even when
 /// they close themselves, so its nesting drifts from the file's after one.
@@ -70,24 +107,6 @@ const int _hashMark = 0x23;
 const int _doubleQuote = 0x22;
 const int _singleQuote = 0x27;
 const int _closingParen = 0x29;
-const int _space = 0x20;
-const int _tab = 0x09;
-const int _carriageReturn = 0x0D;
-const int _noBreakSpace = 0xA0;
-const int _enQuad = 0x2000;
-const int _hairSpace = 0x200A;
-
-/// The whitespace above [_noBreakSpace] that a regular expression's `\s`
-/// matches, besides the run from [_enQuad] to [_hairSpace].
-const Set<int> _wideSpaces = {
-  0x1680,
-  0x2028,
-  0x2029,
-  0x202F,
-  0x205F,
-  0x3000,
-  0xFEFF,
-};
 
 /// The id the renderer keys an element that holds no id by: it writes the
 /// missing id into the key as text, so a reference to `null` names it.
@@ -146,7 +165,7 @@ int _kindOf(String attribute) => switch (attribute) {
 ///
 /// A loose match is `url(`, whitespace, an optional quote, whitespace, `#`,
 /// then the id up to a `)`, a quote, or whitespace. One pass over [value].
-Iterable<String> _urlIds(String value) sync* {
+Iterable<String> svgUrlIds(String value) sync* {
   if (value.startsWith('url(#') && value.endsWith(')')) {
     yield value.substring(5, value.length - 1);
   }
@@ -166,21 +185,11 @@ Iterable<String> _urlIds(String value) sync* {
   }
 }
 
-/// Whether [unit] is whitespace as a regular expression's `\s` reads it.
-bool _isSpace(int unit) {
-  if (unit <= _space) {
-    return unit == _space || (unit >= _tab && unit <= _carriageReturn);
-  }
-  return unit == _noBreakSpace ||
-      (unit >= _enQuad && unit <= _hairSpace) ||
-      _wideSpaces.contains(unit);
-}
-
 bool _isQuote(int unit) => unit == _doubleQuote || unit == _singleQuote;
 
 int _skipSpaces(String value, int from) {
   var at = from;
-  while (at < value.length && _isSpace(value.codeUnitAt(at))) {
+  while (at < value.length && isSvgRegexSpace(value.codeUnitAt(at))) {
     at++;
   }
   return at;
@@ -190,7 +199,7 @@ int _idEnd(String value, int from) {
   var at = from;
   while (at < value.length) {
     final unit = value.codeUnitAt(at);
-    if (unit == _closingParen || _isQuote(unit) || _isSpace(unit)) break;
+    if (unit == _closingParen || _isQuote(unit) || isSvgRegexSpace(unit)) break;
     at++;
   }
   return at;
@@ -206,6 +215,9 @@ int _idEnd(String value, int from) {
 /// into one clip; a clip that mixes rules multiplies what the element draws by
 /// the shapes it reads afresh. A filter multiplies it by the layers its merges
 /// make. [feed] every event, then call [resolveSteps] until it is true.
+///
+/// A resolution with weights counts each element as its weight instead of 1,
+/// and each text run and container as 0, over the same graph.
 final class SvgExpansionCounter {
   static const int _noCut = 1 << 30;
 
@@ -224,8 +236,11 @@ final class SvgExpansionCounter {
   // (1 + mixed clips) + one-rule clips + urls`; where a clip reads it,
   // `local + sums + max`, with container children summed and urls and clips
   // skipped, and the clip rules of every shape under it gathered. Only a
-  // reference node is cut when met again, never an element.
+  // reference node is cut when met again, never an element. Every map and set
+  // keyed by the file's text hashes with one key hash drawn per counter.
+  final SvgKeyHash _keyHash = SvgKeyHash();
   final List<int> _local = [0];
+  final List<int> _elementOf = [-1];
   final List<int> _shapeRule = [0];
   final List<List<int>?> _deps = [null];
   final Map<int, Set<String>> _filterRefs = {};
@@ -234,19 +249,29 @@ final class SvgExpansionCounter {
   final List<int> _value = [-1, -1];
   final List<int> _rules = [0, 0];
   final List<int> _depth = [-1, -1];
-  final List<Map<String, int>> _referenceNodes = List.generate(
+  late final List<Map<String, int>> _referenceNodes = List.generate(
     _kindCount,
-    (_) => {},
+    (_) => _keyHash.map(),
   );
-  final Map<String, List<int>> _definitions = {};
-  final Map<String, int> _filterLayers = {};
+  late final Map<String, List<int>> _definitions = _keyHash.map();
+  late final Map<String, int> _filterLayers = _keyHash.map();
   final List<int> _open = [0];
   final List<_Open> _openKinds = [_Open.other];
   final List<int> _filterProducts = [];
+  final List<int> _filterPrimitives = [];
   final List<Set<String>> _filterKeys = [];
+
+  /// The counts of each closed `<filter>` in closing order, kept only when
+  /// [svgFilterCounts] asks for them.
+  List<SvgFilterCount>? _filterCounts;
   final List<int> _mergeInputs = [];
   int _textDepth = 0;
   int _edges = 0;
+  int _elements = 0;
+  int _maxFilterLayers = 1;
+  int _maxFilterPrimitives = 0;
+  int _filterWork = 0;
+  var _isLinked = false;
 
   final List<int> _frameNode = [];
   final List<int> _frameNext = [];
@@ -262,6 +287,8 @@ final class SvgExpansionCounter {
   var _work = 0;
   var _workLimit = 0;
   var _total = 0;
+  var _cap = 0;
+  List<int>? _weights;
 
   /// The expanded count once [resolveSteps] has returned true, else 0.
   ///
@@ -269,6 +296,19 @@ final class SvgExpansionCounter {
   /// the resolution stops on its work budget, which only a file with cycles
   /// that expand again per entry can reach; the true count may then be lower.
   int get total => _total;
+
+  /// The largest layer count of any closed `<filter>`, referenced or not.
+  ///
+  /// It saturates at the same limit as a filter's own product.
+  int get maxFilterLayers => _maxFilterLayers;
+
+  /// The most primitives of any closed `<filter>`, referenced or not; it
+  /// stops at [maxSvgFilterPrimitives] plus one.
+  int get maxFilterPrimitives => _maxFilterPrimitives;
+
+  /// The filter work of every closed `<filter>`, as [maxSvgFilterWork] counts
+  /// it; it stops at [maxSvgFilterWork] plus one.
+  int get filterWork => _filterWork;
 
   /// Records [event] when it opens or closes an element or holds text.
   void feed(XmlEvent event) {
@@ -289,6 +329,7 @@ final class SvgExpansionCounter {
   void start(XmlStartElementEvent event) {
     final name = event.localName;
     final node = _newNode(1);
+    _elementOf[node] = _elements++;
     final parent = _open.last;
     if (_containerElements.contains(name)) {
       _local[parent]++;
@@ -297,7 +338,14 @@ final class SvgExpansionCounter {
       _addEdge(parent, node, _Edge.child);
     }
     final keys = _recordAttributes(event, node);
-    if (name == 'feMergeNode' && _mergeInputs.isNotEmpty) _mergeInputs.last++;
+    if (name == 'feMergeNode') {
+      if (_mergeInputs.isNotEmpty) _mergeInputs.last++;
+    } else if (_filterPrimitives.isNotEmpty) {
+      _filterPrimitives.last = _capped(
+        _filterPrimitives.last + 1,
+        maxSvgFilterPrimitives,
+      );
+    }
     if (event.isSelfClosing) return;
     final kind = switch (name) {
       'text' || 'tspan' => _Open.text,
@@ -310,6 +358,7 @@ final class SvgExpansionCounter {
         _textDepth++;
       case _Open.filter:
         _filterProducts.add(1);
+        _filterPrimitives.add(0);
         _filterKeys.add(keys);
       case _Open.merge:
         _mergeInputs.add(0);
@@ -341,10 +390,18 @@ final class SvgExpansionCounter {
 
   /// Does at most [steps] units of resolution work; returns true once done.
   ///
-  /// The total passes [cap] as `cap + 1` and the work stops there.
-  bool resolveSteps(int steps, {int cap = maxSvgExpandedElements}) {
+  /// The total passes [cap] as `cap + 1` and the work stops there. [weights],
+  /// when given, holds each element's count in reading order, 0 past its end.
+  /// A call with other [weights] or another [cap] than the run before starts
+  /// a new run over the same graph.
+  bool resolveSteps(
+    int steps, {
+    int cap = maxSvgExpandedElements,
+    List<int>? weights,
+  }) {
+    if (_started && (!identical(weights, _weights) || cap != _cap)) _restart();
     if (_done) return true;
-    if (!_started) _begin(cap);
+    if (!_started) _begin(cap, weights);
     for (var left = steps; left > 0; left--) {
       if (++_work > _workLimit) return _saturate(cap);
       final top = _frameNode.length - 1;
@@ -370,15 +427,52 @@ final class SvgExpansionCounter {
     return false;
   }
 
-  void _begin(int cap) {
+  void _begin(int cap, List<int>? weights) {
     _started = true;
-    while (_open.length > 1) {
-      end();
+    _cap = cap;
+    _weights = weights;
+    if (!_isLinked) {
+      _isLinked = true;
+      while (_open.length > 1) {
+        end();
+      }
+      _linkDefinitions();
+      _boundLayers();
     }
-    _linkDefinitions();
-    _boundLayers();
     _workLimit = _workPerEdge * (2 * (_local.length + _edges) + cap) + 1024;
     _push(0);
+  }
+
+  /// Clears what a run resolved, keeping the graph.
+  void _restart() {
+    _started = false;
+    _done = false;
+    _work = 0;
+    _total = 0;
+    _value.fillRange(0, _value.length, -1);
+    _rules.fillRange(0, _rules.length, 0);
+    _depth.fillRange(0, _depth.length, -1);
+    for (final frames in [
+      _frameNode,
+      _frameNext,
+      _frameSum,
+      _frameMax,
+      _frameUrl,
+      _frameClip,
+      _frameOneRuleClip,
+      _frameRules,
+      _frameLow,
+    ]) {
+      frames.clear();
+    }
+  }
+
+  /// The count [node] adds by itself: its weight in a weighted run.
+  int _localOf(int node) {
+    final weights = _weights;
+    if (weights == null) return _local[node];
+    final element = _elementOf[node];
+    return element >= 0 && element < weights.length ? weights[element] : 0;
   }
 
   _Edge _edgeOf(int packed) => _Edge.values[packed % _edgeCount];
@@ -397,6 +491,7 @@ final class SvgExpansionCounter {
 
   int _newNode(int local, {bool isReference = false}) {
     _local.add(local);
+    _elementOf.add(-1);
     _shapeRule.add(0);
     _deps.add(null);
     _isReference.add(isReference);
@@ -443,8 +538,24 @@ final class SvgExpansionCounter {
     _filterProducts.last = product > _layerLimit ? _layerLimit : product;
   }
 
+  /// Records the closing filter's layers, primitives, and work. Its work is
+  /// read from its final layer product, since a later merge multiplies the
+  /// layers of every primitive before it; a filter around it holds its
+  /// primitives too.
   void _closeFilter() {
     final layers = _filterProducts.removeLast();
+    final primitives = _filterPrimitives.removeLast();
+    if (_filterPrimitives.isNotEmpty) {
+      _filterPrimitives.last = _capped(
+        _filterPrimitives.last + primitives,
+        maxSvgFilterPrimitives,
+      );
+    }
+    _filterCounts?.add(SvgFilterCount(primitives: primitives, layers: layers));
+    if (primitives > _maxFilterPrimitives) _maxFilterPrimitives = primitives;
+    final work = (2 * primitives + 1) * _capped(layers, maxSvgFilterWork);
+    _filterWork = _capped(_filterWork + work, maxSvgFilterWork);
+    if (layers > _maxFilterLayers) _maxFilterLayers = layers;
     for (final key in _filterKeys.removeLast()) {
       final held = _filterLayers[key];
       if (held == null || layers > held) _filterLayers[key] = layers;
@@ -458,7 +569,7 @@ final class SvgExpansionCounter {
   /// keys the renderer may name [node] by.
   Set<String> _recordAttributes(XmlStartElementEvent event, int node) {
     final isUse = event.localName == 'use';
-    final keys = <String>{};
+    final keys = _keyHash.set();
     final urls = <int>{};
     final clips = <int>{};
     var hasId = false;
@@ -474,8 +585,8 @@ final class SvgExpansionCounter {
       }
       if (!value.contains('url(')) return;
       final kind = _kindOf(name);
-      for (final id in _urlIds(value)) {
-        if (name == 'filter') (_filterRefs[node] ??= {}).add(id);
+      for (final id in svgUrlIds(value)) {
+        if (name == 'filter') (_filterRefs[node] ??= _keyHash.set()).add(id);
         (kind == _clipKind ? clips : urls).add(_referenceNode(kind, id));
       }
     }
@@ -570,7 +681,7 @@ final class SvgExpansionCounter {
       _frameUrl[frame];
 
   int _base(int frame) =>
-      _local[_frameNode[frame] >> 1] + _frameSum[frame] + _frameMax[frame];
+      _localOf(_frameNode[frame] >> 1) + _frameSum[frame] + _frameMax[frame];
 
   /// The value of [frame]; above [cap] once it passes it.
   int _valueOf(int frame, int cap) {
@@ -646,17 +757,24 @@ final class SvgExpansionCounter {
 /// Resolves the expansion of [counter], whose events are all fed, and returns
 /// the expanded count, or `cap + 1` once it passes [cap].
 ///
-/// Gives the event loop back after each [sliceBudget], as [checkSvgFile] does.
-/// [slice] is the running clock of the caller's slice, so the resolution ends
-/// that slice instead of starting a fresh one; null starts one.
+/// With [weights], each element counts its weight, as
+/// [SvgExpansionCounter.resolveSteps] says. Gives the event loop back after
+/// each [sliceBudget], as [checkSvgFile] does. [slice] is the running clock of
+/// the caller's slice, so the resolution ends that slice instead of starting a
+/// fresh one; null starts one.
 Future<int> resolveSvgExpansion(
   SvgExpansionCounter counter, {
   Duration sliceBudget = svgSliceBudget,
   Stopwatch? slice,
   int cap = maxSvgExpandedElements,
+  List<int>? weights,
 }) async {
   final clock = slice ?? (Stopwatch()..start());
-  while (!counter.resolveSteps(svgEventsPerClockCheck, cap: cap)) {
+  while (!counter.resolveSteps(
+    svgEventsPerClockCheck,
+    cap: cap,
+    weights: weights,
+  )) {
     if (clock.elapsed >= sliceBudget) {
       await Future<void>.delayed(Duration.zero);
       clock.reset();
@@ -676,20 +794,56 @@ int svgExpandedElementCount(String text, {int cap = maxSvgExpandedElements}) {
   return counter.total;
 }
 
+/// The primitives and layers of one closed `<filter>`.
+final class SvgFilterCount {
+  const new({required this.primitives, required this.layers});
+
+  /// Every element inside the filter at any depth but `feMergeNode`; it stops
+  /// at [maxSvgFilterPrimitives] plus one.
+  final int primitives;
+
+  /// The product of the filter's `feMerge` input counts; it saturates at the
+  /// same limit as [SvgExpansionCounter.maxFilterLayers].
+  final int layers;
+}
+
+/// Returns the counts of each `<filter>` of the svg file [text] in closing
+/// order; a file the parser cannot read to its end, tags that do not match
+/// included, counts the filters closed before the break.
+///
+/// It applies no install rule, so it counts a file [checkSvgFile] refuses.
+List<SvgFilterCount> svgFilterCounts(String text) {
+  final counts = <SvgFilterCount>[];
+  final counter = SvgExpansionCounter().._filterCounts = counts;
+  try {
+    parseEvents(text, validateNesting: true).forEach(counter.feed);
+  } on XmlException {
+    // The filters closed before the break are counted already.
+  }
+  return counts;
+}
+
+/// The count [value] holds, or [cap] plus one once it passes [cap].
+int _capped(int value, int cap) => value > cap ? cap + 1 : value;
+
 /// Checks each distinct path of [paths] once, in ascending path order, with
 /// [check] over its bytes in [entries]; returns the first failure, else null.
 ///
 /// [check] defaults to [checkSvgFile]; a test passes a double to count the
-/// files read. Every path must be a key of [entries].
+/// files read. Every path must be a key of [entries]. One slice clock runs
+/// across the files, so a run of small files gives the event loop back too.
 Future<RemoteThemeFailure?> checkSvgFiles(
   Iterable<String> paths,
   Map<String, Uint8List> entries, {
-  Future<RemoteThemeFailure?> Function(String path, Uint8List bytes) check =
-      checkSvgFile,
+  Future<RemoteThemeFailure?> Function(String path, Uint8List bytes)? check,
 }) async {
+  final slice = Stopwatch()..start();
+  final checkFile =
+      check ?? (path, bytes) => checkSvgFile(path, bytes, slice: slice);
   for (final path in {...paths}.toList()..sort()) {
-    final failure = await check(path, entries[path]!);
+    final failure = await checkFile(path, entries[path]!);
     if (failure != null) return failure;
+    if (slice.elapsed >= svgSliceBudget) await _yieldSlice(slice);
   }
   return null;
 }
@@ -699,79 +853,199 @@ Future<RemoteThemeFailure?> checkSvgFiles(
 /// `<image>`, `<script>`, or `<style>` element, no self-closing `clipPath`,
 /// `symbol`, `mask`, or nested `svg`, no element after the root element, no
 /// `href` or `xlink:href` that points outside the file, tags that open and
-/// close in matching pairs, and at most [maxSvgExpandedElements] elements once
+/// close in matching pairs, no `stroke-dasharray` value below zero, above zero
+/// and below 1/1,048,576, or in `em`, `ex`, or `rem`, no `transform` or
+/// `gradientTransform` value longer than [maxSvgTransformLength] or that the
+/// renderer's transform pattern does not wholly match, no `fill`, `stroke`,
+/// `color`, `text-decoration-color`, or `stop-color` value that starts with
+/// `rgb` or `hsl` and is not one whole call the renderer reads with every
+/// number and whitespace run at most [maxSvgColorPart] code units and no
+/// number ending in `.`, no `<filter>`,
+/// referenced or not, of more than [maxSvgFilterPrimitives] primitives or more
+/// than [maxSvgFilterLayers] layers, at most [maxSvgFilterWork] units of
+/// filter work over every `<filter>`, no shape the renderer dashes reaching
+/// past [maxSvgDashReach] from the origin on either axis after
+/// its transforms, through every context that draws it, at most
+/// [maxSvgDashWork] units of dash work, each dashed shape counted once per time
+/// the expansion counts it, and at most [maxSvgExpandedElements] elements once
 /// every reference expands, weighed as that constant says.
 ///
 /// Reads the file with the decode and the event parser the renderer reads it
 /// with, and gives the event loop back after each [sliceBudget], which defaults
-/// to [svgSliceBudget]. An invalid UTF-8 byte becomes U+FFFD, as it does in the
+/// to [svgSliceBudget]; [slice] is the running clock of the caller's slice,
+/// null starting one. An invalid UTF-8 byte becomes U+FFFD, as it does in the
 /// renderer, so it never lets a file skip the rules. An element the renderer
 /// sees is an element this sees; a name in a comment or CDATA section is text
 /// to both. Tags that do not match are refused, since the renderer pops a group
 /// only on its own end tag and would build nesting the depth count cannot see.
-/// A file the parser still cannot read breaks no rule here: it fails to draw,
-/// so an illustration takes the missing-art response and a slot shows its
-/// placeholder. The expansion rule runs last, so a file that also breaks
+/// A file the parser still cannot read fails to draw, so an illustration takes
+/// the missing-art response and a slot shows its placeholder; it is held to the
+/// element rules up to the token the parser cannot read, and of the rules over
+/// the whole file only to the filter rules, over the filters that close before
+/// that token, which the renderer traces as it reads them. The filter rules
+/// run after the element rules, the dash reach rule after them, the dash work
+/// rule after that, and the expansion rule last, so a file that also breaks
 /// another rule reports that rule, and its failure carries no measured size.
 /// Returns the first broken rule, else null.
 Future<RemoteThemeFailure?> checkSvgFile(
   String path,
   Uint8List bytes, {
   Duration sliceBudget = svgSliceBudget,
+  Stopwatch? slice,
 }) async {
   if (bytes.length > maxSvgBytes) {
     return _broken(path, 'is longer than 128 KiB', measured: bytes.length);
   }
-  final text = utf8.decode(bytes, allowMalformed: true);
-  final counter = SvgExpansionCounter();
-  var depth = 0;
-  var hasRoot = false;
-  var sinceClockCheck = 0;
-  final slice = Stopwatch()..start();
+  final file = _SvgFileCheck(
+    path,
+    sliceBudget: sliceBudget,
+    slice: slice ?? (Stopwatch()..start()),
+  );
   try {
-    for (final event in parseEvents(text, validateNesting: true)) {
-      if (++sinceClockCheck == svgEventsPerClockCheck) {
-        sinceClockCheck = 0;
-        if (slice.elapsed >= sliceBudget) {
-          await Future<void>.delayed(Duration.zero);
-          slice.reset();
-        }
-      }
-      switch (event) {
-        case XmlStartElementEvent():
-          if (depth == 0 && hasRoot) {
-            return _broken(path, 'has an element after the root element');
-          }
-          hasRoot = true;
-          final failure = _checkStart(path, event, depth);
-          if (failure != null) return failure;
-          if (!event.isSelfClosing) depth++;
-        case XmlEndElementEvent():
-          depth--;
-        default:
-      }
-      counter.feed(event);
-    }
+    final failure = await file.readEvents(
+      utf8.decode(bytes, allowMalformed: true),
+    );
+    if (failure != null) return failure;
   } on XmlTagException {
     return _broken(path, 'is not well-formed: its tags do not match');
   } on XmlException {
+    return file.checkFilters();
+  }
+  return file.checkWhole();
+}
+
+/// The rules [checkSvgFile] holds one file to, over the events it reads.
+final class _SvgFileCheck {
+  new(this.path, {required this.sliceBudget, required this.slice});
+
+  final String path;
+  final Duration sliceBudget;
+  final Stopwatch slice;
+  final SvgExpansionCounter _expansion = SvgExpansionCounter();
+  final SvgDashCounter _dash = SvgDashCounter();
+  var _depth = 0;
+  var _hasRoot = false;
+
+  /// Reads the events of [text] in slices, checking the element rules of each;
+  /// returns the first rule broken. Throws what the event parser throws.
+  ///
+  /// Looks at the clock before it reads the event that makes
+  /// [svgEventsPerClockCheck] events or [svgCodeUnitsPerClockCheck] code units
+  /// of text, whichever comes first, that event's own text counted.
+  Future<RemoteThemeFailure?> readEvents(String text) async {
+    var eventsSinceClockCheck = 0;
+    var unitsSinceClockCheck = 0;
+    final events = parseEvents(text, validateNesting: true, withLocation: true);
+    for (final event in events) {
+      // `withLocation` gives every event its start and stop.
+      unitsSinceClockCheck += event.stop! - event.start!;
+      if (++eventsSinceClockCheck == svgEventsPerClockCheck ||
+          unitsSinceClockCheck >= svgCodeUnitsPerClockCheck) {
+        eventsSinceClockCheck = 0;
+        unitsSinceClockCheck = 0;
+        if (slice.elapsed >= sliceBudget) await _yieldSlice(slice);
+      }
+      _dash.feed(event);
+      final failure = _checkEvent(event);
+      if (failure != null) return failure;
+      _expansion.feed(event);
+    }
     return null;
   }
-  final expanded = await resolveSvgExpansion(
-    counter,
-    sliceBudget: sliceBudget,
-    slice: slice,
-  );
-  if (expanded > maxSvgExpandedElements) {
-    return _broken(path, 'expands to more than 5,800 elements');
+
+  RemoteThemeFailure? _checkEvent(XmlEvent event) {
+    switch (event) {
+      case XmlStartElementEvent():
+        if (_depth == 0 && _hasRoot) {
+          return _broken(path, 'has an element after the root element');
+        }
+        _hasRoot = true;
+        final failure = _checkStart(
+          path,
+          event,
+          _depth,
+          _dash.startDashReadings,
+          _dash.startAttributes,
+        );
+        if (failure == null && !event.isSelfClosing) _depth++;
+        return failure;
+      case XmlEndElementEvent():
+        _depth--;
+      default:
+    }
+    return null;
   }
-  return null;
+
+  /// Applies the filter rules to the filters closed so far, in order: the
+  /// primitive cap, the layer cap, and the work cap.
+  RemoteThemeFailure? checkFilters() {
+    if (_expansion.maxFilterPrimitives > maxSvgFilterPrimitives) {
+      return _broken(path, 'has a filter of more than 256 primitives');
+    }
+    if (_expansion.maxFilterLayers > maxSvgFilterLayers) {
+      return _broken(path, 'has a filter of more than 5,800 layers');
+    }
+    if (_expansion.filterWork > maxSvgFilterWork) {
+      return _broken(
+        path,
+        'traces its filters into more than 16,384 units of work',
+      );
+    }
+    return null;
+  }
+
+  /// Applies the rules that need every event, once all are read, in order:
+  /// the filter rules, the dash reach, the dash work, and the expansion.
+  Future<RemoteThemeFailure?> checkWhole() async {
+    final filters = checkFilters();
+    if (filters != null) return filters;
+    if (await resolveSvgDashReach(
+      _dash,
+      sliceBudget: sliceBudget,
+      slice: slice,
+    )) {
+      return _broken(path, 'has a dashed shape past 16,777,216 units');
+    }
+    if (await _isDashWorkPast()) {
+      return _broken(path, 'dashes into more than 65,536 units of work');
+    }
+    final expanded = await resolveSvgExpansion(
+      _expansion,
+      sliceBudget: sliceBudget,
+      slice: slice,
+    );
+    if (expanded > maxSvgExpandedElements) {
+      return _broken(path, 'expands to more than 5,800 elements');
+    }
+    return null;
+  }
+
+  Future<bool> _isDashWorkPast() async {
+    final weights = _dash.weights;
+    if (weights.isEmpty) return false;
+    final work = await resolveSvgExpansion(
+      _expansion,
+      sliceBudget: sliceBudget,
+      slice: slice,
+      cap: maxSvgDashWork,
+      weights: weights,
+    );
+    return work > maxSvgDashWork;
+  }
+}
+
+/// Gives the event loop back and starts a new slice on [slice].
+Future<void> _yieldSlice(Stopwatch slice) async {
+  await Future<void>.delayed(Duration.zero);
+  slice.reset();
 }
 
 RemoteThemeFailure? _checkStart(
   String path,
   XmlStartElementEvent event,
   int depth,
+  List<({List<double> values, bool isFontRelative})> dashReadings,
+  Map<String, String> attributes,
 ) {
   final name = event.localName.toLowerCase();
   if (_refusedElements.contains(name)) {
@@ -790,6 +1064,69 @@ RemoteThemeFailure? _checkStart(
     if (attribute.localName == 'href' && !attribute.value.startsWith('#')) {
       return _broken(path, 'holds an href that points outside the file');
     }
+  }
+  return _checkDash(path, dashReadings) ??
+      _checkTransforms(path, attributes) ??
+      _checkColors(path, attributes);
+}
+
+/// Refuses a color of the element's [attributes] that [isSvgColorRefused]
+/// refuses. Reads every element, drawn or not, as [_checkTransforms] does.
+RemoteThemeFailure? _checkColors(String path, Map<String, String> attributes) {
+  for (final name in _colorAttributes) {
+    final value = attributes[name];
+    if (value != null && isSvgColorRefused(value)) {
+      return _broken(
+        path,
+        'has a color function the renderer cannot read safely',
+      );
+    }
+  }
+  return null;
+}
+
+/// Refuses a `transform`, then a `gradientTransform`, of the element's
+/// [attributes] past [maxSvgTransformLength], else one the renderer's pattern
+/// does not wholly match. Reads every element, drawn or not, since the
+/// renderer fails the whole file on such a value; never `patternTransform`,
+/// which the renderer does not read.
+RemoteThemeFailure? _checkTransforms(
+  String path,
+  Map<String, String> attributes,
+) {
+  for (final name in _transformAttributes) {
+    final value = attributes[name];
+    if (value == null) continue;
+    switch (svgTransformFault(value)) {
+      case SvgTransformFault.tooLong:
+        return _broken(path, 'has a transform longer than 1,024 characters');
+      case SvgTransformFault.unreadable:
+        return _broken(path, 'has a transform the renderer cannot read');
+      case null:
+    }
+  }
+  return null;
+}
+
+/// Refuses a `stroke-dasharray` of the element, in an attribute or a `style`
+/// declaration, read once into [readings], that holds a negative value, else
+/// a value in `(0, 2^-20)`, else a font-relative unit.
+RemoteThemeFailure? _checkDash(
+  String path,
+  List<({List<double> values, bool isFontRelative})> readings,
+) {
+  final values = [for (final reading in readings) ...reading.values];
+  if (values.any((value) => value < 0)) {
+    return _broken(path, 'has a negative stroke-dasharray value');
+  }
+  if (values.any((value) => value > 0 && value < minSvgDashValue)) {
+    return _broken(path, 'has a stroke-dasharray value below 1/1,048,576');
+  }
+  if (readings.any((reading) => reading.isFontRelative)) {
+    return _broken(
+      path,
+      'has a stroke-dasharray value in a font-relative unit',
+    );
   }
   return null;
 }

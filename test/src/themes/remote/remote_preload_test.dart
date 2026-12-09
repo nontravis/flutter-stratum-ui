@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
+import 'support/svg_dash_variants.dart';
+import 'support/svg_hang_variants.dart';
 import 'support/svg_reference_variants.dart';
 
 String _mark(String mark) =>
@@ -114,6 +116,53 @@ void main() {
       'preload and reported, and the start lands on the other theme', () async {
     final hostile = svgReferenceVariants()
         .firstWhere((variant) => variant.name == 'fan-out 100 x 999')
+        .svg;
+
+    final controller = await start([
+      remoteTheme(
+        'songkran',
+        schemaLine: r'$schema: stratum-theme/v2.2.0',
+        body: 'illustrations:\n  files:\n    mark: art/mark.svg',
+        files: {'art/mark.svg': utf8.encode(hostile)},
+      ),
+      remoteTheme('brand', body: _mark('zip-mark')),
+    ], initialThemeId: 'brand');
+
+    expect(controller.themeIds, ['default', 'brand']);
+    expect(controller.activeId, 'brand');
+    expect(errors, [('songkran', StratumRemoteThemeErrorCode.unsafeSvg)]);
+  });
+
+  test('a kept zip whose svg dashes a shape far from the origin is skipped at '
+      'preload and reported, and the start lands on the other theme', () async {
+    final hostile = svgDashVariants()
+        .firstWhere((variant) => variant.name == 'dash 1 at x 1e17')
+        .svg;
+
+    final controller = await start([
+      remoteTheme(
+        'songkran',
+        schemaLine: r'$schema: stratum-theme/v2.2.0',
+        body: 'illustrations:\n  files:\n    mark: art/mark.svg',
+        files: {'art/mark.svg': utf8.encode(hostile)},
+      ),
+      remoteTheme('brand', body: _mark('zip-mark')),
+    ], initialThemeId: 'brand');
+
+    expect(controller.themeIds, ['default', 'brand']);
+    expect(controller.activeId, 'brand');
+    expect(errors, [('songkran', StratumRemoteThemeErrorCode.unsafeSvg)]);
+  });
+
+  test('a kept zip whose svg holds a transform the renderer cannot read is '
+      'skipped at preload and reported, and the start lands on the other '
+      'theme', () async {
+    final hostile = svgHangVariants()
+        .firstWhere(
+          (variant) =>
+              variant.name ==
+              'a group transform of 24 spaced items and a stray name',
+        )
         .svg;
 
     final controller = await start([
