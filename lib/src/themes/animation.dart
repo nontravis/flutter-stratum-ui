@@ -198,8 +198,8 @@ class const StratumAnimation({
   /// the yaml.
   static const packageDefault = StratumAnimation(
     micro: AnimationStyle(
-      duration: Duration(milliseconds: 30),
-      reverseDuration: Duration(microseconds: 19200),
+      duration: Duration(milliseconds: 40),
+      reverseDuration: Duration(microseconds: 25600),
       curve: Curves.easeInOutSine,
       reverseCurve: Curves.easeInOutSine,
     ),
@@ -241,8 +241,8 @@ class const StratumAnimation({
     ),
     appear: StratumMotionLevels(
       micro: AnimationStyle(
-        duration: Duration(milliseconds: 30),
-        reverseDuration: Duration(microseconds: 19200),
+        duration: Duration(milliseconds: 40),
+        reverseDuration: Duration(microseconds: 25600),
         curve: Curves.easeOut,
         reverseCurve: Curves.easeIn,
       ),

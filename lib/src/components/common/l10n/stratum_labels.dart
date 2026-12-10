@@ -699,6 +699,18 @@ abstract class StratumLabels {
   /// **'Number'**
   String get numberValueLabel;
 
+  /// Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly on'**
+  String get partlyOnLabel;
+
+  /// Saving label: what a screen reader reads as the value of a toggle while its change is being saved, when the caller gave no loading label.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get savingLabel;
+
   /// Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode.
   ///
   /// In en, this message translates to:

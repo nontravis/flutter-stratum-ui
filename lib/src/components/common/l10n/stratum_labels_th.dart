@@ -377,6 +377,12 @@ class StratumLabelsTh extends StratumLabels {
   String get numberValueLabel => 'ตัวเลข';
 
   @override
+  String get partlyOnLabel => 'เปิดบางส่วน';
+
+  @override
+  String get savingLabel => 'กำลังบันทึก';
+
+  @override
   String get themeToggleLabel => 'ธีม';
 
   @override

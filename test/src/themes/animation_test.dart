@@ -30,7 +30,7 @@ StratumThemeConfig _defaultConfig() => StratumThemeConfig.parse(
 
 /// The package default's seven forward durations.
 const _durations = {
-  'micro': Duration(milliseconds: 30),
+  'micro': Duration(milliseconds: 40),
   'veryFast': Duration(milliseconds: 75),
   'fast': Duration(milliseconds: 100),
   'normal': Duration(milliseconds: 200),
@@ -74,8 +74,8 @@ void main() {
         },
         {
           StratumMotionLevel.micro: (
-            const Duration(milliseconds: 30),
-            const Duration(microseconds: 19200),
+            const Duration(milliseconds: 40),
+            const Duration(microseconds: 25600),
           ),
           StratumMotionLevel.veryFast: (
             const Duration(milliseconds: 75),
@@ -151,7 +151,7 @@ void main() {
 
       expect(micro.defaultLevel, StratumMotionLevel.micro);
       expect(micro.defaultStyle, micro.micro);
-      expect(micro.defaultStyle.duration, const Duration(milliseconds: 30));
+      expect(micro.defaultStyle.duration, const Duration(milliseconds: 40));
     });
 
     test('two animations that differ only in micro '
@@ -374,7 +374,7 @@ void main() {
       expect(
         [for (final level in StratumMotionLevel.values) motion[level].duration],
         const [
-          Duration(milliseconds: 30),
+          Duration(milliseconds: 40),
           Duration(milliseconds: 75),
           Duration(milliseconds: 100),
           Duration(milliseconds: 200),
@@ -408,18 +408,18 @@ void main() {
       );
     });
 
-    test('carries micro at 30 and 19.2 ms and veryFast at 75 '
+    test('carries micro at 40 and 25.6 ms and veryFast at 75 '
         'and 48 ms', () {
       const motion = StratumAnimation.packageDefault;
 
-      expect(motion.micro.duration, const Duration(milliseconds: 30));
-      expect(motion.micro.reverseDuration, const Duration(microseconds: 19200));
+      expect(motion.micro.duration, const Duration(milliseconds: 40));
+      expect(motion.micro.reverseDuration, const Duration(microseconds: 25600));
       expect(motion.micro.curve, Curves.easeInOutSine);
       expect(motion.micro.reverseCurve, Curves.easeInOutSine);
-      expect(motion.appear.micro.duration, const Duration(milliseconds: 30));
+      expect(motion.appear.micro.duration, const Duration(milliseconds: 40));
       expect(
         motion.appear.micro.reverseDuration,
-        const Duration(microseconds: 19200),
+        const Duration(microseconds: 25600),
       );
       expect(motion.appear.micro.curve, Curves.easeOut);
       expect(motion.appear.micro.reverseCurve, Curves.easeIn);
@@ -469,8 +469,8 @@ void main() {
         'gives the yaml micro level', (tester) async {
       final (view, _) = await read(tester, disableAnimations: true);
 
-      expect(view.micro.duration, const Duration(milliseconds: 30));
-      expect(view.micro.reverseDuration, const Duration(microseconds: 19200));
+      expect(view.micro.duration, const Duration(milliseconds: 40));
+      expect(view.micro.reverseDuration, const Duration(microseconds: 25600));
     });
 
     testWidgets("with the platform's reduceMotion both readers give "

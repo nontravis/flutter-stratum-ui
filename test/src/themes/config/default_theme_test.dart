@@ -622,7 +622,7 @@ void main() {
       config.animation,
       const StratumAnimationConfig(
         durations: {
-          'micro': Duration(milliseconds: 30),
+          'micro': Duration(milliseconds: 40),
           'veryFast': Duration(milliseconds: 75),
           'fast': Duration(milliseconds: 100),
           'normal': Duration(milliseconds: 200),

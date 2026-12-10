@@ -13,6 +13,21 @@ abstract final class CatalogFolder {
   /// Figma file groups them on its Link page.
   static const link = '$_controlLabel/Link';
 
+  /// The Control folder holding the Checkbox, Left checkbox, Right checkbox,
+  /// Checkbox card, Checkbox group, and Checkbox tile pages, as the Figma file
+  /// groups them on its Checkbox page.
+  static const checkbox = '$_controlLabel/Checkbox';
+
+  /// The Control folder holding the Radio, Left radio, Right radio, Radio
+  /// card, Radio tile, and Radio group pages, as the Figma file groups them on
+  /// its Radio page.
+  static const radio = '$_controlLabel/Radio';
+
+  /// The Control folder holding the Toggle, Left toggle, Right toggle, Card
+  /// toggle, Toggle group, and Tile toggle pages, as the Figma file groups
+  /// them on its Toggle page.
+  static const toggle = '$_controlLabel/Toggle';
+
   /// The Disclosure folder holding the Accordion and Accordion group pages,
   /// as the Figma file groups them on its Accordion page.
   static const accordion = '$_disclosureLabel/Accordion';

@@ -18,9 +18,9 @@ final _largeShortcutPagePaths = {
   '${CatalogSection.display.label}/Large shortcut group',
 };
 
-/// The pages whose component is square or round: one `customSize` knob sizes
-/// both axes. Every other sized page is free-size, with a `customWidth` and a
-/// `customHeight` knob.
+/// The pages whose component is square or round, a tile included: one
+/// `customSize` knob sizes both axes. Every other sized page is free-size, with
+/// a `customWidth` and a `customHeight` knob.
 final _squarePagePaths = {
   '${CatalogFolder.avatar}/Circle avatar',
   '${CatalogFolder.avatar}/Squared avatar',
@@ -28,6 +28,11 @@ final _squarePagePaths = {
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogSection.utility.label}/Caret',
+  '${CatalogFolder.checkbox}/Checkbox',
+  '${CatalogFolder.radio}/Radio',
+  '${CatalogFolder.checkbox}/Checkbox tile',
+  '${CatalogFolder.radio}/Radio tile',
+  '${CatalogFolder.toggle}/Tile toggle',
   '${CatalogFolder.buttons}/Icon button',
   '${CatalogFolder.buttons}/Modal close button',
   '${CatalogFolder.buttons}/Emoji button',
@@ -43,6 +48,33 @@ final _squarePagePaths = {
 final _markSidePagePaths = {
   '${CatalogFolder.file}/File',
   '${CatalogSection.display.label}/Steps',
+};
+
+/// The labeled selection rows, cards, and groups: the `size` knob alone sizes
+/// the row and its control, since each fills its parent's width and takes no
+/// custom size.
+final _fixedSizePagePaths = {
+  for (final page in const [
+    'Left checkbox',
+    'Right checkbox',
+    'Checkbox card',
+    'Checkbox group',
+  ])
+    '${CatalogFolder.checkbox}/$page',
+  for (final page in const [
+    'Left radio',
+    'Right radio',
+    'Radio card',
+    'Radio group',
+  ])
+    '${CatalogFolder.radio}/$page',
+  for (final page in const [
+    'Left toggle',
+    'Right toggle',
+    'Card toggle',
+    'Toggle group',
+  ])
+    '${CatalogFolder.toggle}/$page',
 };
 
 /// The pages whose component fills a bounded width, so they take a
@@ -93,12 +125,14 @@ class CustomSizeCase {
       'component';
 }
 
-/// The Playground of each sized page of [pages].
+/// The Playground of each sized page of [pages] that takes custom sizes.
 List<CustomSizeCase> customSizeCases(List<Component> pages) => [
   for (final page in pages)
     if (!isFoundation(page))
       for (final story in page.stories)
-        if (story.name == StoryNames.playground && _isSized(story))
+        if (story.name == StoryNames.playground &&
+            _isSized(story) &&
+            !_fixedSizePagePaths.contains(page.fullPath))
           CustomSizeCase(page, story),
 ];
 

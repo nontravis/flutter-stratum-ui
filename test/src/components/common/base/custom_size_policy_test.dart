@@ -14,6 +14,24 @@ const Set<String> _customSizeOnlyClasses = {
   'StratumLargeShortcutGroup',
 };
 
+/// Labeled, card, and group rows of the Checkbox, Radio, and Toggle take no
+/// custom size; their `size` picks the inner control's step or the text size
+/// only. A tile is square and takes one `customSize`.
+const Set<String> _noCustomSizeClasses = {
+  'StratumLeftCheckbox',
+  'StratumRightCheckbox',
+  'StratumCheckboxCard',
+  'StratumCheckboxGroup',
+  'StratumLeftRadio',
+  'StratumRadioCard',
+  'StratumRadioGroup',
+  'StratumRightRadio',
+  'StratumLeftToggle',
+  'StratumRightToggle',
+  'StratumCardToggle',
+  'StratumToggleGroup',
+};
+
 /// Classes whose `customSize` sets the side of an inner mark, not the box:
 /// they forward it to the height only, and the row keeps the parent's width.
 const Set<String> _markSideClasses = {'StratumSteps', 'StratumFile'};
@@ -186,6 +204,7 @@ List<String> missingCustomSize(Map<String, String> sources, String entry) {
         next.isEmpty ? source.length : next.first,
       );
       final name = match.group(1)!;
+      if (_noCustomSizeClasses.contains(name)) continue;
       final forwardsSize = _forwardsSize.hasMatch(body);
       if ((forwardsSize || _customSizeOnlyClasses.contains(name)) &&
           !_publicConstructorsForward(name, body)) {

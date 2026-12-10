@@ -188,6 +188,8 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.showOptionsLabel(_placeholders['target']! as String),
   'editHint': (labels) => labels.editHint,
   'numberValueLabel': (labels) => labels.numberValueLabel,
+  'partlyOnLabel': (labels) => labels.partlyOnLabel,
+  'savingLabel': (labels) => labels.savingLabel,
   'escHintLabel': (labels) => labels.escHintLabel,
   'themeToggleLabel': (labels) => labels.themeToggleLabel,
   'lightModeName': (labels) => labels.lightModeName,
@@ -266,9 +268,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 119 built-in string kinds', () {
+  test('the table holds exactly the 121 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(119));
+    expect(_getters, hasLength(121));
   });
 
   test('the theme toggle label and three mode names stand in both tables', () {

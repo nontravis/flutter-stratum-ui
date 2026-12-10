@@ -97,6 +97,8 @@
   "showOptionsLabel": "แสดงตัวเลือก {target}",
   "editHint": "กดเพื่อแก้ไข",
   "numberValueLabel": "ตัวเลข",
+  "partlyOnLabel": "เปิดบางส่วน",
+  "savingLabel": "กำลังบันทึก",
   "themeToggleLabel": "ธีม",
   "lightModeName": "สว่าง",
   "darkModeName": "มืด",

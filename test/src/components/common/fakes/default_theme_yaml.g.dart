@@ -1153,7 +1153,7 @@ typography:
 animation:
   duration:
     default: fast            # the level animation.defaultStyle takes
-    micro: 30                # milliseconds
+    micro: 40                # milliseconds
     veryFast: 75
     fast: 100
     normal: 200

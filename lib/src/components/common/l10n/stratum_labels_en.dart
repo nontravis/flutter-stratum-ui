@@ -390,6 +390,12 @@ class StratumLabelsEn extends StratumLabels {
   String get numberValueLabel => 'Number';
 
   @override
+  String get partlyOnLabel => 'Partly on';
+
+  @override
+  String get savingLabel => 'Saving';
+
+  @override
   String get themeToggleLabel => 'Theme';
 
   @override

@@ -79,17 +79,32 @@ Open only the reference your task needs.
 | `StratumInfoButton`          | InfoButton          | planned |
 | `StratumMoreButton`          | MoreButton          | planned |
 | `StratumChat`                | Chat                | planned |
-| `StratumCheckbox`            | Checkbox            | planned |
+| `StratumCheckbox`            | Checkbox            | built   |
+| `StratumLeftCheckbox`        | LeftCheckbox        | built   |
+| `StratumRightCheckbox`       | RightCheckbox       | built   |
+| `StratumCheckboxCard`        | CheckboxCard        | built   |
+| `StratumCheckboxTile`        | CheckboxTile        | built   |
+| `StratumCheckboxGroup`       | CheckboxGroup       | built   |
 | `StratumColorPicker`         | Color picker        | planned |
 | `StratumComment`             | Comment             | planned |
 | `StratumEmojiRating`         | EmojiRating         | built   |
 | `StratumLinkText`            | Link                | built   |
 | `StratumMenu`                | Menu                | planned |
-| `StratumRadio`               | Radio               | planned |
+| `StratumRadio`               | Radio               | built   |
+| `StratumLeftRadio`           | LeftRadio           | built   |
+| `StratumRightRadio`          | RightRadio          | built   |
+| `StratumRadioCard`           | RadioCard           | built   |
+| `StratumRadioTile`           | RadioTile           | built   |
+| `StratumRadioGroup`          | RadioGroup          | built   |
 | `StratumRating`              | Rating              | built   |
 | `StratumScrollbar`           | Scrollbar           | built   |
 | `StratumSliderAndRange`      | Slider and range    | planned |
-| `StratumToggle`              | Toggle              | planned |
+| `StratumToggle`              | Toggle              | built   |
+| `StratumLeftToggle`          | LeftToggle          | built   |
+| `StratumRightToggle`         | RightToggle         | built   |
+| `StratumCardToggle`          | CardToggle          | built   |
+| `StratumTileToggle`          | TileToggle          | built   |
+| `StratumToggleGroup`         | ToggleGroup         | built   |
 | `StratumVideoPlayer`         | Video player        | planned |
 
 ### Disclosure: [references/disclosure.md](references/disclosure.md)

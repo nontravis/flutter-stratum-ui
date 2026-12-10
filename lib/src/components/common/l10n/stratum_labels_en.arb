@@ -488,6 +488,14 @@
   "@numberValueLabel": {
     "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
   },
+  "partlyOnLabel": "Partly on",
+  "@partlyOnLabel": {
+    "description": "Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label."
+  },
+  "savingLabel": "Saving",
+  "@savingLabel": {
+    "description": "Saving label: what a screen reader reads as the value of a toggle while its change is being saved, when the caller gave no loading label."
+  },
   "themeToggleLabel": "Theme",
   "@themeToggleLabel": {
     "description": "Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode."

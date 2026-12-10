@@ -44,6 +44,13 @@ void main() {
   test('the Link folder sits under Control and the Accordion folder under '
       'Disclosure', () {
     expect(CatalogFolder.link.split('/').first, CatalogSection.control.label);
+    for (final folder in [
+      CatalogFolder.checkbox,
+      CatalogFolder.radio,
+      CatalogFolder.toggle,
+    ]) {
+      expect(folder.split('/').first, CatalogSection.control.label);
+    }
     expect(
       CatalogFolder.accordion.split('/').first,
       CatalogSection.disclosure.label,

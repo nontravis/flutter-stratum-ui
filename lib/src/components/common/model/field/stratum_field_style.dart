@@ -1,6 +1,7 @@
-/// How a form field draws its box, shared by every field set.
+/// How a form field or selection control draws its box, shared by every field
+/// set.
 enum StratumFieldStyle {
-  /// An input-colored fill with a normal border.
+  /// A plain fill with a visible border.
   outline,
 
   /// A shaded fill with a faint border.

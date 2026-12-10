@@ -972,6 +972,822 @@ the progress bar fill draw its busy mark.
 
 **Catalog path:** Control / Buttons / Vertical button
 
+## Checkbox
+
+**When to use and not:** Tick one option on, off, or partly on where the row itself names the option and no text label
+shows, such as a table cell, a data grid, or a toolbar row. An option that needs a visible label takes
+`StratumLeftCheckbox` or `StratumRightCheckbox`; several options that answer one question take
+`StratumCheckboxGroup`, and a setting that applies at once takes `StratumToggle`.
+
+- **`StratumCheckbox`** — add `StratumCheckbox(value: selected, semanticLabel: 'Select Invoice 42', onChanged:
+  (value) { <store the value> })`. It draws the Figma Checkbox: a `StratumFieldStyle` (`outline`, a page-colored
+  fill with a visible border while unchecked and a solid brand fill when checked, or `shaded`, a translucent shaded fill
+  with a faint border in every state and a solid neutral fill when checked; default `outline`) at one of three steps held in code by `StratumCheckboxMetrics`: `small` a 12 px box, `medium` 16 px,
+  `large` 20 px, each with its own checkmark and dash. A size the three lack takes its nearest step, so `tiny` draws
+  `small` and `huge` draws `large`; a null `size` takes the theme's default size. `value` and `onChanged` are required:
+  `value` is `true` (checkmark), `false` (empty), or `null` (the mixed dash; only you set `null`). A tap, Enter, or
+  Space calls `onChanged` once with `true` from `false` or `null`, and with `false` from `true`; the box never changes
+  its own value, so rebuild it with the new one. A null `onChanged` leaves the box read-only: it draws the disabled look,
+  takes no input and no Tab stop, and reads as not enabled. `semanticLabel` names the option for a screen reader; a null
+  or empty one asserts in debug builds. `feedbackState` set to `FeedbackState.negative` draws the negative look, a red
+  border or fill, and any other value draws the normal look. `customSize` (logical px, finite and above 0) draws that
+  square box, with the marks of the largest step whose box fits it, else `small`; it wins over `size`. `disabled`
+  draws the Figma disabled look, which fades the box itself and takes no further dimming, and refuses input and the Tab
+  stop. Under a disabled ancestor that fades its subtree, the box draws its normal look under that one fade. `state`
+  forces the hovered or pressed look for a preview, `themeMode` forces the light or dark look, and `metrics` (a
+  `StratumCheckboxMetrics`, from `StratumCheckboxMetrics.of(size)` and `copyWith`) sets this box's own `side`,
+  `markWidth`, `markHeight`, and `mixedLength` over its step's. `customStyle` (a `StratumCheckboxCustomStyle`) sets this
+  box's own `background` fill, `borderColor`, and `markColor` (the checkmark and the dash) over the theme's; a set color
+  replaces the themed one in every state, a hover or press tints a set `background`, and a set `borderColor` draws a
+  border even where the look draws none. The corner radius and the border widths follow the
+  theme's `radius` and `border` tokens. The drawn box keeps its size, while the tap area grows to the platform minimum
+  around it: 44 px on iOS, 48 px on Android, and 24 px on desktop and the web. A mouse over the box shows the cursor a
+  tap surface shows, and over a disabled or read-only box the forbidden cursor.
+
+**Short example:** `StratumCheckbox(value: selected, semanticLabel: 'Select Invoice 42', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `semanticLabel`, `style`, `feedbackState`, `size`, `customSize`, `disabled`, `state`,
+`themeMode`, `onChanged`, `customStyle`, and `metrics`, each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; unchecked, checked, and mixed; normal, hovered,
+pressed, negative, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `semanticLabel` with checked, unchecked, or mixed, and its enabled, disabled, and
+focused states: name the option, since no text shows. Tab reaches it, Space and Enter toggle it, and the focus ring
+draws outside the box on keyboard focus only. The checkmark and the dash show the value by shape, and the negative look
+adds a thicker border. The target grows to the platform minimum around the drawn box, which keeps its size at any text
+scale. Under reduced motion the change shows its end look at once.
+
+**Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring; `StratumLeftCheckbox` and
+`StratumRightCheckbox` put a label beside it.
+
+**Catalog path:** Control / Checkbox
+
+## Left checkbox
+
+**When to use and not:** Tick one option in a form, read box first, with a visible label and room for a description and
+an error message. The label leading and the box at the row end, as in a settings list, takes `StratumRightCheckbox`; a
+row that sits in a table cell with its option named elsewhere takes `StratumCheckbox`.
+
+- **`StratumLeftCheckbox`** — add `StratumLeftCheckbox(value: accepted, label: 'Accept the terms', onChanged: (value)
+  { <store the value> })`. It draws the Figma LeftCheckbox: a `StratumCheckbox`, then the `label` with an optional
+  `helperText` and `errorText` under it. `value` is `true`, `false`, or `null` (mixed; only you set `null`), and
+  `onChanged` gets `true` from `false` or `null` and `false` from `true`; a null `onChanged` leaves the row read-only:
+  it draws the disabled look, takes no input and no Tab stop, and reads as not enabled. A null `helperText` or
+  `errorText` shows no line, and an empty one asserts in debug builds; a non-null `errorText` shows its line with a
+  warning glyph and draws the box in its negative look, as `feedbackState` set to `FeedbackState.negative` does without
+  the line. `showSplit` (default `false`) draws a vertical line between the box and the text and makes the row two
+  targets: the box side calls `onChanged` and the content side (label, helper) calls `onContentPressed`, which must then
+  be non-null (a debug build asserts), each with its own Tab stop, hover and press look, and screen reader node (the
+  content side reads as a button named by the label, each side with the helper and error as its hint); `disabled`
+  blocks both sides, and a null `onChanged` blocks the box side only. `style` (a
+  `StratumFieldStyle`) left null takes `outline` and `size` (a `WidgetSize`) left null takes the nearest group's, else the
+  theme's default size, as `StratumCheckbox` does; the box keeps the three steps of `StratumCheckbox`, and the label takes the 14 px medium text at `large` and `medium` and the
+  12 px one at `small`. The row fills the width its parent gives, wraps its label, helper, and error at any text scale,
+  and keeps the box on the first label line. With `showSplit` false the whole row is one target: a tap on the label, the
+  helper, or the box, and Enter or Space on its one Tab stop, calls `onChanged` once, and the focus ring surrounds the
+  row. `disabled`,
+  `state`, `themeMode`, and `customStyle` (a `StratumCheckboxCustomStyle`) work as on `StratumCheckbox`; the row takes
+  no `customSize` or `metrics`.
+
+**Short example:** `StratumLeftCheckbox(value: accepted, label: 'Accept the terms', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `feedbackState`, `style`, `size`, `state`,
+`disabled`, `themeMode`, `onChanged`, `onContentPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; unchecked, checked, and mixed; normal, hovered,
+pressed, negative with an error line, and disabled; with and without a helper and a split.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, with checked, unchecked, or mixed, and its enabled and focused
+states, then `helperText` and `errorText` as its hint; the label reads once. Tab reaches the row, Space and Enter toggle
+it, and the ring shows on keyboard focus only. The error adds a warning glyph and text to the red look. Text wraps at
+any text scale; the drawn box keeps its size, and the row is a target of at least the platform minimum. Left to right
+and right to left mirror the row; the checkmark does not mirror. Under reduced motion the change shows its end look at
+once.
+
+**Related:** `StratumCheckbox` is its box; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Left checkbox
+
+## Right checkbox
+
+**When to use and not:** Tick one option in a settings panel or preference list that leads with labels and lines up its
+controls at the row end. A form that reads box first takes `StratumLeftCheckbox`; a table cell that names the option
+elsewhere takes `StratumCheckbox`.
+
+- **`StratumRightCheckbox`** — add `StratumRightCheckbox(value: notify, label: 'Notify me', onChanged: (value) {
+  <store the value> })`. It takes every prop of `StratumLeftCheckbox` and draws the Figma RightCheckbox: the `label`
+  with its optional `helperText` and `errorText` first, then the `StratumCheckbox` at the row end; `showSplit` draws
+  the vertical line between the text and the box. The box sits at the end in both text directions, so the row mirrors
+  in right to left.
+
+**Short example:** `StratumRightCheckbox(value: notify, label: 'Notify me', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `feedbackState`, `style`, `size`, `state`,
+`disabled`, `themeMode`, `onChanged`, `onContentPressed`, and `customStyle`, as on `StratumLeftCheckbox`.
+
+**Variants:** as `StratumLeftCheckbox`, with the box last.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumLeftCheckbox`: one node reads `label` once with the checked state, then the helper and
+error; with `showSplit` false the whole row is one target and one Tab stop, and with it the box side and the
+content side are each their own target and Tab stop, as on `StratumLeftCheckbox`.
+
+**Related:** `StratumCheckbox` is its box; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Right checkbox
+
+## Checkbox card
+
+**When to use and not:** Tick any of two to six options that need equal weight, each with its own icon, title, and short
+description, such as plans or add-ons. A label alone takes `StratumLeftCheckbox`; a compact grid of short options takes
+`StratumCheckboxTile`.
+
+- **`StratumCheckboxCard`** — add `StratumCheckboxCard(value: picked, label: 'Business plan', helperText: 'Shared
+  folders and a team billing page', icon: <an icon widget>, onChanged: (value) { <store the value> })`. It draws the
+  Figma CheckboxCard: a bordered box holding the optional `icon`, the `label` with an optional `helperText` and
+  `errorText` under it, and a `StratumCheckbox` at the end. `value` is a `bool` (no mixed) and `onChanged` gets the
+  opposite of it; a null `onChanged` leaves the card read-only: it draws the disabled look, takes no input and no Tab
+  stop, and reads as not enabled. A null `icon`, `helperText`, or `errorText` shows nothing, and an empty text asserts
+  in debug builds. A ticked card draws a thicker border; a non-null `errorText` shows its line with a warning glyph and
+  draws the checkbox, and a ticked card's border, in the negative look, as `feedbackState` set to
+  `FeedbackState.negative` does without the line. `showSplit` (default `false`) draws a vertical line between the text
+  and the checkbox and makes the card two targets: the checkbox side calls `onChanged` and the content side (icon,
+  label, helper) calls `onContentPressed`, which must then be non-null (a debug build asserts), each with its own Tab
+  stop, hover and press look, and screen reader node; `disabled` blocks both sides, and a null `onChanged` blocks the
+  checkbox side only. `style` (a `StratumFieldStyle`) left null takes the nearest group's, else `outline`; `size` left
+  null takes the nearest group's, else the theme's default size, and picks the label's text size (14 px at `medium`
+  and above, 12 px below) while the checkbox stays at its medium step. The card fills the width its parent gives and
+  wraps its text at any text scale. With `showSplit` false the whole card is one target: a tap anywhere on it, and
+  Enter or Space on its one Tab stop, calls `onChanged` once, and the focus ring surrounds the card. `disabled`,
+  `state`, `themeMode`, and `customStyle` (a `StratumCheckboxCustomStyle`, for the checkbox) work as on
+  `StratumCheckbox`; the card takes no `customSize`.
+
+**Short example:** `StratumCheckboxCard(value: picked, label: 'Business plan', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `icon`, `showSplit`, `feedbackState`, `style`, `size`,
+`state`, `disabled`, `themeMode`, `onChanged`, `onContentPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (two); unticked and ticked; normal, hovered, pressed, negative with an error line, and disabled;
+with and without an icon, a helper, and a split.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, with checked or unchecked and its enabled and focused states,
+then `helperText` and `errorText` as its hint; the icon reads nothing. Tab reaches the card, Space and Enter toggle it,
+and the ring shows on keyboard focus only. A ticked card shows its checkmark and thicker border, and the error adds a
+warning glyph and text to the red look. With `showSplit` the checkbox side reads as above and the content side as a
+button named by `label`, each its own Tab stop. Text wraps at any text scale, and the card is a target of at least the
+platform minimum. Under reduced motion the change shows its end look at once.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumCheckboxGroup.groupErrorText).
+
+**Related:** `StratumCheckbox` is its box; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Checkbox card
+
+## Checkbox tile
+
+**When to use and not:** Tick several short options laid out in a grid, each told apart at a glance by its label and
+an optional icon, such as features, tags, or categories. An option that needs a description takes
+`StratumCheckboxCard`; a vertical list takes `StratumLeftCheckbox`.
+
+- **`StratumCheckboxTile`** — add `StratumCheckboxTile(value: picked, label: 'Wi-Fi', icon: <an icon widget>, onChanged:
+  (value) { <store the value> })`. It draws the Figma CheckboxTile: a bordered tile with the optional `icon` over the
+  centered `label`. A ticked tile draws a thicker border and a `StratumCheckbox` badge in its top end corner; an
+  unticked one shows no badge but still reads its label and unchecked state. `value` is a `bool` and `onChanged` gets
+  the opposite of it; a null `onChanged` leaves the tile read-only, as on the card. A tile has no helper or error line:
+  `feedbackState` set to `FeedbackState.negative` draws the negative border and badge, ticked or not. A null `icon`
+  shows none. The tile is square, 96 px per side as Figma draws it or `customSize` (logical px, at least 68, or with an
+  `icon` the height of its content, 96 at the default spacing, so a debug build asserts below it; one value sets both
+  sides), never stretches to its parent's width, and grows taller only when its label cannot fit, so no text clips.
+  `style`, `size` (the label's text size), `state`, `disabled`, `themeMode`, `onChanged`, and `customStyle` work as on
+  `StratumCheckboxCard`.
+
+**Short example:** `StratumCheckboxTile(value: picked, label: 'Wi-Fi', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `icon`, `feedbackState`, `style`, `size`, `customSize`, `state`, `disabled`,
+`themeMode`, `onChanged`, and `customStyle`, each described above.
+
+**Variants:** `style` (two); unticked and ticked; normal, hovered, pressed, negative, and disabled; with and without an
+icon.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumCheckboxCard`: one node reads `label` once with the checked state, whether or not the
+badge shows; the whole tile is one target and one Tab stop. A ticked tile shows its badge and thicker border, never
+color alone.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumCheckboxGroup.groupErrorText).
+
+**Related:** `StratumCheckbox` is its badge; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Checkbox tile
+
+## Checkbox group
+
+**When to use and not:** Two or more options answer one question, such as "Select all that apply", under one label, one
+hint, and one error. A single option takes `StratumLeftCheckbox`; options of which only one may be picked take radios;
+settings that apply the moment they are switched take `StratumToggleGroup`.
+
+- **`StratumCheckboxGroup`** — add `StratumCheckboxGroup(groupLabel: 'Select all that apply', children: [<checkbox
+  rows>])`. It draws the Figma CheckboxGroup: the `groupLabel`, an optional `groupHelperText`, and an optional
+  `groupErrorText` with a warning glyph, then the `children` in a column. A child is any checkbox row, a
+  `StratumLeftCheckbox`, `StratumRightCheckbox`, `StratumCheckboxCard`, or `StratumCheckboxTile`, in any mix, and each
+  keeps its own `value` and `onChanged`: the group holds no value. A null `groupHelperText` or `groupErrorText` shows
+  no line, and an empty text asserts in debug builds; the error line sits under the hint and above the rows, and the
+  rows keep their own look under it. `style` (a `StratumFieldStyle`) and `size` are the default of each child row that
+  leaves its own null, and a row that sets its own keeps it; `size` also picks the text of the group's own texts (14 px
+  at `medium` and above, 12 px below), and left null takes the theme's default size. `disabled` disables every child
+  row: none takes input or a Tab stop, and each draws its own disabled look. The group fills the width its parent gives,
+  takes the height of its content, and wraps its texts at any text scale; a run of `StratumCheckboxTile` children lies
+  side by side and wraps to the next line when a line is full, while every other row keeps the column, in child order
+  (a tile wrapped in another widget is not found and takes a line of its own); it takes no `customSize`.
+
+**Short example:** `StratumCheckboxGroup(groupLabel: 'Select all that apply', children: [StratumLeftCheckbox(value: email,
+label: 'Email', onChanged: (value) { <store the value> })])`
+
+**Key props:** `groupLabel`, `groupHelperText`, `groupErrorText`, `style`, `size`, `disabled`, and `children`, each
+described above.
+
+**Variants:** `style` (two); with and without a helper and an error line; the three sizes; rows of one kind or mixed.
+
+**Slots:** `children`.
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `groupLabel` as the group's name and `groupHelperText` then `groupErrorText` as its
+hint, and each row reads under it with its own checked state. The group takes no Tab stop of its own: Tab reaches each
+enabled row, and Space or Enter toggles the focused one. The error's glyph and text carry it, never color alone. Text
+wraps at any text scale.
+
+**Related:** `StratumLeftCheckbox`, `StratumRightCheckbox`, `StratumCheckboxCard`, and `StratumCheckboxTile` are its
+rows.
+
+**Catalog path:** Control / Checkbox group
+
+## Radio
+
+**When to use and not:** Pick one option of a single-choice question where the row itself names the option and no text
+label shows, such as a table cell, a tight inline row, or a custom option layout. An option that needs a visible label
+takes `StratumLeftRadio` or `StratumRightRadio`; a standard set of options for one question takes
+`StratumRadioGroup`.
+
+- **`StratumRadio`** — add `StratumRadio<String>(value: 'express', semanticLabel: 'Express shipping')` under a
+  `StratumRadioGroup<String>` or a Flutter
+  `RadioGroup<String>(groupValue: shipping, onChanged: (value) { <store the value> }, child: <the radios>)` of the same
+  value type; a radio with no such group above it asserts in debug builds. It draws the Figma Radio: a
+  `StratumFieldStyle` (`outline` or `shaded`; default `outline`) at one of three steps held in code by
+  `StratumRadioMetrics`: `small` a 12 px circle, `medium` 16 px, `large` 20 px, each with its own knob. A size the three
+  lack takes its nearest step, so `tiny` draws `small` and `huge` draws `large`; a null `size` takes the theme's default
+  size. The radio holds no selection: it is selected while its `value` equals the group value, and a tap or Space on an
+  unselected radio calls the group's `onChanged` with its `value`; the selected radio reports nothing, so rebuild the
+  group with the new value. The group also gives the keys: Tab enters on the selected radio, else the first enabled one,
+  and the arrow keys move the selection to the next or previous enabled radio, wrapping at the ends. `semanticLabel`
+  names the option for a screen reader; a null or empty one asserts in debug builds. `feedbackState` set to
+  `FeedbackState.negative` draws the negative look, a red border or fill, and any other value draws the normal look.
+  `customSize` (logical px, finite and above 0) draws that circle, with the knob of the largest step whose circle fits
+  it, else `small`; it wins over `size`. `disabled` draws the Figma disabled look, which fades the circle itself and
+  takes no further dimming, and refuses input and the Tab stop; the arrow keys skip it. Under a disabled ancestor that
+  fades its subtree, the radio draws its normal look under that one fade. `state` forces the hovered or pressed look for
+  a preview, `themeMode` forces the light or dark look, and `metrics` (a `StratumRadioMetrics`, from
+  `StratumRadioMetrics.of(size)` and `copyWith`) sets this radio's own `side` and `knob` over its step's.
+  `customStyle` (a `StratumRadioCustomStyle`) sets this radio's own `background` fill, `borderColor`, and `knobColor`
+  over the theme's; a set color replaces the themed one in every state, a hover or press tints a set `background`, and a
+  set `borderColor` draws a border even where the look draws none. The border
+  widths follow the theme's `border` tokens and the circle is fully round. The drawn circle keeps its size, while the tap
+  area grows to the platform minimum around it: 44 px on iOS, 48 px on Android, and 24 px on desktop and the web. A mouse
+  over the circle shows the cursor a tap surface shows, and over a disabled radio the forbidden cursor.
+
+**Short example:** `StratumRadio<String>(value: 'express', semanticLabel: 'Express shipping')`
+
+**Key props:** `value`, `semanticLabel`, `style`, `feedbackState`, `size`, `customSize`, `disabled`, `state`,
+`themeMode`, `customStyle`, and `metrics`, each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; selected and unselected; normal, hovered, pressed,
+negative, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `semanticLabel` with selected or not in a mutually exclusive group, and its enabled,
+disabled, and focused states: name the option, since no text shows. Tab enters the group on one radio, the arrow keys
+move the selection, Space selects, and the focus ring draws outside the circle on keyboard focus only. The knob shows
+the selection by shape, and the negative look adds a thicker border. The target grows to the platform minimum around
+the drawn circle, which keeps its size at any text scale. Under reduced motion the change shows its end look at once.
+
+**Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring; `StratumLeftRadio` and
+`StratumRightRadio` put a label beside it.
+
+**Catalog path:** Control / Radio
+
+## Left radio
+
+**When to use and not:** Pick one option of a single-choice question in a form, read circle first, with a visible label
+and room for a description and an error message; stack the rows in one `StratumRadioGroup` for one question. The label
+leading and the circle at the row end, as in a settings list, takes `StratumRightRadio`; a row that sits in a table cell
+with its option named elsewhere takes `StratumRadio`.
+
+- **`StratumLeftRadio`** — add `StratumLeftRadio<String>(value: 'express', label: 'Express shipping')` under a
+  `StratumRadioGroup<String>(groupValue: shipping, onChanged: (value) { <store the value> }, groupLabel: 'Shipping
+  method', children: [<the rows>])`, or a Flutter `RadioGroup<String>` of the same
+  value type; a row with no such group above it asserts in debug builds. It draws the Figma LeftRadio: a
+  `StratumRadio`, then the `label` with an optional `helperText` and `errorText` under it. The row holds no selection:
+  it is selected while its `value` equals the group value, and a tap anywhere on it, or Enter or Space on its one Tab
+  stop, calls the group's `onChanged` with its `value`; the selected row reports nothing. The group gives the keys: Tab
+  enters on the selected row, else the first enabled one, and the arrow keys move the selection to the next or previous
+  enabled row, wrapping at the ends. A null `helperText` or `errorText` shows no line, and an empty one asserts in debug
+  builds; a non-null `errorText` shows its line with a warning glyph and draws the circle in its negative look, as
+  `feedbackState` set to `FeedbackState.negative` does without the line. `showSplit` (default `false`) draws a vertical
+  line between the circle and the text and makes the row two targets: the circle side reports the pick and the content
+  side (label, helper) calls `onContentPressed`, which must then be non-null (a debug build asserts), each with its own
+  focus stop, hover and press look, and screen reader node (the content side reads as a button named by the label,
+  each side with the helper and error as its hint); `disabled` blocks both sides, and Tab also stops on the content
+  side while the arrow keys act on the circle sides only. `style` (a `StratumFieldStyle`) left null takes `outline` and
+  `size` (a
+  `WidgetSize`) left null takes the nearest group's, else the theme's default size, as `StratumRadio` does; the circle keeps the three steps of `StratumRadio`, and the label takes the 14 px
+  medium text at `large` and `medium` and the 12 px one at `small`. The row fills the width its parent gives, wraps its
+  label, helper, and error at any text scale, and keeps the circle on the first label line. `disabled` draws the Figma
+  disabled look, takes no input and no Tab stop, and the arrow keys skip the row. `state`, `themeMode`, and
+  `customStyle` (a `StratumRadioCustomStyle`) work as on `StratumRadio`; the row takes no `customSize` or `metrics`.
+
+**Short example:** `StratumLeftRadio<String>(value: 'express', label: 'Express shipping')`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `feedbackState`, `style`, `size`, `state`,
+`disabled`, `themeMode`, `onContentPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; selected and unselected; normal, hovered, pressed,
+negative with an error line, and disabled; with and without a helper and a split.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, with selected or not in a mutually exclusive group, and its
+enabled and focused states, then `helperText` and `errorText` as its hint; the label reads once. Tab enters the group on
+one row, the arrow keys move the selection, Space and Enter select, and the ring shows on keyboard focus only. The error
+adds a warning glyph and text to the red look. Text wraps at any text scale; the drawn circle keeps its size, and the
+row is a target of at least the platform minimum. Left to right and right to left mirror the row. Under reduced motion
+the change shows its end look at once.
+
+**Related:** `StratumRadio` is its circle; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Left radio
+
+## Right radio
+
+**When to use and not:** Pick one option of a single-choice question in a settings panel or preference list that leads
+with labels and lines up its circles at the row end. A form that reads circle first takes `StratumLeftRadio`; a table
+cell that names the option elsewhere takes `StratumRadio`.
+
+- **`StratumRightRadio`** — add `StratumRightRadio<String>(value: 'email', label: 'Email')` under a
+  `StratumRadioGroup<String>` or a Flutter `RadioGroup<String>` of the same value type. It takes every prop of `StratumLeftRadio` and draws the Figma RightRadio:
+  the `label` with its optional `helperText` and `errorText` first, then the `StratumRadio` at the row end; `showSplit`
+  draws the vertical line between the text and the circle. The circle sits at the end in both text directions, so the
+  row mirrors in right to left.
+
+**Short example:** `StratumRightRadio<String>(value: 'email', label: 'Email')`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `feedbackState`, `style`, `size`, `state`,
+`disabled`, `themeMode`, `onContentPressed`, and `customStyle`, as on `StratumLeftRadio`.
+
+**Variants:** as `StratumLeftRadio`, with the circle last.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumLeftRadio`: one node reads `label` once with the selected state in a mutually exclusive
+group, then the helper and error; with `showSplit` false the whole row is one target and one Tab stop, and with it
+the circle side and the content side are each their own target and Tab stop, as on `StratumLeftRadio`.
+
+**Related:** `StratumRadio` is its circle; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Right radio
+
+## Radio card
+
+**When to use and not:** Pick one of two to six exclusive options that need equal weight, each with its own icon,
+title, and short description, such as plans or products. A label alone takes `StratumLeftRadio`; a compact grid of
+short options takes `StratumRadioTile`.
+
+- **`StratumRadioCard`** — add `StratumRadioCard<String>(value: 'business', label: 'Business plan', helperText: 'Shared
+  folders and a team billing page', icon: <an icon widget>)` under a `StratumRadioGroup<String>` or a Flutter
+  `RadioGroup<String>` of the same value type, which holds the selection; a card with no such group above it asserts in debug builds. It draws the Figma
+  RadioCard: a bordered box holding the optional `icon`, the `label` with an optional `helperText` and `errorText`
+  under it, and a `StratumRadio` at the end. The card is selected while the group value equals `value`, and a tap
+  reports `value` to the group once; the selected card reports nothing. A null `icon`, `helperText`, or `errorText`
+  shows nothing, and an empty text asserts in debug builds. A selected card draws a thicker border; a non-null
+  `errorText` shows its line with a warning glyph and draws the radio, and a selected card's border, in the negative
+  look, as `feedbackState` set to `FeedbackState.negative` does without the line. `showSplit` (default `false`) draws a
+  vertical line between the text and the radio and makes the card two targets: the radio side reports the pick and
+  the content side (icon, label, helper) calls `onContentPressed`, which must then be non-null (a debug build asserts),
+  each with its own focus stop, hover and press look, and screen reader node; `disabled` blocks both sides.
+  `style` (a `StratumFieldStyle`) left null takes the nearest group's, else `outline`; `size` left null takes the
+  nearest group's, else the theme's default size, and picks the label's text size (14 px at `medium` and above, 12 px
+  below) while the radio stays at its medium step. The card fills the width its
+  parent gives and wraps its text at any text scale. With `showSplit` false the whole card is one target: a tap anywhere
+  on it, and Space or Enter on its one Tab stop, selects it, and the focus ring surrounds the card. Tab enters the
+  group on the selected card, else the first enabled one; the arrow keys move the selection among the enabled cards,
+  wrapping at the ends, and cards and tiles of one group move together. With `showSplit`, Tab also stops on the content
+  side of every card, and an arrow key there picks nothing. `disabled`, `state`, `themeMode`, and `customStyle` (a
+  `StratumRadioCustomStyle`, for the radio) work as on `StratumRadio`; the card takes no `customSize`.
+
+**Short example:** `StratumRadioCard<String>(value: 'business', label: 'Business plan')`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `icon`, `showSplit`, `feedbackState`, `style`, `size`,
+`state`, `disabled`, `themeMode`, `onContentPressed`, and `customStyle`, each described above.
+
+**Variants:** `style` (two); unselected and selected; normal, hovered, pressed, negative with an error line, and
+disabled; with and without an icon, a helper, and a split.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, with selected or not in a mutually exclusive group and its
+enabled and focused states, then `helperText` and `errorText` as its hint; the icon reads nothing. Tab reaches the
+card, Space and Enter select it, and the ring shows on keyboard focus only. A selected card shows its knob and thicker
+border, and the error adds a warning glyph and text to the red look. Text wraps at any text scale, and the card is a
+target of at least the platform minimum. Under reduced motion the change shows its end look at once.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumRadioGroup.groupErrorText).
+
+**Related:** `StratumRadio` is its circle; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Radio card
+
+## Radio tile
+
+**When to use and not:** Pick one of a few short options laid out in a grid, each told apart at a glance by its label
+and an optional icon, such as modes or categories. An option that needs a description takes `StratumRadioCard`; a
+vertical list takes `StratumLeftRadio`.
+
+- **`StratumRadioTile`** — add `StratumRadioTile<String>(value: 'wifi', label: 'Wi-Fi', icon: <an icon widget>)` under a
+  `StratumRadioGroup<String>` or a Flutter `RadioGroup<String>` of the same value type. It draws the Figma RadioTile: a
+  bordered tile with the optional `icon` over the centered `label`. A selected tile draws a thicker border and a
+  `StratumRadio` badge in its top end corner; an unselected one shows no badge but still reads its label and unselected
+  state. A tile has no helper or error line: `feedbackState` set to `FeedbackState.negative` draws the negative border
+  and badge, selected or not. A null `icon` shows none. The tile is square, 96 px per side as Figma draws it or
+  `customSize` (logical px, at least 68, or with an `icon` the height of its content, 96 at the default spacing, so a
+  debug build asserts below it; one value sets both sides), never stretches to its parent's width, and grows taller only
+  when its label cannot fit, so no text clips. `value`, `style`, `size` (the label's text size), `state`, `disabled`,
+  `themeMode`, and `customStyle` work as on `StratumRadioCard`, as do the keys.
+
+**Short example:** `StratumRadioTile<String>(value: 'wifi', label: 'Wi-Fi')`
+
+**Key props:** `value`, `label`, `icon`, `feedbackState`, `style`, `size`, `customSize`, `state`, `disabled`,
+`themeMode`, and `customStyle`, each described above.
+
+**Variants:** `style` (two); unselected and selected; normal, hovered, pressed, negative, and disabled; with and
+without an icon.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumRadioCard`: one node reads `label` once with the selected state in a mutually exclusive
+group, whether or not the badge shows; the whole tile is one target and one Tab stop. A selected tile shows its badge
+and thicker border, never color alone.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumRadioGroup.groupErrorText).
+
+**Related:** `StratumRadio` is its badge; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Radio tile
+
+## Radio group
+
+**When to use and not:** Two or more exclusive options answer one question, such as "Shipping method", under one label,
+one hint, and one error. Options of which several may be picked take `StratumCheckboxGroup`, settings that apply the
+moment they are switched take `StratumToggleGroup`, and a single option takes `StratumLeftCheckbox`.
+
+- **`StratumRadioGroup`** — add `StratumRadioGroup<String>(groupValue: shipping, onChanged: (value) { <store the
+  value> }, groupLabel: 'Shipping method', children: [<radio rows>])`. It draws the Figma RadioGroup: the `groupLabel`,
+  an optional `groupHelperText`, and an optional `groupErrorText` with a warning glyph, then the `children` in a
+  column. It holds the selection, unlike the other groups: a radio below it is selected while its `value` equals
+  `groupValue`, and a tap or Space on an unselected one calls `onChanged` with that `value`; the selected radio
+  reports nothing, so rebuild the group with the new value. A child is any radio row, a `StratumLeftRadio`,
+  `StratumRightRadio`, `StratumRadioCard`, or `StratumRadioTile`, in any mix, all of the group's value type; the
+  group's `style` and `size` reach those rows only, never a bare `StratumRadio`. A null `onChanged` leaves the group
+  read-only: the radio side of every row takes no input and no Tab stop and reads as not enabled, while the content
+  side of a split row or card still calls its `onContentPressed`; `disabled: true` blocks both sides.
+  `groupHelperText`, `groupErrorText`, `style`, `size`, `disabled`, and the width, height, and text rules work as on
+  `StratumCheckboxGroup`, as does the wrapping run of `StratumRadioTile` children. The keys come from the group: Tab
+  enters on the selected radio, else the first enabled one, and leaves in one stop; the arrow keys move the selection
+  to the next or previous enabled radio, wrapping at the ends; Space selects the focused one. The content side of a
+  split row or card is one more Tab stop, and the arrow keys act on the radio sides only.
+
+**Short example:** `StratumRadioGroup<String>(groupValue: shipping, onChanged: (value) { <store the value> },
+groupLabel: 'Shipping method', children: [StratumLeftRadio<String>(value: 'express', label: 'Express')])`
+
+**Key props:** `groupValue`, `onChanged`, `groupLabel`, `groupHelperText`, `groupErrorText`, `style`, `size`,
+`disabled`, and `children`, each described above.
+
+**Variants:** `style` (two); with and without a helper and an error line; the three sizes; rows of one kind or mixed.
+
+**Slots:** `children`.
+
+**Responsive props:** —
+
+**Accessibility:** One radio-group node reads `groupLabel` as its name and `groupHelperText` then `groupErrorText` as
+its hint, and each row reads under it as selected or not in a mutually exclusive group. Tab, the arrow keys, and Space
+work as above, and a disabled group gives every row no Tab stop. The error's glyph and text carry it, never color
+alone. Text wraps at any text scale.
+
+**Related:** `StratumLeftRadio`, `StratumRightRadio`, `StratumRadioCard`, and `StratumRadioTile` are its rows;
+`StratumRadio` is the bare circle.
+
+**Catalog path:** Control / Radio group
+
+## Toggle
+
+**When to use and not:** Turn one setting on or off at once where a section heading or table column already names it and
+no text label shows, such as a column of feature flags. A setting that needs its own label, description, or error
+message takes `StratumLeftToggle` or `StratumRightToggle`; several related settings under one heading take
+`StratumToggleGroup`, and a choice that applies only after a form is submitted takes `StratumCheckbox`.
+
+- **`StratumToggle`** — add `StratumToggle(value: enabled, semanticLabel: 'Dark mode', onChanged: (value) { <store the
+  value> })`. It draws the Figma Toggle: a `StratumFieldStyle` (`outline`, a page-colored track with a visible border
+  while off and a solid brand track when on, or `shaded`, a translucent shaded track with a faint border and a solid
+  neutral track when on; default `outline`) at one of three steps held in code by `StratumToggleMetrics`: `small` a 22 x
+  12 px track, `medium` 28 x 16 px, `large` 32 x 20 px, each with its own knob, dash, and spinner arc. A size the three
+  lack takes its nearest step, so `tiny` draws `small` and `huge` draws `large`; a null `size` takes the theme's default
+  size. `value` and `onChanged` are required: `value` is `true` (knob at the end), `false` (knob at the start), or `null`
+  (the mixed dash; only you set `null`). A tap, Enter, or Space calls `onChanged` once with `true` from `false` or
+  `null`, and with `false` from `true`; the toggle never changes its own value, so rebuild it with the new one. A
+  horizontal drag from anywhere on the toggle moves the knob with the pointer along the track, and on release calls
+  `onChanged` once with the side the knob rests past half the track, only when that side differs from `value`;
+  otherwise the knob returns to its side. A press the drag takes and releases at or short of half changes nothing; only
+  a tap with almost no pointer movement toggles. A drag that starts on the toggle wins over an enclosing horizontal
+  scroll, and a mixed, loading, disabled, or read-only toggle takes no drag. A null `onChanged` leaves the
+  toggle read-only: it draws the disabled look, takes no input and no Tab stop, and reads as not enabled. `loading` set
+  to `true` draws the spinner arc in place of the knob, refuses a tap, Enter, and Space but keeps
+  its Tab stop, and keeps `value` for when it ends. `semanticLabel` names the setting for a screen reader; a null or
+  empty one asserts in debug builds. A mixed toggle reads "Partly on" and a loading one reads "Saving" as its value, in
+  English and Thai; `mixedLabel` and `loadingLabel` replace them, and an empty one asserts in debug builds.
+  `feedbackState` set to `FeedbackState.negative` draws the negative look, a thicker red border or a red track, and any
+  other value draws the normal look. `customWidth` (logical px, finite and above 0) sets the track length, never below the track height, and
+  `customHeight` sets the track height, never below the knob, and picks the knob, dash, and arc of the largest step whose
+  track fits it, else `small`. `disabled` draws the Figma disabled look, which fades the track itself and takes no further dimming, and
+  refuses input and the Tab stop. Under a disabled ancestor that fades its subtree, the toggle draws its normal look
+  under that one fade. `state` forces the hovered or pressed look for a preview, `themeMode` forces the light or dark
+  look, and `metrics` (a `StratumToggleMetrics`, from `StratumToggleMetrics.of(size)` and `copyWith`) sets this
+  toggle's own track `width` and `height`, `knob`, `mixedLength`, `spinnerSide`, `spinnerStroke`, and
+  `hoverKnobOpacity` over its step's. `customStyle` (a `StratumToggleCustomStyle`) sets this toggle's own `background`
+  fill, `borderColor`, `knobColor`, and `markColor` (the mixed dash and the loading arc) over the theme's; a set color
+  replaces the themed one in every state, a hover or press tints a set `background` wherever the themed look tints its
+  fill (an off outline track does not), and a set `borderColor` draws a border even where the look draws none. The knob
+  slides and the fill fades over the theme's fast animation level. The
+  corner radius and the border widths follow the theme's `radius` and `border` tokens. The drawn track keeps its size,
+  while the tap area grows to the platform minimum around it: 44 px on iOS, 48 px on Android, and 24 px on desktop and
+  the web. A mouse over the track shows the cursor a tap surface shows, and over a disabled, read-only, or loading
+  toggle the forbidden cursor. In a right-to-left layout the knob rests at the right while off and at the left while on,
+  and the drag direction mirrors.
+
+**Short example:** `StratumToggle(value: enabled, semanticLabel: 'Dark mode', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `semanticLabel`, `mixedLabel`, `loadingLabel`, `loading`, `style`, `feedbackState`, `size`,
+`customWidth`, `customHeight`, `disabled`, `state`, `themeMode`, `onChanged`, `customStyle`, and `metrics`, each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; on, off, mixed, and loading; normal, hovered, pressed,
+negative, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `semanticLabel` as a switch that is on or off, with its enabled, disabled, and focused
+states, and its value "Saving" while loading or "Partly on" while mixed: name the setting, since no text shows. Tab
+reaches it, Space and Enter toggle it, and the focus ring draws outside the track on keyboard focus only. The knob's
+place, the dash, and the spinner arc show the value by shape, and the negative look adds a thicker border. The target
+grows to the platform minimum around the drawn track, which keeps its size at any text scale. A tap, Space, or Enter
+reaches the same value as the knob drag. Under reduced motion the knob still follows the pointer, the change shows its
+end look at once on release, and the spinner arc holds still.
+
+**Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring; `StratumSpinnerIndeterminate`
+draws its loading arc; `StratumLeftToggle` and `StratumRightToggle` add a label to it.
+
+**Catalog path:** Control / Toggle
+
+## Left toggle
+
+**When to use and not:** Turn one named setting on or off, switch first, with a visible label and room for a
+description and an error message. The label leading and the switch at the row end, as in a settings list, takes
+`StratumRightToggle`; a column of flags that a heading already names takes `StratumToggle`.
+
+- **`StratumLeftToggle`** — add `StratumLeftToggle(value: enabled, label: 'Email alerts', onChanged: (value) { <store
+  the value> })`. It draws the Figma LeftToggle: a `StratumToggle`, then the `label` with an optional `helperText` and
+  `errorText` under it. `value` is `true`, `false`, or `null` (mixed; only you set `null`), and `onChanged` gets `true`
+  from `false` or `null` and `false` from `true`; a null `onChanged` leaves the row read-only: it draws the disabled
+  look, takes no input and no Tab stop, and reads as not enabled. `loading` set to `true` draws the spinner arc in place
+  of the knob, refuses a tap, Enter, and Space but keeps the Tab stop, and keeps `value` for when it ends; a mixed row
+  reads "Partly on" and a loading one "Saving" as the value, in English and Thai, and `mixedLabel` and `loadingLabel`
+  replace them. A null `helperText` or `errorText` shows no line, and an empty one asserts in debug builds; a non-null
+  `errorText` shows its line with a warning glyph and draws the track in its negative look, as `feedbackState` set to
+  `FeedbackState.negative` does without the line. `showSplit` (default `false`) draws a vertical line between the
+  track and the text and makes the row two targets: the track side calls `onChanged` and the content side (label,
+  helper) calls `onContentPressed`, which must then be non-null (a debug build asserts), each with its own Tab stop,
+  hover and press look, and screen reader node (the content side reads as a button named by the label, each side with
+  the helper and error as its hint); `disabled` blocks both sides, and a null `onChanged` or `loading` blocks the track
+  side only. `style` (a `StratumFieldStyle`) left null takes `outline` and `size` (a `WidgetSize`)
+  left null takes the nearest group's, else the theme's default size, as `StratumToggle` does; the track keeps the three steps of `StratumToggle`, and the label takes the 14 px regular
+  text at `large` and `medium` and the 12 px one at `small`. The row fills the width its parent gives, wraps its label,
+  helper, and error at any text scale, and keeps the track on the first label line. With `showSplit` false the whole row
+  is one target: a tap on the label, the helper, or the track, and Enter or Space on its one Tab stop, calls
+  `onChanged` once, and the focus ring surrounds the row. A horizontal drag that starts on the track moves the knob as on `StratumToggle` and calls
+  `onChanged` once on release; a drag that starts on the label does nothing. `disabled`, `state`, `themeMode`, and
+  `customStyle` (a `StratumToggleCustomStyle`) work as on `StratumToggle`; the row takes no `customWidth`,
+  `customHeight`, or `metrics`.
+
+**Short example:** `StratumLeftToggle(value: enabled, label: 'Email alerts', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `mixedLabel`, `loadingLabel`, `loading`,
+`feedbackState`, `style`, `size`, `state`, `disabled`, `themeMode`, `onChanged`, `onContentPressed`, and `customStyle`,
+each described above.
+
+**Variants:** `style` (two) at `size` small, medium, and large; on, off, mixed, and loading; normal, hovered, pressed,
+negative with an error line, and disabled; with and without a helper and a split.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, as a switch that is on or off, with its enabled and focused
+states and the value "Saving" or "Partly on" while loading or mixed, then `helperText` and `errorText` as its hint; the
+label reads once. Tab reaches the row, Space and Enter toggle it, and the ring shows on keyboard focus only. The error
+adds a warning glyph and text to the red look. Text wraps at any text scale; the drawn track keeps its size, and the row
+is a target of at least the platform minimum. A tap, Space, or Enter reaches the same value as the knob drag. Left to
+right and right to left mirror the row and the drag. Under reduced motion the change shows its end look at once.
+
+**Related:** `StratumToggle` is its switch; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Left toggle
+
+## Right toggle
+
+**When to use and not:** Turn one named setting on or off in a settings panel or preference list that leads with
+labels and lines up its switches at the row end. A form that reads switch first takes `StratumLeftToggle`; a column of
+flags that a heading already names takes `StratumToggle`.
+
+- **`StratumRightToggle`** — add `StratumRightToggle(value: enabled, label: 'Email alerts', onChanged: (value) { <store
+  the value> })`. It takes every prop of `StratumLeftToggle` and draws the Figma RightToggle: the `label` with its
+  optional `helperText` and `errorText` first, then the `StratumToggle` at the row end; `showSplit` draws the vertical
+  line between the text and the track. The track sits at the end in both text directions, so the row mirrors in right
+  to left.
+
+**Short example:** `StratumRightToggle(value: enabled, label: 'Email alerts', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `showSplit`, `mixedLabel`, `loadingLabel`, `loading`,
+`feedbackState`, `style`, `size`, `state`, `disabled`, `themeMode`, `onChanged`, `onContentPressed`, and `customStyle`,
+as on `StratumLeftToggle`.
+
+**Variants:** as `StratumLeftToggle`, with the switch last.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumLeftToggle`: one node reads `label` once as a switch, with its value while loading or
+mixed, then the helper and error; with `showSplit` false the whole row is one target and one Tab stop, and with it
+the track side and the content side are each their own target and Tab stop, as on `StratumLeftToggle`.
+
+**Related:** `StratumToggle` is its switch; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Right toggle
+
+## Card toggle
+
+**When to use and not:** Turn on or off a few settings that each have a distinct icon and a short description, laid
+out as equal cards. A setting that needs no icon takes `StratumLeftToggle` or `StratumRightToggle`; a dense grid with
+no descriptions takes `StratumTileToggle`.
+
+- **`StratumCardToggle`** — add `StratumCardToggle(value: enabled, label: 'Notifications', helperText: 'Alerts when a
+  build finishes', icon: <an icon widget>, onChanged: (value) { <store the value> })`. It draws the Figma CardToggle: a
+  bordered box holding the optional `icon`, the `label` with an optional `helperText` and `errorText` under it, and a
+  `StratumToggle` at the end. `value` is `true`, `false`, or `null` for mixed, and `onChanged` takes a `bool?`, as on
+  the bare toggle; a tap on the card, Enter, or Space turns it on from off or mixed and off from on, and a horizontal
+  drag that starts on the track follows the pointer and commits once past half the track. `loading` draws the spinner
+  arc in place of the knob and refuses input, keeping its Tab stop; `mixedLabel` and `loadingLabel` replace the
+  built-in "Partly on" and "Saving". The card keeps its plain border when on; a non-null `errorText` shows its line
+  with a warning glyph and draws the track in the negative look, and an on card then draws the thicker negative
+  border, as `feedbackState` set to `FeedbackState.negative` does without the line. A null `icon`, `helperText`, or
+  `errorText` shows nothing, and an empty text asserts in debug builds. `showSplit` (default `false`) draws a vertical
+  line between the text and the track and makes the card two targets: the track side calls `onChanged` and the
+  content side (icon, label, helper) calls `onContentPressed`, which must then be non-null (a debug build asserts),
+  each with its own Tab stop, hover and press look, and screen reader node; `disabled` blocks both sides, and a null
+  `onChanged` or `loading` blocks the track side only. `style` (a `StratumFieldStyle`) left null takes the nearest
+  group's, else `outline`; `size` left null takes the nearest group's, else the theme's default size, and picks the
+  label's text size (14 px at `medium` and above, 12 px below) while the track stays at its medium step. The card fills
+  the width its parent gives and wraps its text at any text scale. With `showSplit` false the whole card is one target and one Tab
+  stop, and the focus ring surrounds the card. `disabled`, `state`, `themeMode`, and `customStyle` (a
+  `StratumToggleCustomStyle`) work as on `StratumToggle`; the card takes no `customSize`.
+
+**Short example:** `StratumCardToggle(value: enabled, label: 'Notifications', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `helperText`, `errorText`, `icon`, `showSplit`, `mixedLabel`, `loadingLabel`,
+`loading`, `feedbackState`, `style`, `size`, `state`, `disabled`, `themeMode`, `onChanged`, `onContentPressed`, and
+`customStyle`, each described above.
+
+**Variants:** `style` (two); off, on, and mixed; normal, hovered, pressed, negative with an error line, loading, and
+disabled; with and without an icon, a helper, and a split.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** One node reads `label` as its name, as a switch that is on or off with its enabled and focused
+states, its value while loading or mixed, then `helperText` and `errorText` as its hint; the icon reads nothing. Tab
+reaches the card, Space and Enter toggle it, and a tap or those keys are the alternative to the knob drag. The knob
+position and the error's glyph and text carry the state, never color alone. Text wraps at any text scale, and the card
+is a target of at least the platform minimum. Under reduced motion the change shows its end look at once.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumToggleGroup.groupErrorText).
+
+**Related:** `StratumToggle` is its switch; `StratumInkWell` is its tap surface; `StratumDivider` draws the split.
+
+**Catalog path:** Control / Card toggle
+
+## Tile toggle
+
+**When to use and not:** Turn on or off four or more settings in a tight grid, each told apart by a short label alone,
+such as Wi-Fi. A setting that needs an icon or a description takes `StratumCardToggle`; a single column takes
+`StratumLeftToggle` or `StratumRightToggle`.
+
+- **`StratumTileToggle`** — add `StratumTileToggle(value: enabled, label: 'Wi-Fi', onChanged: (value) { <store the
+  value> })`. It draws the Figma TileToggle: a bordered tile with a `StratumToggle` over the optional `icon` and the
+  centered `label`. The track stays in view on or off, and the label reads muted while the tile is off. A tile has no
+  helper or error line; `feedbackState` set to `FeedbackState.negative` draws the negative track and the thicker
+  negative border, on or off, and an on tile keeps its plain border otherwise. The tile is square, 96 px per side as
+  Figma draws it or `customSize` (logical px, at least 68, or with an `icon` the height of its content, 84 at the
+  default spacing, so a debug build asserts below it; one value sets both sides), never stretches to its parent's width,
+  and grows taller only when its label cannot fit, so no text clips. `value`, `loading`, `mixedLabel`, `loadingLabel`,
+  `style`, `size` (the label's text size), `state`, `disabled`, `themeMode`, `onChanged`, and `customStyle` work as on
+  `StratumCardToggle`, as do the drag and the keys.
+
+**Short example:** `StratumTileToggle(value: enabled, label: 'Wi-Fi', onChanged: (value) { <store the value> })`
+
+**Key props:** `value`, `label`, `icon`, `mixedLabel`, `loadingLabel`, `loading`, `feedbackState`, `style`, `size`,
+`customSize`, `state`, `disabled`, `themeMode`, `onChanged`, and `customStyle`, each described above.
+
+**Variants:** `style` (two); off, on, and mixed; normal, hovered, pressed, negative, loading, and disabled; with and
+without an icon.
+
+**Slots:** `icon`.
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumCardToggle`: one node reads `label` once as a switch with its value while loading or
+mixed; the whole tile is one target and one Tab stop. The knob position carries the state, never color alone.
+A negative feedbackState alone changes only color; give the reason in words nearby, such as the group's error text (StratumToggleGroup.groupErrorText).
+
+**Related:** `StratumToggle` is its switch; `StratumInkWell` is its tap surface.
+
+**Catalog path:** Control / Tile toggle
+
+## Toggle group
+
+**When to use and not:** A settings category, such as "Alerts", holds two to eight related switches, each applying at
+once, under one label, one hint, and one error. A single setting takes `StratumLeftToggle`; choices sent together with
+a form take `StratumCheckboxGroup`; options of which only one may be on take radios.
+
+- **`StratumToggleGroup`** — add `StratumToggleGroup(groupLabel: 'Alerts', children: [<toggle rows>])`. It draws the
+  Figma ToggleGroup: the `groupLabel`, an optional `groupHelperText`, and an optional `groupErrorText` with a warning
+  glyph, then the `children` in a column. A child is any toggle row, a `StratumLeftToggle`, `StratumRightToggle`,
+  `StratumCardToggle`, or `StratumTileToggle`, in any mix, and each keeps its own `value` and `onChanged`: the group
+  holds no value. `groupHelperText`, `groupErrorText`, `style`, `size`, `disabled`, and the width, height, and text
+  rules work as on `StratumCheckboxGroup`, as does the wrapping run of `StratumTileToggle` children.
+
+**Short example:** `StratumToggleGroup(groupLabel: 'Alerts', children: [StratumLeftToggle(value: email, label: 'Email',
+onChanged: (value) { <store the value> })])`
+
+**Key props:** `groupLabel`, `groupHelperText`, `groupErrorText`, `style`, `size`, `disabled`, and `children`, each
+described above.
+
+**Variants:** `style` (two); with and without a helper and an error line; the three sizes; rows of one kind or mixed.
+
+**Slots:** `children`.
+
+**Responsive props:** —
+
+**Accessibility:** As `StratumCheckboxGroup`: one node reads `groupLabel` as the group's name, so each switch reads with
+its category, such as "Alerts, Email". Tab reaches each enabled switch, and Space or Enter toggles the focused one.
+
+**Related:** `StratumLeftToggle`, `StratumRightToggle`, `StratumCardToggle`, and `StratumTileToggle` are its rows.
+
+**Catalog path:** Control / Toggle group
+
 ## Link
 
 **When to use and not:** Point from running text to a related page or an outside resource, such as "terms &
@@ -1168,11 +1984,8 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumInfoButton` (InfoButton): planned
 - `StratumMoreButton` (MoreButton): planned
 - `StratumChat` (Chat): planned
-- `StratumCheckbox` (Checkbox): planned
 - `StratumColorPicker` (Color picker): planned
 - `StratumComment` (Comment): planned
 - `StratumMenu` (Menu): planned
-- `StratumRadio` (Radio): planned
 - `StratumSliderAndRange` (Slider and range): planned
-- `StratumToggle` (Toggle): planned
 - `StratumVideoPlayer` (Video player): planned

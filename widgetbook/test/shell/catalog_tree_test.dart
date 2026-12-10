@@ -154,6 +154,63 @@ void main() {
     );
   });
 
+  test('the Checkbox folder lists its six pages in the Figma order', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.checkbox) component.name,
+      ],
+      [
+        'Checkbox',
+        'Left checkbox',
+        'Right checkbox',
+        'Checkbox card',
+        'Checkbox group',
+        'Checkbox tile',
+      ],
+    );
+  });
+
+  test('the Radio folder lists its six pages in the Figma order', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.radio) component.name,
+      ],
+      [
+        'Radio',
+        'Left radio',
+        'Right radio',
+        'Radio card',
+        'Radio tile',
+        'Radio group',
+      ],
+    );
+  });
+
+  test('the Toggle folder lists its six pages in the Figma order', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.toggle) component.name,
+      ],
+      [
+        'Toggle',
+        'Left toggle',
+        'Right toggle',
+        'Card toggle',
+        'Toggle group',
+        'Tile toggle',
+      ],
+    );
+  });
+
   test('the Avatar group page is one page directly under Display', () {
     expect(
       components
