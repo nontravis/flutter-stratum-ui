@@ -86,7 +86,7 @@ class BrandButtonFrame extends StatefulWidget {
   final StratumBrandHoverTone filledHoverTone;
 
   /// The theme space the medium step pads its start and end with, where its
-  /// Figma set binds one; the large step always takes `space.md`.
+  /// Figma set binds one; the other steps take their own.
   final double Function(StratumTheme theme) mediumHorizontalSpace;
 
   static double _socialMediumHorizontalSpace(StratumTheme theme) =>
@@ -114,7 +114,12 @@ class BrandButtonFrame extends StatefulWidget {
 class _BrandButtonFrameState extends State<BrandButtonFrame>
     with ButtonPointerStates<BrandButtonFrame> {
   /// The steps [StratumBrandButtonMetrics] draws, ascending.
-  static const List<WidgetSize> _steps = [WidgetSize.medium, WidgetSize.large];
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+    WidgetSize.huge,
+  ];
 
   @override
   FullWidgetState get forcedState => widget.host.state;
@@ -153,7 +158,6 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     );
     final loading = host.loading;
     final disabled = host.disabled || widget.onPressed == null;
-    final large = stepMetrics == StratumBrandButtonMetrics.of(WidgetSize.large);
     final active = !disabled && !loading;
     final pressed =
         active && (this.pressed || host.state == FullWidgetState.pressed);
@@ -182,7 +186,9 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
               stepMetrics.padding ??
               _paddingOf(
                 tokens,
-                large: large,
+                step: step,
+                verticalPadding:
+                    metrics.verticalPadding ?? stepMetrics.verticalPadding,
                 belowSmallestStep: belowSmallestStep,
               )
         : EdgeInsets.zero;
@@ -239,7 +245,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
                   markSide: markSide,
                   markColor: markColor,
                   labelColor: labelColor,
-                  large: large,
+                  step: step,
                 ),
               ),
             ),
@@ -259,7 +265,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     required double markSide,
     required Color markColor,
     required Color labelColor,
-    required bool large,
+    required WidgetSize step,
   }) {
     final mark = BrandArtwork(
       layers: [
@@ -285,7 +291,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
               child: ButtonLabel(
                 text: widget.label,
                 style: StratumTextStyle.body
-                    .size((large ? FontSize.s16 : FontSize.s14).value)
+                    .size(_labelSizeOf(step).value)
                     .semiBold
                     .color(labelColor)
                     .build(context),
@@ -302,6 +308,14 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
       ],
     );
   }
+
+  /// The label size of [step], which is any widget size: 12, 14, 16, or 18.
+  static FontSize _labelSizeOf(WidgetSize step) => switch (step) {
+    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => FontSize.s12,
+    WidgetSize.medium => FontSize.s14,
+    WidgetSize.large => FontSize.s16,
+    WidgetSize.huge || WidgetSize.extraHuge => FontSize.s18,
+  };
 
   /// The busy spinner, centered over the hidden idle content, under one busy
   /// node that reads [BrandButtonFrame.loadingLabel] else the built-in
@@ -321,19 +335,31 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     );
   }
 
-  /// The padding of the large step, the theme's `space.md` and `sm`, or of
-  /// the medium one, `sm` and `2xs`; none above and below under the least
-  /// step.
+  /// The padding of [step]: small `xs` and `3xs`, medium its own horizontal
+  /// space and `2xs`, large `md` and `sm`, huge `lg` and `sm`; a non-null
+  /// [verticalPadding] replaces the step's vertical value, and under the least
+  /// step none is drawn above and below.
   EdgeInsets _paddingOf(
     StratumTheme theme, {
-    required bool large,
+    required WidgetSize step,
+    required double? verticalPadding,
     required bool belowSmallestStep,
   }) {
+    final (horizontal, vertical) = switch (step) {
+      WidgetSize.extraTiny ||
+      WidgetSize.tiny ||
+      WidgetSize.small => (theme.space.xs, theme.space.xs3),
+      WidgetSize.medium => (
+        widget.mediumHorizontalSpace(theme),
+        theme.space.xs2,
+      ),
+      WidgetSize.large => (theme.space.md, theme.space.sm),
+      WidgetSize.huge ||
+      WidgetSize.extraHuge => (theme.space.lg, theme.space.sm),
+    };
     return EdgeInsets.symmetric(
-      horizontal: large ? theme.space.md : widget.mediumHorizontalSpace(theme),
-      vertical: belowSmallestStep
-          ? 0
-          : (large ? theme.space.sm : theme.space.xs2),
+      horizontal: horizontal,
+      vertical: belowSmallestStep ? 0 : verticalPadding ?? vertical,
     );
   }
 }

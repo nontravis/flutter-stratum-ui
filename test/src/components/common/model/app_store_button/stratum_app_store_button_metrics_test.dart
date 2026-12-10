@@ -9,9 +9,9 @@ void main() {
       (WidgetSize.tiny, 40.0),
       (WidgetSize.small, 40.0),
       (WidgetSize.medium, 40.0),
-      (WidgetSize.large, 44.0),
-      (WidgetSize.huge, 44.0),
-      (WidgetSize.extraHuge, 44.0),
+      (WidgetSize.large, 48.0),
+      (WidgetSize.huge, 56.0),
+      (WidgetSize.extraHuge, 56.0),
     ]) {
       test('${size.name} draws a ${height.toInt()} px badge', () {
         expect(StratumAppStoreButtonMetrics.of(size).height, height);

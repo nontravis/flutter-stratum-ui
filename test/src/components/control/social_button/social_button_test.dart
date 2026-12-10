@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stra
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_artwork.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_button_frame.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/social_button/social_button.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -437,21 +439,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('target size: every target meets the platform size', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(themedHost(_widget()));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-      await expectLater(
-        tester,
-        meetsGuideline(
-          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-        ),
-      );
-      handle.dispose();
-    });
+    for (final size in [null, WidgetSize.small]) {
+      testWidgets('target size: a ${size?.name ?? 'default'} button meets the '
+          'platform size', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(themedHost(_widget(size: size)));
+          await expectLater(
+            tester,
+            meetsGuideline(
+              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+            ),
+          );
+        });
+        handle.dispose();
+      });
+    }
 
     _desktopTest('screen reader: the node reads as a labeled button', (
       tester,
@@ -751,20 +757,80 @@ void main() {
   });
 
   group('StratumSocialButton size', () {
-    for (final (size, height) in [
-      (WidgetSize.extraTiny, 40.0),
-      (WidgetSize.small, 40.0),
-      (WidgetSize.medium, 40.0),
-      (WidgetSize.large, 48.0),
-      (WidgetSize.huge, 48.0),
-      (WidgetSize.extraHuge, 48.0),
+    for (final (size, height, mark, label) in [
+      (WidgetSize.extraTiny, 32.0, 20.0, FontSize.s12.value),
+      (WidgetSize.small, 32.0, 20.0, FontSize.s12.value),
+      (WidgetSize.medium, 40.0, 24.0, FontSize.s14.value),
+      (WidgetSize.large, 48.0, 24.0, FontSize.s16.value),
+      (WidgetSize.huge, 56.0, 24.0, FontSize.s18.value),
+      (WidgetSize.extraHuge, 56.0, 24.0, FontSize.s18.value),
     ]) {
       _desktopTest('the ${size.name} size draws the $height px step', (
         tester,
       ) async {
         await tester.pumpWidget(themedHost(_widget(size: size)));
         expect(tester.getSize(_subject).height, height);
-        expect(tester.getSize(_mark), const Size.square(24));
+        expect(tester.getSize(_mark), Size.square(mark));
+        expect(
+          tester.widget<Text>(_text.first).style!.fontSize,
+          StratumTextStyle.body
+              .size(label)
+              .semiBold
+              .build(tester.element(_text.first))
+              .fontSize,
+        );
+      });
+    }
+
+    _desktopTest('the small and huge steps pad their content by the theme '
+        'space tokens', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(size: WidgetSize.small)));
+      expect(
+        _boxStyle(tester).padding,
+        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      );
+      await tester.pumpWidget(themedHost(_widget(size: WidgetSize.huge)));
+      expect(
+        _boxStyle(tester).padding,
+        const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            size: WidgetSize.huge,
+            metrics: const StratumBrandButtonMetrics(
+              height: 56,
+              markSide: 24,
+              gap: 6,
+            ),
+          ),
+        ),
+      );
+      expect(
+        _boxStyle(tester).padding,
+        const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      );
+    });
+
+    for (final size in [WidgetSize.small, WidgetSize.huge]) {
+      _desktopTest('text scale: at twice the text size a ${size.name} button '
+          'with a long label wraps, grows taller, and keeps the mark side', (
+        tester,
+      ) async {
+        Widget host(double scale) => MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: _tight(
+            200,
+            _widget(label: 'Sign in with your account', size: size),
+          ),
+        );
+        await tester.pumpWidget(host(1));
+        final plain = tester.getSize(_subject).height;
+        final mark = tester.getSize(_mark);
+        await tester.pumpWidget(host(2));
+        expect(tester.getSize(_subject).height, greaterThan(plain));
+        expect(tester.getSize(_mark), mark);
+        expect(tester.takeException(), isNull);
       });
     }
 
@@ -794,7 +860,44 @@ void main() {
       expect(tester.getSize(_subject).height, 48);
     });
 
-    for (final height in [24.0, 44.0, 60.0]) {
+    for (final (height, mark, label, padding) in [
+      (
+        36.0,
+        20.0,
+        FontSize.s12.value,
+        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      (
+        44.0,
+        24.0,
+        FontSize.s14.value,
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+      (
+        52.0,
+        24.0,
+        FontSize.s16.value,
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+    ]) {
+      _desktopTest('a custom height of $height draws a box that high with the '
+          'parts of the largest step at or under it', (tester) async {
+        await tester.pumpWidget(themedHost(_widget(customHeight: height)));
+        expect(tester.getSize(_subject).height, height);
+        expect(tester.getSize(_mark), Size.square(mark));
+        expect(
+          tester.widget<Text>(_text.first).style!.fontSize,
+          StratumTextStyle.body
+              .size(label)
+              .semiBold
+              .build(tester.element(_text.first))
+              .fontSize,
+        );
+        expect(_boxStyle(tester).padding, padding);
+      });
+    }
+
+    for (final height in [24.0, 60.0]) {
       _desktopTest('a custom height of $height draws a box that high', (
         tester,
       ) async {
@@ -999,12 +1102,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final (size, side) in [
-      (WidgetSize.large, 48.0),
-      (WidgetSize.medium, 40.0),
+    for (final (size, side, mark) in [
+      (WidgetSize.small, 32.0, 20.0),
+      (WidgetSize.medium, 40.0, 24.0),
+      (WidgetSize.large, 48.0, 24.0),
+      (WidgetSize.huge, 56.0, 24.0),
     ]) {
       _desktopTest('showTitle false draws a ${size.name} square of $side px '
-          'that a screen reader still names', (tester) async {
+          'with a $mark px mark that a screen reader still names', (
+        tester,
+      ) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           themedHost(
@@ -1016,8 +1123,8 @@ void main() {
           ),
         );
         expect(tester.getSize(_subject), Size.square(side));
+        expect(tester.getSize(_mark), Size.square(mark));
         expect(_text, findsNothing);
-        expect(_mark, findsOneWidget);
         expect(
           tester.getSemantics(find.bySemanticsLabel('Continue with Apple')),
           matchesSemantics(
@@ -1057,7 +1164,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final height in [24.0, 60.0]) {
+    for (final (height, mark) in [(24.0, 20.0), (60.0, 24.0)]) {
       _desktopTest(
         'text scale: at twice the text size a custom height of $height '
         'wraps the label, grows the button, and keeps the mark side',
@@ -1073,7 +1180,7 @@ void main() {
           );
           expect(_lineCount(tester, _text.first), greaterThan(1));
           expect(tester.getSize(_subject).height, greaterThan(height));
-          expect(tester.getSize(_mark), const Size.square(24));
+          expect(tester.getSize(_mark), Size.square(mark));
           expect(
             find.byWidgetPredicate(
               (widget) =>
@@ -1333,6 +1440,16 @@ void main() {
       expect(_buttonNodes(tester).single.label, 'Continue with Google');
       expect(_busyNodes(tester).single.label, loadingLabel);
       handle.dispose();
+    });
+
+    _desktopTest('loading at the small step keeps the 32 px box and draws a '
+        '20 px spinner', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_widget(size: WidgetSize.small, loading: true)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getSize(_subject).height, 32);
+      expect(tester.getSize(_spinner), const Size.square(20));
     });
 
     for (final (style, busyFill) in [

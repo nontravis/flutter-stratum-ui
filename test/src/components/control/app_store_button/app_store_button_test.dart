@@ -650,7 +650,11 @@ void main() {
   group('StratumAppStoreButton looks', () {
     for (final store in StratumAppStore.values) {
       for (final style in StratumAppStoreBadgeStyle.values) {
-        for (final size in [WidgetSize.medium, WidgetSize.large]) {
+        for (final size in [
+          WidgetSize.medium,
+          WidgetSize.large,
+          WidgetSize.huge,
+        ]) {
           _desktopTest('${store.name} ${style.name} at ${size.name} draws its '
               'artwork layers at the drawn height with the aspect kept', (
             tester,
@@ -662,7 +666,11 @@ void main() {
               _layers(tester),
               _layersLike(_expectedLayers(store, style, fakeTheme)),
             );
-            final height = size == WidgetSize.medium ? 40.0 : 44.0;
+            final height = switch (size) {
+              WidgetSize.medium => 40.0,
+              WidgetSize.large => 48.0,
+              _ => 56.0,
+            };
             final badge = _badge(tester);
             expect(badge.height, height);
             expect(
@@ -802,19 +810,22 @@ void main() {
   });
 
   group('StratumAppStoreButton size', () {
-    _desktopTest('medium draws 40 px and large 44 px tall', (tester) async {
+    _desktopTest('medium draws 40 px, large 48 px, and huge 56 px tall', (
+      tester,
+    ) async {
       await tester.pumpWidget(themedHost(_widget(size: WidgetSize.medium)));
       expect(_badge(tester).height, 40);
       await tester.pumpWidget(themedHost(_widget(size: WidgetSize.large)));
-      expect(_badge(tester).height, 44);
+      expect(_badge(tester).height, 48);
+      await tester.pumpWidget(themedHost(_widget(size: WidgetSize.huge)));
+      expect(_badge(tester).height, 56);
     });
 
     for (final (size, height) in const [
       (WidgetSize.extraTiny, 40.0),
       (WidgetSize.tiny, 40.0),
       (WidgetSize.small, 40.0),
-      (WidgetSize.huge, 44.0),
-      (WidgetSize.extraHuge, 44.0),
+      (WidgetSize.extraHuge, 56.0),
     ]) {
       _desktopTest('an undrawn ${size.name} size takes the nearest drawn '
           'step, ${height.toInt()} px', (tester) async {
@@ -823,7 +834,11 @@ void main() {
       });
     }
 
-    for (final drawn in [WidgetSize.medium, WidgetSize.large]) {
+    for (final drawn in [
+      WidgetSize.medium,
+      WidgetSize.large,
+      WidgetSize.huge,
+    ]) {
       _desktopTest('an unset size takes the theme default, ${drawn.name}', (
         tester,
       ) async {
@@ -844,7 +859,7 @@ void main() {
 
     _desktopTest('a customHeight keeps the artwork aspect, so the width '
         'follows', (tester) async {
-      for (final height in [24.0, 32.0, 56.0, 80.0]) {
+      for (final height in [24.0, 32.0, 52.0, 56.0, 80.0]) {
         await tester.pumpWidget(
           themedHost(
             _widget(store: StratumAppStore.macAppStore, customHeight: height),

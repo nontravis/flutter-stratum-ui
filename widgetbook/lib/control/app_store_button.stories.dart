@@ -82,7 +82,7 @@ final componentMeta = ComponentMeta(
 );
 
 /// The sizes the Figma AppStoreButton set draws; the badge has no other step.
-const _badgeSizes = [WidgetSize.medium, WidgetSize.large];
+const _badgeSizes = [WidgetSize.medium, WidgetSize.large, WidgetSize.huge];
 
 const _footerTitle = SampleText(th: 'ดาวน์โหลดแอป', en: 'Get the app');
 const _onboardingTitle = SampleText(

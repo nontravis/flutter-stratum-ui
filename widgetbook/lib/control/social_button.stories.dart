@@ -88,7 +88,12 @@ final componentMeta = ComponentMeta(
 );
 
 /// The sizes the Figma SocialButton set draws; the button has no other step.
-const _socialSizes = [WidgetSize.medium, WidgetSize.large];
+const _socialSizes = [
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.huge,
+];
 
 const _socialBrands = [
   StratumSocialBrand.google,

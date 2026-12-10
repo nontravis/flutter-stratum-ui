@@ -52,7 +52,7 @@ void main() {
     },
   );
 
-  test('the style knob lists the two badge styles and the size knob the two '
+  test('the style knob lists the two badge styles and the size knob the three '
       'drawn sizes', () {
     final knobs = _story(StoryNames.playground).args.safeList;
     final style = knobs.firstWhere((arg) => arg.name == 'style');
@@ -66,6 +66,7 @@ void main() {
     expect((size as NullableEnumArg<WidgetSize>).values, [
       WidgetSize.medium,
       WidgetSize.large,
+      WidgetSize.huge,
     ]);
   });
 
@@ -103,7 +104,11 @@ void main() {
       {
         for (final store in StratumAppStore.values)
           for (final style in StratumAppStoreBadgeStyle.values)
-            for (final size in [WidgetSize.medium, WidgetSize.large])
+            for (final size in [
+              WidgetSize.medium,
+              WidgetSize.large,
+              WidgetSize.huge,
+            ])
               for (final mode in [ThemeMode.light, ThemeMode.dark])
                 (store, style, size, mode),
       },

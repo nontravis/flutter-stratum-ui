@@ -16,8 +16,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// provider's mark and name.
 ///
 /// Draws the Figma SocialButton: one of three [StratumBrandButtonStyle]s at
-/// the two sizes [StratumBrandButtonMetrics] holds, for the [brand] record it
-/// is given, a built-in [StratumSocialBrand] member or one an app builds. The
+/// the four steps [StratumBrandButtonMetrics] holds (small 32, medium 40,
+/// large 48, and huge 56), for the [brand] record it is given, a built-in
+/// [StratumSocialBrand] member or one an app builds. The
 /// mark sits at the leading edge and the label is centered in the space after
 /// it. The button fills a bounded width and hugs its content in an unbounded
 /// one. A label that does not fit, or a larger text scale, wraps onto more
@@ -114,7 +115,8 @@ class StratumSocialButton extends StratumStatefulWidget {
 
   /// This button's own lengths over the step's; null draws the step. A
   /// [customHeight] or [customStyle] value wins over its height, and a
-  /// [customStyle] value over the rest.
+  /// [customStyle] value over the rest. The label size and the padding follow
+  /// [size], so a metrics height alone does not change them.
   final StratumBrandButtonMetrics? metrics;
 
   /// The stroke and inset of the busy spinner, whose box stays the mark side;

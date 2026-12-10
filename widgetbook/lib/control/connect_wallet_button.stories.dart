@@ -94,7 +94,12 @@ final componentMeta = ComponentMeta(
 
 /// The sizes the Figma ConnectWalletButton set draws; the button has no other
 /// step.
-const _walletSizes = [WidgetSize.medium, WidgetSize.large];
+const _walletSizes = [
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.huge,
+];
 
 const _builtInWallets = [
   StratumWalletBrand.metaMask,

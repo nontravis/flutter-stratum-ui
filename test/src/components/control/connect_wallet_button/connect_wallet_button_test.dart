@@ -447,21 +447,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('target size: every target meets the platform size', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(themedHost(_widget()));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-      await expectLater(
+    for (final size in [null, WidgetSize.small]) {
+      testWidgets('target size: a ${size?.name ?? 'default'} button meets the '
+          'platform size', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(themedHost(_widget(size: size)));
+          await expectLater(
+            tester,
+            meetsGuideline(
+              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+            ),
+          );
+        });
+        handle.dispose();
+      });
+    }
+
+    for (final size in [WidgetSize.small, WidgetSize.huge]) {
+      _desktopTest('text scale: at twice the text size a ${size.name} button '
+          'with a long label wraps, grows taller, and keeps the mark side', (
         tester,
-        meetsGuideline(
-          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-        ),
-      );
-      handle.dispose();
-    });
+      ) async {
+        Widget host(double scale) => MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: _tight(
+            200,
+            _widget(label: 'Connect your MetaMask wallet', size: size),
+          ),
+        );
+        await tester.pumpWidget(host(1));
+        final plain = tester.getSize(_subject).height;
+        final mark = tester.getSize(_mark);
+        await tester.pumpWidget(host(2));
+        expect(tester.getSize(_subject).height, greaterThan(plain));
+        expect(tester.getSize(_mark), mark);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     _desktopTest('screen reader: the node reads as a labeled button', (
       tester,
@@ -761,20 +787,20 @@ void main() {
   });
 
   group('StratumConnectWalletButton size', () {
-    for (final (size, height) in [
-      (WidgetSize.extraTiny, 40.0),
-      (WidgetSize.small, 40.0),
-      (WidgetSize.medium, 40.0),
-      (WidgetSize.large, 48.0),
-      (WidgetSize.huge, 48.0),
-      (WidgetSize.extraHuge, 48.0),
+    for (final (size, height, mark) in [
+      (WidgetSize.extraTiny, 32.0, 20.0),
+      (WidgetSize.small, 32.0, 20.0),
+      (WidgetSize.medium, 40.0, 24.0),
+      (WidgetSize.large, 48.0, 24.0),
+      (WidgetSize.huge, 56.0, 24.0),
+      (WidgetSize.extraHuge, 56.0, 24.0),
     ]) {
       _desktopTest('the ${size.name} size draws the $height px step', (
         tester,
       ) async {
         await tester.pumpWidget(themedHost(_widget(size: size)));
         expect(tester.getSize(_subject).height, height);
-        expect(tester.getSize(_mark), const Size.square(24));
+        expect(tester.getSize(_mark), Size.square(mark));
       });
     }
 
@@ -1009,12 +1035,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final (size, side) in [
-      (WidgetSize.large, 48.0),
-      (WidgetSize.medium, 40.0),
+    for (final (size, side, mark) in [
+      (WidgetSize.small, 32.0, 20.0),
+      (WidgetSize.medium, 40.0, 24.0),
+      (WidgetSize.large, 48.0, 24.0),
+      (WidgetSize.huge, 56.0, 24.0),
     ]) {
       _desktopTest('showLabel false draws a ${size.name} square of $side px '
-          'that a screen reader still names', (tester) async {
+          'with a $mark px mark that a screen reader still names', (
+        tester,
+      ) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           themedHost(
@@ -1026,8 +1056,8 @@ void main() {
           ),
         );
         expect(tester.getSize(_subject), Size.square(side));
+        expect(tester.getSize(_mark), Size.square(mark));
         expect(_text, findsNothing);
-        expect(_mark, findsOneWidget);
         expect(
           tester.getSemantics(find.bySemanticsLabel('Connect Ledger')),
           matchesSemantics(
@@ -1067,7 +1097,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final height in [24.0, 60.0]) {
+    for (final (height, mark) in [(24.0, 20.0), (60.0, 24.0)]) {
       _desktopTest(
         'text scale: at twice the text size a custom height of $height '
         'wraps the label, grows the button, and keeps the mark side',
@@ -1083,7 +1113,7 @@ void main() {
           );
           expect(_lineCount(tester, _text.first), greaterThan(1));
           expect(tester.getSize(_subject).height, greaterThan(height));
-          expect(tester.getSize(_mark), const Size.square(24));
+          expect(tester.getSize(_mark), Size.square(mark));
           expect(
             find.byWidgetPredicate(
               (widget) =>

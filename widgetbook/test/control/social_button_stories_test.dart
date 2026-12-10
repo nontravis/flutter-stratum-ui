@@ -124,7 +124,12 @@ void main() {
       {
         for (final brand in _brands)
           for (final style in StratumBrandButtonStyle.values)
-            for (final size in [WidgetSize.medium, WidgetSize.large])
+            for (final size in [
+              WidgetSize.small,
+              WidgetSize.medium,
+              WidgetSize.large,
+              WidgetSize.huge,
+            ])
               for (final (state, disabled, loading) in [
                 (FullWidgetState.normal, false, false),
                 (FullWidgetState.hovered, false, false),

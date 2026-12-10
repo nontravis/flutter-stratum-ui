@@ -19,19 +19,21 @@ abstract class StratumAppStoreButtonMetrics
 
   const new _();
 
-  /// The step of [size]: medium or large; every other size takes the nearest,
-  /// the smaller on a tie.
+  /// The step of [size]: medium, large, or huge; every other size takes the
+  /// nearest, the smaller on a tie.
   static StratumAppStoreButtonMetrics of(WidgetSize size) => switch (size) {
     WidgetSize.extraTiny => _medium,
     WidgetSize.tiny => _medium,
     WidgetSize.small => _medium,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
-    WidgetSize.huge => _large,
-    WidgetSize.extraHuge => _large,
+    WidgetSize.huge => _huge,
+    WidgetSize.extraHuge => _huge,
   };
 
   static const _medium = StratumAppStoreButtonMetrics(height: 40);
 
-  static const _large = StratumAppStoreButtonMetrics(height: 44);
+  static const _large = StratumAppStoreButtonMetrics(height: 48);
+
+  static const _huge = StratumAppStoreButtonMetrics(height: 56);
 }

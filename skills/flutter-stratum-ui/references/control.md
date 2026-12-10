@@ -10,16 +10,17 @@ action takes `StratumButton`.
   listing>)`. It draws the Figma AppStoreButton: the badge of one `StratumAppStore` (`googlePlay`, `appStore`,
   `macAppStore`, `galaxyStore`, or `appGallery`; required, with no default) in one of two `StratumAppStoreBadgeStyle`s,
   `brand` (the default; the store's own colors) or `outline` (the theme's input fill with a border, the artwork in the
-  theme's icon color). It has two steps held in code by `StratumAppStoreButtonMetrics`: `medium` 40 px high and `large`
-  44 px. A size the two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`, and
-  `large` through `extraHuge` draw `large`. The width follows the artwork's aspect at the drawn height, so a badge
-  never stretches: `customHeight` (logical px) scales it with the aspect kept, and `metrics` (a
-  `StratumAppStoreButtonMetrics` with a `height`) replaces the step's height, a `customHeight` winning over it. `size`
-  is a `WidgetSize`, default the theme's. The artwork never changes on hover or press; keyboard focus draws the focus
-  ring outside the badge, and the pointer shows the hand cursor. A tap, Enter, or Space runs `onPressed`, and the
-  button opens no link itself: open the listing in your callback. A null `onPressed`, or `disabled`, draws the badge at
-  half opacity (gray under a theme with `disabledGrayscale`), runs nothing, shows the arrow cursor, and reads as
-  disabled. `themeMode` is its other parameter. It takes no `loading`, `state`, or `progress`: the set draws none.
+  theme's icon color). It has three steps held in code by `StratumAppStoreButtonMetrics`: `medium` 40 px high, `large`
+  48 px, and `huge` 56 px. A size the three lack takes the step its name sits under: `extraTiny` through `medium` draw
+  `medium`, `large` draws `large`, and `huge` and `extraHuge` draw `huge`; no `size` draws 32 px. The width follows the
+  artwork's aspect at the drawn height, so a badge never stretches: `customHeight` (logical px) scales it with the
+  aspect kept, and `metrics` (a `StratumAppStoreButtonMetrics` with a `height`) replaces the step's height, a
+  `customHeight` winning over it. `size` is a `WidgetSize`, default the theme's. The artwork never changes on hover or
+  press; keyboard focus draws the focus ring outside the badge, and the pointer shows the hand cursor. A tap, Enter, or
+  Space runs `onPressed`, and the button opens no link itself: open the listing in your callback. A null `onPressed`, or
+  `disabled`, draws the badge at half opacity (gray under a theme with `disabledGrayscale`), runs nothing, shows the
+  arrow cursor, and reads as disabled. `themeMode` is its other parameter. It takes no `loading`, `state`, or
+  `progress`: the set draws none.
 - **Labels:** a screen reader reads one link node, not a button, named by the words the badge draws: "Get it on Google
   Play", "Download on the App Store", "Download on the Mac App Store", "Available on Galaxy Store", or "Explore it on
   AppGallery". The words stay English in every app language, since the badges draw English. `semanticLabel` replaces
@@ -31,7 +32,8 @@ action takes `StratumButton`.
 **Key props:** `store`, `semanticLabel`, `style`, `size`, `customHeight`, `disabled`, `themeMode`, `onPressed`, and
 `metrics`, each described above.
 
-**Variants:** the five stores in `style` (two) at `size` medium and large, in the light and the dark theme; disabled.
+**Variants:** the five stores in `style` (two) at `size` medium, large, and huge, in the light and the dark theme;
+disabled.
 
 **Slots:** —
 
@@ -305,18 +307,20 @@ social account takes `StratumSocialButton`.
 - **`StratumConnectWalletButton`** — add `StratumConnectWalletButton(wallet: StratumWalletBrand.metaMask, onPressed:
   <start the connection>)`. It draws the Figma ConnectWalletButton on the same frame as `StratumSocialButton`: the
   wallet's mark at the leading edge and the label centered in the space after it, in one of three
-  `StratumBrandButtonStyle`s (`outline`, the default; `filled`; or `shaded`) at one of two steps held in code by
-  `StratumBrandButtonMetrics`: `medium` 40 px high and `large` 48 px, each with a 24 px mark and a 6 px gap. A size the
-  two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`, and `large` through
-  `extraHuge` draw `large`. `wallet` is required: a built-in `StratumWalletBrand` (`metaMask`, `coinbaseWallet`,
-  `ledger`, or `walletConnect`) or a record your app builds. The button fills a bounded width, so stack several in a
-  column to get one width, and hugs its content in an unbounded one, such as a row. A label that does not fit, or a
-  larger text scale, wraps onto more lines and grows the button taller; it is never cut with an ellipsis. A tap, Enter,
-  or Space runs `onPressed`; a null `onPressed` disables the button: it draws at half opacity, runs nothing, and reads
-  as disabled. `size` (a `WidgetSize`, default the theme's), `customHeight` (logical px), `state` (forces the hovered or
-  pressed look for a preview), `themeMode`, `customStyle` (a `StratumBrandButtonCustomStyle`: `height`, `markSide`,
-  `padding`, `borderRadius`, `background`, `foreground`, `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and
-  `spinnerMetrics` (a `StratumSpinnerMetrics`; the spinner's box stays the mark side) are its other parameters.
+  `StratumBrandButtonStyle`s (`outline`, the default; `filled`; or `shaded`) at one of four steps held in code by
+  `StratumBrandButtonMetrics`: `small` 32 px high with a 20 px mark and a 12 px label, `medium` 40 px with 24 px and 14
+  px, `large` 48 px with 24 px and 16 px, and `huge` 56 px with 24 px and 18 px, each with a 6 px gap. A size the four
+  lack takes the step its name sits under: `extraTiny` and `tiny` draw `small`, and `extraHuge` draws `huge`. A
+  `customHeight` takes the mark, label size, and padding of the largest step at or under it. `wallet` is required: a
+  built-in `StratumWalletBrand` (`metaMask`, `coinbaseWallet`, `ledger`, or `walletConnect`) or a record your app
+  builds. The button fills a bounded width, so stack several in a column to get one width, and hugs its content in an
+  unbounded one, such as a row. A label that does not fit, or a larger text scale, wraps onto more lines and grows the
+  button taller; it is never cut with an ellipsis. A tap, Enter, or Space runs `onPressed`; a null `onPressed` disables
+  the button: it draws at half opacity, runs nothing, and reads as disabled. `size` (a `WidgetSize`, default the
+  theme's), `customHeight` (logical px), `state` (forces the hovered or pressed look for a preview), `themeMode`,
+  `customStyle` (a `StratumBrandButtonCustomStyle`: `height`, `markSide`, `padding`, `borderRadius`, `background`,
+  `foreground`, `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and `spinnerMetrics` (a
+  `StratumSpinnerMetrics`; the spinner's box stays the mark side) are its other parameters.
 - **Build your own wallet:** pass a `StratumWalletBrand` of your own for a wallet the package lacks:
   `StratumWalletBrand(name: 'Acme Wallet', filledMark: <layers>, outlineMark: <layers>, shadedMark: <layers>,
   filledBackground: <the wallet's fill>, filledForeground: <its label color>, filledHoverTone:
@@ -345,8 +349,8 @@ social account takes `StratumSocialButton`.
 `disabled`, `state`, `loading`, `themeMode`, `onPressed`, `customStyle`, `metrics`, and `spinnerMetrics`, each described
 above.
 
-**Variants:** the four built-in wallets in `style` (three) at `size` medium and large; normal, hovered, pressed,
-loading, and disabled; the mark alone with `showLabel: false`.
+**Variants:** the four built-in wallets in `style` (three) at `size` small, medium, large, and huge; normal, hovered,
+pressed, loading, and disabled; the mark alone with `showLabel: false`.
 
 **Slots:** —
 
@@ -671,18 +675,19 @@ where the button shows the provider's mark and name. An action that is not authe
 - **`StratumSocialButton`** — add `StratumSocialButton(brand: StratumSocialBrand.google, onPressed: <start the
   sign-in>)`. It draws the Figma SocialButton: the provider's mark at the leading edge and the label centered in the
   space after it, in one of three `StratumBrandButtonStyle`s (`outline`, the default; `filled`; or `shaded`) at one of
-  two steps held in code by `StratumBrandButtonMetrics`: `medium` 40 px high and `large` 48 px, each with a 24 px mark
-  and a 6 px gap. A size the two lack takes the step its name sits under: `extraTiny` through `medium` draw `medium`,
-  and `large` through `extraHuge` draw `large`. `brand` is required: a built-in `StratumSocialBrand` (`google`, `x`,
-  `facebook`, `apple`, `gitHub`, `microsoft`, or `line`) or a record your app builds. The button fills a bounded
-  width, so stack several in a column to get one width, and hugs its content in an unbounded one, such as a row. A
-  label that does not fit, or a larger text scale, wraps onto more lines and grows the button taller; it is never cut
-  with an ellipsis. A tap, Enter, or Space runs `onPressed`; a null `onPressed` disables the button: it draws at half
-  opacity, runs nothing, and reads as disabled. `size` (a `WidgetSize`, default the theme's), `customHeight` (logical
-  px), `state` (forces the hovered or pressed look for a preview), `themeMode`, `customStyle` (a
-  `StratumBrandButtonCustomStyle`: `height`, `markSide`, `padding`, `borderRadius`, `background`, `foreground`,
-  `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and `spinnerMetrics` (a `StratumSpinnerMetrics`; the
-  spinner's box stays the mark side) are its other parameters.
+  four steps held in code by `StratumBrandButtonMetrics`: `small` 32 px high with a 20 px mark and a 12 px label,
+  `medium` 40 px with 24 px and 14 px, `large` 48 px with 24 px and 16 px, and `huge` 56 px with 24 px and 18 px, each
+  with a 6 px gap. A size the four lack takes the step its name sits under: `extraTiny` and `tiny` draw `small`, and
+  `extraHuge` draws `huge`. A `customHeight` takes the mark, label size, and padding of the largest step at or under it.
+  `brand` is required: a built-in `StratumSocialBrand` (`google`, `x`, `facebook`, `apple`, `gitHub`, `microsoft`, or
+  `line`) or a record your app builds. The button fills a bounded width, so stack several in a column to get one width,
+  and hugs its content in an unbounded one, such as a row. A label that does not fit, or a larger text scale, wraps onto
+  more lines and grows the button taller; it is never cut with an ellipsis. A tap, Enter, or Space runs `onPressed`; a
+  null `onPressed` disables the button: it draws at half opacity, runs nothing, and reads as disabled. `size` (a
+  `WidgetSize`, default the theme's), `customHeight` (logical px), `state` (forces the hovered or pressed look for a
+  preview), `themeMode`, `customStyle` (a `StratumBrandButtonCustomStyle`: `height`, `markSide`, `padding`,
+  `borderRadius`, `background`, `foreground`, `borderColor`), `metrics` (a `StratumBrandButtonMetrics`), and
+  `spinnerMetrics` (a `StratumSpinnerMetrics`; the spinner's box stays the mark side) are its other parameters.
 - **Build your own provider:** pass a `StratumSocialBrand` of your own for a provider the package lacks:
   `StratumSocialBrand(name: 'Acme ID', filledMark: <layers>, outlineMark: <layers>, shadedMark: <layers>,
   filledBackground: <the provider's fill>, filledForeground: <its label color>, filledHoverTone:
@@ -711,8 +716,8 @@ where the button shows the provider's mark and name. An action that is not authe
 `disabled`, `state`, `loading`, `themeMode`, `onPressed`, `customStyle`, `metrics`, and `spinnerMetrics`, each described
 above.
 
-**Variants:** the seven built-in providers in `style` (three) at `size` medium and large; normal, hovered, pressed,
-loading, and disabled; the mark alone with `showTitle: false`.
+**Variants:** the seven built-in providers in `style` (three) at `size` small, medium, large, and huge; normal, hovered,
+pressed, loading, and disabled; the mark alone with `showTitle: false`.
 
 **Slots:** —
 

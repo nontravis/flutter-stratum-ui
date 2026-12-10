@@ -40,17 +40,18 @@ final appStoreButtonMetricsPresets = <Preset<StratumAppStoreButtonMetrics>>[
   Preset(
     'Taller',
     (context) =>
-        StratumAppStoreButtonMetrics.of(WidgetSize.medium).copyWith(height: 56),
+        StratumAppStoreButtonMetrics.of(WidgetSize.medium).copyWith(height: 64),
   ),
 ];
 
 /// The `customHeight` presets of the app store button: `None`, then 24, 32,
-/// 56, 64 px.
+/// 52, 64 px.
 ///
-/// Two sit under the medium step and two above the large step.
+/// Two sit under the medium step, one between the large and huge steps, and
+/// one above the huge step.
 final appStoreButtonCustomHeightPresets = customSizePresets(const [
   24.0,
   32.0,
-  56.0,
+  52.0,
   64.0,
 ]);

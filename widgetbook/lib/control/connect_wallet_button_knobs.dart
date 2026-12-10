@@ -104,7 +104,7 @@ final connectWalletButtonMetricsPresets = <Preset<StratumBrandButtonMetrics>>[
   Preset(
     'Taller',
     (context) =>
-        StratumBrandButtonMetrics.of(WidgetSize.medium).copyWith(height: 56),
+        StratumBrandButtonMetrics.of(WidgetSize.medium).copyWith(height: 64),
   ),
   Preset(
     'Larger mark',
@@ -157,14 +157,14 @@ final connectWalletButtonCustomStylePresets =
       ),
     ];
 
-/// The `customHeight` presets of the connect wallet button: `None`, then 32,
-/// 44, 56, 64 px.
+/// The `customHeight` presets of the connect wallet button: `None`, then 24,
+/// 36, 52, 64 px.
 ///
-/// One sits under the medium step, one between the steps, and two above the
-/// large step.
+/// One sits under the small step, two between steps, and one above the huge
+/// step.
 final connectWalletButtonCustomHeightPresets = customSizePresets(const [
-  32.0,
-  44.0,
-  56.0,
+  24.0,
+  36.0,
+  52.0,
   64.0,
 ]);

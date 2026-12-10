@@ -6,24 +6,36 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('StratumBrandButtonMetrics', () {
     final steps = {
-      WidgetSize.extraTiny: WidgetSize.medium,
-      WidgetSize.tiny: WidgetSize.medium,
-      WidgetSize.small: WidgetSize.medium,
+      WidgetSize.extraTiny: WidgetSize.small,
+      WidgetSize.tiny: WidgetSize.small,
+      WidgetSize.small: WidgetSize.small,
       WidgetSize.medium: WidgetSize.medium,
       WidgetSize.large: WidgetSize.large,
-      WidgetSize.huge: WidgetSize.large,
-      WidgetSize.extraHuge: WidgetSize.large,
+      WidgetSize.huge: WidgetSize.huge,
+      WidgetSize.extraHuge: WidgetSize.huge,
     };
-    final heights = {WidgetSize.medium: 40.0, WidgetSize.large: 48.0};
+    final heights = {
+      WidgetSize.small: 32.0,
+      WidgetSize.medium: 40.0,
+      WidgetSize.large: 48.0,
+      WidgetSize.huge: 56.0,
+    };
+    final marks = {
+      WidgetSize.small: 20.0,
+      WidgetSize.medium: 24.0,
+      WidgetSize.large: 24.0,
+      WidgetSize.huge: 24.0,
+    };
 
     for (final size in WidgetSize.values) {
       final step = steps[size]!;
       test('the ${size.name} size holds the ${step.name} Figma lengths', () {
         final metrics = StratumBrandButtonMetrics.of(size);
         expect(metrics.height, heights[step]);
-        expect(metrics.markSide, 24);
+        expect(metrics.markSide, marks[step]);
         expect(metrics.gap, 6);
         expect(metrics.padding, isNull);
+        expect(metrics.verticalPadding, step == WidgetSize.huge ? 14 : isNull);
       });
     }
 

@@ -25,23 +25,34 @@ abstract class StratumBrandButtonMetrics with _$StratumBrandButtonMetrics {
     required double gap,
 
     /// The space between the box's edge and its content; null takes the
-    /// theme's space tokens the design binds for the step, and 0 draws none.
+    /// step's own padding, and 0 draws none.
     EdgeInsetsGeometry? padding,
+
+    /// The space between the box's top and bottom edges and its content; null
+    /// takes the theme space token of the step, or 14 px held by the huge
+    /// step. A `padding` wins over it.
+    double? verticalPadding,
   }) = _StratumBrandButtonMetrics;
 
   const new _();
 
-  /// The step of [size]: medium or large; every other size takes the nearest,
-  /// the smaller on a tie.
+  /// The step of [size]: small, medium, large, or huge; extraTiny and tiny
+  /// take small, and extraHuge takes huge.
   static StratumBrandButtonMetrics of(WidgetSize size) => switch (size) {
-    WidgetSize.extraTiny => _medium,
-    WidgetSize.tiny => _medium,
-    WidgetSize.small => _medium,
+    WidgetSize.extraTiny => _small,
+    WidgetSize.tiny => _small,
+    WidgetSize.small => _small,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
-    WidgetSize.huge => _large,
-    WidgetSize.extraHuge => _large,
+    WidgetSize.huge => _huge,
+    WidgetSize.extraHuge => _huge,
   };
+
+  static const _small = StratumBrandButtonMetrics(
+    height: 32,
+    markSide: 20,
+    gap: 6,
+  );
 
   static const _medium = StratumBrandButtonMetrics(
     height: 40,
@@ -53,5 +64,12 @@ abstract class StratumBrandButtonMetrics with _$StratumBrandButtonMetrics {
     height: 48,
     markSide: 24,
     gap: 6,
+  );
+
+  static const _huge = StratumBrandButtonMetrics(
+    height: 56,
+    markSide: 24,
+    gap: 6,
+    verticalPadding: 14,
   );
 }
