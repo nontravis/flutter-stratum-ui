@@ -61,7 +61,9 @@ final _docs = CatalogDocs(
         'screen reader does not read an unnamed button.',
     'Open your own menu from onMenuPressed: the package draws none.',
     'Let the label wrap: give the button a tight width or a larger text '
-        'scale and both parts grow taller.',
+        'scale and both parts grow taller. In a width too narrow for the '
+        'caret\'s tap target and the longest word, the label shows one line '
+        'with an ellipsis.',
     'Check the caret\'s own hovered and pressed look in the Playground by '
         'hovering or pressing it: the state knob forces the main part only, '
         'so the Variants story draws the main part\'s hovered and pressed '
@@ -71,7 +73,8 @@ final _docs = CatalogDocs(
     'Use it when the action has no alternatives; that takes the Button.',
     'Put the only way to a function behind the caret: the main action stays '
         'one tap away.',
-    'Cut the label with an ellipsis; rewrite a longer label instead.',
+    'Rely on the ellipsis a tight width puts on the label; rewrite a longer '
+        'label instead.',
   ],
   accessibility: [
     'A screen reader meets two button nodes: the main part, named by the '

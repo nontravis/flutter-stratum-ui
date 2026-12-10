@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
@@ -48,6 +47,24 @@ const List<WidgetSize> _drawnSizes = [
 
 Finder get _subject => find.byType(StratumSplitButton);
 Finder get _text => find.text(_label);
+
+/// Whether the last frame painted the label [finder] found: a label a squeezed
+/// or a wide main part does not show is laid out but never painted.
+bool _isPainted(WidgetTester tester, Finder finder) =>
+    !tester.renderObject(finder).debugNeedsPaint;
+
+/// The one-line, ellipsized label a squeezed main part draws in place of the
+/// wrapping one.
+Finder _truncatedLabel(String label) => find.descendant(
+  of: _subject,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is RichText &&
+        widget.maxLines == 1 &&
+        widget.overflow == TextOverflow.ellipsis &&
+        widget.text.toPlainText() == label,
+  ),
+);
 Finder get _caret => find.byType(StratumCaret);
 Finder get _leading => find.byIcon(StratumIcons.check);
 Finder get _trailing => find.byIcon(StratumIcons.arrowRight);
@@ -1611,66 +1628,145 @@ void main() {
       });
     });
 
-    for (final width in [40.0, 80.0, 120.0]) {
-      testWidgets('target size: on android a tight $width px width widens the '
-          'caret fill only by what the main fill can give up, with no '
-          'overflow, and a tap on each fill reaches its part', (tester) async {
-        await _withTargetPlatform(TargetPlatform.android, () async {
-          var presses = 0;
-          var menu = 0;
-          await tester.pumpWidget(
-            themedHost(
-              SizedBox(
-                width: width,
-                child: _widget(
-                  label: 'Save',
-                  size: WidgetSize.small,
-                  leadingIcon: StratumIcons.check,
-                  onPressed: () => presses++,
-                  onMenuPressed: () => menu++,
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      for (final (scale, direction) in [
+        (1.0, TextDirection.ltr),
+        (2.0, TextDirection.ltr),
+        (1.0, TextDirection.rtl),
+      ]) {
+        testWidgets('target size: on ${platform.name} under ${direction.name} '
+            'a tight 80 px width at ${scale * 100}% text keeps the caret tap '
+            'target at the platform size and cuts the main label to one line '
+            'with an ellipsis, while a screen reader still reads the whole '
+            'label', (tester) async {
+          final handle = tester.ensureSemantics();
+          await _withTargetPlatform(platform, () async {
+            var presses = 0;
+            var menu = 0;
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: themedHost(
+                  SizedBox(
+                    width: 80,
+                    child: _widget(
+                      size: WidgetSize.small,
+                      onPressed: () => presses++,
+                      onMenuPressed: () => menu++,
+                    ),
+                  ),
+                  textDirection: direction,
                 ),
               ),
-            ),
-          );
-          expect(tester.takeException(), isNull);
-          final seam = fakeTheme.border.md;
-          final metrics = StratumSplitButtonMetrics.of(WidgetSize.small);
-          final caretIdle =
-              metrics.caretSide +
-              2 * StratumTheme.of(tester.element(_subject)).space.xs4;
-          final room = width - caretIdle + seam;
-          final mainPart = find
-              .ancestor(
-                of: find.text('Save'),
-                matching: find.byType(ContainerLayout),
-              )
-              .first;
-          final floor = tester
-              .renderObject<RenderBox>(mainPart)
-              .getMinIntrinsicWidth(double.infinity);
-          final main = _fillRect(tester, mainPart);
-          final caret = _fillRect(tester, _caretPart);
-          final subject = tester.getRect(_subject);
-          expect(main.width, greaterThan(0));
-          expect(
-            main.width,
-            greaterThanOrEqualTo(
-              math.min(floor, room) - precisionErrorTolerance,
-            ),
-          );
-          expect(main.left, greaterThanOrEqualTo(subject.left));
-          expect(caret.right, lessThanOrEqualTo(subject.right));
-          if (width >= 80) {
-            final icon = tester.getRect(_leading);
-            expect(main.intersect(icon), icon);
+            );
+            expect(tester.takeException(), isNull);
+            final floor = TapTargetSize.minimumFor(platform);
+            final caretNode = _nodeRect(tester, _menuLabel);
+            expect(caretNode.width, greaterThanOrEqualTo(floor.width));
+            expect(caretNode.height, greaterThanOrEqualTo(floor.height));
+            final caret = _fillRect(tester, _caretPart);
+            expect(caret.width, greaterThanOrEqualTo(floor.width));
+            expect(tester.getRect(_subject).width, 80);
+            final label = tester.renderObject<RenderParagraph>(
+              _truncatedLabel(_label),
+            );
+            expect(label.didExceedMaxLines, isTrue);
+            expect(
+              label.size.height,
+              label.getMaxIntrinsicHeight(double.infinity),
+            );
+            expect(_isPainted(tester, _truncatedLabel(_label)), isTrue);
+            expect(_isPainted(tester, _text), isFalse);
+            expect(_nodeRect(tester, _label).width, greaterThan(0));
+            await tester.tapAt(_fillRect(tester, _mainPart).center);
+            expect((presses, menu), (1, 0));
+            await tester.tapAt(caret.center);
+            expect((presses, menu), (1, 1));
+          });
+          handle.dispose();
+        });
+      }
+
+      testWidgets('on ${platform.name} the same button squeezed, then wide, '
+          'then squeezed again, and with a new label while squeezed, shows '
+          'the one-line label only where it is squeezed', (tester) async {
+        await _withTargetPlatform(platform, () async {
+          for (final (width, label, squeezed) in <(double, String, bool)>[
+            (80, _label, true),
+            (300, _label, false),
+            (80, _label, true),
+            (80, 'Publish all', true),
+            (300, 'Publish all', false),
+          ]) {
+            await tester.pumpWidget(
+              themedHost(
+                SizedBox(
+                  width: width,
+                  child: _widget(label: label, size: WidgetSize.small),
+                ),
+              ),
+            );
+            expect(tester.takeException(), isNull);
+            expect(tester.getSize(find.text(label)), isNotNull);
+            expect(tester.getSize(_truncatedLabel(label)), isNotNull);
+            expect(
+              _isPainted(tester, _truncatedLabel(label)),
+              squeezed,
+              reason: '$label at $width',
+            );
+            expect(
+              _isPainted(tester, find.text(label)),
+              !squeezed,
+              reason: '$label at $width',
+            );
           }
-          await tester.tapAt(main.center);
-          expect((presses, menu), (1, 0));
-          await tester.tapAt(caret.center);
-          expect((presses, menu), (1, 1));
         });
       });
     }
+
+    testWidgets('target size: on android a tight 200 px width that holds the '
+        'caret target and the longest word keeps the label wrapped, never '
+        'cut', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(width: 200, child: _widget(size: WidgetSize.small)),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(_fillRect(tester, _caretPart).width, 48);
+        expect(
+          tester.renderObject<RenderParagraph>(_text).didExceedMaxLines,
+          isFalse,
+        );
+      });
+    });
+
+    testWidgets('target size: on android a tight 40 px width, under the caret '
+        'target, gives the caret the whole width with no overflow', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 40,
+              child: _widget(
+                label: 'Save',
+                size: WidgetSize.small,
+                leadingIcon: StratumIcons.check,
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final subject = tester.getRect(_subject);
+        final caret = _fillRect(tester, _caretPart);
+        expect(subject.width, 40);
+        expect(caret.left, greaterThanOrEqualTo(subject.left));
+        expect(caret.right, lessThanOrEqualTo(subject.right));
+      });
+    });
   });
 
   group('StratumSplitButton disabled dimming', () {
@@ -2517,26 +2613,19 @@ void main() {
       });
     });
 
-    testWidgets('no label is cut with an ellipsis', (tester) async {
+    testWidgets('a label given room for its longest word wraps with no '
+        'ellipsis', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(
           themedHost(
             Center(
-              child: SizedBox(width: 160, child: _widget(label: _longLabel)),
+              child: SizedBox(width: 200, child: _widget(label: _longLabel)),
             ),
           ),
         );
-        for (final paragraph in tester.renderObjectList<RenderParagraph>(
-          find.descendant(of: _subject, matching: find.byType(RichText)),
-        )) {
-          expect(paragraph.overflow, isNot(TextOverflow.ellipsis));
-        }
-        for (final text in tester.widgetList<Text>(
-          find.descendant(of: _subject, matching: find.byType(Text)),
-        )) {
-          expect(text.overflow, isNot(TextOverflow.ellipsis));
-          expect(text.style?.overflow, isNot(TextOverflow.ellipsis));
-        }
+        expect(_lineCount(tester, find.text(_longLabel)), greaterThan(1));
+        expect(_isPainted(tester, find.text(_longLabel)), isTrue);
+        expect(_isPainted(tester, _truncatedLabel(_longLabel)), isFalse);
       });
     });
 
@@ -2550,7 +2639,7 @@ void main() {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              child: SizedBox(width: 160, child: _widget(label: _longLabel)),
+              child: SizedBox(width: 200, child: _widget(label: _longLabel)),
             ),
           ),
         );
@@ -2607,7 +2696,7 @@ void main() {
             data: const MediaQueryData(textScaler: TextScaler.linear(3)),
             child: themedHost(
               SizedBox(
-                width: 320,
+                width: 700,
                 child: _widget(
                   size: WidgetSize.large,
                   leadingIcon: StratumIcons.check,
