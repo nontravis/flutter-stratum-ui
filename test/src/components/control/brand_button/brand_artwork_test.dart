@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_art
 import 'package:flutter_stratum_ui/src/components/control/brand_button/generated/stratum_store_badges.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:vector_graphics/vector_graphics.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
 
@@ -18,6 +18,16 @@ List<BrandArtworkLayer> _layers({required Color tint}) => [
 
 Widget _artwork(List<BrandArtworkLayer> layers) =>
     BrandArtwork(layers: layers, width: _width, height: _height);
+
+Widget _scaledAtOnePixelRatio(Widget child) => Transform.scale(
+  scale: 3,
+  child: Builder(
+    builder: (context) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(devicePixelRatio: 1),
+      child: child,
+    ),
+  ),
+);
 
 Iterable<VectorGraphic> _graphics(WidgetTester tester) =>
     tester.widgetList<VectorGraphic>(find.byType(VectorGraphic));
@@ -70,6 +80,22 @@ void main() {
       expect(labeled, isEmpty);
       expect(find.semantics.byFlag(SemanticsFlag.isImage), findsNothing);
       handle.dispose();
+    });
+
+    testWidgets('draws its layers as vector paths, so a scaled or high '
+        'pixel-ratio screen keeps them sharp', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _scaledAtOnePixelRatio(
+            _artwork(_layers(tint: const Color(0xFF123456))),
+          ),
+        ),
+      );
+
+      expect(_graphics(tester), hasLength(3));
+      for (final graphic in _graphics(tester)) {
+        expect(graphic.strategy, RenderingStrategy.picture);
+      }
     });
 
     testWidgets('a tinted layer paints its tint and a fixed layer its own '

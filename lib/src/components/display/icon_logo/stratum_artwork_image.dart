@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_logo/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/constant_bytes_loader.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:vector_graphics/vector_graphics.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 /// Draws a flag or Thai bank logo in its own colors, at [size] or
 /// [defaultSize].
@@ -54,7 +54,8 @@ class StratumArtworkImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final side = size ?? defaultSize;
-    final art = VectorGraphic(
+    final art = createCompatVectorGraphic(
+      strategy: RenderingStrategy.picture,
       loader: ConstantBytesLoader(artwork),
       width: side,
       height: side,

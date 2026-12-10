@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_logo/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/constant_bytes_loader.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:vector_graphics/vector_graphics.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 /// One compiled part of a brand artwork; a non-null `tint` repaints it in that
 /// color, and null keeps the artwork's own colors.
@@ -37,7 +37,8 @@ class BrandArtwork extends StatelessWidget {
         style: WidgetStyle(width: width, height: height),
         children: [
           for (final layer in layers)
-            VectorGraphic(
+            createCompatVectorGraphic(
+              strategy: RenderingStrategy.picture,
               loader: ConstantBytesLoader(layer.artwork),
               width: width,
               height: height,

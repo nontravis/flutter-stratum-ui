@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -126,6 +127,28 @@ Future<Uint8List> _drawnPixels(
 
 void main() {
   group('StratumArtworkImage', () {
+    testWidgets('draws its artwork as vector paths, so a scaled or high '
+        'pixel-ratio screen keeps it sharp', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          Transform.scale(
+            scale: 3,
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(devicePixelRatio: 1),
+                child: const StratumArtworkImage(StratumBankLogos.kbank),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<VectorGraphic>(find.byType(VectorGraphic)).strategy,
+        RenderingStrategy.picture,
+      );
+    });
+
     testWidgets('a flag or logo with no size draws at 24 px', (tester) async {
       for (final artwork in [
         StratumCircleFlags.thailand,
