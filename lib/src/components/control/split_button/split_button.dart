@@ -45,7 +45,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// shows its own. The button is as wide as its parts in a parent that gives no
 /// tight width, and fills a tight width with the main part, its content
 /// centered. A [label] that does not fit, or a larger text scale, wraps onto
-/// more lines and grows both parts taller; it is never cut with an ellipsis. A
+/// more lines between words and grows both parts taller. In a width too
+/// narrow for the caret's full tap target and the longest word, the caret
+/// keeps that target and the label shrinks to one line cut with an ellipsis. A
 /// [customWidth] sets the width of both parts together, and a [customHeight]
 /// sets their least height with the label, icons, and caret of the largest
 /// step that fits, each over the size step. A hovered part draws its style's
@@ -74,7 +76,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   runs nothing on a tap, Enter, Space, or Down Arrow; shows one spinner or
 ///   bar across the whole button, and reads [loadingLabel] or the built-in
 ///   loading label, or the percent once [progress] shows
-/// - Scales the label with the text size and wraps it; both parts grow taller
+/// - Scales the label with the text size and wraps it; both parts grow taller,
+///   and in a tight width the screen reader still reads the whole label
 /// - Honors reduced motion by jumping the hover and press change and stopping
 ///   the spinner on a still frame
 class StratumSplitButton extends StratumStatefulWidget {
@@ -394,6 +397,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       minimumTarget: TapTargetSize.currentMinimum,
       textDirection: direction,
       mainOnTop: _main.focused,
+      menuKeepsTarget: true,
       drawnWidth: fit.width,
     );
   }
@@ -635,8 +639,9 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
 
   /// The idle content of the main part: the icons, the label, and the badge
   /// in one row. The label shrinks to the width it is given, so it wraps in a
-  /// bounded width and takes the width it asks for in an unbounded one; a
-  /// width narrower than the other parts clips the row at its edge.
+  /// bounded width and takes the width it asks for in an unbounded one; below
+  /// its longest word it draws one line with an ellipsis, and a width
+  /// narrower than the other parts clips the row at its edge.
   Widget _mainContent(
     BuildContext context, {
     required StratumSplitButtonMetrics metrics,
@@ -653,6 +658,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       padding: spacing,
       child: ButtonLabel(
         text: widget.label,
+        truncatesWhenSqueezed: true,
         style: StratumTextStyle.body
             .size(metrics.labelSize.value)
             .semiBold

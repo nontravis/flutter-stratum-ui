@@ -1,8 +1,12 @@
 import 'package:flutter/rendering.dart'
     show
+        BoxHitTestResult,
         BoxParentData,
         ClipRectLayer,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
         LayerHandle,
+        RenderObjectVisitor,
         RenderProxyBox,
         RenderShiftedBox;
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -11,16 +15,49 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [ButtonContentBox] around it lays the other parts at their full width
 /// and lets the label take less than its longest word, while the button's
 /// own least width keeps that word whole.
+///
+/// With [truncatesWhenSqueezed], a label given less than its longest word
+/// draws one line cut with an ellipsis instead of breaking inside a word.
 class ButtonLabel extends StatelessWidget {
-  const new({super.key, required this.text, required this.style});
+  const new({
+    super.key,
+    required this.text,
+    this.truncatesWhenSqueezed = false,
+    required this.style,
+  });
 
   final String text;
+  final bool truncatesWhenSqueezed;
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => _LabelBounds(
-    child: Text(text, textAlign: TextAlign.center, style: style),
-  );
+  Widget build(BuildContext context) {
+    final wrapped = Text(text, textAlign: TextAlign.center, style: style);
+    if (!truncatesWhenSqueezed) return _LabelBounds(child: wrapped);
+    return _SqueezeLabel(children: [wrapped, _truncated(context)]);
+  }
+
+  /// The one-line label, resolved from the context as [Text] resolves its
+  /// own, drawn as a bare [RichText] so it never reads as a second label.
+  Widget _truncated(BuildContext context) {
+    final defaults = DefaultTextStyle.of(context);
+    var resolved = style.inherit ? defaults.style.merge(style) : style;
+    if (MediaQuery.boldTextOf(context)) {
+      resolved = resolved.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    return RichText(
+      text: TextSpan(text: text, style: resolved),
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textScaler: MediaQuery.textScalerOf(context),
+      textWidthBasis: defaults.textWidthBasis,
+      textHeightBehavior:
+          defaults.textHeightBehavior ??
+          DefaultTextHeightBehavior.maybeOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    );
+  }
 }
 
 /// Lays the content of a button at least as wide as its parts other than a
@@ -45,12 +82,98 @@ class _LabelBounds extends SingleChildRenderObjectWidget {
 
 class _RenderLabel extends RenderProxyBox;
 
+/// Holds a wrapping label and a one-line ellipsized one, and lays out and
+/// draws the second where the width given is under the first's longest word.
+/// It marks a [ButtonLabel] for the [ButtonContentBox] above it.
+class _SqueezeLabel extends MultiChildRenderObjectWidget {
+  const new({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSqueezeLabel();
+}
+
+class _LabelParentData extends ContainerBoxParentData<RenderBox>;
+
+class _RenderSqueezeLabel extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _LabelParentData> {
+  RenderBox get _wrapped => firstChild!;
+  RenderBox get _truncated => lastChild!;
+
+  /// The part drawn, the one the last layout picked.
+  RenderBox? _shown;
+
+  RenderBox _pick(double maxWidth) =>
+      maxWidth < _wrapped.getMinIntrinsicWidth(double.infinity)
+      ? _truncated
+      : _wrapped;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _LabelParentData) {
+      child.parentData = _LabelParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _wrapped.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _wrapped.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _pick(width).getMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _pick(width).getMaxIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _pick(constraints.maxWidth).getDryLayout(constraints);
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => _pick(constraints.maxWidth).getDryBaseline(constraints, baseline);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      _shown?.getDistanceToActualBaseline(baseline);
+
+  @override
+  void performLayout() {
+    final shown = _pick(constraints.maxWidth)
+      ..layout(constraints, parentUsesSize: true);
+    _shown = shown;
+    size = shown.size;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_shown case final shown?) context.paintChild(shown, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      _shown?.hitTest(result, position: position) ?? false;
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_shown case final shown?) visitor(shown);
+  }
+}
+
 /// The least widths of the [ButtonLabel]s under [node], summed.
 double _labelsLeastWidth(RenderObject node) {
   var total = 0.0;
   node.visitChildren((child) {
-    total += child is _RenderLabel
-        ? child.getMinIntrinsicWidth(double.infinity)
+    total += child is _RenderLabel || child is _RenderSqueezeLabel
+        ? (child as RenderBox).getMinIntrinsicWidth(double.infinity)
         : _labelsLeastWidth(child);
   });
   return total;

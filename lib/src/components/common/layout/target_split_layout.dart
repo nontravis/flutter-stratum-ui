@@ -16,7 +16,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// Each part's tap target and semantics node grow to [minimumTarget] away from
 /// the other part into room the parent leaves; short of room, the menu widens
-/// by what the main part can give up past its own least width.
+/// by what the main part can give up past its own least width, or, with
+/// [menuKeepsTarget], by all the main part has.
 class TargetSplitLayout extends StatelessWidget {
   const new({
     super.key,
@@ -29,6 +30,7 @@ class TargetSplitLayout extends StatelessWidget {
     required this.minimumTarget,
     required this.textDirection,
     this.mainOnTop = false,
+    this.menuKeepsTarget = false,
     this.drawnWidth,
   });
 
@@ -47,7 +49,8 @@ class TargetSplitLayout extends StatelessWidget {
 
   /// The drawn width of the menu part while the parent leaves its target room
   /// to grow; with less room, the menu part widens up to [minimumTarget], as
-  /// far as the main part stays at its own least width.
+  /// far as the main part stays at its own least width, or, with
+  /// [menuKeepsTarget], as far as the parent's width reaches.
   final double menuWidth;
 
   /// The width by which the menu part overlaps the main part.
@@ -61,6 +64,10 @@ class TargetSplitLayout extends StatelessWidget {
 
   /// Paints the main part over the menu part, so its focus ring shows whole.
   final bool mainOnTop;
+
+  /// Lets the menu part reach [minimumTarget] before the main part keeps its
+  /// own least width, so the main part narrows past it.
+  final bool menuKeepsTarget;
 
   /// The drawn width of both parts together, kept to the parent's constraints
   /// and, where they leave room, to the menu part plus the main part's least
@@ -76,6 +83,7 @@ class TargetSplitLayout extends StatelessWidget {
     minimumTarget: minimumTarget,
     textDirection: textDirection,
     mainOnTop: mainOnTop,
+    menuKeepsTarget: menuKeepsTarget,
     drawnWidth: drawnWidth,
     children: [
       _TargetBounds(child: main),
@@ -149,6 +157,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
     required this.minimumTarget,
     required this.textDirection,
     required this.mainOnTop,
+    required this.menuKeepsTarget,
     required this.drawnWidth,
     required super.children,
   });
@@ -158,6 +167,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
   final Size minimumTarget;
   final TextDirection textDirection;
   final bool mainOnTop;
+  final bool menuKeepsTarget;
   final double? drawnWidth;
 
   @override
@@ -167,6 +177,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
     minimumTarget: minimumTarget,
     textDirection: textDirection,
     mainOnTop: mainOnTop,
+    menuKeepsTarget: menuKeepsTarget,
     drawnWidth: drawnWidth,
   );
 
@@ -178,6 +189,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
       ..minimumTarget = minimumTarget
       ..textDirection = textDirection
       ..mainOnTop = mainOnTop
+      ..menuKeepsTarget = menuKeepsTarget
       ..drawnWidth = drawnWidth;
   }
 }
@@ -190,12 +202,14 @@ class _RenderTargetSplit extends RenderBox
     required Size minimumTarget,
     required TextDirection textDirection,
     required bool mainOnTop,
+    required bool menuKeepsTarget,
     required double? drawnWidth,
   }) : _menuWidth = menuWidth,
        _seam = seam,
        _minimumTarget = minimumTarget,
        _textDirection = textDirection,
        _mainOnTop = mainOnTop,
+       _menuKeepsTarget = menuKeepsTarget,
        _drawnWidth = drawnWidth;
 
   double _menuWidth;
@@ -231,6 +245,13 @@ class _RenderTargetSplit extends RenderBox
     if (_mainOnTop == value) return;
     _mainOnTop = value;
     markNeedsPaint();
+  }
+
+  bool _menuKeepsTarget;
+  set menuKeepsTarget(bool value) {
+    if (_menuKeepsTarget == value) return;
+    _menuKeepsTarget = value;
+    markNeedsLayout();
   }
 
   double? _drawnWidth;
@@ -302,11 +323,14 @@ class _RenderTargetSplit extends RenderBox
     var main = layoutChild(_main, mainConstraints);
     // The menu target grows into the room the parent leaves past the drawn
     // parts; what that room lacks widens the menu part and narrows the main,
-    // never below the main part's own least width.
+    // below the main part's own least width, down to the seam it overlaps,
+    // only when the menu keeps its target.
     final spare = constraints.hasBoundedWidth
         ? math.max(0.0, constraints.maxWidth - main.width - _joined)
         : double.infinity;
-    final least = _main.getMinIntrinsicWidth(double.infinity);
+    final least = _menuKeepsTarget
+        ? _seam
+        : _main.getMinIntrinsicWidth(double.infinity);
     final widen = math.min(
       math.max(0.0, main.width - least),
       math.max(0.0, _growthOf(_menuWidth) - spare),
