@@ -82,8 +82,8 @@ class _LabelBounds extends SingleChildRenderObjectWidget {
 
 class _RenderLabel extends RenderProxyBox;
 
-/// Holds a wrapping label and a one-line ellipsized one, and lays out and
-/// draws the second where the width given is under the first's longest word.
+/// Holds a wrapping label and a one-line ellipsized one, and draws the second
+/// where the width given is under the first's longest word.
 /// It marks a [ButtonLabel] for the [ButtonContentBox] above it.
 class _SqueezeLabel extends MultiChildRenderObjectWidget {
   const new({required super.children});
@@ -147,8 +147,11 @@ class _RenderSqueezeLabel extends RenderBox
 
   @override
   void performLayout() {
-    final shown = _pick(constraints.maxWidth)
-      ..layout(constraints, parentUsesSize: true);
+    final shown = _pick(constraints.maxWidth);
+    // Both forms are laid out so neither reads as unlaid-out, only the shown
+    // one paints, takes hits, and reaches semantics.
+    _wrapped.layout(constraints, parentUsesSize: shown == _wrapped);
+    _truncated.layout(constraints, parentUsesSize: shown == _truncated);
     _shown = shown;
     size = shown.size;
   }

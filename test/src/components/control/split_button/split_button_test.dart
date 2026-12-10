@@ -48,6 +48,11 @@ const List<WidgetSize> _drawnSizes = [
 Finder get _subject => find.byType(StratumSplitButton);
 Finder get _text => find.text(_label);
 
+/// Whether the last frame painted the label [finder] found: a label a squeezed
+/// or a wide main part does not show is laid out but never painted.
+bool _isPainted(WidgetTester tester, Finder finder) =>
+    !tester.renderObject(finder).debugNeedsPaint;
+
 /// The one-line, ellipsized label a squeezed main part draws in place of the
 /// wrapping one.
 Finder _truncatedLabel(String label) => find.descendant(
@@ -1624,11 +1629,16 @@ void main() {
     });
 
     for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets('target size: on ${platform.name} a tight 80 px width at '
-            '${scale * 100}% text keeps the caret tap target at the platform '
-            'size and cuts the main label to one line with an ellipsis, while '
-            'a screen reader still reads the whole label', (tester) async {
+      for (final (scale, direction) in [
+        (1.0, TextDirection.ltr),
+        (2.0, TextDirection.ltr),
+        (1.0, TextDirection.rtl),
+      ]) {
+        testWidgets('target size: on ${platform.name} under ${direction.name} '
+            'a tight 80 px width at ${scale * 100}% text keeps the caret tap '
+            'target at the platform size and cuts the main label to one line '
+            'with an ellipsis, while a screen reader still reads the whole '
+            'label', (tester) async {
           final handle = tester.ensureSemantics();
           await _withTargetPlatform(platform, () async {
             var presses = 0;
@@ -1645,6 +1655,7 @@ void main() {
                       onMenuPressed: () => menu++,
                     ),
                   ),
+                  textDirection: direction,
                 ),
               ),
             );
@@ -1664,6 +1675,8 @@ void main() {
               label.size.height,
               label.getMaxIntrinsicHeight(double.infinity),
             );
+            expect(_isPainted(tester, _truncatedLabel(_label)), isTrue);
+            expect(_isPainted(tester, _text), isFalse);
             expect(_nodeRect(tester, _label).width, greaterThan(0));
             await tester.tapAt(_fillRect(tester, _mainPart).center);
             expect((presses, menu), (1, 0));
@@ -1673,6 +1686,42 @@ void main() {
           handle.dispose();
         });
       }
+
+      testWidgets('on ${platform.name} the same button squeezed, then wide, '
+          'then squeezed again, and with a new label while squeezed, shows '
+          'the one-line label only where it is squeezed', (tester) async {
+        await _withTargetPlatform(platform, () async {
+          for (final (width, label, squeezed) in <(double, String, bool)>[
+            (80, _label, true),
+            (300, _label, false),
+            (80, _label, true),
+            (80, 'Publish all', true),
+            (300, 'Publish all', false),
+          ]) {
+            await tester.pumpWidget(
+              themedHost(
+                SizedBox(
+                  width: width,
+                  child: _widget(label: label, size: WidgetSize.small),
+                ),
+              ),
+            );
+            expect(tester.takeException(), isNull);
+            expect(tester.getSize(find.text(label)), isNotNull);
+            expect(tester.getSize(_truncatedLabel(label)), isNotNull);
+            expect(
+              _isPainted(tester, _truncatedLabel(label)),
+              squeezed,
+              reason: '$label at $width',
+            );
+            expect(
+              _isPainted(tester, find.text(label)),
+              !squeezed,
+              reason: '$label at $width',
+            );
+          }
+        });
+      });
     }
 
     testWidgets('target size: on android a tight 200 px width that holds the '
@@ -2575,13 +2624,8 @@ void main() {
           ),
         );
         expect(_lineCount(tester, find.text(_longLabel)), greaterThan(1));
-        for (final paragraph in tester.renderObjectList<RenderParagraph>(
-          find.descendant(of: _subject, matching: find.byType(RichText)),
-        )) {
-          // The one-line label a squeezed part draws is never laid out here.
-          if (paragraph.debugNeedsLayout) continue;
-          expect(paragraph.didExceedMaxLines, isFalse);
-        }
+        expect(_isPainted(tester, find.text(_longLabel)), isTrue);
+        expect(_isPainted(tester, _truncatedLabel(_longLabel)), isFalse);
       });
     });
 

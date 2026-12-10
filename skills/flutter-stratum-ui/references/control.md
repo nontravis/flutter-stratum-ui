@@ -801,7 +801,9 @@ takes `StratumIconButton`.
   `state` parameter forces the hovered or pressed look on the main part for a preview.
 - **Width and wrapping:** in a parent that gives no tight width the button is as wide as its parts; in a tight width
   the main part fills what the caret part leaves, its content centered. A label that does not fit, or a larger text
-  scale, wraps onto more lines and both parts grow taller; the label is never cut with an ellipsis.
+  scale, wraps onto more lines between words and both parts grow taller. In a width too narrow for the caret's full
+  tap target and the longest word, the caret keeps the platform tap target (48 x 48 on Android, 44 x 44 on iOS) and
+  the main label shows one line cut with an ellipsis; a screen reader still reads the whole label.
 - **Name:** a screen reader reads two button nodes: the main part named by `semanticLabel` when set, else `label`,
   followed by `badgeText`, and the caret named by `menuLabel`, which should follow the main action, such as "More save
   options". An empty `semanticLabel` asserts in debug builds.
