@@ -12,7 +12,7 @@ action takes `StratumButton`.
   `brand` (the default; the store's own colors) or `outline` (the theme's input fill with a border, the artwork in the
   theme's icon color). It has three steps held in code by `StratumAppStoreButtonMetrics`: `medium` 40 px high, `large`
   48 px, and `huge` 56 px. A size the three lack takes the step its name sits under: `extraTiny` through `medium` draw
-  `medium`, `large` draws `large`, and `huge` and `extraHuge` draw `huge`; no `size` draws 32 px. The width follows the
+  `medium`, `large` draws `large`, and `huge` and `extraHuge` draw `huge`; no step draws 32 px. The width follows the
   artwork's aspect at the drawn height, so a badge never stretches: `customHeight` (logical px) scales it with the
   aspect kept, and `metrics` (a `StratumAppStoreButtonMetrics` with a `height`) replaces the step's height, a
   `customHeight` winning over it. `size` is a `WidgetSize`, default the theme's. The artwork never changes on hover or
