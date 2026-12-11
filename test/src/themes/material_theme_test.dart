@@ -230,8 +230,12 @@ void main() {
     group('under th', () {
       final defaultFamily = GoogleFontsLookup.family;
       setUp(() {
-        GoogleFontsLookup.family = (name, {required weight, required style}) =>
-            'Google $name';
+        GoogleFontsLookup.family = (
+          name, {
+          required weight,
+          required style,
+          required opticalCenter,
+        }) => 'Google $name';
       });
       tearDown(() => GoogleFontsLookup.family = defaultFamily);
 

@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -25,12 +26,9 @@ abstract final class GoogleFontsLookup {
     String name, {
     required FontWeight weight,
     required FontStyle? style,
+    required bool opticalCenter,
   })
-  _family = (name, {required weight, required style}) => GoogleFonts.getFont(
-    name,
-    fontWeight: weight,
-    fontStyle: style,
-  ).fontFamily!;
+  _family = GoogleFontLoader.family;
 
   /// Whether `GoogleFonts.asMap()` has an entry for the given Google Fonts
   /// family name; case-sensitive.
@@ -39,12 +37,14 @@ abstract final class GoogleFontsLookup {
   @visibleForTesting
   static set exists(bool Function(String name) value) => _exists = value;
 
-  /// The family `GoogleFonts.getFont(name, fontWeight: weight, fontStyle:
-  /// style).fontFamily` resolves.
+  /// The family `GoogleFontLoader.family` registers for the font, weight,
+  /// and style, patched around the optical center when `opticalCenter` is
+  /// set.
   static String Function(
     String name, {
     required FontWeight weight,
     required FontStyle? style,
+    required bool opticalCenter,
   })
   get family => _family;
 
@@ -54,14 +54,15 @@ abstract final class GoogleFontsLookup {
       String name, {
       required FontWeight weight,
       required FontStyle? style,
+      required bool opticalCenter,
     })
     value,
   ) => _family = value;
 
-  static Future<void> Function() _pending = GoogleFonts.pendingFonts;
+  static Future<void> Function() _pending = GoogleFontLoader.pending;
 
   /// Completes once every Google font the app asked for has loaded or
-  /// failed: `GoogleFonts.pendingFonts()`.
+  /// failed: `GoogleFontLoader.pending()`.
   static Future<void> Function() get pending => _pending;
 
   @visibleForTesting

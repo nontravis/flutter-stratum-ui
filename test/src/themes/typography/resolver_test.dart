@@ -121,6 +121,16 @@ typography:
         s16: { spaceHeight: 8 }
 ''';
 
+/// The weights [sets] holds for the Google font [name], whether or not the
+/// font opts in to the optical center.
+Set<FontWeight> _weightsOf(
+  Map<GoogleFontKey, Set<FontWeight>> sets,
+  String name,
+) => {
+  for (final MapEntry(:key, :value) in sets.entries)
+    if (key.name == name) ...value,
+};
+
 /// [recipe] with no weight, then with each of the five weight getters.
 List<StratumTextStyle> _weighted(StratumTextStyle recipe) => [
   recipe,
@@ -1083,10 +1093,11 @@ typography:
         "each at its own snapped weight and the recipe's style", () {
       final calls = <(String, FontWeight, FontStyle?)>[];
       GoogleFontsLookup.exists = (name) => true;
-      GoogleFontsLookup.family = (name, {required weight, required style}) {
-        calls.add((name, weight, style));
-        return 'Resolved $name';
-      };
+      GoogleFontsLookup.family =
+          (name, {required weight, required style, required opticalCenter}) {
+            calls.add((name, weight, style));
+            return 'Resolved $name';
+          };
       theme = _theme('''
 typography:
   fonts:
@@ -1122,9 +1133,48 @@ typography:
       ]);
     });
 
+    test('asks the loader for a patched family when the font opts in', () {
+      final calls = <(String, bool)>[];
+      GoogleFontsLookup.exists = (name) => true;
+      GoogleFontsLookup.family =
+          (name, {required weight, required style, required opticalCenter}) {
+            calls.add((name, opticalCenter));
+            return 'Resolved $name';
+          };
+      theme = _theme('''
+typography:
+  fonts:
+    inter: { family: Inter }
+    kanit: { family: "Google/Kanit", opticalCenter: true }
+    kanit2: { family: "Google/Kanit2" }
+  families:
+    default:
+      header: kanit
+      paragraph: inter
+      number: inter
+      code: inter
+      body: kanit2
+      table: inter
+  types:
+    header: { weight: 600, sizes: { s16: { spaceHeight: 8 } } }
+    paragraph: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    number: { weight: 600, sizes: { s16: { spaceHeight: 8 } } }
+    code: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    body: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+''');
+
+      resolve(StratumTextStyle.header);
+
+      expect(calls, [('Kanit', true), ('Kanit2', false)]);
+    });
+
     test('a bundled font never calls the Google Fonts seam', () {
-      GoogleFontsLookup.family = (name, {required weight, required style}) =>
-          throw StateError('should not be called for $name');
+      GoogleFontsLookup.family = (
+        name, {
+        required weight,
+        required style,
+        required opticalCenter,
+      }) => throw StateError('should not be called for $name');
 
       final style = resolve(StratumTextStyle.body);
 
@@ -1140,10 +1190,11 @@ typography:
     setUp(() {
       calls.clear();
       GoogleFontsLookup.exists = (name) => true;
-      GoogleFontsLookup.family = (name, {required weight, required style}) {
-        calls.add((name, weight, style));
-        return name;
-      };
+      GoogleFontsLookup.family =
+          (name, {required weight, required style, required opticalCenter}) {
+            calls.add((name, weight, style));
+            return name;
+          };
     });
 
     tearDown(() {
@@ -1217,6 +1268,35 @@ typography:
       resolve(StratumTextStyle.body.medium);
 
       expect(lines, [warning]);
+    });
+
+    test('a snap warns once per font and switch', () {
+      final lines = printed();
+      theme = _theme('''
+typography:
+  fonts:
+    centered: { family: "Google/Pair Lato", opticalCenter: true }
+    plain: { family: "Google/Pair Lato" }
+  families:
+    default:
+      header: centered
+      paragraph: plain
+      number: plain
+      code: plain
+      body: plain
+      table: plain
+  types:
+    header: { weight: 600, sizes: { s16: { spaceHeight: 8 } } }
+    paragraph: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    number: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    code: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    body: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+''');
+
+      resolve(StratumTextStyle.header.medium);
+      resolve(StratumTextStyle.body.medium);
+
+      expect(lines.where((line) => line.contains('Pair Lato')), hasLength(2));
     });
 
     test('a weight off the hundreds, and w100 and w900, '
@@ -1486,7 +1566,11 @@ typography:
 
       expect(calls, isNotEmpty);
       for (final (name, weight, _) in calls) {
-        expect(sets[name], contains(weight), reason: '$name $weight');
+        expect(
+          _weightsOf(sets, name),
+          contains(weight),
+          reason: '$name $weight',
+        );
       }
     });
 
@@ -1527,7 +1611,11 @@ typography:
       expect(off, on);
       expect(on, isNotEmpty);
       for (final (name, weight, _) in on) {
-        expect(sets[name], contains(weight), reason: '$name $weight');
+        expect(
+          _weightsOf(sets, name),
+          contains(weight),
+          reason: '$name $weight',
+        );
       }
     });
 
@@ -1595,8 +1683,12 @@ typography:
     test('a theme font never asks the Google Fonts seam', () {
       final saved = GoogleFontsLookup.family;
       addTearDown(() => GoogleFontsLookup.family = saved);
-      GoogleFontsLookup.family = (name, {required weight, required style}) =>
-          throw StateError('should not be called for $name');
+      GoogleFontsLookup.family = (
+        name, {
+        required weight,
+        required style,
+        required opticalCenter,
+      }) => throw StateError('should not be called for $name');
       theme = themed({'brand': brandFont});
 
       expect(resolve(StratumTextStyle.body).fontFamily, 'brand/DB Heavent');

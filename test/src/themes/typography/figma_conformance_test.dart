@@ -125,7 +125,9 @@ void main() {
   for (final style in _figma) {
     test('${style.name} matches Figma at scale 1 on mobile', () {
       final resolved = resolve(style.recipe);
-      final loaded = GoogleFontWeights.of(theme.typography)[style.family]!;
+      final loaded = GoogleFontWeights.of(
+        theme.typography,
+      )[(name: style.family, opticalCenter: true)]!;
 
       expect(resolved.fontSize, style.size);
       expect(

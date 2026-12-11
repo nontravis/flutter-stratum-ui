@@ -30,7 +30,7 @@ abstract final class TypographyResolver {
     'TypographyResolver cache',
   );
   static final _warned = <String>{};
-  static final _warnedWeights = <(String, FontWeight)>{};
+  static final _warnedWeights = <(String, bool, FontWeight)>{};
 
   /// The [TextStyle] for [recipe] under [theme], [locale], [windowSize],
   /// and [textScaler]; the same instance while the cache holds it.
@@ -136,28 +136,34 @@ abstract final class TypographyResolver {
     FontWeight weight,
     FontStyle? style,
   ) => font.source == StratumFontSource.google
-      ? GoogleFontsLookup.family(font.family, weight: weight, style: style)
+      ? GoogleFontsLookup.family(
+          font.family,
+          weight: weight,
+          style: style,
+          opticalCenter: font.opticalCenter,
+        )
       : font.qualifiedFamily;
 
   /// The weight [font] draws [weight] in. A Google font draws only in its
   /// weight set (`GoogleFontWeights.of`):
   /// a weight outside a non-empty set snaps to the nearest one, the heavier
-  /// on a tie, with one debug warning per family and requested weight per
-  /// run. An app or theme font keeps [weight]: the engine picks its face
-  /// from its files.
+  /// on a tie, with one debug warning per family, switch, and requested
+  /// weight per run. An app or theme font keeps [weight]: the engine picks
+  /// its face from its files.
   static FontWeight _snap(
-    Map<String, Set<FontWeight>> googleWeights,
+    Map<GoogleFontKey, Set<FontWeight>> googleWeights,
     StratumFontData font,
     FontWeight weight,
   ) {
     if (font.source != StratumFontSource.google) return weight;
     final snapped = GoogleFontWeights.snap(
       weight,
-      googleWeights[font.family] ?? const <FontWeight>{},
+      googleWeights[(name: font.family, opticalCenter: font.opticalCenter)] ??
+          const <FontWeight>{},
     );
     if (snapped != weight &&
         kDebugMode &&
-        _warnedWeights.add((font.family, weight))) {
+        _warnedWeights.add((font.family, font.opticalCenter, weight))) {
       debugPrint(
         'Stratum theme: Google font "${font.family}" is not loaded in '
         'weight ${weight.value}; drawing ${snapped.value}',
@@ -284,7 +290,7 @@ abstract final class TypographyResolver {
     String primaryFamily,
     FontWeight weight,
     FontStyle? style,
-    Map<String, Set<FontWeight>> googleWeights,
+    Map<GoogleFontKey, Set<FontWeight>> googleWeights,
   ) {
     final families = [
       ?typography.families['default'],

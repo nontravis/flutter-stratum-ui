@@ -46,6 +46,10 @@ abstract class StratumFontData with _$StratumFontData {
     /// the folder of the theme file that set them; empty unless [source] is
     /// [StratumFontSource.theme].
     @Default(<String>[]) List<String> files,
+
+    /// Whether text in this font is shifted so its glyphs sit at the optical
+    /// center of the line box.
+    @Default(false) bool opticalCenter,
   }) = _StratumFontData;
 
   const new _();
@@ -62,5 +66,6 @@ abstract class StratumFontData with _$StratumFontData {
   @override
   String toString() =>
       'StratumFontData(family: $family, package: $package, '
-      'adjustSize: $adjustSize, source: $source, files: $files)';
+      'adjustSize: $adjustSize, source: $source, files: $files, '
+      'opticalCenter: $opticalCenter)';
 }

@@ -129,6 +129,7 @@ void main() {
         StratumThemeErrorCode.emptyFontFiles: 'empty_font_files',
         StratumThemeErrorCode.googleFontFiles: 'google_font_files',
         StratumThemeErrorCode.fontFilesPackage: 'font_files_package',
+        StratumThemeErrorCode.opticalCenterSource: 'optical_center_source',
       },
     );
   });

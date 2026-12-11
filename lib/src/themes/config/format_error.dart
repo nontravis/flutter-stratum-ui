@@ -44,7 +44,8 @@ enum StratumThemeErrorCode {
   invalidFontFile,
   emptyFontFiles,
   googleFontFiles,
-  fontFilesPackage;
+  fontFilesPackage,
+  opticalCenterSource;
 
   static final _capital = RegExp('[A-Z]');
 

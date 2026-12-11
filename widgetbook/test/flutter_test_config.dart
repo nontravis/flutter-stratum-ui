@@ -10,7 +10,12 @@ import 'package:flutter_test/flutter_test.dart' show setUp, tearDown;
 /// the bare family name and starts no fetch, so no test reaches the
 /// network; mirrored from the package's own test config.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  GoogleFontsLookup.family = (name, {required weight, required style}) => name;
+  GoogleFontsLookup.family = (
+    name, {
+    required weight,
+    required style,
+    required opticalCenter,
+  }) => name;
   ThemeParse.run = (base, layers) async => parseThemeValues(
     base: base,
     layers: layers,

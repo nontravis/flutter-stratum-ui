@@ -128,10 +128,11 @@ List<String> recordRemoteGoogleFonts() {
   final savedFamily = GoogleFontsLookup.family;
   final savedPending = GoogleFontsLookup.pending;
   final savedExists = GoogleFontsLookup.exists;
-  GoogleFontsLookup.family = (name, {required weight, required style}) {
-    names.add(name);
-    return name;
-  };
+  GoogleFontsLookup.family =
+      (name, {required weight, required style, required opticalCenter}) {
+        names.add(name);
+        return name;
+      };
   GoogleFontsLookup.pending = () async {};
   GoogleFontsLookup.exists = (name) => true;
   addTearDown(() {

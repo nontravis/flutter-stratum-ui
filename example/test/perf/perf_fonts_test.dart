@@ -1,9 +1,12 @@
-// The test reaches GoogleFonts, the theme types, and the Google Fonts seam
-// through package src paths, as perf_host_test.dart does: the example does
+// The test reaches the theme types, the Google fonts seam, and the package's
+// Google font loader through package src paths, as perf_host_test.dart does: the example does
 // not depend on google_fonts directly.
 // ignore_for_file: implementation_imports
 import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart'
+    show patchedFamilySuffix;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../integration_test/perf/perf_host.dart';
@@ -20,14 +23,16 @@ void main() {
       'too, and every Material text slot, loads only Google font files the '
       'example bundles, with fetching off', () async {
     final savedFamily = GoogleFontsLookup.family;
-    addTearDown(() => GoogleFontsLookup.family = savedFamily);
-    GoogleFontsLookup.family = (name, {required weight, required style}) =>
-        GoogleFonts.getFont(
-          name,
-          fontWeight: weight,
-          fontStyle: style,
-        ).fontFamily!;
+    final savedPending = GoogleFontsLookup.pending;
+    addTearDown(() {
+      GoogleFontsLookup.family = savedFamily;
+      GoogleFontsLookup.pending = savedPending;
+      GoogleFontLoader.reset();
+    });
+    GoogleFontsLookup.family = GoogleFontLoader.family;
+    GoogleFontsLookup.pending = GoogleFontLoader.pending;
     final printed = <String>[];
+    final drawnFamilies = <String?>{};
     final savedPrint = debugPrint;
     debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
     addTearDown(() => debugPrint = savedPrint);
@@ -56,13 +61,14 @@ void main() {
           recipe.bold,
         ]) {
           for (final drawn in [weighted, weighted.mono]) {
-            TypographyResolver.resolve(
+            final style = TypographyResolver.resolve(
               drawn,
               theme: theme,
               locale: locale,
               windowSize: WindowSize.mobile,
               textScaler: TextScaler.noScaling,
             );
+            drawnFamilies.add(style.fontFamily);
           }
         }
       }
@@ -72,11 +78,9 @@ void main() {
         textScaler: TextScaler.noScaling,
       );
     }
-    await GoogleFonts.pendingFonts();
+    await GoogleFontLoader.pending();
 
-    expect(
-      printed.where((line) => line.contains('unable to load font')),
-      isEmpty,
-    );
+    expect(drawnFamilies, anyElement(endsWith(patchedFamilySuffix)));
+    expect(printed.where((line) => line.contains('did not load')), isEmpty);
   });
 }

@@ -131,10 +131,11 @@ List<(String, FontWeight, FontStyle?)> recordGoogleFonts({
   final calls = <(String, FontWeight, FontStyle?)>[];
   final savedFamily = GoogleFontsLookup.family;
   final savedPending = GoogleFontsLookup.pending;
-  GoogleFontsLookup.family = (name, {required weight, required style}) {
-    calls.add((name, weight, style));
-    return name;
-  };
+  GoogleFontsLookup.family =
+      (name, {required weight, required style, required opticalCenter}) {
+        calls.add((name, weight, style));
+        return name;
+      };
   if (pending != null) GoogleFontsLookup.pending = pending;
   addTearDown(() {
     GoogleFontsLookup.family = savedFamily;

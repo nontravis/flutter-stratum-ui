@@ -85,18 +85,22 @@ void main() {
         'inter': const StratumFontData(
           family: 'Inter',
           source: StratumFontSource.google,
+          opticalCenter: true,
         ),
         'geist': const StratumFontData(
           family: 'Geist',
           source: StratumFontSource.google,
+          opticalCenter: true,
         ),
         'geist-mono': const StratumFontData(
           family: 'Geist Mono',
           source: StratumFontSource.google,
+          opticalCenter: true,
         ),
         'roboto-mono': const StratumFontData(
           family: 'Roboto Mono',
           source: StratumFontSource.google,
+          opticalCenter: true,
         ),
         'kanit': const StratumFontData(
           family: 'Kanit',
@@ -123,6 +127,23 @@ void main() {
         ),
         FontType.code: const StratumFontRef(font: 'roboto-mono'),
       });
+    });
+
+    test("opts the default theme's Latin fonts into the optical center "
+        'and leaves Kanit out', () {
+      expect(
+        {
+          for (final MapEntry(:key, :value) in typography.fonts.entries)
+            key: value.opticalCenter,
+        },
+        {
+          'inter': isTrue,
+          'geist': isTrue,
+          'geist-mono': isTrue,
+          'roboto-mono': isTrue,
+          'kanit': isFalse,
+        },
+      );
     });
 
     test('the package bundles no text font file', () {
@@ -1205,6 +1226,119 @@ void main() {
         ),
         const [emptyError, filesError],
       );
+    });
+  });
+
+  group('StratumTypography.fromYaml opticalCenter', () {
+    test('reads opticalCenter true and false on a font', () {
+      final typography = StratumTypography.fromYaml(
+        _typography(
+          fonts:
+              '{ inter: { family: "Google/Inter", opticalCenter: true }, '
+              'mono: { family: Mono, opticalCenter: false } }',
+        ),
+      );
+
+      expect(typography.fonts['inter']!.opticalCenter, isTrue);
+      expect(typography.fonts['mono']!.opticalCenter, isFalse);
+    });
+
+    test('defaults opticalCenter to false', () {
+      final typography = StratumTypography.fromYaml(_typography());
+
+      expect(typography.fonts['inter']!.opticalCenter, isFalse);
+    });
+
+    final cases = <(String, String, String)>[
+      ('a string', '"yes"', 'got "yes"'),
+      ('a number', '1', 'got 1'),
+      ('a map', '{ a: 1 }', 'got {a: 1}'),
+    ];
+    for (final (name, value, got) in cases) {
+      test('refuses an opticalCenter that is not true or false: $name', () {
+        final node = _typography(
+          fonts:
+              '{ inter: { family: Inter, opticalCenter: $value }, '
+              'mono: { family: Mono, files: [] } }',
+        );
+        final expected = 'expected true or false, $got';
+
+        expect(_errors(node), [
+          'typography.fonts.inter.opticalCenter: $expected',
+          'typography.fonts.mono.files: expected at least one font file',
+        ]);
+
+        final codes = <(StratumThemeErrorCode, String)>[];
+        try {
+          StratumTypography.fromYaml(node);
+        } on StratumThemeFormatException catch (exception) {
+          codes.addAll([
+            for (final error in exception.errors) (error.code, error.path),
+          ]);
+        }
+        expect(
+          codes,
+          contains((
+            StratumThemeErrorCode.expectedBoolean,
+            'typography.fonts.inter.opticalCenter',
+          )),
+        );
+      });
+    }
+
+    const refusedName =
+        'refuses opticalCenter on a font with no Google name and no files';
+    test(refusedName, () {
+      final node = _typography(
+        fonts: '{ inter: { family: Inter, opticalCenter: true } }',
+      );
+
+      const message = 'opticalCenter needs a Google font or font files';
+      expect(_errors(node), ['typography.fonts.inter.opticalCenter: $message']);
+
+      final codes = <(StratumThemeErrorCode, String)>[];
+      try {
+        StratumTypography.fromYaml(node);
+      } on StratumThemeFormatException catch (exception) {
+        codes.addAll([
+          for (final error in exception.errors) (error.code, error.path),
+        ]);
+      }
+      expect(codes, [
+        (
+          StratumThemeErrorCode.opticalCenterSource,
+          'typography.fonts.inter.opticalCenter',
+        ),
+      ]);
+    });
+
+    test('loads opticalCenter on a font with files', () {
+      final typography = StratumTypography.fromYaml(
+        _typography(
+          fonts:
+              '{ inter: { family: Inter, opticalCenter: true, '
+              'files: [fonts/Inter.ttf] } }',
+        ),
+      );
+
+      expect(typography.fonts['inter']!.opticalCenter, isTrue);
+    });
+
+    test('names a patched files font apart from its unpatched family', () {
+      final typography = StratumTypography.fromYaml(
+        _typography(
+          fonts:
+              '{ inter: { family: Inter }, '
+              'plain: { family: Brand, files: [fonts/Brand.ttf] }, '
+              'patched: { family: Brand, opticalCenter: true, '
+              'files: [fonts/Brand.ttf] } }',
+        ),
+        source: 'brand',
+        folder: 'assets/themes/brand/',
+      );
+
+      expect(typography.fonts['plain']!.family, 'brand/Brand');
+      expect(typography.fonts['patched']!.family, 'brand/Brand_oc');
     });
   });
 

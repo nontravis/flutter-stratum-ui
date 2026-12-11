@@ -11,19 +11,30 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `theme.yaml`: paths relative to that file's folder, ending in `ttf` or `otf` (`files: [fonts/Brand-Regular.ttf]`).
   Declare the font folder in pubspec (`- assets/themes/brand/fonts/`), since Flutter does not include asset
   subfolders. A font with `files` takes no `package` and no `Google/` family. Each theme's fonts register under
-  `<theme id>/<family>`, so two themes may ship files under the same family name; a theme that inherits the font
-  from a layer it merges over shares that layer's registration.
+  `<theme id>/<family>`, so two themes may ship files under the same family name. A theme that inherits the font from
+  a layer it merges over shares that layer's registration, unless it flips `opticalCenter`: then it registers its own
+  copy of the file, patched under the family plus `_oc` when its switch is on, unpatched under the plain family when
+  it is off.
+- **Optical center** — a font under `typography.fonts.<key>` may set `opticalCenter: true` or `false` (default
+  `false`); `StratumFontData.opticalCenter` carries it. The package default theme sets it `true` on `inter`, `geist`,
+  `geist-mono`, and `roboto-mono` and leaves `kanit` off, so an app that keeps the default theme gets the centered
+  text. Any other value fails the theme load with `expected_boolean` at `typography.fonts.<key>.opticalCenter`
+  (`expected true or false, got <value>`), in the theme's one report. The switch needs a Google font or a font with
+  `files`; on an app font (neither) the load fails with `optical_center_source` at the same path
+  (`opticalCenter needs a Google font or font files`).
 - **Default theme fonts** — the package default theme names Google fonts only (`Google/Inter`, `Google/Geist`,
   `Google/Geist Mono`, `Google/Roboto Mono`, `Google/Kanit`) and bundles no font file. The app owns
   `GoogleFonts.config`: bundle the font files under its own assets to skip the download, which also keeps the app's
-  widget tests off the network, since the google_fonts library looks in the assets first.
+  widget tests off the network. The package's own loader, not google_fonts, loads each face: it reads a bundled file
+  first, then the copy it kept on the device, and downloads only while `allowRuntimeFetching` is on, through
+  `GoogleFonts.config.httpClient` when the app sets one.
 - **Google font weights** — a Google font draws only in the weights its theme loads it in: each type's `weight` for
   the font that type names, and every type's weight for each tag's `body` font and theme-wide `mono`. A recipe weight
   outside that set, such as `.medium` on the package default's Inter (loaded in 400 and 600), draws the nearest loaded
-  weight, the heavier on a tie, and prints one debug warning per family and weight. A Google font in the fallback list
-  snaps the style's drawn weight — the primary's snapped weight, or the recipe's weight when the primary is an app or
-  theme font — into its own set: the drawn weight when its set holds it, otherwise the nearest weight in it (the
-  heavier on a tie), which can be lighter than the primary. The package asks google_fonts for
+  weight, the heavier on a tie, and prints one debug warning per family, `opticalCenter` value, and weight. A Google
+  font in the fallback list snaps the style's drawn weight — the primary's snapped weight, or the recipe's weight when
+  the primary is an app or theme font — into its own set: the drawn weight when its set holds it, otherwise the
+  nearest weight in it (the heavier on a tie), which can be lighter than the primary. The package asks its loader for
   no other weight, with run-time fetching on or off, so bundling exactly those weights keeps every normal-style Google
   font off the network; an italic face loads on first use, at the snapped weight. A font the theme ships as `files`
   or the app registers keeps the weight it is asked for.
@@ -56,16 +67,15 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   theme starts on `default` and calls `onThemeChanged('default')`, so the app overwrites its saved id; a theme file
   with problems throws `StratumThemeFormatException`.
   A theme file, bundled or in a zip, holds no YAML anchor, alias, or tag (`&a`, `*a`, `!x`), no mapping key that is a
-  collection or an explicit `?` key (`[a]: x`, `{a: 1}: x`, `? a`), nests at most 64 collections, holds at most 256
-  keys in one mapping and 2,048 in all, stays within 1 MiB, and holds a byte-order mark (U+FEFF) only as its own
-  first character, never later even on its own line; past that it fails as `yaml_syntax` at the offending character,
-  so write each value out, refer to a token with a quoted `"{group.path}"` alias, split a larger mapping, write each
-  key as a plain or quoted value, and move or remove a stray byte-order mark.
-  `switchTo(id)` completes after the new theme is active, keeps the current theme on screen while it loads (its
-  fonts and its illustration art) and when it fails, throws `StratumThemeNotFoundException` for an unknown id, and lets the latest of overlapping switches
-  win. For the active id it does nothing, unless a newer install of that id is registered and not yet on screen:
-  then it shows that install, with no `onThemeChanged`. The package stores nothing: save the id `onThemeChanged`
-  reports.
+  collection or an explicit `?` key (`[a]: x`, `{a: 1}: x`, `? a`), nests at most 64 collections, holds at most 256 keys
+  in one mapping and 2,048 in all, stays within 1 MiB, and holds a byte-order mark (U+FEFF) only as its own first
+  character, never later even on its own line; past that it fails as `yaml_syntax` at the offending character, so write
+  each value out, refer to a token with a quoted `"{group.path}"` alias, split a larger mapping, write each key as a
+  plain or quoted value, and move or remove a stray byte-order mark. `switchTo(id)` completes after the new theme is
+  active, keeps the current theme on screen while it loads (its fonts and its illustration art) and when it fails,
+  throws `StratumThemeNotFoundException` for an unknown id, and lets the latest of overlapping switches win. For the
+  active id it does nothing, unless a newer install of that id is registered and not yet on screen: then it shows that
+  install, with no `onThemeChanged`. The package stores nothing: save the id `onThemeChanged` reports.
 - **`StratumThemeApplication.controlled`** — `StratumThemeApplication.controlled(controller:, themeMode:,
   highContrast:, componentDefaults:, componentPartDefaults:, child:)` publishes the controller's active theme and
   rebuilds dependents once per switch; below it, `StratumThemeController.of(context)` and `maybeOf(context)` find the

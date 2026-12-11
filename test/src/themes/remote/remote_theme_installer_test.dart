@@ -1,8 +1,13 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'remote_fakes.dart';
@@ -48,6 +53,43 @@ void main() {
     expect(
       install.entries.keys,
       containsAll(<String>['theme.yaml', 'fonts/Prompt-Regular.ttf']),
+    );
+  });
+
+  test('registers an opted-in zip font file patched', () async {
+    final source = File('test/fixtures/fonts/Inter-Regular.ttf')
+        .readAsBytesSync();
+    final loads = <String, Uint8List>{};
+    ThemeFontLoader.load = (family, files) async {
+      final file = files.single;
+      loads[family] = file.buffer.asUint8List(
+        file.offsetInBytes,
+        file.lengthInBytes,
+      );
+    };
+    final controller = await StratumThemeController.preload(
+      onThemeChanged: (_) {},
+      bundle: RemoteFakeBundle(),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.install(
+      remoteTheme(
+        'brand',
+        body:
+            'typography:\n  fonts:\n    brand: { family: Prompt, '
+            'files: [fonts/Prompt-Regular.ttf], opticalCenter: true }',
+        files: {'fonts/Prompt-Regular.ttf': source},
+      ),
+    );
+    await controller.switchTo('brand');
+
+    expect(loads.keys, ['brand@1/Prompt_oc']);
+    expect(loads.values.single.length, source.length);
+    expect(listEquals(loads.values.single, source), isFalse);
+    expect(
+      controller.themes.light.typography.fonts['brand']!.family,
+      'brand@1/Prompt_oc',
     );
   });
 

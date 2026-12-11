@@ -29,7 +29,9 @@ mixin _$StratumFontData {
  StratumFontSource get source;/// The asset path of each font file the theme lists, already joined to
 /// the folder of the theme file that set them; empty unless [source] is
 /// [StratumFontSource.theme].
- List<String> get files;
+ List<String> get files;/// Whether text in this font is shifted so its glyphs sit at the optical
+/// center of the line box.
+ bool get opticalCenter;
 /// Create a copy of StratumFontData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -41,14 +43,14 @@ $StratumFontDataCopyWith<StratumFontData> get copyWith => _$StratumFontDataCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as StratumFontData;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumFontData&&(identical(other.family, _this.family) || other.family == _this.family)&&(identical(other.package, _this.package) || other.package == _this.package)&&(identical(other.adjustSize, _this.adjustSize) || other.adjustSize == _this.adjustSize)&&(identical(other.source, _this.source) || other.source == _this.source)&&const DeepCollectionEquality().equals(other.files, _this.files));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumFontData&&(identical(other.family, _this.family) || other.family == _this.family)&&(identical(other.package, _this.package) || other.package == _this.package)&&(identical(other.adjustSize, _this.adjustSize) || other.adjustSize == _this.adjustSize)&&(identical(other.source, _this.source) || other.source == _this.source)&&const DeepCollectionEquality().equals(other.files, _this.files)&&(identical(other.opticalCenter, _this.opticalCenter) || other.opticalCenter == _this.opticalCenter));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumFontData;
-  return Object.hash(runtimeType,_this.family,_this.package,_this.adjustSize,_this.source,const DeepCollectionEquality().hash(_this.files));
+  return Object.hash(runtimeType,_this.family,_this.package,_this.adjustSize,_this.source,const DeepCollectionEquality().hash(_this.files),_this.opticalCenter);
 }
 
 
@@ -60,7 +62,7 @@ abstract mixin class $StratumFontDataCopyWith<$Res>  {
   factory $StratumFontDataCopyWith(StratumFontData value, $Res Function(StratumFontData) _then) = _$StratumFontDataCopyWithImpl;
 @useResult
 $Res call({
- String family, String? package, StratumDimension adjustSize, StratumFontSource source, List<String> files
+ String family, String? package, StratumDimension adjustSize, StratumFontSource source, List<String> files, bool opticalCenter
 });
 
 
@@ -77,14 +79,15 @@ class _$StratumFontDataCopyWithImpl<$Res>
 
 /// Create a copy of StratumFontData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? family = null,Object? package = freezed,Object? adjustSize = null,Object? source = null,Object? files = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? family = null,Object? package = freezed,Object? adjustSize = null,Object? source = null,Object? files = null,Object? opticalCenter = null,}) {
   return _then(StratumFontData(
 family: null == family ? _self.family : family // ignore: cast_nullable_to_non_nullable
 as String,package: freezed == package ? _self.package : package // ignore: cast_nullable_to_non_nullable
 as String?,adjustSize: null == adjustSize ? _self.adjustSize : adjustSize // ignore: cast_nullable_to_non_nullable
 as StratumDimension,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as StratumFontSource,files: null == files ? _self.files : files // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,opticalCenter: null == opticalCenter ? _self.opticalCenter : opticalCenter // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -96,7 +99,7 @@ as List<String>,
 
 
 class _StratumFontData extends StratumFontData {
-  const _StratumFontData({required this.family, this.package, this.adjustSize = const StratumDimension.fixed(0), this.source = StratumFontSource.app,  List<String> files = const <String>[]}): _files = files,super._();
+  const _StratumFontData({required this.family, this.package, this.adjustSize = const StratumDimension.fixed(0), this.source = StratumFontSource.app,  List<String> files = const <String>[], this.opticalCenter = false}): _files = files,super._();
   
 
 /// The family name the font is registered under: as written for
@@ -127,6 +130,9 @@ class _StratumFontData extends StratumFontData {
   return EqualUnmodifiableListView(_files);
 }
 
+/// Whether text in this font is shifted so its glyphs sit at the optical
+/// center of the line box.
+@override@JsonKey() final  bool opticalCenter;
 
 /// Create a copy of StratumFontData
 /// with the given fields replaced by the non-null parameter values.
@@ -138,13 +144,13 @@ _$StratumFontDataCopyWith<_StratumFontData> get copyWith => __$StratumFontDataCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumFontData&&(identical(other.family, family) || other.family == family)&&(identical(other.package, package) || other.package == package)&&(identical(other.adjustSize, adjustSize) || other.adjustSize == adjustSize)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.files, _files));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumFontData&&(identical(other.family, family) || other.family == family)&&(identical(other.package, package) || other.package == package)&&(identical(other.adjustSize, adjustSize) || other.adjustSize == adjustSize)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.files, _files)&&(identical(other.opticalCenter, opticalCenter) || other.opticalCenter == opticalCenter));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,family,package,adjustSize,source,const DeepCollectionEquality().hash(_files));
+    return Object.hash(runtimeType,family,package,adjustSize,source,const DeepCollectionEquality().hash(_files),opticalCenter);
 }
 
 
@@ -156,7 +162,7 @@ abstract mixin class _$StratumFontDataCopyWith<$Res> implements $StratumFontData
   factory _$StratumFontDataCopyWith(_StratumFontData value, $Res Function(_StratumFontData) _then) = __$StratumFontDataCopyWithImpl;
 @override @useResult
 $Res call({
- String family, String? package, StratumDimension adjustSize, StratumFontSource source, List<String> files
+ String family, String? package, StratumDimension adjustSize, StratumFontSource source, List<String> files, bool opticalCenter
 });
 
 
@@ -173,14 +179,15 @@ class __$StratumFontDataCopyWithImpl<$Res>
 
 /// Create a copy of StratumFontData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? family = null,Object? package = freezed,Object? adjustSize = null,Object? source = null,Object? files = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? family = null,Object? package = freezed,Object? adjustSize = null,Object? source = null,Object? files = null,Object? opticalCenter = null,}) {
   return _then(_StratumFontData(
 family: null == family ? _self.family : family // ignore: cast_nullable_to_non_nullable
 as String,package: freezed == package ? _self.package : package // ignore: cast_nullable_to_non_nullable
 as String?,adjustSize: null == adjustSize ? _self.adjustSize : adjustSize // ignore: cast_nullable_to_non_nullable
 as StratumDimension,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as StratumFontSource,files: null == files ? _self._files : files // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,opticalCenter: null == opticalCenter ? _self.opticalCenter : opticalCenter // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

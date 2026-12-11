@@ -12,7 +12,12 @@ import 'package:flutter_test/flutter_test.dart' show setUp;
 /// load names its fonts as Google fonts, and `fakeAsync` cannot wait on an
 /// isolate.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  GoogleFontsLookup.family = (name, {required weight, required style}) => name;
+  GoogleFontsLookup.family = (
+    name, {
+    required weight,
+    required style,
+    required opticalCenter,
+  }) => name;
   GoogleFontsLookup.pending = () async {};
   ThemeParse.run = (base, layers) async => parseThemeValues(
     base: base,

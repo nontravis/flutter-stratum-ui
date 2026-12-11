@@ -16,7 +16,12 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 /// `GoogleFonts.getFont` would load each one over HTTP. A test that checks
 /// the lookup replaces it and restores this fake in `tearDown`.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  GoogleFontsLookup.family = (name, {required weight, required style}) => name;
+  GoogleFontsLookup.family = (
+    name, {
+    required weight,
+    required style,
+    required opticalCenter,
+  }) => name;
   ThemeParse.run = (base, layers) async => parseThemeValues(
     base: base,
     layers: layers,

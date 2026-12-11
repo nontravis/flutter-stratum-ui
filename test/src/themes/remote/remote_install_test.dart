@@ -10,8 +10,10 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart
 import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
@@ -114,6 +116,35 @@ void main() {
     IllustrationArtCache.reset();
   });
   tearDown(IllustrationArtCache.reset);
+
+  test("loads a zip theme's Google font through the package loader", () async {
+    GoogleFontsLookup.family = GoogleFontLoader.family;
+    GoogleFontsLookup.pending = GoogleFontLoader.pending;
+    GoogleFontsLookup.exists = (name) => GoogleFonts.asMap().containsKey(name);
+    addTearDown(GoogleFontLoader.reset);
+    final fetched = <Uri>[];
+    GoogleFontLoader.fetch = (url) async {
+      fetched.add(url);
+      return Uint8List(0);
+    };
+    GoogleFontLoader.register = (family, bytes) async {};
+    final (controller, _) = await _start(RemoteFakeBundle());
+
+    await controller.install(
+      _zip(
+        'brand',
+        body:
+            'typography:\n  fonts:\n    brand: { family: Google/Prompt }'
+            '\n  families:\n    default: { body: brand }',
+      ),
+    );
+    await controller.switchTo('brand');
+
+    final promptUrls = GoogleFontsLite.fontsMap['Prompt']!.values
+        .map((file) => Uri.parse(file.url))
+        .toSet();
+    expect(fetched.any(promptUrls.contains), isTrue, reason: '$fetched');
+  });
 
   test('an install of a new id registers '
       'with no repaint and no callback; a switch shows its fonts', () async {

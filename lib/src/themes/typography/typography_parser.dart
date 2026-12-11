@@ -8,6 +8,13 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/text_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_models.dart';
 
+/// The suffix a metric-patched copy of a font adds to its family, so a patched
+/// and an unpatched copy of one face never share a name in the engine.
+///
+/// Lives here, free of Flutter, so the theme CLI's parse can name a patched
+/// `files` font; the Google loader and the theme controller read it too.
+const patchedFamilySuffix = '_oc';
+
 /// One entry of `typography.types` as stage 5 reads it: the plain twin of
 /// `StratumTypeStyle`, its weight a number.
 /// Internal: not exported.
@@ -134,6 +141,7 @@ class _TypographyParser {
         'package',
         'adjustSize',
         'files',
+        'opticalCenter',
       });
       final rawFamily = _reader.string(font['family'], '$fontPath.family');
       final package = _reader.string(
@@ -146,6 +154,7 @@ class _TypographyParser {
         '$fontPath.adjustSize',
         percent: true,
       );
+      final opticalCenter = _opticalCenter(font, fontPath);
       final files = font.containsKey('files')
           ? _files(font['files'], '$fontPath.files')
           : null;
@@ -167,26 +176,53 @@ class _TypographyParser {
           'package is not allowed with files',
         );
       }
+      if (opticalCenter && files == null && !google) {
+        _error(
+          StratumThemeErrorCode.opticalCenterSource,
+          '$fontPath.opticalCenter',
+          'opticalCenter needs a Google font or font files',
+        );
+      }
       if (files == null || google) {
         fonts[key] = StratumFontData(
           family: resolved.family,
           package: google ? null : package,
           adjustSize: adjustSize ?? const StratumDimension.fixed(0),
           source: resolved.source,
+          opticalCenter: opticalCenter,
         );
         continue;
       }
       final origin = _sourceOf('$fontPath.files');
       fonts[key] = StratumFontData(
-        family: '${origin.id}/${resolved.family}',
+        family:
+            '${origin.id}/${resolved.family}'
+            '${opticalCenter ? patchedFamilySuffix : ''}',
         adjustSize: adjustSize ?? const StratumDimension.fixed(0),
         source: StratumFontSource.theme,
         files: List.unmodifiable([
           for (final file in files) _join(origin.folder, file),
         ]),
+        opticalCenter: opticalCenter,
       );
     }
     return frozenMap(fonts);
+  }
+
+  /// The font's `opticalCenter` switch; false when [font] lacks the key, or
+  /// when its value is no boolean, a null included, which reports
+  /// `expected_boolean`.
+  bool _opticalCenter(Map<String, Object?> font, String fontPath) {
+    const key = 'opticalCenter';
+    if (!font.containsKey(key)) return false;
+    final value = font[key];
+    if (value is bool) return value;
+    _error(
+      StratumThemeErrorCode.expectedBoolean,
+      '$fontPath.$key',
+      'expected true or false, got ${ThemeReader.show(value)}',
+    );
+    return false;
   }
 
   /// The entries of a font's `files` list that pass: reports

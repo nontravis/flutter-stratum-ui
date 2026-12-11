@@ -1083,10 +1083,10 @@ color:
 
 typography:
   fonts:                         # font key: physical family plus its own tuning
-    inter:       { family: "Google/Inter" }
-    geist:       { family: "Google/Geist" }
-    geist-mono:  { family: "Google/Geist Mono" }
-    roboto-mono: { family: "Google/Roboto Mono" }
+    inter:       { family: "Google/Inter", opticalCenter: true }
+    geist:       { family: "Google/Geist", opticalCenter: true }
+    geist-mono:  { family: "Google/Geist Mono", opticalCenter: true }
+    roboto-mono: { family: "Google/Roboto Mono", opticalCenter: true }
     kanit:       { family: "Google/Kanit" }
 
   families:                      # per locale tag: type to font key

@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
 import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
@@ -8,12 +12,24 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart
 import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'remote/remote_test_zip.dart';
 import 'theme_runtime_fakes.dart';
+
+class _NoAssets implements AssetManifest {
+  const new();
+
+  @override
+  List<String> listAssets() => const [];
+
+  @override
+  List<AssetMetadata> getAssetVariants(String key) => const [];
+}
 
 const _fallbackLog =
     'Stratum theme: initialThemeId "gone" names no registered theme; '
@@ -84,6 +100,49 @@ _ArtBundle _artBundle(Set<String> ids) => _ArtBundle(
   themes: {for (final id in ids) id: _artTheme()},
   art: {for (final id in ids) id: _artTexts},
 );
+
+/// A bundle that serves [fontBytes] for every font file.
+class _FontBytesBundle extends FakeThemeBundle {
+  new({super.themes, super.fonts, required this.fontBytes});
+
+  final Uint8List fontBytes;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final data = await super.load(key);
+    return key.endsWith('.ttf') ? ByteData.sublistView(fontBytes) : data;
+  }
+}
+
+/// An app theme whose font `brand` lists one file and sets `opticalCenter`
+/// to [opticalCenter].
+String _switchedFontTheme({required bool opticalCenter}) => appTheme(
+  '''
+typography:
+  fonts:
+    brand: { family: DB Heavent, files: [fonts/DBHeavent-Regular.ttf], opticalCenter: $opticalCenter }''',
+);
+
+/// An app theme that sets only the switch of the inherited font `brand`.
+String _flippedTheme({required bool opticalCenter}) => appTheme(
+  'typography:\n  fonts:\n    brand: { opticalCenter: $opticalCenter }',
+);
+
+/// The bytes of every font registration this test makes, by family.
+Map<String, Uint8List> _recordFontBytes() {
+  final loads = <String, Uint8List>{};
+  ThemeFontLoader.load = (family, files) async {
+    loads[family] = Uint8List.fromList([
+      for (final file in files)
+        ...file.buffer.asUint8List(file.offsetInBytes, file.lengthInBytes),
+    ]);
+  };
+  addTearDown(ThemeFontLoader.reset);
+  return loads;
+}
+
+Uint8List _interBytes() =>
+    File('test/fixtures/fonts/Inter-Regular.ttf').readAsBytesSync();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -244,6 +303,125 @@ void main() {
         controller.themes.light.typography.fonts['brand']!.family,
         'brand/DB Heavent',
       );
+    });
+
+    test('registers original bytes under the usual family when '
+        'opticalCenter is omitted or false', () async {
+      final source = _interBytes();
+      final loads = _recordFontBytes();
+      final (controller, _) = await startController(
+        _FontBytesBundle(
+          themes: {'brand': fontTheme()},
+          fonts: {fontKey('brand')},
+          fontBytes: source,
+        ),
+        initialThemeId: 'brand',
+      );
+
+      expect(loads.keys, ['brand/DB Heavent']);
+      expect(listEquals(loads.values.single, source), isTrue);
+      expect(
+        controller.themes.light.typography.fonts['brand']!.family,
+        'brand/DB Heavent',
+      );
+    });
+
+    test('registers an opted-in theme font file patched under its theme '
+        'family', () async {
+      final source = _interBytes();
+      final loads = _recordFontBytes();
+      final (controller, _) = await startController(
+        _FontBytesBundle(
+          themes: {'brand': _switchedFontTheme(opticalCenter: true)},
+          fonts: {fontKey('brand')},
+          fontBytes: source,
+        ),
+        initialThemeId: 'brand',
+      );
+
+      expect(loads.keys, ['brand/DB Heavent_oc']);
+      expect(loads.values.single.length, source.length);
+      expect(listEquals(loads.values.single, source), isFalse);
+      expect(
+        controller.themes.light.typography.fonts['brand']!.family,
+        'brand/DB Heavent_oc',
+      );
+    });
+
+    test('registers the original bytes of an opted-in theme font file the '
+        'patch cannot read, under the patched family', () async {
+      final junk = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+      final loads = _recordFontBytes();
+      final (controller, _) = await startController(
+        _FontBytesBundle(
+          themes: {'brand': _switchedFontTheme(opticalCenter: true)},
+          fonts: {fontKey('brand')},
+          fontBytes: junk,
+        ),
+        initialThemeId: 'brand',
+      );
+
+      expect(loads.keys, ['brand/DB Heavent_oc']);
+      expect(listEquals(loads.values.single, junk), isTrue);
+      expect(
+        controller.themes.light.typography.fonts['brand']!.family,
+        'brand/DB Heavent_oc',
+      );
+    });
+
+    test('registers its own copy when a theme flips the switch of an '
+        'inherited font', () async {
+      final source = _interBytes();
+      final cases = {
+        'on over a layer with no switch': (
+          layer: fontTheme(),
+          flipped: _flippedTheme(opticalCenter: true),
+          layerFamily: 'default/DB Heavent',
+          flippedFamily: 'default/DB Heavent_oc',
+        ),
+        'off over a layer with the switch on': (
+          layer: _switchedFontTheme(opticalCenter: true),
+          flipped: _flippedTheme(opticalCenter: false),
+          layerFamily: 'default/DB Heavent_oc',
+          flippedFamily: 'default/DB Heavent',
+        ),
+      };
+
+      for (final MapEntry(key: name, value: c) in cases.entries) {
+        ThemeFontLoader.reset();
+        final loads = _recordFontBytes();
+        final bundle = _FontBytesBundle(
+          themes: {'default': c.layer, 'brand': c.flipped},
+          fonts: {fontKey('default')},
+          fontBytes: source,
+        );
+        await startController(bundle);
+        final layerBytes = Map.of(loads);
+        final (controller, _) = await startController(
+          bundle,
+          initialThemeId: 'brand',
+        );
+
+        expect(
+          controller.themes.light.typography.fonts['brand']!.family,
+          c.flippedFamily,
+          reason: name,
+        );
+        expect(
+          loads.keys,
+          unorderedEquals([c.layerFamily, c.flippedFamily]),
+          reason: name,
+        );
+        expect(loads[c.layerFamily], layerBytes[c.layerFamily], reason: name);
+        final patched = c.layerFamily.endsWith('_oc')
+            ? loads[c.layerFamily]!
+            : loads[c.flippedFamily]!;
+        final plain = c.layerFamily.endsWith('_oc')
+            ? loads[c.flippedFamily]!
+            : loads[c.layerFamily]!;
+        expect(listEquals(plain, source), isTrue, reason: name);
+        expect(listEquals(patched, source), isFalse, reason: name);
+      }
     });
 
     test('a theme with no files registers nothing', () async {
@@ -430,9 +608,111 @@ typography:
       final weights = GoogleFontWeights.of(controller.themes.light.typography);
 
       expect(calls.toSet(), {
-        for (final MapEntry(key: name, value: fontWeights) in weights.entries)
-          for (final weight in fontWeights) (name, weight, FontStyle.normal),
+        for (final MapEntry(:key, value: fontWeights) in weights.entries)
+          for (final weight in fontWeights)
+            (key.name, weight, FontStyle.normal),
       });
+    });
+
+    test('the wait asks the normal style only, and a patched family for '
+        'a font that opts in', () async {
+      final calls = <(String, FontStyle?, bool)>[];
+      final saved = GoogleFontsLookup.family;
+      addTearDown(() => GoogleFontsLookup.family = saved);
+      GoogleFontsLookup.family =
+          (name, {required weight, required style, required opticalCenter}) {
+            calls.add((name, style, opticalCenter));
+            return name;
+          };
+
+      await startController(
+        FakeThemeBundle(
+          themes: {
+            'brand': appTheme('''
+typography:
+  fonts:
+    xx-body: { family: "Google/Lato", opticalCenter: true }
+    yy-body: { family: "Google/Lora" }
+  families:
+    xx: { body: xx-body }
+    yy: { body: yy-body }'''),
+          },
+        ),
+        initialThemeId: 'brand',
+      );
+
+      expect(calls.map((call) => call.$2).toSet(), {FontStyle.normal});
+      expect(
+        calls.where((call) => call.$1 == 'Lato').map((call) => call.$3),
+        everyElement(isTrue),
+      );
+      expect(
+        calls.where((call) => call.$1 == 'Lora').map((call) => call.$3),
+        everyElement(isFalse),
+      );
+      expect(calls.map((call) => call.$1), containsAll(['Lato', 'Lora']));
+    });
+
+    test('draws each theme in its own metrics after switching between an '
+        'opted-in and a plain theme of one font', () async {
+      final registered = <String>[];
+      GoogleFontLoader.assetManifest = () async => const _NoAssets();
+      GoogleFontLoader.fetch = (url) async => Uint8List.fromList([1, 2, 3]);
+      GoogleFontLoader.verify = (
+        bytes, {
+        required length,
+        required hash,
+        required patch,
+      }) async => const FontCheck(passed: true);
+      GoogleFontLoader.register = (family, bytes) async =>
+          registered.add(family);
+      final savedFamily = GoogleFontsLookup.family;
+      GoogleFontsLookup.family = GoogleFontLoader.family;
+      addTearDown(() {
+        GoogleFontsLookup.family = savedFamily;
+        GoogleFontLoader.reset();
+      });
+      final (controller, _) = await startController(
+        FakeThemeBundle(
+          themes: {
+            'plain': appTheme('''
+typography:
+  fonts:
+    inter: { family: "Google/Inter", opticalCenter: false }'''),
+            'patched': appTheme('''
+typography:
+  fonts:
+    inter: { family: "Google/Inter", opticalCenter: true }'''),
+          },
+        ),
+        initialThemeId: 'plain',
+      );
+      String bodyFamily() => TypographyResolver.resolve(
+        StratumTextStyle.body,
+        theme: controller.themes.light,
+        locale: const Locale('en'),
+        windowSize: null,
+        textScaler: TextScaler.noScaling,
+      ).fontFamily!;
+      List<String> interCopies() =>
+          registered.where((family) => family.startsWith('Inter_')).toList();
+
+      final plain = bodyFamily();
+      await controller.switchTo('patched');
+      final patched = bodyFamily();
+      final copiesAfterB = interCopies();
+      await controller.switchTo('plain');
+      final plainAgain = bodyFamily();
+
+      expect(plain, 'Inter_regular');
+      expect(patched, 'Inter_regular_oc');
+      expect(plainAgain, plain);
+      expect(interCopies(), copiesAfterB);
+      expect(
+        interCopies().toSet().length,
+        interCopies().length,
+        reason: 'a family registered twice',
+      );
     });
 
     test('the wait asks for no italic face', () async {
@@ -1159,8 +1439,12 @@ typography:
 
     test('a preload that fails leaves no art behind', () async {
       final saved = GoogleFontsLookup.family;
-      GoogleFontsLookup.family = (name, {required weight, required style}) =>
-          throw StateError('no google fonts');
+      GoogleFontsLookup.family = (
+        name, {
+        required weight,
+        required style,
+        required opticalCenter,
+      }) => throw StateError('no google fonts');
       addTearDown(() => GoogleFontsLookup.family = saved);
 
       await expectLater(

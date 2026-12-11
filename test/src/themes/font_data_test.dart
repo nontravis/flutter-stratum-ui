@@ -91,6 +91,16 @@ void main() {
       expect(font('Geist'), isNot(font('Inter')));
     });
 
+    test('compares fonts by opticalCenter', () {
+      StratumFontData centered({required bool on}) =>
+          StratumFontData(family: 'Geist', opticalCenter: on);
+
+      expect(centered(on: true), centered(on: true));
+      expect(centered(on: true).hashCode, centered(on: true).hashCode);
+      expect(centered(on: true), isNot(centered(on: false)));
+      expect(const StratumFontData(family: 'Geist').opticalCenter, isFalse);
+    });
+
     test('5.2: copyWith changes one field and keeps the rest', () {
       final copy = font('Geist').copyWith(source: StratumFontSource.app);
 
@@ -105,7 +115,7 @@ void main() {
         const StratumFontData(family: 'Geist').toString(),
         'StratumFontData(family: Geist, package: null, adjustSize: '
         '${const StratumDimension.fixed(0)}, source: StratumFontSource.app, '
-        'files: [])',
+        'files: [], opticalCenter: false)',
       );
     });
   });

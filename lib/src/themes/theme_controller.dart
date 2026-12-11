@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
@@ -614,7 +615,8 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// Registers each file of every `theme` font once, under the font's
-  /// family, which already names its source theme. A
+  /// family, which already names its source theme and, for a font that sets
+  /// `opticalCenter`, its patched copy. A
   /// file another load is still registering is waited for, not loaded
   /// again.
   Future<void> _registerFontFiles(StratumTypography typography) {
@@ -627,7 +629,11 @@ class StratumThemeController extends ChangeNotifier {
           if (!registrations.containsKey('${font.family}\n$path')) path,
       };
       if (fresh.isNotEmpty) {
-        final registering = _register(font.family, fresh.toList());
+        final registering = _register(
+          font.family,
+          fresh.toList(),
+          opticalCenter: font.opticalCenter,
+        );
         for (final path in fresh) {
           registrations['${font.family}\n$path'] = registering;
         }
@@ -645,11 +651,19 @@ class StratumThemeController extends ChangeNotifier {
   /// the text in its fallback fonts, and drops [paths] from
   /// `ThemeFontLoader.registrations`, so the next theme that needs one of
   /// them registers it again.
-  Future<void> _register(String family, List<String> paths) async {
+  ///
+  /// With [opticalCenter], each file registers metric-patched, and as it is
+  /// when the patch cannot read it.
+  Future<void> _register(
+    String family,
+    List<String> paths, {
+    required bool opticalCenter,
+  }) async {
     final files = <ByteData>[];
     for (final path in paths) {
       try {
-        files.add(await _bundle.load(path));
+        final data = await _bundle.load(path);
+        files.add(opticalCenter ? await _patched(data, family) : data);
       } on Object {
         final folder = path.substring(0, path.lastIndexOf('/') + 1);
         _warn(
@@ -672,6 +686,17 @@ class StratumThemeController extends ChangeNotifier {
     }
   }
 
+  /// The metric-patched copy of [data], or [data] itself when the patch
+  /// cannot read it; [family] labels the debug log.
+  Future<ByteData> _patched(ByteData data, String family) async {
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    final prepared = await GoogleFontLoader.prepare(bytes, family, true);
+    return identical(prepared, bytes) ? data : ByteData.sublistView(prepared);
+  }
+
   /// Starts every Google font of [typography] in each weight of its weight
   /// set (`GoogleFontWeights.of`, the rule the resolver draws by too), in
   /// normal style, then waits for them up to the time limit; a timeout or a
@@ -679,9 +704,14 @@ class StratumThemeController extends ChangeNotifier {
   Future<void> _waitForGoogleFonts(StratumTypography typography) async {
     final weights = GoogleFontWeights.of(typography);
     if (weights.isEmpty) return;
-    for (final MapEntry(key: name, value: fontWeights) in weights.entries) {
+    for (final MapEntry(:key, value: fontWeights) in weights.entries) {
       for (final weight in fontWeights) {
-        GoogleFontsLookup.family(name, weight: weight, style: FontStyle.normal);
+        GoogleFontsLookup.family(
+          key.name,
+          weight: weight,
+          style: FontStyle.normal,
+          opticalCenter: key.opticalCenter,
+        );
       }
     }
     try {
