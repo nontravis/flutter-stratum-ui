@@ -79,9 +79,7 @@ benchmarks/
 
 
 # ---------------------------------------------------------------------------
-# elek (test result cache and bundles) and the gate's lane size
+# elek (test result cache and bundles)
 # ---------------------------------------------------------------------------
 test/.bundle/
-!/.claude/
-/.claude/*
-!/.claude/lane-lock.json
+/.claude/
