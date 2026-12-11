@@ -90,6 +90,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/avatar_overflow_button/stratum_avatar_overflow_button_metrics.dart',
   'lib/src/components/common/model/badge/stratum_badge_metrics.dart',
   'lib/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart',
+  'lib/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart',
   'lib/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart',
   'lib/src/components/common/model/brand_button/stratum_brand_button_metrics.dart',
   'lib/src/components/common/model/brand_button/stratum_brand_mark_layer.dart',

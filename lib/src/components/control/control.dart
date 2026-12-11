@@ -1,6 +1,7 @@
 export 'app_store_button/app_store_button.dart';
 export 'back_button/back_button.dart';
 export 'back_forward_button/back_forward_button.dart';
+export 'bottom_actions/bottom_actions.dart';
 export 'button/button.dart';
 export 'checkbox/checkbox.dart';
 export 'checkbox/checkbox_card.dart';

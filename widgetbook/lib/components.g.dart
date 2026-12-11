@@ -10,6 +10,7 @@ import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 import 'package:stratum_ui_widgetbook/control/app_store_button.stories.dart' as _stratum_ui_widgetbook_control_app_store_button_stories;
 import 'package:stratum_ui_widgetbook/control/back_button.stories.dart' as _stratum_ui_widgetbook_control_back_button_stories;
 import 'package:stratum_ui_widgetbook/control/back_forward_button.stories.dart' as _stratum_ui_widgetbook_control_back_forward_button_stories;
+import 'package:stratum_ui_widgetbook/control/bottom_actions.stories.dart' as _stratum_ui_widgetbook_control_bottom_actions_stories;
 import 'package:stratum_ui_widgetbook/control/button.stories.dart' as _stratum_ui_widgetbook_control_button_stories;
 import 'package:stratum_ui_widgetbook/control/card_toggle.stories.dart' as _stratum_ui_widgetbook_control_card_toggle_stories;
 import 'package:stratum_ui_widgetbook/control/checkbox.stories.dart' as _stratum_ui_widgetbook_control_checkbox_stories;
@@ -132,6 +133,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_app_store_button_stories.StratumAppStoreButtonComponent,
   _stratum_ui_widgetbook_control_back_button_stories.StratumBackButtonComponent,
   _stratum_ui_widgetbook_control_back_forward_button_stories.StratumBackForwardButtonComponent,
+  _stratum_ui_widgetbook_control_bottom_actions_stories.StratumBottomActionsComponent,
   _stratum_ui_widgetbook_control_button_stories.StratumButtonComponent,
   _stratum_ui_widgetbook_control_card_toggle_stories.StratumCardToggleComponent,
   _stratum_ui_widgetbook_control_checkbox_stories.StratumCheckboxComponent,

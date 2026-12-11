@@ -146,6 +146,73 @@ motion.
 
 **Catalog path:** Control / Buttons / Back forward button
 
+## Bottom actions
+
+**When to use and not:** Anchor the actions of one flow step at the bottom of a screen or a bottom sheet: one to four
+buttons that commit, cancel, or branch the step, such as "Cancel" and "Save". Actions that belong in the top bar are
+not for it; one action that sits inline with the content takes `StratumButton`.
+
+- **`StratumBottomActions`** — add `StratumBottomActions(secondaryButton: <a StratumButton>, primaryButton: <a
+  StratumButton>, safeArea: true)`. It draws the Figma BottomActions: a bar as wide as its parent and as tall as its
+  content that places the buttons you give it. It builds no button: each action is a widget of yours, usually a
+  `StratumButton`, and keeps its own style, size, states, and motion.
+- **Role props:** `negativeButton`, `tertiaryButton`, `secondaryButton`, and `primaryButton` are four `Widget?`
+  parameters; a null one leaves its action out and takes no space. Put a filled brand button in `primaryButton`, keep
+  `negativeButton` (the destructive action) out of the primary place, and show two or three actions in most cases. Each
+  action must answer intrinsic width queries, as a button does; a `LayoutBuilder` cannot, and a debug build asserts.
+- **`position`** — a `StratumBottomActionsPosition`, default `horizontal`. `horizontal` orders the actions negative,
+  tertiary, secondary, primary from the leading edge; the secondary and primary actions share the width the others
+  leave, the others hug their content, none is narrower than 100 px, and actions that do not fit one row wrap onto the
+  next. `vertical` stacks them in the same order from the top, the theme's `space.sm` apart, in a column at most 400 px
+  wide centred in the bar, each action as wide as the column. `slot` shows `slot` alone at the full inner width and
+  ignores the role props; `slot` is ignored by the other two positions. Changing `position` rebuilds the actions, so
+  their state starts fresh.
+- **`reverse`** — `true` flips the order, as Figma's reverse does; default `false`.
+- **`safeArea`** — `true` adds the device's bottom system inset (a home indicator) below the bottom padding; default
+  `false`. Turn it on when the bar sits at the bottom edge of a screen; leave it off in a page footer or sheet that
+  already took the inset.
+- **Spacing:** the bar pads its content on start, end, and bottom by the theme's page space for the app's window size
+  (16 px on watch, mobile, and tablet; 32 px on desktop and big desktop) and on top by 0; actions on a row sit the
+  theme's `space.md` apart (16 px by default) and wrapped rows `space.sm` apart (12 px by default). It draws no
+  background, border, shadow, or blur.
+- **Other props:** `disabled` fades the content and refuses input to every action; `themeMode` and `windowSize` are the
+  usual component parameters; the padding follows the `WindowSizeScope` above the bar, not `windowSize`.
+- **`StratumBottomActionsStyle`** — `StratumBottomActionsStyle(spacing: 24)` sets this bar's own `padding` (every side,
+  top included), `spacing`, `runSpacing`, `verticalSpacing`, and `maxVerticalWidth`, as the `customStyle` parameter;
+  each field left null keeps the themed value.
+- **Placement:** the bar does not move itself above the keyboard; the host places it, such as at the bottom of a
+  `Scaffold` or a bottom sheet's content, and lifts it with the keyboard.
+
+**Short example:** `StratumBottomActions(secondaryButton: StratumButton(label: 'Cancel', style:
+StratumButtonStyle.outline, size: WidgetSize.large, onPressed: <close the sheet>), primaryButton:
+StratumButton(label: 'Save', size: WidgetSize.large, onPressed: <save>), safeArea: true)`
+
+**Sheet or page footer:** put the bar last in a bottom sheet's column, or in a screen's bottom slot, and keep the
+screen's content above it: `Column(children: [Expanded(child: <content>), StratumBottomActions(primaryButton:
+StratumButton(label: 'Continue', size: WidgetSize.large, onPressed: <next step>), safeArea: true)])`. For a stacked
+layout on a narrow screen, add `position: StratumBottomActionsPosition.vertical`.
+
+**Key props:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, `slot`, `position`, `reverse`,
+`safeArea`, `windowSize`, `disabled`, `themeMode`, and `customStyle`, each described above.
+
+**Variants:** `position` (three), each with `reverse` off and on; with one to four actions; `safeArea` off and on;
+enabled and disabled.
+
+**Slots:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, and `slot` take any widget, none by
+default.
+
+**Responsive props:** —
+
+**Accessibility:** The bar adds no screen-reader node of its own while enabled; each action reads as its own button, in
+the order it shows on screen. Tab moves through the actions in that on-screen order; a `horizontal` bar mirrors under
+right-to-left text and a `vertical` bar does not. At large text sizes the actions wrap onto further rows, so no label is
+cut off. While `disabled` the content fades, every action refuses input, and one disabled node reads above them. Target
+size, contrast, and motion are each action's own.
+
+**Related:** `StratumButton` is the usual action; `StratumIconButton` and `StratumVerticalButton` fit a slot.
+
+**Catalog path:** Control / Buttons / Bottom actions
+
 ## Button
 
 **When to use and not:** Run one action named by a short text label, such as "Save", "Continue", or "Delete", where the

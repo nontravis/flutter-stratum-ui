@@ -4,6 +4,8 @@ import 'package:stratum_ui_widgetbook/control/back_button.stories.dart'
     show StratumBackButtonComponent;
 import 'package:stratum_ui_widgetbook/control/back_forward_button.stories.dart'
     show StratumBackForwardButtonComponent;
+import 'package:stratum_ui_widgetbook/control/bottom_actions.stories.dart'
+    show StratumBottomActionsComponent;
 import 'package:stratum_ui_widgetbook/control/button.stories.dart'
     show StratumButtonComponent;
 import 'package:stratum_ui_widgetbook/control/card_toggle.stories.dart'
@@ -85,6 +87,7 @@ final List<Component> controlPages = [
   StratumAppStoreButtonComponent,
   StratumBackButtonComponent,
   StratumBackForwardButtonComponent,
+  StratumBottomActionsComponent,
   StratumButtonComponent,
   StratumCardToggleComponent,
   StratumCheckboxComponent,

@@ -61,6 +61,7 @@ Open only the reference your task needs.
 | `StratumAudioPlayer`         | Audio player        | planned |
 | `StratumBackButton`          | BackButton          | built   |
 | `StratumBackForwardButton`   | BackForwardButton   | built   |
+| `StratumBottomActions`       | BottomActions       | built   |
 | `StratumButton`              | Button              | built   |
 | `StratumCloseButton`         | CloseButton         | built   |
 | `StratumCloseDrawerButton`   | CloseDrawerButton   | built   |

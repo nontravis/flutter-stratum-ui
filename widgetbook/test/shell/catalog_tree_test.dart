@@ -99,7 +99,7 @@ void main() {
       'button, Close button, Close drawer button, Modal close button, Delete '
       'button, Back button, Back forward button, Emoji button, Filter button, '
       'Sort button, Theme toggle button, Social button, Connect wallet button, '
-      'then App store button', () {
+      'App store button, then Bottom actions', () {
     final ordered = orderBySection(components);
 
     expect(
@@ -125,6 +125,7 @@ void main() {
         'Social button',
         'Connect wallet button',
         'App store button',
+        'Bottom actions',
       ],
     );
   });

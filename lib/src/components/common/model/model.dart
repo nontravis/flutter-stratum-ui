@@ -13,6 +13,8 @@ export 'badge/stratum_badge_color.dart';
 export 'badge/stratum_badge_metrics.dart';
 export 'badge/stratum_badge_variant.dart';
 export 'badge_close_button/stratum_badge_close_button_metrics.dart';
+export 'bottom_actions/stratum_bottom_actions_position.dart';
+export 'bottom_actions/stratum_bottom_actions_style.dart';
 export 'brand_button/stratum_app_store.dart';
 export 'brand_button/stratum_brand_button_custom_style.dart';
 export 'brand_button/stratum_brand_button_metrics.dart';

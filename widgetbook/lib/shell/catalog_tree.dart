@@ -22,6 +22,7 @@ const _folderPageOrder = <String, List<String>>{
     'Social button',
     'Connect wallet button',
     'App store button',
+    'Bottom actions',
   ],
   CatalogFolder.accordion: ['Accordion', 'Text accordion', 'Accordion group'],
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
