@@ -21,7 +21,7 @@ const _title = 'Title';
 const _description = 'Description';
 
 /// A row wide enough for the control beside the label, and one too narrow
-/// for it, each counted with the 20 px side margin on both sides.
+/// for it, each counted with the side margin on both sides.
 const _wide = 600.0;
 const _narrow = 400.0;
 
@@ -110,6 +110,16 @@ Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
 StratumSpaceTokens _spaceOf(WidgetTester tester) =>
     tester.element(_item).theme.space;
 
+/// The side margin the theme gives the row at the current window size.
+double _margin(WidgetTester tester) => _spaceOf(tester).pageSpace;
+
+/// A view of [width] px, so the theme resolves the window size it falls in.
+void _viewWidth(WidgetTester tester, double width) {
+  tester.view.physicalSize = Size(width, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 /// The box decoration the row paints its divider with.
 BoxDecoration _rowDecoration(WidgetTester tester) => tester
     .widgetList<DecoratedBox>(
@@ -178,9 +188,8 @@ void main() {
         final item = _rect(tester, _item);
         final title = _rect(tester, _titleText);
         final description = _rect(tester, _descriptionText);
-        expect(space.lg, 20);
         expect(space.xl, 24);
-        expect(title.left, item.left + space.lg);
+        expect(title.left, item.left + space.pageSpace);
         expect(title.top, item.top + space.xl);
         expect(description.top, greaterThanOrEqualTo(title.bottom));
         expect(description.left, title.left);
@@ -194,6 +203,30 @@ void main() {
         expect(border.top, BorderSide.none);
         expect(border.left, BorderSide.none);
         expect(border.right, BorderSide.none);
+      },
+    );
+
+    testWidgets(
+      'side margin follows the page-space token: 16 on a mobile window and 32 '
+      'on a desktop window',
+      (tester) async {
+        for (final (width, expected) in [(400.0, 16.0), (1400.0, 32.0)]) {
+          _viewWidth(tester, width);
+          await tester.pumpWidget(
+            themedHost(
+              _row(width: 360, layout: SettingLayoutItemLayout.vertical),
+            ),
+          );
+          expect(_margin(tester), expected);
+          expect(
+            _rect(tester, _titleText).left,
+            _rect(tester, _item).left + expected,
+          );
+          expect(
+            _rect(tester, _item).right - _rect(tester, _controlBox).right,
+            expected,
+          );
+        }
       },
     );
 
@@ -215,7 +248,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(_row(layout: SettingLayoutItemLayout.horizontal)),
       );
-      final content = _rect(tester, _item).width - 40;
+      final content = _rect(tester, _item).width - 2 * _margin(tester);
       final label = _rect(tester, _titleText);
       final control = _rect(tester, _controlBox);
       final shares = content - 20;
@@ -232,7 +265,7 @@ void main() {
       final description = _rect(tester, _descriptionText);
       final control = _rect(tester, _controlBox);
       expect(control.top, description.bottom + 8);
-      expect(control.width, 900 - 40);
+      expect(control.width, 900 - 2 * _margin(tester));
       expect(control.left, _rect(tester, _titleText).left);
     });
 
@@ -243,7 +276,7 @@ void main() {
       final control = _rect(tester, _controlBox);
       expect(control.left, greaterThan(label.right));
       expect(control.top, lessThan(_rect(tester, _descriptionText).bottom));
-      // A third of the 560 px of content is under the label minimum.
+      // A third of the content is under the label minimum.
       const labelWidth = 200.0;
       expect(control.left - label.left, closeTo(labelWidth + 20, 0.5));
     });
@@ -259,13 +292,15 @@ void main() {
 
     testWidgets('responsive switches at the label minimum plus the gap plus '
         'the control minimum', (tester) async {
-      // 460 of content plus the 40 px of side margin.
-      await tester.pumpWidget(themedHost(_row(width: 499)));
+      await tester.pumpWidget(themedHost(_row()));
+      // 460 of content plus the side margin on both sides.
+      final flip = 460 + 2 * _margin(tester);
+      await tester.pumpWidget(themedHost(_row(width: flip - 1)));
       expect(
         _rect(tester, _controlBox).top,
         greaterThanOrEqualTo(_rect(tester, _descriptionText).bottom),
       );
-      await tester.pumpWidget(themedHost(_row(width: 500)));
+      await tester.pumpWidget(themedHost(_row(width: flip)));
       expect(
         _rect(tester, _controlBox).left,
         greaterThan(_rect(tester, _titleText).right),
@@ -307,7 +342,7 @@ void main() {
           ),
         ),
       );
-      const content = 1200 - 40;
+      final content = 1200 - 2 * _margin(tester);
       expect(
         _rect(tester, _controlBox).width,
         closeTo((content - 20) * 2 / 3, 0.5),
@@ -320,7 +355,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(_row(width: 1200, layout: SettingLayoutItemLayout.vertical)),
       );
-      expect(_rect(tester, _controlBox).width, 1200 - 40);
+      expect(_rect(tester, _controlBox).width, 1200 - 2 * _margin(tester));
     });
 
     testWidgets('a required row shows a brand asterisk after the title', (
@@ -502,7 +537,7 @@ void main() {
         final space = _spaceOf(tester);
         expect(
           _rect(tester, _titleText).left,
-          _rect(tester, _item).left + space.lg,
+          _rect(tester, _item).left + space.pageSpace,
         );
         expect(
           _rect(tester, _titleText).top,
@@ -628,9 +663,10 @@ void main() {
       final item = _rect(tester, _item);
       final label = _rect(tester, _titleText);
       final control = _rect(tester, _controlBox);
-      expect(label.right, item.right - 20);
+      final margin = _margin(tester);
+      expect(label.right, item.right - margin);
       expect(control.right, lessThan(label.left));
-      expect(control.left, greaterThanOrEqualTo(item.left + 20));
+      expect(control.left, greaterThanOrEqualTo(item.left + margin));
     });
 
     testWidgets('lays out with no exception under an unbounded width', (
