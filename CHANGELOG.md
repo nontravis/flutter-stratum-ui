@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A component's `windowSize` now covers its whole subtree: every per-window-size token, style override, and the Material
+  text theme under it resolve for that size, `context.windowSize` and `context.deviceWindow.windowSize` return it, and
+  a route it opens (a dialog, `showMenu`, a modal sheet) or a combobox list reads the size and theme where it mounts. A component with a
+  `windowSize` needs no `WindowSizeScope` above it and does not rebuild when the window crosses a breakpoint.
 - Breaking: `StratumRemoteThemeErrorCode.unsafeIllustration` is renamed `unsafeSvg` (catalog code `unsafe_svg`).
 - Breaking: a remote theme zip's SVG files are capped at 128 KiB each, down from 1 MiB.
 - Breaking: a remote theme zip's `assets:` slot SVG files (`splash-screen`, `loading`) now pass the same install rules

@@ -1,6 +1,7 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -102,6 +103,10 @@ abstract class StratumStatefulWidget extends StatefulWidget
 class _StratumStatefulElement extends StatefulElement {
   new(StratumStatefulWidget super.widget);
 
+  /// Keeps the disabled wrapper and everything below it alive when a change
+  /// of `windowSize` adds or removes the scope above.
+  final GlobalKey _subtreeKey = GlobalKey();
+
   @override
   Widget build() {
     final component = widget as StratumStatefulWidget;
@@ -110,12 +115,16 @@ class _StratumStatefulElement extends StatefulElement {
       built is! ParentDataWidget,
       boxRootAssertionMessage(component.runtimeType, built),
     );
-    return component.wrapOutside(
-      StratumDisabled(
-        disabled: component.disabled,
-        dims: component.dimsWhenDisabled,
-        contributesSemantics: component.contributesSemantics,
-        child: built,
+    return windowSizeSubtree(
+      windowSize: component.windowSize,
+      child: component.wrapOutside(
+        StratumDisabled(
+          key: _subtreeKey,
+          disabled: component.disabled,
+          dims: component.dimsWhenDisabled,
+          contributesSemantics: component.contributesSemantics,
+          child: built,
+        ),
       ),
     );
   }

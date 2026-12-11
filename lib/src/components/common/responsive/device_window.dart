@@ -76,8 +76,10 @@ extension type DeviceWindow._(BuildContext _context) {
 
   bool get isRTL => textDirection == TextDirection.rtl;
 
-  /// The form factor from the nearest [WindowSizeScope]; switch on
-  /// `(windowSize, orientation)` to tell portrait from landscape.
+  /// The form factor from the nearest [WindowSizeScope] or component given a
+  /// `windowSize`; throws when neither is above.
+  ///
+  /// Switch on `(windowSize, orientation)` to tell portrait from landscape.
   WindowSize get windowSize => WindowSizeScope.of(_context);
 
   /// The screen's corner radii, from the display corner radii aspect of

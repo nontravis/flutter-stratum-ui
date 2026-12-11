@@ -42,6 +42,11 @@ mixin StratumWidgetProps {
   ThemeMode? get themeMode;
 
   /// Null resolves from the nearest `WindowSizeScope`.
+  ///
+  /// A given size covers the component's whole subtree: every per-window-size
+  /// token and the Material text theme resolve for it. In the component's own
+  /// `build` and `State.context`, tokens and `context.windowSize` follow the
+  /// given size, but the Material text theme is still the app window's.
   WindowSize? get windowSize;
 
   /// Forces a visual state for previews and golden tests. When it is
@@ -127,6 +132,8 @@ mixin StratumWidgetProps {
     return (width: width, height: height, step: step);
   }
 
+  /// The given [windowSize], else the nearest `WindowSizeScope`'s.
+  ///
   /// Throws a [FlutterError] when [windowSize] is null and no
   /// `WindowSizeScope` is above [context].
   WindowSize resolveWindowSize(BuildContext context) =>

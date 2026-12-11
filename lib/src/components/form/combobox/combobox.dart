@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -741,8 +742,9 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           },
           child: OverlayPortal.overlayChildLayoutBuilder(
             controller: _popup,
-            overlayChildBuilder: (context, info) =>
-                _buildPopup(context, info, state, metrics, step),
+            overlayChildBuilder: (context, info) => OverlayWindowSizeScope(
+              child: _buildPopup(context, info, state, metrics, step),
+            ),
             child: SizedBox(
               height: height,
               child: StackLayout(

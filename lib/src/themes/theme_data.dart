@@ -192,13 +192,6 @@ abstract class StratumThemeData with _$StratumThemeData {
     final brand = color.brand.normal;
     final text = color.text;
     final background = color.background;
-    TextStyle resolve(StratumTextStyle recipe) => TypographyResolver.resolve(
-      recipe,
-      theme: this,
-      locale: locale,
-      windowSize: windowSize,
-      textScaler: textScaler,
-    );
     return ThemeData(
       brightness: brightness,
       colorScheme: ColorScheme(
@@ -255,23 +248,46 @@ abstract class StratumThemeData with _$StratumThemeData {
             ),
         },
       ),
-      textTheme: TextTheme(
-        displayLarge: resolve(StratumTextStyle.header.s56),
-        displayMedium: resolve(StratumTextStyle.header.s36),
-        displaySmall: resolve(StratumTextStyle.header.s24),
-        headlineLarge: resolve(StratumTextStyle.header.s24),
-        headlineMedium: resolve(StratumTextStyle.header.s20),
-        headlineSmall: resolve(StratumTextStyle.header.s18),
-        titleLarge: resolve(StratumTextStyle.body.s18),
-        titleMedium: resolve(StratumTextStyle.body.s16),
-        titleSmall: resolve(StratumTextStyle.body.s14),
-        bodyLarge: resolve(StratumTextStyle.body.s16),
-        bodyMedium: resolve(StratumTextStyle.body.s14),
-        bodySmall: resolve(StratumTextStyle.body.s12),
-        labelLarge: resolve(StratumTextStyle.body.s14),
-        labelMedium: resolve(StratumTextStyle.body.s12),
-        labelSmall: resolve(StratumTextStyle.body.s10),
+      textTheme: toTextTheme(
+        locale: locale,
+        windowSize: windowSize,
+        textScaler: textScaler,
       ),
+    );
+  }
+
+  /// The Material [TextTheme] of [toThemeData], resolved for [locale],
+  /// [windowSize], and [textScaler]; a null [windowSize] adds no window
+  /// scale.
+  @internal
+  TextTheme toTextTheme({
+    required Locale locale,
+    required WindowSize? windowSize,
+    required TextScaler textScaler,
+  }) {
+    TextStyle resolve(StratumTextStyle recipe) => TypographyResolver.resolve(
+      recipe,
+      theme: this,
+      locale: locale,
+      windowSize: windowSize,
+      textScaler: textScaler,
+    );
+    return TextTheme(
+      displayLarge: resolve(StratumTextStyle.header.s56),
+      displayMedium: resolve(StratumTextStyle.header.s36),
+      displaySmall: resolve(StratumTextStyle.header.s24),
+      headlineLarge: resolve(StratumTextStyle.header.s24),
+      headlineMedium: resolve(StratumTextStyle.header.s20),
+      headlineSmall: resolve(StratumTextStyle.header.s18),
+      titleLarge: resolve(StratumTextStyle.body.s18),
+      titleMedium: resolve(StratumTextStyle.body.s16),
+      titleSmall: resolve(StratumTextStyle.body.s14),
+      bodyLarge: resolve(StratumTextStyle.body.s16),
+      bodyMedium: resolve(StratumTextStyle.body.s14),
+      bodySmall: resolve(StratumTextStyle.body.s12),
+      labelLarge: resolve(StratumTextStyle.body.s14),
+      labelMedium: resolve(StratumTextStyle.body.s12),
+      labelSmall: resolve(StratumTextStyle.body.s10),
     );
   }
 }

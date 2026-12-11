@@ -1,4 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart'
+    show DeviceWindowContextExtension;
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/extensions/reduce_motion_scope.dart'
@@ -323,5 +326,62 @@ void main() {
       final context = await readAt(tester, (c) => c, themed: false);
       expect(() => context.windowSize, throwsA(isA<FlutterError>()));
     });
+
+    for (final (name, read) in <(String, WindowSize Function(BuildContext))>[
+      ('context.windowSize', (context) => context.windowSize),
+      (
+        'context.deviceWindow.windowSize',
+        (context) => context.deviceWindow.windowSize,
+      ),
+    ]) {
+      testWidgets("$name returns a component's given size in its build and "
+          'subtree', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(400, 800);
+        addTearDown(tester.view.reset);
+        final own = <WindowSize>[];
+        final below = <WindowSize>[];
+
+        await tester.pumpWidget(
+          WindowSizeScope(
+            child: _GivenSizeProbe(
+              windowSize: WindowSize.desktop,
+              read: read,
+              ownReads: own,
+              belowReads: below,
+            ),
+          ),
+        );
+
+        expect(own, [WindowSize.desktop]);
+        expect(below, [WindowSize.desktop]);
+      });
+    }
   });
+}
+
+/// A component given a window size that records what [read] returns in its
+/// own build and in a descendant.
+class _GivenSizeProbe extends StratumStatelessWidget {
+  const new({
+    super.windowSize,
+    required this.read,
+    required this.ownReads,
+    required this.belowReads,
+  });
+
+  final WindowSize Function(BuildContext context) read;
+  final List<WindowSize> ownReads;
+  final List<WindowSize> belowReads;
+
+  @override
+  Widget build(BuildContext context) {
+    ownReads.add(read(context));
+    return Builder(
+      builder: (context) {
+        belowReads.add(read(context));
+        return const SizedBox();
+      },
+    );
+  }
 }

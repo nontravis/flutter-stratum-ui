@@ -9,6 +9,18 @@
   order in component code, and never branch on one with a catch-all arm: read the resolved value, or name every window
   size in a `switch`.
 
+- A component's `windowSize` prop, when given, covers its whole subtree: every per-window-size token, `.at()` style
+  override, and the Material text theme under it resolve for that size, not the app window's. The text theme under
+  it is the Stratum one for that size, so under a `Theme` you set between the app and the component, text styles take
+  Stratum's font, size, and color for that size; the text style fields Stratum does not set, and the theme's other
+  fields, stay. In the component's own `build`, tokens and `context.windowSize` follow the given size,
+  but `Theme.of(context).textTheme` is still the app window's: read it below, such as under a `Builder`.
+- A route (a dialog, `showMenu`, or a modal sheet), a toast, or a combobox list opened from a component given a
+  `windowSize` reads the size and the Material theme where it mounts, not the component's. Other `OverlayPortal`
+  content inside the subtree, such as a `MenuAnchor`, `Tooltip`, or `DropdownMenu`, keeps the given size. A `Theme` you set inside the component's subtree, between the
+  opener and the component, wins for that content, and when sizes are given at two levels around an overlay, the
+  content takes the outer values.
+
 ## Screen corner radius
 
 - `context.deviceWindow.radius` is the screen's corner radii as a `BorderRadius?`: Android API 31+, iOS 26+, and

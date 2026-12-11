@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/keyboard_visibility_scope.dart';
@@ -61,6 +62,38 @@ Widget _host(
     ),
   ),
 );
+
+/// A component given a window size that shows [child].
+class _GivenSize extends StratumStatelessWidget {
+  const new({super.windowSize, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Calls [onInit] once when its state starts, then shows [child].
+class _InitCounter extends StatefulWidget {
+  const new({required this.onInit, required this.child});
+
+  final VoidCallback onInit;
+  final Widget child;
+
+  @override
+  State<_InitCounter> createState() => _InitCounterState();
+}
+
+class _InitCounterState extends State<_InitCounter> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 void main() {
   group('StratumThemeApplication.maybeOf', () {
@@ -514,8 +547,9 @@ void main() {
       child: child,
     );
 
-    testWidgets('inserts a WindowSizeScope when none is '
-        'above', (tester) async {
+    testWidgets('publishes a window size when no scope is above', (
+      tester,
+    ) async {
       WindowSize? found;
       await tester.pumpWidget(
         app(
@@ -529,17 +563,66 @@ void main() {
       );
 
       expect(found, isNotNull);
-      expect(find.byType(WindowSizeScope), findsOneWidget);
     });
 
-    testWidgets('inserts none under a scope or a second application', (
-      tester,
-    ) async {
+    testWidgets('republishes the size of the scope above, inserting no second '
+        'WindowSizeScope', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1300, 800);
+      addTearDown(tester.view.reset);
+      WindowSize? found;
+
       await tester.pumpWidget(
-        WindowSizeScope(child: app(app(const SizedBox()))),
+        WindowSizeScope(
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: app(
+              app(
+                Builder(
+                  builder: (context) {
+                    found = WindowSizeScope.maybeOf(context);
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
       );
 
       expect(find.byType(WindowSizeScope), findsOneWidget);
+      expect(found, WindowSize.desktop);
+    });
+
+    testWidgets('keeps its subtree when a component above it is given a '
+        'window size, then none', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1300, 800);
+      addTearDown(tester.view.reset);
+      var inits = 0;
+      final seen = <WindowSize>[];
+      Widget tree(WindowSize? windowSize) => _GivenSize(
+        windowSize: windowSize,
+        child: app(
+          _InitCounter(
+            onInit: () => inits += 1,
+            child: Builder(
+              builder: (context) {
+                seen.add(WindowSizeScope.of(context));
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(tree(null));
+      await tester.pumpWidget(tree(WindowSize.mobile));
+      await tester.pumpWidget(tree(null));
+
+      expect(tester.takeException(), isNull);
+      expect(inits, 1);
+      expect(seen, [WindowSize.desktop, WindowSize.mobile, WindowSize.desktop]);
     });
 
     testWidgets('inserts a KeyboardVisibilityScope when '

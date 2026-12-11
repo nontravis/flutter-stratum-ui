@@ -63,9 +63,9 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
   any other style asserts in debug builds. On a watch or a mobile window it draws the back arrow alone in a 40 px box
   (the `medium` step of `StratumIconButtonMetrics`); on a tablet, a desktop, or a big desktop window, with a
   `previousTitle`, it draws the arrow and that title in a `StratumButton`. With no `previousTitle` it draws the arrow
-  alone at every window size; an empty one asserts in debug builds. The window size comes from the nearest
-  `WindowSizeScope`, and a window resized across the breakpoint swaps the layout and keeps the focus. The arrow keeps
-  the primary icon color at rest, hovered, and pressed in both layouts, and mirrors under right-to-left text; hover and
+  alone at every window size; an empty one asserts in debug builds. The window size is the component's
+  `windowSize`, else the nearest size, and a window resized across the breakpoint swaps the layout and keeps the
+  focus. The arrow keeps the primary icon color at rest, hovered, and pressed in both layouts, and mirrors under right-to-left text; hover and
   press change only the box, and the title keeps the button's own label color. A boxed style draws an 8 px space on the trailing side, `ghost` draws none, and it mirrors
   under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert.
   `semanticLabel` is required, names the one button node in both layouts, and an empty one asserts in debug builds. It
@@ -87,8 +87,8 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
 
 **Slots:** —
 
-**Responsive props:** The layout follows the window size from `WindowSizeScope`: the arrow alone on `watch` and
-`mobile`, the arrow and title from `tablet` up when `previousTitle` is set.
+**Responsive props:** The layout follows the component's `windowSize`, else the nearest size: the arrow alone on
+`watch` and `mobile`, the arrow and title from `tablet` up when `previousTitle` is set.
 
 **Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states in both layouts:
 name the destination, such as "Back to cart". Tab reaches it, Enter and Space run it, and the focus ring draws outside
@@ -176,7 +176,7 @@ not for it; one action that sits inline with the content takes `StratumButton`.
   theme's `space.md` apart (16 px by default) and wrapped rows `space.sm` apart (12 px by default). It draws no
   background, border, shadow, or blur.
 - **Other props:** `disabled` fades the content and refuses input to every action; `themeMode` and `windowSize` are the
-  usual component parameters; the padding follows the `WindowSizeScope` above the bar, not `windowSize`.
+  usual component parameters; the padding follows the bar's `windowSize`, else the nearest size.
 - **`StratumBottomActionsStyle`** — `StratumBottomActionsStyle(spacing: 24)` sets this bar's own `padding` (every side,
   top included), `spacing`, `runSpacing`, `verticalSpacing`, and `maxVerticalWidth`, as the `customStyle` parameter;
   each field left null keeps the themed value.

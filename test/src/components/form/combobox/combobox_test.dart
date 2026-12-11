@@ -1,4 +1,5 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -8,11 +9,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -31,6 +34,16 @@ const _warning = 'Warning words';
 const _success = 'Success words';
 
 const _cities = ['Amsterdam', 'Athens', 'Berlin', 'Bern', 'Bogota', 'Boston'];
+
+/// A component given a window size that shows [child].
+class _GivenSize extends StratumStatelessWidget {
+  const new({super.windowSize, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
 
 final StratumLabels _en = lookupStratumLabels(const Locale('en'));
 
@@ -1761,6 +1774,123 @@ void main() {
         await cursorAt(tester, tester.getCenter(_editable)),
         SystemMouseCursors.basic,
       );
+    });
+  });
+
+  testWidgets('the open list reads the window size where the overlay mounts', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(_GivenSize(windowSize: WindowSize.desktop, child: _combobox())),
+    );
+    await _type(tester, 'be');
+
+    final row = tester.element(_row('Berlin'));
+    expect(WindowSizeScope.of(row), WindowSize.mobile);
+    expect(
+      Theme.of(row),
+      same(Theme.of(tester.element(find.byType(_GivenSize)))),
+    );
+  });
+
+  testWidgets('the open list reads the window size of an application placed '
+      'below the overlay', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay.wrap(
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: Center(
+              child: _GivenSize(
+                windowSize: WindowSize.desktop,
+                child: _combobox(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _type(tester, 'be');
+
+    expect(
+      WindowSizeScope.of(tester.element(_row('Berlin'))),
+      WindowSize.mobile,
+    );
+  });
+
+  testWidgets('the open list reads the window size where the overlay mounts '
+      'after its component is given a window size', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    Widget tree(WindowSize? windowSize) =>
+        _host(_GivenSize(windowSize: windowSize, child: _combobox()));
+
+    await tester.pumpWidget(tree(null));
+    await _type(tester, 'be');
+    await tester.pumpWidget(tree(WindowSize.desktop));
+    await _frames(tester);
+
+    expect(
+      WindowSizeScope.of(tester.element(_row('Berlin'))),
+      WindowSize.mobile,
+    );
+  });
+
+  group('the open list with no given window size', () {
+    testWidgets('reads the window size of a scope placed below the app', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(size: const Size(1300, 800)),
+              child: WindowSizeScope(child: _combobox()),
+            ),
+          ),
+        ),
+      );
+      await _type(tester, 'be');
+
+      expect(
+        WindowSizeScope.of(tester.element(_row('Berlin'))),
+        WindowSize.desktop,
+      );
+    });
+
+    testWidgets('reads the Material theme of a host placed below the app', (
+      tester,
+    ) async {
+      const marker = Color(0xFF123456);
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (context) => Theme(
+              data: Theme.of(context).copyWith(primaryColor: marker),
+              child: _combobox(),
+            ),
+          ),
+        ),
+      );
+      await _type(tester, 'be');
+
+      expect(Theme.of(tester.element(_row('Berlin'))).primaryColor, marker);
     });
   });
 }

@@ -16,11 +16,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 class StratumThemeApplication
     extends InheritedNotifier<StratumThemeController> {
   /// Wraps [child] in a private body that inserts, top to bottom, a
-  /// `ScreenRadiusScope` that publishes the native screen radius on iOS
-  /// and macOS, a [WindowSizeScope], and a [KeyboardVisibilityScope], each
-  /// when none is above the application, a Material [Theme] of the active
-  /// data, the system bar style of the active data with [systemStyle]
-  /// merged over it, and [StratumComponentDefaults] built by
+  /// `ScreenRadiusScope` that publishes the native screen radius on iOS and
+  /// macOS when none is above the application, a window size scope that
+  /// republishes the size above it, else the measured one, a
+  /// [KeyboardVisibilityScope] when none is above the application, a Material
+  /// [Theme] of the active data, the system bar style of the active data with
+  /// [systemStyle] merged over it, and [StratumComponentDefaults] built by
   /// [componentDefaults] and [componentPartDefaults] from the active theme.
   new({
     super.key,
@@ -175,10 +176,11 @@ extension AppStratumThemeApplicationExtensions on ThemeMode {
 
 /// What the application inserts below itself, top to bottom: a
 /// [ScreenRadiusScope] when none is above it, so a tree publishes the screen
-/// radius once, a [WindowSizeScope] when none is above it, so a varying token
-/// always finds a window size, a [KeyboardVisibilityScope] when none is above
-/// it, so a screen reads the keyboard flag with no setup, then the Material
-/// theme.
+/// radius once, a fallback window size scope that republishes the size above
+/// it, else the measured one, so a varying token always finds a window size
+/// and the shape below never changes with what sits above, a
+/// [KeyboardVisibilityScope] when none is above it, so a screen reads the
+/// keyboard flag with no setup, then the Material theme.
 class _StratumThemeBody extends StatelessWidget {
   const new({required this.child});
 
@@ -197,9 +199,7 @@ class _StratumThemeBody extends StatelessWidget {
     final keyboarded = KeyboardVisibilityScope.hasScope(context)
         ? themed
         : KeyboardVisibilityScope(child: themed);
-    final sized = WindowSizeScope.hasScope(context)
-        ? keyboarded
-        : WindowSizeScope(child: keyboarded);
+    final sized = FallbackWindowSizeScope(child: keyboarded);
     return ScreenRadiusScope.hasScope(context)
         ? sized
         : ScreenRadiusScope(child: sized);

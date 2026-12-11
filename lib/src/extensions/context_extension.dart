@@ -47,8 +47,9 @@ extension StratumThemeContextExtension on BuildContext {
   WidgetSize defaultWidgetSize([ThemeMode? mode]) =>
       StratumTheme.of(this, themeMode: mode).defaultWidgetSize;
 
-  /// The window size class of the nearest `WindowSizeScope`; throws the
-  /// scope's error, which says how to wrap the app, when none is above.
+  /// The window size class of the nearest `WindowSizeScope` or component given
+  /// a `windowSize`; throws the scope's error, which says how to wrap the app,
+  /// when neither is above.
   WindowSize get windowSize => deviceWindow.windowSize;
 
   void clearFocus() => FocusScope.of(this).unfocus();
