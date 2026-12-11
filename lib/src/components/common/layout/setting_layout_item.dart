@@ -118,7 +118,9 @@ class SettingLayoutItem extends StatelessWidget {
     final theme = context.theme;
     return SettingLayoutItemStyle(
       row: WidgetStyle(
-        margin: SpaceDirectional.insetSymmetric(horizontal: theme.space.lg),
+        margin: SpaceDirectional.insetSymmetric(
+          horizontal: theme.space.pageSpace,
+        ),
         padding: SpaceDirectional.insetSymmetric(vertical: theme.space.xl),
         border: Border(
           bottom: BorderSide(color: theme.color.border.defaults.normal),
