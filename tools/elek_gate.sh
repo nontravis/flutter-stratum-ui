@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
 # Usage: tools/elek_gate.sh <package dir> [--no-cache]
-# <package dir> is `.` (the package root) or `widgetbook`; run it from the package root, without an outer lane-lock.
+# <package dir> is `.` (the package root) or `widgetbook`; run it from the package root.
 set -euo pipefail
 
 readonly SHARDS=6
@@ -46,7 +46,7 @@ main() {
   mkdir -p "${store}"
 
   if [[ "${no_cache}" == true ]]; then
-    lane-lock --wait -- dart run elek --no-cache --shards "${SHARDS}" --store "${store}"
+    dart run elek --no-cache --shards "${SHARDS}" --store "${store}"
     return 0
   fi
 
@@ -65,16 +65,16 @@ main() {
   dry_run="$(dart run elek --dry-run --store "${store}")"
   pending="$(pending_count "${dry_run}")"
   if [[ "${pending}" == 0 && ${#always_run[@]} -eq 0 ]]; then
-    echo "elek: all cached, no lane"
+    echo "elek: all cached, nothing to run"
     return 0
   fi
 
   local status=0
   if [[ "${pending}" != 0 ]]; then
-    lane-lock --wait -- dart run elek --shards "${SHARDS}" --store "${store}" || status=$?
+    dart run elek --shards "${SHARDS}" --store "${store}" || status=$?
   fi
   if [[ ${#always_run[@]} -gt 0 ]]; then
-    lane-lock --wait -- flutter test --no-pub "${always_run[@]}" || status=$?
+    flutter test --no-pub "${always_run[@]}" || status=$?
   fi
   return "${status}"
 }
